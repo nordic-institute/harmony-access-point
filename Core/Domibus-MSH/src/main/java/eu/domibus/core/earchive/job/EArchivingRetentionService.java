@@ -4,14 +4,13 @@ import com.codahale.metrics.MetricRegistry;
 import eu.domibus.api.earchive.EArchiveBatchStatus;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.earchive.EArchiveBatchDao;
-import eu.domibus.core.earchive.EArchiveBatchEntity;
+import eu.domibus.api.earchive.EArchiveBatchEntity;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FileUtils;
-import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -87,28 +86,33 @@ public class EArchivingRetentionService {
         batches.forEach((batch) -> deleteBatch(batch, deleteFromDB));
     }
 
+    public void deleteBatch(EArchiveBatchEntity batch) {
+        deleteBatch(batch, domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB));
+    }
+
     protected void deleteBatch(EArchiveBatchEntity batch, Boolean deleteFromDB) {
-        com.codahale.metrics.Timer.Context metricDeleteBatch = metricRegistry.timer(name("earchive_cleanStoredBatches", "delete_one_batch", "timer")).time();
+        metricRegistry.timer(name("earchive_cleanStoredBatches", "delete_one_batch", "timer")).time(
+                () -> {
+                    LOG.debug("Deleting eArchive structure for batchId [{}]", batch.getBatchId());
+                    Path folderToClean = Paths.get(storageProvider.getCurrentStorage().getStorageDirectory().getAbsolutePath(), batch.getBatchId());
+                    LOG.debug("Clean folder [{}]", folderToClean);
 
-        LOG.debug("Deleting eArchive structure for batchId [{}]", batch.getBatchId());
-        Path folderToClean = Paths.get(storageProvider.getCurrentStorage().getStorageDirectory().getAbsolutePath(), batch.getBatchId());
-        LOG.debug("Clean folder [{}]", folderToClean);
-
-        try {
-            if (batch.getEArchiveBatchStatus() != EArchiveBatchStatus.DELETED) {
-                LOG.debug("Deleting eArchive files from disk [{}]", folderToClean);
-                FileUtils.deleteDirectory(folderToClean.toFile());
-            }
-            if (deleteFromDB) {
-                LOG.debug("Deleting physically batch [{}] from the database", batch.getBatchId());
-                eArchiveBatchDao.delete(batch);
-            } else {
-                LOG.debug("Marking as deleted the batch [{}]", batch.getBatchId());
-                eArchiveBatchDao.setStatus(batch, EArchiveBatchStatus.DELETED, "", "");
-            }
-        } catch (Exception e) {
-            LOG.error("Error when deleting batch [{}]", batch.getBatchId(), e);
-        }
-        metricDeleteBatch.stop();
+                    try {
+                        if (batch.getEArchiveBatchStatus() != EArchiveBatchStatus.DELETED) {
+                            LOG.debug("Deleting eArchive files from disk [{}]", folderToClean);
+                            FileUtils.deleteDirectory(folderToClean.toFile());
+                        }
+                        if (deleteFromDB) {
+                            LOG.debug("Deleting physically batch [{}] from the database", batch.getBatchId());
+                            eArchiveBatchDao.delete(batch);
+                        } else {
+                            LOG.debug("Marking as deleted the batch [{}]", batch.getBatchId());
+                            eArchiveBatchDao.setStatus(batch, EArchiveBatchStatus.DELETED, "", "");
+                        }
+                    } catch (Exception e) {
+                        LOG.error("Error when deleting batch [{}]", batch.getBatchId(), e);
+                    }
+                }
+        );
     }
 }

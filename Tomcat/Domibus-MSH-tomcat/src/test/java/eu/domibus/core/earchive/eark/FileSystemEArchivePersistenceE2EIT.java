@@ -7,7 +7,7 @@ import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.earchive.BatchEArchiveDTO;
 import eu.domibus.core.earchive.BatchEArchiveDTOBuilder;
-import eu.domibus.core.earchive.EArchiveBatchUserMessage;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.core.earchive.storage.EArchiveFileStorage;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageFactory;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
@@ -156,7 +156,7 @@ public void tearDown() throws IOException {
                 new EArchiveBatchUserMessage(byMessageId2.getEntityId(), messageId2)), messageStartDate, messageEndDate);
         try (FileObject batchDirectory = VFS.getManager().resolveFile(fileObject.getDirectory().toUri())) {
 
-            // must have more that one subfolder item
+            // must have more than one subfolder item
             assertTrue(temp.listFiles().length > 0);
             File batchFolder = getFileItem(batchDirectory.getName().getBaseName(), temp.listFiles(), true);
             assertNotNull(batchFolder);
@@ -181,7 +181,6 @@ public void tearDown() throws IOException {
                     BatchEArchiveDTO batchEArchiveDTO = new ObjectMapper().readValue(file, BatchEArchiveDTO.class);
                     assertNotNull(batchEArchiveDTO.getManifestChecksum());
                     assertEquals(byMessageId.getMessageId(), batchEArchiveDTO.getMessages().get(0));
-                    assertEquals(batchEArchiveDTO.getBatchId(), batchEArchiveDTO.getBatchId());
                 }
                 if (StringUtils.equalsIgnoreCase(file.getName(), messageId)) {
                     List<File> collect = Arrays.stream(file.listFiles()).sorted().collect(Collectors.toList());

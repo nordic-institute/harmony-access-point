@@ -6,11 +6,20 @@
                 - In all eDeliveryAS4Policy xml files, the hardcoded algorithm suite name defined in AsymmetricBinding/Policy/AlgorithSuite/ (e.g Basic128GCMSha256MgfSha256) was replaced with the placeholder: ${algorithmSuitePlaceholder} which will be automatically replaced in code according to the security setup
                 - Replace/update all policy files that have the AsymmetricBinding/Policy/AlgorithSuite tag defined(e.g. eDeliveryAS4Policy.xml, eDeliveryAS4Policy_BST.xml, eDeliveryAS4Policy_BST_PKIP.xml,eDeliveryAS4Policy_IS.xml, signOnly.xml etc.) to accomodate this change
                 The policy xml config files can be found in the Domibus distribution inside the file domibus-msh-distribution-5.1.1-application_server_name-configuration.zip under the folder /policies or inside the file domibus-msh-distribution-5.1.1-application_server_name-full.zip under the folder domibus/conf/domibus/policies
-  ## Domibus 5.1.1 (from 5.1)
+## Domibus 5.1.1.1 (from 5.1.1)
+                - Run the appropriate DB migration script (mysql-5.1.1-to-5.1.1.1-migration.ddl for MySQL or oracle-5.1.1-to-5.1.1.1-migration.ddl for Oracle)
+## Domibus 5.1.1.1 (from 5.1)
+                - Run the appropriate DB migration script (mysql-5.1-to-5.1.1.1-migration.ddl for MySQL or oracle-5.1-to-5.1.1.1-migration.ddl for Oracle)
+## Domibus 5.1.1 (from 5.1)
+                - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
+                - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
+                - Run the appropriate DB migration script (mysql-5.1-to-5.1.1-migration.ddl for MySQL or oracle-5.1-to-5.1.1-migration.ddl for Oracle)
+                - Remove property domibus.fourcornermodel.enabled if configured
                 - In all eDeliveryAS4Policy xml files, the hardcoded algorithm suite name defined in AsymmetricBinding/Policy/AlgorithSuite/ (e.g Basic128GCMSha256MgfSha256) was replaced with the placeholder: ${algorithmSuitePlaceholder} which will be automatically replaced in code according to the security setup
                 - Replace/update all policy files that have the AsymmetricBinding/Policy/AlgorithSuite tag defined(e.g. eDeliveryAS4Policy.xml, eDeliveryAS4Policy_BST.xml, eDeliveryAS4Policy_BST_PKIP.xml,eDeliveryAS4Policy_IS.xml, signOnly.xml etc.) to accomodate this change
                 The policy xml config files can be found in the Domibus distribution inside the file domibus-msh-distribution-5.1.1-application_server_name-configuration.zip under the folder /policies or inside the file domibus-msh-distribution-5.1.1-application_server_name-full.zip under the folder domibus/conf/domibus/policies
-
+                - Update all the domibus.UI.title.name domain property names to domibus.ui.title.name
+                - Update all the property names prefixed with domibus.metrics.sl4j to domibus.metrics.slf4j
   ## Domibus 5.1 (from 5.0.6)
                 - Replace the Domibus war
                 - Replace the default plugin(s) property file(s) and jar(s) into "conf/domibus/plugins/config" respectively into "conf/domibus/plugins/lib"
@@ -47,7 +56,7 @@
                             - general schema: oracle-5.0-to-5.1-multi-tenancy-migration.ddl
                             - domain schemas: oracle-5.0-to-5.1-migration.ddl, oracle-5.1-data-migration.ddl
                         - partitioning the database:
-                              - if your database is not partitioned then run @oracle-5.1.1-partitioning.ddl
+                            - if your database is not partitioned then run @oracle-5.0.5-to-5.0.6-partitioning-migration.ddl
                   o [MySQL only]
                       The scripts below - please adapt to your local configuration (i.e. users, database names) - can be run using either:
                           - the root user, specifying the target databases as part of the command. For example, for single tenancy:
@@ -71,7 +80,7 @@
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
 ### Partitioning (only oracle)
 #### If the database was not partitioned
-               - Run as edelivery_user: @oracle-5.0.6-partitioning.ddl
+               - Run as edelivery_user: @oracle-5.0.5-to-5.0.6-partitioning-migration.ddl
 ## Domibus 5.0.5 (from 5.0.4):
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
                 - Replace the default dss extension jar into  "/conf/domibus/extensions/lib"

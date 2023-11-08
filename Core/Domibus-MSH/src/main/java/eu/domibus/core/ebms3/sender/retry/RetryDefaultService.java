@@ -1,18 +1,20 @@
 package eu.domibus.core.ebms3.sender.retry;
 
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageDefaultService;
-import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.MessagingLock;
 import eu.domibus.core.message.pull.MessagingLockDao;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.pmode.provider.LegConfigurationPerMpc;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.api.model.UserMessage;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,11 +27,8 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import static eu.domibus.api.model.DomibusDatePrefixedSequenceIdGeneratorGenerator.*;
-import static java.time.format.DateTimeFormatter.ofPattern;
-import static java.util.Locale.ENGLISH;
-
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_RETRY_TIMEOUT_DELAY;
+import static java.util.concurrent.TimeUnit.MINUTES;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -65,6 +64,8 @@ public class RetryDefaultService implements RetryService {
     @Autowired
     UpdateRetryLoggingService updateRetryLoggingService;
 
+    @Autowired
+    TsidUtil tsidUtil;
 
     /**
      * Tries to enqueue a message to be retried.
@@ -163,13 +164,13 @@ public class RetryDefaultService implements RetryService {
     }
 
     /**
-     * Method call by job to to delete messages marked as failed.
+     * Method call by job to delete messages marked as failed.
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void bulkDeletePullMessages() {
         final List<MessagingLock> deletedLocks = messagingLockDao.findDeletedMessages();
-        LOG.trace("Delete unecessary locks");
+        LOG.trace("Delete unnecessary locks");
         for (MessagingLock deletedLock : deletedLocks) {
             pullMessageService.deleteInNewTransaction(deletedLock.getMessageId());
         }
@@ -192,21 +193,21 @@ public class RetryDefaultService implements RetryService {
         return maxRetry;
     }
 
-    protected long createMaxEntityId(int delay) {
-        return Long.parseLong(ZonedDateTime
+    public long createMaxEntityId(int delay) {
+        final ZonedDateTime zonedDateTime = ZonedDateTime
                 .now(ZoneOffset.UTC)
-                .minusMinutes(delay)
-                .format(ofPattern(DATETIME_FORMAT_DEFAULT, ENGLISH)) + MAX);
+                .minusMinutes(delay);
+        return tsidUtil.zonedTimeDateToMaxTsid(zonedDateTime);
     }
 
-    protected long createMinEntityId(int delay) {
-        return Long.parseLong(ZonedDateTime
+    public long createMinEntityId(int delay) {
+        final ZonedDateTime zonedDateTime = ZonedDateTime
                 .now(ZoneOffset.UTC)
-                .minusMinutes(delay)
-                .format(ofPattern(DATETIME_FORMAT_DEFAULT, ENGLISH)) + MIN);
+                .minusMinutes(delay);
+        return tsidUtil.zonedTimeDateToTsid(zonedDateTime);
     }
 
-    protected long getCurrentTimeMaxEntityId() {
+    public long getCurrentTimeMaxEntityId() {
         return createMaxEntityId(0);
     }
 

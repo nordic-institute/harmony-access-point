@@ -1,8 +1,23 @@
 Domibus 5.2
 - Executing keystore operations in cluster mode with database sync and in non-cluster mode with java synchronization mechanism
 - Upgraded Tomcat 9 to the latest version 9.0.80
+- Possibility to throw custom ebMS3 error codes in the UserMessageValidatorSpi
+Domibus 5.1.2
+- External API to get certificate of the party returns a ResponseEntity of TrustStoreDTO as per the OAS specification.
+- New worker which reschedules unsent messages stuck in SEND_ENQUEUED and WAITING_FOR_RETRY statuses
 Domibus 5.1.1
 - Removed the SQL scripts from the full distributions of Tomcat and Wildfly. The archive with these scripts can be downloaded separately
+- Removed property domibus.fourcornermodel.enabled
+- Added properties domibus.ui.pages.messageLogs.landingPage.enabled and domibus.ui.pages.messageLogs.search.advanced.enabled to control the message log admin page in regards with high performance requirements
+- Updated all the domibus.UI.title.name domain property names to domibus.ui.title.name
+- Updated all the property names prefixed with domibus.metrics.sl4j to domibus.metrics.slf4j
+- Fixed the dynamic discovery mechanism for a high concurrency scenario
+- Dynamically discovered certificates are deleted after their retention period expire
+- Possibility to change the second level cache provider, choosing between Infinispan (default) and Ehcache
+- Maximum number of upload file size is global
+- Improve performance of the Messages page
+- eArchiving batches are deleted immediately after being archived
+- Fix OWASP vulnerabilities
 Domibus 5.1
 - Files can be sent to WS Plugin as references to the filesystem
 - Improved the self sending mechanism
@@ -38,6 +53,8 @@ Domibus 5.0.6
 - [WSPLUGIN] Distribution files have a wsdl folder with wsdl for the the wsPlugin client and the backend client for the push functionality.
 - Removed the SQL scripts from the full distributions of Tomcat and Wildfly. The archive with these scripts can be downloaded separately
 - Improve error details for following errors: Unable to retrieve OCSP, Path does not chain with any of the trust anchors, The signature or decryption was invalid and WstxUnexpectedCharException
+- Expose the metrics API on the /ext services with basic authentication
+- Clean Domibus property names and their comments
 Domibus 5.0.5
 - Added domain properties domibus.ongoingMessagesSanitizing.* to configure the job searching for messages stuck in ongoing statuses and the resulting email alert
 - Improved upload time for large (MB) pMode files

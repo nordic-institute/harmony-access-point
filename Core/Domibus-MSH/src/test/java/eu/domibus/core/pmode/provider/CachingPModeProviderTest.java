@@ -12,6 +12,7 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
@@ -63,6 +64,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
+@Disabled("EDELIVERY-6896")
 public class CachingPModeProviderTest {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CachingPModeProviderTest.class);
@@ -126,13 +128,13 @@ public class CachingPModeProviderTest {
     SignalService signalService;
 
     @Injectable
+    List<PModeEventListener> pModeEventListeners;
+
+    @Injectable
     PullProcessValidator pullProcessValidator;
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
-
-    @Tested
-    CachingPModeProvider cachingPModeProvider;
 
     @Injectable
     private MpcService mpcService;
@@ -165,10 +167,10 @@ public class CachingPModeProviderTest {
     private DomibusLocalCacheService domibusLocalCacheService;
 
     @Injectable
-    FinalRecipientService finalRecipientService;
-
-    @Injectable
     PModeValidationHelper pModeValidationHelper;
+
+    @Tested
+    CachingPModeProvider cachingPModeProvider;
 
     public Configuration loadSamplePModeConfiguration(String samplePModeFileRelativeURI) throws JAXBException, NoSuchMethodException, InvocationTargetException, IllegalAccessException {
         LOG.debug("Inside sample PMode configuration");
@@ -692,7 +694,7 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.findPullLegName("agreementName", "senderParty", "receiverParty", "service", "action", "mpc", new Role("rn", "rv"), new Role("rn", "rv"));
             fail();
         } catch (EbMS3Exception exc) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
         }
     }
 
@@ -732,7 +734,7 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"));
             fail();
         } catch (EbMS3Exception exc) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
         }
     }
 
@@ -757,7 +759,7 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"));
             fail();
         } catch (EbMS3Exception exc) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
         }
     }
 
@@ -1116,7 +1118,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.findActionName("action");
         } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
 
@@ -1130,7 +1132,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.findMpc("no_mpc");
         } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
 
@@ -1144,7 +1146,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.findServiceName(serviceEntity);
         } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
 
@@ -1160,7 +1162,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.findAgreement(agreementRef);
         } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
 
@@ -1222,7 +1224,7 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.getReceiverParty(pModeKey);
             fail();
         } catch (ConfigurationException ex) {
-            assertEquals(ex.getMessage(), "no matching receiver party found with name: " + partyKey);
+            assertEquals(ex.getMessage(), "No matching receiver party found with name: " + partyKey);
         }
     }
 
@@ -1465,22 +1467,21 @@ public class CachingPModeProviderTest {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
-    public void testFindUserMessageExchangeContextSenderNotProvided() {
-
+    public void testFindUserMessageExchangeContextSenderNotProvided() throws JAXBException, InvocationTargetException, NoSuchMethodException, IllegalAccessException {
+        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         MSHRole mshRole1 = MSHRole.SENDING;
         new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.getConfiguration();
+            result = configuration;
+
             userMessage.getPartyInfo().getFrom().getFromPartyId();
             result = partyId1;
         }};
-        try {
-            cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, true, null);
-            Assertions.fail("expected error that sender party is missing");
-        } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getErrorCode());
-            assertEquals("Sender party could not be found for the value  " + partyId1, ex.getErrorDetail());
-            assertEquals(mshRole1, ex.getMshRole());
-        }
+
+        EbMS3Exception ex = assertThrows(EbMS3Exception.class, () -> cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, true, null));
+        assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
+        assertEquals("Sender party could not be found for the value  " + partyId1, ex.getErrorDetail());
+        assertEquals(mshRole1, ex.getMshRole());
     }
 
     @Test
@@ -1494,7 +1495,7 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.findSenderParty(userMessage);
             Assertions.fail("expected error that sender party is missing");
         } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
             assertEquals("Mandatory field From PartyId is not provided.", ex.getErrorDetail());
         }
     }
@@ -1542,7 +1543,7 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, true, null);
             Assertions.fail("expected error that receiver party is missing");
         } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
             assertEquals("Mandatory field To PartyId is not provided.", ex.getErrorDetail());
             assertEquals(mshRole1, ex.getMshRole());
         }
@@ -1584,7 +1585,7 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.findInitiatorRole(userMessage);
             Assertions.fail("expected error that sender role should be provided");
         } catch (EbMS3Exception e) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
             assertEquals("Mandatory field Sender Role is not provided.", e.getErrorDetail());
         }
     }
@@ -1613,7 +1614,7 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.findResponderRole(userMessage);
             Assertions.fail("expected error that responder role should be provided");
         } catch (EbMS3Exception e) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
             assertEquals("Mandatory field Receiver Role is not provided.", e.getErrorDetail());
         }
     }

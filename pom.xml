@@ -21,11 +21,11 @@
         <!--!!Important!! When upgrading the version of xmlsec make sure the class org.apache.xml.security.utils.XMLUtils from Domibus-MSH-customizations
         gets any change added to org.apache.xml.security.utils.XMLUtils in xmlsec.jar (https://santuario.apache.org/java-source-repository.html)
         and keeps the customizations needed by Domibus -->
-        <xmlsec.version>2.3.0</xmlsec.version>
+        <xmlsec.version>2.3.3</xmlsec.version>
         <messaging.saaj.version>1.5.3</messaging.saaj.version>
         <spring.version>5.3.29</spring.version>
         <!-- When upgrading the version, please check the usages, to decide if the exclusion of artifactId spring-expression is still needed -->
-        <spring.security.version>5.8.5</spring.security.version>
+        <spring.security.version>5.8.7</spring.security.version>
         <spring.session.core.version>2.7.0</spring.session.core.version>
         <spring.session.jdbc.version>2.7.0</spring.session.jdbc.version>
         <springdoc.version>1.6.12</springdoc.version>
@@ -61,9 +61,9 @@
         <dynamic.discovery.client.version>1.13</dynamic.discovery.client.version>
         <javax.validation.version>2.0.1.Final</javax.validation.version>
         <javax.ws.rs-api.version>2.1.1</javax.ws.rs-api.version>
+        <jaxws-rt.version>2.3.6</jaxws-rt.version>
         <hibernate.validator.version>6.2.5.Final</hibernate.validator.version>
         <glassfish.javax.el.version>3.0.1-b12</glassfish.javax.el.version>
-        <mockito.version>1.10.19</mockito.version>
         <h2.version>2.1.214</h2.version>
         <liquibase.version>4.17.0</liquibase.version>
         <mysql.connector.java.version>8.0.32</mysql.connector.java.version>
@@ -75,9 +75,7 @@
         <maven-dependency-plugin.version>3.3.0</maven-dependency-plugin.version>
         <hikaricp.version>4.0.3</hikaricp.version>
         <wlthint3client.version>12.1.1</wlthint3client.version>
-        <com.oracle.css.weblogic.security.wls_7.0.0.0.version>12.1.2-0-0
-        </com.oracle.css.weblogic.security.wls_7.0.0.0.version>
-        <dss.version>5.8</dss.version>
+        <com.oracle.css.weblogic.security.wls_7.0.0.0.version>12.1.2-0-0</com.oracle.css.weblogic.security.wls_7.0.0.0.version>
         <tomcat-embed.version>9.0.80</tomcat-embed.version>
         <json-smart.version>2.4.8</json-smart.version>
         <xbean-spring.version>4.22</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
@@ -145,6 +143,7 @@
         <activation.version>1.1.1</activation.version>
         <jsr181-api.version>1.0-MR1</jsr181-api.version>
         <httpcore.version>4.4.16</httpcore.version>
+        <infinispan.version>13.0.18.Final</infinispan.version>
         <ehcache.version>3.10.8</ehcache.version>
         <cache-api.version>1.1.1</cache-api.version>
         <commons-collections.version>3.2.2</commons-collections.version>
@@ -167,12 +166,12 @@
         <license-maven-plugin.version>2.0.0</license-maven-plugin.version>
 
         <commons-ip2.version>2.0.0-alpha2</commons-ip2.version>
-        <commons-compress.version>1.22</commons-compress.version>
+        <commons-compress.version>1.24.0</commons-compress.version>
         <commons-configuration2.version>2.8.0</commons-configuration2.version>
         <httpmime.version>4.5.14</httpmime.version>
         <jdom2.version>2.0.6.1</jdom2.version>
         <xml-apis.version>1.4.01</xml-apis.version>
-        <hazelcast-all.version>4.2.7</hazelcast-all.version>
+        <hazelcast.version>5.3.1</hazelcast.version>
 
         <!-- For increased readability, please leave these Java properties at the very end -->
         <jdk.version>8</jdk.version>
@@ -188,6 +187,7 @@
         <junit.version>5.9.3</junit.version>
         <mockito.version>5.3.1</mockito.version>
         <maven-resources-plugin.version>3.0.0</maven-resources-plugin.version>
+        <hypersistence-tsid.version>2.0.0</hypersistence-tsid.version>
     </properties>
 
     <scm>
@@ -234,11 +234,6 @@
             </snapshots>
         </repository>
         <repository>
-            <id>cefdigital-dss</id>
-            <name>CEF Digital</name>
-            <url>https://ec.europa.eu/digital-building-blocks/artifact/content/repositories/esignaturedss/</url>
-        </repository>
-        <repository>
             <id>cefdigital-snapshots</id>
             <url>https://ec.europa.eu/digital-building-blocks/artifact/content/repositories/eDelivery-snapshots/</url>
             <releases>
@@ -271,11 +266,22 @@
             </dependency>
             <!-- End Domibus modules -->
 
+            <dependency>
+                <groupId>io.hypersistence</groupId>
+                <artifactId>hypersistence-tsid</artifactId>
+                <version>${hypersistence-tsid.version}</version>
+            </dependency>
+
             <!-- Hazelcast  -->
             <dependency>
                 <groupId>com.hazelcast</groupId>
-                <artifactId>hazelcast-all</artifactId>
-                <version>${hazelcast-all.version}</version>
+                <artifactId>hazelcast</artifactId>
+                <version>${hazelcast.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.hazelcast</groupId>
+                <artifactId>hazelcast-spring</artifactId>
+                <version>${hazelcast.version}</version>
             </dependency>
 
             <!-- MapStruct  -->
@@ -363,7 +369,7 @@
                         <groupId>commons-logging</groupId>
                         <artifactId>commons-logging</artifactId>
                     </exclusion>
-                    <!-- Removed as in DSS -->
+                    <!-- Removed -->
                     <!-- Synchronize with santuario version (1/2) -->
                     <exclusion>
                         <groupId>commons-codec</groupId>
@@ -569,6 +575,11 @@
                 <groupId>org.hibernate</groupId>
                 <artifactId>hibernate-jcache</artifactId>
                 <version>${hibernate.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.infinispan</groupId>
+                <artifactId>infinispan-hibernate-cache-v53</artifactId>
+                <version>${infinispan.version}</version>
             </dependency>
             <!-- End Hibernate -->
 
@@ -1078,74 +1089,6 @@
             </dependency>
             <!-- End commons-ip2 -->
 
-            <!-- DSS dependencies -->
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-document</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-tsl-validation</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-utils-apache-commons</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-service</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-utils</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-policy-jaxb</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-model</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>validation-policy</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-xades</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-simple-report-jaxb</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-detailed-report-jaxb</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-enumerations</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.domibus</groupId>
-                <artifactId>dss-spi</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <!--UUMDS extension -->
-
             <dependency>
                 <groupId>com.nimbusds</groupId>
                 <artifactId>nimbus-jose-jwt</artifactId>
@@ -1545,15 +1488,6 @@
                     <artifactId>license-maven-plugin</artifactId>
                     <version>${license-maven-plugin.version}</version>
                 </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-resources-plugin</artifactId>
-                    <configuration>
-                        <nonFilteredFileExtensions>
-                            <nonFilteredFileExtension>jks</nonFilteredFileExtension>
-                        </nonFilteredFileExtensions>
-                    </configuration>
-                </plugin>
             </plugins>
         </pluginManagement>
         <plugins>
@@ -1726,17 +1660,6 @@
                 <module>Plugin-WS</module>
                 <module>Plugin-JMS</module>
                 <module>Plugin-FS</module>
-            </modules>
-        </profile>
-        <profile>
-            <id>dss-extension</id>
-            <activation>
-                <property>
-                    <name>default</name>
-                </property>
-            </activation>
-            <modules>
-                <module>Domibus-DSS</module>
             </modules>
         </profile>
         <profile>

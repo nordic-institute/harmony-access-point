@@ -3,9 +3,12 @@ package eu.domibus.common.dao;
 import eu.domibus.AbstractIT;
 import eu.domibus.api.model.*;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.MessageDaoTestUtil;
-import eu.domibus.core.earchive.EArchiveBatchUserMessage;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.core.message.MessageLogInfo;
+import eu.domibus.core.message.MessageStatusDao;
+import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.MpcDao;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
@@ -15,7 +18,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.test.common.BackendConnectorMock;
-
 import org.junit.jupiter.api.*;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
@@ -23,7 +25,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -31,10 +32,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static eu.domibus.api.model.DomibusDatePrefixedSequenceIdGeneratorGenerator.DATETIME_FORMAT_DEFAULT;
 import static eu.domibus.api.model.MessageStatus.*;
-import static eu.domibus.api.util.DateUtil.REST_FORMATTER;
-import static java.time.format.DateTimeFormatter.ofPattern;
 import static java.util.UUID.randomUUID;
 import static org.apache.commons.lang3.StringUtils.equalsAnyIgnoreCase;
 import static org.hamcrest.CoreMatchers.hasItems;
@@ -100,6 +98,9 @@ public class UserMessageLogDaoIT extends AbstractIT {
     @Autowired
     PayloadFileStorageProvider payloadFileStorageProvider;
 
+    @Autowired
+    TsidUtil tsidUtil;
+
     @BeforeEach
     public void setup() throws Exception {
         before = dateUtil.fromString("2019-01-01T12:00:00Z");
@@ -116,7 +117,7 @@ public class UserMessageLogDaoIT extends AbstractIT {
         String messageFourId = "msg4-" + randomUUID();
         msg1 = receiveMessage(messageOneId, timeT, false);
 
-        msg2 = receiveMessage(messageTwoId , timeT, false);
+        msg2 = receiveMessage(messageTwoId, timeT, false);
 
         msg3 = receiveMessage(messageThreeId, old, false);
 
@@ -136,10 +137,9 @@ public class UserMessageLogDaoIT extends AbstractIT {
         sendMessage(waitingForRetryWithProperties, timeT, WAITING_FOR_RETRY, true, null);
         sendMessage(sendFailureWithProperties, timeT, SEND_FAILURE, true, null);
 
-        maxEntityId = Long.parseLong(ZonedDateTime
-                .now(ZoneOffset.UTC)
-                .plusDays(1)
-                .format(ofPattern(DATETIME_FORMAT_DEFAULT, Locale.ENGLISH)) + String.format(NUMBER_FORMAT_DEFAULT, 0));
+        maxEntityId = tsidUtil.zonedTimeDateToMaxTsid(
+                ZonedDateTime.now(ZoneOffset.UTC)
+                        .plusDays(1));
 
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
     }
@@ -152,7 +152,7 @@ public class UserMessageLogDaoIT extends AbstractIT {
 
         Set<MessageProperty> messageProperties = userMessage.getMessageProperties();
         messageProperties.clear();
-        if(hasProperties){
+        if (hasProperties) {
             MessageProperty messageProperty1 = messageDaoTestUtil.createMessageProperty("originalSender", ORIGINAL_SENDER, "");
             MessageProperty messageProperty2 = messageDaoTestUtil.createMessageProperty("finalRecipient", FINAL_RECIPIENT, "");
             messageProperties.addAll(Arrays.asList(messageProperty1, messageProperty2));
@@ -164,7 +164,7 @@ public class UserMessageLogDaoIT extends AbstractIT {
         itTestsService.receiveMessage(messageId);
         UserMessageLog msg = userMessageLogDao.findByMessageId(messageId);
         MessageDaoTestUtil.setUserMessageLogDates(msg, timeT, null);
-        if(isFragment){
+        if (isFragment) {
             msg.getUserMessage().setMessageFragment(true);
         }
         return msg;
@@ -233,6 +233,7 @@ public class UserMessageLogDaoIT extends AbstractIT {
                 .map(UserMessageLogDto::getMessageId)
                 .collect(Collectors.toList()), hasItems(downloadedNoProperties, downloadedWithProperties));
     }
+
     @Test
     public void getDownloadedUserMessagesOlderThan_found_eArchive() {
         List<UserMessageLogDto> downloadedUserMessagesOlderThan =
@@ -298,7 +299,7 @@ public class UserMessageLogDaoIT extends AbstractIT {
         final Date now = dateUtil.getUtcDate();
         Assertions.assertTrue(dateUtil.getDiffMinutesBetweenDates(now, retryMessage.getReceived()) < 10,
                 "Should have saved the received date in UTC, irrespective of the application timezone " +
-                                "(difference to UTC current date time less than 10 minutes)");
+                        "(difference to UTC current date time less than 10 minutes)");
     }
 
     private Map<String, String> getProperties(List<UserMessageLogDto> deletedUserMessagesOlderThan, String deletedWithProperties) {
@@ -349,9 +350,13 @@ public class UserMessageLogDaoIT extends AbstractIT {
                 {"receivedTo", after},
         }).collect(Collectors.toMap(data -> (String) data[0], data -> data[1]));
 
-        List<MessageLogInfo> messages = userMessageLogDao.findAllInfoPaged(0, 10, "received", true, filters);
+        List<MessageLogInfo> messages = userMessageLogDao.findAllInfoPaged(0, 100, "received", true, filters, Collections.emptyList());
 
-        assertEquals(8, messages.size());
+        assertEquals(13, messages.size());
+
+        long count = userMessageLogDao.countEntries(filters);
+
+        assertEquals(count, messages.size());
     }
 
     @Test
@@ -361,8 +366,8 @@ public class UserMessageLogDaoIT extends AbstractIT {
         final ZonedDateTime endDate = currentDate.plusDays(1);
         final String finalRecipient = FINAL_RECIPIENT;
 
-        Long idPkStartDate = dateUtil.getIdPkDateHour(startDate.format(REST_FORMATTER));
-        Long idPkEndDate = dateUtil.getIdPkDateHour(endDate.format(REST_FORMATTER));
+        Long idPkStartDate = tsidUtil.zonedTimeDateToTsid(startDate);
+        Long idPkEndDate = tsidUtil.zonedTimeDateToTsid(endDate);
         List<UserMessageLogDto> message = userMessageLogDao.findMessagesToDeleteNotInFinalStatus(finalRecipient, idPkStartDate, idPkEndDate);
         assertEquals(3, message.size());
     }
@@ -374,7 +379,10 @@ public class UserMessageLogDaoIT extends AbstractIT {
         final ZonedDateTime endDate = currentDate.plusDays(1);
         final String finalRecipient = FINAL_RECIPIENT;
 
-        List<String> message = userMessageLogDao.findFailedMessages(finalRecipient, null, dateUtil.getIdPkDateHour(startDate.format(REST_FORMATTER)), dateUtil.getIdPkDateHour(endDate.format(REST_FORMATTER)));
+        Long idPkStartDate = tsidUtil.zonedTimeDateToTsid(startDate);
+        Long idPkEndDate = tsidUtil.zonedTimeDateToTsid(endDate);
+
+        List<String> message = userMessageLogDao.findFailedMessages(finalRecipient, null, idPkStartDate, idPkEndDate);
         assertEquals(1, message.size());
     }
 
@@ -384,7 +392,10 @@ public class UserMessageLogDaoIT extends AbstractIT {
         final ZonedDateTime startDate = currentDate.minusDays(1);
         final ZonedDateTime endDate = currentDate.plusDays(1);
 
-        List<String> message = userMessageLogDao.findFailedMessages(null, null, dateUtil.getIdPkDateHour(startDate.format(REST_FORMATTER)), dateUtil.getIdPkDateHour(endDate.format(REST_FORMATTER)));
+        Long idPkStartDate = tsidUtil.zonedTimeDateToTsid(startDate);
+        Long idPkEndDate = tsidUtil.zonedTimeDateToTsid(endDate);
+
+        List<String> message = userMessageLogDao.findFailedMessages(null, null, idPkStartDate, idPkEndDate);
         assertEquals(2, message.size());
     }
 
@@ -394,7 +405,10 @@ public class UserMessageLogDaoIT extends AbstractIT {
         final ZonedDateTime startDate = currentDate.minusDays(1);
         final ZonedDateTime endDate = currentDate.plusDays(1);
 
-        List<String> message = userMessageLogDao.findFailedMessages("unknown", null, dateUtil.getIdPkDateHour(startDate.format(REST_FORMATTER)), dateUtil.getIdPkDateHour(endDate.format(REST_FORMATTER)));
+        Long idPkStartDate = tsidUtil.zonedTimeDateToTsid(startDate);
+        Long idPkEndDate = tsidUtil.zonedTimeDateToTsid(endDate);
+
+        List<String> message = userMessageLogDao.findFailedMessages("unknown", null, idPkStartDate, idPkEndDate);
         assertEquals(0, message.size());
     }
 
@@ -404,7 +418,10 @@ public class UserMessageLogDaoIT extends AbstractIT {
         final ZonedDateTime startDate = currentDate.minusDays(1);
         final ZonedDateTime endDate = currentDate.plusDays(1);
 
-        List<String> message = userMessageLogDao.findFailedMessages(FINAL_RECIPIENT, ORIGINAL_SENDER, dateUtil.getIdPkDateHour(startDate.format(REST_FORMATTER)), dateUtil.getIdPkDateHour(endDate.format(REST_FORMATTER)));
+        Long idPkStartDate = tsidUtil.zonedTimeDateToTsid(startDate);
+        Long idPkEndDate = tsidUtil.zonedTimeDateToTsid(endDate);
+
+        List<String> message = userMessageLogDao.findFailedMessages(FINAL_RECIPIENT, ORIGINAL_SENDER, idPkStartDate, idPkEndDate);
         assertEquals(1, message.size());
     }
 
@@ -414,7 +431,10 @@ public class UserMessageLogDaoIT extends AbstractIT {
         final ZonedDateTime startDate = currentDate.minusDays(1);
         final ZonedDateTime endDate = currentDate.plusDays(1);
 
-        List<String> message = userMessageLogDao.findFailedMessages(FINAL_RECIPIENT, "notExists", dateUtil.getIdPkDateHour(startDate.format(REST_FORMATTER)), dateUtil.getIdPkDateHour(endDate.format(REST_FORMATTER)));
+        Long idPkStartDate = tsidUtil.zonedTimeDateToTsid(startDate);
+        Long idPkEndDate = tsidUtil.zonedTimeDateToTsid(endDate);
+
+        List<String> message = userMessageLogDao.findFailedMessages(FINAL_RECIPIENT, "notExists", idPkStartDate, idPkEndDate);
         assertEquals(0, message.size());
     }
 
@@ -574,6 +594,7 @@ public class UserMessageLogDaoIT extends AbstractIT {
         assertNull(byEntityId.getDownloaded());
         assertNull(byEntityId.getFailed());
     }
+
     @Test
     public void setMessageStatus_ACKNOWLEDGED() {
         userMessageLogDao.setMessageStatus(msg1, ACKNOWLEDGED);
@@ -638,8 +659,8 @@ public class UserMessageLogDaoIT extends AbstractIT {
 
     @Test
     public void findAllInfoPaged() {
-        List<MessageLogInfo> backend = userMessageLogDao.findAllInfoPaged(0, 5, "BACKEND", true, new HashMap<>());
-        assertEquals(5, backend.size());
+        List<MessageLogInfo> messages = userMessageLogDao.findAllInfoPaged(0, 5, "BACKEND", true, new HashMap<>(), Collections.emptyList());
+        assertEquals(5, messages.size());
     }
 
     @Test
@@ -658,17 +679,15 @@ public class UserMessageLogDaoIT extends AbstractIT {
         messageDaoTestUtil.createUserMessageLog("msg4", new Date(), MSHRole.RECEIVING, RECEIVED_WITH_WARNINGS, finalRecipient, originalSender);
         messageDaoTestUtil.createUserMessageLog("msg5", new Date(), MSHRole.SENDING, SEND_FAILURE, originalSender, finalRecipient);
 
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
         Calendar c = Calendar.getInstance();
         c.setTime(new Date());
         c.add(Calendar.DATE, -1);
-        String sdate = sdf.format(c.getTime());
-        Long startDate = dateUtil.getIdPkDateHour(sdate);
+
+        Long startDate = tsidUtil.dateToTsid(c.getTime());
 
         c.setTime(new Date());
         c.add(Calendar.DATE, 1);
-        String edate = sdf.format(c.getTime());
-        Long endDate = dateUtil.getIdPkDateHour(edate);
+        Long endDate = tsidUtil.dateToTsid(c.getTime());
 
         List<UserMessageLogDto> msgs = userMessageLogDao.findMessagesToDeleteInFinalStatus(originalUser, startDate, endDate);
 
@@ -692,38 +711,35 @@ public class UserMessageLogDaoIT extends AbstractIT {
         messageDaoTestUtil.createUserMessageLog("msg4", new Date(), MSHRole.RECEIVING, RECEIVED_WITH_WARNINGS, finalRecipient, originalSender);
         messageDaoTestUtil.createUserMessageLog("msg5", new Date(), MSHRole.SENDING, SEND_FAILURE, originalSender, finalRecipient);
 
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
         Calendar c = Calendar.getInstance();
         c.setTime(new Date());
         c.add(Calendar.DATE, -1);
-        String sdate = sdf.format(c.getTime());
-        Long startDate = dateUtil.getIdPkDateHour(sdate);
+        Long startDate = tsidUtil.dateToTsid(c.getTime());
 
         c.setTime(new Date());
         c.add(Calendar.DATE, 1);
-        String edate = sdf.format(c.getTime());
-        Long endDate = dateUtil.getIdPkDateHour(edate);
+        Long endDate = tsidUtil.dateToTsid(c.getTime());
 
         List<UserMessageLogDto> msgs = userMessageLogDao.findMessagesToDeleteNotInFinalStatus(originalUser, startDate, endDate);
 
         assertEquals(2, msgs.size());
     }
-    
+
     @Test
-    public void getMessageStatusById(){
+    public void getMessageStatusById() {
         String messageId = msg1.getUserMessage().getMessageId();
         MessageStatus messageStatus = userMessageLogDao.getMessageStatusById(messageId);
         assertEquals(RECEIVED, messageStatus);
     }
 
     @Test
-    public void findBackendForMessageEntityId(){
+    public void findBackendForMessageEntityId() {
         String backend = userMessageLogDao.findBackendForMessageEntityId(msg1.getUserMessage().getEntityId());
         assertEquals(WS_PLUGIN, backend);
     }
 
     @Test
-    public void deleteMessageLogs(){
+    public void deleteMessageLogs() {
         int nrOfDeletedRows = userMessageLogDao.deleteMessageLogs(Collections.singletonList(msg1.getEntityId()));
         assertEquals(1, nrOfDeletedRows);
     }

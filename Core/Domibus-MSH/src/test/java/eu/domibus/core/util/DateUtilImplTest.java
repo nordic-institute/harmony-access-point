@@ -1,6 +1,5 @@
 package eu.domibus.core.util;
 
-import eu.domibus.api.exceptions.DomibusDateTimeException;
 import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.time.DateUtils;
@@ -12,8 +11,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.TimeZone;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author Sebastian-Ion TINCU
@@ -145,65 +146,9 @@ public class DateUtilImplTest {
 
     @Test
     public void getIdPkDateHour() {
-        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Brussels"));
-        long idPkDateHour = dateUtilImpl.getIdPkDateHour("2022-01-01T10H");
-
-        Assertions.assertEquals(220101090000000000L, idPkDateHour);
-    }
-
-    @Test
-    public void getIdPkDateHour_utc() {
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
-        long idPkDateHour = dateUtilImpl.getIdPkDateHour("2022-01-01T10H");
-
-        Assertions.assertEquals(220101100000000000L, idPkDateHour);
-    }
-
-    @Test
-    public void getIdPkDateHour_nok() {
-        try {
-            dateUtilImpl.getIdPkDateHour("2022-01-01T");
-            Assertions.fail();
-        } catch (DomibusDateTimeException e) {
-            //OK
-        }
-    }
-
-    @Test
-    public void getIdPkDateHour_onlyDate_Utc() {
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
-        long idPkDateHour = dateUtilImpl.getIdPkDateHour("2022-01-01");
-
-        Assertions.assertEquals(220101000000000000L, idPkDateHour);
-    }
-
-
-    @Test
-    public void getIdPkDateHour_onlyDate() {
-        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Brussels"));
-        long idPkDateHour = dateUtilImpl.getIdPkDateHour("2022-01-01");
-
-        Assertions.assertEquals(211231230000000000L, idPkDateHour);
-    }
-
-    @Test
-    public void getIdPkDateHour_notACorrectDate() {
-        try {
-            dateUtilImpl.getIdPkDateHour("2022-99-99T10H");
-            Assertions.fail();
-        } catch (DomibusDateTimeException e) {
-            //OK
-        }
-    }
-
-    @Test
-    public void getIdPkDateHour_empty() {
-        try {
-            dateUtilImpl.getIdPkDateHour("");
-            Assertions.fail();
-        } catch (DomibusDateTimeException e) {
-            //OK
-        }
+        LocalDateTime idPkDateHour = dateUtilImpl.getLocalDateTimeFromDateWithHour(22010110L);
+        final LocalDateTime expectedLocalDateTime = LocalDateTime.of(2022, 1, 1, 10, 0, 0);
+        Assertions.assertEquals(expectedLocalDateTime, idPkDateHour);
     }
 
 
@@ -221,5 +166,58 @@ public class DateUtilImplTest {
 
         Assertions.assertTrue(partitionNameUTC - partitionNameEES > 0);
     }
+
+    @Test
+    public void getDateHour() {
+        ZonedDateTime dateHour = dateUtilImpl.getDateHour("230918200000000000");
+        Assertions.assertEquals(ZonedDateTime.of(LocalDateTime.of(2023, 9, 18, 20, 0), ZoneOffset.UTC), dateHour);
+    }
+//
+//    @Test
+//    public void getDateMinutesAgo() {
+//        // Ensure we return the same "now" both in this test ("current") and in the dateUtilImpl#getMinutesAgo(int) ("minutesAgo")
+//        new MockUp<ZonedDateTime>() {
+//            @Mock
+//            ZonedDateTime now(ZoneId zone) {
+//                return ZonedDateTime.of(2023, 12, 1, 20, 1 , 0, 0, zone);
+//            }
+//        };
+//
+//        ZonedDateTime current = ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(10);
+//
+//        Date pastInstant = dateUtilImpl.getDateMinutesAgo(10);
+//        ZonedDateTime minutesAgo = ZonedDateTime.ofInstant(pastInstant.toInstant(), ZoneOffset.UTC);
+//
+//        Assert.assertTrue("The resulting date should be 10 minutes ago when deducting 10 minutes from the current date",
+//                current.truncatedTo(ChronoUnit.MINUTES).isEqual(minutesAgo.truncatedTo(ChronoUnit.MINUTES)));
+//    }
+//
+//    @Test
+//    public void getDateMinutesAgo_DateTimeException() {
+//        try {
+//            dateUtilImpl.getDateMinutesAgo(-1);
+//            Assert.fail();
+//        } catch (DomibusDateTimeException e) {
+//            //OK
+//        }
+//    }
+//
+//    @Test
+//    public void getMinEntityId() {
+//        ZonedDateTime currentDateTime = ZonedDateTime.of(2023, 12, 1, 20, 1 , 0, 0, ZoneOffset.UTC);
+//
+//        long minEntityId = dateUtilImpl.getMinEntityId(currentDateTime, TimeUnit.HOURS.toSeconds(1));
+//
+//        Assert.assertEquals(231201190000000000l, minEntityId);
+//    }
+//
+//    @Test
+//    public void getMaxEntityId() {
+//        ZonedDateTime currentDateTime = ZonedDateTime.of(2023, 12, 1, 20, 1 , 0, 0, ZoneOffset.UTC);
+//
+//        long minEntityId = dateUtilImpl.getMaxEntityId(currentDateTime, TimeUnit.HOURS.toSeconds(1));
+//
+//        Assert.assertEquals(231201199999999999l, minEntityId);
+//    }
 
 }

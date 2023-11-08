@@ -17,9 +17,9 @@ import eu.domibus.core.certificate.SaveCertificateAndLogRevocationJob;
 import eu.domibus.core.earchive.job.EArchivingCleanupJob;
 import eu.domibus.core.earchive.job.EArchivingContinuousJob;
 import eu.domibus.core.earchive.job.EArchivingSanitizerJob;
-import eu.domibus.core.ebms3.receiver.job.FinalRecipientCleanupJob;
 import eu.domibus.core.ebms3.sender.retry.SendRetryWorker;
 import eu.domibus.core.error.ErrorLogCleanerJob;
+import eu.domibus.core.message.UnsentMessageSanitizingWorker;
 import eu.domibus.core.message.pull.MessagePullerJob;
 import eu.domibus.core.message.pull.PullRetryWorker;
 import eu.domibus.core.message.resend.MessageResendJob;
@@ -30,6 +30,7 @@ import eu.domibus.core.monitoring.ConnectionMonitoringJob;
 import eu.domibus.core.monitoring.ConnectionMonitoringSelfJob;
 import eu.domibus.core.monitoring.DeleteReceivedTestMessageHistoryJob;
 import eu.domibus.core.payload.temp.TemporaryPayloadCleanerJob;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupsJob;
 import eu.domibus.core.user.multitenancy.ActivateSuspendedSuperUsersJob;
 import eu.domibus.core.user.plugin.job.ActivateSuspendedPluginUsersJob;
 import eu.domibus.core.user.ui.job.ActivateSuspendedUsersJob;
@@ -612,6 +613,28 @@ public class DomainSchedulerFactoryConfiguration {
         return obj;
     }
 
+    @Bean
+    public JobDetailFactoryBean stuckMessagesJob() {
+        JobDetailFactoryBean obj = new JobDetailFactoryBean();
+        obj.setJobClass(UnsentMessageSanitizingWorker.class);
+        obj.setDurability(true);
+        return obj;
+    }
+
+    @Bean
+    @Scope(BeanDefinition.SCOPE_PROTOTYPE)
+    public CronTriggerFactoryBean stuckMessagesTrigger() {
+        if (domainContextProvider.getCurrentDomainSafely() == null) {
+            return null;
+        }
+
+        CronTriggerFactoryBean obj = new CronTriggerFactoryBean();
+        obj.setJobDetail(stuckMessagesJob().getObject());
+        obj.setCronExpression(domibusPropertyProvider.getProperty(DOMIBUS_MESSAGES_STUCK_CRON));
+        obj.setStartDelay(JOB_START_DELAY_IN_MS);
+        return obj;
+    }
+
 
     @Bean
     public JobDetailFactoryBean messageResendJob() {
@@ -636,23 +659,23 @@ public class DomainSchedulerFactoryConfiguration {
     }
 
     @Bean
-    public JobDetailFactoryBean finalRecipientCleanupJob() {
-        JobDetailFactoryBean obj = new JobDetailFactoryBean();
-        obj.setJobClass(FinalRecipientCleanupJob.class);
-        obj.setDurability(true);
+    @Scope(BeanDefinition.SCOPE_PROTOTYPE)
+    public CronTriggerFactoryBean dynamicDiscoveryCertificatesCleanupJobTrigger() {
+        if (domainContextProvider.getCurrentDomainSafely() == null ) {
+            return null;
+        }
+        CronTriggerFactoryBean obj = new CronTriggerFactoryBean();
+        obj.setJobDetail(dynamicDiscoveryCertificatesCleanupJob().getObject());
+        obj.setCronExpression(domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_CRON));
+        obj.setStartDelay(JOB_START_DELAY_IN_MS);
         return obj;
     }
 
     @Bean
-    @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public CronTriggerFactoryBean finalRecipientCleanupJobTrigger() {
-        if (domainContextProvider.getCurrentDomainSafely() == null) {
-            return null;
-        }
-        CronTriggerFactoryBean obj = new CronTriggerFactoryBean();
-        obj.setJobDetail(finalRecipientCleanupJob().getObject());
-        obj.setCronExpression(domibusPropertyProvider.getProperty(DOMIBUS_FINAL_RECIPIENT_CLEANUP_CRON));
-        obj.setStartDelay(JOB_START_DELAY_IN_MS);
+    public JobDetailFactoryBean dynamicDiscoveryCertificatesCleanupJob() {
+        JobDetailFactoryBean obj = new JobDetailFactoryBean();
+        obj.setJobClass(DynamicDiscoveryLookupsJob.class);
+        obj.setDurability(true);
         return obj;
     }
 

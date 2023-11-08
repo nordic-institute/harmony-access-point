@@ -127,9 +127,7 @@ public class BackendNotificationService {
         }
 
         final Map<String, String> errorProperties = new HashMap<>();
-        if (errorResult.getErrorCode() != null) {
-            errorProperties.put(MessageConstants.ERROR_CODE, errorResult.getErrorCode().getErrorCodeName());
-        }
+        errorProperties.put(MessageConstants.ERROR_CODE, errorResult.getErrorCodeAsString());
         errorProperties.put(MessageConstants.ERROR_DETAIL, errorResult.getErrorDetail());
         NotificationType notificationType = NotificationType.MESSAGE_RECEIVED_FAILURE;
         if (userMessage.isMessageFragment()) {
@@ -231,6 +229,7 @@ public class BackendNotificationService {
             createMessageDeleteBatchEvent(backend, individualMessageDeletedEvents);
         });
     }
+
     protected List<MessageDeletedEvent> getAllMessageIdsForBackend(String backend, final List<UserMessageLogDto> userMessageLogs) {
         List<MessageDeletedEvent> messageIds = userMessageLogs
                 .stream()
@@ -556,10 +555,12 @@ public class BackendNotificationService {
                                MSHRole mshRole, NotificationType notificationType, Map<String, String> properties) {
         Queue backendNotificationQueue = asyncNotificationConfiguration.getBackendNotificationQueue();
         LOG.debug("Notifying plugin [{}] using queue", asyncNotificationConfiguration.getBackendConnector().getName());
-        com.codahale.metrics.Timer.Context methodTimer = metricRegistry.timer(name("sendMessageToQueue.timer")).time();
-        NotifyMessageCreator notifyMessageCreator = new NotifyMessageCreator(mshRole, notificationType, properties, objectMapper);
-        jmsManager.sendMessageToQueue(notifyMessageCreator.createMessage(messageEvent), backendNotificationQueue);
-        methodTimer.stop();
+        metricRegistry.timer(name("sendMessageToQueue.timer")).time(
+                () -> {
+                    NotifyMessageCreator notifyMessageCreator = new NotifyMessageCreator(mshRole, notificationType, properties, objectMapper);
+                    jmsManager.sendMessageToQueue(notifyMessageCreator.createMessage(messageEvent), backendNotificationQueue);
+                }
+        );
     }
 
     protected void notifySync(MessageEvent messageEvent, BackendConnector<?, ?> backendConnector,

@@ -5,11 +5,10 @@ import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.model.AgreementRefEntity;
 import eu.domibus.api.model.PartyId;
 import eu.domibus.api.model.ServiceEntity;
-import eu.domibus.api.model.participant.FinalRecipientEntity;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
-import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
@@ -27,7 +26,6 @@ import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections.CollectionUtils;
-import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
@@ -62,14 +60,14 @@ public class CachingPModeProvider extends PModeProvider {
     @Autowired
     private PModeValidationHelper pModeValidationHelper;
 
-    @Autowired
-    FinalRecipientService finalRecipientService;
-
     //Don't access directly, use getter instead
     private volatile Configuration configuration;
 
     @Autowired
     private ProcessPartyExtractorProvider processPartyExtractorProvider;
+
+    @Autowired
+    protected List<PModeEventListener> pModeEventListeners;
 
     //pull processes cache.
     private final Map<Party, List<Process>> pullProcessesByInitiatorCache = new HashMap<>();
@@ -238,17 +236,23 @@ public class CachingPModeProvider extends PModeProvider {
      * @param receiverParty the receiverParty
      */
     protected boolean matchResponder(final Process process, final String receiverParty) {
-        //Responder is always required for this method to return true
-        if (CollectionUtils.isEmpty(process.getResponderParties())) {
-            return false;
-        }
-
-        for (final Party party : process.getResponderParties()) {
-            if (equalsIgnoreCase(party.getName(), receiverParty)) {
-                return true;
-            }
+        final Party responderParty = getResponderParty(process, receiverParty);
+        if (responderParty != null) {
+            return true;
         }
         return false;
+    }
+
+    protected Party getResponderParty(final Process process, final String receiverParty) {
+        if (CollectionUtils.isEmpty(process.getResponderParties())) {
+            return null;
+        }
+        for (final Party party : process.getResponderParties()) {
+            if (equalsIgnoreCase(party.getName(), receiverParty)) {
+                return party;
+            }
+        }
+        return null;
     }
 
     protected void checkResponderMismatch(Process process, ProcessTypePartyExtractor processTypePartyExtractor, LegFilterCriteria legFilterCriteria) {
@@ -439,7 +443,7 @@ public class CachingPModeProvider extends PModeProvider {
      * @param legFilterCriteria
      * @return Set of {@link LegConfiguration} having no mismatch errors.
      */
-    protected  Set<LegConfiguration> filterMatchingLegConfigurations(List<Process> matchingProcessesList, LegFilterCriteria legFilterCriteria) {
+    protected Set<LegConfiguration> filterMatchingLegConfigurations(List<Process> matchingProcessesList, LegFilterCriteria legFilterCriteria) {
         Set<LegConfiguration> candidateLegs = new LinkedHashSet<>();
         Set<String> mismatchedMpcs = new HashSet<>();
         boolean foundMatchedMpc = false;
@@ -713,43 +717,60 @@ public class CachingPModeProvider extends PModeProvider {
                 return party;
             }
         }
-        throw new ConfigurationException("no matching sender party found with name: " + partyKey);
+        throw new ConfigurationException("No matching sender party found with name: " + partyKey);
     }
 
     @Override
     public Party getReceiverParty(final String pModeKey) {
         final String partyKey = this.getReceiverPartyNameFromPModeKey(pModeKey);
-        for (final Party party : this.getConfiguration().getBusinessProcesses().getParties()) {
-            if (equalsIgnoreCase(party.getName(), partyKey)) {
-                return party;
-            }
+        final Party receiverPartyByPartyName = getPartyByName(partyKey);
+        if (receiverPartyByPartyName != null) {
+            return receiverPartyByPartyName;
         }
-        throw new ConfigurationException("no matching receiver party found with name: " + partyKey);
+        throw new ConfigurationException("No matching receiver party found with name: " + partyKey);
     }
 
     @Override
-    public String getReceiverPartyEndpoint(Party receiverParty, String finalRecipient) {
-        final boolean useDynamicDiscovery = BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY));
-        if (useDynamicDiscovery) {
-            //try to get the party URL from the cached final participant URLs
-            String finalRecipientAPUrl = finalRecipientService.getEndpointURL(finalRecipient);
-
-            if (StringUtils.isNotBlank(finalRecipientAPUrl)) {
-                LOG.debug("Determined from cache the endpoint URL [{}] for party [{}] and final recipient [{}]", finalRecipientAPUrl, receiverParty.getName(), finalRecipient);
-                return finalRecipientAPUrl;
+    public synchronized void removeReceiverParty(String partyName) {
+        final List<Process> allProcesses = findAllProcesses();
+        for (Process process : allProcesses) {
+            final Party removedParty = process.removeResponder(partyName);
+            if (removedParty != null) {
+                LOG.info("Removed party [{}] from process [{}] ->responderParties [{}]", partyName, process.getName());
             }
         }
-        //in case of dynamic discovery, we default to the endpoint from the PMode which is added dynamically at runtime
-        final String receiverPartyEndpoint = receiverParty.getEndpoint();
-        LOG.debug("Determined from PMode the endpoint URL [{}] for party [{}]", receiverPartyEndpoint, receiverParty.getName());
-        return receiverPartyEndpoint;
     }
 
-    public void setReceiverPartyEndpoint(String finalRecipient, String finalRecipientEndpointUrl) {
-        LOG.debug("Setting the endpoint URL to [{}] for final recipient [{}]", finalRecipientEndpointUrl, finalRecipient);
-        synchronized (configurationLock) {
-            finalRecipientService.saveFinalRecipientEndpoint(finalRecipient, finalRecipientEndpointUrl, domain);
+    @Override
+    public synchronized Party removeParty(String partyName) {
+        //remove from businessProcesses->parties
+        final List<Party> partyList = this.getConfiguration().getBusinessProcesses().getParties();
+        final Iterator<Party> partyIterator = partyList.iterator();
+        while (partyIterator.hasNext()) {
+            Party party = partyIterator.next();
+            if (StringUtils.equalsIgnoreCase(partyName, party.getName())) {
+                partyIterator.remove();
+                LOG.info("Removed party [{}] from the party list: businessProcesses->parties", partyName);
+                return party;
+            }
         }
+        return null;
+    }
+
+    /**
+     * Search for the party in the Pmode parties list
+     */
+    @Override
+    public Party getPartyByName(final String partyName) {
+        LOG.debug("Finding party by name [{}]", partyName);
+        for (final Party party : this.getConfiguration().getBusinessProcesses().getParties()) {
+            if (equalsIgnoreCase(party.getName(), partyName)) {
+                LOG.debug("Found party by name [{}]", partyName);
+                return party;
+            }
+        }
+        LOG.debug("Could not find party by name [{}]", partyName);
+        return null;
     }
 
     @Override
@@ -822,7 +843,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public int getRetentionDownloadedByMpcURI(final String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
-        if (mpc.isPresent()){
+        if (mpc.isPresent()) {
             return mpc.get().getRetentionDownloaded();
         }
 
@@ -847,7 +868,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public int getRetentionUndownloadedByMpcURI(final String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
-        if (mpc.isPresent()){
+        if (mpc.isPresent()) {
             return mpc.get().getRetentionUndownloaded();
         }
 
@@ -859,7 +880,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public int getRetentionSentByMpcURI(final String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
-        if (mpc.isPresent()){
+        if (mpc.isPresent()) {
             return mpc.get().getRetentionSent();
         }
 
@@ -868,9 +889,9 @@ public class CachingPModeProvider extends PModeProvider {
         return -1;
     }
 
-    public int getMetadataRetentionOffsetByMpcURI(String mpcURI){
+    public int getMetadataRetentionOffsetByMpcURI(String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
-        if (mpc.isPresent()){
+        if (mpc.isPresent()) {
             return mpc.get().getMetadataRetentionOffset();
         }
 
@@ -881,7 +902,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     private Optional<Mpc> findMpcByQualifiedName(String mpcURI) {
         Set<Mpc> mpcSet = getConfiguration().getMpcs();
-        if(CollectionUtils.isNotEmpty(mpcSet)){
+        if (CollectionUtils.isNotEmpty(mpcSet)) {
             return mpcSet.stream()
                     .filter(mpc -> equalsIgnoreCase(mpc.getQualifiedName(), mpcURI))
                     .findFirst();
@@ -946,13 +967,15 @@ public class CachingPModeProvider extends PModeProvider {
                 return role;
             }
         }
-        LOG.businessError(DomibusMessageCode.BUS_PARTY_ROLE_NOT_FOUND, roleValue);
         boolean rolesEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
         if (rolesEnabled) {
+            LOG.businessError(DomibusMessageCode.BUS_PARTY_ROLE_NOT_FOUND, roleValue);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
                     .message("No matching role found with value: " + roleValue)
                     .build();
+        } else {
+            LOG.debug("No Role with value [{}] has been found", roleValue);
         }
 
         return null;
@@ -965,7 +988,19 @@ public class CachingPModeProvider extends PModeProvider {
 
             this.pullProcessByMpcCache.clear();
             this.pullProcessesByInitiatorCache.clear();
-            finalRecipientService.clearFinalRecipientAccessPointUrls(domain);
+
+            if (CollectionUtils.isNotEmpty(pModeEventListeners)) {
+                //we call the pmode event listeners
+                pModeEventListeners.stream().forEach(pModeEventListener -> {
+                    try {
+                        pModeEventListener.onRefreshPMode();
+                    } catch (Exception e) {
+                        LOG.error("Error in PMode event listener [{}]: onRefreshPMode", pModeEventListener.getName(), e);
+                    }
+                });
+            }
+
+            //add here a listener when clearing the pmode cache
             this.init(); //reloads the config
         }
     }
@@ -1097,7 +1132,7 @@ public class CachingPModeProvider extends PModeProvider {
         for (Process process : processes) {
             for (LegConfiguration legConfiguration : process.getLegs()) {
                 LOG.trace("Find Party in leg [{}]", legConfiguration.getName());
-                if (legConfiguration.getService()!= null && equalsIgnoreCase(legConfiguration.getService().getValue(), service)
+                if (legConfiguration.getService() != null && equalsIgnoreCase(legConfiguration.getService().getValue(), service)
                         && legConfiguration.getAction() != null && equalsIgnoreCase(legConfiguration.getAction().getValue(), action)) {
                     result.addAll(getProcessPartiesId(process, getCorrespondingPartiesFn));
                 }
@@ -1250,6 +1285,21 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
+    public int getMaxRetryTimeout() {
+        final LegConfigurationPerMpc legConfigurationPerMpc = getAllLegConfigurations();
+        List<LegConfiguration> legConfigurations = new ArrayList<>();
+        legConfigurationPerMpc.values().stream().forEach(legConfigurations::addAll);
+
+        int maxRetry = legConfigurations.stream()
+                .map(legConfiguration -> legConfiguration.getReceptionAwareness().getRetryTimeout())
+                .max(Comparator.naturalOrder())
+                .orElse(-1);
+
+        LOG.debug("Got max retryTimeout [{}]", maxRetry);
+        return maxRetry;
+    }
+
+    @Override
     public String findMpcUri(final String mpcName) throws EbMS3Exception {
         for (final Mpc mpc : this.getConfiguration().getMpcs()) {
             if (equalsIgnoreCase(mpc.getName(), mpcName)) {
@@ -1272,12 +1322,5 @@ public class CachingPModeProvider extends PModeProvider {
             }
         }
         return null;
-    }
-
-    @Override
-    public List<FinalRecipientEntity> deleteFinalRecipientsOlderThan(int numberOfDays){
-        List<FinalRecipientEntity> oldFinalRecipients = finalRecipientService.getFinalRecipientsOlderThan(numberOfDays);
-        finalRecipientService.deleteFinalRecipients(oldFinalRecipients, domain);
-        return oldFinalRecipients;
     }
 }
