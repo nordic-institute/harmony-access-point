@@ -118,6 +118,7 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
                 .and()
                 .authorizeRequests()
                 .antMatchers("/", "/index.html", "/login",
+                        "/console", "/console/**",
                         "/rest/security/authentication",
                         "/rest/application/info",
                         "/rest/application/name",

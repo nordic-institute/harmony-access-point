@@ -48,7 +48,7 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        registry.addViewController("/").setViewName("forward:/index.html");
+        registry.addViewController("/console/").setViewName("forward:/index.html");
     }
 
     @Override
@@ -58,7 +58,7 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(final ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/**").addResourceLocations("/");
+        registry.addResourceHandler("/console/**").addResourceLocations("/");
     }
 
     @Bean
