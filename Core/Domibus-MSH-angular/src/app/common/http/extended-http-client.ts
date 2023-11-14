@@ -21,6 +21,8 @@ export class ExtendedHttpInterceptor implements HttpInterceptor {
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
 
+    console.debug('request .url=', request.url)
+
     if (request.url && request.url.startsWith('rest/')) { // Clone the request and modify the URL
       request = request.clone({
         url: '../' + request.url
