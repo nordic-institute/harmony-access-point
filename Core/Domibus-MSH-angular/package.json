@@ -5,7 +5,7 @@
   "angular-cli": {},
   "scripts": {
     "ng": "ng",
-    "start": "ng serve --proxy-config proxy-config.js --serve-path domibus",
+    "start": "ng serve --proxy-config proxy-config.js --serve-path /domibus/console",
     "build": "ng build --base-href /domibus/console/",
     "prod": "ng build --prod --output-path=./src/main/resources/META-INF/resources --base-href /domibus/console/",
     "test": "ng test",
