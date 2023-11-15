@@ -14,12 +14,10 @@
         <addColumn tableName="TB_PM_MPC">
             <column defaultValueNumeric="-1" name="RETENTION_SENT_SUCCESS" type="INT"
                     remarks="Retention time for sent success (acknowledged) messages">
-                <constraints nullable="false"/>
             </column>
 
             <column defaultValueNumeric="-1" name="RETENTION_SENT_FAILURE" type="INT"
                     remarks="Retention time for sent failure messages">
-                <constraints nullable="false"/>
             </column>
         </addColumn>
     </changeSet>
