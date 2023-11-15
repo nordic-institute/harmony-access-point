@@ -527,6 +527,8 @@ public abstract class PModeProvider {
     public abstract int getRetentionUndownloadedByMpcURI(final String mpcURI);
 
     public abstract int getRetentionSentByMpcURI(final String mpcURI);
+    public abstract int getRetentionSentSuccessByMpcURI(final String mpcURI);
+    public abstract int getRetentionSentFailureByMpcURI(final String mpcURI);
 
     public abstract boolean isDeleteMessageMetadataByMpcURI(final String mpcURI);
 

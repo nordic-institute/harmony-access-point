@@ -157,15 +157,15 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         deleteMessagePayload(messagesToClean);
     }
     protected void deleteSentSuccessMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
-        final int messageRetentionMinutes = pModeProvider.getRetentionSentByMpcURI(mpc);
+        final int messageRetentionMinutes = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
 
         if (messageRetentionMinutes < 0) { // if -1 the messages will be kept indefinitely
-            LOG.trace("Retention of sent messages is not active.");
+            LOG.trace("Retention of sent success(acknowledged) messages is not active.");
             return;
         }
 
         int metadataRetentionOffset = pModeProvider.getMetadataRetentionOffsetByMpcURI(mpc);
-        LOG.debug("Deleting expired sent messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
+        LOG.debug("Deleting expired sent success messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
                 mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
         Date messageRetentionDate = DateUtils.addMinutes(new Date(), messageRetentionMinutes * -1);
         if (pModeProvider.isDeleteMessageMetadataByMpcURI(mpc) && metadataRetentionOffset == 0) {
@@ -179,15 +179,15 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         deleteMessagePayload(messagesToClean);
     }
     protected void deleteSentFailureMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
-        final int messageRetentionMinutes = pModeProvider.getRetentionSentByMpcURI(mpc);
+        final int messageRetentionMinutes = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
 
         if (messageRetentionMinutes < 0) { // if -1 the messages will be kept indefinitely
-            LOG.trace("Retention of sent messages is not active.");
+            LOG.trace("Retention of sent failure messages is not active.");
             return;
         }
 
         int metadataRetentionOffset = pModeProvider.getMetadataRetentionOffsetByMpcURI(mpc);
-        LOG.debug("Deleting expired sent messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
+        LOG.debug("Deleting expired sent failure messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
                 mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
         Date messageRetentionDate = DateUtils.addMinutes(new Date(), messageRetentionMinutes * -1);
         if (pModeProvider.isDeleteMessageMetadataByMpcURI(mpc) && metadataRetentionOffset == 0) {

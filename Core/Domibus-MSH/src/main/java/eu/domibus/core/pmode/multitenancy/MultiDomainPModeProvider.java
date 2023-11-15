@@ -214,7 +214,14 @@ public class MultiDomainPModeProvider extends PModeProvider {
     public int getRetentionUndownloadedByMpcURI(String mpcURI) {
         return getCurrentPModeProvider().getRetentionUndownloadedByMpcURI(mpcURI);
     }
-
+    @Override
+    public int getRetentionSentSuccessByMpcURI(final String mpcURI) {
+        return getCurrentPModeProvider().getRetentionSentSuccessByMpcURI(mpcURI);
+    }
+    @Override
+    public int getRetentionSentFailureByMpcURI(final String mpcURI) {
+        return getCurrentPModeProvider().getRetentionSentFailureByMpcURI(mpcURI);
+    }
     @Override
     public int getRetentionSentByMpcURI(final String mpcURI) {
         return getCurrentPModeProvider().getRetentionSentByMpcURI(mpcURI);

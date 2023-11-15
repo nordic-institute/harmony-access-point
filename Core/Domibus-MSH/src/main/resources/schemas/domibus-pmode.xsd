@@ -24,6 +24,10 @@
                                                   use="required"/>
                                     <xs:attribute name="retention_sent" type="xs:int"
                                                   use="optional" default="-1"/>
+                                    <xs:attribute name="retention_sent_success" type="xs:int"
+                                                  use="optional" default="-1"/>
+                                    <xs:attribute name="retention_sent_failure" type="xs:int"
+                                                  use="optional" default="-1"/>
                                     <xs:attribute name="delete_message_metadata" type="xs:boolean"
                                                   use="optional" default="false"/>
                                     <xs:attribute name="max_batch_delete" type="max10k-integer"
