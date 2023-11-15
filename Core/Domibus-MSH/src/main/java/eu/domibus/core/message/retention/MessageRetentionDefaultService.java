@@ -112,8 +112,8 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         deleteExpiredNotDownloadedMessages(mpc, expiredNotDownloadedMessagesLimit, eArchiveIsActive);
         deleteExpiredSentMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
         deleteExpiredPayloadDeletedMessages(mpc, expiredPayloadDeletedMessagesLimit, eArchiveIsActive);
-        deleteSentSuccessMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
-        deleteSentFailureMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
+        deleteExpiredSentSuccessMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
+        deleteExpiredSentFailureMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
     }
 
     protected void deleteExpiredDownloadedMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
@@ -156,7 +156,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         }
         deleteMessagePayload(messagesToClean);
     }
-    protected void deleteSentSuccessMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
+    protected void deleteExpiredSentSuccessMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
         final int messageRetentionMinutes = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
 
         if (messageRetentionMinutes < 0) { // if -1 the messages will be kept indefinitely
@@ -178,7 +178,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
                 mpc, deleteMessagesLimit, false, eArchiveIsActive);
         deleteMessagePayload(messagesToClean);
     }
-    protected void deleteSentFailureMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
+    protected void deleteExpiredSentFailureMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
         final int messageRetentionMinutes = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
 
         if (messageRetentionMinutes < 0) { // if -1 the messages will be kept indefinitely
