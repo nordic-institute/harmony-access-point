@@ -8,20 +8,6 @@
     <!-- properties - to be used in column definitions -->
     <include file="common/changelog-properties-v2.xml" relativeToChangelogFile="true"/>
 
-    <changeSet author="azhikso" id="EDELIVERY-11935">
-        <comment>Add columns for acknowledged and sent failure messages retention time</comment>
-
-        <addColumn tableName="TB_PM_MPC">
-            <column defaultValueNumeric="-1" name="RETENTION_SENT_SUCCESS" type="INT"
-                    remarks="Retention time for sent success (acknowledged) messages">
-            </column>
-
-            <column defaultValueNumeric="-1" name="RETENTION_SENT_FAILURE" type="INT"
-                    remarks="Retention time for sent failure messages">
-            </column>
-        </addColumn>
-    </changeSet>
-
     <!-- this file must be included in every future changelog-xx-delta.xml or changelog-multi-tenancy-xx-delta.xml -->
     <include file="common/changelog-version-inserts.xml" relativeToChangelogFile="true"/>
 
