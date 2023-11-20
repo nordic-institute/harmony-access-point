@@ -10,7 +10,9 @@
 			 retention_undownloaded="0"
 			 retention_sent="0"
 			 delete_message_metadata="true"
-			 max_batch_delete="1000"/>
+			 max_batch_delete="1000"
+			 retention_sent_failure="0"
+			 retention_sent_success="0"/>
 		<mpc name="pullMpc"
 			 qualifiedName="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull"
 			 enabled="true"
@@ -19,7 +21,9 @@
 			 retention_undownloaded="0"
 			 retention_sent="0"
 			 delete_message_metadata="true"
-			 max_batch_delete="1000"/>
+			 max_batch_delete="1000"
+			 retention_sent_failure="0"
+			 retention_sent_success="0"/>
 	</mpcs>
 	<businessProcesses>
 		<roles>
