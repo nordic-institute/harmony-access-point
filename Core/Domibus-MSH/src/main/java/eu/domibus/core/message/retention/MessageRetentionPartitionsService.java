@@ -270,8 +270,10 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
                 retention = pModeProvider.getRetentionUndownloadedByMpcURI(mpc);
                 break;
             case ACKNOWLEDGED:
+                retention = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
+                break;
             case SEND_FAILURE:
-                retention = pModeProvider.getRetentionSentByMpcURI(mpc);
+                retention = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
                 break;
             default:
                 retention = -1;

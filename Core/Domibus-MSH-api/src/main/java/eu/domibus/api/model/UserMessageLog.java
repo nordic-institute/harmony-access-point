@@ -146,11 +146,10 @@ import java.util.Date;
                 query = "SELECT DISTINCT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,p)"+
                         "FROM UserMessageLog uml                                                                        " +
                         "INNER JOIN uml.userMessage um  " +
-                        "INNER JOIN uml.messageStatus mstat "+
                         "INNER JOIN um.mpc mpc "+
                         "left join um.messageProperties p  "+
-                        "where mstat.messageStatus = eu.domibus.api.model.MessageStatus.ACKNOWLEDGED       " +
-                        "and mpc.value = :MPC                                                                           " +
+                        "where uml.messageStatus.messageStatus = :MESSAGE_STATUS          " +
+                        "and mpc.value = :MPC " +
                         "and uml.deleted is null                                                                        " +
                         "and uml.modificationTime is not null                                                                 " +
                         "and uml.modificationTime < :DATE                                                                     "+
@@ -159,11 +158,10 @@ import java.util.Date;
                 query = "SELECT DISTINCT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,p)"+
                         "FROM UserMessageLog uml                                                                        " +
                         "INNER JOIN uml.userMessage um  " +
-                        "INNER JOIN uml.messageStatus mstat "+
                         "INNER JOIN um.mpc mpc "+
                         "left join um.messageProperties p  "+
-                        "where mstat.messageStatus = eu.domibus.api.model.MessageStatus.ACKNOWLEDGED       " +
-                        "and mpc.value = :MPC                                                                        " +
+                        "where uml.messageStatus.messageStatus = :MESSAGE_STATUS          " +
+                        "and mpc.value = :MPC " +
                         "and uml.modificationTime is not null                                                                 " +
                         "and uml.modificationTime < :DATE                                                                     "+
                         "and ((:EARCHIVE_IS_ACTIVE = true and uml.archived is not null) or :EARCHIVE_IS_ACTIVE = false)"),
@@ -171,11 +169,10 @@ import java.util.Date;
                 query = "SELECT DISTINCT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,p)"+
                         "FROM UserMessageLog uml                                                                        " +
                         "INNER JOIN uml.userMessage um  " +
-                        "INNER JOIN uml.messageStatus mstat "+
                         "INNER JOIN um.mpc mpc "+
                         "left join um.messageProperties p  "+
-                        "where mstat.messageStatus = eu.domibus.api.model.MessageStatus.SEND_FAILURE  " +
-                        "and mpc.value = :MPC                                                                           " +
+                        "where uml.messageStatus.messageStatus = :MESSAGE_STATUS          " +
+                        "and mpc.value = :MPC " +
                         "and uml.deleted is null                                                                        " +
                         "and uml.modificationTime is not null                                                                 " +
                         "and uml.modificationTime < :DATE                                                                     "+
@@ -184,11 +181,10 @@ import java.util.Date;
                 query = "SELECT DISTINCT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,p)"+
                         "FROM UserMessageLog uml                                                                        " +
                         "INNER JOIN uml.userMessage um  " +
-                        "INNER JOIN uml.messageStatus mstat "+
                         "INNER JOIN um.mpc mpc "+
                         "left join um.messageProperties p  "+
-                        "where mstat.messageStatus = eu.domibus.api.model.MessageStatus.SEND_FAILURE        " +
-                        "and mpc.value = :MPC                                                                        " +
+                        "where uml.messageStatus.messageStatus = :MESSAGE_STATUS          " +
+                        "and mpc.value = :MPC " +
                         "and uml.modificationTime is not null                                                                 " +
                         "and uml.modificationTime < :DATE                                                                     "+
                         "and ((:EARCHIVE_IS_ACTIVE = true and uml.archived is not null) or :EARCHIVE_IS_ACTIVE = false)"),

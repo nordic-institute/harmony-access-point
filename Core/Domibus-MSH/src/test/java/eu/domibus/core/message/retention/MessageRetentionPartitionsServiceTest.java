@@ -114,6 +114,12 @@ public class MessageRetentionPartitionsServiceTest {
             pModeProvider.getRetentionSentByMpcURI(anyString);
             result = 600;
 
+            pModeProvider.getRetentionSentFailureByMpcURI(anyString);
+            result = 600;
+
+            pModeProvider.getRetentionSentSuccessByMpcURI(anyString);
+            result = 600;
+
             pModeProvider.getMpcURIList();
             result = mpcs;
 

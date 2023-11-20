@@ -320,6 +320,16 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
         return query.getResultList();
     }
 
+    private List<UserMessageLogDto> getMessagesOlderThanWithStatus(Date startDate, String mpc, Integer expiredMessagesLimit, String queryName, boolean eArchiveIsActive, eu.domibus.api.model.MessageStatus status) {
+        Query query = em.createNamedQuery(queryName);
+        query.setParameter("DATE", startDate);
+        query.setParameter("MESSAGE_STATUS", status);
+        query.setParameter("MPC", mpc);
+        query.setParameter("EARCHIVE_IS_ACTIVE", eArchiveIsActive);
+        query.setMaxResults(expiredMessagesLimit);
+        return query.getResultList();
+    }
+
     public List<UserMessageLogDto> getSentUserMessagesOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean isDeleteMessageMetadata, boolean eArchiveIsActive) {
         if (isDeleteMessageMetadata) {
             return getMessagesOlderThan(date, mpc, expiredSentMessagesLimit, "UserMessageLog.findSentUserMessagesOlderThan", eArchiveIsActive);
@@ -331,7 +341,7 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
 
     public List<UserMessageLogDto> getSentSuccessUserMessagesOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean isDeleteMessageMetadata, boolean eArchiveIsActive) {
         if (isDeleteMessageMetadata) {
-            return getMessagesOlderThan(date, mpc, expiredSentMessagesLimit, "UserMessageLog.findSentSuccessUserMessagesOlderThan", eArchiveIsActive);
+            return getMessagesOlderThanWithStatus(date, mpc, expiredSentMessagesLimit, "UserMessageLog.findSentSuccessUserMessagesOlderThan", eArchiveIsActive, eu.domibus.api.model.MessageStatus.ACKNOWLEDGED);
         }
         // return only messages with payload not already cleared
         return getSentSuccessUserMessagesWithPayloadNotClearedOlderThan(date, mpc, expiredSentMessagesLimit, eArchiveIsActive);
@@ -339,7 +349,7 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
 
     public List<UserMessageLogDto> getSentFailureUserMessagesOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean isDeleteMessageMetadata, boolean eArchiveIsActive) {
         if (isDeleteMessageMetadata) {
-            return getMessagesOlderThan(date, mpc, expiredSentMessagesLimit, "UserMessageLog.findSentFailureUserMessagesOlderThan", eArchiveIsActive);
+            return getMessagesOlderThanWithStatus(date, mpc, expiredSentMessagesLimit, "UserMessageLog.findSentFailureUserMessagesOlderThan", eArchiveIsActive, eu.domibus.api.model.MessageStatus.SEND_FAILURE);
         }
         // return only messages with payload not already cleared
         return getSentFailureUserMessagesWithPayloadNotClearedOlderThan(date, mpc, expiredSentMessagesLimit, eArchiveIsActive);
@@ -395,10 +405,11 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
     }
 
     protected List<UserMessageLogDto> getSentSuccessUserMessagesWithPayloadNotClearedOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean eArchiveIsActive) {
-        return getMessagesOlderThan(date, mpc, expiredSentMessagesLimit, "UserMessageLog.findSentSuccessUserMessagesWithPayloadNotClearedOlderThan", eArchiveIsActive);
+        return getMessagesOlderThanWithStatus(date, mpc, expiredSentMessagesLimit, "UserMessageLog.findSentSuccessUserMessagesWithPayloadNotClearedOlderThan", eArchiveIsActive, eu.domibus.api.model.MessageStatus.ACKNOWLEDGED);
     }
+
     protected List<UserMessageLogDto> getSentFailureUserMessagesWithPayloadNotClearedOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean eArchiveIsActive) {
-        return getMessagesOlderThan(date, mpc, expiredSentMessagesLimit, "UserMessageLog.findSentFailureUserMessagesWithPayloadNotClearedOlderThan", eArchiveIsActive);
+        return getMessagesOlderThanWithStatus(date, mpc, expiredSentMessagesLimit, "UserMessageLog.findSentFailureUserMessagesWithPayloadNotClearedOlderThan", eArchiveIsActive, eu.domibus.api.model.MessageStatus.SEND_FAILURE);
     }
     @Transactional
     public int getAllMessagesWithStatus(String mpc, MessageStatus messageStatus, String partitionName) {
