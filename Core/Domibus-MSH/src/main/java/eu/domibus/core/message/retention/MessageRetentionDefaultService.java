@@ -110,10 +110,10 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
                 " and expiredNotDownloadedMessagesLimit [{}]", mpc, expiredDownloadedMessagesLimit, expiredNotDownloadedMessagesLimit);
         deleteExpiredDownloadedMessages(mpc, expiredDownloadedMessagesLimit, eArchiveIsActive);
         deleteExpiredNotDownloadedMessages(mpc, expiredNotDownloadedMessagesLimit, eArchiveIsActive);
-        deleteExpiredSentMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
-        deleteExpiredPayloadDeletedMessages(mpc, expiredPayloadDeletedMessagesLimit, eArchiveIsActive);
         deleteExpiredSentSuccessMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
         deleteExpiredSentFailureMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
+        deleteExpiredSentMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
+        deleteExpiredPayloadDeletedMessages(mpc, expiredPayloadDeletedMessagesLimit, eArchiveIsActive);
     }
 
     protected void deleteExpiredDownloadedMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
