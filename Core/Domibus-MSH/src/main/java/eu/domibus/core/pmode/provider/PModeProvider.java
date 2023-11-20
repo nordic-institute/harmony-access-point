@@ -96,7 +96,7 @@ public abstract class PModeProvider {
 
     public abstract boolean hasLegWithSplittingConfiguration();
 
-    @Transactional(readOnly = true) 
+    @Transactional(readOnly = true)
     public byte[] getPModeFile(long id) {
         final ConfigurationRaw rawConfiguration = getRawConfiguration(id);
         if (rawConfiguration == null) {
@@ -112,12 +112,12 @@ public abstract class PModeProvider {
         return new byte[0];
     }
 
-    @Transactional 
+    @Transactional
     public ConfigurationRaw getRawConfiguration(long id) {
         return this.configurationRawDAO.getConfigurationRaw(id);
     }
 
-    @Transactional 
+    @Transactional
     public PModeArchiveInfo getCurrentPmode() {
         final ConfigurationRaw currentRawConfiguration = this.configurationRawDAO.getCurrentRawConfiguration();
         if (currentRawConfiguration != null) {
@@ -136,7 +136,7 @@ public abstract class PModeProvider {
         configurationRawDAO.deleteById(id);
     }
 
-    @Transactional(readOnly = true) 
+    @Transactional(readOnly = true)
     public List<PModeArchiveInfo> getRawConfigurationList() {
         return this.configurationRawDAO.getDetailedConfigurationRaw();
     }
@@ -212,7 +212,8 @@ public abstract class PModeProvider {
         try {
             unmarshallerResult = xmlUtil.unmarshal(ignoreWhitespaces, jaxbContext, xmlStream, xsdStream);
             configuration = unmarshallerResult.getResult();
-        } catch (JAXBException | SAXException | ParserConfigurationException | XMLStreamException | NumberFormatException e) {
+        } catch (JAXBException | SAXException | ParserConfigurationException | XMLStreamException |
+                 NumberFormatException e) {
             LOG.error("Error unmarshalling the PMode", e);
             throw new XmlProcessingException("Error unmarshalling the PMode: " + e.getMessage(), e);
         }
@@ -527,7 +528,9 @@ public abstract class PModeProvider {
     public abstract int getRetentionUndownloadedByMpcURI(final String mpcURI);
 
     public abstract int getRetentionSentByMpcURI(final String mpcURI);
+
     public abstract int getRetentionSentSuccessByMpcURI(final String mpcURI);
+
     public abstract int getRetentionSentFailureByMpcURI(final String mpcURI);
 
     public abstract boolean isDeleteMessageMetadataByMpcURI(final String mpcURI);
