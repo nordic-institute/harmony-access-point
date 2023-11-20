@@ -10,9 +10,7 @@
              retention_undownloaded="0"
              retention_sent="0"
              delete_message_metadata="true"
-             max_batch_delete="1000"
-             retention_sent_failure="0"
-             retention_sent_success="0"/>/>
+             max_batch_delete="1000"/>
     </mpcs>
     <businessProcesses>
         <roles>
