@@ -36,9 +36,6 @@ public class PluginUserAuthenticationIT extends AbstractIT {
     UserMessageSecurityDefaultService userMessageSecurityDefaultService;
 
     @Autowired
-    protected AuthenticationService authenticationService;
-
-    @Autowired
     private AuthUtilsImpl authUtilsImpl;
 
     @Test
