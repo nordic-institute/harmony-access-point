@@ -2,6 +2,7 @@ package eu.domibus.security;
 
 import eu.domibus.AbstractIT;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.api.security.BasicAuthentication;
@@ -10,22 +11,24 @@ import eu.domibus.core.security.AuthUtilsImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.UserMessageSampleUtil;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED;
 
 /**
  * @author Soumya Chandran
  * @since 5.2
  */
 @Transactional
-@TestPropertySource(properties = {"domibus.auth.unsecureLoginAllowed=false"})
 public class PluginUserAuthenticationIT extends AbstractIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PluginUserAuthenticationIT.class);
@@ -36,6 +39,22 @@ public class PluginUserAuthenticationIT extends AbstractIT {
 
     @Autowired
     private AuthUtilsImpl authUtilsImpl;
+
+    @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
+    String originalValue;
+    @BeforeEach
+    public void initInstance() {
+        originalValue = domibusPropertyProvider.getProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
+        domibusPropertyProvider.setProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, "false");
+    }
+
+    @AfterEach
+    public void tearDown(){
+        domibusPropertyProvider.setProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, originalValue);
+
+    }
 
     @Test
     @Transactional
@@ -57,7 +76,6 @@ public class PluginUserAuthenticationIT extends AbstractIT {
     @Test
     @Transactional
     public void checkMessageAuthorizationWithUnsecureLoginAllowed_roleUser_validOriginalSender() {
-
         final UserMessage userMessage = UserMessageSampleUtil.createUserMessage();
         String propertyName = "originalSender";
         setBasicAuthentication_RoleUser_validOriginalSender();
@@ -66,25 +84,26 @@ public class PluginUserAuthenticationIT extends AbstractIT {
     }
 
     private static void setBasicAuthentication_RoleUser_invalidOriginalUser() {
-        BasicAuthentication authentication = new BasicAuthentication("pluginUser1", "pwd");
-        authentication.setAuthenticated(true);
-        authentication.setAuthorityList(Collections.singleton(new SimpleGrantedAuthority(AuthRole.ROLE_USER.name())));
+        BasicAuthentication authentication = createPluginUserWithBasicAuthentication();
         authentication.setOriginalUser("urn:oasis:names:tc:ebcore:partyid-type:unregistered:C3");
         SecurityContextHolder.getContext().setAuthentication(authentication);
     }
 
-    private static void setBasicAuthentication_RoleUser_validOriginalSender() {
+    private static BasicAuthentication createPluginUserWithBasicAuthentication() {
         BasicAuthentication authentication = new BasicAuthentication("pluginUser1", "pwd");
         authentication.setAuthenticated(true);
         authentication.setAuthorityList(Collections.singleton(new SimpleGrantedAuthority(AuthRole.ROLE_USER.name())));
+        return authentication;
+    }
+
+    private static void setBasicAuthentication_RoleUser_validOriginalSender() {
+        BasicAuthentication authentication = createPluginUserWithBasicAuthentication();
         authentication.setOriginalUser("urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1");
         SecurityContextHolder.getContext().setAuthentication(authentication);
     }
 
     private static void setBasicAuthentication_RoleUser_validFinalRecipient() {
-        BasicAuthentication authentication = new BasicAuthentication("pluginUser1", "pwd");
-        authentication.setAuthenticated(true);
-        authentication.setAuthorityList(Collections.singleton(new SimpleGrantedAuthority(AuthRole.ROLE_USER.name())));
+        BasicAuthentication authentication = createPluginUserWithBasicAuthentication();
         authentication.setOriginalUser("urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4");
         SecurityContextHolder.getContext().setAuthentication(authentication);
     }
