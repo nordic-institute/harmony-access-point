@@ -44,6 +44,7 @@ public class PluginUserAuthenticationIT extends AbstractIT {
     protected DomibusPropertyProvider domibusPropertyProvider;
 
     String originalValue;
+
     @BeforeEach
     public void initInstance() {
         originalValue = domibusPropertyProvider.getProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
@@ -51,7 +52,7 @@ public class PluginUserAuthenticationIT extends AbstractIT {
     }
 
     @AfterEach
-    public void tearDown(){
+    public void tearDown() {
         domibusPropertyProvider.setProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, originalValue);
 
     }
