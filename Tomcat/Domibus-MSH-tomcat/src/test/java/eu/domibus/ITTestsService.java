@@ -153,7 +153,7 @@ public class ITTestsService {
                 UserMessageLog byMessageId = userMessageLogDao.findByMessageId(messageId);
                 if (byMessageId != null) {
 
-                    UserMessageLogDto userMessageLogDto = new UserMessageLogDto(byMessageId.getUserMessage().getEntityId(), byMessageId.getUserMessage().getMessageId(), byMessageId.getBackend(), null);
+                    UserMessageLogDto userMessageLogDto = new UserMessageLogDto(byMessageId.getUserMessage().getEntityId(), byMessageId.getUserMessage().getMessageId(), byMessageId.getBackend());
                     userMessageLogDto.setProperties(userMessageDefaultServiceHelper.getProperties(byMessageId.getUserMessage()));
                     allMessages.add(userMessageLogDto);
                 } else {
