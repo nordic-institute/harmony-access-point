@@ -111,12 +111,6 @@ public class MessageRetentionPartitionsServiceTest {
             pModeProvider.getRetentionUndownloadedByMpcURI(anyString);
             result = 1300;
 
-            pModeProvider.getRetentionSentSuccessByMpcURI(anyString);
-            result = 600;
-
-            pModeProvider.getRetentionSentFailureByMpcURI(anyString);
-            result = 600;
-
             pModeProvider.getRetentionSentByMpcURI(anyString);
             result = 600;
 
