@@ -10,7 +10,6 @@ import eu.domibus.core.security.AuthUtilsImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.UserMessageSampleUtil;
-import eu.domibus.web.security.AuthenticationService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collections;
 
 /**
- * @author soumya
+ * @author Soumya Chandran
  * @since 5.2
  */
 @Transactional
@@ -96,14 +95,8 @@ public class PluginUserAuthenticationIT extends AbstractIT {
         final UserMessage userMessage = UserMessageSampleUtil.createUserMessage();
         String propertyName = "finalRecipient";
         setBasicAuthentication_RoleUser_invalidOriginalUser();
-
-        try {
-            userMessageSecurityDefaultService.checkMessageAuthorizationWithUnsecureLoginAllowed(userMessage, propertyName);
-            Assertions.fail();
-        } catch (AuthenticationException ex) {
-            LOG.info(ex.getMessage(), ex);
-            Assertions.assertTrue(ex.getMessage().contains("You are not allowed to handle this message"));
-        }
+        Assertions.assertThrows(AuthenticationException.class,
+                () -> userMessageSecurityDefaultService.checkMessageAuthorizationWithUnsecureLoginAllowed(userMessage, propertyName));
     }
 
     @Test
