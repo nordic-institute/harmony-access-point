@@ -271,14 +271,35 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
                 break;
             case ACKNOWLEDGED:
             case SEND_FAILURE:
-                retention = pModeProvider.getRetentionSentByMpcURI(mpc);
-                break;
+                if (pModeProvider.getRetentionSentSuccessByMpcURI(mpc) != -1) {
+                    retention = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
+                    break;
+                }
+                if (pModeProvider.getRetentionSentFailureByMpcURI(mpc) != -1) {
+                    retention = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
+                    break;
+                }
+                if (pModeProvider.getRetentionSentByMpcURI(mpc) != -1) {
+                    retention = pModeProvider.getRetentionSentByMpcURI(mpc);
+                    break;
+                }
+
             default:
                 retention = -1;
         }
         LOG.debug("Retention value for MPC [{}] and messageStatus [{}] is [{}]", mpc, messageStatus, retention);
         return retention;
     }
+/*
+
+    private int getRetentionDownloadedByMpcURI(String mpc, MessageStatus messageStatus) {
+        int retention = -1;
+        if (messageStatus == DOWNLOADED) {
+            retention = pModeProvider.getRetentionDownloadedByMpcURI(mpc);
+        }
+        return retention;
+    }
+*/
 
     /**
      * @return maximum retention value configured or -1 if no custom retention is set; retention values set to -1 are ignored

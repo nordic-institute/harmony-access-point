@@ -889,6 +889,30 @@ public class CachingPModeProvider extends PModeProvider {
         return -1;
     }
 
+    @Override
+    public int getRetentionSentSuccessByMpcURI(final String mpcURI) {
+        Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
+        if (mpc.isPresent()) {
+            return mpc.get().getRetentionSentSuccess();
+        }
+
+        LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for acknowledged messages.", mpcURI);
+
+        return -1;
+    }
+
+    @Override
+    public int getRetentionSentFailureByMpcURI(final String mpcURI) {
+        Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
+        if (mpc.isPresent()) {
+            return mpc.get().getRetentionSentFailure();
+        }
+
+        LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for sent failure messages.", mpcURI);
+
+        return -1;
+    }
+
     public int getMetadataRetentionOffsetByMpcURI(String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
         if (mpc.isPresent()) {

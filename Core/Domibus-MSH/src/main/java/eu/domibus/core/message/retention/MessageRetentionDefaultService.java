@@ -110,6 +110,8 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
                 " and expiredNotDownloadedMessagesLimit [{}]", mpc, expiredDownloadedMessagesLimit, expiredNotDownloadedMessagesLimit);
         deleteExpiredDownloadedMessages(mpc, expiredDownloadedMessagesLimit, eArchiveIsActive);
         deleteExpiredNotDownloadedMessages(mpc, expiredNotDownloadedMessagesLimit, eArchiveIsActive);
+        deleteExpiredSentSuccessMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
+        deleteExpiredSentFailureMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
         deleteExpiredSentMessages(mpc, expiredSentMessagesLimit, eArchiveIsActive);
         deleteExpiredPayloadDeletedMessages(mpc, expiredPayloadDeletedMessagesLimit, eArchiveIsActive);
     }
@@ -117,18 +119,18 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
     protected void deleteExpiredDownloadedMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
         final int messageRetentionMinutes = pModeProvider.getRetentionDownloadedByMpcURI(mpc);
         // If messageRetentionMinutes is equal to -1, the messages will be kept indefinitely and, if 0 and no file system storage was used, they have already been deleted during download operation.
-        if (messageRetentionMinutes < 0) {
+        if (isRetentionActive(messageRetentionMinutes)) {
             LOG.trace("Retention of downloaded messages is not active.");
             return;
         }
 
-        int metadataRetentionOffset = pModeProvider.getMetadataRetentionOffsetByMpcURI(mpc);
+        int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
         LOG.debug("Deleting expired downloaded messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
                 mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
-        Date messageRetentionDate = DateUtils.addMinutes(new Date(), messageRetentionMinutes * -1);
+        Date messageRetentionDate = getMessageRetentionDate(messageRetentionMinutes);
         List<UserMessageLogDto> messagesToClean = userMessageLogDao.getDownloadedUserMessagesOlderThan(messageRetentionDate,
                 mpc, deleteMessagesLimit, eArchiveIsActive);
-        if (pModeProvider.isDeleteMessageMetadataByMpcURI(mpc) && metadataRetentionOffset == 0) {
+        if (isDeleteMessageMetadataAndPayload(mpc, metadataRetentionOffset)) {
             deleteMessageMetadataAndPayload(mpc, messagesToClean);
             return;
         }
@@ -137,42 +139,105 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
 
     protected void deleteExpiredNotDownloadedMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
         final int messageRetentionMinutes = pModeProvider.getRetentionUndownloadedByMpcURI(mpc);
-        if (messageRetentionMinutes < 0) {// if -1 the messages will be kept indefinitely and if 0, although it makes no sense, is legal
+        if (isRetentionActive(messageRetentionMinutes)) { // if -1 the messages will be kept indefinitely and if 0, although it makes no sense, is legal
             LOG.trace("Retention of not downloaded messages is not active.");
             return;
         }
 
-        int metadataRetentionOffset = pModeProvider.getMetadataRetentionOffsetByMpcURI(mpc);
+        int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
         LOG.debug("Deleting expired not-downloaded messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
                 mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
-        Date payloadRetentionLimit = DateUtils.addMinutes(new Date(), messageRetentionMinutes * -1);
+        Date payloadRetentionLimit = getMessageRetentionDate(messageRetentionMinutes);
         List<UserMessageLogDto> messagesToClean = userMessageLogDao.getUndownloadedUserMessagesOlderThan(payloadRetentionLimit,
                 mpc, deleteMessagesLimit, eArchiveIsActive);
-        if (pModeProvider.isDeleteMessageMetadataByMpcURI(mpc) && metadataRetentionOffset == 0) {
+        if (isDeleteMessageMetadataAndPayload(mpc, metadataRetentionOffset)) {
             deleteMessageMetadataAndPayload(mpc, messagesToClean);
             return;
         }
         deleteMessagePayload(messagesToClean);
     }
+    protected void deleteExpiredSentSuccessMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
+        final int messageRetentionMinutes = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
 
-    protected void deleteExpiredSentMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
+        if (isRetentionActive(messageRetentionMinutes)) {
+            LOG.trace("Retention of sent success(acknowledged) messages is not active.");
+            return;
+        }
+
+        int metadataRetentionOffset = getMetadataRetentionOffset(mpc);;
+        LOG.debug("Deleting expired sent success messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
+                mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
+        Date messageRetentionDate = getMessageRetentionDate(messageRetentionMinutes);
+        if (isDeleteMessageMetadataAndPayload(mpc, metadataRetentionOffset)) {
+            List<UserMessageLogDto> messagesToClean = userMessageLogDao.getSentSuccessUserMessagesOlderThan(messageRetentionDate,
+                    mpc, deleteMessagesLimit, true, eArchiveIsActive);
+            deleteMessageMetadataAndPayload(mpc, messagesToClean);
+            return;
+        }
+
+        List<UserMessageLogDto> messagesToClean = userMessageLogDao.getSentSuccessUserMessagesOlderThan(messageRetentionDate,
+                mpc, deleteMessagesLimit, false, eArchiveIsActive);
+        deleteMessagePayload(messagesToClean);
+    }
+
+    private static boolean isRetentionActive(int messageRetentionMinutes) {
+        // if -1 the messages will be kept indefinitely
+        return messageRetentionMinutes < 0;
+    }
+
+    private boolean isDeleteMessageMetadataAndPayload(String mpc, int metadataRetentionOffset) {
+        return pModeProvider.isDeleteMessageMetadataByMpcURI(mpc) && metadataRetentionOffset == 0;
+    }
+
+    private static Date getMessageRetentionDate(int messageRetentionMinutes) {
+        return DateUtils.addMinutes(new Date(), messageRetentionMinutes * -1);
+    }
+
+    private int getMetadataRetentionOffset(String mpc) {
+        return pModeProvider.getMetadataRetentionOffsetByMpcURI(mpc);
+    }
+    protected void deleteExpiredSentFailureMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
+        final int messageRetentionMinutes = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
+
+        if (isRetentionActive(messageRetentionMinutes)) {
+            LOG.trace("Retention of sent failure messages is not active.");
+            return;
+        }
+
+        int metadataRetentionOffset = getMetadataRetentionOffset(mpc);;
+        LOG.debug("Deleting expired sent failure messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
+                mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
+        Date messageRetentionDate = getMessageRetentionDate(messageRetentionMinutes);
+        if (isDeleteMessageMetadataAndPayload(mpc, metadataRetentionOffset)) {
+            List<UserMessageLogDto> messagesToClean = userMessageLogDao.getSentFailureUserMessagesOlderThan(messageRetentionDate,
+                    mpc, deleteMessagesLimit, true, eArchiveIsActive);
+            deleteMessageMetadataAndPayload(mpc, messagesToClean);
+            return;
+        }
+
+        List<UserMessageLogDto> messagesToClean = userMessageLogDao.getSentFailureUserMessagesOlderThan(messageRetentionDate,
+                mpc, deleteMessagesLimit, false, eArchiveIsActive);
+        deleteMessagePayload(messagesToClean);
+    }
+
+      protected void deleteExpiredSentMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
         final int messageRetentionMinutes = pModeProvider.getRetentionSentByMpcURI(mpc);
 
-        if (messageRetentionMinutes < 0) { // if -1 the messages will be kept indefinitely
+        if (isRetentionActive(messageRetentionMinutes)) {
             LOG.trace("Retention of sent messages is not active.");
             return;
         }
 
-        int metadataRetentionOffset = pModeProvider.getMetadataRetentionOffsetByMpcURI(mpc);
+        int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
         LOG.debug("Deleting expired sent messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
                 mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
-        Date messageRetentionDate = DateUtils.addMinutes(new Date(), messageRetentionMinutes * -1);
-        if (pModeProvider.isDeleteMessageMetadataByMpcURI(mpc) && metadataRetentionOffset == 0) {
+        Date messageRetentionDate = getMessageRetentionDate(messageRetentionMinutes);
+        if (isDeleteMessageMetadataAndPayload(mpc, metadataRetentionOffset)) {
             List<UserMessageLogDto> messagesToClean = userMessageLogDao.getSentUserMessagesOlderThan(messageRetentionDate,
                     mpc, deleteMessagesLimit, true, eArchiveIsActive);
             deleteMessageMetadataAndPayload(mpc, messagesToClean);
+            return;
         }
-
         List<UserMessageLogDto> messagesToClean = userMessageLogDao.getSentUserMessagesOlderThan(messageRetentionDate,
                 mpc, deleteMessagesLimit, false, eArchiveIsActive);
         deleteMessagePayload(messagesToClean);
@@ -185,7 +250,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
             return;
         }
 
-        int metadataRetentionOffset = pModeProvider.getMetadataRetentionOffsetByMpcURI(mpc);
+        int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
         LOG.debug("Deleting expired deleted messages for MPC [{}] using deleteMessagesLimit [{}], metadataRetentionOffset [{}]",
                 mpc, deleteMessagesLimit, metadataRetentionOffset);
         Date messageRetentionDate = DateUtils.addMinutes(new Date(), 1 - metadataRetentionOffset);  // give 1 minute for the previous state
@@ -203,7 +268,6 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         LOG.debug("Attempting to delete the payloads of [{}] messages", deleted);
         List<Long> entityIds = messagesToClean.stream()
                 .map(UserMessageLogDto::getEntityId)
-                .distinct()
                 .collect(Collectors.toList());
         userMessageDefaultService.clearPayloadData(entityIds);
         backendNotificationService.notifyMessageDeleted(messagesToClean);

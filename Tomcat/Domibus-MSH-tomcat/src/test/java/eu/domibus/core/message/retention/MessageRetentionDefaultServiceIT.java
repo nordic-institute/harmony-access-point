@@ -67,7 +67,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     @Test
     public void deleteExpiredNotDownloaded_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
-        uploadPmodeWithCustomMpc(true, 0, 2, MAX_VALUE, MAX_VALUE);
+        uploadPmodeWithCustomMpc(true, 0, 2, MAX_VALUE, MAX_VALUE, MAX_VALUE, MAX_VALUE);
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         makeMessageFieldOlder(messageId, "received", 10);
@@ -82,7 +82,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     @Test
     public void deleteExpiredNotDownloaded_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
-        uploadPmodeWithCustomMpc(true, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE);
+        uploadPmodeWithCustomMpc(true, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE,MAX_VALUE,MAX_VALUE);
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         makeMessageFieldOlder(messageId, "received", 10);
@@ -127,7 +127,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     @Test
     public void deleteExpiredDownloaded_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
-        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, 2, MAX_VALUE);
+        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE, MAX_VALUE);
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         setMessageStatus(messageId, MessageStatus.DOWNLOADED);
@@ -144,7 +144,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     @Disabled("EDELIVERY-6896")
     public void deleteExpiredDownloaded_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
-        uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE);
+        uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE, MAX_VALUE);
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         setMessageStatus(messageId, MessageStatus.DOWNLOADED);
@@ -173,7 +173,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     @Test
     public void deleteExpiredSent_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
-        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2);
+        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE);
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
@@ -189,7 +189,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     @Test
     public void deleteExpiredSent_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
-        uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2);
+        uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE);
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
@@ -205,9 +205,76 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     }
 
     @Test
+    public void deleteExpiredSentSuccess_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+        //given
+        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, 2, MAX_VALUE);
+        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
+        String messageId = receiveMessageToDelete();
+        setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
+        makeMessageFieldOlder(messageId, "modificationTime", 10);
+        //when
+        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false);
+        //then
+        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
+        assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
+                "Expecting all data to be deleted but instead we have:\n" + getMessageDetails(initialMap, finalMap));
+    }
+
+    @Test
+    public void deleteExpiredSentSuccess_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+        //given
+        uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2, 2, MAX_VALUE);
+        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
+        String messageId = receiveMessageToDelete();
+        setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
+        makeMessageFieldOlder(messageId, "modificationTime", 10);
+        //when
+        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false);
+        //then
+        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
+        assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
+                "Expecting the metadata to not be deleted but instead all data has been removed");
+        assertMedatadaNotDeleted(initialMap, finalMap);
+        assertPayloadDeleted(messageId);
+    }
+
+    @Test
+    public void deleteExpiredSentFailure_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+        //given
+        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, 2);
+        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
+        String messageId = receiveMessageToDelete();
+        setMessageStatus(messageId, MessageStatus.SEND_FAILURE);
+        makeMessageFieldOlder(messageId, "modificationTime", 10);
+        //when
+        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false);
+        //then
+        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
+        assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
+                "Expecting all data to be deleted but instead we have:\n" + getMessageDetails(initialMap, finalMap));
+    }
+
+    @Test
+    public void deleteExpiredSentFailure_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+        //given
+        uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, 2);
+        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
+        String messageId = receiveMessageToDelete();
+        setMessageStatus(messageId, MessageStatus.SEND_FAILURE);
+        makeMessageFieldOlder(messageId, "modificationTime", 10);
+        //when
+        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false);
+        //then
+        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
+        assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
+                "Expecting the metadata to not be deleted but instead all data has been removed");
+        assertMedatadaNotDeleted(initialMap, finalMap);
+        assertPayloadDeleted(messageId);
+    }
+    @Test
     public void deleteExpiredPayloadDeleted_deletesAll_ifIsDeleteMessageMetadata() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
-        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2);
+        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE);
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         setMessageStatus(messageId, MessageStatus.DELETED);
@@ -241,7 +308,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         userMessageLogDao.update(userMessageLog);
     }
 
-    private void uploadPmodeWithCustomMpc(boolean isDeleteMessageMetadata, int metadataOffset, int undownloaded, int downloaded, int sent) throws IOException, XmlProcessingException {
+    private void uploadPmodeWithCustomMpc(boolean isDeleteMessageMetadata, int metadataOffset, int undownloaded, int downloaded, int sent, int sentSuccess, int sentFailure) throws IOException, XmlProcessingException {
         Map<String, String> toReplace = new HashMap<>();
         toReplace.put("MPC_PLACEHOLDER",
                 "<mpc name=\"defaultMpc\"" +
@@ -253,6 +320,8 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
                         " retention_sent=\"" + sent + "\"" +
                         " delete_message_metadata=\"" + isDeleteMessageMetadata + "\"" +
                         " retention_metadata_offset=\"" + metadataOffset + "\"" +
+                        " retention_sent_success=\"" + sentSuccess + "\"" +
+                        " retention_sent_failure=\"" + sentFailure + "\"" +
                         "/>");
         uploadPMode(SERVICE_PORT, "dataset/pmode/PMode_custom_mpc.xml", toReplace);
     }

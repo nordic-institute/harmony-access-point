@@ -1871,6 +1871,12 @@
             <column name="RETENTION_SENT"
                     remarks="Retention time for sent messages (both send success and send failure)" type="INT"
                     defaultValueNumeric="-1"/>
+            <column name="RETENTION_SENT_SUCCESS"
+                    remarks="Retention time for sent success (acknowledged) messages" type="INT"
+                    defaultValueNumeric="-1"/>
+            <column name="RETENTION_SENT_FAILURE"
+                    remarks="Retention time for sent failure messages" type="INT"
+                    defaultValueNumeric="-1"/>
             <column name="DELETE_MESSAGE_METADATA"
                     remarks="Specifies whether the message metadata should be deleted or not." type="BOOLEAN"
                     defaultValueBoolean="false"/>
