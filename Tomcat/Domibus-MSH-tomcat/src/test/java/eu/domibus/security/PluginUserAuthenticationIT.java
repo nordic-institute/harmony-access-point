@@ -2,11 +2,15 @@ package eu.domibus.security;
 
 import eu.domibus.AbstractIT;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.api.security.BasicAuthentication;
 import eu.domibus.core.message.UserMessageSecurityDefaultService;
+import eu.domibus.core.property.GlobalPropertyMetadataManager;
 import eu.domibus.core.security.AuthUtilsImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -43,17 +47,46 @@ public class PluginUserAuthenticationIT extends AbstractIT {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
+
+    @Autowired
+    protected DomibusConfigurationService domibusConfigurationService;
+
+    @Autowired
+    private GlobalPropertyMetadataManager globalPropertyMetadataManager;
+
+/*    @Autowired
+    private DomainContextProvider domainProvider;
+*/
+
     String originalValue;
+    Domain defaultDomain = new Domain("default", "Default");
 
     @BeforeEach
     public void initInstance() {
-        originalValue = domibusPropertyProvider.getProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
-        domibusPropertyProvider.setProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, "false");
+        domainContextProvider.setCurrentDomain(defaultDomain);
+        if (domibusConfigurationService.isMultiTenantAware()) {
+            DomibusPropertyMetadata prop = globalPropertyMetadataManager.getPropertyMetadata(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
+            prop.setUsage(DomibusPropertyMetadata.Usage.DOMAIN.getValue());
+            Domain currentDomain = domainContextProvider.getCurrentDomain();
+            originalValue = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
+            domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, "false");
+
+        } else {
+            originalValue = domibusPropertyProvider.getProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
+            domibusPropertyProvider.setProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, "false");
+        }
+
     }
 
     @AfterEach
     public void tearDown() {
-        domibusPropertyProvider.setProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, originalValue);
+        if (domibusConfigurationService.isMultiTenantAware()) {
+            Domain currentDomain = domainContextProvider.getCurrentDomain();
+            domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, originalValue);
+        } else {
+            domibusPropertyProvider.setProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, originalValue);
+
+        }
 
     }
 
