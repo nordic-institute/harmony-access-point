@@ -54,10 +54,7 @@ public class PluginUserAuthenticationIT extends AbstractIT {
 
     @Autowired
     private GlobalPropertyMetadataManager globalPropertyMetadataManager;
-
-    @Autowired
-    private DomainService domainService;
-    String originalValue;
+    String originalValue = "true";
     int originalPropUsage;
     DomibusPropertyMetadata prop;
     Domain defaultDomain = new Domain("default", "Default");
