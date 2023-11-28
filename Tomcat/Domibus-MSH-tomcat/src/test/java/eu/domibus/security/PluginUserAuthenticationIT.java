@@ -84,7 +84,7 @@ public class PluginUserAuthenticationIT extends AbstractIT {
     @AfterEach
     public void tearDown() {
         if (domibusConfigurationService.isMultiTenantAware()) {
-            domainContextProvider.setCurrentDomain(defaultDomain);
+            originalValue = "true";
             domibusPropertyProvider.setProperty(defaultDomain, DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, originalValue);
             prop.setUsage(originalPropUsage);
         } else {
