@@ -65,9 +65,7 @@ public class PluginUserAuthenticationIT extends AbstractIT {
     public void initInstance() {
         domainContextProvider.setCurrentDomain(defaultDomain);
         if (domibusConfigurationService.isMultiTenantAware()) {
-            DomibusPropertyMetadata prop = globalPropertyMetadataManager.getPropertyMetadata(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
-            prop.setUsage(DomibusPropertyMetadata.Usage.DOMAIN.getValue());
-            Domain currentDomain = domainContextProvider.getCurrentDomain();
+            Domain currentDomain = getDomain();
             originalValue = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
             domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, "false");
 
@@ -78,9 +76,17 @@ public class PluginUserAuthenticationIT extends AbstractIT {
 
     }
 
+    private Domain getDomain() {
+        DomibusPropertyMetadata prop = globalPropertyMetadataManager.getPropertyMetadata(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
+        prop.setUsage(DomibusPropertyMetadata.Usage.DOMAIN.getValue());
+        return domainContextProvider.getCurrentDomain();
+    }
+
     @AfterEach
     public void tearDown() {
         if (domibusConfigurationService.isMultiTenantAware()) {
+            Domain currentDomain = getDomain();
+            originalValue = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
             domibusPropertyProvider.setProperty(defaultDomain, DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, originalValue);
         } else {
             domibusPropertyProvider.setProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, originalValue);
