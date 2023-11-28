@@ -3,7 +3,6 @@ package eu.domibus.security;
 import eu.domibus.AbstractIT;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -54,7 +53,7 @@ public class PluginUserAuthenticationIT extends AbstractIT {
 
     @Autowired
     private GlobalPropertyMetadataManager globalPropertyMetadataManager;
-    String originalValue = "true";
+    String originalValue;
     int originalPropUsage;
     DomibusPropertyMetadata prop;
     Domain defaultDomain = new Domain("default", "Default");
