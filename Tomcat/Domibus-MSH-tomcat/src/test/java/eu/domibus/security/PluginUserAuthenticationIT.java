@@ -59,10 +59,10 @@ public class PluginUserAuthenticationIT extends AbstractIT {
         LOG.putMDC(DomibusLogger.MDC_DOMAIN, "default");
         currentDomain = domainContextProvider.getCurrentDomain();
         originalValue = domibusPropertyProvider.getProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
-        setGlobalProperty("false");
+        setUnsecureLoginAllowedProperty("false");
     }
 
-    protected void setGlobalProperty(String value) {
+    protected void setUnsecureLoginAllowedProperty(String value) {
         domainContextProvider.clearCurrentDomain();
         domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, value);
         domainContextProvider.setCurrentDomain(currentDomain);
@@ -70,7 +70,7 @@ public class PluginUserAuthenticationIT extends AbstractIT {
 
     @AfterEach
     public void tearDown() {
-        setGlobalProperty(originalValue);
+        setUnsecureLoginAllowedProperty(originalValue);
     }
 
     @Test
