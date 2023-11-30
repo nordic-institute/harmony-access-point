@@ -2,11 +2,16 @@ package eu.domibus.security;
 
 import eu.domibus.AbstractIT;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyMetadata;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.api.security.BasicAuthentication;
 import eu.domibus.core.message.UserMessageSecurityDefaultService;
+import eu.domibus.core.property.GlobalPropertyMetadataManager;
 import eu.domibus.core.security.AuthUtilsImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -43,23 +48,35 @@ public class PluginUserAuthenticationIT extends AbstractIT {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
+
+    @Autowired
+    protected DomibusConfigurationService domibusConfigurationService;
     String originalValue;
+    Domain currentDomain;
 
     @BeforeEach
     public void initInstance() {
-        originalValue = domibusPropertyProvider.getProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
-        domibusPropertyProvider.setProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, "false");
+        LOG.putMDC(DomibusLogger.MDC_DOMAIN, "default");
+        currentDomain = domainContextProvider.getCurrentDomain();
+        originalValue = domibusPropertyProvider.getProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
+        setUnsecureLoginAllowedProperty("false");
+    }
+
+    protected void setUnsecureLoginAllowedProperty(String value) {
+        domainContextProvider.clearCurrentDomain();
+        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, value);
+        domainContextProvider.setCurrentDomain(currentDomain);
     }
 
     @AfterEach
     public void tearDown() {
-        domibusPropertyProvider.setProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, originalValue);
-
+        setUnsecureLoginAllowedProperty(originalValue);
     }
 
     @Test
     @Transactional
     public void checkMessageAuthorizationWithUnsecureLoginAllowed_roleUser_originalSenderMismatch() {
+
 
         final UserMessage userMessage = UserMessageSampleUtil.createUserMessage();
         String propertyName = "originalSender";
