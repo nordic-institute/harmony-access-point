@@ -8,6 +8,7 @@ import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.api.security.BasicAuthentication;
 import eu.domibus.core.message.UserMessageSecurityDefaultService;
 import eu.domibus.core.security.AuthUtilsImpl;
+import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.UserMessageSampleUtil;
@@ -43,10 +44,15 @@ public class PluginUserAuthenticationIT extends AbstractIT {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
+    @Autowired
+    DomainContextExtService domainContextExtService;
+
     String originalValue;
 
     @BeforeEach
     public void initInstance() {
+        //clear current domain in case this thread was used before in a domain aware case and the domain on the thread was not cleared
+        domainContextExtService.clearCurrentDomain();
         originalValue = domibusPropertyProvider.getProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
         domibusPropertyProvider.setProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, "false");
     }
