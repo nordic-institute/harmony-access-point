@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
@@ -34,7 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @author Cosmin Baciu
  * @since 5.2
  */
-public class MessageRetrieveTestIT extends AbstractIT {
+@Transactional
+public class MessageRetrieverTestIT extends AbstractIT {
 
     public static final String DOMIBUS_MESSAGE_ID = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
