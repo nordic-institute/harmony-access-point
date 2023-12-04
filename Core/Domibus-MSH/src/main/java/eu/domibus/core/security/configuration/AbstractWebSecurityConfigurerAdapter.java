@@ -117,8 +117,7 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
                 .csrf().csrfTokenRepository(csrfTokenRepository()).requireCsrfProtectionMatcher(csrfURLMatcher)
                 .and()
                 .authorizeRequests()
-                .antMatchers("/", "/index.html", "/login",
-                        "/console", "/console/**",
+                .antMatchers( "/console/**",
                         "/rest/security/authentication",
                         "/rest/application/info",
                         "/rest/application/name",
