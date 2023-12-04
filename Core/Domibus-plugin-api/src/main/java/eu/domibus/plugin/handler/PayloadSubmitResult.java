@@ -2,6 +2,9 @@ package eu.domibus.plugin.handler;
 
 /**
  * Contains the ids of the submitted payload
+ *
+ * @author Cosmin Baciu
+ * @since 5.2
  */
 public class PayloadSubmitResult {
 

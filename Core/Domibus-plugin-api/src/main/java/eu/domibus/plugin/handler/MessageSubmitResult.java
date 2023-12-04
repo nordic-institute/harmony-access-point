@@ -6,6 +6,9 @@ import java.util.List;
 
 /**
  * Contains the ids of the submitted UserMessage and payloads
+ *
+ *  @author Cosmin Baciu
+ *  @since 5.2
  */
 public class MessageSubmitResult {
 
