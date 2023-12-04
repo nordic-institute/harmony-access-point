@@ -241,6 +241,7 @@ public class SubmissionAS4Transformer {
 
             payload.setFilepath(partInfo.getFileName());
         }
+        payload.setPayloadEntityId(partInfo.getEntityId());
         result.addPayload(payload);
     }
 

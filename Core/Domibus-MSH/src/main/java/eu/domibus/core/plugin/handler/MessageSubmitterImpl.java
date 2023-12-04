@@ -43,7 +43,10 @@ import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.plugin.ProcessingType;
 import eu.domibus.plugin.Submission;
+import eu.domibus.plugin.handler.MessageSubmitResult;
 import eu.domibus.plugin.handler.MessageSubmitter;
+import eu.domibus.plugin.handler.PayloadSubmitResult;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -142,9 +145,9 @@ public class MessageSubmitterImpl implements MessageSubmitter {
     }
 
     @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID}, cleanOnStart = true)
-    @Timer(clazz = MessageSubmitterImpl.class, value = "submit")
-    @Counter(clazz = MessageSubmitterImpl.class, value = "submit")
-    public String submit(final Submission submission, final String backendName) throws MessagingProcessingException {
+    @Timer(clazz = MessageSubmitterImpl.class, value = "submitMessage")
+    @Counter(clazz = MessageSubmitterImpl.class, value = "submitMessage")
+    public MessageSubmitResult submitMessage(final Submission submission, final String backendName) throws MessagingProcessingException {
         if (!backendConnectorService.isBackendConnectorEnabled(backendName)) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, String.format("Backend connector [%s] is not enabled; Cancelling submit", backendName));
         }
@@ -158,6 +161,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         if (!authUtils.isUnsecureLoginAllowed()) {
             authUtils.checkHasAdminRoleOrUserRoleWithOriginalUser();
         }
+
 
         String messageId = null;
         try {
@@ -175,6 +179,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
             populateMessageIdIfNotPresent(userMessage);
             messageId = userMessage.getMessageId();
+
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
 
@@ -232,9 +237,10 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             } else {
                 saveMessage(backendName, messageId, userMessage, partInfos, messageStatus, pModeKey, legConfiguration);
             }
-
             LOG.info("Message with id: [{}] submitted", messageId);
-            return messageId;
+
+            final MessageSubmitResult messageSubmitResult = createMessageSubmitResult(messageStatus, messageId, userMessage.getEntityId(), partInfos);
+            return messageSubmitResult;
         } catch (EbMS3Exception ebms3Ex) {
             LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + messageId + TO_STR + backendName + "]", ebms3Ex);
             errorLogService.createErrorLog(ebms3Ex, MSHRole.SENDING, null);
@@ -248,6 +254,32 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             errorLogService.createErrorLog(messageId, ErrorCode.EBMS_0004, ex.getMessage(), MSHRole.SENDING, null);
             throw MessagingExceptionFactory.transform(ex, ErrorCode.EBMS_0004);
         }
+    }
+
+    protected MessageSubmitResult createMessageSubmitResult(MessageStatus messageStatus, String as4MessageId, Long messageEntityId, List<PartInfo> payloads) {
+        MessageSubmitResult result = new MessageSubmitResult();
+        result.setMessageStatus(eu.domibus.common.MessageStatus.valueOf(messageStatus.name()));
+        result.setAs4MessageId(as4MessageId);
+        result.setMessageEntityId(messageEntityId);
+        final ArrayList<PayloadSubmitResult> payloadSubmitResults = new ArrayList<>();
+        result.setPayloadSubmitResults(payloadSubmitResults);
+        if (CollectionUtils.isNotEmpty(payloads)) {
+            for (PartInfo payload : payloads) {
+                final PayloadSubmitResult payloadSubmitResult = new PayloadSubmitResult();
+                payloadSubmitResult.setPayloadEntityId(payload.getEntityId());
+                payloadSubmitResult.setContentId(payload.getHref());
+                payloadSubmitResults.add(payloadSubmitResult);
+            }
+        }
+        return result;
+    }
+
+    @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID}, cleanOnStart = true)
+    @Timer(clazz = MessageSubmitterImpl.class, value = "submit")
+    @Counter(clazz = MessageSubmitterImpl.class, value = "submit")
+    public String submit(final Submission submission, final String backendName) throws MessagingProcessingException {
+        final MessageSubmitResult messageSubmitResult = submitMessage(submission, backendName);
+        return messageSubmitResult.getAs4MessageId();
     }
 
     @Transactional

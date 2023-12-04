@@ -1,45 +1,17 @@
 package eu.domibus.core.ebms3.receiver;
 
 import eu.domibus.AbstractIT;
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
-import eu.domibus.api.ebms3.model.Ebms3UserMessage;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.UserMessage;
 import eu.domibus.common.Ebms3ErrorExt;
-import eu.domibus.common.ErrorResult;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.ebms3.mapper.Ebms3Converter;
-import eu.domibus.core.error.ErrorLogService;
-import eu.domibus.core.plugin.notification.BackendNotificationService;
-import eu.domibus.core.pmode.NoMatchingPModeFoundException;
-import eu.domibus.core.util.SoapUtil;
 import eu.domibus.ext.exceptions.DomibusErrorCode;
 import eu.domibus.ext.exceptions.UserMessageExtException;
-import eu.domibus.messaging.XmlProcessingException;
-import mockit.*;
-import org.apache.cxf.binding.soap.SoapMessage;
-import org.apache.cxf.jaxws.handler.soap.SOAPMessageContextImpl;
-import org.apache.cxf.message.Exchange;
-import org.apache.cxf.message.Message;
-import org.apache.cxf.message.MessageImpl;
-import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.util.ReflectionTestUtils;
 
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.handler.soap.SOAPMessageContext;
-import java.io.IOException;
-import java.util.Map;
 import java.util.MissingResourceException;
 
-import static eu.domibus.common.ErrorCode.EbMS3ErrorCode.EBMS_0010;
-import static eu.domibus.messaging.MessageConstants.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 public class FaultInHandlerIT extends AbstractIT {

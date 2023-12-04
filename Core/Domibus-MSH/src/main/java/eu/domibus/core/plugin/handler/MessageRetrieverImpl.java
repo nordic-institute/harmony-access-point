@@ -80,21 +80,29 @@ public class MessageRetrieverImpl implements MessageRetriever {
     @Timer(clazz = MessageRetrieverImpl.class, value = "downloadMessage")
     @Counter(clazz = MessageRetrieverImpl.class, value = "downloadMessage")
     public Submission downloadMessage(final String messageId, boolean markAsDownloaded) throws MessageNotFoundException {
-        checkMessageAuthorization(messageId, eu.domibus.common.MSHRole.RECEIVING);
+        final UserMessage userMessage = checkMessageAuthorization(messageId, eu.domibus.common.MSHRole.RECEIVING);
 
         LOG.info("Downloading message with id [{}]", messageId);
-        final UserMessage userMessage = userMessageService.getByMessageId(messageId, MSHRole.RECEIVING);
 
         if (markAsDownloaded) {
-            markMessageAsDownloaded(messageId);
+            markMessageAsDownloaded(userMessage);
         }
         return messagingService.getSubmission(userMessage);
     }
 
     @Override
     @Transactional
+    @Timer(clazz = MessageRetrieverImpl.class, value = "downloadMessage")
+    @Counter(clazz = MessageRetrieverImpl.class, value = "downloadMessage")
     public Submission downloadMessage(final Long messageEntityId, boolean markAsDownloaded) throws MessageNotFoundException {
-        return downloadMessage(messageEntityId);
+        final UserMessage userMessage = checkMessageAuthorization(messageEntityId);
+
+        LOG.info("Downloading message with entity id [{}]", messageEntityId);
+
+        if(markAsDownloaded) {
+            markMessageAsDownloaded(userMessage);
+        }
+        return messagingService.getSubmission(userMessage);
     }
 
     @Override
@@ -102,24 +110,16 @@ public class MessageRetrieverImpl implements MessageRetriever {
     @Timer(clazz = MessageRetrieverImpl.class, value = "downloadMessage")
     @Counter(clazz = MessageRetrieverImpl.class, value = "downloadMessage")
     public Submission downloadMessage(final Long messageEntityId) throws MessageNotFoundException {
-        checkMessageAuthorization(messageEntityId);
-
-        LOG.info("Downloading message with entity id [{}]", messageEntityId);
-        final UserMessage userMessage = userMessageService.getByMessageEntityId(messageEntityId);
-
-        checkMessageAuthorization(messageEntityId);
-
-        markMessageAsDownloaded(userMessage.getMessageId());
-        return messagingService.getSubmission(userMessage);
+        return downloadMessage(messageEntityId, true);
     }
 
     @Override
     @Transactional
     public Submission browseMessage(String messageId) {
-        checkMessageAuthorization(messageId);
+        final UserMessage userMessage = checkMessageAuthorization(messageId, eu.domibus.common.MSHRole.RECEIVING);
 
         try {
-            return browseMessage(messageId, eu.domibus.common.MSHRole.RECEIVING);
+            return userMessageToSubmission(userMessage);
         } catch (eu.domibus.api.messaging.MessageNotFoundException ex) {
             LOG.info("Could not find message with id [{}] and RECEIVING role; trying the SENDING role.", messageId);
             return browseMessage(messageId, eu.domibus.common.MSHRole.SENDING);
@@ -129,25 +129,20 @@ public class MessageRetrieverImpl implements MessageRetriever {
     @Override
     @Transactional
     public Submission browseMessage(String messageId, eu.domibus.common.MSHRole mshRole) throws eu.domibus.api.messaging.MessageNotFoundException {
-        checkMessageAuthorization(messageId, mshRole);
-
+        final UserMessage userMessage = checkMessageAuthorization(messageId, mshRole);
         LOG.info("Browsing message with id [{}] and role [{}]", messageId, mshRole);
-
-        MSHRole role = MSHRole.valueOf(mshRole.name());
-        UserMessage userMessage = userMessageService.getByMessageId(messageId, role);
-
-        return messagingService.getSubmission(userMessage);
+        return userMessageToSubmission(userMessage);
     }
 
     @Override
     @Transactional
     public Submission browseMessage(final Long messageEntityId) {
-        checkMessageAuthorization(messageEntityId);
-
+        final UserMessage userMessage = checkMessageAuthorization(messageEntityId);
         LOG.info("Browsing message with entity id [{}]", messageEntityId);
+        return userMessageToSubmission(userMessage);
+    }
 
-        UserMessage userMessage = userMessageService.getByMessageEntityId(messageEntityId);
-
+    protected Submission userMessageToSubmission(UserMessage userMessage) {
         return messagingService.getSubmission(userMessage);
     }
 
@@ -172,10 +167,11 @@ public class MessageRetrieverImpl implements MessageRetriever {
     public eu.domibus.common.MessageStatus getStatus(String messageId, eu.domibus.common.MSHRole mshRole) {
         try {
             MSHRole role = MSHRole.valueOf(mshRole.name());
+            UserMessage userMessage = userMessageService.getByMessageId(messageId, role);
 
-            userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(messageId, role);
+            userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(userMessage);
 
-            final MessageStatus messageStatus = userMessageLogService.getMessageStatus(messageId, role);
+            final MessageStatus messageStatus = userMessageLogService.getMessageStatus(userMessage.getEntityId());
             return eu.domibus.common.MessageStatus.valueOf(messageStatus.name());
         } catch (eu.domibus.api.messaging.MessageNotFoundException exception) {
             return eu.domibus.common.MessageStatus.valueOf(MessageStatus.NOT_FOUND.name());
@@ -237,11 +233,32 @@ public class MessageRetrieverImpl implements MessageRetriever {
     }
 
     @Override
-    public void markMessageAsDownloaded(String messageId) {
-        checkMessageAuthorization(messageId, eu.domibus.common.MSHRole.RECEIVING);
+    @Transactional(rollbackFor = MessageNotFoundException.class)
+    public List<? extends ErrorResult> getErrorsForMessage(Long messageEntityId) throws MessageNotFoundException {
+        boolean messageExists = false;
+        try {
+            userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(messageEntityId);
+            messageExists = true;
+        } catch (eu.domibus.api.messaging.MessageNotFoundException messageNotFoundException) {
+            LOG.info("Message with entity id [" + messageEntityId + "] does not exist");
+        }
 
+        List<? extends ErrorResult> errorResults = errorLogService.getErrorsForMessage(messageEntityId);
+        if (!messageExists && CollectionUtils.isEmpty(errorResults)) {
+            throw new MessageNotFoundException("Message with entity id [" + messageEntityId + "] does not exist");
+        }
+        return errorResults;
+    }
+
+    @Transactional
+    @Override
+    public void markMessageAsDownloaded(String messageId) {
+        final UserMessage userMessage = checkMessageAuthorization(messageId, eu.domibus.common.MSHRole.RECEIVING);
         LOG.info("Setting the status of the message with id [{}] to downloaded", messageId);
-        final UserMessage userMessage = userMessageService.getByMessageId(messageId, MSHRole.RECEIVING);
+        markMessageAsDownloaded(userMessage);
+    }
+
+    private void markMessageAsDownloaded(UserMessage userMessage) {
         final UserMessageLog messageLog = userMessageLogService.findById(userMessage.getEntityId());
         if (MessageStatus.DOWNLOADED == messageLog.getMessageStatus()) {
             LOG.debug("Message [{}] is already downloaded", userMessage.getMessageId());
@@ -250,6 +267,14 @@ public class MessageRetrieverImpl implements MessageRetriever {
             publishDownloadEvent(userMessage.getMessageId(), mshRole);
             userMessageLogService.setMessageAsDownloaded(userMessage, messageLog);
         }
+    }
+
+    @Transactional
+    @Override
+    public void markMessageAsDownloaded(Long messageEntityId) {
+        final UserMessage userMessage = checkMessageAuthorization(messageEntityId);
+        LOG.info("Setting the status of the message with entity id [{}] to downloaded", messageEntityId);
+        markMessageAsDownloaded(userMessage);
     }
 
     /**
@@ -267,24 +292,21 @@ public class MessageRetrieverImpl implements MessageRetriever {
         applicationEventPublisher.publishEvent(downloadEvent);
     }
 
-    protected void checkMessageAuthorization(String messageId, eu.domibus.common.MSHRole mshRole) {
+    protected UserMessage checkMessageAuthorization(String messageId, eu.domibus.common.MSHRole mshRole) {
         MSHRole role = MSHRole.valueOf(mshRole.name());
-        checkMessageAuthorization(() -> userMessageService.getByMessageId(messageId, role));
+        return checkMessageAuthorization(() -> userMessageService.getByMessageId(messageId, role));
     }
 
-    protected void checkMessageAuthorization(Long messageEntityId) {
-        checkMessageAuthorization(() -> userMessageService.getByMessageEntityId(messageEntityId));
+    protected UserMessage checkMessageAuthorization(Long messageEntityId) {
+        return checkMessageAuthorization(() -> userMessageService.getByMessageEntityId(messageEntityId));
     }
 
-    protected void checkMessageAuthorization(String messageId) {
-        checkMessageAuthorization(() -> userMessageService.getByMessageId(messageId));
-    }
-
-    protected void checkMessageAuthorization(Supplier<UserMessage> messageGetter) {
+    protected UserMessage checkMessageAuthorization(Supplier<UserMessage> messageGetter) {
         checkUserRoleWithUnsecuredLoginAllowed();
 
         final UserMessage userMessage = messageGetter.get();
         userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(userMessage, MessageConstants.FINAL_RECIPIENT);
+        return userMessage;
     }
 
     private void checkUserRoleWithUnsecuredLoginAllowed() {

@@ -111,5 +111,27 @@ public interface MessageRetriever {
 
     List<? extends ErrorResult> getErrorsForMessage(String messageId, MSHRole mshRole) throws MessageNotFoundException;
 
+    /**
+     * Returns a list of errors for a message.
+     *
+     * @param messageEntityId The entity id of the UserMessage
+     * @return the list of errors
+     * @throws MessageNotFoundException in case the UserMessage does not exists
+     */
+    List<? extends ErrorResult> getErrorsForMessage(Long messageEntityId) throws MessageNotFoundException;
+
+
+    /**
+     * Changes the status of a received message(status RECEIVED) to DOWNLOADED. For better performance use {@link #markMessageAsDownloaded(Long messageEntityId) }
+     *
+     * @param messageId the AS4 message id of the message which is marked as downloaded
+     */
     void markMessageAsDownloaded(String messageId);
+
+    /**
+     * Changes the status of a received message(status RECEIVED) to DOWNLOADED
+     *
+     * @param messageEntityId the message id of the message which is marked as downloaded
+     */
+    void markMessageAsDownloaded(final Long messageEntityId);
 }

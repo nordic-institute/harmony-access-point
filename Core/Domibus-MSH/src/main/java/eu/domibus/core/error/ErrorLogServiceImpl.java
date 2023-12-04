@@ -128,6 +128,11 @@ public class ErrorLogServiceImpl implements ErrorLogService {
         return errorLogDao.getErrorsForMessage(messageId);
     }
 
+    public List<? extends ErrorResult> getErrorsForMessage(Long messageEntityId) {
+        final List<ErrorLogEntry> errorsForMessage = errorLogDao.getErrorsForMessage(messageEntityId);
+        return errorsForMessage.stream().map(this::convert).collect(Collectors.toList());
+    }
+
     @Override
     public ErrorResultImpl convert(ErrorLogEntry errorLogEntry) {
         ErrorResultImpl result = new ErrorResultImpl();
