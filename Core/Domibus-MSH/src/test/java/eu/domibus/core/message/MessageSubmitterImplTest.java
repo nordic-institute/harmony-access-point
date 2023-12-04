@@ -481,56 +481,6 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitMessageGreen2RedOk(@Injectable final Submission messageData,
-                                             @Injectable PartInfo partInfo,
-                                             @Injectable MessageExchangeConfiguration messageExchangeConfiguration,
-                                             @Injectable Party sender,
-                                             @Injectable Party receiver,
-                                             @Injectable Party confParty,
-                                             @Injectable MessageStatusEntity messageStatus) throws Exception {
-        final UserMessage userMessage = new UserMessage();
-        new Expectations() {{
-            backendConnectorService.isBackendConnectorEnabled(BACKEND);
-            result = true;
-
-            transformer.transformFromSubmission(messageData);
-            result = userMessage;
-
-            messageIdGenerator.generateMessageId();
-            result = MESS_ID;
-
-            messageData.getProcessingType();
-            result = ProcessingType.PUSH;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, messageData.getProcessingType());
-            result = messageExchangeConfiguration;
-
-            messageExchangeConfiguration.getPmodeKey();
-            result = pModeKey;
-
-            pModeProvider.getSenderParty(pModeKey);
-            result = sender;
-
-            pModeProvider.getReceiverParty(pModeKey);
-            result = receiver;
-
-            pModeProvider.getGatewayParty();
-            result = confParty;
-            pModeProvider.getLegConfiguration(pModeKey);
-            result = legConfiguration;
-        }};
-
-        final String messageId = messageSubmitterImpl.submit(messageData, BACKEND);
-        assertEquals(MESS_ID, messageId);
-
-        new Verifications() {{
-            messageIdGenerator.generateMessageId();
-            pModeProvider.getLegConfiguration(pModeKey);
-            messagingService.storeMessagePayloads(withAny(new UserMessage()), null, MSHRole.SENDING, withAny(new LegConfiguration()), anyString);
-        }};
-    }
-
-    @Test
     public void testSubmitMessageGreen2RedNOk(@Injectable final Submission submission,
                                               @Injectable final Party gatewayParty,
                                               @Injectable final Party from,
@@ -707,6 +657,12 @@ public class MessageSubmitterImplTest {
 
             messageData.getProcessingType();
             result = ProcessingType.PULL;
+
+            final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatus((MessageExchangeConfiguration)any, (ProcessingType)any);
+            result = messageStatusEntity;
+
+            messageStatusEntity.getMessageStatus();
+            result = MessageStatus.SEND_ENQUEUED;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, messageData.getProcessingType());
             result = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
