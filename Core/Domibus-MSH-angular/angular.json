@@ -52,8 +52,8 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "baseHref": "/domibus/",
-            "deployUrl": "/domibus/",
+            "baseHref": "/domibus/console/",
+            "deployUrl": "/domibus/console/",
             "browserTarget": "domibus-MSH-web:build"
           },
           "configurations": {
