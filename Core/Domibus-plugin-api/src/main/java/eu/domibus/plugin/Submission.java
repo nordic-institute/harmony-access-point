@@ -662,6 +662,9 @@ public class Submission {
     public static class Payload {
         //TODO: Validation not supported yet
         private final String schemaLocation;
+
+        private Long payloadEntityId;
+
         private final String contentId;
         private final Description description;
         private final DataHandler payloadDatahandler;
@@ -725,7 +728,13 @@ public class Submission {
             this.filepath = filepath;
         }
 
+        public Long getPayloadEntityId() {
+            return payloadEntityId;
+        }
 
+        public void setPayloadEntityId(Long payloadEntityId) {
+            this.payloadEntityId = payloadEntityId;
+        }
 
         @Override
         public boolean equals(final Object o) {

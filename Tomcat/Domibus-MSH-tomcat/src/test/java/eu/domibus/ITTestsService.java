@@ -139,10 +139,11 @@ public class ITTestsService {
     }
 
     @Transactional
-    public void receiveMessage(String messageId) throws Exception {
+    public SOAPMessage receiveMessage(String messageId) throws Exception {
         String filename = "SOAPMessage2.xml";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
         mshWebserviceTest.invoke(soapMessage);
+        return soapMessage;
     }
 
     @Transactional

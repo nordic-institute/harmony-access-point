@@ -16,6 +16,7 @@ import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.plugin.exception.TransformationException;
 import eu.domibus.plugin.handler.MessagePuller;
 import eu.domibus.plugin.handler.MessageRetriever;
+import eu.domibus.plugin.handler.MessageSubmitResult;
 import eu.domibus.plugin.handler.MessageSubmitter;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -65,12 +66,18 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
 
     @Override
     public String submit(final U message) throws MessagingProcessingException {
+        final MessageSubmitResult messageSubmitResult = submitMessage(message);
+        return messageSubmitResult.getAs4MessageId();
+    }
+
+    @Override
+    public MessageSubmitResult submitMessage(U message) throws MessagingProcessingException {
         try {
             final Submission messageData = getMessageSubmissionTransformer().transformToSubmission(message);
-            final String messageId = messageSubmitter.submit(messageData, this.getName());
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+            final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(messageData, this.getName());
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageSubmitResult.getAs4MessageId());
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SUBMITTED);
-            return messageId;
+            return messageSubmitResult;
         } catch (IllegalArgumentException iaEx) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, iaEx);
             throw new TransformationException(iaEx);

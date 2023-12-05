@@ -77,7 +77,6 @@ public class PluginUserAuthenticationIT extends AbstractIT {
     @Transactional
     public void checkMessageAuthorizationWithUnsecureLoginAllowed_roleUser_originalSenderMismatch() {
 
-
         final UserMessage userMessage = UserMessageSampleUtil.createUserMessage();
         String propertyName = "originalSender";
         setBasicAuthentication_RoleUser_invalidOriginalUser();
