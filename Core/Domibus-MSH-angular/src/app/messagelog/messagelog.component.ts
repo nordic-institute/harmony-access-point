@@ -596,10 +596,11 @@ export class MessageLogComponent extends mix(BaseListComponent)
   }
 
   showDetails(selectedRow: any) {
-    const allColumns = this.columnPicker.allColumns.map(col => col.prop);
-
+    let allColumns = <any[]>this.columnPicker.allColumns;
+    const allFields = allColumns.map(col => col.prop);
+    let fetchData = allColumns.some(col => !col.isSelected);
     this.dialog.open(MessagelogDetailsComponent, {
-      data: {message: selectedRow, fields: allColumns}
+      data: {message: selectedRow, fields: allFields, fetchData: fetchData}
     });
   }
 
