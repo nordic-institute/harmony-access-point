@@ -3,13 +3,14 @@ package eu.domibus.core.multitenancy;
 import eu.domibus.api.multitenancy.*;
 import eu.domibus.api.multitenancy.lock.DBClusterSynchronizedRunnable;
 import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
-import eu.domibus.api.multitenancy.lock.SynchronizationService;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.core.multitenancy.lock.SynchronizationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.SchedulingTaskExecutor;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.util.concurrent.*;
@@ -50,67 +51,134 @@ public class DomainTaskExecutorImpl implements DomainTaskExecutor {
 
     @Override
     public <T extends Object> T submit(Callable<T> task) {
-        DomainCallable domainCallable = new DomainCallable(domainContextProvider, task);
-        final Future<T> utrFuture = schedulingTaskExecutor.submit(domainCallable);
-        try {
-            return utrFuture.get(DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
-        } catch (InterruptedException | ExecutionException | TimeoutException e) {
-            throw new DomainTaskException("Could not execute task", e);
-        }
+        return submitCallable(task,
+                null,
+                null,
+                ExecutorWaitPolicy.WAIT,
+                DEFAULT_WAIT_TIMEOUT_IN_SECONDS,
+                TimeUnit.SECONDS,
+                null);
     }
 
     @Override
     public <T extends Object> T submit(Callable<T> task, Domain domain) {
-        DomainCallable domainCallable = new DomainCallable(domainContextProvider, task, domain);
-        final Future<T> utrFuture = schedulingTaskExecutor.submit(domainCallable);
-        try {
-            return utrFuture.get(DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
-        } catch (InterruptedException | ExecutionException | TimeoutException e) {
-            // Restore interrupted state
-            Thread.currentThread().interrupt();
-            throw new DomainTaskException("Could not execute task", e);
+        return submitCallable(task,
+                domain,
+                null,
+                ExecutorWaitPolicy.WAIT,
+                DEFAULT_WAIT_TIMEOUT_IN_SECONDS,
+                TimeUnit.SECONDS,
+                null);
+    }
+
+    protected <T extends Object> T submitCallable(Callable task,
+                                                  Domain domain,
+                                                  final Authentication authentication,
+                                                  ExecutorWaitPolicy waitPolicy,
+                                                  Long timeout,
+                                                  TimeUnit timeUnit,
+                                                  ExecutorExceptionHandler errorHandler) {
+        //use the normal task executor(not the long running one)
+        return submitCallable(schedulingTaskExecutor, task, domain, authentication, waitPolicy, timeout, timeUnit, errorHandler);
+    }
+
+    protected <T extends Object> T submitCallable(SchedulingTaskExecutor schedulingTaskExecutor,
+                                                  Callable task,
+                                                  Domain domain,
+                                                  final Authentication currentAuthentication,
+                                                  ExecutorWaitPolicy waitPolicy,
+                                                  Long timeout,
+                                                  TimeUnit timeUnit,
+                                                  ExecutorExceptionHandler errorHandler) {
+        final CompositeCallable compositeRunnable = getCompositeCallable(task, domain, currentAuthentication);
+
+        final Future<T> utrFuture = schedulingTaskExecutor.submit(compositeRunnable);
+
+        if (ExecutorWaitPolicy.WAIT == waitPolicy) {
+            LOG.debug("Waiting for task to complete");
+            try {
+                final T result = utrFuture.get(timeout, timeUnit);
+                LOG.debug("Task completed");
+                return result;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                handleRunnableError(e, errorHandler);
+            } catch (Throwable e) {
+                handleRunnableError(e, errorHandler);
+            }
         }
+        return null;
+    }
+
+
+    protected CompositeCallable getCompositeCallable(Callable task,
+                                                     Domain domain,
+                                                     Authentication currentAuthentication) {
+        CompositeCallable compositeRunnable = new CompositeCallable();
+        final EmptyRunnable emptyRunnable = new EmptyRunnable();
+
+        //copy the MDC context
+        SetMDCContextTaskRunnable setMDCContextTaskRunnable = new SetMDCContextTaskRunnable();
+        compositeRunnable.addRunnable(setMDCContextTaskRunnable);
+        LOG.debug("Added SetMDCContextTaskRunnable in the list of pre-run");
+
+        //set or remove domain on thread
+        if (domain != null) {
+            DomainRunnable domainRunnable = new DomainRunnable(domainContextProvider, domain, emptyRunnable);
+            compositeRunnable.addRunnable(domainRunnable);
+            LOG.debug("Added DomainRunnable in the list of pre-run with domain [{}]", domain.getCode());
+        } else {
+            ClearDomainRunnable clearDomainRunnable = new ClearDomainRunnable(domainContextProvider, emptyRunnable);
+            compositeRunnable.addRunnable(clearDomainRunnable);
+            LOG.debug("Added ClearDomainRunnable in the list of pre-run");
+        }
+
+        //set authentication if available
+        if (currentAuthentication != null) {
+            SetAuthenticationRunnable setAuthenticationRunnable = new SetAuthenticationRunnable(currentAuthentication);
+            compositeRunnable.addRunnable(setAuthenticationRunnable);
+            LOG.debug("Added SetAuthenticationRunnable in the list of pre-run");
+        }
+
+        //finally we add the main task
+        compositeRunnable.setMainTask(task);
+        return compositeRunnable;
     }
 
     @Override
     public void submit(Runnable task) {
         LOG.trace("Submitting task");
-        final ClearDomainRunnable clearDomainRunnable = new ClearDomainRunnable(domainContextProvider, task);
-        submitRunnable(schedulingTaskExecutor, clearDomainRunnable, true, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
+
+        submit(task, ExecutorWaitPolicy.WAIT);
     }
 
     @Override
-    public Future<?> submit(Runnable task, boolean waitForTask) {
-        LOG.trace("Submitting task, waitForTask [{}]", waitForTask);
-        final ClearDomainRunnable clearDomainRunnable = new ClearDomainRunnable(domainContextProvider, task);
-        return submitRunnable(schedulingTaskExecutor, clearDomainRunnable, waitForTask, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
+    public Future<?> submit(Runnable task, ExecutorWaitPolicy waitPolicy) {
+        LOG.trace("Submitting task, waitForTask policy [{}]", waitPolicy);
+        return submitRunnable(schedulingTaskExecutor, task, null, null, waitPolicy, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS, null);
     }
 
     @Override
-    public void submit(Runnable task, Runnable errorHandler, String lockKey) {
-        submit(task, errorHandler, lockKey, true, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
+    public void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey) {
+        submit(task, errorHandler, lockKey, ExecutorWaitPolicy.WAIT, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
     }
 
     @Override
-    public void submit(Runnable task, Runnable errorHandler, String lockKey, boolean waitForTask, Long timeout, TimeUnit timeUnit) {
+    public void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit) {
         LOG.trace("Submitting task with lock file [{}], timeout [{}] expressed in unit [{}]", lockKey, timeout, timeUnit);
 
-        DBClusterSynchronizedRunnable DBClusterSynchronizedRunnable = dbClusterSynchronizedRunnableFactory.synchronizedRunnable(task, lockKey);
-
-        SetMDCContextTaskRunnable setMDCContextTaskRunnable = new SetMDCContextTaskRunnable((Runnable) DBClusterSynchronizedRunnable, errorHandler);
-        final ClearDomainRunnable clearDomainRunnable = new ClearDomainRunnable(domainContextProvider, (Runnable) setMDCContextTaskRunnable);
-
-        submitRunnable(schedulingTaskExecutor, clearDomainRunnable, errorHandler, waitForTask, timeout, timeUnit);
+        DBClusterSynchronizedRunnable dbClusterSynchronizedRunnable = dbClusterSynchronizedRunnableFactory.synchronizedRunnable(task, lockKey);
+        submitRunnable(schedulingTaskExecutor, dbClusterSynchronizedRunnable, null, null, waitPolicy, timeout, timeUnit, null);
     }
 
     @Override
     public void submit(Runnable task, Domain domain) {
-        submit(schedulingTaskExecutor, task, domain, true, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
+        submit(schedulingTaskExecutor, task, domain, ExecutorWaitPolicy.WAIT, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
     }
 
     @Override
-    public void submit(Runnable task, Domain domain, boolean waitForTask, Long timeout, TimeUnit timeUnit) {
-        submit(schedulingTaskExecutor, task, domain, waitForTask, timeout, timeUnit);
+    public void submit(Runnable task, Domain domain, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit) {
+        submit(schedulingTaskExecutor, task, domain, waitPolicy, timeout, timeUnit);
     }
 
     @Override
@@ -119,75 +187,78 @@ public class DomainTaskExecutorImpl implements DomainTaskExecutor {
     }
 
     @Override
-    public void submitLongRunningTask(Runnable task, Runnable errorHandler, Domain domain) {
-        submit(schedulingLongTaskExecutor, new SetMDCContextTaskRunnable(task, errorHandler), domain, false, null, null);
+    public void submitLongRunningTask(Runnable task, ExecutorExceptionHandler errorHandler, Domain domain) {
+        submitRunnable(schedulingLongTaskExecutor,
+                task,
+                domain,
+                null,
+                ExecutorWaitPolicy.NO_WAIT,
+                null,
+                null,
+                errorHandler);
     }
 
     @Override
-    public <T> T executeWithLock(final Callable<T> task, final String dbLockKey, final String javaLockKey, final Runnable errorHandler) {
+    public <T> T executeWithLock(final Callable<T> task, final String dbLockKey, final String javaLockKey, final ExecutorExceptionHandler errorHandler) {
         Callable<T> synchronizedCallable = synchronizationService.getSynchronizedCallable(task, dbLockKey, javaLockKey);
-        Callable<T> setMDCContextTaskRunnable = new SetMDCContextTaskRunnable<T>(synchronizedCallable, errorHandler);
-        final Callable<T> clearDomainRunnable = new ClearDomainRunnable<T>(domainContextProvider, setMDCContextTaskRunnable);
 
-        return submitCallable(schedulingTaskExecutor, clearDomainRunnable, errorHandler, 3L, TimeUnit.MINUTES);
+        return submitCallable(
+                synchronizedCallable,
+                null,
+                null,
+                ExecutorWaitPolicy.WAIT,
+                3L,
+                TimeUnit.MINUTES,
+                errorHandler);
     }
 
-    protected Future<?> submit(SchedulingTaskExecutor taskExecutor, Runnable task, Domain domain, boolean waitForTask, Long timeout, TimeUnit timeUnit) {
-        LOG.trace("Submitting task for domain [{}]", domain);
-
-        final DomainRunnable domainRunnable = new DomainRunnable(domainContextProvider, domain, task);
-        Future<?> utrFuture = submitRunnable(taskExecutor, domainRunnable, waitForTask, timeout, timeUnit);
-
-        LOG.trace("Completed task for domain [{}]", domain);
-
-        return utrFuture;
+    protected Future<?> submit(SchedulingTaskExecutor taskExecutor,
+                               Runnable task,
+                               Domain domain,
+                               ExecutorWaitPolicy waitPolicy,
+                               Long timeout,
+                               TimeUnit timeUnit) {
+        return submitRunnable(taskExecutor,
+                task,
+                domain,
+                null,
+                waitPolicy,
+                timeout,
+                timeUnit,
+                null);
     }
 
-    protected Future<?> submitRunnable(SchedulingTaskExecutor taskExecutor, Runnable task, boolean waitForTask, Long timeout, TimeUnit timeUnit) {
-        return submitRunnable(taskExecutor, task, null, waitForTask, timeout, timeUnit);
+    protected Future<?> submitRunnable(SchedulingTaskExecutor taskExecutor,
+                                       Runnable task,
+                                       Domain domain,
+                                       final Authentication authentication,
+                                       ExecutorWaitPolicy waitPolicy,
+                                       Long timeout,
+                                       TimeUnit timeUnit,
+                                       ExecutorExceptionHandler errorHandler) {
+
+
+        //transform the Runnable into a Callable to reuse the existing method
+        Callable callable = () -> {
+            task.run();
+            return null;
+        };
+
+        return submitCallable(
+                taskExecutor,
+                callable,
+                domain,
+                authentication,
+                waitPolicy,
+                timeout,
+                timeUnit,
+                errorHandler);
     }
 
-    protected Future<?> submitRunnable(SchedulingTaskExecutor taskExecutor, Runnable task, Runnable errorHandler, boolean waitForTask, Long timeout, TimeUnit timeUnit) {
-        final Future<?> utrFuture = taskExecutor.submit(task);
-
-        if (waitForTask) {
-            LOG.debug("Waiting for task to complete");
-            try {
-                utrFuture.get(timeout, timeUnit);
-                LOG.debug("Task completed");
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                handleRunnableError(e, errorHandler);
-            } catch (ExecutionException | TimeoutException e) {
-                handleRunnableError(e, errorHandler);
-            }
-        }
-        return utrFuture;
-    }
-
-    protected <T> T submitCallable(SchedulingTaskExecutor taskExecutor, Callable<T> task, Runnable errorHandler, Long timeout, TimeUnit timeUnit) {
-        final Future<T> utrFuture = taskExecutor.submit(task);
-
-        LOG.debug("Waiting for task to complete");
-        T res = null;
-        try {
-            res = utrFuture.get(timeout, timeUnit);
-            LOG.debug("Task completed");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            handleRunnableError(e, errorHandler);
-        } catch (TimeoutException e) {
-            handleRunnableError(e, errorHandler);
-        } catch (ExecutionException e) {
-            handleRunnableError(e.getCause(), errorHandler);
-        }
-        return res;
-    }
-
-    protected void handleRunnableError(Throwable exception, Runnable errorHandler) {
+    protected void handleRunnableError(Throwable exception, ExecutorExceptionHandler errorHandler) {
         if (errorHandler != null) {
             LOG.debug("Running the error handler", exception);
-            errorHandler.run();
+            errorHandler.handleException(exception);
             return;
         }
 

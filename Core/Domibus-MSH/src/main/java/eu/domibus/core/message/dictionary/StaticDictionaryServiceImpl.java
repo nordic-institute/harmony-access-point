@@ -3,6 +3,7 @@ package eu.domibus.core.message.dictionary;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.logging.DomibusLogger;
@@ -67,7 +68,7 @@ public class StaticDictionaryServiceImpl implements StaticDictionaryService {
         Runnable createEntriesCall = createEntriesCall();
         for (Domain domain : domains) {
             LOG.debug("Start checking and creating static dictionary entries for domain [{}]", domain);
-            domainTaskExecutor.submit(createEntriesCall, domain, true, 3L, TimeUnit.MINUTES);
+            domainTaskExecutor.submit(createEntriesCall, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
         }
     }
 

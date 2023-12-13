@@ -18,11 +18,11 @@ public interface DomainTaskExecutor {
 
     void submit(Runnable task);
 
-    Future<?> submit(Runnable task, boolean waitForTask);
+    Future<?> submit(Runnable task, ExecutorWaitPolicy waitPolicy);
 
     void submit(Runnable task, Domain domain);
 
-    void submit(Runnable task, Domain domain, boolean waitForTask, Long timeout, TimeUnit timeUnit);
+    void submit(Runnable task, Domain domain, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit);
 
     /**
      * Attempts to lock the file and if it succeeds submits a Runnable task for execution
@@ -31,9 +31,9 @@ public interface DomainTaskExecutor {
      * @param errorHandler The Runnable task that will be executed in case an error occurs while running the main task
      * @param lockKey      The key that will be used as lock before running the task
      */
-    void submit(Runnable task, Runnable errorHandler, String lockKey, boolean waitForTask, Long timeout, TimeUnit timeUnit);
+    void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit);
 
-    void submit(Runnable task, Runnable errorHandler, String lockKey);
+    void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey);
 
     /**
      * Submits a long running task to be executed for a specific domain
@@ -42,7 +42,7 @@ public interface DomainTaskExecutor {
      * @param errorHandler The error handler to be executed in case errors are thrown while running the task
      * @param domain       The domain for which the task is executed
      */
-    void submitLongRunningTask(Runnable task, Runnable errorHandler, Domain domain);
+    void submitLongRunningTask(Runnable task, ExecutorExceptionHandler errorHandler, Domain domain);
 
     /**
      * Submits a long running task to be executed for a specific domain
@@ -52,5 +52,5 @@ public interface DomainTaskExecutor {
      */
     void submitLongRunningTask(Runnable task, Domain domain);
 
-    <R> R executeWithLock(Callable<R> task, String syncLockKey, String javaLockKey, Runnable errorHandler);
+    <R> R executeWithLock(Callable<R> task, String syncLockKey, String javaLockKey, ExecutorExceptionHandler errorHandler);
 }

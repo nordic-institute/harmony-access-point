@@ -6,9 +6,9 @@ import eu.domibus.api.crypto.DomibusCryptoType;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainTaskExecutor;
-import eu.domibus.api.party.PartyService;
+import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
-import eu.domibus.api.multitenancy.lock.SynchronizationService;
+import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificateException;
@@ -20,6 +20,7 @@ import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.crypto.spi.*;
 import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.multitenancy.lock.SynchronizationService;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -72,7 +73,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DefaultDomainCryptoServiceSpiImpl.class);
 
     /**
-     * the following locks are used for performing changes to the keystore/truststore in a synchronized way; see also {@link eu.domibus.api.multitenancy.lock.SynchronizationService}
+     * the following locks are used for performing changes to the keystore/truststore in a synchronized way; see also {@link SynchronizationService}
      */
 
     private static final String JAVA_CHANGE_LOCK = "changeLock";
@@ -105,8 +106,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     private final ObjectProvider<DomibusCryptoType> domibusCryptoTypes;
     private final PartyService partyService;
 
-    private final SynchronizationService synchronizationService;
-
     private final AuditService auditService;
 
     public DefaultDomainCryptoServiceSpiImpl(DomibusPropertyProvider domibusPropertyProvider,
@@ -121,8 +120,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                                              FileServiceUtil fileServiceUtil,
                                              AuditService auditService,
                                              ObjectProvider<DomibusCryptoType> domibusCryptoTypes,
-                                             PartyService partyService,
-                                             SynchronizationService synchronizationService) {
+                                             PartyService partyService) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateService = certificateService;
         this.signalService = signalService;
@@ -136,7 +134,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         this.auditService = auditService;
         this.domibusCryptoTypes = domibusCryptoTypes;
         this.partyService = partyService;
-        this.synchronizationService = synchronizationService;
     }
 
     public void init() {
@@ -406,8 +403,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                 .map(SecurityProfileAliasConfiguration::getMerlin)
                 .findFirst().orElse(null);
         if (LOG.isTraceEnabled() && merlin != null) {
-            LOG.trace("Security provider for merlin keystore: [{}]", merlin.getKeyStore() == null ? null: merlin.getKeyStore().getProvider());
-            LOG.trace("Security provider for merlin truststore: [{}]", merlin.getTrustStore() == null ? null: merlin.getTrustStore().getProvider());
+            LOG.trace("Security provider for merlin keystore: [{}]", merlin.getKeyStore() == null ? null : merlin.getKeyStore().getProvider());
+            LOG.trace("Security provider for merlin truststore: [{}]", merlin.getTrustStore() == null ? null : merlin.getTrustStore().getProvider());
         }
         return merlin;
     }
@@ -417,8 +414,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                 .map(SecurityProfileAliasConfiguration::getMerlin)
                 .findFirst().orElse(null);
         if (LOG.isTraceEnabled() && merlin != null) {
-            LOG.trace("Security provider for merlin keystore: [{}]", merlin.getKeyStore() == null ? null: merlin.getKeyStore().getProvider());
-            LOG.trace("Security provider for merlin truststore: [{}]", merlin.getTrustStore() == null ? null: merlin.getTrustStore().getProvider());
+            LOG.trace("Security provider for merlin keystore: [{}]", merlin.getKeyStore() == null ? null : merlin.getKeyStore().getProvider());
+            LOG.trace("Security provider for merlin truststore: [{}]", merlin.getTrustStore() == null ? null : merlin.getTrustStore().getProvider());
         }
         return merlin;
     }
@@ -867,11 +864,11 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     private boolean reloadStore(Supplier<KeystorePersistenceInfo> persistenceGetter,
-                             Supplier<KeyStore> storeGetter,
-                             Runnable storePropertiesLoader,
-                             BiConsumer<KeyStore, SecurityProfileAliasConfiguration> storeSetter,
-                             Consumer<Domain> signaller,
-                             Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
+                                Supplier<KeyStore> storeGetter,
+                                Runnable storePropertiesLoader,
+                                BiConsumer<KeyStore, SecurityProfileAliasConfiguration> storeSetter,
+                                Consumer<Domain> signaller,
+                                Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
         KeystorePersistenceInfo persistenceInfo = persistenceGetter.get();
         String storeLocation = persistenceInfo.getFileLocation();
         try {
@@ -901,7 +898,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     private <R> R executeWithLock(Callable<R> task) {
         try {
-            return synchronizationService.execute(task, DB_SYNC_LOCK_KEY, JAVA_CHANGE_LOCK);
+            return domainTaskExecutor.executeWithLock(task, DB_SYNC_LOCK_KEY, JAVA_CHANGE_LOCK, null);
         } catch (DomibusSynchronizationException ex) {
             Throwable cause = ExceptionUtils.getRootCause(ex);
             if (cause instanceof CryptoSpiException) {

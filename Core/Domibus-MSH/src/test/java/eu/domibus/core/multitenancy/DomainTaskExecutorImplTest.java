@@ -2,9 +2,10 @@ package eu.domibus.core.multitenancy;
 
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainTaskException;
-import eu.domibus.api.multitenancy.lock.SynchronizationService;
+import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
 import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.core.multitenancy.lock.SynchronizationService;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -18,8 +19,6 @@ import org.springframework.scheduling.SchedulingTaskExecutor;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-
-import static eu.domibus.core.multitenancy.DomainTaskExecutorImpl.DEFAULT_WAIT_TIMEOUT_IN_SECONDS;
 
 /**
  * @author Cosmin Baciu
@@ -50,17 +49,8 @@ public class DomainTaskExecutorImplTest {
     DomainTaskExecutorImpl domainTaskExecutor;
 
     @Test
-    public void testSubmitRunnable(@Injectable Runnable submitRunnable) {
-        domainTaskExecutor.submitRunnable(taskExecutor, submitRunnable, false, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
-
-        new Verifications() {{
-            taskExecutor.submit(submitRunnable);
-        }};
-    }
-
-    @Test
     void testSubmitRunnableThreadInterruption(@Injectable Runnable submitRunnable,
-                                                     @Injectable Future<?> utrFuture) throws Exception {
+                                              @Injectable Future<?> utrFuture) throws Exception {
         new Expectations() {{
             taskExecutor.submit(submitRunnable);
             result = utrFuture;
@@ -70,7 +60,7 @@ public class DomainTaskExecutorImplTest {
         }};
 
         Assertions.assertThrows(DomainTaskException.class,
-                () -> domainTaskExecutor.submitRunnable(taskExecutor, submitRunnable, true, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS));
+                () -> domainTaskExecutor.submit(submitRunnable));
 
         new Verifications() {{
             taskExecutor.submit(submitRunnable);
@@ -80,7 +70,7 @@ public class DomainTaskExecutorImplTest {
 
     @Test
     public void testSubmitRunnableThreadWithTimeoutExceeded(@Injectable Runnable submitRunnable,
-                                                            @Injectable Runnable errorHandler,
+                                                            @Injectable ExecutorExceptionHandler errorHandler,
                                                             @Injectable Future<?> utrFuture) throws Exception {
         new Expectations() {{
             taskExecutor.submit(submitRunnable);
@@ -90,13 +80,13 @@ public class DomainTaskExecutorImplTest {
             result = new TimeoutException();
         }};
 
-        domainTaskExecutor.submitRunnable(taskExecutor, submitRunnable, errorHandler, true, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
+        domainTaskExecutor.submit(submitRunnable);
 
         new Verifications() {{
             taskExecutor.submit(submitRunnable);
             times = 1;
 
-            errorHandler.run();
+            errorHandler.handleException((Throwable) any);
             times = 1;
         }};
     }

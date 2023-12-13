@@ -2,6 +2,8 @@ package eu.domibus.core.multitenancy;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
+import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -13,6 +15,7 @@ import java.util.concurrent.TimeUnit;
  * @version 5.1
  */
 public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
+
     @Override
     public <T> T submit(Callable<T> task) {
         try {
@@ -41,7 +44,7 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
     }
 
     @Override
-    public Future<?> submit(Runnable task, boolean waitForTask) {
+    public Future<?> submit(Runnable task, ExecutorWaitPolicy waitPolicy) {
         try {
              task.run();
              return new CompletableFuture();
@@ -60,7 +63,7 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
     }
 
     @Override
-    public void submit(Runnable task, Domain domain, boolean waitForTask, Long timeout, TimeUnit timeUnit) {
+    public void submit(Runnable task, Domain domain, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit) {
         try {
             task.run();
         } catch (Exception e) {
@@ -69,7 +72,7 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
     }
 
     @Override
-    public void submit(Runnable task, Runnable errorHandler, String lockKey, boolean waitForTask, Long timeout, TimeUnit timeUnit) {
+    public void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit) {
         try {
             task.run();
         } catch (Exception e) {
@@ -78,7 +81,7 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
     }
 
     @Override
-    public void submit(Runnable task, Runnable errorHandler, String lockKey) {
+    public void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey) {
         try {
             task.run();
         } catch (Exception e) {
@@ -87,7 +90,7 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
     }
 
     @Override
-    public void submitLongRunningTask(Runnable task, Runnable errorHandler, Domain domain) {
+    public void submitLongRunningTask(Runnable task, ExecutorExceptionHandler errorHandler, Domain domain) {
         try {
             task.run();
         } catch (Exception e) {
@@ -105,7 +108,7 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
     }
 
     @Override
-    public <R> R executeWithLock(Callable<R> task, String syncLockKey, String javaLockKey, Runnable errorHandler) {
+    public <R> R executeWithLock(Callable<R> task, String syncLockKey, String javaLockKey, ExecutorExceptionHandler errorHandler) {
         return null;
     }
 }

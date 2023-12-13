@@ -94,7 +94,10 @@ public class MessagingServiceImpl implements MessagingService {
                             LOG.debug("Scheduling the SourceMessage saving");
                             storeSourceMessagePayloads(userMessage, partInfoList, mshRole, legConfiguration, backendName);
                         },
-                        () -> updateRetryLoggingService.setSourceMessageAsFailed(userMessage),
+                        (exception) -> {
+                            LOG.error("Error saving SourceMessage", exception);
+                            updateRetryLoggingService.setSourceMessageAsFailed(userMessage);
+                        },
                         currentDomain);
             } else {
                 //stores the payloads synchronously

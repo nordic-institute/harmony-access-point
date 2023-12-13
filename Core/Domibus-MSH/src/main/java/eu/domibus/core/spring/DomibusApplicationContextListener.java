@@ -4,6 +4,7 @@ import eu.domibus.api.crypto.TLSCertificateManager;
 import eu.domibus.api.encryption.EncryptionService;
 import eu.domibus.api.multitenancy.DomainTaskException;
 import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.plugin.BackendConnectorService;
@@ -231,9 +232,9 @@ public class DomibusApplicationContextListener {
     }
 
     protected void executeWithLock(Runnable task) {
-        Runnable errorHandler = () -> {
+        ExecutorExceptionHandler errorHandler = (exception) -> {
             LOG.warn("An error has occurred while initializing Domibus (executing task [{}]). " +
-                    "This does not necessarily mean that Domibus did not start correctly. Please check the Domibus logs for more info.", task);
+                    "This does not necessarily mean that Domibus did not start correctly. Please check the Domibus logs for more info.", task, exception);
         };
         Callable<Boolean> wrappedTask = () -> {
             task.run();
