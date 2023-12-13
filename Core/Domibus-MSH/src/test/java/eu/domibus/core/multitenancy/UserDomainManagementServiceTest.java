@@ -48,7 +48,7 @@ public class UserDomainManagementServiceTest {
 
     @Test
     public void addDomain() {
-        ReflectionTestUtils.setField(userDomainManagementService, "domainTaskExecutor", new DomainTaskExecutorTestImpl());
+        ReflectionTestUtils.setField(userDomainManagementService, "domainTaskExecutor", new DomibusTaskExecutorTestImpl());
         new Expectations() {{
             authenticationDAO.findAll();
             result = asList(getPluginUser("pluginUser1"),
@@ -84,7 +84,7 @@ public class UserDomainManagementServiceTest {
 
     @Test
     public void removeDomain() throws Exception {
-        ReflectionTestUtils.setField(userDomainManagementService, "domainTaskExecutor", new DomainTaskExecutorTestImpl());
+        ReflectionTestUtils.setField(userDomainManagementService, "domainTaskExecutor", new DomibusTaskExecutorTestImpl());
 
         new Expectations() {{
             userDomainDao.deleteByDomain(domain.getCode());

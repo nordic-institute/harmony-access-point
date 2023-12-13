@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
  * @author François Gautier
  * @version 5.1
  */
-public class DomainTaskExecutorTestImpl implements DomibusTaskExecutor {
+public class DomibusTaskExecutorTestImpl implements DomibusTaskExecutor {
 
     @Override
     public <T> T submit(Callable<T> task) {

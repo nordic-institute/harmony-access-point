@@ -59,9 +59,9 @@ public interface DomibusTaskExecutor {
     void submit(Runnable task, Domain domain, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit);
 
     /**
-     * Executes the
+     * Executes the callable task in a synchronized way.
      *
-     * @param task
+     * @param task        The callable task to be executed
      * @param dbLockKey   the lock key from the TB_LOCK table; uses a DB row level lock in case of cluster deployment
      * @param javaLockKey java object instance to sync on; used in case of single deployment
      *                    See also documentation for {@link DomibusTaskExecutor#submitCallable(Callable, Domain, Authentication, ExecutorWaitPolicy, Long, TimeUnit, ExecutorExceptionHandler)}
@@ -87,7 +87,6 @@ public interface DomibusTaskExecutor {
                                Domain domain,
                                Authentication authentication,
                                ExecutorExceptionHandler errorHandler);
-
 
 
 }
