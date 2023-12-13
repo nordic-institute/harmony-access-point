@@ -85,11 +85,12 @@ public class SplitAndJoinListener implements MessageListener {
                             final File sourceMessageFile = splitAndJoinService.rejoinMessageFragments(groupId);
                             userMessageService.scheduleSourceMessageRejoin(groupId, sourceMessageFile.getAbsolutePath(), backendName);
                         },
+                        currentDomain,
+                        null,
                         (exception) -> {
                             LOG.error("Error rejoining SourceMessage", exception);
                             splitAndJoinService.splitAndJoinReceiveFailed(groupId, groupId, ErrorCode.EbMS3ErrorCode.EBMS_0004.getCode().getErrorCode().getErrorCodeName(), "Error while rejoining the message fragments for group [" + groupId + "]");
-                        },
-                        currentDomain);
+                        });
             } else if (StringUtils.equals(messageType, UserMessageService.COMMAND_SOURCE_MESSAGE_REJOIN)) {
                 final String groupId = message.getStringProperty(UserMessageService.MSG_GROUP_ID);
                 //for SplitAndJoin the groupId is identical with the SourceMessage id
@@ -100,11 +101,12 @@ public class SplitAndJoinListener implements MessageListener {
                 final Domain currentDomain = domainContextProvider.getCurrentDomain();
                 domainTaskExecutor.submitLongRunningTask(
                         () -> splitAndJoinService.rejoinSourceMessage(groupId, sourceMessageFile, backendName),
+                        currentDomain,
+                        null,
                         (exception) -> {
                             LOG.error("Error rejoining SourceMessage", exception);
                             splitAndJoinService.splitAndJoinReceiveFailed(groupId, groupId, ErrorCode.EbMS3ErrorCode.EBMS_0004.getCode().getErrorCode().getErrorCodeName(), "Error while rejoining the SourceMessage for group [" + groupId + "]");
-                        },
-                        currentDomain);
+                        });
             } else if (StringUtils.equals(messageType, UserMessageService.COMMAND_SOURCE_MESSAGE_RECEIPT)) {
                 final String sourceMessageId = message.getStringProperty(UserMessageService.MSG_SOURCE_MESSAGE_ID);
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, sourceMessageId);

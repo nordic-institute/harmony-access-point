@@ -99,11 +99,12 @@ public class MSHSourceMessageWebservice implements Provider<SOAPMessage> {
         final UserMessage finalUserMessage = userMessage;
         domainTaskExecutor.submitLongRunningTask(
                 () -> splitAndJoinService.createUserFragmentsFromSourceFile(sourceMessageFileName, finalUserMessageRequest, finalUserMessage, contentTypeString, compression),
+                currentDomain,
+                null,
                 (exception) -> {
                     LOG.error("Could not create UserMessage fragments from source file", exception);
                     splitAndJoinService.setSourceMessageAsFailed(finalUserMessage);
-                },
-                currentDomain);
+                });
 
         try {
             SOAPMessage responseMessage = xmlUtil.getMessageFactorySoap12().createMessage();

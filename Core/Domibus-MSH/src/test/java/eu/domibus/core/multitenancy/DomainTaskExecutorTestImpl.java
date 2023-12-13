@@ -4,6 +4,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
 import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
+import org.springframework.security.core.Authentication;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
@@ -25,6 +26,15 @@ public class DomainTaskExecutorTestImpl implements DomibusTaskExecutor {
 
     @Override
     public <T> T submit(Callable<T> task, Domain domain) {
+        try {
+            return task.call();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public <T> T submitCallable(Callable<T> task, Domain domain, Authentication authentication, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit, ExecutorExceptionHandler errorHandler) {
         try {
             return task.call();
         } catch (Exception e) {
@@ -61,7 +71,7 @@ public class DomainTaskExecutorTestImpl implements DomibusTaskExecutor {
     }
 
     @Override
-    public void submitLongRunningTask(Runnable task, ExecutorExceptionHandler errorHandler, Domain domain) {
+    public void submitLongRunningTask(Runnable task, Domain domain, Authentication authentication, ExecutorExceptionHandler errorHandler) {
         try {
             task.run();
         } catch (Exception e) {
@@ -70,16 +80,11 @@ public class DomainTaskExecutorTestImpl implements DomibusTaskExecutor {
     }
 
     @Override
-    public void submitLongRunningTask(Runnable task, Domain domain) {
+    public <R> R executeWithLock(Callable<R> task, String dbLockKey, String javaLockKey, Domain domain, Authentication authentication, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit, ExecutorExceptionHandler errorHandler) {
         try {
-            task.run();
+            return task.call();
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-    }
-
-    @Override
-    public <R> R executeWithLock(Callable<R> task, String syncLockKey, String javaLockKey, ExecutorExceptionHandler errorHandler) {
-        return null;
     }
 }

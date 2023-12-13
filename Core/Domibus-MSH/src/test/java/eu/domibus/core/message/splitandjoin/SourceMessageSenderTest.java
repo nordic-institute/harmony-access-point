@@ -96,7 +96,7 @@ public class SourceMessageSenderTest {
         new FullVerifications() {{
             domainContextProvider.getCurrentDomain();
             times = 1;
-            domainTaskExecutor.submitLongRunningTask(withAny(task), withAny(currentDomain));
+            domainTaskExecutor.submitLongRunningTask(withAny(task), withAny(currentDomain), null, null);
             times = 1;
         }};
     }

@@ -36,7 +36,7 @@ public class DomainTaskExecutorExtDelegate implements DomainTaskExtExecutor {
         ExecutorExceptionHandler executorExceptionHandler = exception -> {
             errorHandler.run();
         };
-        domainTaskExecutor.submitLongRunningTask(task, executorExceptionHandler, domain);
+        domainTaskExecutor.submitLongRunningTask(task, domain, null, executorExceptionHandler);
 
         LOG.trace("Submitted long running task with error handler for domain [{}]", domainDTO);
     }
@@ -46,7 +46,7 @@ public class DomainTaskExecutorExtDelegate implements DomainTaskExtExecutor {
         LOG.trace("Submitting long running task for domain [{}]", domainDTO);
 
         final Domain domain = domibusExtMapper.domainDTOToDomain(domainDTO);
-        domainTaskExecutor.submitLongRunningTask(task, domain);
+        domainTaskExecutor.submitLongRunningTask(task, domain, null, null);
 
         LOG.trace("Submitted long running task for domain [{}]", domainDTO);
     }

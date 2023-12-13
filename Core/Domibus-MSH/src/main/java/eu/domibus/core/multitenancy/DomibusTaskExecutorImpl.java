@@ -1,8 +1,6 @@
 package eu.domibus.core.multitenancy;
 
 import eu.domibus.api.multitenancy.*;
-import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.core.multitenancy.lock.SynchronizationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -12,7 +10,9 @@ import org.springframework.scheduling.SchedulingTaskExecutor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
-import java.util.concurrent.*;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static eu.domibus.common.TaskExecutorConstants.DOMIBUS_LONG_RUNNING_TASK_EXECUTOR_BEAN_NAME;
 import static eu.domibus.common.TaskExecutorConstants.DOMIBUS_TASK_EXECUTOR_BEAN_NAME;
@@ -40,12 +40,6 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
     protected SchedulingTaskExecutor schedulingLongTaskExecutor;
 
     @Autowired
-    DbClusterSynchronizedRunnableFactory dbClusterSynchronizedRunnableFactory;
-
-    @Autowired
-    DomibusConfigurationService domibusConfigurationService;
-
-    @Autowired
     SynchronizationService synchronizationService;
 
     @Override
@@ -71,7 +65,7 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
     }
 
     @Override
-    public <T extends Object> T submitCallable(Callable task,
+    public <T extends Object> T submitCallable(Callable<T> task,
                                                Domain domain,
                                                final Authentication authentication,
                                                ExecutorWaitPolicy waitPolicy,
@@ -160,16 +154,21 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
     public <T> T executeWithLock(final Callable<T> task,
                                  final String dbLockKey,
                                  final String javaLockKey,
+                                 Domain domain,
+                                 final Authentication authentication,
+                                 ExecutorWaitPolicy waitPolicy,
+                                 Long timeout,
+                                 TimeUnit timeUnit,
                                  final ExecutorExceptionHandler errorHandler) {
         Callable<T> synchronizedCallable = synchronizationService.getSynchronizedCallable(task, dbLockKey, javaLockKey);
 
         return submitCallable(
                 synchronizedCallable,
-                null,
-                null,
-                ExecutorWaitPolicy.WAIT,
-                3L,
-                TimeUnit.MINUTES,
+                domain,
+                authentication,
+                waitPolicy,
+                timeout,
+                timeUnit,
                 errorHandler);
     }
 
@@ -184,16 +183,14 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
     }
 
     @Override
-    public void submitLongRunningTask(Runnable task, Domain domain) {
-        submitLongRunningTask(task, null, domain);
-    }
-
-    @Override
-    public void submitLongRunningTask(Runnable task, ExecutorExceptionHandler errorHandler, Domain domain) {
+    public void submitLongRunningTask(Runnable task,
+                                      Domain domain,
+                                      Authentication authentication,
+                                      ExecutorExceptionHandler errorHandler) {
         submitRunnable(schedulingLongTaskExecutor,
                 task,
                 domain,
-                null,
+                authentication,
                 ExecutorWaitPolicy.NO_WAIT,
                 null,
                 null,

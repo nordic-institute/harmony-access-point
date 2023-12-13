@@ -6,6 +6,7 @@ import eu.domibus.api.crypto.DomibusCryptoType;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
+import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.*;
@@ -47,6 +48,7 @@ import java.security.PublicKey;
 import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.concurrent.Callable;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -897,7 +899,16 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     private <R> R executeWithLock(Callable<R> task) {
         try {
-            return domainTaskExecutor.executeWithLock(task, DB_SYNC_LOCK_KEY, JAVA_CHANGE_LOCK, null);
+            return domainTaskExecutor.executeWithLock(
+                    task,
+                    DB_SYNC_LOCK_KEY,
+                    JAVA_CHANGE_LOCK,
+                    null,
+                    null,
+                    ExecutorWaitPolicy.WAIT,
+                    3L,
+                    TimeUnit.MINUTES,
+                    null);
         } catch (DomibusSynchronizationException ex) {
             Throwable cause = ExceptionUtils.getRootCause(ex);
             if (cause instanceof CryptoSpiException) {
