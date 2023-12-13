@@ -1,7 +1,7 @@
 package eu.domibus.ext.delegate.services.multitenancy;
 
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
 import eu.domibus.ext.delegate.mapper.DomibusExtMapper;
 import eu.domibus.ext.domain.DomainDTO;
@@ -21,9 +21,9 @@ public class DomainTaskExecutorExtDelegate implements DomainTaskExtExecutor {
 
     protected DomibusExtMapper domibusExtMapper;
 
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
-    public DomainTaskExecutorExtDelegate(DomibusExtMapper domibusExtMapper, DomainTaskExecutor domainTaskExecutor) {
+    public DomainTaskExecutorExtDelegate(DomibusExtMapper domibusExtMapper, DomibusTaskExecutor domainTaskExecutor) {
         this.domibusExtMapper = domibusExtMapper;
         this.domainTaskExecutor = domainTaskExecutor;
     }

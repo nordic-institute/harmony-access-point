@@ -3,7 +3,7 @@ package eu.domibus.core.metrics;
 import com.codahale.metrics.Metric;
 import eu.domibus.api.jms.JMSDestination;
 import eu.domibus.api.jms.JMSManager;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.functions.AuthenticatedFunction;
@@ -31,7 +31,7 @@ public class JMSQueuesCountSetTest {
     AuthUtils authUtils;
 
     @Injectable
-    DomainTaskExecutor domainTaskExecutor;
+    DomibusTaskExecutor domainTaskExecutor;
 
     @Test
     public void test_GetMetrics_FromDLQ() {

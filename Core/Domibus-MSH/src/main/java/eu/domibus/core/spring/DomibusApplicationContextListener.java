@@ -3,7 +3,7 @@ package eu.domibus.core.spring;
 import eu.domibus.api.crypto.TLSCertificateManager;
 import eu.domibus.api.encryption.EncryptionService;
 import eu.domibus.api.multitenancy.DomainTaskException;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
@@ -60,7 +60,7 @@ public class DomibusApplicationContextListener {
 
     protected final DomibusConfigurationService domibusConfigurationService;
 
-    protected final DomainTaskExecutor domainTaskExecutor;
+    protected final DomibusTaskExecutor domainTaskExecutor;
 
     protected final GatewayConfigurationValidator gatewayConfigurationValidator;
 
@@ -96,7 +96,7 @@ public class DomibusApplicationContextListener {
                                              BackendFilterInitializerService backendFilterInitializerService,
                                              StaticDictionaryService messageDictionaryService,
                                              DomibusConfigurationService domibusConfigurationService,
-                                             DomainTaskExecutor domainTaskExecutor,
+                                             DomibusTaskExecutor domainTaskExecutor,
                                              GatewayConfigurationValidator gatewayConfigurationValidator,
                                              MultiDomainCryptoService multiDomainCryptoService,
                                              TLSCertificateManager tlsCertificateManager,

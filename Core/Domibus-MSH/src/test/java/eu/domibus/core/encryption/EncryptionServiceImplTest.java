@@ -2,7 +2,6 @@ package eu.domibus.core.encryption;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.encryption.PasswordEncryptionService;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
@@ -12,7 +11,6 @@ import mockit.Tested;
 import mockit.Verifications;
 import org.junit.jupiter.api.Test;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 

@@ -2,7 +2,7 @@ package eu.domibus.web.rest;
 
 import com.google.common.collect.Lists;
 import eu.domibus.api.alerts.AlertLevel;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DateUtil;
@@ -46,7 +46,7 @@ public class AlertResourceTest {
     AuthUtils authUtils;
 
     @Injectable
-    DomainTaskExecutor domainTaskExecutor;
+    DomibusTaskExecutor domainTaskExecutor;
 
     @Injectable
     DomibusConfigurationService domibusConfigurationService;

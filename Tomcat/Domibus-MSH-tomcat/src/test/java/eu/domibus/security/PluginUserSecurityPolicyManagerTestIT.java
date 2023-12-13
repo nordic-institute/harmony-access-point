@@ -3,8 +3,7 @@ package eu.domibus.security;
 import eu.domibus.AbstractIT;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
-import eu.domibus.api.multitenancy.UserDomain;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.user.UserManagementException;
 import eu.domibus.api.user.plugin.AuthenticationEntity;
@@ -17,7 +16,6 @@ import eu.domibus.core.user.ui.UserRoleDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.annotation.Rollback;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
@@ -49,7 +47,7 @@ public class PluginUserSecurityPolicyManagerTestIT extends AbstractIT {
     protected DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
-    private DomainTaskExecutor domainTaskExecutor;
+    private DomibusTaskExecutor domainTaskExecutor;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager entityManager;

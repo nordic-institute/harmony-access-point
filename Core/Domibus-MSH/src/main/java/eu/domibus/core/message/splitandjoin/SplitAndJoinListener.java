@@ -3,7 +3,7 @@ package eu.domibus.core.message.splitandjoin;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageService;
@@ -40,7 +40,7 @@ public class SplitAndJoinListener implements MessageListener {
     protected DomainContextProvider domainContextProvider;
 
     @Autowired
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;

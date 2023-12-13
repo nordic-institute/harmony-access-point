@@ -3,7 +3,7 @@ package eu.domibus.security;
 import eu.domibus.AbstractIT;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.user.UserManagementException;
 import eu.domibus.common.JPAConstants;
@@ -48,7 +48,7 @@ public class ConsoleUserSecurityPolicyManagerTestIT extends AbstractIT {
     protected DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
-    private DomainTaskExecutor domainTaskExecutor;
+    private DomibusTaskExecutor domainTaskExecutor;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager entityManager;

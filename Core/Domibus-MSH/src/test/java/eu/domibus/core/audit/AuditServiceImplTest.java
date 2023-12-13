@@ -5,7 +5,7 @@ import com.google.common.collect.Sets;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.audit.envers.ModificationType;
@@ -56,7 +56,7 @@ public class AuditServiceImplTest {
     private DomibusConfigurationService domibusConfigurationService;
 
     @Mock
-    private DomainTaskExecutor domainTaskExecutor;
+    private DomibusTaskExecutor domainTaskExecutor;
 
 
     @Test

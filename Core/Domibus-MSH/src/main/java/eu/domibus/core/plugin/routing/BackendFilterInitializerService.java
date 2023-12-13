@@ -26,14 +26,14 @@ public class BackendFilterInitializerService implements DomainsAware {
     protected DomibusConfigurationService domibusConfigurationService;
     protected BackendConnectorProvider backendConnectorProvider;
     protected AuthUtils authUtils;
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
     protected DomainService domainService;
     protected RoutingService routingService;
 
     public BackendFilterInitializerService(DomibusConfigurationService domibusConfigurationService,
                                            BackendConnectorProvider backendConnectorProvider,
                                            AuthUtils authUtils,
-                                           DomainTaskExecutor domainTaskExecutor,
+                                           DomibusTaskExecutor domainTaskExecutor,
                                            DomainService domainService,
                                            RoutingService routingService) {
         this.domibusConfigurationService = domibusConfigurationService;

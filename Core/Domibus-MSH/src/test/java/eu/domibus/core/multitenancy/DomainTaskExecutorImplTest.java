@@ -46,7 +46,7 @@ public class DomainTaskExecutorImplTest {
     SynchronizationService synchronizationService;
 
     @Tested
-    DomainTaskExecutorImpl domainTaskExecutor;
+    DomibusTaskExecutorImpl domainTaskExecutor;
 
     @Test
     void testSubmitRunnableThreadInterruption(@Injectable Runnable submitRunnable,

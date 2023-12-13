@@ -32,7 +32,7 @@ import java.util.concurrent.*;
 import static eu.domibus.api.model.UserMessage.DEFAULT_USER_MESSAGE_ID_PK;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATABASE_SCHEMA;
 import static eu.domibus.common.TaskExecutorConstants.DOMIBUS_TASK_EXECUTOR_BEAN_NAME;
-import static eu.domibus.core.multitenancy.DomainTaskExecutorImpl.DEFAULT_WAIT_TIMEOUT_IN_SECONDS;
+import static eu.domibus.core.multitenancy.DomibusTaskExecutorImpl.DEFAULT_WAIT_TIMEOUT_IN_SECONDS;
 
 /**
  * Provides functionality for testing if a domain has a valid database schema{@link DbSchemaUtil}

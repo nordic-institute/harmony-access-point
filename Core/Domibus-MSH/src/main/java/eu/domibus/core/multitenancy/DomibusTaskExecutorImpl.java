@@ -22,9 +22,9 @@ import static eu.domibus.common.TaskExecutorConstants.DOMIBUS_TASK_EXECUTOR_BEAN
  * @since 4.0
  */
 @Service
-public class DomainTaskExecutorImpl implements DomainTaskExecutor {
+public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomainTaskExecutorImpl.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusTaskExecutorImpl.class);
 
     public static final long DEFAULT_WAIT_TIMEOUT_IN_SECONDS = 60L;
 

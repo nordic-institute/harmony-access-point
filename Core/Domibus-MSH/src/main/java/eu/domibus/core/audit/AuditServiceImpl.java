@@ -5,7 +5,7 @@ import eu.domibus.api.audit.envers.RevisionLogicalName;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.common.DomibusCacheConstants;
@@ -63,7 +63,7 @@ public class AuditServiceImpl implements AuditService {
     private DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
-    private DomainTaskExecutor domainTaskExecutor;
+    private DomibusTaskExecutor domainTaskExecutor;
 
     /**
      * {@inheritDoc}

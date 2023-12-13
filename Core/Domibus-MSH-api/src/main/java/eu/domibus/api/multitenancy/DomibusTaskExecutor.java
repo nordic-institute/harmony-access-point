@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit;
  * @author Cosmin Baciu
  * @since 4.0
  */
-public interface DomainTaskExecutor {
+public interface DomibusTaskExecutor {
 
     <T extends Object> T submit(Callable<T> task);
 

@@ -4,7 +4,7 @@ import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.CommandProperty;
 import eu.domibus.api.cluster.CommandService;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.ext.services.CommandExtTask;
 import mockit.*;
@@ -40,7 +40,7 @@ public class CommandExecutorServiceImplTest {
     private ServerInfoService serverInfoService;
 
     @Injectable
-    private DomainTaskExecutor domainTaskExecutor;
+    private DomibusTaskExecutor domainTaskExecutor;
 
     Map<String, String> commandProperties = new HashMap<>();
 

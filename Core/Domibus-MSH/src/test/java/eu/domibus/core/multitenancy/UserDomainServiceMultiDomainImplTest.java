@@ -1,6 +1,6 @@
 package eu.domibus.core.multitenancy;
 
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.core.multitenancy.dao.UserDomainDao;
@@ -22,7 +22,7 @@ public class UserDomainServiceMultiDomainImplTest {
 
     @Mock
     @Injectable
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Injectable
     protected UserDomainDao userDomainDao;

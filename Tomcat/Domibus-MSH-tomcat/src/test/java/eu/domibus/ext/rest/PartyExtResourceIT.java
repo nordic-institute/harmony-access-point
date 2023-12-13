@@ -1,7 +1,7 @@
 package eu.domibus.ext.rest;
 
 import eu.domibus.AbstractIT;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.ext.domain.*;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -46,7 +46,7 @@ public class PartyExtResourceIT extends AbstractIT {
     private WebApplicationContext webAppContext;
 
     @Autowired
-    DomainTaskExecutor domainTaskExecutor;
+    DomibusTaskExecutor domainTaskExecutor;
 
     @BeforeEach
     public void setUp() throws XmlProcessingException, IOException {

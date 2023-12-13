@@ -1,20 +1,18 @@
 package eu.domibus.core.multitenancy;
 
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
 import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
 
 import java.util.concurrent.Callable;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author François Gautier
  * @version 5.1
  */
-public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
+public class DomainTaskExecutorTestImpl implements DomibusTaskExecutor {
 
     @Override
     public <T> T submit(Callable<T> task) {

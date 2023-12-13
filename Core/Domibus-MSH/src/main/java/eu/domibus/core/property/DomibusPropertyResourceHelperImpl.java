@@ -1,6 +1,6 @@
 package eu.domibus.core.property;
 
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.*;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.rest.validators.DomibusPropertyValueValidator;
@@ -41,7 +41,7 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
 
     private final AuthUtils authUtils;
 
-    private final DomainTaskExecutor domainTaskExecutor;
+    private final DomibusTaskExecutor domainTaskExecutor;
 
     private final GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
@@ -54,7 +54,7 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
     public DomibusPropertyResourceHelperImpl(DomibusConfigurationService domibusConfigurationService,
                                              DomibusPropertyProvider domibusPropertyProvider,
                                              AuthUtils authUtils,
-                                             DomainTaskExecutor domainTaskExecutor,
+                                             DomibusTaskExecutor domainTaskExecutor,
                                              GlobalPropertyMetadataManager globalPropertyMetadataManager,
                                              DomibusPropertyValueValidator domibusPropertyValueValidator,
                                              FieldBlacklistValidator propertyNameBlacklistValidator) {

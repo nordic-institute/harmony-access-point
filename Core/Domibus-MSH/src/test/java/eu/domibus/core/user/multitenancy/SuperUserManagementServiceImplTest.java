@@ -1,7 +1,7 @@
 package eu.domibus.core.user.multitenancy;
 
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.UserDomainService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -58,7 +58,7 @@ public class SuperUserManagementServiceImplTest {
     protected UserDomainService userDomainService;
 
     @Injectable
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Injectable
     private UserManagementServiceImpl userManagementService;
