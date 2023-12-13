@@ -4,7 +4,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 
 /**
- * Wrapper for the Runnable class to be executed. Sets first the domain on the thread before execution.
+ * Sets the domain on the thread
  *
  * @author Thomas Dussart
  * @since 4.0.1
@@ -14,18 +14,16 @@ public class DomainRunnable implements Runnable {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomainRunnable.class);
 
     protected DomainContextProvider domainContextProvider;
-    protected Runnable runnable;
     protected Domain domain;
 
-    public DomainRunnable(final DomainContextProvider domainContextProvider, final Domain domain, final Runnable runnable) {
+    public DomainRunnable(final DomainContextProvider domainContextProvider, final Domain domain) {
         this.domainContextProvider = domainContextProvider;
-        this.runnable = runnable;
         this.domain = domain;
     }
 
     @Override
     public void run() {
+        LOG.debug("Setting domain to [{}]", domain);
         domainContextProvider.setCurrentDomain(domain);
-        runnable.run();
     }
 }

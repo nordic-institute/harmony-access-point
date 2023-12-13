@@ -1,5 +1,7 @@
 package eu.domibus.api.multitenancy;
 
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -11,6 +13,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
  */
 public class SetAuthenticationRunnable implements Runnable {
 
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SetAuthenticationRunnable.class);
+
     protected Authentication currentAuthentication;
 
     public SetAuthenticationRunnable(Authentication currentAuthentication) {
@@ -19,6 +23,7 @@ public class SetAuthenticationRunnable implements Runnable {
 
     @Override
     public void run() {
+        LOG.debug("Setting the authentication on the thread");
         SecurityContextHolder.getContext().setAuthentication(currentAuthentication);
     }
 }

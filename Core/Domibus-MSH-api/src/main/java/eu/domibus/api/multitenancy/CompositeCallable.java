@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.concurrent.Callable;
 
 /**
+ * Runs a series of tasks(preRunables) before running the main task
+ *
  * @author Cosmin Baciu
  * @since 5.2
  */

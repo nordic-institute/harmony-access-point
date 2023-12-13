@@ -1,7 +1,6 @@
 package eu.domibus.core.multitenancy;
 
 import eu.domibus.api.multitenancy.*;
-import eu.domibus.api.multitenancy.lock.DBClusterSynchronizedRunnable;
 import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.core.multitenancy.lock.SynchronizationService;
@@ -71,13 +70,14 @@ public class DomainTaskExecutorImpl implements DomainTaskExecutor {
                 null);
     }
 
-    protected <T extends Object> T submitCallable(Callable task,
-                                                  Domain domain,
-                                                  final Authentication authentication,
-                                                  ExecutorWaitPolicy waitPolicy,
-                                                  Long timeout,
-                                                  TimeUnit timeUnit,
-                                                  ExecutorExceptionHandler errorHandler) {
+    @Override
+    public <T extends Object> T submitCallable(Callable task,
+                                               Domain domain,
+                                               final Authentication authentication,
+                                               ExecutorWaitPolicy waitPolicy,
+                                               Long timeout,
+                                               TimeUnit timeUnit,
+                                               ExecutorExceptionHandler errorHandler) {
         //use the normal task executor(not the long running one)
         return submitCallable(schedulingTaskExecutor, task, domain, authentication, waitPolicy, timeout, timeUnit, errorHandler);
     }
@@ -115,7 +115,6 @@ public class DomainTaskExecutorImpl implements DomainTaskExecutor {
                                                      Domain domain,
                                                      Authentication currentAuthentication) {
         CompositeCallable compositeRunnable = new CompositeCallable();
-        final EmptyRunnable emptyRunnable = new EmptyRunnable();
 
         //copy the MDC context
         SetMDCContextTaskRunnable setMDCContextTaskRunnable = new SetMDCContextTaskRunnable();
@@ -124,11 +123,11 @@ public class DomainTaskExecutorImpl implements DomainTaskExecutor {
 
         //set or remove domain on thread
         if (domain != null) {
-            DomainRunnable domainRunnable = new DomainRunnable(domainContextProvider, domain, emptyRunnable);
+            DomainRunnable domainRunnable = new DomainRunnable(domainContextProvider, domain);
             compositeRunnable.addRunnable(domainRunnable);
             LOG.debug("Added DomainRunnable in the list of pre-run with domain [{}]", domain.getCode());
         } else {
-            ClearDomainRunnable clearDomainRunnable = new ClearDomainRunnable(domainContextProvider, emptyRunnable);
+            ClearDomainRunnable clearDomainRunnable = new ClearDomainRunnable(domainContextProvider);
             compositeRunnable.addRunnable(clearDomainRunnable);
             LOG.debug("Added ClearDomainRunnable in the list of pre-run");
         }
@@ -152,23 +151,26 @@ public class DomainTaskExecutorImpl implements DomainTaskExecutor {
         submit(task, ExecutorWaitPolicy.WAIT);
     }
 
-    @Override
-    public Future<?> submit(Runnable task, ExecutorWaitPolicy waitPolicy) {
+    protected Future<?> submit(Runnable task, ExecutorWaitPolicy waitPolicy) {
         LOG.trace("Submitting task, waitForTask policy [{}]", waitPolicy);
         return submitRunnable(schedulingTaskExecutor, task, null, null, waitPolicy, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS, null);
     }
 
     @Override
-    public void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey) {
-        submit(task, errorHandler, lockKey, ExecutorWaitPolicy.WAIT, DEFAULT_WAIT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
-    }
+    public <T> T executeWithLock(final Callable<T> task,
+                                 final String dbLockKey,
+                                 final String javaLockKey,
+                                 final ExecutorExceptionHandler errorHandler) {
+        Callable<T> synchronizedCallable = synchronizationService.getSynchronizedCallable(task, dbLockKey, javaLockKey);
 
-    @Override
-    public void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit) {
-        LOG.trace("Submitting task with lock file [{}], timeout [{}] expressed in unit [{}]", lockKey, timeout, timeUnit);
-
-        DBClusterSynchronizedRunnable dbClusterSynchronizedRunnable = dbClusterSynchronizedRunnableFactory.synchronizedRunnable(task, lockKey);
-        submitRunnable(schedulingTaskExecutor, dbClusterSynchronizedRunnable, null, null, waitPolicy, timeout, timeUnit, null);
+        return submitCallable(
+                synchronizedCallable,
+                null,
+                null,
+                ExecutorWaitPolicy.WAIT,
+                3L,
+                TimeUnit.MINUTES,
+                errorHandler);
     }
 
     @Override
@@ -195,20 +197,6 @@ public class DomainTaskExecutorImpl implements DomainTaskExecutor {
                 ExecutorWaitPolicy.NO_WAIT,
                 null,
                 null,
-                errorHandler);
-    }
-
-    @Override
-    public <T> T executeWithLock(final Callable<T> task, final String dbLockKey, final String javaLockKey, final ExecutorExceptionHandler errorHandler) {
-        Callable<T> synchronizedCallable = synchronizationService.getSynchronizedCallable(task, dbLockKey, javaLockKey);
-
-        return submitCallable(
-                synchronizedCallable,
-                null,
-                null,
-                ExecutorWaitPolicy.WAIT,
-                3L,
-                TimeUnit.MINUTES,
                 errorHandler);
     }
 

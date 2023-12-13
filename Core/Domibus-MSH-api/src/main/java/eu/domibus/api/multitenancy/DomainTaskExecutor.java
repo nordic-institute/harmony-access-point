@@ -1,7 +1,8 @@
 package eu.domibus.api.multitenancy;
 
+import org.springframework.security.core.Authentication;
+
 import java.util.concurrent.Callable;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -16,24 +17,21 @@ public interface DomainTaskExecutor {
 
     <T extends Object> T submit(Callable<T> task, Domain domain);
 
-    void submit(Runnable task);
+    <T extends Object> T submitCallable(Callable task,
+                                        Domain domain,
+                                        Authentication authentication,
+                                        ExecutorWaitPolicy waitPolicy,
+                                        Long timeout,
+                                        TimeUnit timeUnit,
+                                        ExecutorExceptionHandler errorHandler);
 
-    Future<?> submit(Runnable task, ExecutorWaitPolicy waitPolicy);
+    void submit(Runnable task);
 
     void submit(Runnable task, Domain domain);
 
     void submit(Runnable task, Domain domain, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit);
 
-    /**
-     * Attempts to lock the file and if it succeeds submits a Runnable task for execution
-     *
-     * @param task         The Runnable task to execute
-     * @param errorHandler The Runnable task that will be executed in case an error occurs while running the main task
-     * @param lockKey      The key that will be used as lock before running the task
-     */
-    void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit);
-
-    void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey);
+    <R> R executeWithLock(Callable<R> task, String syncLockKey, String javaLockKey, ExecutorExceptionHandler errorHandler);
 
     /**
      * Submits a long running task to be executed for a specific domain
@@ -52,5 +50,5 @@ public interface DomainTaskExecutor {
      */
     void submitLongRunningTask(Runnable task, Domain domain);
 
-    <R> R executeWithLock(Callable<R> task, String syncLockKey, String javaLockKey, ExecutorExceptionHandler errorHandler);
+
 }

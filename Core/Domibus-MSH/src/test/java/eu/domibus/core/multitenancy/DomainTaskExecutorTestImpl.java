@@ -43,15 +43,6 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
         }
     }
 
-    @Override
-    public Future<?> submit(Runnable task, ExecutorWaitPolicy waitPolicy) {
-        try {
-             task.run();
-             return new CompletableFuture();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
 
     @Override
     public void submit(Runnable task, Domain domain) {
@@ -64,24 +55,6 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
 
     @Override
     public void submit(Runnable task, Domain domain, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit) {
-        try {
-            task.run();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @Override
-    public void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit) {
-        try {
-            task.run();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @Override
-    public void submit(Runnable task, ExecutorExceptionHandler errorHandler, String lockKey) {
         try {
             task.run();
         } catch (Exception e) {
