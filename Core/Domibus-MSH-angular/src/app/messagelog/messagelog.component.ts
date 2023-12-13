@@ -596,8 +596,11 @@ export class MessageLogComponent extends mix(BaseListComponent)
   }
 
   showDetails(selectedRow: any) {
+    let allColumns = <any[]>this.columnPicker.allColumns;
+    const allFields = allColumns.map(col => col.prop);
+    let fetchData = allColumns.some(col => !col.isSelected);
     this.dialog.open(MessagelogDetailsComponent, {
-      data: {message: selectedRow}
+      data: {message: selectedRow, fields: allFields, fetchData: fetchData}
     });
   }
 
@@ -679,7 +682,10 @@ export class MessageLogComponent extends mix(BaseListComponent)
     let detailedDefaultSortColumn = 'received';
     super.orderBy = this.detailedSearch ? detailedDefaultSortColumn : 'entityId';
     super.asc = false;
-    this.sortedColumns = this.detailedSearch ? this.sortedColumns = [{prop: detailedDefaultSortColumn, dir: 'desc'}] : null;
+    this.sortedColumns = this.detailedSearch ? this.sortedColumns = [{
+      prop: detailedDefaultSortColumn,
+      dir: 'desc'
+    }] : null;
     console.log('this.sortedColumns =', this.sortedColumns)
     this.columnPicker.allColumns.forEach(col => col.sortable = this.detailedSearch);
   }

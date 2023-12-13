@@ -86,7 +86,9 @@ public class MessageLogResource extends BaseResource {
         //creating the filters
         HashMap<String, Object> filters = requestFilterUtils.createFilterMap(request);
 
-        requestFilterUtils.setDefaultFilters(request, filters);
+        if(request.getApplyDefaultFilters()) {
+            requestFilterUtils.setDefaultFilters(request, filters);
+        }
 
         MessageLogResultRO result = messagesLogService.countAndFindPaged(request.getMessageType(), request.getPageSize() * request.getPage(),
                 request.getPageSize(), request.getOrderBy(), request.getAsc(), filters, request.getFields());
