@@ -246,7 +246,7 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
             errorHandler.handleException(exception);
             return;
         }
-
+        LOG.error("Error executing task", exception);
         throw new DomainTaskException("Could not execute task", exception);
     }
 }

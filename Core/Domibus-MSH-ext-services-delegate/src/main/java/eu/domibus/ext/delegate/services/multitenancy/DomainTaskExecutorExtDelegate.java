@@ -81,7 +81,13 @@ public class DomainTaskExecutorExtDelegate implements DomainTaskExtExecutor {
     }
 
     @Override
-    public <T> T submitCallable(Callable<T> task, DomainDTO domainDTO, Authentication authentication, ExecutorWaitPolicyExt waitPolicy, Long timeout, TimeUnit timeUnit, ExecutorExceptionHandlerExt errorHandler) {
+    public <T> T submitCallable(Callable<T> task,
+                                DomainDTO domainDTO,
+                                Authentication authentication,
+                                ExecutorWaitPolicyExt waitPolicy,
+                                Long timeout,
+                                TimeUnit timeUnit,
+                                ExecutorExceptionHandlerExt errorHandler) {
         final Domain domain = domibusExtMapper.domainDTOToDomain(domainDTO);
         ExecutorExceptionHandler executorExceptionHandler = convertExecutorExceptionHandlerExt(errorHandler);
         final ExecutorWaitPolicy executorWaitPolicy = convert(waitPolicy);
