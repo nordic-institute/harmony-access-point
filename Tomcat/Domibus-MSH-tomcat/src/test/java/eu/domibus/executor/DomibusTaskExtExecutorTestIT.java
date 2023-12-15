@@ -4,7 +4,7 @@ import eu.domibus.AbstractIT;
 import eu.domibus.common.AuthRole;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.exceptions.DomainTaskExtException;
-import eu.domibus.ext.services.DomainTaskExtExecutor;
+import eu.domibus.ext.services.DomibusTaskExtExecutor;
 import eu.domibus.ext.services.ExecutorExceptionHandlerExt;
 import eu.domibus.ext.services.ExecutorWaitPolicyExt;
 import eu.domibus.logging.DomibusLogger;
@@ -23,12 +23,12 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class DomainTaskExtExecutorTestIT extends AbstractIT {
+public class DomibusTaskExtExecutorTestIT extends AbstractIT {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomainTaskExtExecutorTestIT.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusTaskExtExecutorTestIT.class);
 
     @Autowired
-    DomainTaskExtExecutor domainTaskExtExecutor;
+    DomibusTaskExtExecutor domibusTaskExtExecutor;
 
     protected Long errorHandlerValue;
 
@@ -46,7 +46,7 @@ public class DomainTaskExtExecutorTestIT extends AbstractIT {
             return Boolean.TRUE;
         };
 
-        final Object result = domainTaskExtExecutor.submitCallable(callable,
+        final Object result = domibusTaskExtExecutor.submitCallable(callable,
                 new DomainDTO("default", "default"),
                 authentication,
                 ExecutorWaitPolicyExt.WAIT,
@@ -67,7 +67,7 @@ public class DomainTaskExtExecutorTestIT extends AbstractIT {
         };
 
         Assertions.assertThrows(DomainTaskExtException.class, () -> {
-            final Object result = domainTaskExtExecutor.submitCallable(callable,
+            final Object result = domibusTaskExtExecutor.submitCallable(callable,
                     new DomainDTO("default", "default"),
                     null,
                     ExecutorWaitPolicyExt.WAIT,
@@ -89,7 +89,7 @@ public class DomainTaskExtExecutorTestIT extends AbstractIT {
             errorHandlerValue = newErrorHandlerValue;
         };
 
-        final Object result = domainTaskExtExecutor.submitCallable(callable,
+        final Object result = domibusTaskExtExecutor.submitCallable(callable,
                 new DomainDTO("default", "default"),
                 null,
                 ExecutorWaitPolicyExt.WAIT,

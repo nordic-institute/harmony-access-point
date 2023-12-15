@@ -1,8 +1,8 @@
 package eu.domibus.plugin.fs.configuration;
 
 import eu.domibus.common.MessageStatus;
-import eu.domibus.ext.services.DomainTaskExtExecutor;
 import eu.domibus.ext.services.DomibusPropertyExtService;
+import eu.domibus.ext.services.DomibusTaskExtExecutor;
 import eu.domibus.ext.services.FileUtilExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -12,8 +12,6 @@ import eu.domibus.plugin.fs.ebms3.ObjectFactory;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import eu.domibus.plugin.fs.queue.FSSendMessageListenerContainer;
 import eu.domibus.plugin.fs.worker.FSDomainService;
-import eu.domibus.plugin.fs.worker.FSProcessFileService;
-import eu.domibus.plugin.fs.worker.FSSendMessagesService;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -44,12 +42,12 @@ public class FSPluginConfiguration {
 
     @Bean(PLUGIN_NAME)
     public FSPluginImpl createFSPlugin(FSMessageTransformer defaultTransformer, FSFilesManager fsFilesManager, FSPluginProperties fsPluginProperties,
-                                       FSErrorMessageHelper fsErrorMessageHelper, DomainTaskExtExecutor domainTaskExtExecutor,
+                                       FSErrorMessageHelper fsErrorMessageHelper, DomibusTaskExtExecutor domibusTaskExtExecutor,
                                        FSDomainService fsDomainService, FSXMLHelper fsxmlHelper,
                                        FSMimeTypeHelper fsMimeTypeHelper, FSFileNameHelper fsFileNameHelper,
                                        FSSendMessageListenerContainer fsSendMessageListenerContainer,
                                        DomibusPropertyExtService domibusPropertyExtService, FileUtilExtService fileUtilExtService) {
-        FSPluginImpl fsPlugin = new FSPluginImpl(defaultTransformer, fsFilesManager, fsPluginProperties, fsErrorMessageHelper, domainTaskExtExecutor,
+        FSPluginImpl fsPlugin = new FSPluginImpl(defaultTransformer, fsFilesManager, fsPluginProperties, fsErrorMessageHelper, domibusTaskExtExecutor,
                 fsDomainService, fsxmlHelper, fsMimeTypeHelper, fsFileNameHelper, fsSendMessageListenerContainer, domibusPropertyExtService, fileUtilExtService);
         return fsPlugin;
     }
