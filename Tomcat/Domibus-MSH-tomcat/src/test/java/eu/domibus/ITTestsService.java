@@ -101,6 +101,12 @@ public class ITTestsService {
     }
 
     @Transactional
+    public void changeMessageStatus(Long messageEntityId, MessageStatus messageStatus) {
+        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(messageEntityId);
+        userMessageLogDao.setMessageStatus(userMessageLog, messageStatus);
+    }
+
+    @Transactional
     public UserMessage getUserMessage() {
         final MessageTestUtility messageTestUtility = new MessageTestUtility();
         final UserMessage userMessage = messageTestUtility.createSampleUserMessage();

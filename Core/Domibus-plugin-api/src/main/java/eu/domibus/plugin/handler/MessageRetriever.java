@@ -133,5 +133,5 @@ public interface MessageRetriever {
      *
      * @param messageEntityId the message id of the message which is marked as downloaded
      */
-    void markMessageAsDownloaded(final Long messageEntityId);
+    void markMessageAsDownloaded(final Long messageEntityId) throws MessageNotFoundException;
 }

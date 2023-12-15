@@ -9,6 +9,7 @@ import eu.domibus.common.MessageStatus;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
+import eu.domibus.messaging.MessageNotFoundException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.Submission;
@@ -18,6 +19,7 @@ import eu.domibus.plugin.handler.MessageSubmitter;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -126,6 +128,17 @@ public class MessageRetrieverTestIT extends AbstractIT {
 
         //calling again markMessageAsDownloaded does not trigger an error; markMessageAsDownloaded is idempotent
         messageRetriever.markMessageAsDownloaded(userMessageByMessageIdEntityId);
+    }
+
+    @Test
+    public void testMarkMessageAsDownloadedWithMessageInStatusDifferentThanReceived() throws Exception {
+        final UserMessage userMessageByMessageId = receiveUserMessageViaMshAndRetrieveCreatedUserMessage();
+        itTestsService.changeMessageStatus(userMessageByMessageId.getEntityId(), eu.domibus.api.model.MessageStatus.ACKNOWLEDGED);
+
+        final long userMessageByMessageIdEntityId = userMessageByMessageId.getEntityId();
+        assertEquals(MessageStatus.ACKNOWLEDGED, messageRetriever.getStatus(userMessageByMessageIdEntityId));
+        Assertions.assertThrows(MessageNotFoundException.class,
+                () -> messageRetriever.markMessageAsDownloaded(userMessageByMessageIdEntityId));
     }
 
     @Test
