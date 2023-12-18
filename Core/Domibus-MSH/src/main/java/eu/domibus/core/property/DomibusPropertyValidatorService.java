@@ -2,7 +2,7 @@ package eu.domibus.core.property;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.util.WarningUtil;
@@ -27,10 +27,10 @@ public class DomibusPropertyValidatorService {
     private final DomibusPropertyProvider domibusPropertyProvider;
     private final DomibusConfigurationService domibusConfigurationService;
     private final DomainService domainService;
-    private final DomainTaskExecutor domainTaskExecutor;
+    private final DomibusTaskExecutor domainTaskExecutor;
 
     public DomibusPropertyValidatorService(DomibusPropertyProvider domibusPropertyProvider, DomibusConfigurationService domibusConfigurationService,
-                                           DomainService domainService, DomainTaskExecutor domainTaskExecutor) {
+                                           DomainService domainService, DomibusTaskExecutor domainTaskExecutor) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusConfigurationService = domibusConfigurationService;
         this.domainService = domainService;

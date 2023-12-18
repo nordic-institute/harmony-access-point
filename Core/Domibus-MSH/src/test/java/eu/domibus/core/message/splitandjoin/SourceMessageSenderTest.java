@@ -7,7 +7,7 @@ import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -57,7 +57,7 @@ public class SourceMessageSenderTest {
     private MessageExchangeService messageExchangeService;
 
     @Injectable
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Injectable
     protected DomainContextProvider domainContextProvider;
@@ -96,7 +96,7 @@ public class SourceMessageSenderTest {
         new FullVerifications() {{
             domainContextProvider.getCurrentDomain();
             times = 1;
-            domainTaskExecutor.submitLongRunningTask(withAny(task), withAny(currentDomain));
+            domainTaskExecutor.submitLongRunningTask(withAny(task), withAny(currentDomain), null, null);
             times = 1;
         }};
     }

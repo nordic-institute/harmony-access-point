@@ -2,9 +2,9 @@ package eu.domibus.core.message.dictionary;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
+import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
 import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Service;
@@ -24,10 +24,10 @@ public class StaticDictionaryServiceImpl implements StaticDictionaryService {
 
     protected StaticDictionaryServiceHelper staticDictionaryServiceHelper;
     protected DomibusConfigurationService domibusConfigurationService;
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
     protected DomainService domainService;
 
-    public StaticDictionaryServiceImpl(StaticDictionaryServiceHelper staticDictionaryServiceHelper, DomibusConfigurationService domibusConfigurationService, DomainTaskExecutor domainTaskExecutor, DomainService domainService) {
+    public StaticDictionaryServiceImpl(StaticDictionaryServiceHelper staticDictionaryServiceHelper, DomibusConfigurationService domibusConfigurationService, DomibusTaskExecutor domainTaskExecutor, DomainService domainService) {
         this.staticDictionaryServiceHelper = staticDictionaryServiceHelper;
         this.domibusConfigurationService = domibusConfigurationService;
         this.domainTaskExecutor = domainTaskExecutor;
@@ -67,7 +67,7 @@ public class StaticDictionaryServiceImpl implements StaticDictionaryService {
         Runnable createEntriesCall = createEntriesCall();
         for (Domain domain : domains) {
             LOG.debug("Start checking and creating static dictionary entries for domain [{}]", domain);
-            domainTaskExecutor.submit(createEntriesCall, domain, true, 3L, TimeUnit.MINUTES);
+            domainTaskExecutor.submit(createEntriesCall, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
         }
     }
 

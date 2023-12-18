@@ -3,7 +3,7 @@ package eu.domibus.core.message.splitandjoin;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageService;
@@ -16,8 +16,6 @@ import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.jms.JMSException;
 import javax.jms.Message;
@@ -42,7 +40,7 @@ public class SplitAndJoinListener implements MessageListener {
     protected DomainContextProvider domainContextProvider;
 
     @Autowired
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -87,8 +85,12 @@ public class SplitAndJoinListener implements MessageListener {
                             final File sourceMessageFile = splitAndJoinService.rejoinMessageFragments(groupId);
                             userMessageService.scheduleSourceMessageRejoin(groupId, sourceMessageFile.getAbsolutePath(), backendName);
                         },
-                        () -> splitAndJoinService.splitAndJoinReceiveFailed(groupId, groupId, ErrorCode.EbMS3ErrorCode.EBMS_0004.getCode().getErrorCode().getErrorCodeName(), "Error while rejoining the message fragments for group [" + groupId + "]"),
-                        currentDomain);
+                        currentDomain,
+                        null,
+                        (exception) -> {
+                            LOG.error("Error rejoining SourceMessage", exception);
+                            splitAndJoinService.splitAndJoinReceiveFailed(groupId, groupId, ErrorCode.EbMS3ErrorCode.EBMS_0004.getCode().getErrorCode().getErrorCodeName(), "Error while rejoining the message fragments for group [" + groupId + "]");
+                        });
             } else if (StringUtils.equals(messageType, UserMessageService.COMMAND_SOURCE_MESSAGE_REJOIN)) {
                 final String groupId = message.getStringProperty(UserMessageService.MSG_GROUP_ID);
                 //for SplitAndJoin the groupId is identical with the SourceMessage id
@@ -99,8 +101,12 @@ public class SplitAndJoinListener implements MessageListener {
                 final Domain currentDomain = domainContextProvider.getCurrentDomain();
                 domainTaskExecutor.submitLongRunningTask(
                         () -> splitAndJoinService.rejoinSourceMessage(groupId, sourceMessageFile, backendName),
-                        () -> splitAndJoinService.splitAndJoinReceiveFailed(groupId, groupId, ErrorCode.EbMS3ErrorCode.EBMS_0004.getCode().getErrorCode().getErrorCodeName(), "Error while rejoining the SourceMessage for group [" + groupId + "]"),
-                        currentDomain);
+                        currentDomain,
+                        null,
+                        (exception) -> {
+                            LOG.error("Error rejoining SourceMessage", exception);
+                            splitAndJoinService.splitAndJoinReceiveFailed(groupId, groupId, ErrorCode.EbMS3ErrorCode.EBMS_0004.getCode().getErrorCode().getErrorCodeName(), "Error while rejoining the SourceMessage for group [" + groupId + "]");
+                        });
             } else if (StringUtils.equals(messageType, UserMessageService.COMMAND_SOURCE_MESSAGE_RECEIPT)) {
                 final String sourceMessageId = message.getStringProperty(UserMessageService.MSG_SOURCE_MESSAGE_ID);
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, sourceMessageId);

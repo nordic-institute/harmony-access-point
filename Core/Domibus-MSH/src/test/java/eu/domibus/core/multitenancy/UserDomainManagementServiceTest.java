@@ -2,7 +2,7 @@ package eu.domibus.core.multitenancy;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.user.plugin.AuthenticationEntity;
 import eu.domibus.core.multitenancy.dao.UserDomainDao;
 import eu.domibus.core.user.plugin.AuthenticationDAO;
@@ -25,7 +25,7 @@ import static java.util.Arrays.asList;
 public class UserDomainManagementServiceTest {
 
     @Injectable
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Injectable
     protected UserDomainDao userDomainDao;
@@ -48,7 +48,7 @@ public class UserDomainManagementServiceTest {
 
     @Test
     public void addDomain() {
-        ReflectionTestUtils.setField(userDomainManagementService, "domainTaskExecutor", new DomainTaskExecutorTestImpl());
+        ReflectionTestUtils.setField(userDomainManagementService, "domainTaskExecutor", new DomibusTaskExecutorTestImpl());
         new Expectations() {{
             authenticationDAO.findAll();
             result = asList(getPluginUser("pluginUser1"),
@@ -84,7 +84,7 @@ public class UserDomainManagementServiceTest {
 
     @Test
     public void removeDomain() throws Exception {
-        ReflectionTestUtils.setField(userDomainManagementService, "domainTaskExecutor", new DomainTaskExecutorTestImpl());
+        ReflectionTestUtils.setField(userDomainManagementService, "domainTaskExecutor", new DomibusTaskExecutorTestImpl());
 
         new Expectations() {{
             userDomainDao.deleteByDomain(domain.getCode());

@@ -3,10 +3,7 @@ package eu.domibus.plugin.fs;
 import eu.domibus.common.*;
 import eu.domibus.ext.domain.CronJobInfoDTO;
 import eu.domibus.ext.domain.DomainDTO;
-import eu.domibus.ext.services.DomainTaskExtExecutor;
-import eu.domibus.ext.services.DomibusPropertyExtService;
-import eu.domibus.ext.services.DomibusPropertyManagerExt;
-import eu.domibus.ext.services.FileUtilExtService;
+import eu.domibus.ext.services.*;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -22,7 +19,6 @@ import eu.domibus.plugin.fs.property.FSPluginProperties;
 import eu.domibus.plugin.fs.property.listeners.TriggerChangeListener;
 import eu.domibus.plugin.fs.queue.FSSendMessageListenerContainer;
 import eu.domibus.plugin.fs.worker.FSDomainService;
-import eu.domibus.plugin.fs.worker.FSProcessFileService;
 import eu.domibus.plugin.fs.worker.FSSendMessagesService;
 import eu.domibus.plugin.transformer.MessageRetrievalTransformer;
 import eu.domibus.plugin.transformer.MessageSubmissionTransformer;
@@ -93,7 +89,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
 
     protected final FSErrorMessageHelper fsErrorMessageHelper;
 
-    protected final DomainTaskExtExecutor domainTaskExtExecutor;
+    protected final DomibusTaskExtExecutor domibusTaskExtExecutor;
 
     protected final FSDomainService fsDomainService;
 
@@ -109,7 +105,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
                         FSFilesManager fsFilesManager,
                         FSPluginProperties fsPluginProperties,
                         FSErrorMessageHelper fsErrorMessageHelper,
-                        DomainTaskExtExecutor domainTaskExtExecutor,
+                        DomibusTaskExtExecutor domibusTaskExtExecutor,
                         FSDomainService fsDomainService,
                         FSXMLHelper fsxmlHelper,
                         FSMimeTypeHelper fsMimeTypeHelper,
@@ -122,7 +118,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         this.fsFilesManager = fsFilesManager;
         this.fsPluginProperties = fsPluginProperties;
         this.fsErrorMessageHelper = fsErrorMessageHelper;
-        this.domainTaskExtExecutor = domainTaskExtExecutor;
+        this.domibusTaskExtExecutor = domibusTaskExtExecutor;
         this.fsDomainService = fsDomainService;
         this.fsxmlHelper = fsxmlHelper;
         this.fsMimeTypeHelper = fsMimeTypeHelper;
@@ -212,7 +208,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
 
                 final DomainDTO domainDTO = fsDomainService.fsDomainToDomibusDomain(fsPluginDomain);
                 final Authentication currentAuthentication = SecurityContextHolder.getContext().getAuthentication();
-                domainTaskExtExecutor.submitLongRunningTask(() -> {
+                domibusTaskExtExecutor.submitLongRunningTask(() -> {
                     SecurityContextHolder.getContext().setAuthentication(currentAuthentication);
                     writePayloads(messageId, fsMessage, incomingFolderByMessageId);
                 }, domainDTO);

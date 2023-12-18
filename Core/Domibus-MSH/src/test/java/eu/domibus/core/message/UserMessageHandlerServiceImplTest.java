@@ -9,7 +9,7 @@ import eu.domibus.api.ebms3.model.mf.Ebms3MessageHeaderType;
 import eu.domibus.api.model.*;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.routing.BackendFilter;
@@ -158,7 +158,7 @@ public class UserMessageHandlerServiceImplTest {
     protected AS4ReceiptService as4ReceiptService;
 
     @Injectable
-    DomainTaskExecutor domainTaskExecutor;
+    DomibusTaskExecutor domainTaskExecutor;
 
     @Injectable
     DomainContextProvider domainContextProvider;

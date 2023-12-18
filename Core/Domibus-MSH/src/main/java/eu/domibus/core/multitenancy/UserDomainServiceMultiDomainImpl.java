@@ -1,7 +1,7 @@
 package eu.domibus.core.multitenancy;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.UserDomainService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.DomibusUserDetails;
@@ -26,7 +26,7 @@ import java.util.ArrayList;
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserDomainServiceMultiDomainImpl.class);
 
     @Autowired
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
     protected UserDomainDao userDomainDao;

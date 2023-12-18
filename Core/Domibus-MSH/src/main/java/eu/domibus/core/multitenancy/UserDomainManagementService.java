@@ -2,7 +2,7 @@ package eu.domibus.core.multitenancy;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.DomainsAware;
 import eu.domibus.api.user.plugin.AuthenticationEntity;
 import eu.domibus.core.multitenancy.dao.UserDomainDao;
@@ -27,13 +27,13 @@ public class UserDomainManagementService implements DomainsAware {
     protected final UserDomainDao userDomainDao;
 
     protected final DomibusLocalCacheService domibusLocalCacheService;
-    private final DomainTaskExecutor domainTaskExecutor;
+    private final DomibusTaskExecutor domainTaskExecutor;
     private final AuthenticationDAO authenticationDAO;
     private final UserDao userDao;
 
     public UserDomainManagementService(UserDomainDao userDomainDao,
                                        DomibusLocalCacheService domibusLocalCacheService,
-                                       DomainTaskExecutor domainTaskExecutor,
+                                       DomibusTaskExecutor domainTaskExecutor,
                                        AuthenticationDAO authenticationDAO,
                                        UserDao userDao) {
         this.userDomainDao = userDomainDao;

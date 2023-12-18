@@ -6,7 +6,6 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
-import eu.domibus.api.multitenancy.lock.SynchronizationService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
@@ -75,9 +74,6 @@ public class DomibusQuartzStarterTest {
 
     @Injectable
     BackendConnectorProvider backendConnectorProvider;
-
-    @Injectable
-    SynchronizationService synchronizationService;
 
     @BeforeEach
     public void setUp() throws Exception {

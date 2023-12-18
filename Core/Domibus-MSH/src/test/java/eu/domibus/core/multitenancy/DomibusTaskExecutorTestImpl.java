@@ -1,18 +1,20 @@
 package eu.domibus.core.multitenancy;
 
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
+import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
+import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
+import org.springframework.security.core.Authentication;
 
 import java.util.concurrent.Callable;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author François Gautier
  * @version 5.1
  */
-public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
+public class DomibusTaskExecutorTestImpl implements DomibusTaskExecutor {
+
     @Override
     public <T> T submit(Callable<T> task) {
         try {
@@ -32,6 +34,15 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
     }
 
     @Override
+    public <T> T submitCallable(Callable<T> task, Domain domain, Authentication authentication, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit, ExecutorExceptionHandler errorHandler) {
+        try {
+            return task.call();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
     public void submit(Runnable task) {
         try {
             task.run();
@@ -40,15 +51,6 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
         }
     }
 
-    @Override
-    public Future<?> submit(Runnable task, boolean waitForTask) {
-        try {
-             task.run();
-             return new CompletableFuture();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
 
     @Override
     public void submit(Runnable task, Domain domain) {
@@ -60,7 +62,7 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
     }
 
     @Override
-    public void submit(Runnable task, Domain domain, boolean waitForTask, Long timeout, TimeUnit timeUnit) {
+    public void submit(Runnable task, Domain domain, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit) {
         try {
             task.run();
         } catch (Exception e) {
@@ -69,7 +71,7 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
     }
 
     @Override
-    public void submit(Runnable task, Runnable errorHandler, String lockKey, boolean waitForTask, Long timeout, TimeUnit timeUnit) {
+    public void submitLongRunningTask(Runnable task, Domain domain, Authentication authentication, ExecutorExceptionHandler errorHandler) {
         try {
             task.run();
         } catch (Exception e) {
@@ -78,34 +80,11 @@ public class DomainTaskExecutorTestImpl implements DomainTaskExecutor {
     }
 
     @Override
-    public void submit(Runnable task, Runnable errorHandler, String lockKey) {
+    public <R> R executeWithLock(Callable<R> task, String dbLockKey, String javaLockKey, Domain domain, Authentication authentication, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit, ExecutorExceptionHandler errorHandler) {
         try {
-            task.run();
+            return task.call();
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-    }
-
-    @Override
-    public void submitLongRunningTask(Runnable task, Runnable errorHandler, Domain domain) {
-        try {
-            task.run();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @Override
-    public void submitLongRunningTask(Runnable task, Domain domain) {
-        try {
-            task.run();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @Override
-    public <R> R executeWithLock(Callable<R> task, String syncLockKey, String javaLockKey, Runnable errorHandler) {
-        return null;
     }
 }

@@ -2,7 +2,7 @@ package eu.domibus.core.spring;
 
 import eu.domibus.api.crypto.TLSCertificateManager;
 import eu.domibus.api.encryption.EncryptionService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.api.property.DomibusConfigurationService;
@@ -69,7 +69,7 @@ public class DomibusApplicationContextListenerTest {
     protected StaticDictionaryService staticDictionaryService;
 
     @Injectable
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Injectable
     protected DomibusConfigurationService domibusConfigurationService;

@@ -2,7 +2,7 @@ package eu.domibus.core.plugin.routing;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
@@ -43,7 +43,7 @@ public class BackendFilterInitializerServiceTest {
     protected AuthUtils authUtils;
 
     @Injectable
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Injectable
     protected DomainService domainService;

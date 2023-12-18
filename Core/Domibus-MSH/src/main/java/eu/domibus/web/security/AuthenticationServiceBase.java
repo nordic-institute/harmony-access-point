@@ -56,7 +56,7 @@ public abstract class AuthenticationServiceBase implements AuthenticationService
             throw new DomainTaskException("Could not set current domain: unknown domain (" + domainCode + ")");
         }
 
-        authUtils.executeOnLoggedUser(userDetails -> userDetails.setDomain(domainCode));
+        executeOnLoggedUser(userDetails -> userDetails.setDomain(domainCode));
     }
 
     @Override
@@ -89,7 +89,8 @@ public abstract class AuthenticationServiceBase implements AuthenticationService
     }
 
     protected void executeOnLoggedUser(Consumer<DomibusUserDetails> consumer) {
-        authUtils.executeOnLoggedUser(consumer);
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        executeOnLoggedUser(consumer, authentication);
     }
 
     UserService getUserService() {
@@ -98,5 +99,22 @@ public abstract class AuthenticationServiceBase implements AuthenticationService
         } else {
             return userManagementService;
         }
+    }
+
+    protected void executeOnLoggedUser(Consumer<DomibusUserDetails> consumer, Authentication authentication) {
+        if (authentication == null) {
+            LOG.debug("Authentication is missing from the security context");
+            return;
+        }
+        DomibusUserDetails securityUser = (DomibusUserDetails) authentication.getPrincipal();
+        if (securityUser == null) {
+            LOG.debug("User details are missing from the authentication");
+            return;
+        }
+
+        consumer.accept(securityUser);
+
+        SecurityContextHolder.clearContext();
+        SecurityContextHolder.getContext().setAuthentication(authentication);
     }
 }

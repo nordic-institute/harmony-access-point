@@ -3,7 +3,9 @@ package eu.domibus.core.spring;
 import eu.domibus.api.crypto.TLSCertificateManager;
 import eu.domibus.api.encryption.EncryptionService;
 import eu.domibus.api.multitenancy.DomainTaskException;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
+import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
+import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.plugin.BackendConnectorService;
@@ -36,6 +38,7 @@ import org.springframework.stereotype.Component;
 import javax.xml.ws.Endpoint;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author Cosmin Baciu
@@ -59,7 +62,7 @@ public class DomibusApplicationContextListener {
 
     protected final DomibusConfigurationService domibusConfigurationService;
 
-    protected final DomainTaskExecutor domainTaskExecutor;
+    protected final DomibusTaskExecutor domainTaskExecutor;
 
     protected final GatewayConfigurationValidator gatewayConfigurationValidator;
 
@@ -95,7 +98,7 @@ public class DomibusApplicationContextListener {
                                              BackendFilterInitializerService backendFilterInitializerService,
                                              StaticDictionaryService messageDictionaryService,
                                              DomibusConfigurationService domibusConfigurationService,
-                                             DomainTaskExecutor domainTaskExecutor,
+                                             DomibusTaskExecutor domainTaskExecutor,
                                              GatewayConfigurationValidator gatewayConfigurationValidator,
                                              MultiDomainCryptoService multiDomainCryptoService,
                                              TLSCertificateManager tlsCertificateManager,
@@ -231,15 +234,24 @@ public class DomibusApplicationContextListener {
     }
 
     protected void executeWithLock(Runnable task) {
-        Runnable errorHandler = () -> {
+        ExecutorExceptionHandler errorHandler = (exception) -> {
             LOG.warn("An error has occurred while initializing Domibus (executing task [{}]). " +
-                    "This does not necessarily mean that Domibus did not start correctly. Please check the Domibus logs for more info.", task);
+                    "This does not necessarily mean that Domibus did not start correctly. Please check the Domibus logs for more info.", task, exception);
         };
         Callable<Boolean> wrappedTask = () -> {
             task.run();
             return true;
         };
-        domainTaskExecutor.executeWithLock(wrappedTask, SYNC_LOCK_KEY, INIT_LOCK, errorHandler);
+        domainTaskExecutor.executeWithLock(
+                wrappedTask,
+                SYNC_LOCK_KEY,
+                INIT_LOCK,
+                null,
+                null,
+                ExecutorWaitPolicy.WAIT,
+                3L,
+                TimeUnit.MINUTES,
+                errorHandler);
     }
 
 

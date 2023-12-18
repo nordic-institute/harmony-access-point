@@ -3,10 +3,13 @@ package eu.domibus.core.message.splitandjoin;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
-import eu.domibus.api.model.*;
+import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.PartInfo;
+import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -63,7 +66,7 @@ public class SourceMessageSender implements MessageSender {
     private MessageExchangeService messageExchangeService;
 
     @Autowired
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
     protected DomainContextProvider domainContextProvider;
@@ -83,7 +86,11 @@ public class SourceMessageSender implements MessageSender {
     @Override
     public void sendMessage(final UserMessage userMessage, final UserMessageLog userMessageLog) {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
-        domainTaskExecutor.submitLongRunningTask(() -> doSendMessage(userMessage), currentDomain);
+        domainTaskExecutor.submitLongRunningTask(
+                () -> doSendMessage(userMessage),
+                currentDomain,
+                null,
+                null);
     }
 
     protected void doSendMessage(final UserMessage userMessage) {

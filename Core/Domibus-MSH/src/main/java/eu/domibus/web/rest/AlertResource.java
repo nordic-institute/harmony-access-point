@@ -3,7 +3,7 @@ package eu.domibus.web.rest;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import eu.domibus.api.alerts.AlertLevel;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DateUtil;
@@ -44,14 +44,14 @@ public class AlertResource extends BaseResource {
 
     private AuthUtils authUtils;
 
-    private DomainTaskExecutor domainTaskExecutor;
+    private DomibusTaskExecutor domainTaskExecutor;
 
     private DomibusConfigurationService domibusConfigurationService;
 
     static List<AlertType> forbiddenAlertTypesExtAuthProvider = Lists.newArrayList(AlertType.PASSWORD_EXPIRED, AlertType.PASSWORD_IMMINENT_EXPIRATION,
             AlertType.USER_ACCOUNT_DISABLED, AlertType.USER_ACCOUNT_ENABLED, AlertType.USER_LOGIN_FAILURE);
 
-    public AlertResource(AlertService alertService, DateUtil dateUtil, AuthUtils authUtils, DomainTaskExecutor domainTaskExecutor, DomibusConfigurationService domibusConfigurationService) {
+    public AlertResource(AlertService alertService, DateUtil dateUtil, AuthUtils authUtils, DomibusTaskExecutor domainTaskExecutor, DomibusConfigurationService domibusConfigurationService) {
         this.alertService = alertService;
         this.dateUtil = dateUtil;
         this.authUtils = authUtils;

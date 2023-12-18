@@ -1,7 +1,7 @@
 package eu.domibus.core.property;
 
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.*;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.rest.validators.DomibusPropertyValueValidator;
@@ -47,7 +47,7 @@ public class DomibusPropertyResourceHelperImplTest {
 
     @Mock
     @Injectable
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Captor
     ArgumentCaptor argCaptor;

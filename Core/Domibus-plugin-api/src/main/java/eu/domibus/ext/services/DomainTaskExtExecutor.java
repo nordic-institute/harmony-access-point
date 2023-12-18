@@ -3,10 +3,11 @@ package eu.domibus.ext.services;
 import eu.domibus.ext.domain.DomainDTO;
 
 /**
- * Task executor used to schedule tasks against a specific domain.
+ * Task executor used to schedule tasks against a specific domain or against the general schema.
  *
  * @author Cosmin Baciu
  * @since 4.1
+ * @deprecated Use {@link eu.domibus.ext.services.DomibusTaskExtExecutor}
  */
 public interface DomainTaskExtExecutor {
 
@@ -27,4 +28,5 @@ public interface DomainTaskExtExecutor {
      * @param domain The domain for which the task is executed
      */
     void submitLongRunningTask(Runnable task, DomainDTO domain);
+
 }

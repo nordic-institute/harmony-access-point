@@ -8,7 +8,6 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.lock.DBClusterSynchronizedRunnable;
 import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
-import eu.domibus.api.multitenancy.lock.SynchronizationService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -88,8 +87,6 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     @Autowired
     BackendConnectorProvider backendConnectorProvider;
 
-    @Autowired
-    SynchronizationService synchronizationService;
 
     protected Map<Domain, Scheduler> schedulers = new HashMap<>();
 

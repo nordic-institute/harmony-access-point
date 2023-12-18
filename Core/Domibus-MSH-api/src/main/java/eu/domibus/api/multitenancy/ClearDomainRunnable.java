@@ -1,40 +1,27 @@
 package eu.domibus.api.multitenancy;
 
-import java.util.concurrent.Callable;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 
 /**
- * Wrapper for the Runnable class to be executed. Clear first the domain set on the thread before execution.
+ * Clears the domain set on the thread
  *
  * @author Cosmin Baciu
  * @since 4.0.1
  */
-public class ClearDomainRunnable<T> implements Runnable, Callable<T> {
+public class ClearDomainRunnable<T> implements Runnable {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ClearDomainRunnable.class);
 
     protected DomainContextProvider domainContextProvider;
 
-    protected Runnable runnable;
-
-    protected Callable<T> callable;
-
-    public ClearDomainRunnable(final DomainContextProvider domainContextProvider, final Runnable runnable) {
+    public ClearDomainRunnable(final DomainContextProvider domainContextProvider) {
         this.domainContextProvider = domainContextProvider;
-        this.runnable = runnable;
-    }
-
-    public ClearDomainRunnable(final DomainContextProvider domainContextProvider, final Callable<T> callable) {
-        this.domainContextProvider = domainContextProvider;
-        this.callable = callable;
     }
 
     @Override
     public void run() {
+        LOG.debug("Clearing domain");
         domainContextProvider.clearCurrentDomain();
-        runnable.run();
-    }
-
-    @Override
-    public T call() throws Exception {
-        domainContextProvider.clearCurrentDomain();
-        return callable.call();
     }
 }

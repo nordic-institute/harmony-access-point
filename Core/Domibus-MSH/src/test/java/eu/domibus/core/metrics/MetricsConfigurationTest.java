@@ -5,7 +5,7 @@ import com.codahale.metrics.jvm.CachedThreadStatesGaugeSet;
 import com.codahale.metrics.jvm.GarbageCollectorMetricSet;
 import com.codahale.metrics.jvm.MemoryUsageGaugeSet;
 import eu.domibus.api.jms.JMSManager;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import mockit.*;
@@ -32,7 +32,7 @@ public class MetricsConfigurationTest {
     @Test
     public void metricRegistry(final @Mocked DomibusPropertyProvider domibusPropertyProvider,
                                final @Mocked JMSManager jmsManager, final @Mocked AuthUtils authUtils,
-                               final @Mocked DomainTaskExecutor domainTaskExecutor,
+                               final @Mocked DomibusTaskExecutor domainTaskExecutor,
                                final @Mocked MetricRegistry metricRegistry) {
 
         new Expectations(metricsConfiguration) {{
@@ -53,7 +53,7 @@ public class MetricsConfigurationTest {
                                      final @Mocked DomibusPropertyProvider domibusPropertyProvider,
                                      final @Mocked JMSManager jmsManager,
                                      final @Mocked AuthUtils authUtils,
-                                     final @Mocked DomainTaskExecutor domainTaskExecutor) {
+                                     final @Mocked DomibusTaskExecutor domainTaskExecutor) {
 
         new Expectations() {{
             new MetricRegistry();

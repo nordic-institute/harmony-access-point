@@ -1,8 +1,7 @@
 package eu.domibus.core.multitenancy.lock;
 
-import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
-import eu.domibus.api.multitenancy.lock.SynchronizationService;
 import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -19,8 +18,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * @since 5.1.1
  */
 @Service
-public class SynchronizationServiceImpl implements SynchronizationService {
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SynchronizationServiceImpl.class);
+public class SynchronizationService {
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SynchronizationService.class);
 
     private final Map<String, Object> locks = new ConcurrentHashMap<>();
 
@@ -28,13 +27,21 @@ public class SynchronizationServiceImpl implements SynchronizationService {
 
     private final DbClusterSynchronizedRunnableFactory dbClusterSynchronizedRunnableFactory;
 
-    public SynchronizationServiceImpl(DomibusConfigurationService domibusConfigurationService,
-                                      DbClusterSynchronizedRunnableFactory dbClusterSynchronizedRunnableFactory) {
+    public SynchronizationService(DomibusConfigurationService domibusConfigurationService,
+                                  DbClusterSynchronizedRunnableFactory dbClusterSynchronizedRunnableFactory) {
         this.domibusConfigurationService = domibusConfigurationService;
         this.dbClusterSynchronizedRunnableFactory = dbClusterSynchronizedRunnableFactory;
     }
 
-    @Override
+    /**
+     * Returns a task that is a synchronized wrapper of the original task,meaning that this task will sync the execution of the task received as a parameter
+     *
+     * @param task the task to excute with lock
+     * @param dbLockKey the lock key in the TB_LOCK table
+     * @param javaLockKey java object instance to sync on
+     * @param <T> the type of the returned value of the task itself
+     * @return the synchronized wrapper of the original task
+     */
     public <T> Callable<T> getSynchronizedCallable(Callable<T> task, String dbLockKey, String javaLockKey) {
         Callable<T> synchronizedRunnable;
         if (domibusConfigurationService.isClusterDeployment()) {
@@ -45,7 +52,17 @@ public class SynchronizationServiceImpl implements SynchronizationService {
         return synchronizedRunnable;
     }
 
-    @Override
+    /**
+     * Executes the given task synchronously, with one of the following locking mechanisms:
+     * Java synchronized locking in case of standalone deployment
+     * Database locking in case of a cluster deployment
+     *
+     * @param task the task to execute with lock
+     * @param dbLockKey the lock key in the TB_LOCK table
+     * @param javaLockKey java object instance to sync on
+     * @param <T> the type of the returned value of the task itself
+     * @return the returned value of the task
+     */
     public <T> T execute(Callable<T> task, String dbLockKey, String javaLockKey) {
         Callable<T> synchronizedRunnable = getSynchronizedCallable(task, dbLockKey, javaLockKey);
         try {
@@ -55,7 +72,6 @@ public class SynchronizationServiceImpl implements SynchronizationService {
         }
     }
 
-    @Override
     public void execute(Runnable task, String dbLockKey, String javaLockKey) {
         Callable<Boolean> synchronizedRunnable = getSynchronizedCallable(() -> {
             task.run();
@@ -70,7 +86,6 @@ public class SynchronizationServiceImpl implements SynchronizationService {
         }
     }
 
-    @Override
     public void execute(Runnable task, String dbLockKey) {
         execute(task, dbLockKey, null);
     }
