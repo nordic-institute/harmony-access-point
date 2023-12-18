@@ -1,6 +1,7 @@
 package eu.domibus.core.multitenancy;
 
 import eu.domibus.api.multitenancy.*;
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.core.multitenancy.lock.SynchronizationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -170,6 +171,16 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
                 timeout,
                 timeUnit,
                 errorHandler);
+    }
+
+    @Override
+    public <R> R executeWithLock(Callable<R> task, String dbLockKey, String javaLockKey) {
+        Callable<R> synchronizedCallable = synchronizationService.getSynchronizedCallable(task, dbLockKey, javaLockKey);
+        try {
+            return synchronizedCallable.call();
+        } catch (Exception e) {
+            throw new DomibusSynchronizationException(e);
+        }
     }
 
     @Override

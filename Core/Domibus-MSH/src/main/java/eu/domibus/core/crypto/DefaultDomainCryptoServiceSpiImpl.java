@@ -902,13 +902,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             return domainTaskExecutor.executeWithLock(
                     task,
                     DB_SYNC_LOCK_KEY,
-                    JAVA_CHANGE_LOCK,
-                    null,
-                    null,
-                    ExecutorWaitPolicy.WAIT,
-                    3L,
-                    TimeUnit.MINUTES,
-                    null);
+                    JAVA_CHANGE_LOCK);
         } catch (DomibusSynchronizationException ex) {
             Throwable cause = ExceptionUtils.getRootCause(ex);
             if (cause instanceof CryptoSpiException) {

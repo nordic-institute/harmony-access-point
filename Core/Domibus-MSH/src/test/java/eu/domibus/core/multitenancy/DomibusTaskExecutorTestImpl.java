@@ -4,6 +4,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
 import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import org.springframework.security.core.Authentication;
 
 import java.util.concurrent.Callable;
@@ -81,6 +82,15 @@ public class DomibusTaskExecutorTestImpl implements DomibusTaskExecutor {
 
     @Override
     public <R> R executeWithLock(Callable<R> task, String dbLockKey, String javaLockKey, Domain domain, Authentication authentication, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit, ExecutorExceptionHandler errorHandler) {
+        try {
+            return task.call();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public <R> R executeWithLock(Callable<R> task, String dbLockKey, String javaLockKey) throws DomibusSynchronizationException {
         try {
             return task.call();
         } catch (Exception e) {
