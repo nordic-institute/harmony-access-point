@@ -74,7 +74,7 @@ public interface DomibusTaskExtExecutor {
                 TimeUnit timeUnit);
 
     /**
-     * Executes the
+     * Executes the callable task in a synchronized way on a different thread.
      *
      * @param task
      * @param dbLockKey   the lock key from the TB_LOCK table; uses a DB row level lock in case of cluster deployment
@@ -90,6 +90,17 @@ public interface DomibusTaskExtExecutor {
                           Long timeout,
                           TimeUnit timeUnit,
                           final ExecutorExceptionHandlerExt errorHandler);
+
+    /**
+     * Executes the callable task in a synchronized way on the same thread as the thread which calls it.
+     *
+     * @param task        The callable task to be executed
+     * @param dbLockKey   the lock key from the TB_LOCK table; uses a DB row level lock in case of cluster deployment
+     * @param javaLockKey java object instance to sync on; used in case of single deployment
+     */
+    <R> R executeWithLock(final Callable<R> task,
+                          final String dbLockKey,
+                          final String javaLockKey);
 
 
 }

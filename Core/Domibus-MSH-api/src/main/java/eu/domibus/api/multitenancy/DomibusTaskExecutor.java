@@ -1,5 +1,6 @@
 package eu.domibus.api.multitenancy;
 
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import org.springframework.security.core.Authentication;
 
 import java.util.concurrent.Callable;
@@ -59,7 +60,7 @@ public interface DomibusTaskExecutor {
     void submit(Runnable task, Domain domain, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit);
 
     /**
-     * Executes the callable task in a synchronized way.
+     * Executes the callable task in a synchronized way on a different thread.
      *
      * @param task        The callable task to be executed
      * @param dbLockKey   the lock key from the TB_LOCK table; uses a DB row level lock in case of cluster deployment
@@ -75,6 +76,18 @@ public interface DomibusTaskExecutor {
                           Long timeout,
                           TimeUnit timeUnit,
                           final ExecutorExceptionHandler errorHandler);
+
+    /**
+     * Executes the callable task in a synchronized way on the same thread as the thread which calls it.
+     *
+     * @param task        The callable task to be executed
+     * @param dbLockKey   the lock key from the TB_LOCK table; uses a DB row level lock in case of cluster deployment
+     * @param javaLockKey java object instance to sync on; used in case of single deployment
+     * @throws DomibusSynchronizationException in case of errors executing the task
+     */
+    <R> R executeWithLock(final Callable<R> task,
+                          final String dbLockKey,
+                          final String javaLockKey) throws DomibusSynchronizationException;
 
     /**
      * Submits a long running task to be executed for a specific domain

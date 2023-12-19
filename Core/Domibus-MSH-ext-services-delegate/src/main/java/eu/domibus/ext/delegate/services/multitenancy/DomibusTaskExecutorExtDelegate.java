@@ -126,4 +126,9 @@ public class DomibusTaskExecutorExtDelegate implements DomibusTaskExtExecutor {
                 timeUnit,
                 executorExceptionHandler);
     }
+
+    @Override
+    public <R> R executeWithLock(Callable<R> task, String dbLockKey, String javaLockKey) {
+        return domainTaskExecutor.executeWithLock(task, dbLockKey, javaLockKey);
+    }
 }
