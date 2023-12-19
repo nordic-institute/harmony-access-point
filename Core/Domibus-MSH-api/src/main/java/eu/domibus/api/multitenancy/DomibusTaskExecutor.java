@@ -60,7 +60,7 @@ public interface DomibusTaskExecutor {
     void submit(Runnable task, Domain domain, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit);
 
     /**
-     * Executes the callable task in a synchronized way.
+     * Executes the callable task in a synchronized way on a different thread.
      *
      * @param task        The callable task to be executed
      * @param dbLockKey   the lock key from the TB_LOCK table; uses a DB row level lock in case of cluster deployment
