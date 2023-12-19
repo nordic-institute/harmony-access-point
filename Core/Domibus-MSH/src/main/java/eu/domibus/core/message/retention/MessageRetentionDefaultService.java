@@ -3,16 +3,14 @@ package eu.domibus.core.message.retention;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.jms.JmsMessage;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.model.UserMessageLog;
-import eu.domibus.api.model.UserMessageLogDto;
+import eu.domibus.api.model.*;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.PartInfoService;
+import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.core.message.UserMessageDefaultService;
-import eu.domibus.core.message.UserMessageDefaultServiceHelper;
-import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.message.UserMessageServiceHelper;
+import eu.domibus.api.util.DbSchemaUtil;
+import eu.domibus.core.message.*;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
@@ -48,6 +46,8 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageRetentionDefaultService.class);
     public static final String NO_MESSAGE_TO_BE_SCHEDULED_FOR_DELETION = "No message to be scheduled for deletion";
 
+    protected static final String PARTITION_NAME_REGEXP = "SYS_P[0-9]+|P[0-9]+";
+
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
@@ -78,6 +78,23 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
     @Autowired
     private BackendNotificationService backendNotificationService;
 
+    @Autowired
+    private UserMessageDao userMessageDao;
+
+    @Autowired
+    private MessageRetentionPartitionsService retentionPartitionsService;
+
+    @Autowired
+    private DomibusConfigurationService domibusConfigurationService;
+
+    @Autowired
+    private DbSchemaUtil dbSchemaUtil;
+
+    @Autowired
+    private DomainContextProvider domainContextProvider;
+
+
+
     @Override
     public boolean handlesDeletionStrategy(String retentionStrategy) {
         return DeletionStrategy.DEFAULT == DeletionStrategy.valueOf(retentionStrategy);
@@ -103,9 +120,36 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         for (final String mpc : mpcs) {
             deleteExpiredMessages(mpc, expiredDownloadedMessagesLimit, expiredNotDownloadedMessagesLimit, expiredSentMessagesLimit, expiredPayloadDeletedMessagesLimit, eArchiveIsActive);
         }
+        int maxRetention = retentionPartitionsService.getMaxRetention();
+        List<DatabasePartition> emptyPartitionNames = getEmptyPartitionNames();
+        List<String> partitionNames = retentionPartitionsService.getExpiredPartitionNames(maxRetention, emptyPartitionNames);
+
+        for (String partitionName : partitionNames) {
+            LOG.debug("Verify partition [{}]", partitionName);
+            // To avoid SQL injection issues, check the partition name used in the next checks, inside native SQL queries
+            if (!partitionName.matches(PARTITION_NAME_REGEXP)) {
+                LOG.error("Partition [{}] has invalid name", partitionName);
+                continue;
+            }
+
+            LOG.info("Delete empty partition [{}]", partitionName);
+            userMessageDao.dropPartition(partitionName);
+        }
     }
 
-    public void deleteExpiredMessages(String mpc, Integer expiredDownloadedMessagesLimit, Integer expiredNotDownloadedMessagesLimit, Integer expiredSentMessagesLimit, Integer expiredPayloadDeletedMessagesLimit, boolean eArchiveIsActive) {
+
+    protected List<DatabasePartition> getEmptyPartitionNames() {
+        List<DatabasePartition> emptyPartitions;
+        if (domibusConfigurationService.isMultiTenantAware()) {
+            Domain currentDomain = domainContextProvider.getCurrentDomain();
+            emptyPartitions = userMessageDao.findAllEmptyPartitions(dbSchemaUtil.getDatabaseSchema(currentDomain));
+        } else {
+            emptyPartitions = userMessageDao.findAllEmptyPartitions();
+        }
+        LOG.debug("There are [{}] empty partitions.", emptyPartitions.size());
+        return emptyPartitions;
+    }
+        public void deleteExpiredMessages(String mpc, Integer expiredDownloadedMessagesLimit, Integer expiredNotDownloadedMessagesLimit, Integer expiredSentMessagesLimit, Integer expiredPayloadDeletedMessagesLimit, boolean eArchiveIsActive) {
         LOG.debug("Deleting expired messages for MPC [{}] using expiredDownloadedMessagesLimit [{}]" +
                 " and expiredNotDownloadedMessagesLimit [{}]", mpc, expiredDownloadedMessagesLimit, expiredNotDownloadedMessagesLimit);
         deleteExpiredDownloadedMessages(mpc, expiredDownloadedMessagesLimit, eArchiveIsActive);

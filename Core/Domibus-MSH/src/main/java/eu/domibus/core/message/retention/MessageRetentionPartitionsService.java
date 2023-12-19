@@ -154,6 +154,10 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         } else {
             partitions = userMessageDao.findAllPartitions();
         }
+        return getExpiredPartitionNames(maxRetention, partitions);
+    }
+
+    protected List<String> getExpiredPartitionNames(int maxRetention, List<DatabasePartition> partitions) {
         LOG.debug("There are [{}] partitions.", partitions.size());
 
         Date newestPartitionToCheckDate = DateUtils.addMinutes(dateUtil.getUtcDate(), maxRetention * -1);

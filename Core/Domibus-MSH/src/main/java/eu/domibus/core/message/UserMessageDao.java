@@ -142,6 +142,28 @@ public class UserMessageDao extends BasicDao<UserMessage> {
         return partitions;
     }
 
+    @Timer(clazz = UserMessageDao.class, value = "findPotentialExpiredPartitions")
+    @Counter(clazz = UserMessageDao.class, value = "findPotentialExpiredPartitions")
+    public List<DatabasePartition> findAllEmptyPartitions(String dbUser) {
+        Query q = em.createNamedQuery("UserMessage.findEmptyPartitionsForUser_ORACLE");
+        q.setParameter("TNAME", UserMessage.TB_USER_MESSAGE);
+        q.setParameter("DB_USER", dbUser.toUpperCase());
+        final List<DatabasePartition> partitions = q.getResultList();
+        LOG.debug("Partitions [{}]", partitions);
+        return partitions;
+    }
+
+
+    @Timer(clazz = UserMessageDao.class, value = "findPotentialExpiredPartitions")
+    @Counter(clazz = UserMessageDao.class, value = "findPotentialExpiredPartitions")
+    public List<DatabasePartition> findAllEmptyPartitions() {
+        Query q = em.createNamedQuery("UserMessage.findEmptyPartitions_ORACLE");
+        q.setParameter("TNAME", UserMessage.TB_USER_MESSAGE);
+        final List<DatabasePartition> partitions = q.getResultList();
+        LOG.debug("Partitions [{}]", partitions);
+        return partitions;
+    }
+
     @Timer(clazz = UserMessageDao.class, value = "dropPartition")
     @Counter(clazz = UserMessageDao.class, value = "dropPartition")
     @Transactional
