@@ -26,6 +26,7 @@ import eu.domibus.web.rest.ro.TestMessageErrorRo;
 import eu.domibus.web.rest.ro.TestServiceMessageInfoRO;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -325,7 +326,7 @@ public class TestService {
         }
         return new TestErrorsInfoRO(
                 errorLogEntries.stream()
-                        .map(err -> new TestMessageErrorRo(err.getErrorCode().getErrorCodeName(), err.getErrorDetail()))
+                        .map(err -> new TestMessageErrorRo(err.getErrorCode(), err.getErrorDetail()))
                         .collect(Collectors.toList())
         );
     }
