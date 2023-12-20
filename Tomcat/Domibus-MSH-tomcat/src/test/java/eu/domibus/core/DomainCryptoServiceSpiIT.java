@@ -1,6 +1,7 @@
 package eu.domibus.core;
 
 import eu.domibus.AbstractIT;
+import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.core.crypto.spi.DomainCryptoServiceSpi;
 import eu.domibus.core.crypto.spi.DomainSpi;
 import org.junit.jupiter.api.Assertions;
@@ -19,9 +20,9 @@ public class DomainCryptoServiceSpiIT extends AbstractIT {
 
     @Test
     public void domainCryptoServiceSpi_init() {
+        Assertions.assertThrows(DomibusCertificateException.class, () -> domainCryptoServiceSpi.getKeyStore());
+        Assertions.assertThrows(DomibusCertificateException.class, () -> domainCryptoServiceSpi.getTrustStore());
 
-        Assertions.assertNull(domainCryptoServiceSpi.getKeyStore());
-        Assertions.assertNull(domainCryptoServiceSpi.getTrustStore());
         domainCryptoServiceSpi.setDomain(new DomainSpi("default", "default"));
         domainCryptoServiceSpi.init();
         Assertions.assertNotNull(domainCryptoServiceSpi.getKeyStore());

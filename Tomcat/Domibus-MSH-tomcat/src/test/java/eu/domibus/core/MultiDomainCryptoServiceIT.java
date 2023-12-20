@@ -1,11 +1,13 @@
 package eu.domibus.core;
 
+import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.CertificateEntry;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.security.TrustStoreEntry;
+import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.wss4j.common.ext.WSSecurityException;
@@ -126,6 +128,46 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
         Assertions.assertNotEquals(initialStore, newStore);
         Assertions.assertNotEquals(initialStoreContent.getContent(), newStoreContent.getContent());
         Assertions.assertNotEquals(initialStoreEntries.size(), newStoreEntries.size());
+    }
+
+    @Disabled("EDELIVERY-6896")
+    @Test
+    public void replaceTrustStoreWithDifferentTypeAndPasswordWhenCurrentStoreIsBroken() throws IOException {
+        Domain domain = DomainService.DEFAULT_DOMAIN;
+        String initialLocation = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
+        String initialType = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_TYPE);
+        String initialPassword = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD);
+        //change the password domibus property to incur error when trying to get it
+        domibusPropertyProvider.setProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD,"test111");
+        String modifiedInitialPassword = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD);
+
+        String newStoreName = "gateway_truststore_diffPass.p12";
+        String newStorePassword = "test1234";
+
+        Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, newStoreName);
+        byte[] content = Files.readAllBytes(path);
+        KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, newStoreName, content, newStorePassword);
+
+        // error trying to check that the store is changed on disk and reload since the password is not correct
+        Assertions.assertThrows(CryptoException.class, () -> multiDomainCryptoService.isTrustStoreChangedOnDisk(domain));
+        Assertions.assertThrows(CryptoSpiException.class, () -> multiDomainCryptoService.resetTrustStore(domain));
+
+        // still can replace it
+        multiDomainCryptoService.replaceTrustStore(domain, storeInfo);
+
+        String newLocation = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
+        String newType = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_TYPE);
+        String newPassword = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD);
+
+        // initial properties didn't change
+        Assertions.assertEquals(initialLocation, newLocation);
+        Assertions.assertEquals(initialType, newType);
+        Assertions.assertEquals(modifiedInitialPassword, newPassword);
+
+        // can still open the store
+        List<TrustStoreEntry> newStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
+
+        Assertions.assertEquals(1, newStoreEntries.size());
     }
     @Test
     @Disabled("EDELIVERY-6896")
