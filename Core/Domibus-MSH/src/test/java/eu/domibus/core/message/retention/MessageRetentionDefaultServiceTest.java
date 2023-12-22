@@ -106,9 +106,6 @@ public class MessageRetentionDefaultServiceTest {
             pModeProvider.getMpcURIList();
             result = mpcs;
 
-            domibusConfigurationService.isMultiTenantAware();
-            result = false;
-
             retentionPartitionsService.getAllPartitionNames();
             result = allPartitionNames;
 
@@ -149,9 +146,6 @@ public class MessageRetentionDefaultServiceTest {
             pModeProvider.getMpcURIList();
             result = mpcs;
 
-            domibusConfigurationService.isMultiTenantAware();
-            result = false;
-
             retentionPartitionsService.getAllPartitionNames();
             result = allPartitionNames;
 
@@ -160,7 +154,7 @@ public class MessageRetentionDefaultServiceTest {
         messageRetentionDefaultService.deleteExpiredMessages();
 
         new Verifications() {{
-            userMessageDao.dropPartition("P123");
+            userMessageDao.dropPartition(anyString);
             times = 0;
         }};
     }
