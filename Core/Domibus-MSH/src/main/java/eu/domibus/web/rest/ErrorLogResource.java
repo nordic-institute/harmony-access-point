@@ -13,7 +13,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.ro.ErrorLogFilterRequestRO;
 import eu.domibus.web.rest.ro.ErrorLogRO;
 import eu.domibus.web.rest.ro.ErrorLogResultRO;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,20 +29,23 @@ import java.util.List;
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/errorlogs")
+@RequestMapping(value = "/rest/public/errorlogs")
 @Validated
 public class ErrorLogResource extends BaseResource {
 
     private static final DomibusLogger LOGGER = DomibusLoggerFactory.getLogger(ErrorLogResource.class);
 
-    @Autowired
-    private ErrorLogService errorLogService;
+    private final ErrorLogService errorLogService;
 
-    @Autowired
-    DateUtil dateUtil;
+    private final DateUtil dateUtil;
 
-    @Autowired
-    private AuditLogCoreMapper auditLogCoreMapper;
+    private final AuditLogCoreMapper auditLogCoreMapper;
+
+    public ErrorLogResource(ErrorLogService errorLogService, DateUtil dateUtil, AuditLogCoreMapper auditLogCoreMapper) {
+        this.errorLogService = errorLogService;
+        this.dateUtil = dateUtil;
+        this.auditLogCoreMapper = auditLogCoreMapper;
+    }
 
     @GetMapping
     public ErrorLogResultRO getErrorLog(@Valid ErrorLogFilterRequestRO request) {
