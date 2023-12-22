@@ -120,36 +120,33 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         for (final String mpc : mpcs) {
             deleteExpiredMessages(mpc, expiredDownloadedMessagesLimit, expiredNotDownloadedMessagesLimit, expiredSentMessagesLimit, expiredPayloadDeletedMessagesLimit, eArchiveIsActive);
         }
-        int maxRetention = retentionPartitionsService.getMaxRetention();
-        List<DatabasePartition> emptyPartitionNames = getEmptyPartitionNames();
-        List<String> partitionNames = retentionPartitionsService.getExpiredPartitionNames(maxRetention, emptyPartitionNames);
+        List<DatabasePartition> allPartitionNames = retentionPartitionsService.getAllPartitionNames();
+        if (!allPartitionNames.isEmpty()) {
+            List<String> expiredPartitionNames = retentionPartitionsService.getExpiredPartitionNames(allPartitionNames);
+            List<String> emptyPartitions = getEmptyPartitionNames(expiredPartitionNames);
+            for (String partitionName : emptyPartitions) {
+                LOG.debug("Verify partition [{}]", partitionName);
+                // To avoid SQL injection issues, check the partition name used in the next checks, inside native SQL queries
+                if (!partitionName.matches(PARTITION_NAME_REGEXP)) {
+                    LOG.error("Partition [{}] has invalid name", partitionName);
+                    continue;
+                }
 
-        for (String partitionName : partitionNames) {
-            LOG.debug("Verify partition [{}]", partitionName);
-            // To avoid SQL injection issues, check the partition name used in the next checks, inside native SQL queries
-            if (!partitionName.matches(PARTITION_NAME_REGEXP)) {
-                LOG.error("Partition [{}] has invalid name", partitionName);
-                continue;
+                LOG.info("Delete empty partition [{}]", partitionName);
+                userMessageDao.dropPartition(partitionName);
             }
-
-            LOG.info("Delete empty partition [{}]", partitionName);
-            userMessageDao.dropPartition(partitionName);
         }
     }
 
 
-    protected List<DatabasePartition> getEmptyPartitionNames() {
-        List<DatabasePartition> emptyPartitions;
-        if (domibusConfigurationService.isMultiTenantAware()) {
-            Domain currentDomain = domainContextProvider.getCurrentDomain();
-            emptyPartitions = userMessageDao.findAllEmptyPartitions(dbSchemaUtil.getDatabaseSchema(currentDomain));
-        } else {
-            emptyPartitions = userMessageDao.findAllEmptyPartitions();
-        }
+    protected List<String> getEmptyPartitionNames(List<String> expiredPartitionNames) {
+        List<String> emptyPartitions = userMessageDao.findEmptyPartitionNames(expiredPartitionNames);
         LOG.debug("There are [{}] empty partitions.", emptyPartitions.size());
         return emptyPartitions;
     }
-        public void deleteExpiredMessages(String mpc, Integer expiredDownloadedMessagesLimit, Integer expiredNotDownloadedMessagesLimit, Integer expiredSentMessagesLimit, Integer expiredPayloadDeletedMessagesLimit, boolean eArchiveIsActive) {
+
+
+    public void deleteExpiredMessages(String mpc, Integer expiredDownloadedMessagesLimit, Integer expiredNotDownloadedMessagesLimit, Integer expiredSentMessagesLimit, Integer expiredPayloadDeletedMessagesLimit, boolean eArchiveIsActive) {
         LOG.debug("Deleting expired messages for MPC [{}] using expiredDownloadedMessagesLimit [{}]" +
                 " and expiredNotDownloadedMessagesLimit [{}]", mpc, expiredDownloadedMessagesLimit, expiredNotDownloadedMessagesLimit);
         deleteExpiredDownloadedMessages(mpc, expiredDownloadedMessagesLimit, eArchiveIsActive);

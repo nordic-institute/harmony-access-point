@@ -150,46 +150,38 @@ public class MessageRetentionPartitionsServiceTest {
 
     @Test
     public void testGetExpiredPartitionsWithNothingExpired() {
+
+        List<DatabasePartition> partitions = Arrays.asList(
+                DB_PARTITION_DEFAULT,
+                DB_PARTITION_MESSAGES_BEFORE_PARTIONING
+        );
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
-            result = false;
-
-            userMessageDao.findAllPartitions();
-            result = Arrays.asList(
-                    DB_PARTITION_DEFAULT,
-                    DB_PARTITION_MESSAGES_BEFORE_PARTIONING
-            );
-
             partitionService.getPartitionHighValueFromDate(withAny(new Date()));
             result = NOW_AS_NUMBER - TWO_HOURS;
 
         }};
 
-        List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(120);
+        List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(partitions);
 
         assertThat(expiredPartitions, empty());
     }
 
     @Test
     public void testGetExpiredPartitionsWithOneExpiredPartition() {
+
+        List<DatabasePartition> partitions = Arrays.asList(
+                DB_PARTITION_DEFAULT,
+                DB_PARTITION_MESSAGES_BEFORE_PARTIONING,
+                DB_PARTITION_UNTIL_NOW_MINUS_1H,
+                DB_PARTITION_UNTIL_NOW,
+                DB_PARTITION_UNTIL_NOW_PLUS_1H
+        );
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
-            result = false;
-
-            userMessageDao.findAllPartitions();
-            result = Arrays.asList(
-                    DB_PARTITION_DEFAULT,
-                    DB_PARTITION_MESSAGES_BEFORE_PARTIONING,
-                    DB_PARTITION_UNTIL_NOW_MINUS_1H,
-                    DB_PARTITION_UNTIL_NOW,
-                    DB_PARTITION_UNTIL_NOW_PLUS_1H
-            );
-
             partitionService.getPartitionHighValueFromDate(withAny(new Date()));
             result = NOW_AS_NUMBER;
         }};
 
-        List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(120);
+        List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(partitions);
         assertTrue(expiredPartitions.size() > 0);
     }
 

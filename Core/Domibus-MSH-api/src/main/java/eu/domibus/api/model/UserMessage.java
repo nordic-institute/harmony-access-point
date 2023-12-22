@@ -50,14 +50,6 @@ import java.util.Set;
                 name    =   "UserMessage.findPartitions_ORACLE",
                 query   =   "SELECT partition_name, high_value FROM user_tab_partitions WHERE table_name = :TNAME",
                 resultSetMapping = "PartitionMapping"),
-        @NamedNativeQuery(
-                name    =   "UserMessage.findEmptyPartitionsForUser_ORACLE",
-                query   =   "SELECT partition_name FROM all_tab_partitions WHERE table_owner = :DB_USER and table_name = :TNAME and num_rows = 0",
-                resultSetMapping = "PartitionMapping"),
-        @NamedNativeQuery(
-                name    =   "UserMessage.findEmptyPartitions_ORACLE",
-                query   =   "SELECT partition_name FROM user_tab_partitions WHERE table_name = :TNAME and num_rows = 0",
-                resultSetMapping = "PartitionMapping"),
 })
 
 @SqlResultSetMapping(

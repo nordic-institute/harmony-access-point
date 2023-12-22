@@ -14,11 +14,9 @@ import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.ParameterMode;
-import javax.persistence.Query;
-import javax.persistence.StoredProcedureQuery;
-import javax.persistence.TypedQuery;
+import javax.persistence.*;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -142,27 +140,22 @@ public class UserMessageDao extends BasicDao<UserMessage> {
         return partitions;
     }
 
-    @Timer(clazz = UserMessageDao.class, value = "findPotentialExpiredPartitions")
-    @Counter(clazz = UserMessageDao.class, value = "findPotentialExpiredPartitions")
-    public List<DatabasePartition> findAllEmptyPartitions(String dbUser) {
-        Query q = em.createNamedQuery("UserMessage.findEmptyPartitionsForUser_ORACLE");
-        q.setParameter("TNAME", UserMessage.TB_USER_MESSAGE);
-        q.setParameter("DB_USER", dbUser.toUpperCase());
-        final List<DatabasePartition> partitions = q.getResultList();
-        LOG.debug("Partitions [{}]", partitions);
-        return partitions;
-    }
+ @Transactional
+ public List<String> findEmptyPartitionNames(List<String> partitionNames) {
+     List<String> emptyPartitionNames = new ArrayList<>();
+     for (String partitionName : partitionNames) {
+         String sqlString = "SELECT COUNT(*) FROM TB_USER_MESSAGE PARTITION ($PARTITION) ";
+         sqlString = sqlString.replace("$PARTITION", partitionName);
+         final Query countQuery = em.createNativeQuery(sqlString);
+         int count = ((BigDecimal) countQuery.getSingleResult()).intValue();
+         if (count == 0) {
+             LOG.debug("Partition [{}] is empty", partitionName);
+             emptyPartitionNames.add(partitionName);
+         }
+     }
+     return emptyPartitionNames;
+ }
 
-
-    @Timer(clazz = UserMessageDao.class, value = "findPotentialExpiredPartitions")
-    @Counter(clazz = UserMessageDao.class, value = "findPotentialExpiredPartitions")
-    public List<DatabasePartition> findAllEmptyPartitions() {
-        Query q = em.createNamedQuery("UserMessage.findEmptyPartitions_ORACLE");
-        q.setParameter("TNAME", UserMessage.TB_USER_MESSAGE);
-        final List<DatabasePartition> partitions = q.getResultList();
-        LOG.debug("Partitions [{}]", partitions);
-        return partitions;
-    }
 
     @Timer(clazz = UserMessageDao.class, value = "dropPartition")
     @Counter(clazz = UserMessageDao.class, value = "dropPartition")

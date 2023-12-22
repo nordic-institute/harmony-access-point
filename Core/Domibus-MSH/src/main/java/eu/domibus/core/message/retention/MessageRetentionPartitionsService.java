@@ -23,10 +23,7 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
-import java.util.Date;
-import java.util.List;
-import java.util.NoSuchElementException;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_ACTIVE;
@@ -102,39 +99,39 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
     @Counter(clazz = MessageRetentionPartitionsService.class, value = "retention_deleteExpiredMessages")
     public void deleteExpiredMessages() {
         LOG.debug("Using MessageRetentionPartitionsService to deleteExpiredMessages");
-        // A partition may have messages with all statuses, received/sent on any MPC
-        // We only consider for deletion those partitions older than the maximum retention over all the MPCs defined in the pMode
-        int maxRetention = getMaxRetention();
-        LOG.debug("Max retention time configured in pMode is [{}] minutes", maxRetention);
-        List<String> partitionNames = getExpiredPartitionNames(maxRetention);
-        LOG.debug("Verify if all messages expired for partitions older than [{}] days", maxRetention/60/24);
-        for (String partitionName : partitionNames) {
-            LOG.debug("Verify partition [{}]", partitionName);
-            // To avoid SQL injection issues, check the partition name used in the next checks, inside native SQL queries
-            if (!partitionName.matches(PARTITION_NAME_REGEXP)) {
-                LOG.error("Partition [{}] has invalid name", partitionName);
-                continue;
-            }
 
-            // Verify if all messages were archived
-            boolean toDelete = verifyIfAllMessagesAreArchived(partitionName);
-            if (toDelete == false) {
-                LOG.warn("Partition [{}] will not be deleted because not all messages are archived", partitionName);
-                enqueuePartitionCheckEvent(partitionName);
-                continue;
-            }
+        List<DatabasePartition> allPartitionNames = getAllPartitionNames();
+        if (!allPartitionNames.isEmpty()) {
+            List<String> expiredPartitionNames = getExpiredPartitionNames(allPartitionNames);
 
-            // TODO We might consider that, if a message was archived it is already expired (in final status and older than the specified retention for its MPC) and skip the next verifications
-            // Verify if all messages expired
-            toDelete = verifyIfAllMessagesAreExpired(partitionName);
-            if (toDelete == false) {
-                LOG.warn("Partition [{}] will not be deleted because there are still ongoing messages", partitionName);
-                enqueuePartitionCheckEvent(partitionName);
-                continue;
-            }
+            for (String partitionName : expiredPartitionNames) {
+                LOG.debug("Verify partition [{}]", partitionName);
+                // To avoid SQL injection issues, check the partition name used in the next checks, inside native SQL queries
+                if (!partitionName.matches(PARTITION_NAME_REGEXP)) {
+                    LOG.error("Partition [{}] has invalid name", partitionName);
+                    continue;
+                }
 
-            LOG.info("Delete partition [{}]", partitionName);
-            userMessageDao.dropPartition(partitionName);
+                // Verify if all messages were archived
+                boolean toDelete = verifyIfAllMessagesAreArchived(partitionName);
+                if (toDelete == false) {
+                    LOG.warn("Partition [{}] will not be deleted because not all messages are archived", partitionName);
+                    enqueuePartitionCheckEvent(partitionName);
+                    continue;
+                }
+
+                // TODO We might consider that, if a message was archived it is already expired (in final status and older than the specified retention for its MPC) and skip the next verifications
+                // Verify if all messages expired
+                toDelete = verifyIfAllMessagesAreExpired(partitionName);
+                if (toDelete == false) {
+                    LOG.warn("Partition [{}] will not be deleted because there are still ongoing messages", partitionName);
+                    enqueuePartitionCheckEvent(partitionName);
+                    continue;
+                }
+
+                LOG.info("Delete partition [{}]", partitionName);
+                userMessageDao.dropPartition(partitionName);
+            }
         }
     }
 
@@ -143,10 +140,9 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
     }
 
     /**
-     * @param maxRetention the maximum of all retention values, apart from -1
-     * @return the names of the partitions older than this retention, except the DEFAULT_PARTITION and the oldest non default partition
+     * @return all partitions names for the table TB_USER_MESSAGE
      */
-    protected List<String> getExpiredPartitionNames(int maxRetention) {
+    protected List<DatabasePartition> getAllPartitionNames() {
         List<DatabasePartition> partitions;
         if (domibusConfigurationService.isMultiTenantAware()) {
             Domain currentDomain = domainContextProvider.getCurrentDomain();
@@ -154,11 +150,22 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         } else {
             partitions = userMessageDao.findAllPartitions();
         }
-        return getExpiredPartitionNames(maxRetention, partitions);
+        return partitions;
     }
 
-    protected List<String> getExpiredPartitionNames(int maxRetention, List<DatabasePartition> partitions) {
+    /**
+     * @return the names of the partitions older than this retention, except the DEFAULT_PARTITION and the oldest non default partition
+     */
+    protected List<String> getExpiredPartitionNames(List<DatabasePartition> partitions) {
         LOG.debug("There are [{}] partitions.", partitions.size());
+
+        // The maximum of all retention values, apart from -1
+        // A partition may have messages with all statuses, received/sent on any MPC
+        // We only consider for deletion those partitions older than the maximum retention over all the MPCs defined in the pMode
+        int maxRetention = getMaxRetention();
+        LOG.debug("Max retention time configured in pMode is [{}] minutes", maxRetention);
+
+        LOG.debug("Verify if all messages expired for partitions older than [{}] days", maxRetention/60/24);
 
         Date newestPartitionToCheckDate = DateUtils.addMinutes(dateUtil.getUtcDate(), maxRetention * -1);
         LOG.debug("Date to check partitions expiration: [{}]", newestPartitionToCheckDate);
@@ -294,16 +301,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         LOG.debug("Retention value for MPC [{}] and messageStatus [{}] is [{}]", mpc, messageStatus, retention);
         return retention;
     }
-/*
 
-    private int getRetentionDownloadedByMpcURI(String mpc, MessageStatus messageStatus) {
-        int retention = -1;
-        if (messageStatus == DOWNLOADED) {
-            retention = pModeProvider.getRetentionDownloadedByMpcURI(mpc);
-        }
-        return retention;
-    }
-*/
 
     /**
      * @return maximum retention value configured or -1 if no custom retention is set; retention values set to -1 are ignored
@@ -326,6 +324,18 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
 
             retention = pModeProvider.getRetentionSentByMpcURI(mpc);
             LOG.trace("Retention sent [{}] for mpc [{}]", retention, mpc);
+            if (maxRetention < retention) {
+                maxRetention = retention;
+            }
+
+            retention = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
+            LOG.trace("Retention sent success [{}] for mpc [{}]", retention, mpc);
+            if (maxRetention < retention) {
+                maxRetention = retention;
+            }
+
+            retention = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
+            LOG.trace("Retention sent failure [{}] for mpc [{}]", retention, mpc);
             if (maxRetention < retention) {
                 maxRetention = retention;
             }
