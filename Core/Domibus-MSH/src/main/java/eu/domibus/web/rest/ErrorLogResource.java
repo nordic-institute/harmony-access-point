@@ -29,7 +29,7 @@ import java.util.List;
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/public/errorlogs")
+@RequestMapping(value = "/rest/internal/user/errorlogs")
 @Validated
 public class ErrorLogResource extends BaseResource {
 

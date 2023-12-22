@@ -79,7 +79,7 @@ public class MessageLogResource extends BaseResource {
         this.messagesLogService = messagesLogService;
     }
 
-    @GetMapping("/public/messagelog")
+    @GetMapping("/internal/user/messagelog")
     public MessageLogResultRO getMessageLog(@Valid MessageLogFilterRequestRO request) {
         LOG.debug("Getting message log");
 
@@ -118,7 +118,7 @@ public class MessageLogResource extends BaseResource {
      *
      * @return CSV file with the contents of Messages table
      */
-    @GetMapping(path = "/public/messagelog/csv")
+    @GetMapping(path = "/internal/user/messagelog/csv")
     public ResponseEntity<String> getCsv(@Valid final MessageLogFilterRequestRO request) {
         HashMap<String, Object> filters = requestFilterUtils.createFilterMap(request);
 
