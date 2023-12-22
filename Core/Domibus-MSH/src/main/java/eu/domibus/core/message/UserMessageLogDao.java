@@ -5,6 +5,7 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.core.message.dictionary.MpcDao;
+import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
@@ -55,6 +56,8 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
 
     private final MessageStatusDao messageStatusDao;
 
+    private final MshRoleDao mshRoleDao;
+
     private final NotificationStatusDao notificationStatusDao;
 
     private final ReprogrammableService reprogrammableService;
@@ -67,7 +70,9 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
                              UserMessageLogInfoFilter userMessageLogInfoFilter,
                              MessageStatusDao messageStatusDao,
                              NotificationStatusDao notificationStatusDao,
-                             ReprogrammableService reprogrammableService, MpcDao mpcDao) {
+                             ReprogrammableService reprogrammableService,
+                             MpcDao mpcDao,
+                             MshRoleDao mshRoleDao) {
         super(UserMessageLog.class);
         this.dateUtil = dateUtil;
         this.userMessageLogInfoFilter = userMessageLogInfoFilter;
@@ -75,6 +80,7 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
         this.notificationStatusDao = notificationStatusDao;
         this.reprogrammableService = reprogrammableService;
         this.mpcDao = mpcDao;
+        this.mshRoleDao = mshRoleDao;
     }
 
     public List<Long> findRetryMessages(final long minEntityId, final long maxEntityId) {
@@ -138,6 +144,15 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
                 .filter(userMessageLogDto -> isAMatch(userMessageLogDto, finalRecipient, originalUser))
                 .map(UserMessageLogDto::getMessageId)
                 .collect(Collectors.toList());
+    }
+
+    private void addStatus(List<EArchiveBatchUserMessage> list) {
+        list.forEach(eArchiveBatchUserMessage -> {
+            MessageStatusEntity entity = messageStatusDao.read(eArchiveBatchUserMessage.getMessageStatusId());
+            if (entity != null) {
+                eArchiveBatchUserMessage.setMessageStatus(entity.getMessageStatus());
+            }
+        });
     }
 
 

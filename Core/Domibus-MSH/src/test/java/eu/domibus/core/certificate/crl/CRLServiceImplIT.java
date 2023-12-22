@@ -13,9 +13,9 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.PKIUtil;
 import org.apache.commons.io.FileUtils;
-import org.junit.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -165,7 +165,7 @@ public class CRLServiceImplIT {
         LOG.debug("Certificate created: {}", certificate);
     }
 
-    @org.junit.Test
+    @Test
     public void test_isCertificateRevoked_withCrlByCertCache() {
         //given
         when(domibusPropertyProvider.getBooleanProperty(eq(DOMIBUS_CRL_BY_CERT_CACHE_ENABLED))).thenReturn(true);

@@ -10,8 +10,10 @@ import eu.europa.ec.dynamicdiscovery.model.SMPServiceMetadata;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -86,30 +88,37 @@ public class DynamicDiscoveryServiceOASISIT extends AbstractIT {
                 "participantId_empty_cert");
     }
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
-        uploadPmode(SERVICE_PORT);
+        uploadPMode(SERVICE_PORT);
         createStore(DOMIBUS_TRUSTSTORE_NAME, "keystores/gateway_truststore.jks");
         createStore(DOMIBUS_KEYSTORE_NAME, "keystores/gateway_keystore.jks");
     }
 
-    @Test(expected = AuthenticationException.class)
+    @Test
     public void lookupInformation_expired() throws EbMS3Exception {
-        dynamicDiscoveryServiceOASIS.lookupInformation("domain",
-                "participantId_expired",
-                "participantIdScheme",
-                "scheme::value",
-                "urn:epsosPatientService::List",
-                "ehealth-procid-qns");
+        Assertions.assertThrows(AuthenticationException.class, () -> {
+            dynamicDiscoveryServiceOASIS.lookupInformation("domain",
+                    "participantId_expired",
+                    "participantIdScheme",
+                    "scheme::value",
+                    "urn:epsosPatientService::List",
+                    "ehealth-procid-qns");
+        });
+
+
     }
 
-    @Test(expected = ConfigurationException.class)
+    @Test
     public void lookupInformation_emptyCert() throws EbMS3Exception {
-        dynamicDiscoveryServiceOASIS.lookupInformation("domain",
-                "participantId_empty_cert",
-                "participantIdScheme",
-                "scheme::value",
-                "urn:epsosPatientService::List",
-                "ehealth-procid-qns");
+        Assertions.assertThrows(ConfigurationException.class, () -> {
+            dynamicDiscoveryServiceOASIS.lookupInformation("domain",
+                    "participantId_empty_cert",
+                    "participantIdScheme",
+                    "scheme::value",
+                    "urn:epsosPatientService::List",
+                    "ehealth-procid-qns");
+        });
     }
+
 }

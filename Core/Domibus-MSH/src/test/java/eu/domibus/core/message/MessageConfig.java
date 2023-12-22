@@ -3,6 +3,7 @@ package eu.domibus.core.message;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.message.dictionary.MessagePropertyDao;
 import eu.domibus.core.message.dictionary.MpcDao;
+import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
 import eu.domibus.core.scheduler.ReprogrammableService;
 import org.springframework.context.annotation.Bean;
@@ -20,8 +21,9 @@ public class MessageConfig {
                                                MessageStatusDao messageStatusDao,
                                                NotificationStatusDao notificationStatusDao,
                                                ReprogrammableService reprogrammableService,
-                                               MpcDao mpcDao) {
-        return new UserMessageLogDao(dateUtil, userMessageLogInfoFilter, messageStatusDao, notificationStatusDao, reprogrammableService, mpcDao);
+                                               MpcDao mpcDao,
+                                               MshRoleDao mshRoleDao) {
+        return new UserMessageLogDao(dateUtil, userMessageLogInfoFilter, messageStatusDao, notificationStatusDao, reprogrammableService, mpcDao, mshRoleDao);
     }
 
     @Bean
@@ -36,7 +38,7 @@ public class MessageConfig {
 
     @Bean
     public UserMessageDao userMessageDao(MessageStatusDao messageStatusDao) {
-        return new UserMessageDao(messageStatusDao);
+        return new UserMessageDao(messageStatusDao, null, null);
     }
 
     @Bean

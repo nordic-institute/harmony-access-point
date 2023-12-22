@@ -630,12 +630,12 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         return outcome;
     }
 
-    protected boolean replaceStore(byte[] storeContent, String storeFileName, String storePassword,
-                                String storeName, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
-                                Runnable storeReloader, Supplier<KeyStore> storeGetter,
-                                Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
+    protected boolean replaceStore(byte[] storeContent, String storeFileName, String storePassword, boolean allowChangingDiskStoreProps,
+                                   String storeName, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
+                                   Runnable storeReloader, Consumer<KeyStore> certificateTypeValidator,
+                                   Supplier<KeyStore> storeGetter) throws CryptoSpiException {
 
-        KeyStoreContentInfo storeContentInfo = certificateHelper.createStoreContentInfo(storeName, storeFileName, storeContent, storePassword);
+        KeyStoreContentInfo storeContentInfo = certificateHelper.createStoreContentInfo(storeName, storeFileName, storeContent, storePassword, allowChangingDiskStoreProps);
         KeyStore newStore = certificateService.loadStore(storeContentInfo);
         try {
             KeyStore currentStore = storeGetter.get();
