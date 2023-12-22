@@ -33,7 +33,7 @@ import static eu.domibus.core.message.MessageLogInfoFilter.*;
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/messagelog")
+@RequestMapping(value = "/rest")
 @Validated
 public class MessageLogResource extends BaseResource {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageLogResource.class);
@@ -79,7 +79,7 @@ public class MessageLogResource extends BaseResource {
         this.messagesLogService = messagesLogService;
     }
 
-    @GetMapping
+    @GetMapping("/public/messagelog")
     public MessageLogResultRO getMessageLog(@Valid MessageLogFilterRequestRO request) {
         LOG.debug("Getting message log");
 
@@ -118,7 +118,7 @@ public class MessageLogResource extends BaseResource {
      *
      * @return CSV file with the contents of Messages table
      */
-    @GetMapping(path = "/csv")
+    @GetMapping(path = "/public/messagelog/csv")
     public ResponseEntity<String> getCsv(@Valid final MessageLogFilterRequestRO request) {
         HashMap<String, Object> filters = requestFilterUtils.createFilterMap(request);
 
@@ -137,13 +137,13 @@ public class MessageLogResource extends BaseResource {
     }
 
     /**
-     * This method gets the last send UserMessage for the given party Id
+     * This method gets the last sent UserMessage for the given party Id
      *
      * @param request
      * @return ResposeEntity of TestServiceMessageInfoRO
      * @throws TestServiceException
      */
-    @GetMapping(value = "test/outgoing/latest")
+    @GetMapping(value = "/messagelog/test/outgoing/latest")
     public ResponseEntity<TestServiceMessageInfoRO> getLastTestSent(@Valid LatestOutgoingMessageRequestRO request) throws TestServiceException {
         TestServiceMessageInfoRO testServiceMessageInfoRO = testService.getLastTestSentWithErrors(request.getSenderPartyId(), request.getPartyId());
         return ResponseEntity.ok().body(testServiceMessageInfoRO);
@@ -157,7 +157,7 @@ public class MessageLogResource extends BaseResource {
      * @return ResposeEntity of TestServiceMessageInfoRO
      * @throws TestServiceException
      */
-    @GetMapping(value = "test/incoming/latest")
+    @GetMapping(value = "/messagelog/test/incoming/latest")
     public ResponseEntity<TestServiceMessageInfoRO> getLastTestReceived(@Valid LatestIncomingMessageRequestRO request) throws TestServiceException {
         TestServiceMessageInfoRO testServiceMessageInfoRO = testService.getLastTestReceivedWithErrors(request.getSenderPartyId(), request.getPartyId(), request.getUserMessageId());
         return ResponseEntity.ok().body(testServiceMessageInfoRO);

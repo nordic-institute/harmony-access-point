@@ -45,10 +45,11 @@ export class MessageLogComponent extends mix(BaseListComponent)
   static readonly RESEND_URL: string = 'rest/message/restore?messageId=${messageId}';
   static readonly RESEND_SELECTED_URL: string = 'rest/message/failed/restore/selected';
   static readonly RESEND_ALL_URL: string = 'rest/message/failed/restore/filtered';
-  static readonly DOWNLOAD_MESSAGE_URL: string = 'rest/message/download?messageId=${messageId}&mshRole=${mshRole}';
-  static readonly CAN_DOWNLOAD_MESSAGE_URL: string = 'rest/message/exists?messageId=${messageId}&mshRole=${mshRole}';
-  static readonly MESSAGE_LOG_URL: string = 'rest/messagelog';
-  static readonly DOWNLOAD_ENVELOPE_URL: string = 'rest/message/envelopes?messageId=${messageId}&mshRole=${mshRole}';
+  
+  static readonly DOWNLOAD_MESSAGE_URL: string = 'rest/public/message/download?messageId=${messageId}&mshRole=${mshRole}';
+  static readonly CAN_DOWNLOAD_MESSAGE_URL: string = 'rest/public/message/exists?messageId=${messageId}&mshRole=${mshRole}';
+  static readonly MESSAGE_LOG_URL: string = 'rest/public/messagelog';
+  static readonly DOWNLOAD_ENVELOPE_URL: string = 'rest/public/message/envelopes?messageId=${messageId}&mshRole=${mshRole}';
 
   @ViewChild('rowWithDateFormatTpl', {static: false}) public rowWithDateFormatTpl: TemplateRef<any>;
   @ViewChild('nextAttemptInfoTpl', {static: false}) public nextAttemptInfoTpl: TemplateRef<any>;
