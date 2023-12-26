@@ -220,7 +220,7 @@ export class SecurityService {
   }
 
   async changePassword(params): Promise<any> {
-    const res = this.http.put('rest/security/user/password', params).toPromise();
+    const res = this.http.put('rest/internal/user/security/user/password', params).toPromise();
     await res;
 
     const currentUser = this.getCurrentUser();

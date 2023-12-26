@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
  * Rest for managing user domains
  */
 @RestController
-@RequestMapping(value = "/rest/userdomains")
+@RequestMapping(value = "/rest/internal/admin/userdomains")
 public class UserDomainResource {
 
     private static final Logger LOG = DomibusLoggerFactory.getLogger(UserDomainResource.class);

@@ -183,7 +183,7 @@ public class AuthenticationResource {
      *
      * @param param the object holding the current and new passwords of the current user
      */
-    @PutMapping(value = "/security/user/password")
+    @PutMapping(value = "/internal/user/security/user/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@RequestBody @Valid ChangePasswordRO param) {
         authenticationService.changePassword(param.getCurrentPassword(), param.getNewPassword());

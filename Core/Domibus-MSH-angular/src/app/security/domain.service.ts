@@ -12,7 +12,7 @@ export class DomainService {
   static readonly MULTI_TENANCY_URL: string = 'rest/public/application/multitenancy';
   static readonly CURRENT_DOMAIN_URL: string = 'rest/security/user/domain';
   static readonly APP_DOMAIN_LIST_URL = 'rest/domains';
-  static readonly USER_DOMAIN_LIST_URL = 'rest/userdomains';
+  static readonly USER_DOMAIN_LIST_URL = 'rest/internal/admin/userdomains';
 
   private isMultiDomainSubject: Subject<boolean>;
   private domainSubject: Subject<Domain>;
