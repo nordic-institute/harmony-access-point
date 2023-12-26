@@ -62,7 +62,7 @@ export class SecurityService {
   }
 
   private async doLogin(username: string, password: string): Promise<User> {
-    const user = await this.http.post<User>('rest/security/authentication', {username: username, password: password}).toPromise();
+    const user = await this.http.post<User>('rest/public/security/authentication', {username: username, password: password}).toPromise();
     if (!user) {
       throw new Error('An error occurred while logging in.');
     }
@@ -81,7 +81,7 @@ export class SecurityService {
     this.clearSession();
     this.domainService.resetDomain();
 
-    return this.http.delete('rest/security/authentication').subscribe((res) => {
+    return this.http.delete('rest/public/security/authentication').subscribe((res) => {
         this.securityEventService.notifyLogoutSuccessEvent(res);
       },
       (error: any) => {
@@ -129,7 +129,7 @@ export class SecurityService {
   }
 
   getCurrentUserFromServer(): Promise<User> {
-    return this.http.get<User>('rest/security/user').toPromise();
+    return this.http.get<User>('rest/public/security/user').toPromise();
   }
 
   isAuthenticated(): Promise<boolean> {

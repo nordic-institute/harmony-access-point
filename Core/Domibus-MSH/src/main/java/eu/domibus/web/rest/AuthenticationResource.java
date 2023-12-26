@@ -44,7 +44,7 @@ import static eu.domibus.web.rest.error.ErrorMessages.DEFAULT_MESSAGE_FOR_AUTHEN
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/security")
+@RequestMapping(value = "/rest")
 @Validated
 public class AuthenticationResource {
 
@@ -88,7 +88,7 @@ public class AuthenticationResource {
         return errorHandlerService.createResponse(ex, HttpStatus.FORBIDDEN);
     }
 
-    @PostMapping(value = "authentication")
+    @PostMapping(value = "/public/security/authentication")
     public UserRO authenticate(@RequestBody @Valid LoginRO loginRO, HttpServletResponse response, HttpServletRequest request) {
 
         String domainCode = userDomainService.getDomainForUser(loginRO.getUsername());
@@ -119,7 +119,7 @@ public class AuthenticationResource {
         return createUserRO(principal, loginRO.getUsername());
     }
 
-    @DeleteMapping(value = "authentication")
+    @DeleteMapping(value = "/public/security/authentication")
     public void logout(HttpServletRequest request, HttpServletResponse response) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null) {
@@ -141,25 +141,25 @@ public class AuthenticationResource {
      *
      * @return always true
      */
-    @GetMapping(value = "user/connected")
+    @GetMapping(value = "/security/user/connected")
     public boolean isUserConnected() {
         return true;
     }
 
-//    @GetMapping(value = "user")
-//    public UserRO getUser() {
-//        LOG.debug("get user - start");
-//        DomibusUserDetails domibusUserDetails = authenticationService.getLoggedUser();
-//
-//        return domibusUserDetails != null ? createUserRO(domibusUserDetails, domibusUserDetails.getUsername()) : null;
-//    }
+    @GetMapping(value = "/public/security/user")
+    public UserRO getUser() {
+        LOG.debug("get user - start");
+        DomibusUserDetails domibusUserDetails = authenticationService.getLoggedUser();
+
+        return domibusUserDetails != null ? createUserRO(domibusUserDetails, domibusUserDetails.getUsername()) : null;
+    }
 
     /**
      * Retrieve the current domain of the current user (in multi-tenancy mode)
      *
      * @return the current domain
      */
-    @GetMapping(value = "user/domain")
+    @GetMapping(value = "/security/user/domain")
     public DomainRO getCurrentDomain() {
         LOG.debug("Getting current domain");
         Domain domain = domainContextProvider.getCurrentDomainSafely();
@@ -171,7 +171,7 @@ public class AuthenticationResource {
      *
      * @param domainCode the code of the new current domain
      */
-    @PutMapping(value = "user/domain")
+    @PutMapping(value = "/security/user/domain")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void setCurrentDomain(@RequestBody @Valid String domainCode) {
         LOG.debug("Setting current domain " + domainCode);
@@ -183,7 +183,7 @@ public class AuthenticationResource {
      *
      * @param param the object holding the current and new passwords of the current user
      */
-    @PutMapping(value = "user/password")
+    @PutMapping(value = "/security/user/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@RequestBody @Valid ChangePasswordRO param) {
         authenticationService.changePassword(param.getCurrentPassword(), param.getNewPassword());

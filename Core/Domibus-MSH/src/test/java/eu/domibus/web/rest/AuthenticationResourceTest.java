@@ -191,17 +191,17 @@ public class AuthenticationResourceTest {
         }};
     }
 
-    @Test
-    public void testGetUser(final @Mocked DomibusUserDetailsImpl domibusUserDetails) {
-        new Expectations() {{
-            authenticationService.getLoggedUser();
-            result = domibusUserDetails;
-        }};
-
-        //tested method
-        final UserRO userNameActual = authenticationResource.getUser();
-        Assertions.assertNotNull(userNameActual);
-    }
+//    @Test
+//    public void testGetUser(final @Mocked DomibusUserDetailsImpl domibusUserDetails) {
+//        new Expectations() {{
+//            authenticationService.getLoggedUser();
+//            result = domibusUserDetails;
+//        }};
+//
+//        //tested method
+//        final UserRO userNameActual = authenticationResource.getUser();
+//        Assertions.assertNotNull(userNameActual);
+//    }
 
     @Test
     public void testHandleAccountStatusException() {

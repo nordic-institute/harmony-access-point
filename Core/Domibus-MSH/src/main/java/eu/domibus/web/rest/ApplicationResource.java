@@ -15,7 +15,6 @@ import eu.domibus.web.rest.ro.DomibusInfoRO;
 import eu.domibus.web.rest.ro.PasswordPolicyRO;
 import eu.domibus.web.rest.ro.SupportTeamInfoRO;
 import org.slf4j.Logger;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -39,32 +38,37 @@ public class ApplicationResource {
     static final String SUPPORT_TEAM_NAME_KEY = DOMIBUS_UI_SUPPORT_TEAM_NAME;
     static final String SUPPORT_TEAM_EMAIL_KEY = DOMIBUS_UI_SUPPORT_TEAM_EMAIL;
 
-    @Autowired
-    private DomibusVersionService domibusVersionService;
+    private final DomibusVersionService domibusVersionService;
 
-    @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected final DomibusConfigurationService domibusConfigurationService;
 
-    @Autowired
-    protected DomainService domainService;
+    protected final DomainService domainService;
 
-    @Autowired
-    protected DomibusCoreMapper coreMapper;
+    protected final DomibusCoreMapper coreMapper;
 
-    @Autowired
-    protected DomainContextProvider domainContextProvider;
+    protected final DomainContextProvider domainContextProvider;
 
-    @Autowired
-    protected AuthUtils authUtils;
+    protected final AuthUtils authUtils;
 
-    @Autowired
     private DomibusTaskExecutor domainTaskExecutor;
 
-    @Autowired
     protected DomibusLocalCacheService domibusLocalCacheService;
+
+    public ApplicationResource(DomibusVersionService domibusVersionService, DomibusPropertyProvider domibusPropertyProvider,
+                               DomibusConfigurationService domibusConfigurationService, DomainService domainService,
+                               DomibusCoreMapper coreMapper, DomainContextProvider domainContextProvider, AuthUtils authUtils,
+                               DomibusTaskExecutor domainTaskExecutor) {
+        this.domibusVersionService = domibusVersionService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.domibusConfigurationService = domibusConfigurationService;
+        this.domainService = domainService;
+        this.coreMapper = coreMapper;
+        this.domainContextProvider = domainContextProvider;
+        this.authUtils = authUtils;
+        this.domainTaskExecutor = domainTaskExecutor;
+    }
 
     /**
      * Rest method for the Domibus Info (Version, Build Time, ...)
