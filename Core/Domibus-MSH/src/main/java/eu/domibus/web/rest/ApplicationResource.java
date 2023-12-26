@@ -30,7 +30,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * Rest for getting application related information
  */
 @RestController
-@RequestMapping(value = "/rest/application")
+@RequestMapping(value = "/rest/public/application")
 public class ApplicationResource {
 
     private static final Logger LOG = DomibusLoggerFactory.getLogger(ApplicationResource.class);

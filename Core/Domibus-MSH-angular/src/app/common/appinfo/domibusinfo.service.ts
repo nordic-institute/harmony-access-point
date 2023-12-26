@@ -16,21 +16,21 @@ export class DomibusInfoService {
 
   getDomibusInfo(): Promise<DomibusInfo> {
     if (!this.domibusInfo) {
-      this.domibusInfo = this.http.get<DomibusInfo>('rest/application/info').toPromise();
+      this.domibusInfo = this.http.get<DomibusInfo>('rest/public/application/info').toPromise();
     }
     return this.domibusInfo;
   }
 
   isExtAuthProviderEnabled(): Promise<boolean> {
     if (!this.isExtAuthProviderEnabledPromise) {
-      this.isExtAuthProviderEnabledPromise = this.http.get<boolean>('rest/application/extauthproviderenabled').toPromise();
+      this.isExtAuthProviderEnabledPromise = this.http.get<boolean>('rest/public/application/extauthproviderenabled').toPromise();
     }
     return this.isExtAuthProviderEnabledPromise;
   }
 
   getSupportTeamInfo(): Promise<SupportTeamInfo> {
     if (!this.supportTeamInfo) {
-      this.supportTeamInfo = this.http.get<SupportTeamInfo>('rest/application/supportteam').toPromise();
+      this.supportTeamInfo = this.http.get<SupportTeamInfo>('rest/public/application/supportteam').toPromise();
     }
     return this.supportTeamInfo;
   }

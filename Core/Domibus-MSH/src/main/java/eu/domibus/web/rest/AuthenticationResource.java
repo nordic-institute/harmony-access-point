@@ -146,13 +146,13 @@ public class AuthenticationResource {
         return true;
     }
 
-    @GetMapping(value = "user")
-    public UserRO getUser() {
-        LOG.debug("get user - start");
-        DomibusUserDetails domibusUserDetails = authenticationService.getLoggedUser();
-
-        return domibusUserDetails != null ? createUserRO(domibusUserDetails, domibusUserDetails.getUsername()) : null;
-    }
+//    @GetMapping(value = "user")
+//    public UserRO getUser() {
+//        LOG.debug("get user - start");
+//        DomibusUserDetails domibusUserDetails = authenticationService.getLoggedUser();
+//
+//        return domibusUserDetails != null ? createUserRO(domibusUserDetails, domibusUserDetails.getUsername()) : null;
+//    }
 
     /**
      * Retrieve the current domain of the current user (in multi-tenancy mode)

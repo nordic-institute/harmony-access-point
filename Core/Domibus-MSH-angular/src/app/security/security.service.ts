@@ -97,7 +97,7 @@ export class SecurityService {
 
   getPluginPasswordPolicy(): Promise<PasswordPolicyRO> {
     if (!this.pluginPasswordPolicy) {
-      this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>('rest/application/pluginPasswordPolicy')
+      this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>('rest/public/application/pluginPasswordPolicy')
         .map(this.formatValidationMessage)
         .toPromise();
     }
@@ -180,7 +180,7 @@ export class SecurityService {
   }
 
   getPasswordPolicy(forDomain: boolean = true): Promise<PasswordPolicyRO> {
-    return this.http.get<PasswordPolicyRO>('rest/application/passwordPolicy?forDomain=' + forDomain)
+    return this.http.get<PasswordPolicyRO>('rest/public/application/passwordPolicy?forDomain=' + forDomain)
       .map(this.formatValidationMessage)
       .toPromise();
   }

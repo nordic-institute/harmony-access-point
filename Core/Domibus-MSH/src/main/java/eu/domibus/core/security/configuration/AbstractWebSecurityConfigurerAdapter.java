@@ -117,16 +117,12 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
                 .csrf().csrfTokenRepository(csrfTokenRepository()).requireCsrfProtectionMatcher(csrfURLMatcher)
                 .and()
                 .authorizeRequests()
-                .antMatchers( "/console/**",
-                        "/rest/security/authentication",
-                        "/rest/application/info",
-                        "/rest/application/name",
-                        "/rest/application/fourcornerenabled",
-                        "/rest/application/extauthproviderenabled",
-                        "/rest/application/multitenancy",
-                        "/rest/application/supportteam",
-                        "/rest/security/user").permitAll()
+                .antMatchers("/console/**").permitAll()
+//                .antMatchers("/rest/security/authentication", "/rest/security/user").permitAll()
+                .antMatchers("/rest/public/**").permitAll()
                 .antMatchers("/rest/internal/user/**").authenticated()
+                .antMatchers("/rest/internal/admin/**").hasAnyAuthority(AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
+                .antMatchers("/rest/internal/super/**").hasAnyAuthority(AuthRole.ROLE_AP_ADMIN.name())
                 .antMatchers("/rest/userdomains/**").authenticated()
                 .antMatchers("/rest/domains/**").hasAnyAuthority(AuthRole.ROLE_AP_ADMIN.name())
                 .antMatchers(HttpMethod.PUT, "/rest/security/user/password").authenticated()
