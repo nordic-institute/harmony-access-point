@@ -125,7 +125,7 @@ export class SecurityService {
   }
 
   isUserConnected(): Promise<string> {
-    return this.http.get<string>('rest/security/user/connected').toPromise();
+    return this.http.get<string>('rest/internal/user/security/user/connected').toPromise();
   }
 
   getCurrentUserFromServer(): Promise<User> {

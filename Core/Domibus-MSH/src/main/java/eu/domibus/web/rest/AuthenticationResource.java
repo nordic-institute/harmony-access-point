@@ -141,7 +141,7 @@ public class AuthenticationResource {
      *
      * @return always true
      */
-    @GetMapping(value = "/security/user/connected")
+    @GetMapping(value = "/internal/user/security/user/connected")
     public boolean isUserConnected() {
         return true;
     }
@@ -159,7 +159,7 @@ public class AuthenticationResource {
      *
      * @return the current domain
      */
-    @GetMapping(value = "/security/user/domain")
+    @GetMapping(value = "/internal/user/security/user/domain")
     public DomainRO getCurrentDomain() {
         LOG.debug("Getting current domain");
         Domain domain = domainContextProvider.getCurrentDomainSafely();
@@ -171,7 +171,7 @@ public class AuthenticationResource {
      *
      * @param domainCode the code of the new current domain
      */
-    @PutMapping(value = "/security/user/domain")
+    @PutMapping(value = "/internal/super/security/user/domain")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void setCurrentDomain(@RequestBody @Valid String domainCode) {
         LOG.debug("Setting current domain " + domainCode);
