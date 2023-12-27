@@ -4,7 +4,6 @@ import eu.domibus.api.party.PartyService;
 import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.message.testservice.TestService;
 import eu.domibus.core.monitoring.ConnectionMonitoringService;
-import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.core.party.PartyResponseRo;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -30,9 +29,9 @@ import java.util.Map;
 @RestController
 @RequestMapping(value = "/rest/internal/admin/testing")
 @Validated
-public class TestServiceResource {
+public class TestingResource {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TestServiceResource.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TestingResource.class);
 
     @Autowired
     protected TestService testService;

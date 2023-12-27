@@ -4,7 +4,7 @@ import {Injectable} from '@angular/core';
 
 @Injectable()
 export class PropertiesService {
-  static readonly PROPERTIES_URL: string = 'rest/configuration/properties';
+  static readonly PROPERTIES_URL: string = 'rest/internal/admin/configuration/properties';
 
   regularExpressions: Map<string, RegExp> = new Map<string, RegExp>();
 

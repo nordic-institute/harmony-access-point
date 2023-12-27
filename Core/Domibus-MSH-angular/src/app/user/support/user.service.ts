@@ -20,12 +20,12 @@ export class UserService {
   }
 
   getUserNames(): Observable<string[]> {
-    return this.http.get<UserResponseRO[]>('rest/user/users')
+    return this.http.get<UserResponseRO[]>('rest/internal/admin/user/users')
       .map((users: UserResponseRO[]) => users.map(u => u.userName))
   }
 
   getUserRoles(): Observable<string[]> {
-    return this.http.get<string[]>('rest/user/userroles')
+    return this.http.get<string[]>('rest/internal/admin/user/roles')
   }
 
   deleteUsers(users: Array<UserResponseRO>): void {

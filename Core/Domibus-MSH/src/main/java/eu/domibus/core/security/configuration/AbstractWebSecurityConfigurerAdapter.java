@@ -32,6 +32,7 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
 
     public static final String DOMIBUS_EXTERNAL_API_PREFIX = "/ext";
     public static final String PLUGIN_API_PREFIX = "/api";
+    public static final String REST_CONFIGURATION_PROPERTIES = "/rest/internal/admin/configuration/properties/";
 
     @Autowired
     RequestMatcher csrfURLMatcher;
@@ -118,19 +119,21 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
                 .and()
                 .authorizeRequests()
                 .antMatchers("/console/**").permitAll()
+
+                .antMatchers(HttpMethod.GET, REST_CONFIGURATION_PROPERTIES + DOMIBUS_UI_CSV_MAX_ROWS).authenticated()
+                .antMatchers(HttpMethod.GET, REST_CONFIGURATION_PROPERTIES + DOMIBUS_UI_MESSAGE_LOGS_DEFAULT_INTERVAL).authenticated()
+                .antMatchers(HttpMethod.GET, REST_CONFIGURATION_PROPERTIES + DOMIBUS_UI_MESSAGE_LOGS_LANDING_PAGE).authenticated()
+                .antMatchers(HttpMethod.GET, REST_CONFIGURATION_PROPERTIES + DOMIBUS_UI_MESSAGE_LOGS_SEARCH_ADVANCED_ENABLED).authenticated()
+
                 .antMatchers("/rest/public/**").permitAll()
                 .antMatchers("/rest/internal/user/**").authenticated()
                 .antMatchers("/rest/internal/admin/**").hasAnyAuthority(AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
                 .antMatchers("/rest/internal/super/**").hasAnyAuthority(AuthRole.ROLE_AP_ADMIN.name())
-                
-//                .antMatchers("/rest/testservice/**").hasAnyAuthority(AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
-                .antMatchers(HttpMethod.GET, "/rest/configuration/properties/" + DOMIBUS_UI_CSV_MAX_ROWS).authenticated()
-                .antMatchers(HttpMethod.GET, "/rest/configuration/properties/" + DOMIBUS_UI_MESSAGE_LOGS_DEFAULT_INTERVAL).authenticated()
-                .antMatchers(HttpMethod.GET, "/rest/configuration/properties/" + DOMIBUS_UI_MESSAGE_LOGS_LANDING_PAGE).authenticated()
-                .antMatchers(HttpMethod.GET, "/rest/configuration/properties/" + DOMIBUS_UI_MESSAGE_LOGS_SEARCH_ADVANCED_ENABLED).authenticated()
-                .antMatchers("/rest/configuration/**").hasAnyAuthority(AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
+
+
                 .antMatchers("/metrics/**").hasAnyAuthority(AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
-                .antMatchers("/rest/**").authenticated()
+//                .antMatchers("/rest/**").authenticated()
+
                 .and()
                 .exceptionHandling().and()
                 .headers().addHeaderWriter(serverHeaderWriter).frameOptions().deny().contentTypeOptions()

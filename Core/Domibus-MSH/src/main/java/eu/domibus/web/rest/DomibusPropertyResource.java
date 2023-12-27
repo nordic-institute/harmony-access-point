@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
  * Resource responsible for getting the domibus properties that can be changed at runtime, getting and setting their values through REST Api
  */
 @RestController
-@RequestMapping(value = "/rest/configuration/properties")
+@RequestMapping(value = "/rest/internal/admin/configuration/properties")
 @Validated
 public class DomibusPropertyResource extends BaseResource {
     private static final Logger LOG = DomibusLoggerFactory.getLogger(DomibusPropertyResource.class);

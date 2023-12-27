@@ -1,6 +1,5 @@
 package eu.domibus.web.rest;
 
-import eu.domibus.api.multitenancy.UserDomainService;
 import eu.domibus.api.security.AuthType;
 import eu.domibus.api.user.UserManagementException;
 import eu.domibus.api.user.UserState;
@@ -15,7 +14,6 @@ import eu.domibus.web.rest.ro.ErrorRO;
 import eu.domibus.web.rest.ro.PluginUserFilterRequestRO;
 import eu.domibus.web.rest.ro.PluginUserRO;
 import eu.domibus.web.rest.ro.PluginUserResultRO;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -36,17 +34,21 @@ public class PluginUserResource extends BaseResource {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserResource.class);
 
-    @Autowired
-    private PluginUserService pluginUserService;
+    private final PluginUserService pluginUserService;
 
-    @Autowired
-    private PluginUserMapper pluginUserMapper;
+    private final PluginUserMapper pluginUserMapper;
 
-    @Autowired
-    private AuthCoreMapper authCoreMapper;
+    private final AuthCoreMapper authCoreMapper;
 
-    @Autowired
-    private ErrorHandlerService errorHandlerService;
+    private final ErrorHandlerService errorHandlerService;
+
+    public PluginUserResource(PluginUserService pluginUserService, PluginUserMapper pluginUserMapper,
+                              AuthCoreMapper authCoreMapper, ErrorHandlerService errorHandlerService) {
+        this.pluginUserService = pluginUserService;
+        this.pluginUserMapper = pluginUserMapper;
+        this.authCoreMapper = authCoreMapper;
+        this.errorHandlerService = errorHandlerService;
+    }
 
     @ExceptionHandler({UserManagementException.class})
     public ResponseEntity<ErrorRO> handleUserManagementException(UserManagementException ex) {
