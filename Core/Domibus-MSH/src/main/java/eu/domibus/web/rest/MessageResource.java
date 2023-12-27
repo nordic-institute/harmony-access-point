@@ -73,12 +73,12 @@ public class MessageResource {
         return errorHandlerService.createResponse(ex, HttpStatus.NOT_FOUND);
     }
 
-    @RequestMapping(path = "/message/restore", method = RequestMethod.PUT)
+    @RequestMapping(path = "/internal/admin/message/restore", method = RequestMethod.PUT)
     public void resend(@RequestParam(value = "messageId", required = true) String messageId) {
         restoreService.resendFailedOrSendEnqueuedMessage(messageId);
     }
 
-    @PutMapping("/message/failed/restore/selected")
+    @PutMapping("/internal/admin/message/failed/restore/selected")
     public void restoreSelectedFailedMessages(@RequestBody List<MessageLogRO> messageLogEntries) throws SchedulerException {
         LOG.info("Restoring Selected Failed Messages...");
         List<String> messageIds = messageLogEntries.stream()
@@ -89,7 +89,7 @@ public class MessageResource {
     }
 
 
-    @PutMapping(value = "/message/failed/restore/filtered")
+    @PutMapping(value = "/internal/admin/message/failed/restore/filtered")
     public void restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) throws SchedulerException {
         LOG.debug("Getting all messages to restore");
 

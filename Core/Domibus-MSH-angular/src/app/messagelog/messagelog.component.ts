@@ -42,13 +42,14 @@ export class MessageLogComponent extends mix(BaseListComponent)
   .with(FilterableListMixin, ServerPageableListMixin, ServerSortableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  static readonly RESEND_URL: string = 'rest/message/restore?messageId=${messageId}';
-  static readonly RESEND_SELECTED_URL: string = 'rest/message/failed/restore/selected';
-  static readonly RESEND_ALL_URL: string = 'rest/message/failed/restore/filtered';
+  static readonly MESSAGE_LOG_URL: string = 'rest/internal/user/messagelog';
+  
+  static readonly RESEND_URL: string = 'rest/internal/admin/message/restore?messageId=${messageId}';
+  static readonly RESEND_SELECTED_URL: string = 'rest/internal/admin/message/failed/restore/selected';
+  static readonly RESEND_ALL_URL: string = 'rest/internal/admin/message/failed/restore/filtered';
 
   static readonly DOWNLOAD_MESSAGE_URL: string = 'rest/internal/user/message/download?messageId=${messageId}&mshRole=${mshRole}';
   static readonly CAN_DOWNLOAD_MESSAGE_URL: string = 'rest/internal/user/message/exists?messageId=${messageId}&mshRole=${mshRole}';
-  static readonly MESSAGE_LOG_URL: string = 'rest/internal/user/messagelog';
   static readonly DOWNLOAD_ENVELOPE_URL: string = 'rest/internal/user/message/envelopes?messageId=${messageId}&mshRole=${mshRole}';
 
   @ViewChild('rowWithDateFormatTpl', {static: false}) public rowWithDateFormatTpl: TemplateRef<any>;

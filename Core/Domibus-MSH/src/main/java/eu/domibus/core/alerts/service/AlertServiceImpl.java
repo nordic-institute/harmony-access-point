@@ -117,7 +117,6 @@ public class AlertServiceImpl implements AlertService {
     }
 
     private eu.domibus.core.alerts.model.service.Alert createAlert(eu.domibus.core.alerts.model.service.Event event, AlertLevel alertLevel, boolean active) {
-        final Event eventEntity = readEvent(event);
         AlertType alertType = AlertType.getByEventType(event.getType());
         if (!active) {
             LOG.debug("Alerts of type [{}] are currently disabled", alertType);
@@ -125,6 +124,11 @@ public class AlertServiceImpl implements AlertService {
         }
         if (alertLevel == null) {
             LOG.debug("Alert of type [{}] currently disabled for this event: [{}]", alertType, event);
+            return null;
+        }
+        final Event eventEntity = readEvent(event);
+        if (eventEntity == null) {
+            LOG.warn("Could not find event entity for event: [{}]", event);
             return null;
         }
 
