@@ -24,7 +24,7 @@ import {DialogsService} from '../common/dialogs/dialogs.service';
 export class MessageFilterComponent extends mix(BaseListComponent).with(ModifiableListMixin)
   implements OnInit {
 
-  static readonly MESSAGE_FILTER_URL: string = 'rest/messagefilters';
+  static readonly MESSAGE_FILTER_URL: string = 'rest/internal/admin/messagefilters';
 
   backendConnectors: { name: string, active: boolean, enabledPropertyName: string }[];
   rowNumber: number;

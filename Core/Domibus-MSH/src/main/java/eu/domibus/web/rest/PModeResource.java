@@ -42,7 +42,7 @@ import java.util.List;
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/pmode")
+@RequestMapping(value = "/rest/internal/admin/pmode")
 @Validated
 public class PModeResource extends BaseResource {
 

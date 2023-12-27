@@ -43,7 +43,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
   static readonly MESSAGE_LOG_URL: string = 'rest/internal/user/messagelog';
-  
+
   static readonly RESEND_URL: string = 'rest/internal/admin/message/restore?messageId=${messageId}';
   static readonly RESEND_SELECTED_URL: string = 'rest/internal/admin/message/failed/restore/selected';
   static readonly RESEND_ALL_URL: string = 'rest/internal/admin/message/failed/restore/filtered';

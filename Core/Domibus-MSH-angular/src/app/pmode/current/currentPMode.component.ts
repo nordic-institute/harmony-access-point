@@ -22,7 +22,7 @@ import {Domain} from '../../security/domain';
  * PMode Component Typescript
  */
 export class CurrentPModeComponent implements OnInit, DirtyOperations {
-  static readonly PMODE_URL: string = 'rest/pmode';
+  static readonly PMODE_URL: string = 'rest/internal/admin/pmode';
   static readonly PMODE_CSV_URL: string = CurrentPModeComponent.PMODE_URL + '/csv';
 
   private ERROR_PMODE_EMPTY = 'As PMode is empty, no file was downloaded.';
