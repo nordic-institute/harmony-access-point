@@ -24,7 +24,7 @@ export class TLSTruststoreComponent extends BaseTruststoreComponent implements O
               fileUploadValidatorService: FileUploadValidatorService, dialogsService: DialogsService) {
     super(applicationService, http, trustStoreService, dialog, alertService, changeDetector, fileUploadValidatorService, trustStoreService, dialogsService);
 
-    this.BASE_URL = 'rest/tlstruststore';
+    this.BASE_URL = 'rest/internal/admin/tlstruststore';
     this.CSV_URL = this.BASE_URL + '/entries/csv';
     this.DOWNLOAD_URL = this.BASE_URL;
     this.UPLOAD_URL = this.BASE_URL;

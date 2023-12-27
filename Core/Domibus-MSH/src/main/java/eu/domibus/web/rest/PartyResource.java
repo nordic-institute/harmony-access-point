@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
  * @since 4.0
  */
 @RestController
-@RequestMapping(value = "/rest/party")
+@RequestMapping(value = "/rest/internal/admin/party")
 @Validated
 public class PartyResource extends BaseResource {
 

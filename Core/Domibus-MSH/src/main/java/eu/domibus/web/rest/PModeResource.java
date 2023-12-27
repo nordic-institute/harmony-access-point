@@ -15,7 +15,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.ro.PModeResponseRO;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -48,23 +47,28 @@ public class PModeResource extends BaseResource {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PModeResource.class);
 
-    @Autowired
-    PModeService pModeService;
+    private final PModeService pModeService;
 
-    @Autowired
-    private PModeProvider pModeProvider;
+    private final PModeProvider pModeProvider;
 
-    @Autowired
-    private DomibusCoreMapper coreMapper;
+    private final DomibusCoreMapper coreMapper;
 
-    @Autowired
-    private AuditService auditService;
+    private final AuditService auditService;
 
-    @Autowired
-    PModeValidationHelper pModeValidationHelper;
+    private final PModeValidationHelper pModeValidationHelper;
 
-    @Autowired
-    MultiPartFileUtil multiPartFileUtil;
+    private final MultiPartFileUtil multiPartFileUtil;
+
+    public PModeResource(PModeService pModeService, PModeProvider pModeProvider, DomibusCoreMapper coreMapper,
+                         AuditService auditService, PModeValidationHelper pModeValidationHelper,
+                         MultiPartFileUtil multiPartFileUtil) {
+        this.pModeService = pModeService;
+        this.pModeProvider = pModeProvider;
+        this.coreMapper = coreMapper;
+        this.auditService = auditService;
+        this.pModeValidationHelper = pModeValidationHelper;
+        this.multiPartFileUtil = multiPartFileUtil;
+    }
 
     @GetMapping(path = "{id}", produces = "application/xml")
     public ResponseEntity<? extends Resource> downloadPmode(

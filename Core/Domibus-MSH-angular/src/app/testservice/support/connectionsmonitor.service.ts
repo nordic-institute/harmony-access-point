@@ -12,7 +12,7 @@ import {PropertiesService, PropertyModel} from '../../properties/support/propert
 @Injectable()
 export class ConnectionsMonitorService {
 
-  static readonly ALL_PARTIES_URL: string = 'rest/party/list?pageSize=0';
+  static readonly ALL_PARTIES_URL: string = 'rest/internal/admin/party/list?pageSize=0';
 
   static readonly TEST_SERVICE_URL: string = 'rest/testservice';
   static readonly TEST_SERVICE_PARTIES_URL: string = ConnectionsMonitorService.TEST_SERVICE_URL + '/parties';

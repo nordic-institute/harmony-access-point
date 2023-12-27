@@ -24,7 +24,7 @@ export class TruststoreComponent extends BaseTruststoreComponent implements OnIn
               fileUploadValidatorService: FileUploadValidatorService, dialogsService: DialogsService) {
     super(applicationService, http, trustStoreService, dialog, alertService, changeDetector, fileUploadValidatorService, trustStoreService, dialogsService);
 
-    this.BASE_URL = 'rest/truststore';
+    this.BASE_URL = 'rest/internal/admin/truststore';
     this.CSV_URL = this.BASE_URL + '/csv';
     this.DOWNLOAD_URL = this.BASE_URL + '/download';
     this.UPLOAD_URL = this.BASE_URL + '/save';

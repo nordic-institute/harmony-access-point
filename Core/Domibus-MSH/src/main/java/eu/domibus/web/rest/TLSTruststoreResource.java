@@ -33,7 +33,7 @@ import static eu.domibus.api.crypto.TLSCertificateManager.TLS_TRUSTSTORE_NAME;
  * @since 5.0
  */
 @RestController
-@RequestMapping(value = "/rest/tlstruststore")
+@RequestMapping(value = "/rest/internal/admin/tlstruststore")
 public class TLSTruststoreResource extends TruststoreResourceBase {
 
     private final TLSCertificateManager tlsCertificateManager;

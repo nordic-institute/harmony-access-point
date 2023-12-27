@@ -24,7 +24,7 @@ export class KeystoreComponent extends BaseTruststoreComponent implements OnInit
               fileUploadValidatorService: FileUploadValidatorService, dialogsService: DialogsService) {
     super(applicationService, http, trustStoreService, dialog, alertService, changeDetector, fileUploadValidatorService, trustStoreService, dialogsService);
 
-    this.BASE_URL = 'rest/keystore';
+    this.BASE_URL = 'rest/internal/admin/keystore';
     this.CSV_URL = this.BASE_URL + '/csv';
     this.DOWNLOAD_URL = this.BASE_URL + '/download';
     this.UPLOAD_URL = this.BASE_URL + '/save';
