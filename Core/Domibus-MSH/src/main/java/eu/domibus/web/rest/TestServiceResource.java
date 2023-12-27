@@ -28,7 +28,7 @@ import java.util.Map;
  */
 
 @RestController
-@RequestMapping(value = "/rest/testservice")
+@RequestMapping(value = "/rest/internal/admin/testing")
 @Validated
 public class TestServiceResource {
 

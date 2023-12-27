@@ -26,7 +26,7 @@ export class AlertsComponent extends mix(BaseListComponent)
   .with(FilterableListMixin, ServerSortableListMixin, ModifiableListMixin, ServerPageableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  static readonly ALERTS_URL: string = 'rest/alerts';
+  static readonly ALERTS_URL: string = 'rest/internal/admin/alerts';
   static readonly ALERTS_CSV_URL: string = AlertsComponent.ALERTS_URL + '/csv';
   static readonly ALERTS_TYPES_URL: string = AlertsComponent.ALERTS_URL + '/types';
   static readonly ALERTS_STATUS_URL: string = AlertsComponent.ALERTS_URL + '/status';
