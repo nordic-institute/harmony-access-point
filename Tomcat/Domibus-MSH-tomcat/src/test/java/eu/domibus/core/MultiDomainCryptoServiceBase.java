@@ -16,12 +16,14 @@ import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -35,6 +37,7 @@ import java.util.Date;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_LOCATION;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
@@ -122,6 +125,19 @@ public class MultiDomainCryptoServiceBase extends AbstractIT {
         return Paths.get(domibusConfigurationService.getConfigLocation(), "domains", domain.getCode(), KEYSTORES, newStoreName);
     }
 
+    byte[] getKeystoreContentForDomainFromClasspath(String resourceName) throws IOException {
+        String fullClasspath = "domains/" + domain.getCode() + "/keystores/" + resourceName;
+        return getResourceFromClasspath(fullClasspath);
+    }
+
+    byte[] getResourceFromClasspath(String resourceClasspathLocation) throws IOException {
+        final InputStream contentInputStream = this.getClass().getClassLoader().getResourceAsStream(resourceClasspathLocation);
+        if (contentInputStream == null) {
+            throw new RuntimeException("Could not get resource from classpath [" + resourceClasspathLocation + "]");
+        }
+        return IOUtils.toByteArray(contentInputStream);
+    }
+
 
     void removeCertificate(String name) {
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
@@ -138,8 +154,7 @@ public class MultiDomainCryptoServiceBase extends AbstractIT {
     void addCertificate(String alias, String certFileName) {
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
         try {
-            Path path = getPath(certFileName);
-            byte[] content = Files.readAllBytes(path);
+            byte[] content = getKeystoreContentForDomainFromClasspath(certFileName);//Files.readAllBytes(path);
             X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
             boolean added = multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), x509Certificate, alias, true);
             Assertions.assertTrue(added);
@@ -149,17 +164,17 @@ public class MultiDomainCryptoServiceBase extends AbstractIT {
         }
     }
 
-    private void resetInitialTruststore() {
+    protected void resetInitialTruststore() {
         try {
             String storePassword = "test123";
+            //make sure we set the password in the properties file; other tests might have changed it
+            domibusPropertyProvider.setProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD, storePassword);
 
-            String fileName = "gateway_truststore_original.jks";
-            Path path = getPath(fileName);
-            byte[] content = Files.readAllBytes(path);
+            byte[] content = getResourceFromClasspath("keystores/gateway_truststore_original.jks");
             KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword);
             multiDomainCryptoService.replaceTrustStore(domain, storeInfo);
         } catch (Exception e) {
-            LOG.info("Error restoring initial keystore", e);
+            LOG.error("Error restoring initial keystore", e);
         }
     }
 
