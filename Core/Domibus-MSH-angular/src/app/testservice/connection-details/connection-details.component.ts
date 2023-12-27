@@ -22,8 +22,8 @@ import {PartyResponseRo} from '../../party/support/party';
 
 export class ConnectionDetailsComponent implements OnInit {
 
-  static readonly MESSAGE_LOG_LAST_TEST_SENT_URL: string = 'rest/messagelog/test/outgoing/latest';
-  static readonly MESSAGE_LOG_LAST_TEST_RECEIVED_URL: string = 'rest/messagelog/test/incoming/latest';
+  static readonly MESSAGE_LOG_LAST_TEST_SENT_URL: string = 'rest/internal/admin/messagelog/test/outgoing/latest';
+  static readonly MESSAGE_LOG_LAST_TEST_RECEIVED_URL: string = 'rest/internal/admin/messagelog/test/incoming/latest';
 
   @Input() partyId: string;
   sender: PartyResponseRo;

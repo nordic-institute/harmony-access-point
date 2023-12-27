@@ -26,7 +26,7 @@ import java.util.List;
  * Rest for managing MT domains
  */
 @RestController
-@RequestMapping(value = "/rest/domains")
+@RequestMapping(value = "/rest/internal/super/domains")
 public class DomainResource {
 
     private static final Logger LOG = DomibusLoggerFactory.getLogger(DomainResource.class);

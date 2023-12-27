@@ -143,7 +143,7 @@ public class MessageLogResource extends BaseResource {
      * @return ResposeEntity of TestServiceMessageInfoRO
      * @throws TestServiceException
      */
-    @GetMapping(value = "/messagelog/test/outgoing/latest")
+    @GetMapping(value = "/internal/admin/messagelog/test/outgoing/latest")
     public ResponseEntity<TestServiceMessageInfoRO> getLastTestSent(@Valid LatestOutgoingMessageRequestRO request) throws TestServiceException {
         TestServiceMessageInfoRO testServiceMessageInfoRO = testService.getLastTestSentWithErrors(request.getSenderPartyId(), request.getPartyId());
         return ResponseEntity.ok().body(testServiceMessageInfoRO);
@@ -157,7 +157,7 @@ public class MessageLogResource extends BaseResource {
      * @return ResposeEntity of TestServiceMessageInfoRO
      * @throws TestServiceException
      */
-    @GetMapping(value = "/messagelog/test/incoming/latest")
+    @GetMapping(value = "/internal/admin/messagelog/test/incoming/latest")
     public ResponseEntity<TestServiceMessageInfoRO> getLastTestReceived(@Valid LatestIncomingMessageRequestRO request) throws TestServiceException {
         TestServiceMessageInfoRO testServiceMessageInfoRO = testService.getLastTestReceivedWithErrors(request.getSenderPartyId(), request.getPartyId(), request.getUserMessageId());
         return ResponseEntity.ok().body(testServiceMessageInfoRO);
