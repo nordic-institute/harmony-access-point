@@ -1,6 +1,7 @@
 package eu.domibus.core;
 
 import eu.domibus.AbstractIT;
+import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.KeyStoreContentInfo;
@@ -173,6 +174,9 @@ public class MultiDomainCryptoServiceBase extends AbstractIT {
             byte[] content = getResourceFromClasspath("keystores/gateway_truststore_original.jks");
             KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword);
             multiDomainCryptoService.replaceTrustStore(domain, storeInfo);
+        } catch (SameResourceCryptoException e) {
+            LOG.info(e.getMessage());
+            LOG.debug(e.getMessage(), e);
         } catch (Exception e) {
             LOG.error("Error restoring initial keystore", e);
         }
