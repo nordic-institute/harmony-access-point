@@ -46,7 +46,7 @@ import java.util.Objects;
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/user")
+@RequestMapping(value = "/rest/internal/admin/user")
 @Validated
 public class UserResource extends BaseResource {
 

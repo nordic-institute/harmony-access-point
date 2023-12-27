@@ -16,7 +16,7 @@ export class UserService {
   }
 
   getUsers(): Promise<UserResponseRO[]> {
-    return this.http.get<UserResponseRO[]>('rest/user/users').toPromise();
+    return this.http.get<UserResponseRO[]>('rest/internal/admin/user/users').toPromise();
   }
 
   getUserNames(): Observable<string[]> {

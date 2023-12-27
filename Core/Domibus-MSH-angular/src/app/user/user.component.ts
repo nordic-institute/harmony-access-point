@@ -39,7 +39,7 @@ export class UserComponent extends mix(BaseListComponent)
   .with(FilterableListMixin, ModifiableListMixin, ClientPageableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  static readonly USER_URL: string = 'rest/user';
+  static readonly USER_URL: string = 'rest/internal/admin/user';
   static readonly USER_USERS_URL: string = UserComponent.USER_URL + '/users';
   static readonly USER_CSV_URL: string = UserComponent.USER_URL + '/csv';
 

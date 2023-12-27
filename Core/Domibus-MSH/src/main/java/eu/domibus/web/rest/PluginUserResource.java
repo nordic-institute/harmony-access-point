@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
  * @since 4.0
  */
 @RestController
-@RequestMapping(value = "/rest/plugin")
+@RequestMapping(value = "/rest/internal/admin/plugin")
 @Validated
 public class PluginUserResource extends BaseResource {
 
