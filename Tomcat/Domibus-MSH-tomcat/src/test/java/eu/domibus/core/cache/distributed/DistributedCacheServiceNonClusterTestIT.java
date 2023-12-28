@@ -26,7 +26,6 @@ public class DistributedCacheServiceNonClusterTestIT extends AbstractIT {
     HazelcastInstance hazelcastInstance;
 
     @Test
-    @Disabled("EDELIVERY-6896")
     public void testCreateCache() {
         //check that in a non cluster deployment, the create cache operations are not failing
         distributedCacheService.createCache("mycache1");
@@ -38,7 +37,6 @@ public class DistributedCacheServiceNonClusterTestIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
     public void evictEntryFromCache() {
         final String myKey = "mykey";
         final String myValue = "myvalue";
@@ -56,7 +54,6 @@ public class DistributedCacheServiceNonClusterTestIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
     public void getEntriesFromCache() {
         distributedCacheService.createCache(EXISTING_LOCAL_CACHE);
         distributedCacheService.addEntryInCache(EXISTING_LOCAL_CACHE, "key11", "value11");

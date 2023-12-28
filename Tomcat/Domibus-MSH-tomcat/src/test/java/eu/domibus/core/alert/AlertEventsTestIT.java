@@ -79,7 +79,6 @@ class AlertEventsTestIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-12166")
     void sendEventMessageNotFinal() {
         String messageId = "messageId";
         MessageStatus messageStatus = MessageStatus.RECEIVED;
