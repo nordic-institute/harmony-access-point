@@ -10,11 +10,11 @@ import eu.domibus.api.cache.DomibusCacheException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
@@ -41,7 +41,9 @@ public class DistributedCacheDaoTestIT extends AbstractIT {
     }
 
     @Test
-    public void testGetCacheWithDefaultConfiguration() {
+    public void testGetCacheWithDefaultConfiguration() throws SQLException {
+//        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
+
         final Map<String, Object> mycache = distributedCacheDao.createCacheIfNeeded("mycache");
         final MapConfig mapConfig = ((NearCachedMapProxyImpl) (mycache)).getMapConfig();
         assertEquals(EXPECTED_CACHE_SIZE, mapConfig.getEvictionConfig().getSize());

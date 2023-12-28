@@ -2,6 +2,7 @@ package eu.domibus.test.common;
 
 import com.zaxxer.hikari.HikariDataSource;
 import eu.domibus.api.datasource.DataSourceConstants;
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -23,6 +24,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.TimeZone;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATABASE_GENERAL_SCHEMA;
@@ -36,6 +39,14 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class DomibusMTTestDatasourceConfiguration {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusMTTestDatasourceConfiguration.class);
+    public static final String TEST_DOMAIN_1 = "test_domain1";
+    public static final String TEST_DOMAIN_2 = "test_domain2";
+
+    public static final List<Domain> ALL_DOMAINS = new ArrayList<>();
+    static {
+        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_1, TEST_DOMAIN_1));
+        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_2, TEST_DOMAIN_2));
+    }
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -81,8 +92,8 @@ public class DomibusMTTestDatasourceConfiguration {
                 "NON_KEYWORDS=DAY,VALUE;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_LOCK_TIMEOUT=3000;INIT= "
 
                 + createGeneralSchemaSqlScripts("test_general")
-                + createDomainSQLScripts("test_domain1")
-                + createDomainSQLScripts("test_domain2")
+                + createDomainSQLScripts(TEST_DOMAIN_1)
+                + createDomainSQLScripts(TEST_DOMAIN_2)
 
                 + " runscript from '" + FilenameUtils.separatorsToUnix(schemaH2ScriptFullPath) + "'";
 

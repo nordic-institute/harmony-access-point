@@ -26,7 +26,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
@@ -39,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Cosmin Baciu
  * @since 5.2
  */
-@Transactional
+//@Transactional
 public class MessageRetrieverTestIT extends AbstractIT {
 
     public static final String DOMIBUS_MESSAGE_ID = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
@@ -87,6 +86,8 @@ public class MessageRetrieverTestIT extends AbstractIT {
 
     @Test
     public void testDownloadMessageWithEntityIdWithMarkDownloadedTrue() throws Exception {
+//        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
+
         final UserMessage userMessageByMessageId = receiveUserMessageViaMshAndRetrieveCreatedUserMessage();
 
         final long userMessageByMessageIdEntityId = userMessageByMessageId.getEntityId();
