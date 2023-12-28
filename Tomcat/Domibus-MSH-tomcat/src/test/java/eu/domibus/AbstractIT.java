@@ -145,6 +145,7 @@ public abstract class AbstractIT {
         //we are using randomly available port in order to allow run in parallel
         String activeMQBrokerName = "localhost" + SocketUtils.findAvailableTcpPort(61616, 62690);
         System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_TRANSPORT_CONNECTOR_URI, "vm://" + activeMQBrokerName + "?broker.persistent=false&create=false");
+        System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_BROKER_NAME, activeMQBrokerName);
         LOG.info("activeMQBrokerName=[{}]", activeMQBrokerName);
     }
 
