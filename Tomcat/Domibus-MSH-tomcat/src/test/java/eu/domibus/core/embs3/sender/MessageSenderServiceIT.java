@@ -69,7 +69,7 @@ public class MessageSenderServiceIT extends AbstractIT {
     @Transactional
     @WithUserDetails(value = LOGGED_USER, userDetailsServiceBeanName = "testUserDetailService")
     public void testDestinationIsReachable() {
-        domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_SMART_RETRY_ENABLED, true,"domibus-red");
+        domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_SMART_RETRY_ENABLED, true, "domibus-red");
         final String partyIdType = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
         UserMessageLog userMessageLog = new UserMessageLog();
         MessageStatusEntity messageStatus = new MessageStatusEntity();
@@ -98,7 +98,7 @@ public class MessageSenderServiceIT extends AbstractIT {
         partyInfo.setFrom(from);
         partyInfo.setTo(to);
 
-        UserMessage message =  new UserMessage();
+        UserMessage message = new UserMessage();
         message.setMessageId("id-123");
         message.setConversationId("convid-123");
         message.setPartyInfo(partyInfo);
@@ -120,6 +120,6 @@ public class MessageSenderServiceIT extends AbstractIT {
         messageSenderService.sendUserMessage("messageId", userMessageLog.getEntityId(), 5);
 
         Assertions.assertNotNull(message.getEntityId());
-        }
+    }
 
 }

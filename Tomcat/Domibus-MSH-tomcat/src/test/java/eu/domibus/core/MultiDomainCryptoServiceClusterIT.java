@@ -6,10 +6,10 @@ import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.context.TestPropertySource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,10 +27,19 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
  * @author François Gautier
  * @since 5.2
  */
-@TestPropertySource(properties = {"domibus.deployment.clustered=true"})
 public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceBase {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MultiDomainCryptoServiceClusterIT.class);
+
+    @BeforeEach
+    public void initializeTest() {
+        setClusteredProperty(true);
+    }
+
+    @AfterEach
+    public void shutdown() {
+        setClusteredProperty(false);
+    }
 
     @Test
     public void changedFileAndAddedCertificate() throws IOException {

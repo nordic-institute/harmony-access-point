@@ -132,14 +132,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
         domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v1p0");
     }
 
-    private void setClusteredProperty(boolean value) {
-        final Domain currentDomainSafely = domainContextProvider.getCurrentDomainSafely();
-        domainContextProvider.clearCurrentDomain();
-        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED, value + "");
-
-        domainContextProvider.setCurrentDomain(currentDomainSafely);
-    }
-
     //start tests
 
     @Test

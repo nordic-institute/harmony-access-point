@@ -11,7 +11,9 @@ import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.wss4j.common.ext.WSSecurityException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
@@ -35,10 +37,14 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTS
  * @since 5.0
  */
 
-@TestPropertySource(properties = {"domibus.deployment.clustered=false"})
 public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MultiDomainCryptoServiceIT.class);
+
+    @BeforeEach
+    public void initializeTest() {
+        setClusteredProperty(false);
+    }
 
     @Test
     public void saveStoresFromDBToDisk() {

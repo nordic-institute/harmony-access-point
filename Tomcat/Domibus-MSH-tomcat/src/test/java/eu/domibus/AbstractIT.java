@@ -4,9 +4,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.configuration.Configuration;
@@ -121,6 +123,10 @@ public abstract class AbstractIT {
     @Autowired
     protected UserRoleDao userRoleDao;
 
+
+    @Autowired
+    DomibusPropertyProvider domibusPropertyProvider;
+
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
@@ -163,6 +169,18 @@ public abstract class AbstractIT {
             }
         }
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
+    }
+
+    protected void setGlobalProperty(String name, String value) {
+        final Domain currentDomainSafely = domainContextProvider.getCurrentDomainSafely();
+        domainContextProvider.clearCurrentDomain();
+        domibusPropertyProvider.setProperty(name, value);
+
+        domainContextProvider.setCurrentDomain(currentDomainSafely);
+    }
+
+    protected void setClusteredProperty(boolean value) {
+        setGlobalProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED, value + "");
     }
 
     protected void setAuth() {
