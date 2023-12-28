@@ -126,18 +126,7 @@ public class MultiDomainCryptoServiceBase extends AbstractIT {
         return Paths.get(domibusConfigurationService.getConfigLocation(), "domains", domain.getCode(), KEYSTORES, newStoreName);
     }
 
-    byte[] getKeystoreContentForDomainFromClasspath(String resourceName) throws IOException {
-        String fullClasspath = "domains/" + domain.getCode() + "/keystores/" + resourceName;
-        return getResourceFromClasspath(fullClasspath);
-    }
 
-    byte[] getResourceFromClasspath(String resourceClasspathLocation) throws IOException {
-        final InputStream contentInputStream = this.getClass().getClassLoader().getResourceAsStream(resourceClasspathLocation);
-        if (contentInputStream == null) {
-            throw new RuntimeException("Could not get resource from classpath [" + resourceClasspathLocation + "]");
-        }
-        return IOUtils.toByteArray(contentInputStream);
-    }
 
 
     void removeCertificate(String name) {
@@ -155,7 +144,7 @@ public class MultiDomainCryptoServiceBase extends AbstractIT {
     void addCertificate(String alias, String certFileName) {
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
         try {
-            byte[] content = getKeystoreContentForDomainFromClasspath(certFileName);//Files.readAllBytes(path);
+            byte[] content = getKeystoreContentForDomainFromClasspath(certFileName, domain);
             X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
             boolean added = multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), x509Certificate, alias, true);
             Assertions.assertTrue(added);

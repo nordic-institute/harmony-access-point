@@ -51,6 +51,10 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
         String initialPassword = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD);
 
         try {
+            //delete any leftovers from other tests
+            truststoreDao.deleteByName(DOMIBUS_TRUSTSTORE_NAME);
+            Assertions.assertFalse(truststoreDao.existsWithName(DOMIBUS_TRUSTSTORE_NAME));
+
             createStore(DOMIBUS_TRUSTSTORE_NAME, "keystores/gateway_truststore2.jks");
 
             boolean exists = truststoreDao.existsWithName(DOMIBUS_TRUSTSTORE_NAME);
@@ -84,7 +88,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
 
 
 //        Path path = getPath(newStoreName);
-        byte[] content = getKeystoreContentForDomainFromClasspath(newStoreName); // Files.readAllBytes(path);
+        byte[] content = getKeystoreContentForDomainFromClasspath(newStoreName, domain);
         KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, newStoreName, content, storePassword);
 
         KeyStore initialStore = multiDomainCryptoService.getTrustStore(domain);
@@ -215,7 +219,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
 
         String certName = "green_gw.cer";
 //        Path path = getPath(certName);
-        byte[] content = getKeystoreContentForDomainFromClasspath(certName);// Files.readAllBytes(path);
+        byte[] content = getKeystoreContentForDomainFromClasspath(certName, domain);
         String green_gw = "green_gw";
         X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
         multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), Arrays.asList(new CertificateEntry(green_gw, x509Certificate)), true);
@@ -237,7 +241,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
 
             String certName = "green_gw.cer";
 //            Path path = getPath(certName);
-            byte[] content = getKeystoreContentForDomainFromClasspath(certName);// Files.readAllBytes(path);
+            byte[] content = getKeystoreContentForDomainFromClasspath(certName, domain);
             String green_gw = "green_gw";
             X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
 
@@ -285,7 +289,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
         Assertions.assertTrue(trustStore.containsAlias("blue_gw"));
 
 //        Path path = getPath(file_name);
-        byte[] content = getKeystoreContentForDomainFromClasspath(fileName);// Files.readAllBytes(path);
+        byte[] content = getKeystoreContentForDomainFromClasspath(fileName, domain);
 
         String password = "test123";
         KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, fileName, content, password);
@@ -384,8 +388,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
             Assertions.assertEquals(2, initialStoreEntries.size());
 
             String fileName = "cefsupportgwtruststore.jks";
-//            Path path = getPath(fileName);
-            byte[] content = getKeystoreContentForDomainFromClasspath(fileName);// Files.readAllBytes(path);
+            byte[] content = getKeystoreContentForDomainFromClasspath(fileName, domain);
             String fileName2 = "gateway_truststore.jks";
             Path currentPath = getPath(fileName2);
             Files.write(currentPath, content, StandardOpenOption.WRITE);

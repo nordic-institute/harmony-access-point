@@ -9,7 +9,6 @@ import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthenticationException;
@@ -104,11 +103,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
 
     @Autowired
     DynamicDiscoveryServicePEPPOL dynamicDiscoveryService;
-
-    @Configuration
-    static class ContextConfiguration {
-
-    }
 
     @BeforeEach
     public void setUp() throws Exception {

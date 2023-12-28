@@ -65,7 +65,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
 
         // when adding or removing a cert, the store is read from the disk first to have the latest version
         String fileName = "red_gw.cer";
-        byte[] content = getKeystoreContentForDomainFromClasspath(fileName);
+        byte[] content = getKeystoreContentForDomainFromClasspath(fileName, domain);
         X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
         multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), Arrays.asList(new CertificateEntry(added_cer, x509Certificate)), true);
 
@@ -195,7 +195,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
 
         // when adding or removing a cert, the store is read from the disk first to have the latest version
         String fileName = "red_gw.cer";
-        byte[] content = getKeystoreContentForDomainFromClasspath(fileName); //Files.readAllBytes(path);
+        byte[] content = getKeystoreContentForDomainFromClasspath(fileName, domain);
         X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
         boolean added = multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), x509Certificate, added_cer, true);
         Assertions.assertFalse(added);

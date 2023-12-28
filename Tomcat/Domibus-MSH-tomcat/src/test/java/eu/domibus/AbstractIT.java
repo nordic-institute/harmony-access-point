@@ -30,6 +30,7 @@ import eu.domibus.test.common.DomibusMTTestDatasourceConfiguration;
 import eu.domibus.web.spring.DomibusWebConfiguration;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -142,12 +143,9 @@ public abstract class AbstractIT {
         System.setProperty("domibus.config.location", absolutePath);
 
         //we are using randomly available port in order to allow run in parallel
-        int activeMQConnectorPort = SocketUtils.findAvailableTcpPort(2000, 3100);
-        int activeMQBrokerPort = SocketUtils.findAvailableTcpPort(61616, 62690);
-        System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_CONNECTOR_PORT, String.valueOf(activeMQConnectorPort)); // see EDELIVERY-10294 and check if this can be removed
-        System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_TRANSPORT_CONNECTOR_URI, "vm://localhost:" + activeMQBrokerPort + "?broker.persistent=false&create=false"); // see EDELIVERY-10294 and check if this can be removed
-        LOG.info("activeMQBrokerPort=[{}]", activeMQBrokerPort);
-        LOG.info("activeMQConnectorPort=[{}]", activeMQConnectorPort);
+        String activeMQBrokerName = "localhost" + SocketUtils.findAvailableTcpPort(61616, 62690);
+        System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_TRANSPORT_CONNECTOR_URI, "vm://" + activeMQBrokerName + "?broker.persistent=false&create=false");
+        LOG.info("activeMQBrokerName=[{}]", activeMQBrokerName);
     }
 
     @BeforeEach
@@ -358,5 +356,18 @@ public abstract class AbstractIT {
 
     public void deleteAllMessages(String... messageIds) {
         itTestsService.deleteAllMessages(messageIds);
+    }
+
+    protected byte[] getKeystoreContentForDomainFromClasspath(String resourceName, Domain domain) throws IOException {
+        String fullClasspath = "domains/" + domain.getCode() + "/keystores/" + resourceName;
+        return getResourceFromClasspath(fullClasspath);
+    }
+
+    protected byte[] getResourceFromClasspath(String resourceClasspathLocation) throws IOException {
+        final InputStream contentInputStream = this.getClass().getClassLoader().getResourceAsStream(resourceClasspathLocation);
+        if (contentInputStream == null) {
+            throw new RuntimeException("Could not get resource from classpath [" + resourceClasspathLocation + "]");
+        }
+        return IOUtils.toByteArray(contentInputStream);
     }
 }
