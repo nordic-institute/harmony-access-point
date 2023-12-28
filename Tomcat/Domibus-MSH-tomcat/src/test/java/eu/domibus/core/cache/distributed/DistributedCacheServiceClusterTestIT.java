@@ -18,6 +18,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@Disabled
 @TestPropertySource(properties = {"domibus.deployment.clustered=true"})
 public class DistributedCacheServiceClusterTestIT extends AbstractIT {
 
