@@ -75,7 +75,7 @@ class MessageLogResourceIT extends AbstractIT {
     @Test
     @Disabled("EDELIVERY-12051")
     void getMessageLog_OK() throws Exception {
-        mockMvc.perform(get("/rest/messagelog")
+        mockMvc.perform(get("/rest/internal/user/messagelog")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
                         .param("messageId", messageId)
@@ -94,7 +94,7 @@ class MessageLogResourceIT extends AbstractIT {
     @Test
     @Disabled("EDELIVERY-12051")
     void getCsv_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/messagelog/csv")
+        MvcResult result = mockMvc.perform(get("/rest/internal/user/messagelog/csv")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
@@ -131,7 +131,7 @@ class MessageLogResourceIT extends AbstractIT {
     @Test
     void getLastTestSent_Not_Found() {
         Exception exception = Assertions.assertThrows(Exception.class,
-                () -> mockMvc.perform(get("/rest/messagelog/test/outgoing/latest")
+                () -> mockMvc.perform(get("/rest/internal/admin/messagelog/test/outgoing/latest")
                     .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                     .with(csrf())
                     .param("partyId", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1")
@@ -145,7 +145,7 @@ class MessageLogResourceIT extends AbstractIT {
     @Test
     void getLastTestReceived_Not_Found() {
         Exception exception = Assertions.assertThrows(Exception.class,
-                () -> mockMvc.perform(get("/rest/messagelog/test/incoming/latest")
+                () -> mockMvc.perform(get("/rest/internal/admin/messagelog/test/incoming/latest")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
                         .param("partyId", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1")

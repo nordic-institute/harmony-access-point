@@ -132,7 +132,6 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
 
 
                 .antMatchers("/metrics/**").hasAnyAuthority(AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
-//                .antMatchers("/rest/**").authenticated()
 
                 .and()
                 .exceptionHandling().and()

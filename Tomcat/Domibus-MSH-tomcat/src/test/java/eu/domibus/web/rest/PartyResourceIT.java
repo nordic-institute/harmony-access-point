@@ -80,7 +80,7 @@ class PartyResourceIT extends AbstractIT {
 
     @Test
     void listParties_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/party/list")
+        MvcResult result = mockMvc.perform(get("/rest/internal/admin/party/list")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
                         .param("orderBy", "name")
@@ -105,7 +105,7 @@ class PartyResourceIT extends AbstractIT {
 
     @Test
     void getCsv_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/party/csv")
+        MvcResult result = mockMvc.perform(get("/rest/internal/admin/party/csv")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())

@@ -52,7 +52,7 @@ class UserResourceIT extends AbstractIT {
     @Test
     void testUsersList_Add_Update_Delete_OK() throws Exception {
         // List users
-        mockMvc.perform(get("/rest/user/users")
+        mockMvc.perform(get("/rest/internal/admin/user/users")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
                 )
@@ -70,7 +70,7 @@ class UserResourceIT extends AbstractIT {
                 getUserResponseRO("user2", "ROLE_USER", "NEW"));
         String usersListJson = objectMapper.writeValueAsString(usersList);
 
-        mockMvc.perform(put("/rest/user/users")
+        mockMvc.perform(put("/rest/internal/admin/user/users")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .contentType(MediaType.APPLICATION_JSON)
                         .with(csrf())
@@ -80,7 +80,7 @@ class UserResourceIT extends AbstractIT {
 
 
         // List updated users
-        mockMvc.perform(get("/rest/user/users")
+        mockMvc.perform(get("/rest/internal/admin/user/users")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
                 )
@@ -94,7 +94,7 @@ class UserResourceIT extends AbstractIT {
 
     @Test
     void testUserRoles_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/user/userroles")
+        MvcResult result = mockMvc.perform(get("/rest/internal/admin/user/roles")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
                 )
@@ -108,7 +108,7 @@ class UserResourceIT extends AbstractIT {
 
     @Test
     void getCsv_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/user/csv")
+        MvcResult result = mockMvc.perform(get("/rest/internal/admin/user/csv")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())

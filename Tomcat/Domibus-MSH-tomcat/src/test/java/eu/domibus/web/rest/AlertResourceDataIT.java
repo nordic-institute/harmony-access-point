@@ -61,7 +61,7 @@ class AlertResourceDataIT  extends AbstractIT {
 
     @Test
     void findAlerts_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/alerts")
+        MvcResult result = mockMvc.perform(get("/rest/internal/admin/alerts")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
                 )
@@ -76,7 +76,7 @@ class AlertResourceDataIT  extends AbstractIT {
 
     @Test
     void getCsv_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/alerts/csv")
+        MvcResult result = mockMvc.perform(get("/rest/internal/admin/alerts/csv")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())

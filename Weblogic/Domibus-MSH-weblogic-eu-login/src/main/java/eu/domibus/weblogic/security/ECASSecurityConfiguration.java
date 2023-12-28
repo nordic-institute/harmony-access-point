@@ -53,7 +53,7 @@ public class ECASSecurityConfiguration extends AbstractWebSecurityConfigurerAdap
                 .sessionManagement().sessionFixation().none()
                 .and()
                 .authorizeRequests()
-                .antMatchers( "/rest/security/user/domain").authenticated();
+                .antMatchers( "/rest/internal/user/security/user/domain").authenticated();
 
     }
 

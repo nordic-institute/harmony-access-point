@@ -40,22 +40,22 @@ class AlertResourceIT  extends AbstractIT {
 
     @Test
     void getAlertTypes_OK() throws Exception {
-        checkListResult("/rest/alerts/types", AlertType.values().length - forbiddenAlertTypesExtAuthProvider.size());
+        checkListResult("/rest/internal/admin/alerts/types", AlertType.values().length - forbiddenAlertTypesExtAuthProvider.size());
     }
 
     @Test
     void getAlertLevels_OK() throws Exception {
-        checkListResult("/rest/alerts/levels", AlertLevel.values().length);
+        checkListResult("/rest/internal/admin/alerts/levels", AlertLevel.values().length);
     }
 
     @Test
     void getAlertStatus_OK() throws Exception {
-        checkListResult("/rest/alerts/status", AlertStatus.values().length);
+        checkListResult("/rest/internal/admin/alerts/status", AlertStatus.values().length);
     }
 
     @Test
     void getAlertParameters_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/alerts/params")
+        MvcResult result = mockMvc.perform(get("/rest/internal/admin/alerts/params")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
                         .param("alertType", "PASSWORD_EXPIRED")

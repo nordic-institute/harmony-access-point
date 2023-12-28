@@ -26,9 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @EnableGlobalMethodSecurity(prePostEnabled = true)
 public class MessageFilterResourceIT extends AbstractIT {
 
-    public static final String TEST_ENDPOINT_RESOURCE = "/rest/messagefilters";
-
-
+    public static final String TEST_ENDPOINT_RESOURCE = "/rest/internal/admin/messagefilters";
 
     @Autowired
     private BackendConnectorProvider backendConnectorProvider;
