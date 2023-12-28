@@ -186,7 +186,7 @@ public class AlertServiceImplTest {
 //            event.getEntityId();
 //            result = 1L;
 
-            eventDao.read(event.getEntityId());
+            eventDao.read(1L);
             result = eventEntity;
 
             event.findOptionalProperty(ALERT_NAME);
@@ -215,7 +215,7 @@ public class AlertServiceImplTest {
 //            event.getEntityId();
 //            result = 1L;
 
-            eventDao.read(event.getEntityId());
+            eventDao.read(1L);
             result = eventEntity;
 
             event.findOptionalProperty(ALERT_LEVEL);
