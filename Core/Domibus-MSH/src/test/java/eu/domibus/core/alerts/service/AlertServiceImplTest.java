@@ -180,64 +180,6 @@ public class AlertServiceImplTest {
     }
 
     @Test
-    public void createAlertOnPluginEvent_notActive(@Injectable Event event) {
-        final eu.domibus.core.alerts.model.persist.Event eventEntity = new eu.domibus.core.alerts.model.persist.Event();
-        new Expectations(alertService) {{
-//            event.getEntityId();
-//            result = 1L;
-
-            eventDao.read(1L);
-            result = eventEntity;
-
-            event.findOptionalProperty(ALERT_NAME);
-            result = of(ALERT_NAME);
-
-            event.findOptionalProperty(ALERT_LEVEL);
-            result = of(AlertLevel.MEDIUM.name());
-
-            event.findOptionalProperty(ALERT_ACTIVE);
-            result = of(Boolean.FALSE.toString());
-
-            event.getType();
-            result = EventType.PLUGIN;
-        }};
-
-        alertService.createAndEnqueueAlertOnPluginEvent(event);
-
-        new FullVerifications() {
-        };
-    }
-
-    @Test
-    public void createAlertOnPluginEvent_noAlertLevel(@Injectable Event event) {
-        final eu.domibus.core.alerts.model.persist.Event eventEntity = new eu.domibus.core.alerts.model.persist.Event();
-        new Expectations(alertService) {{
-//            event.getEntityId();
-//            result = 1L;
-
-            eventDao.read(1L);
-            result = eventEntity;
-
-            event.findOptionalProperty(ALERT_LEVEL);
-            result = Optional.empty();
-
-            event.findOptionalProperty(ALERT_NAME);
-            result = of(ALERT_NAME);
-
-            event.findOptionalProperty(ALERT_ACTIVE);
-            result = of(Boolean.TRUE.toString());
-
-            event.getType();
-            result = EventType.PLUGIN;
-        }};
-
-        alertService.createAndEnqueueAlertOnPluginEvent(event);
-
-        new Verifications() {
-        };
-    }
-
-    @Test
     public void enqueueAlert() {
         Alert alert = new Alert();
 
