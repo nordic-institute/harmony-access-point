@@ -8,6 +8,7 @@ import {DomainService} from '../../security/domain.service';
 
 @Injectable()
 export class UserService {
+  private url = 'rest/internal/admin/user';
 
   constructor(private http: HttpClient,
               private alertService: AlertService,
@@ -16,20 +17,20 @@ export class UserService {
   }
 
   getUsers(): Promise<UserResponseRO[]> {
-    return this.http.get<UserResponseRO[]>('rest/internal/admin/user/users').toPromise();
+    return this.http.get<UserResponseRO[]>(this.url + '/users').toPromise();
   }
 
   getUserNames(): Observable<string[]> {
-    return this.http.get<UserResponseRO[]>('rest/internal/admin/user/users')
+    return this.http.get<UserResponseRO[]>(this.url + '/users')
       .map((users: UserResponseRO[]) => users.map(u => u.userName))
   }
 
   getUserRoles(): Observable<string[]> {
-    return this.http.get<string[]>('rest/internal/admin/user/roles')
+    return this.http.get<string[]>(this.url + '/roles')
   }
 
   deleteUsers(users: Array<UserResponseRO>): void {
-    this.http.post('rest/user/delete', users).subscribe(res => {
+    this.http.post(this.url + '/delete', users).subscribe(res => {
       this.alertService.success('User(s) deleted');
     }, err => {
       this.alertService.exception('Error deleting user: ', err);

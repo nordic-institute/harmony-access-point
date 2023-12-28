@@ -9,11 +9,14 @@ import {Title} from '@angular/platform-browser';
 @Injectable()
 export class DomainService {
 
-  static readonly MULTI_TENANCY_URL: string = 'rest/public/application/multitenancy';
+  private static readonly appUrl = 'rest/public/application';
+  private static readonly superUrl = 'rest/internal/super';
+
+  static readonly MULTI_TENANCY_URL: string = DomainService.appUrl + '/multitenancy';
   static readonly GET_CURRENT_DOMAIN_URL: string = 'rest/internal/user/security/user/domain';
-  static readonly SET_CURRENT_DOMAIN_URL: string = 'rest/internal/super/security/user/domain';
-  static readonly APP_DOMAIN_LIST_URL = 'rest/internal/super/domains';
-  static readonly USER_DOMAIN_LIST_URL = 'rest/internal/super/userdomains';
+  static readonly SET_CURRENT_DOMAIN_URL: string = DomainService.superUrl + '/security/user/domain';
+  static readonly APP_DOMAIN_LIST_URL = DomainService.superUrl + '/domains';
+  static readonly USER_DOMAIN_LIST_URL = DomainService.superUrl + '/userdomains';
 
   private isMultiDomainSubject: Subject<boolean>;
   private domainSubject: Subject<Domain>;
@@ -100,7 +103,7 @@ export class DomainService {
   }
 
   private getTitle(): Promise<string> {
-    return this.http.get<string>('rest/public/application/name').toPromise();
+    return this.http.get<string>(DomainService.appUrl + '/name').toPromise();
   }
 
   setAppTitle() {
