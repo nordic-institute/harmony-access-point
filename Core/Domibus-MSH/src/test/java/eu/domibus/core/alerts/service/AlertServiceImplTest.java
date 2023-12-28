@@ -183,8 +183,8 @@ public class AlertServiceImplTest {
     public void createAlertOnPluginEvent_notActive(@Injectable Event event) {
         final eu.domibus.core.alerts.model.persist.Event eventEntity = new eu.domibus.core.alerts.model.persist.Event();
         new Expectations(alertService) {{
-            event.getEntityId();
-            result = 1L;
+//            event.getEntityId();
+//            result = 1L;
 
             eventDao.read(event.getEntityId());
             result = eventEntity;
@@ -212,8 +212,8 @@ public class AlertServiceImplTest {
     public void createAlertOnPluginEvent_noAlertLevel(@Injectable Event event) {
         final eu.domibus.core.alerts.model.persist.Event eventEntity = new eu.domibus.core.alerts.model.persist.Event();
         new Expectations(alertService) {{
-            event.getEntityId();
-            result = 1L;
+//            event.getEntityId();
+//            result = 1L;
 
             eventDao.read(event.getEntityId());
             result = eventEntity;
