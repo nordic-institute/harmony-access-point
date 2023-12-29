@@ -201,28 +201,39 @@ public class DomibusApplicationContextListener {
      * Add code that does not need to be executed with regard to other nodes in the cluster
      */
     protected void executeNonSynchronized(boolean completeInitialization) {
-        messageListenerContainerInitializer.initialize();
+        routingService.initialize();
+        gatewayConfigurationValidator.validateConfiguration();
+        backendConnectorService.ensureValidConfiguration();
+
         jmsQueueCountSetScheduler.initialize();
         payloadFileStorageProvider.initialize();
-        routingService.initialize();
 
         eArchiveFileStorageProvider.initialize();
 
         if (completeInitialization) {
+            messageListenerContainerInitializer.initialize();
             //this is added on purpose in the non-synchronized area; the initialize method has a more complex logic to decide if it executes in synchronized way
             domibusQuartzStarter.initialize();
         }
 
-        gatewayConfigurationValidator.validateConfiguration();
-        backendConnectorService.ensureValidConfiguration();
-
         initializePluginsNonSynchronized();
+
+        publishMshEndpoint();
+    }
+
+    protected void publishMshEndpoint() {
+        if (mshEndpoint.isPublished()) {
+            LOG.info("The /msh endpoint is already published");
+            return;
+        }
 
         LOG.info("Publishing the /msh endpoint");
         mshEndpoint.publish("/msh");
     }
 
     private void initializePluginsNonSynchronized() {
+        LOG.info("Initializing plugins");
+
         final List<PluginInitializer> pluginInitializers = pluginInitializerProvider.getPluginInitializersForEnabledPlugins();
         for (PluginInitializer pluginInitializer : pluginInitializers) {
             try {
@@ -231,6 +242,7 @@ public class DomibusApplicationContextListener {
                 LOG.error("Error executing plugin initializer [{}]", pluginInitializer.getName(), e);
             }
         }
+        LOG.info("Finished initializing plugins");
     }
 
     protected void executeWithLock(Runnable task) {

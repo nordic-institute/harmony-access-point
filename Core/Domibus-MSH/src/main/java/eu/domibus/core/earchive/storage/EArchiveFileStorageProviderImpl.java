@@ -48,7 +48,11 @@ public class EArchiveFileStorageProviderImpl implements EArchiveFileStorageProvi
 
     @Override
     public void initialize() {
+        LOG.info("Initializing eArchiving storage");
+
         createStorages();
+
+        LOG.info("Finished initializing eArchiving storage");
     }
 
     @Override
@@ -77,6 +81,8 @@ public class EArchiveFileStorageProviderImpl implements EArchiveFileStorageProvi
     }
 
     private void createStorage(Domain domain) {
+        LOG.info("Initializing eArchiving storage for domain [{}]", domain.getCode());
+
         final Boolean eArchiveActive = domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_EARCHIVE_ACTIVE);
         if (BooleanUtils.isNotTrue(eArchiveActive)) {
             LOG.debug("eArchiving is not enabled for domain [{}], so no storage created", domain);
@@ -85,7 +91,8 @@ public class EArchiveFileStorageProviderImpl implements EArchiveFileStorageProvi
 
         EArchiveFileStorage instance = storageFactory.create(domain);
         instances.put(domain, instance);
-        LOG.info("eArchiving Storage initialized for domain [{}]", domain);
+
+        LOG.info("Finished initializing eArchiving storage for domain [{}]", domain.getCode());
     }
 
     @Override

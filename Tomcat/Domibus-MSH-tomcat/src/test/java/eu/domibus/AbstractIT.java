@@ -170,8 +170,12 @@ public abstract class AbstractIT {
         if (!springContextInitialized) {
             LOG.info("Executing the ApplicationContextListener initialization");
             try {
-                //we need to wait a bit until all schemas and tables are completly initialized; the code below which waits for the records to be created in each schema is not enough for the database to be fully initialized
-                Thread.sleep(3000L);
+                int secondsToSleep = 3;
+                LOG.info("Waiting for database initialization: sleeping for [{}] seconds");
+                //we need to wait a bit until all schemas and tables are completely initialized; the code below which waits for the records to be created in each schema is not enough for the database to be fully initialized
+                Thread.sleep(secondsToSleep * 1000L);
+                LOG.info("Finished waiting for database initialization");
+
                 final List<Domain> domains = ALL_DOMAINS;
                 Runnable waitUntilDatabaseIsInitializedRunnable = () -> waitUntilDatabaseIsInitialized();
                 for (Domain domain : domains) {
