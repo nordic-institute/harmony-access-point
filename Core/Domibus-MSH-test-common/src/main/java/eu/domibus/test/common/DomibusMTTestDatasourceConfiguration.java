@@ -87,16 +87,20 @@ public class DomibusMTTestDatasourceConfiguration {
 
         String schemaH2ScriptFullPath = writeScriptFromClasspathToLocalDirectory("schema-h2.sql", "config/database");
 
+        String generalSchemaName = "test_general_" + System.currentTimeMillis();
+        LOG.info(highlightInfo("Using schema [" + generalSchemaName + "]"));
+
         //Enable logs for H2 with ';TRACE_LEVEL_FILE=4' at the end of databaseUrlTemplate
         final String databaseUrlTemplate = "jdbc:h2:mem:%s;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=false;CASE_INSENSITIVE_IDENTIFIERS=TRUE;" +
                 "NON_KEYWORDS=DAY,VALUE;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_LOCK_TIMEOUT=3000;INIT= "
 
-                + createGeneralSchemaSqlScripts("test_general")
+                + createGeneralSchemaSqlScripts(generalSchemaName)
                 + createDomainSQLScripts(TEST_DOMAIN_1)
                 + createDomainSQLScripts(TEST_DOMAIN_2)
 
                 + " runscript from '" + FilenameUtils.separatorsToUnix(schemaH2ScriptFullPath) + "'";
 
+        System.setProperty(DOMIBUS_DATABASE_GENERAL_SCHEMA, generalSchemaName);
         final String generalSchema = domibusPropertyProvider.getProperty(DOMIBUS_DATABASE_GENERAL_SCHEMA);
         String databaseUrl = String.format(databaseUrlTemplate, generalSchema);
         LOG.info("Using database URL [{}]", databaseUrl);
@@ -179,6 +183,13 @@ public class DomibusMTTestDatasourceConfiguration {
             fail("Could not write script from resource [" + sourceRes + "] to the local file [" + domibusScript + "]");
         }
         return scriptFullPath;
+    }
+
+    private static String highlightInfo(String message) {
+        return "\n\n\n"+
+                "**************** INFO **************** INFO **************** INFO **************** \n"+
+                message+"\n"+
+                "*******************************************************************************************\n\n\n";
     }
 
 

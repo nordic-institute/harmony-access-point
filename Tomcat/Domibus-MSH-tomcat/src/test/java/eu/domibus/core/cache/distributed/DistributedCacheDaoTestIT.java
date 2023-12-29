@@ -21,7 +21,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@Disabled//causes IT tests to fail when running in Bamboo with org.hibernate.exception.ConstraintViolationException
+//@Disabled//causes IT tests to fail when running in Bamboo with org.hibernate.exception.ConstraintViolationException
 @TestPropertySource(properties = {"domibus.deployment.clustered=true"})
 public class DistributedCacheDaoTestIT extends AbstractIT {
 
