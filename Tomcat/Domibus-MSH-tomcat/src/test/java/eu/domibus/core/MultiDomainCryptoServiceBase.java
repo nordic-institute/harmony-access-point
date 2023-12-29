@@ -126,9 +126,6 @@ public class MultiDomainCryptoServiceBase extends AbstractIT {
         return Paths.get(domibusConfigurationService.getConfigLocation(), "domains", domain.getCode(), KEYSTORES, newStoreName);
     }
 
-
-
-
     void removeCertificate(String name) {
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
         boolean removed = multiDomainCryptoService.removeCertificate(domainContextProvider.getCurrentDomain(), name);
