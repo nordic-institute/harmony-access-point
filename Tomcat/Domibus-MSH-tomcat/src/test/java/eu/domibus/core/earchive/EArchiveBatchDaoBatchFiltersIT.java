@@ -34,7 +34,6 @@ import static org.junit.jupiter.params.provider.Arguments.of;
  * @since 5.0
  */
 @SuppressWarnings("unused")
-@Disabled
 @Transactional
 public class EArchiveBatchDaoBatchFiltersIT extends AbstractIT {
     // test data
