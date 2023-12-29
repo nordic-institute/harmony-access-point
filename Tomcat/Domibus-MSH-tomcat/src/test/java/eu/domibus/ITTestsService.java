@@ -174,11 +174,4 @@ public class ITTestsService {
             userMessageDefaultService.deleteMessages(allMessages);
         }
     }
-
-    @Transactional
-    public void deleteH2Database() {
-        final Query nativeQuery = em.createNativeQuery("DROP ALL OBJECTS DELETE FILES; SHUTDOWN;");
-        nativeQuery.executeUpdate();
-    }
-
 }

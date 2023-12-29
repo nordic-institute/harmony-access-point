@@ -13,6 +13,7 @@ import eu.domibus.common.model.configuration.Configuration;
 import eu.domibus.common.model.configuration.ConfigurationRaw;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
+import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
@@ -27,6 +28,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.test.common.DomibusMTTestDatasourceConfiguration;
 import eu.domibus.web.spring.DomibusWebConfiguration;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Assertions;
@@ -67,6 +69,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static eu.domibus.test.common.DomibusMTTestDatasourceConfiguration.ALL_DOMAINS;
@@ -96,6 +99,9 @@ public abstract class AbstractIT {
 
     @Autowired
     protected ITTestsService itTestsService;
+
+    @Autowired
+    UserMessageDao userMessageDao;
 
     @Autowired
     protected DomibusApplicationContextListener domibusApplicationContextListener;
@@ -381,6 +387,15 @@ public abstract class AbstractIT {
 
     public void deleteAllMessages(String... messageIds) {
         itTestsService.deleteAllMessages(messageIds);
+    }
+
+    protected void deleteAllMessages() {
+        final List<UserMessage> userMessages = userMessageDao.findAll();
+        if (CollectionUtils.isEmpty(userMessages)) {
+            return;
+        }
+        final List<String> userMessageIds = userMessages.stream().map(userMessage -> userMessage.getMessageId()).collect(Collectors.toList());
+        deleteAllMessages(userMessageIds.toArray(new String[0]));
     }
 
     protected byte[] getKeystoreContentForDomainFromClasspath(String resourceName, Domain domain) throws IOException {
