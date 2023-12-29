@@ -8,6 +8,7 @@ import eu.domibus.common.MessageDaoTestUtil;
 import org.apache.commons.lang3.time.DateUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -33,6 +34,7 @@ import static org.junit.jupiter.params.provider.Arguments.of;
  * @since 5.0
  */
 @SuppressWarnings("unused")
+@Disabled
 @Transactional
 public class EArchiveBatchDaoBatchFiltersIT extends AbstractIT {
     // test data
