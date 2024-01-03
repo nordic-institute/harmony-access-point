@@ -147,9 +147,6 @@ public abstract class AbstractIT {
 
     public static boolean springContextInitialized = false;
 
-
-    public static int number = 0;
-
     @BeforeAll
     public static void init() throws IOException {
         springContextInitialized = false;

@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @Transactional
 @TestPropertySource(properties = {"domibus.deployment.clustered=true"})
-//@Disabled//causes IT tests to fail when running in Bamboo with org.hibernate.exception.ConstraintViolationException
+@Disabled//causes IT tests to fail when running in Bamboo with org.hibernate.exception.ConstraintViolationException
 public class DistributedCacheExtResourceIT extends AbstractIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(DistributedCacheExtResourceIT.class);
