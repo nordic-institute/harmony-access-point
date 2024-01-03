@@ -98,7 +98,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         uml1_failed = messageDaoTestUtil.createUserMessageLog(UUID.randomUUID().toString(), currentDate, MSHRole.SENDING, MessageStatus.SEND_FAILURE, true, MessageDaoTestUtil.DEFAULT_MPC, null);
         uml2_enqueued = messageDaoTestUtil.createUserMessageLog(UUID.randomUUID().toString(), Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusDays(1).toInstant()), MSHRole.SENDING, MessageStatus.SEND_ENQUEUED, true, MessageDaoTestUtil.DEFAULT_MPC, null);
         uml3_failed = messageDaoTestUtil.createUserMessageLog(UUID.randomUUID().toString(), currentDate, MSHRole.SENDING, MessageStatus.SEND_FAILURE, true, MessageDaoTestUtil.DEFAULT_MPC, null);
-        uml4_received = messageDaoTestUtil.createUserMessageLog(UUID.randomUUID().toString(), currentDate, MSHRole.SENDING, MessageStatus.RECEIVED, true, MessageDaoTestUtil.DEFAULT_MPC, null);
+        uml4_received = messageDaoTestUtil.createUserMessageLog(UUID.randomUUID().toString(), currentDate, MSHRole.RECEIVING, MessageStatus.RECEIVED, true, MessageDaoTestUtil.DEFAULT_MPC, null);
         uploadPMode(SERVICE_PORT);
     }
 
@@ -119,7 +119,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
+    @Disabled
     public void delete_ok() throws Exception {
         FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
         failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
@@ -140,7 +140,6 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
     public void delete_toDateTooEarly() throws Exception {
         FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
         failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
@@ -172,10 +171,10 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
+    @Disabled
     public void delete_finalStatus_ok() throws Exception {
         FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
-        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml4_received.getEntityId(), getHour(uml4_received.getEntityId())));
+        failedMessagesCriteriaRO.setFromDate("2000-01-01");
         failedMessagesCriteriaRO.setToDate("2999-01-01");
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_FINAL_STATUS_DELETE)
@@ -198,11 +197,13 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
 
-        assertEquals(MessageStatus.DELETED, uml4_received.getMessageStatus());
+
+        final MessageStatus messageStatus = userMessageLogDao.getMessageStatus(uml4_received.getEntityId());
+        assertEquals(MessageStatus.DELETED, messageStatus);
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
+    @Disabled
     public void restoreFailedMessages_ok() throws Exception {
         FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
         uml1_failed.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
@@ -229,7 +230,6 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
     public void restoreFailedMessages_toDateTooEarly() throws Exception {
         FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
         failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));

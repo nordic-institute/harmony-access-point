@@ -77,7 +77,6 @@ class MessageLogResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled
     void getMessageLog_OK() throws Exception {
         final List<String> list = Arrays.asList(PROPERTY_MESSAGE_STATUS, PROPERTY_MSH_ROLE, PROPERTY_NOTIFICATION_STATUS, MESSAGE_ACTION, MESSAGE_SERVICE_TYPE, PROPERTY_FROM_PARTY_ID, PROPERTY_TO_PARTY_ID);
 
