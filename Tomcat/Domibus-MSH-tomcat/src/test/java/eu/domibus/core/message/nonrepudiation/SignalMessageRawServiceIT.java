@@ -32,18 +32,6 @@ public class SignalMessageRawServiceIT extends AbstractIT {
     @Autowired
     protected SignalMessageRawEnvelopeDao signalMessageRawEnvelopeDao;
 
-
-    @Test
-    @Disabled("EDELIVERY-11795")
-    public void noSignalFound() {
-        try {
-            signalMessageRawService.saveSignalMessageRawService("", 1L);
-            Assertions.fail();
-        } catch (DomibusCoreException e) {
-            //OK
-        }
-    }
-
     @Test
     @Transactional
     public void SignalFoundNoRaw() {
