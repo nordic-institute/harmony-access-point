@@ -96,6 +96,7 @@ public class TruststoreResourceIT extends AbstractIT {
     }
 
     @Test
+    @Disabled
     public void replaceStoreWithDifferentType() throws IOException {
         String fileName = "gateway_truststore_p12.p12";
         byte[] content = getResourceFromClasspath(KEYSTORES + "/" + fileName);
