@@ -1,6 +1,7 @@
 package eu.domibus.core.certificate;
 
 import eu.domibus.api.crypto.CryptoException;
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
@@ -114,12 +115,6 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
 
     @Override
     public void saveStore(KeyStoreContentInfo contentInfo, KeystorePersistenceInfo persistenceInfo) {
-        if (!StringUtils.equalsIgnoreCase(contentInfo.getType(), persistenceInfo.getType())
-                || !StringUtils.equalsIgnoreCase(contentInfo.getPassword(), persistenceInfo.getPassword())) {
-            throw new DomibusCertificateException(
-                    String.format("Cannot override store [%s] because password and/or type differ from the one on disk. The type should be [%s]",
-                            persistenceInfo.getName(), persistenceInfo.getType()));
-        }
         saveStore(contentInfo.getContent(), contentInfo.getType(), persistenceInfo);
         if (!StringUtils.equals(contentInfo.getPassword(), persistenceInfo.getPassword())) {
             persistenceInfo.updatePassword(contentInfo.getPassword());
@@ -195,7 +190,7 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         try {
             if (StringUtils.equals(storeType, persistenceInfo.getType())) {
                 // same store type: just persist it
-            Files.write(Paths.get(storeFileLocation), storeContent);
+                Files.write(Paths.get(storeFileLocation), storeContent);
             } else {
                 // different store type: store name changes, so type and location properties must be also changed
                 String fileExtension = certificateHelper.getStoreFileExtension(storeType);
@@ -267,7 +262,6 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         public void updatePassword(String password) {
             domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD, password);
         }
-
     }
 
     class KeyStorePersistenceInfoImpl implements KeystorePersistenceInfo {

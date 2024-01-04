@@ -4,6 +4,7 @@ import eu.domibus.AbstractIT;
 import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
@@ -17,10 +18,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.ro.TrustStoreRO;
 import org.apache.commons.io.IOUtils;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
@@ -34,8 +32,7 @@ import java.nio.file.attribute.FileTime;
 import java.util.Date;
 import java.util.List;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_FILE_UPLOAD_MAX_SIZE;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_LOCATION;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
@@ -58,6 +55,9 @@ public class TruststoreResourceIT extends AbstractIT {
 
     @Autowired
     CertificateHelper certificateHelper;
+
+    @Autowired
+    DomainContextProvider domainContextProvider;
 
     @BeforeEach
     public void before() {
@@ -96,18 +96,26 @@ public class TruststoreResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled
     public void replaceStoreWithDifferentType() throws IOException {
+        List<TrustStoreRO> entries = truststoreResource.trustStoreEntries();
+        Assertions.assertEquals(2, entries.size());
+
         String fileName = "gateway_truststore_p12.p12";
         byte[] content = getResourceFromClasspath(KEYSTORES + "/" + fileName);
         MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
 
+        Domain domain = domainContextProvider.getCurrentDomainSafely();
         truststoreResource.uploadTruststoreFile(multiPartFile, "test123", true);
 
         List<TrustStoreRO> newEntries = truststoreResource.trustStoreEntries();
 
         Assertions.assertEquals(1, newEntries.size());
-        // add asserts
+        Assertions.assertEquals("blue_gw", newEntries.get(0).getName());
+
+        String type = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_TYPE);
+        Assertions.assertEquals("pkcs12", type);
+        String location = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
+        Assertions.assertTrue(location.endsWith(".p12"));
     }
 
     @Test
@@ -237,19 +245,6 @@ public class TruststoreResourceIT extends AbstractIT {
         }
     }
 
-    private void resetInitialTruststore() {
-        try {
-            String storePassword = "test123";
-            Domain domain = DomainService.DEFAULT_DOMAIN;
-            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_original.jks");
-            byte[] content = Files.readAllBytes(path);
-            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword);
-            multiDomainCryptoService.replaceTrustStore(domain, storeInfo);
-        } catch (Exception e) {
-            LOG.info("Error restoring initial keystore", e);
-        }
-    }
-
     @Test
     public void replaceStoreWithEmptyPassword() throws IOException {
         String fileName = "gateway_truststore2.jks";
@@ -284,4 +279,19 @@ public class TruststoreResourceIT extends AbstractIT {
             domibusPropertyProvider.setProperty(defaultDomain, DOMIBUS_FILE_UPLOAD_MAX_SIZE, previousFileUploadMaxSize, false);
         }
     }
+
+    private void resetInitialTruststore() {
+        Domain domain = DomainService.DEFAULT_DOMAIN;
+        try {
+            String storePassword = "test123";
+            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_original.jks");
+            byte[] content = Files.readAllBytes(path);
+            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword, true);
+            multiDomainCryptoService.replaceTrustStore(domain, storeInfo);
+        } catch (Exception e) {
+            LOG.info("Error restoring initial keystore", e);
+        }
+        domainContextProvider.setCurrentDomain(domain);
+    }
+
 }
