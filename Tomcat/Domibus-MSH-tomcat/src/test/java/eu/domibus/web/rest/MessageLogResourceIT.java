@@ -20,8 +20,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import javax.transaction.Transactional;
 import javax.xml.soap.SOAPMessage;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
+import static eu.domibus.core.message.MessageLogInfoFilter.*;
+import static eu.domibus.web.rest.MessageLogResource.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
@@ -73,10 +77,12 @@ class MessageLogResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-12051")
     void getMessageLog_OK() throws Exception {
+        final List<String> list = Arrays.asList(PROPERTY_MESSAGE_STATUS, PROPERTY_MSH_ROLE, PROPERTY_NOTIFICATION_STATUS, MESSAGE_ACTION, MESSAGE_SERVICE_TYPE, PROPERTY_FROM_PARTY_ID, PROPERTY_TO_PARTY_ID);
+
         mockMvc.perform(get("/rest/messagelog")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .param("fields", list.toArray(new String[0]))
                         .with(csrf())
                         .param("messageId", messageId)
                 )
@@ -92,12 +98,14 @@ class MessageLogResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-12051")
     void getCsv_OK() throws Exception {
+        final List<String> list = Arrays.asList(PROPERTY_MESSAGE_STATUS, PROPERTY_MSH_ROLE, PROPERTY_NOTIFICATION_STATUS, MESSAGE_ACTION, MESSAGE_SERVICE_TYPE, PROPERTY_FROM_PARTY_ID, PROPERTY_TO_PARTY_ID);
+
         MvcResult result = mockMvc.perform(get("/rest/messagelog/csv")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
+                        .param("fields", list.toArray(new String[0]))
                         .param("messageId", messageId)
                         .param("orderBy", "received")
                         .param("asc", "false")

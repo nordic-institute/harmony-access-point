@@ -45,7 +45,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * @since 5.0
  */
 @Transactional
-@WithMockUser(username = "admin", roles = {"ADMIN"})
 public class UserMessageLogDaoIT extends AbstractIT {
     public static final String TIMEZONE_ID_AMERICA_LOS_ANGELES = "America/Los_Angeles";
     public static final String MPC = "UserMessageLogDaoITMpc";
@@ -103,6 +102,8 @@ public class UserMessageLogDaoIT extends AbstractIT {
 
     @BeforeEach
     public void setup() throws Exception {
+        deleteAllMessages();
+
         before = dateUtil.fromString("2019-01-01T12:00:00Z");
         Date timeT = dateUtil.fromString("2020-01-01T12:00:00Z");
         after = dateUtil.fromString("2021-01-01T12:00:00Z");

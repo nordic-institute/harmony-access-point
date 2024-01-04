@@ -42,6 +42,8 @@ public class BackendConnectorServiceImpl implements BackendConnectorService {
 
     @Override
     public void ensureValidConfiguration() {
+        LOG.info("Checking plugins configuration");
+
         List<EnableAware> plugins = backendConnectorProvider.getEnableAwares();
 
         if (CollectionUtils.isEmpty(plugins)) {
@@ -62,7 +64,7 @@ public class BackendConnectorServiceImpl implements BackendConnectorService {
             }
             domainContextProvider.clearCurrentDomain();
         });
-
+        LOG.info("Finished checking plugins configuration");
     }
 
     @Override
