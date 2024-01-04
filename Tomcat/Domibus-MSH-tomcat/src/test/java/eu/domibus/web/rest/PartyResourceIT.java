@@ -2,8 +2,6 @@ package eu.domibus.web.rest;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import eu.domibus.AbstractIT;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.common.CsvUtil;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.party.PartyResponseRo;
@@ -16,16 +14,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import javax.transaction.Transactional;
 import javax.xml.soap.SOAPMessage;
-
 import java.util.List;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
