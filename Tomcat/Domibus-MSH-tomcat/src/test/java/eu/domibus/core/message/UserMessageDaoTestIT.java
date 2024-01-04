@@ -7,6 +7,7 @@ import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.message.dictionary.*;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.test.common.MessageTestUtility;
+import org.junit.Assert;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -117,16 +118,16 @@ public class UserMessageDaoTestIT extends AbstractIT {
 
         String testParty = testMessage.getUserMessage().getPartyInfo().getToParty(); // "domibus-red"
         String senderPartyId = "domibus-blue";
-        ActionEntity actionEntity = actionDao.findOrCreateAction(Ebms3Constants.TEST_ACTION);
+        PartyId fromPartyId = partyIdDao.findFirstByValue(senderPartyId);
+        PartyId toPartyId = partyIdDao.findFirstByValue(testParty);
+        UserMessage userMessage = userMessageDao.findLastTestMessageFromPartyToParty(fromPartyId, toPartyId);
+        Assert.assertNotNull(userMessage);
+        Assert.assertEquals(msgId, userMessage.getMessageId());
 
-        UserMessage userMessage = userMessageDao.findLastTestMessageFromPartyToParty(senderPartyId, testParty);
-        assertNotNull(userMessage);
-        assertEquals(msgId, userMessage.getMessageId());
-
-        SignalMessage signalMessage = signalMessageDao.findLastTestMessage(senderPartyId, testParty);
-        assertNotNull(signalMessage);
-        assertEquals(msgId, signalMessage.getRefToMessageId());
-        assertEquals(msgId, signalMessage.getUserMessage().getMessageId());
+        SignalMessage signalMessage = signalMessageDao.findLastTestMessage(fromPartyId, toPartyId);
+        Assert.assertNotNull(signalMessage);
+        Assert.assertEquals(msgId, signalMessage.getRefToMessageId());
+        Assert.assertEquals(msgId, signalMessage.getUserMessage().getMessageId());
 
         messageDaoTestUtil.deleteMessages(Arrays.asList(testMessageOlder.getEntityId(), testMessage.getEntityId()));
     }

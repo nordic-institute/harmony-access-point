@@ -179,4 +179,20 @@ public class DateUtilImpl implements DateUtil {
         sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
         return sdf.format(value).substring(0, 8);
     }
+
+    @Override
+    public Date convertOffsetDateTimeToDate(OffsetDateTime offsetDateTime) {
+        if(offsetDateTime == null) {
+            return null;
+        }
+        return new Date(offsetDateTime.toInstant().toEpochMilli());
+    }
+
+    @Override
+    public OffsetDateTime convertDateToOffsetDateTime(Date date) {
+        if(date == null) {
+            return null;
+        }
+        return date.toInstant().atOffset(ZoneOffset.UTC);
+    }
 }

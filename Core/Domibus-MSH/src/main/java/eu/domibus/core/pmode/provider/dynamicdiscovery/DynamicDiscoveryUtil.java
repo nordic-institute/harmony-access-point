@@ -4,7 +4,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.oasis_open.docs.bdxr.ns.smp._2016._05.ProcessType;
+import eu.europa.ec.dynamicdiscovery.model.SMPEndpoint;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -110,10 +110,11 @@ public class DynamicDiscoveryUtil {
      *
      * @return a list of available Transport Profiles
      */
-    public List<String> retrieveTransportProfilesFromProcesses(List<ProcessType> processes) {
+    public List<String> retrieveTransportProfilesFromProcesses(List<SMPEndpoint> processes) {
         List<String> transportProfiles = new ArrayList<>();
         processes.stream().forEach(
-                p -> p.getServiceEndpointList().getEndpoint().stream().forEach(e -> transportProfiles.add(e.getTransportProfile())));
+                process -> transportProfiles.add(process.getTransportProfile().getIdentifier())
+        );
 
         return transportProfiles;
     }
