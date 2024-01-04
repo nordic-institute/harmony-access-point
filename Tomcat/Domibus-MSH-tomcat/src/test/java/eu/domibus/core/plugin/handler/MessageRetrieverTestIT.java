@@ -4,11 +4,13 @@ import eu.domibus.AbstractIT;
 import eu.domibus.ITTestsService;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.usermessage.UserMessageService;
+import eu.domibus.common.ErrorResult;
 import eu.domibus.common.MSHRole;
 import eu.domibus.common.MessageStatus;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
+import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.Submission;
@@ -17,25 +19,26 @@ import eu.domibus.plugin.handler.MessageSubmitResult;
 import eu.domibus.plugin.handler.MessageSubmitter;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
+import org.apache.commons.collections4.CollectionUtils;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
+import java.util.List;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Cosmin Baciu
  * @since 5.2
  */
-@Transactional
+//@Transactional
 public class MessageRetrieverTestIT extends AbstractIT {
 
     public static final String DOMIBUS_MESSAGE_ID = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
@@ -83,6 +86,8 @@ public class MessageRetrieverTestIT extends AbstractIT {
 
     @Test
     public void testDownloadMessageWithEntityIdWithMarkDownloadedTrue() throws Exception {
+//        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
+
         final UserMessage userMessageByMessageId = receiveUserMessageViaMshAndRetrieveCreatedUserMessage();
 
         final long userMessageByMessageIdEntityId = userMessageByMessageId.getEntityId();
@@ -149,6 +154,30 @@ public class MessageRetrieverTestIT extends AbstractIT {
 
         final Submission submission = messageRetriever.browseMessage(messageSubmitResult.getMessageEntityId());
         assertNotNull(submission);
+    }
+
+    @Test
+    public void testGetErrors() throws Exception {
+        uploadPMode();
+
+        Submission submission = submissionUtil.createSubmission();
+        submission.getToParties().clear();
+        final String messageId = submission.getMessageId();
+
+
+        try {
+            final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(submission, "mybackend");
+        } catch (Exception e) {
+            Assertions.assertTrue(e instanceof MessagingProcessingException);
+        }
+        final List<? extends ErrorResult> errorsForMessage = messageRetriever.getErrorsForMessage(messageId, MSHRole.SENDING);
+        assertTrue(CollectionUtils.isNotEmpty(errorsForMessage));
+        assertEquals(1, errorsForMessage.size());
+        final ErrorResult errorResult = errorsForMessage.iterator().next();
+        assertEquals(MSHRole.SENDING, errorResult.getMshRole());
+        assertEquals(messageId, errorResult.getMessageInErrorId());
+        assertEquals("EBMS:0003", errorResult.getErrorCodeAsString());
+        assertNotNull(errorResult.getErrorDetail());
     }
 
     private UserMessage receiveUserMessageViaMshAndRetrieveCreatedUserMessage() throws Exception {

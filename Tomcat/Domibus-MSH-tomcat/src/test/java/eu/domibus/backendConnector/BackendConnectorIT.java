@@ -129,7 +129,6 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
     public void testNotifyFirstEnabledPlugin() throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
         final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
@@ -144,7 +143,6 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
     }
 
     @Test
-    @Disabled
     public void testNotifySingleEnabledPlugin() throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
         // ws plugin not ebabled so the FS will receive the message
         domibusPropertyProvider.setProperty(TEST_WSPLUGIN_DOMAIN_ENABLED, "false");

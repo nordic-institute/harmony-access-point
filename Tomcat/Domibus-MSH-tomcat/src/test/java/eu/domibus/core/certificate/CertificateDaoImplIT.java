@@ -8,13 +8,9 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.PKIUtil;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
-import java.math.BigInteger;
-import java.security.cert.X509Certificate;
-import java.util.Arrays;
 
 import javax.persistence.TypedQuery;
 import java.math.BigInteger;
@@ -86,16 +82,19 @@ public class CertificateDaoImplIT extends AbstractIT {
 
     @Test
     @Transactional
-    @Disabled("EDELIVERY-6896")
     void saveWithNullDates() {
         Certificate firstCertificate = new Certificate();
         firstCertificate.setAlias("whatEver");
-        firstCertificate.setNotBefore(null);
-        firstCertificate.setNotAfter(null);
-        firstCertificate.setCertificateType(CertificateType.PUBLIC);
+        //we set a null value for the certificate type to trigger the constraint violation
+        firstCertificate.setCertificateType(null);
         firstCertificate.setCertificateStatus(CertificateStatus.OK);
-        Assertions.assertThrows(javax.validation.ConstraintViolationException.class, () -> certificateDao.saveOrUpdate(firstCertificate));
-        em.flush();
+        Assertions.assertThrows(javax.validation.ConstraintViolationException.class, () -> {
+            certificateDao.saveOrUpdate(firstCertificate);
+
+            //we flush the persistence context to trigger the constraint violation
+            em.flush();
+        });
+
     }
 
     @Test

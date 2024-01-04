@@ -36,8 +36,12 @@ public class PayloadFileStorageProviderImpl implements PayloadFileStorageProvide
 
     @Override
     public void initialize() {
+        LOG.info("Initializing payload storage providers");
+
         final List<Domain> domains = domainService.getDomains();
         createStorage(domains);
+
+        LOG.info("Finished initializing payload storage providers");
     }
 
     @Override
@@ -56,9 +60,12 @@ public class PayloadFileStorageProviderImpl implements PayloadFileStorageProvide
     }
 
     private void createStorage(Domain domain) {
+        LOG.info("Initializing payload storage provider for domain [{}]", domain.getCode());
+
         PayloadFileStorage instance = storageFactory.create(domain);
         instances.put(domain, instance);
-        LOG.info("Storage initialized for domain [{}]", domain);
+
+        LOG.info("Finished initializing payload storage provider for domain [{}]", domain.getCode());
     }
 
     private void removeStorage(Domain domain) {

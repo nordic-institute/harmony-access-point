@@ -169,7 +169,6 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
 
     @Test
     @Transactional
-    @Disabled("EDELIVERY-6896")
     public void testDownloadPayload_notAllowed() throws Exception {
         // when
         String cid = "message";

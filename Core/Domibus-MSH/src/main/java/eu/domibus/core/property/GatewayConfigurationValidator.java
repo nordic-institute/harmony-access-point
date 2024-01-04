@@ -51,7 +51,7 @@ public class GatewayConfigurationValidator implements DomainsAware {
     protected DomainContextProvider domainContextProvider;
 
     public void validateConfiguration() {
-        LOG.info("Checking gateway configuration ...");
+        LOG.info("Checking Domibus configuration");
         validateCertificates();
 
         try {
@@ -66,6 +66,8 @@ public class GatewayConfigurationValidator implements DomainsAware {
         } catch (Exception e) {
             LOG.warn("Could not verify the configuration file hash", e);
         }
+
+        LOG.info("Finished checking Domibus configuration");
     }
 
     @Override
