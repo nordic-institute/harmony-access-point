@@ -6,8 +6,9 @@ import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -26,12 +27,19 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
  * @author François Gautier
  * @since 5.2
  */
-//@TestPropertySource(properties = {"domibus.deployment.clustered=true"})
-
-@Disabled("EDELIVERY-6896") //// TODO: FGA 2023-07-13 test is passing with domibus.deployment.clustered=false
 public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceBase {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MultiDomainCryptoServiceClusterIT.class);
+
+    @BeforeEach
+    public void initializeTest() {
+        setClusteredProperty(true);
+    }
+
+    @AfterEach
+    public void shutdown() {
+        setClusteredProperty(false);
+    }
 
     @Test
     public void changedFileAndAddedCertificate() throws IOException {
@@ -46,8 +54,8 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
         checkDiskFileinSyncWithMemoryStore();
 
         // change trust file to simulate a cluster propagation
-        String newLoc = location.replace("gateway_truststore.jks", "gateway_truststore_3_certs.jks");
-        Files.copy(Paths.get(newLoc), Paths.get(location), REPLACE_EXISTING);
+        final Path newTruststorePath = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_3_certs.jks");
+        Files.copy(newTruststorePath, Paths.get(location), REPLACE_EXISTING);
 
         // file changed but the trust in memory not
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
@@ -57,8 +65,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
 
         // when adding or removing a cert, the store is read from the disk first to have the latest version
         String fileName = "red_gw.cer";
-        Path path = getPath(fileName);
-        byte[] content = Files.readAllBytes(path);
+        byte[] content = getKeystoreContentForDomainFromClasspath(fileName, domain);
         X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
         multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), Arrays.asList(new CertificateEntry(added_cer, x509Certificate)), true);
 
@@ -82,8 +89,8 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
         checkDiskFileinSyncWithMemoryStore();
 
         // change trust file to simulate a cluster propagation; new trust has the green_gw cert also
-        String newLoc = location.replace("gateway_truststore.jks", "gateway_truststore_3_certs.jks");
-        Files.copy(Paths.get(newLoc), Paths.get(location), REPLACE_EXISTING);
+        final Path newTruststorePath = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_3_certs.jks");
+        Files.copy(newTruststorePath, Paths.get(location), REPLACE_EXISTING);
 
         // file changed but the trust in memory not
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
@@ -177,8 +184,8 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
         checkDiskFileinSyncWithMemoryStore();
 
         // change trust file to simulate a cluster propagation
-        String newLoc = location.replace("gateway_truststore.jks", "gateway_truststore_3_certs.jks");
-        Files.copy(Paths.get(newLoc), Paths.get(location), REPLACE_EXISTING);
+        final Path newTruststorePath = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_3_certs.jks");
+        Files.copy(newTruststorePath, Paths.get(location), REPLACE_EXISTING);
 
         // file changed but the trust in memory not
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
@@ -188,8 +195,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
 
         // when adding or removing a cert, the store is read from the disk first to have the latest version
         String fileName = "red_gw.cer";
-        Path path = getPath(fileName);
-        byte[] content = Files.readAllBytes(path);
+        byte[] content = getKeystoreContentForDomainFromClasspath(fileName, domain);
         X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
         boolean added = multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), x509Certificate, added_cer, true);
         Assertions.assertFalse(added);

@@ -17,7 +17,6 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,7 +77,6 @@ public class ErrorLogDaoIT extends AbstractIT {
 
     @Test
     @Transactional
-    @Disabled("EDELIVERY-6896")
     public void test_deleteErrorLogsWithoutMessageIdOlderThan() {
         int result = errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(2, 1000);
         Assertions.assertEquals(2, result);

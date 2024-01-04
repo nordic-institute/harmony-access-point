@@ -2,6 +2,7 @@ package eu.domibus.test.common;
 
 import com.zaxxer.hikari.HikariDataSource;
 import eu.domibus.api.datasource.DataSourceConstants;
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -23,6 +24,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.TimeZone;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATABASE_GENERAL_SCHEMA;
@@ -36,6 +39,14 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class DomibusMTTestDatasourceConfiguration {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusMTTestDatasourceConfiguration.class);
+    public static final String TEST_DOMAIN_1 = "test_domain1";
+    public static final String TEST_DOMAIN_2 = "test_domain2";
+
+    public static final List<Domain> ALL_DOMAINS = new ArrayList<>();
+    static {
+        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_1, TEST_DOMAIN_1));
+        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_2, TEST_DOMAIN_2));
+    }
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -76,16 +87,20 @@ public class DomibusMTTestDatasourceConfiguration {
 
         String schemaH2ScriptFullPath = writeScriptFromClasspathToLocalDirectory("schema-h2.sql", "config/database");
 
+        String generalSchemaName = "test_general_" + System.currentTimeMillis();
+        LOG.info(highlightInfo("Using schema [" + generalSchemaName + "]"));
+
         //Enable logs for H2 with ';TRACE_LEVEL_FILE=4' at the end of databaseUrlTemplate
         final String databaseUrlTemplate = "jdbc:h2:mem:%s;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=false;CASE_INSENSITIVE_IDENTIFIERS=TRUE;" +
                 "NON_KEYWORDS=DAY,VALUE;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_LOCK_TIMEOUT=3000;INIT= "
 
-                + createGeneralSchemaSqlScripts("test_general")
-                + createDomainSQLScripts("test_domain1")
-                + createDomainSQLScripts("test_domain2")
+                + createGeneralSchemaSqlScripts(generalSchemaName)
+                + createDomainSQLScripts(TEST_DOMAIN_1)
+                + createDomainSQLScripts(TEST_DOMAIN_2)
 
                 + " runscript from '" + FilenameUtils.separatorsToUnix(schemaH2ScriptFullPath) + "'";
 
+        System.setProperty(DOMIBUS_DATABASE_GENERAL_SCHEMA, generalSchemaName);
         final String generalSchema = domibusPropertyProvider.getProperty(DOMIBUS_DATABASE_GENERAL_SCHEMA);
         String databaseUrl = String.format(databaseUrlTemplate, generalSchema);
         LOG.info("Using database URL [{}]", databaseUrl);
@@ -168,6 +183,13 @@ public class DomibusMTTestDatasourceConfiguration {
             fail("Could not write script from resource [" + sourceRes + "] to the local file [" + domibusScript + "]");
         }
         return scriptFullPath;
+    }
+
+    private static String highlightInfo(String message) {
+        return "\n\n\n"+
+                "**************** INFO **************** INFO **************** INFO **************** \n"+
+                message+"\n"+
+                "*******************************************************************************************\n\n\n";
     }
 
 

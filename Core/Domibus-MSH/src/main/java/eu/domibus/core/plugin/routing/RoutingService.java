@@ -62,10 +62,14 @@ public class RoutingService {
     protected volatile Map<Domain, List<BackendFilter>> backendFiltersCache = new HashMap<>();
 
     public void initialize() {
+        LOG.info("Initializing routing criteria");
+
         criteriaMap = new HashMap<>();
         for (final CriteriaFactory routingCriteriaFactory : routingCriteriaFactories) {
             criteriaMap.put(routingCriteriaFactory.getName(), routingCriteriaFactory.getInstance());
         }
+
+        LOG.info("Finished initializing routing criteria");
     }
 
     public void invalidateBackendFiltersCache() {

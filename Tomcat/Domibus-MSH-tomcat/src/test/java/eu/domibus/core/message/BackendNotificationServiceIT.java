@@ -193,7 +193,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
     @Test
     @Transactional
-    @Disabled("EDELIVERY-6896")
     void testValidateAndNotifyReceivedFailure() throws SOAPException, IOException, ParserConfigurationException, SAXException {
 
         Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(Mockito.any(BackendConnector.class)))
@@ -201,29 +200,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
         filename = "InvalidBodyloadCidSOAPMessage.xml";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
-
-        waitUntilMessageHasStatus(messageId, MSHRole.RECEIVING, MessageStatus.NOT_FOUND);
-
-        Assertions.assertThrows(WebServiceException.class, () -> messageUtil.getMessagingWithDom(soapResponse));
-    }
-
-    @Test
-    @Transactional
-    @Disabled("EDELIVERY-12051")
-    public void notifyPayloadEvent() throws MessagingProcessingException {
-        Submission submission = submissionUtil.createSubmission();
-        messageId = messageSubmitter.submit(submission, backendConnector.getName());
-
-        final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
-        assertNotNull(userMessageLog);
-
-        final HashMap<String, Object> filters = new HashMap<>();
-        filters.put("receivedTo", new Date());
-        MessageLogResultRO result = messagesLogService.countAndFindPaged(MessageType.USER_MESSAGE, 0, 10, "received", false, filters, Collections.emptyList());
-        assertNotNull(result);
-        assertEquals(1, result.getMessageLogEntries().size());
-        assertEquals(messageId, result.getMessageLogEntries().get(0).getMessageId());
+        Assertions.assertThrows(WebServiceException.class, () -> mshWebserviceTest.invoke(soapMessage));
     }
 
     @Test

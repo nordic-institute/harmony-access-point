@@ -9,7 +9,6 @@ import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthenticationException;
@@ -105,11 +104,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
     @Autowired
     DynamicDiscoveryServicePEPPOL dynamicDiscoveryService;
 
-    @Configuration
-    static class ContextConfiguration {
-
-    }
-
     @BeforeEach
     public void setUp() throws Exception {
     }
@@ -130,14 +124,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
         domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "false");
         setClusteredProperty(false);
         domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v1p0");
-    }
-
-    private void setClusteredProperty(boolean value) {
-        final Domain currentDomainSafely = domainContextProvider.getCurrentDomainSafely();
-        domainContextProvider.clearCurrentDomain();
-        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED, value + "");
-
-        domainContextProvider.setCurrentDomain(currentDomainSafely);
     }
 
     //start tests
