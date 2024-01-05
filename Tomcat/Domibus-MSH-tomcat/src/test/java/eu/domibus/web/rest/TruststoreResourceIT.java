@@ -87,7 +87,7 @@ public class TruststoreResourceIT extends AbstractIT {
             MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore2.jks", "gateway_truststore2.jks",
                     "octetstream", IOUtils.toByteArray(resourceAsStream));
 
-            truststoreResource.uploadTruststoreFile(multiPartFile, "test123", true);
+            truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
 
             List<TrustStoreRO> newEntries = truststoreResource.trustStoreEntries();
 
@@ -96,7 +96,7 @@ public class TruststoreResourceIT extends AbstractIT {
     }
 
     @Test
-    public void replaceStoreWithDifferentType() throws IOException {
+    public void replaceStoreWithDifferentTypeLocationAndPassword() throws IOException {
         List<TrustStoreRO> entries = truststoreResource.trustStoreEntries();
         Assertions.assertEquals(2, entries.size());
 
@@ -104,7 +104,8 @@ public class TruststoreResourceIT extends AbstractIT {
         byte[] content = getResourceFromClasspath(KEYSTORES + "/" + fileName);
         MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
 
-        truststoreResource.uploadTruststoreFile(multiPartFile, "test123", true);
+        String uploadedTrustPass = "test1234";
+        truststoreResource.uploadTruststoreFile(multiPartFile, uploadedTrustPass, true);
 
         List<TrustStoreRO> newEntries = truststoreResource.trustStoreEntries();
 
@@ -115,6 +116,8 @@ public class TruststoreResourceIT extends AbstractIT {
         Assertions.assertEquals("pkcs12", type);
         String location = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
         Assertions.assertTrue(location.endsWith(fileName));
+        String password = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD);
+        Assertions.assertEquals(uploadedTrustPass, password);
     }
 
     @Test
@@ -124,13 +127,13 @@ public class TruststoreResourceIT extends AbstractIT {
         byte[] content = Files.readAllBytes(path);
         MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
 
-        truststoreResource.uploadTruststoreFile(multiPartFile, "test123", true);
+        truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
 
         List<TrustStoreRO> newEntries = truststoreResource.trustStoreEntries();
         Assertions.assertEquals(9, newEntries.size());
 
         try {
-            truststoreResource.uploadTruststoreFile(multiPartFile, "test123", true);
+            truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
         } catch (SameResourceCryptoException ex) {
             Assertions.assertTrue(ex.getMessage().contains("[DOM_001]:Current store [domibus.truststore] was not replaced with the content of the file [gateway_truststore2.jks] because they are identical."));
         }
