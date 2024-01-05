@@ -10,29 +10,29 @@ export class DomibusInfoService {
   private isExtAuthProviderEnabledPromise: Promise<boolean>;
   private domibusInfo: Promise<DomibusInfo>;
   private supportTeamInfo: Promise<SupportTeamInfo>;
-  private url = 'rest/public/application';
-
+  private publicAppUrl = 'rest/public/application';
+  private privateAppUrl = 'rest/internal/user/application';
 
   constructor(private http: HttpClient) {
   }
 
   getDomibusInfo(): Promise<DomibusInfo> {
     if (!this.domibusInfo) {
-      this.domibusInfo = this.http.get<DomibusInfo>(this.url + '/info').toPromise();
+      this.domibusInfo = this.http.get<DomibusInfo>(this.privateAppUrl + '/info').toPromise();
     }
     return this.domibusInfo;
   }
 
   isExtAuthProviderEnabled(): Promise<boolean> {
     if (!this.isExtAuthProviderEnabledPromise) {
-      this.isExtAuthProviderEnabledPromise = this.http.get<boolean>(this.url + '/extauthproviderenabled').toPromise();
+      this.isExtAuthProviderEnabledPromise = this.http.get<boolean>(this.publicAppUrl + '/extauthproviderenabled').toPromise();
     }
     return this.isExtAuthProviderEnabledPromise;
   }
 
   getSupportTeamInfo(): Promise<SupportTeamInfo> {
     if (!this.supportTeamInfo) {
-      this.supportTeamInfo = this.http.get<SupportTeamInfo>(this.url + '/supportteam').toPromise();
+      this.supportTeamInfo = this.http.get<SupportTeamInfo>(this.publicAppUrl + '/supportteam').toPromise();
     }
     return this.supportTeamInfo;
   }

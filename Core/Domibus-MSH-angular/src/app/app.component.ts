@@ -11,6 +11,7 @@ import {Server} from './security/Server';
 import {SessionState} from './security/SessionState';
 import {SessionService} from './security/session.service';
 import BaseListComponent from './common/mixins/base-list.component';
+import {DomibusInfo} from './common/appinfo/domibusinfo';
 
 @Component({
   selector: 'app-root',
@@ -64,14 +65,6 @@ export class AppComponent implements OnInit {
         console.log('logged out')
         this.router.navigate([this.isExtAuthProviderEnabled() ? '/logout' : '/login']);
       });
-    
-    const authenticated = await this.securityService.isAppInitialized();
-    if (!authenticated) {
-      console.log('not authenticated; exit app init')
-      return;
-    }
-    const getUserFn = () => this.securityService.getCurrentUserFromServer();
-    await this.securityService.initialiseApp(getUserFn);
 
     this.extAuthProviderEnabled = await this.domibusInfoService.isExtAuthProviderEnabled();
     if (this.extAuthProviderEnabled && this.extAuthProvideRedirectTo) {
@@ -80,6 +73,16 @@ export class AppComponent implements OnInit {
         console.log('redirect to: ' + this.extAuthProvideRedirectTo + ' done');
       }
     }
+
+    const authenticated = await this.securityService.isAppInitialized();
+    if (!authenticated) {
+      console.log('not authenticated; exit app init')
+      return;
+    }
+
+    const getUserFn = () => this.securityService.getCurrentUserFromServer();
+    await this.securityService.initialiseApp(getUserFn);
+
 
     this.isMultiDomain = await this.domainService.isMultiDomain().toPromise();
   }
@@ -141,5 +144,10 @@ export class AppComponent implements OnInit {
 
   isSuperAdmin() {
     return (this.isMultiDomain && this.securityService.isCurrentUserSuperAdmin());
+  }
+
+  async showVersionInfo($event: MouseEvent) {
+    const domibusInfo: DomibusInfo = await this.domibusInfoService.getDomibusInfo();
+    this.dialogsService.openOkDialog('Domibus Version Info', domibusInfo.version);
   }
 }
