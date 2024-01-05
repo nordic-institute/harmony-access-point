@@ -127,7 +127,9 @@ public class BackendNotificationService {
         }
 
         final Map<String, String> errorProperties = new HashMap<>();
-        errorProperties.put(MessageConstants.ERROR_CODE, errorResult.getErrorCodeAsString());
+        if (errorResult.getErrorCode() != null) {
+            errorProperties.put(MessageConstants.ERROR_CODE, errorResult.getErrorCode().getErrorCodeName());
+        }
         errorProperties.put(MessageConstants.ERROR_DETAIL, errorResult.getErrorDetail());
         NotificationType notificationType = NotificationType.MESSAGE_RECEIVED_FAILURE;
         if (userMessage.isMessageFragment()) {
@@ -229,7 +231,6 @@ public class BackendNotificationService {
             createMessageDeleteBatchEvent(backend, individualMessageDeletedEvents);
         });
     }
-
     protected List<MessageDeletedEvent> getAllMessageIdsForBackend(String backend, final List<UserMessageLogDto> userMessageLogs) {
         List<MessageDeletedEvent> messageIds = userMessageLogs
                 .stream()
@@ -437,7 +438,9 @@ public class BackendNotificationService {
         messageDeletedEvent.setMessageEntityId(userMessageLogDto.getEntityId());
         messageDeletedEvent.addProperty(FINAL_RECIPIENT, userMessageLogDto.getProperties().get(FINAL_RECIPIENT));
         messageDeletedEvent.addProperty(ORIGINAL_SENDER, userMessageLogDto.getProperties().get(ORIGINAL_SENDER));
-        messageDeletedEvent.addProperty(MSH_ROLE, userMessageLogDto.getProperties().get(MSH_ROLE));
+        if(userMessageLogDto.getMshRole() != null) {
+            messageDeletedEvent.addProperty(MSH_ROLE, userMessageLogDto.getMshRole().name());
+        }
         return messageDeletedEvent;
     }
 
@@ -477,6 +480,10 @@ public class BackendNotificationService {
         Map<String, String> props = userMessageServiceHelper.getProperties(userMessage);
         target.putAll(props);
 
+        final long messageEntityId = userMessage.getEntityId();
+        if (messageEntityId > 0) {
+            target.put(MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
+        }
         target.put(ORIGINAL_SENDER, props.get(ORIGINAL_SENDER));
         target.put(FINAL_RECIPIENT, props.get(FINAL_RECIPIENT));
         target.put(REF_TO_MESSAGE_ID, userMessage.getRefToMessageId());

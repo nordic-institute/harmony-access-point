@@ -81,7 +81,6 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
 
     @BeforeEach
     public void setUp() throws Exception {
-        waitUntilDatabaseIsInitialized();
         Assertions.assertEquals(0L, ((long) eArchiveBatchStartDao.read(CONTINUOUS_ID).getLastPkUserMessage()));
         Assertions.assertEquals(0L, ((long) eArchiveBatchStartDao.read(SANITY_ID).getLastPkUserMessage()));
         // prepare

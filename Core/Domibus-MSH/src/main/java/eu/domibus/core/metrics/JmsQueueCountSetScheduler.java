@@ -63,6 +63,8 @@ public class JmsQueueCountSetScheduler {
     }
 
     public void initialize() {
+        LOG.info("Initializing JMS queue count scheduler");
+
         Boolean monitorJMSQueues = domibusPropertyProvider.getBooleanProperty(DOMIBUS_METRICS_MONITOR_JMS_QUEUES);
         if(BooleanUtils.isFalse(monitorJMSQueues)){
             LOG.info("Metrics monitoring on queue is disabled.");
@@ -82,6 +84,8 @@ public class JmsQueueCountSetScheduler {
                 }
             }
         }, DELAY, PERIOD);
+
+        LOG.info("Finished initializing JMS queue count scheduler");
     }
 
 }

@@ -4,21 +4,23 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.multitenancy.*;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.configuration.Configuration;
 import eu.domibus.common.model.configuration.ConfigurationRaw;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
+import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.spring.DomibusApplicationContextListener;
 import eu.domibus.core.spring.DomibusRootConfiguration;
+import eu.domibus.core.spring.lock.LockDao;
 import eu.domibus.core.user.ui.UserRoleDao;
 import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -26,11 +28,12 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.test.common.DomibusMTTestDatasourceConfiguration;
 import eu.domibus.web.spring.DomibusWebConfiguration;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
@@ -62,11 +65,14 @@ import java.io.InputStream;
 import java.io.StringWriter;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static eu.domibus.test.common.DomibusMTTestDatasourceConfiguration.ALL_DOMAINS;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.awaitility.Awaitility.with;
 
@@ -95,6 +101,9 @@ public abstract class AbstractIT {
     protected ITTestsService itTestsService;
 
     @Autowired
+    UserMessageDao userMessageDao;
+
+    @Autowired
     protected DomibusApplicationContextListener domibusApplicationContextListener;
 
     @Autowired
@@ -105,6 +114,9 @@ public abstract class AbstractIT {
 
     @Autowired
     protected ConfigurationDAO configurationDAO;
+
+    @Autowired
+    LockDao lockDao;
 
     @Autowired
     protected ConfigurationRawDAO configurationRawDAO;
@@ -121,6 +133,15 @@ public abstract class AbstractIT {
     @Autowired
     protected UserRoleDao userRoleDao;
 
+    @Autowired
+    DomainService domainService;
+
+    @Autowired
+    protected DomibusTaskExecutor domainTaskExecutor;
+
+    @Autowired
+    DomibusPropertyProvider domibusPropertyProvider;
+
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
@@ -128,6 +149,7 @@ public abstract class AbstractIT {
 
     @BeforeAll
     public static void init() throws IOException {
+        springContextInitialized = false;
         LOG.info(WarningUtil.warnOutput("Initializing Spring context"));
 
         FileUtils.deleteDirectory(new File("target/temp"));
@@ -136,12 +158,10 @@ public abstract class AbstractIT {
         System.setProperty("domibus.config.location", absolutePath);
 
         //we are using randomly available port in order to allow run in parallel
-        int activeMQConnectorPort = SocketUtils.findAvailableTcpPort(2000, 3100);
-        int activeMQBrokerPort = SocketUtils.findAvailableTcpPort(61616, 62690);
-        System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_CONNECTOR_PORT, String.valueOf(activeMQConnectorPort)); // see EDELIVERY-10294 and check if this can be removed
-        System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_TRANSPORT_CONNECTOR_URI, "vm://localhost:" + activeMQBrokerPort + "?broker.persistent=false&create=false"); // see EDELIVERY-10294 and check if this can be removed
-        LOG.info("activeMQBrokerPort=[{}]", activeMQBrokerPort);
-        LOG.info("activeMQConnectorPort=[{}]", activeMQConnectorPort);
+        String activeMQBrokerName = "localhost" + SocketUtils.findAvailableTcpPort(61616, 62690);
+        System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_TRANSPORT_CONNECTOR_URI, "vm://" + activeMQBrokerName + "?broker.persistent=false&create=false");
+        System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_BROKER_NAME, activeMQBrokerName);
+        LOG.info("activeMQBrokerName=[{}]", activeMQBrokerName);
     }
 
     @BeforeEach
@@ -150,11 +170,21 @@ public abstract class AbstractIT {
 
         setAuth();
 
-        waitUntilDatabaseIsInitialized();
-
         if (!springContextInitialized) {
             LOG.info("Executing the ApplicationContextListener initialization");
             try {
+                int secondsToSleep = 5;
+                LOG.info("Waiting for database initialization: sleeping for [{}] seconds", secondsToSleep);
+                //we need to wait a bit until all schemas and tables are completely initialized; the code below which waits for the records to be created in each schema is not enough for the database to be fully initialized
+                Thread.sleep(secondsToSleep * 1000L);
+                LOG.info("Finished waiting for database initialization");
+
+                final List<Domain> domains = ALL_DOMAINS;
+                Runnable waitUntilDatabaseIsInitializedRunnable = () -> waitUntilDatabaseIsInitialized();
+                for (Domain domain : domains) {
+                    domainTaskExecutor.submit(waitUntilDatabaseIsInitializedRunnable, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
+                }
+
                 domibusApplicationContextListener.initializeForTests();
             } catch (Exception ex) {
                 LOG.warn("Domibus Application Context initialization failed", ex);
@@ -163,6 +193,18 @@ public abstract class AbstractIT {
             }
         }
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
+    }
+
+    protected void setGlobalProperty(String name, String value) {
+        final Domain currentDomainSafely = domainContextProvider.getCurrentDomainSafely();
+        domainContextProvider.clearCurrentDomain();
+        domibusPropertyProvider.setProperty(name, value);
+
+        domainContextProvider.setCurrentDomain(currentDomainSafely);
+    }
+
+    protected void setClusteredProperty(boolean value) {
+        setGlobalProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED, value + "");
     }
 
     protected void setAuth() {
@@ -218,7 +260,7 @@ public abstract class AbstractIT {
 
 
     protected void waitUntilDatabaseIsInitialized() {
-        with().pollInterval(500, TimeUnit.MILLISECONDS).await().atMost(120, TimeUnit.SECONDS).until(databaseIsInitialized());
+        with().pollInterval(500, TimeUnit.MILLISECONDS).await().atMost(10, TimeUnit.SECONDS).until(databaseIsInitialized());
     }
 
     protected void waitUntilMessageHasStatus(String messageId, MSHRole mshRole, MessageStatus messageStatus) {
@@ -248,9 +290,11 @@ public abstract class AbstractIT {
     protected Callable<Boolean> databaseIsInitialized() {
         return () -> {
             try {
-                return userRoleDao.listRoles().size() > 0;
+                final int size = lockDao.findAll().size();
+                final boolean databaseInitialized = size > 0;
+                return databaseInitialized;
             } catch (Exception e) {
-                LOG.warn("Could not get the roles list");
+                LOG.warn("Could not get the lock entries");
                 return false;
             }
         };
@@ -340,5 +384,27 @@ public abstract class AbstractIT {
 
     public void deleteAllMessages(String... messageIds) {
         itTestsService.deleteAllMessages(messageIds);
+    }
+
+    protected void deleteAllMessages() {
+        final List<UserMessage> userMessages = userMessageDao.findAll();
+        if (CollectionUtils.isEmpty(userMessages)) {
+            return;
+        }
+        final List<String> userMessageIds = userMessages.stream().map(userMessage -> userMessage.getMessageId()).collect(Collectors.toList());
+        deleteAllMessages(userMessageIds.toArray(new String[0]));
+    }
+
+    protected byte[] getKeystoreContentForDomainFromClasspath(String resourceName, Domain domain) throws IOException {
+        String fullClasspath = "domains/" + domain.getCode() + "/keystores/" + resourceName;
+        return getResourceFromClasspath(fullClasspath);
+    }
+
+    protected byte[] getResourceFromClasspath(String resourceClasspathLocation) throws IOException {
+        final InputStream contentInputStream = this.getClass().getClassLoader().getResourceAsStream(resourceClasspathLocation);
+        if (contentInputStream == null) {
+            throw new RuntimeException("Could not get resource from classpath [" + resourceClasspathLocation + "]");
+        }
+        return IOUtils.toByteArray(contentInputStream);
     }
 }

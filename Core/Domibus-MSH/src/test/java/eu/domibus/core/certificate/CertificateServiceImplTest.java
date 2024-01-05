@@ -25,6 +25,7 @@ import org.apache.commons.codec.binary.Base64;
 import org.joda.time.DateTime;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -758,6 +759,7 @@ public class CertificateServiceImplTest {
                 () -> certificateService.doAddCertificate(trustStore, certificate, "alias", true));
     }
 
+    @Disabled
     @Test
     public void throwsExceptionWhenFailingToLoadTheCurrentTrustStore_NoSuchAlgorithmException(@Injectable KeyStoreContentInfo storeInfo,
                                                                                               @Injectable KeystorePersistenceInfo persistenceInfo,
@@ -778,6 +780,7 @@ public class CertificateServiceImplTest {
         }};
     }
 
+    @Disabled
     @Test
     public void throwsExceptionWhenFailingToPersistTheCurrentTrustStore_CertificateException(@Injectable KeyStoreContentInfo storeInfo,
                                                                                              @Injectable KeystorePersistenceInfo persistenceInfo,

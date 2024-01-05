@@ -99,7 +99,7 @@ public class MessageRetrieverImpl implements MessageRetriever {
 
         LOG.info("Downloading message with entity id [{}]", messageEntityId);
 
-        if(markAsDownloaded) {
+        if (markAsDownloaded) {
             markMessageAsDownloaded(userMessage);
         }
         return messagingService.getSubmission(userMessage);
@@ -255,25 +255,41 @@ public class MessageRetrieverImpl implements MessageRetriever {
     public void markMessageAsDownloaded(String messageId) {
         final UserMessage userMessage = checkMessageAuthorization(messageId, eu.domibus.common.MSHRole.RECEIVING);
         LOG.info("Setting the status of the message with id [{}] to downloaded", messageId);
-        markMessageAsDownloaded(userMessage);
+
+        //we cannot throw MessageNotFoundException as we break the backward compatibility;
+        try {
+            markMessageAsDownloaded(userMessage);
+        } catch (MessageNotFoundException e) {
+            throw new RuntimeException(e);
+        }
     }
 
-    private void markMessageAsDownloaded(UserMessage userMessage) {
-        final UserMessageLog messageLog = userMessageLogService.findById(userMessage.getEntityId());
+    private void markMessageAsDownloaded(UserMessage userMessage) throws MessageNotFoundException {
+        final long messageEntityId = userMessage.getEntityId();
+        final UserMessageLog messageLog = userMessageLogService.findById(messageEntityId);
+        if (messageLog == null) {
+            throw new MessageNotFoundException("Could not find message with entity id [" + messageEntityId + "]");
+        }
+
         if (MessageStatus.DOWNLOADED == messageLog.getMessageStatus()) {
             LOG.debug("Message [{}] is already downloaded", userMessage.getMessageId());
-        } else {
+            return;
+        }
+        if (MessageStatus.RECEIVED == messageLog.getMessageStatus()) {
             MSHRole mshRole = userMessage.getMshRole().getRole();
             publishDownloadEvent(userMessage.getMessageId(), mshRole);
             userMessageLogService.setMessageAsDownloaded(userMessage, messageLog);
+            return;
         }
+        throw new MessageNotFoundException("Could not find message with entity id [" + messageEntityId + "] in status RECEIVED. Current status is [" + messageLog.getMessageStatus() + "]");
     }
 
     @Transactional
     @Override
-    public void markMessageAsDownloaded(Long messageEntityId) {
+    public void markMessageAsDownloaded(Long messageEntityId) throws MessageNotFoundException {
         final UserMessage userMessage = checkMessageAuthorization(messageEntityId);
         LOG.info("Setting the status of the message with entity id [{}] to downloaded", messageEntityId);
+
         markMessageAsDownloaded(userMessage);
     }
 

@@ -1,22 +1,31 @@
 package eu.domibus.ext.delegate.services.message;
 
 import eu.domibus.AbstractIT;
+import eu.domibus.ITTestsService;
+import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.common.ErrorResult;
 import eu.domibus.common.MSHRole;
 import eu.domibus.common.MessageStatus;
+import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.messaging.DuplicateMessageException;
 import eu.domibus.messaging.MessageNotFoundException;
+import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.Submission;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.transaction.annotation.Transactional;
 
-import javax.transaction.Transactional;
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Transactional
 public class MessageRetrieverServiceDelegateIT extends AbstractIT {
     private static final String MESS_ID = UUID.randomUUID().toString();
     private static final String MESS_1 = "msg_ack_100";
@@ -24,17 +33,29 @@ public class MessageRetrieverServiceDelegateIT extends AbstractIT {
     @Autowired
     private MessageRetrieverServiceDelegate messageRetrieverServiceDelegate;
 
+    @Autowired
+    ITTestsService itTestsService;
+
+    @Autowired
+    BackendConnectorProvider backendConnectorProvider;
+
+    @Configuration
+    static class ContextConfiguration {
+        @Primary
+        @Bean
+        public BackendConnectorService backendConnectorProvider() {
+            return Mockito.mock(BackendConnectorService.class);
+        }
+    }
+
     @Test
     public void testDownloadMessageAuthUserNok() {
-
         try {
             messageRetrieverServiceDelegate.checkMessageAuthorization(MESS_ID);
             Assertions.fail("It should throw AuthenticationException");
         } catch (eu.domibus.api.messaging.MessageNotFoundException adEx) {
             assertTrue(adEx.getMessage().contains("[DOM_009]:Message [" + MESS_ID + "] does not exist"));
         }
-
-
     }
 
     @Test
@@ -93,28 +114,30 @@ public class MessageRetrieverServiceDelegateIT extends AbstractIT {
 
     @Test
     public void download3() throws MessageNotFoundException {
-
         // When
-        final Submission msg = messageRetrieverServiceDelegate.downloadMessage(230412100000000001L);
-
-        Assertions.assertNotNull(msg);
+        Assertions.assertThrows(MessageNotFoundException.class, () -> messageRetrieverServiceDelegate.downloadMessage(230412100000000001L));
+        //expecting error: Could not find message with entity id [230412100000000001] in status RECEIVED. Current status is [ACKNOWLEDGED]
     }
 
     @Test
     public void download4() throws MessageNotFoundException {
-
         // When
-        final Submission msg = messageRetrieverServiceDelegate.downloadMessage(MESS_1);
-
-        Assertions.assertNotNull(msg);
+        Assertions.assertThrows(MessageNotFoundException.class, () -> messageRetrieverServiceDelegate.downloadMessage(MESS_1));
+        //Could not find message with entity id [230412100000000001] in status RECEIVED. Current status is [ACKNOWLEDGED]
     }
 
     @Test
-    @Transactional
-    public void markMessageAsDownloaded() {
+    public void markMessageAsDownloaded() throws Exception {
+        final String messageId = "cos-23";
+        uploadPMode();
+        BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
+        Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
+
+
+        itTestsService.receiveMessage(messageId);
 
         // When
-        messageRetrieverServiceDelegate.markMessageAsDownloaded(MESS_1);
+        messageRetrieverServiceDelegate.markMessageAsDownloaded(messageId);
     }
 
     @Test

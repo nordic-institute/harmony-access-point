@@ -10,9 +10,11 @@ import eu.domibus.common.model.configuration.Agreement;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
+import eu.domibus.core.message.dictionary.PartyIdDao;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.monitoring.ConnectionMonitoringHelper;
+import eu.domibus.core.party.PartyDao;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.plugin.Submission;
@@ -44,6 +46,12 @@ public class TestServiceTest {
 
     @Tested
     private TestService testService;
+
+    @Injectable
+    PartyDao partyDao;
+
+    @Injectable
+    PartyIdDao partyIdDao;
 
     @Injectable
     private PModeProvider pModeProvider;

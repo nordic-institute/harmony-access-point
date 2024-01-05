@@ -9,6 +9,7 @@ import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
+import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.UserMessageDao;
@@ -41,6 +42,9 @@ public class PullMessageEbms3ServiceImplTest {
 
     @Injectable
     private PullMessageStateService pullMessageStateService;
+
+    @Injectable
+    ResponseHandler responseHandler;
 
     @Injectable
     private UpdateRetryLoggingService updateRetryLoggingService;

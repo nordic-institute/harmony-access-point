@@ -1,6 +1,7 @@
 package eu.domibus;
 
 import eu.domibus.api.model.*;
+import eu.domibus.common.JPAConstants;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageDefaultService;
@@ -20,6 +21,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
+import javax.persistence.Query;
 import javax.xml.soap.SOAPMessage;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -33,6 +37,10 @@ import java.util.List;
 public class ITTestsService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractIT.class);
+
+    @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
+    protected EntityManager em;
+
 
     @Autowired
     protected UserMessageDefaultServiceHelper userMessageDefaultServiceHelper;
@@ -101,6 +109,12 @@ public class ITTestsService {
     }
 
     @Transactional
+    public void changeMessageStatus(Long messageEntityId, MessageStatus messageStatus) {
+        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(messageEntityId);
+        userMessageLogDao.setMessageStatus(userMessageLog, messageStatus);
+    }
+
+    @Transactional
     public UserMessage getUserMessage() {
         final MessageTestUtility messageTestUtility = new MessageTestUtility();
         final UserMessage userMessage = messageTestUtility.createSampleUserMessage();
@@ -166,5 +180,4 @@ public class ITTestsService {
             userMessageDefaultService.deleteMessages(allMessages);
         }
     }
-
 }

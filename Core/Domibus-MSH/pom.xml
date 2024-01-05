@@ -329,13 +329,6 @@
             <artifactId>quartz</artifactId>
         </dependency>
 
-        <!-- Difi libraries -->
-        <dependency>
-            <groupId>network.oxalis.vefa</groupId>
-            <artifactId>peppol-lookup</artifactId>
-        </dependency>
-        <!-- End Difi libraries -->
-
         <!-- eDelivery SMP profile  -->
         <dependency>
             <groupId>eu.europa.ec.dynamic-discovery</groupId>
