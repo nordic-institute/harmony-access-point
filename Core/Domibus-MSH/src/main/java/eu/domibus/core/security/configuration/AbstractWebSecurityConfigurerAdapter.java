@@ -32,7 +32,6 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
 
     public static final String DOMIBUS_EXTERNAL_API_PREFIX = "/ext";
     public static final String PLUGIN_API_PREFIX = "/api";
-    public static final String REST_CONFIGURATION_PROPERTIES = "/rest/internal/admin/configuration/properties/";
 
     @Autowired
     RequestMatcher csrfURLMatcher;
@@ -119,11 +118,6 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
                 .and()
                 .authorizeRequests()
                 .antMatchers("/console/**").permitAll()
-
-                .antMatchers(HttpMethod.GET, REST_CONFIGURATION_PROPERTIES + DOMIBUS_UI_CSV_MAX_ROWS).authenticated()
-                .antMatchers(HttpMethod.GET, REST_CONFIGURATION_PROPERTIES + DOMIBUS_UI_MESSAGE_LOGS_DEFAULT_INTERVAL).authenticated()
-                .antMatchers(HttpMethod.GET, REST_CONFIGURATION_PROPERTIES + DOMIBUS_UI_MESSAGE_LOGS_LANDING_PAGE).authenticated()
-                .antMatchers(HttpMethod.GET, REST_CONFIGURATION_PROPERTIES + DOMIBUS_UI_MESSAGE_LOGS_SEARCH_ADVANCED_ENABLED).authenticated()
 
                 .antMatchers("/rest/public/**").permitAll()
                 .antMatchers("/rest/internal/user/**").authenticated()
