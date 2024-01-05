@@ -173,7 +173,7 @@ public abstract class AbstractIT {
         if (!springContextInitialized) {
             LOG.info("Executing the ApplicationContextListener initialization");
             try {
-                int secondsToSleep = 3;
+                int secondsToSleep = 5;
                 LOG.info("Waiting for database initialization: sleeping for [{}] seconds", secondsToSleep);
                 //we need to wait a bit until all schemas and tables are completely initialized; the code below which waits for the records to be created in each schema is not enough for the database to be fully initialized
                 Thread.sleep(secondsToSleep * 1000L);

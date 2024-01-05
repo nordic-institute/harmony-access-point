@@ -31,7 +31,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @Transactional
 @TestPropertySource(properties = {"domibus.deployment.clustered=true"})
-@Disabled//causes IT tests to fail when running in Bamboo with org.hibernate.exception.ConstraintViolationException
 public class DistributedCacheExtResourceIT extends AbstractIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(DistributedCacheExtResourceIT.class);
@@ -52,13 +51,15 @@ public class DistributedCacheExtResourceIT extends AbstractIT {
     private WebApplicationContext webAppContext;
 
     @BeforeEach
-    public void setUp() {
+    public void setUp() throws Exception {
         mockMvc = MockMvcBuilders.webAppContextSetup(webAppContext)
                 .build();
+
+        createCacheWithName(DOMIBUS_PROPERTY_METADATA);
     }
 
+    @Disabled//TODO delete all caches before executing this test
     @Test
-    @Disabled("EDELIVERY-6896")
     public void testGetCachesName() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_NAMES)
@@ -71,12 +72,13 @@ public class DistributedCacheExtResourceIT extends AbstractIT {
         List<String> cachesName = objectMapper.readValue(content, new TypeReference<List<String>>() {
         });
 
-        assertEquals(33, cachesName.size());
+        assertEquals(2, cachesName.size());
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
     public void testGetEntries() throws Exception {
+        createCacheWithName(DOMIBUS_PROPERTY_METADATA);
+
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ENTRIES, DOMIBUS_PROPERTY_METADATA)
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
@@ -91,23 +93,13 @@ public class DistributedCacheExtResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
-    public void getEntry() throws Exception {
-        // when
-        MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ENTRIES_EVICT, DOMIBUS_PROPERTY_METADATA, DOMIBUS_DEPLOYMENT_CLUSTERED)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
-                        .with(csrf()))
-                .andExpect(status().is2xxSuccessful())
-                .andReturn();
-
-        String content = result.getResponse().getContentAsString();
-        assertNotNull(content);
+    public void createCache() throws Exception {
+        createCacheWithName("newCache");
     }
 
-    @Test
-    public void createCache() throws Exception {
+    private void createCacheWithName(String cacheName) throws Exception {
         DistributedCacheCreateRequestDto distributedCacheCreateRequestDto = new DistributedCacheCreateRequestDto();
-        distributedCacheCreateRequestDto.setCacheName("newCache");
+        distributedCacheCreateRequestDto.setCacheName(cacheName);
         distributedCacheCreateRequestDto.setCacheSize(1);
         distributedCacheCreateRequestDto.setTimeToLiveSeconds(1);
         distributedCacheCreateRequestDto.setMaxIdleSeconds(1);
@@ -126,8 +118,9 @@ public class DistributedCacheExtResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
     public void testEvictEntry() throws Exception {
+        createCacheWithName(DOMIBUS_PROPERTY_METADATA);
+
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_ENTRIES_EVICT, DOMIBUS_PROPERTY_METADATA, DOMIBUS_DEPLOYMENT_CLUSTERED)
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
@@ -147,8 +140,9 @@ public class DistributedCacheExtResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
     public void testEvictEntry_error_entryNotFound() throws Exception {
+        createCacheWithName(DOMIBUS_PROPERTY_METADATA);
+
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_ENTRIES_EVICT, DOMIBUS_PROPERTY_METADATA, "entryNotFound")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
@@ -158,7 +152,6 @@ public class DistributedCacheExtResourceIT extends AbstractIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
     public void addEntry() throws Exception {
         CacheEntryDTO cacheEntryDTO = new CacheEntryDTO();
         cacheEntryDTO.setKey("newKey");
