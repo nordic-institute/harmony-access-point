@@ -22,6 +22,7 @@ import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.output.ByteArrayOutputStream;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -375,7 +376,7 @@ public class CertificateServiceImpl implements CertificateService {
             }
             if (sameProperties(storeInfo, persistenceInfo)) {
                 LOG.info("New and current stores have the same type and password, so persisting it with these values.");
-                keystorePersistenceService.saveStore(storeInfo, persistenceInfo);
+                keystorePersistenceService.saveStore(storeInfo.getContent(), persistenceInfo);
             } else if (storeInfo.isAllowChangingDiskStoreProps()) {
                 LOG.info("New and current stores have different type and/or password and isAllowChangingDiskStoreProps is true, so persisting it with new properties.");
                 keystorePersistenceService.saveStore(storeInfo, persistenceInfo);
@@ -546,8 +547,8 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     private boolean sameProperties(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo) {
-        return StringUtils.equalsIgnoreCase(storeInfo.getType(), persistenceInfo.getType())
-                && StringUtils.equalsIgnoreCase(storeInfo.getPassword(), persistenceInfo.getPassword());
+        return StringUtils.equalsIgnoreCase(storeInfo.getFileName(), FilenameUtils.getName(persistenceInfo.getFileLocation()))
+                && StringUtils.equals(storeInfo.getPassword(), persistenceInfo.getPassword());
     }
 
     public KeyStore getNewKeystore(String storeType) throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException {

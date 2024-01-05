@@ -43,7 +43,9 @@ public interface KeystorePersistenceInfo {
      */
     String getPassword();
 
-    void updateTypeAndFileLocation(String type, String fileLocation);
-
     void updatePassword(String password);
+
+    void updateType(String type);
+
+    void updateFileLocation(String fileLocation);
 }

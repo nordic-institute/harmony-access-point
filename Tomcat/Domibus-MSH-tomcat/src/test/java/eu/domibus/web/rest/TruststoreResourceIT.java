@@ -104,7 +104,6 @@ public class TruststoreResourceIT extends AbstractIT {
         byte[] content = getResourceFromClasspath(KEYSTORES + "/" + fileName);
         MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
 
-        Domain domain = domainContextProvider.getCurrentDomainSafely();
         truststoreResource.uploadTruststoreFile(multiPartFile, "test123", true);
 
         List<TrustStoreRO> newEntries = truststoreResource.trustStoreEntries();

@@ -18,4 +18,6 @@ public interface KeystorePersistenceService {
     void saveStore(KeyStoreContentInfo contentInfo, KeystorePersistenceInfo persistenceInfo);
 
     void saveStore(KeyStore store, KeystorePersistenceInfo persistenceInfo);
+
+    void saveStore(byte[] content, KeystorePersistenceInfo persistenceInfo);
 }

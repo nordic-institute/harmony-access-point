@@ -153,9 +153,14 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         certificateService.saveStoresFromDBToDisk(getPersistenceInfo(), domains);
     }
 
-    void setTlsTrustStoreTypeAndFileLocation(String type, String fileLocation) {
+    void setTlsTrustStoreType(String type) {
         final String domainCode = getDomainCode();
-        tlsReaderService.updateTlsTrustStoreConfiguration(domainCode, type, fileLocation, null);
+        tlsReaderService.updateTlsTrustStoreConfiguration(domainCode, type, null, null);
+    }
+
+    void setTlsTrustStoreFileLocation(String fileLocation) {
+        final String domainCode = getDomainCode();
+        tlsReaderService.updateTlsTrustStoreConfiguration(domainCode, null, fileLocation, null);
     }
 
     void setTlsTrustStorePassword(String password) {
@@ -225,13 +230,18 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         }
 
         @Override
-        public void updateTypeAndFileLocation(String type, String fileLocation) {
-            setTlsTrustStoreTypeAndFileLocation(type, fileLocation);
+        public void updatePassword(String password) {
+            setTlsTrustStorePassword(password);
         }
 
         @Override
-        public void updatePassword(String password) {
-            setTlsTrustStorePassword(password);
+        public void updateType(String type) {
+            setTlsTrustStoreType(type);
+        }
+
+        @Override
+        public void updateFileLocation(String fileLocation) {
+            setTlsTrustStoreFileLocation(fileLocation);
         }
 
         @Override

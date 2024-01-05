@@ -124,12 +124,15 @@ public class TLSReaderServiceImpl implements TLSReaderService {
 
         KeyStoreType store = tlsParams.get().getTrustManagers().getKeyStore();
         if(type != null) {
+            LOG.debug("Setting type [{}] for tls truststore on domain [{}]", type, domainCode);
             store.setType(type);
         }
         if(fileLocation != null) {
+            LOG.debug("Setting file location [{}] for tls truststore on domain [{}]", fileLocation, domainCode);
             store.setFile(fileLocation);
         }
         if(password != null) {
+            LOG.debug("Setting password for tls truststore on domain [{}]", domainCode);
             store.setPassword(password);
         }
         try {
