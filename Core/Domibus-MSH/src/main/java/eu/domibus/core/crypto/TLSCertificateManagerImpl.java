@@ -155,17 +155,17 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     void setTlsTrustStoreType(String type) {
         final String domainCode = getDomainCode();
-        tlsReaderService.updateTlsTrustStoreConfiguration(domainCode, type, null, null);
+        tlsReaderService.updateType(domainCode, type);
     }
 
     void setTlsTrustStoreFileLocation(String fileLocation) {
         final String domainCode = getDomainCode();
-        tlsReaderService.updateTlsTrustStoreConfiguration(domainCode, null, fileLocation, null);
+        tlsReaderService.updateLocation(domainCode, fileLocation);
     }
 
     void setTlsTrustStorePassword(String password) {
         final String domainCode = getDomainCode();
-        tlsReaderService.updateTlsTrustStoreConfiguration(domainCode, null, null, password);
+        tlsReaderService.updatePassword(domainCode, password);
     }
 
     protected Optional<KeyStoreType> getTruststoreParams() {

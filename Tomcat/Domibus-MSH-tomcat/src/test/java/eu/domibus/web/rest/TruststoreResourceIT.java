@@ -114,7 +114,7 @@ public class TruststoreResourceIT extends AbstractIT {
         String type = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_TYPE);
         Assertions.assertEquals("pkcs12", type);
         String location = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
-        Assertions.assertTrue(location.endsWith(".p12"));
+        Assertions.assertTrue(location.endsWith(fileName));
     }
 
     @Test

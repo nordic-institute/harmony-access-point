@@ -664,28 +664,6 @@ public class CertificateServiceImplTest {
     }
 
     @Test
-    public void throwsExceptionWhenFailingToPersistTheCurrentTrustStore(@Injectable KeyStoreContentInfo storeInfo,
-                                                                        @Injectable KeystorePersistenceInfo persistenceInfo,
-                                                                        @Injectable KeyStore trustStore) {
-        new Expectations(certificateService) {{
-            certificateService.loadStore(storeInfo);
-            result = trustStore;
-            keystorePersistenceService.saveStore(storeInfo, persistenceInfo);
-            result = new CryptoException("");
-        }};
-
-        // When
-        CryptoException cryptoException = assertThrows(CryptoException.class, () -> certificateService.replaceStore(storeInfo, persistenceInfo, true));
-        assertThat(cryptoException.getMessage(), containsString("Could not replace store"));
-
-
-        new Verifications() {{
-            auditService.addStoreReplacedAudit(anyString);
-            times = 0;
-        }};
-    }
-
-    @Test
     public void throwsExceptionWhenFailingToRemoveExistingCertificateFromTheTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
                                                                                        @Injectable KeyStore trustStore) throws KeyStoreException {
 

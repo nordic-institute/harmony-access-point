@@ -30,16 +30,15 @@ public interface TLSReaderService {
     Optional<TLSClientParametersType> getTlsTrustStoreConfiguration(String domainCode);
 
     /**
-     * Updates the parameters type, location needed for configuration flow
-     *
-     * @param domainCode
-     */
-    void updateTlsTrustStoreConfiguration(String domainCode, String type, String fileLocation, String password);
-
-    /**
      * Dismisses the TLS data from the cache forcing a fresh reload on the next use
      *
      * @param domainCode
      */
     void reset(String domainCode);
+
+    void updateType(String domainCode, String type);
+
+    void updateLocation(String domainCode, String fileLocation);
+
+    void updatePassword(String domainCode, String password);
 }
