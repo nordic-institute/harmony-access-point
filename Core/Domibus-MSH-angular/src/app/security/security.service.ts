@@ -30,7 +30,8 @@ export class SecurityService {
 
   private initialiseAppPromise: Promise<User>;
 
-  private securityUrl = 'rest/public/security';
+  private securityPublicUrl = 'rest/public/security';
+  private securityPrivateUrl = 'rest/internal/user/security';
   private appUrl = 'rest/public/application';
   private userUrl = 'rest/internal/user/security/user';
 
@@ -66,7 +67,7 @@ export class SecurityService {
   }
 
   private async doLogin(username: string, password: string): Promise<User> {
-    const user = await this.http.post<User>(this.securityUrl + '/authentication', {
+    const user = await this.http.post<User>(this.securityPublicUrl + '/authentication', {
       username: username,
       password: password
     }).toPromise();
@@ -88,7 +89,7 @@ export class SecurityService {
     this.clearSession();
     this.domainService.resetDomain();
 
-    return this.http.delete(this.securityUrl + '/authentication').subscribe((res) => {
+    return this.http.delete(this.securityPrivateUrl + '/authentication').subscribe((res) => {
         this.securityEventService.notifyLogoutSuccessEvent(res);
       },
       (error: any) => {
@@ -136,7 +137,7 @@ export class SecurityService {
   }
 
   getCurrentUserFromServer(): Promise<User> {
-    return this.http.get<User>(this.securityUrl + '/user').toPromise();
+    return this.http.get<User>(this.userUrl).toPromise();
   }
 
   isAuthenticated(): Promise<boolean> {

@@ -128,13 +128,13 @@ public class MessageResource {
         }
     }
 
-    @RequestMapping(value = "internal/user/message/exists", method = RequestMethod.GET)
+    @RequestMapping(value = "/internal/user/message/exists", method = RequestMethod.GET)
     public void checkCanDownload(@RequestParam(value = "messageId") String messageId,
                                  @RequestParam(value = "mshRole") MSHRole mshRole) {
         userMessageService.checkCanGetMessageContent(messageId, mshRole);
     }
 
-    @GetMapping(value = "internal/user/message/envelopes")
+    @GetMapping(value = "/internal/user/message/envelopes")
     public ResponseEntity<ByteArrayResource> downloadEnvelopes(@RequestParam(value = "messageId", required = true) String messageId,
                                                                @RequestParam(value = "mshRole") MSHRole mshRole) {
         return getByteArrayResourceResponseEntity(messageId, mshRole);

@@ -119,7 +119,7 @@ public class AuthenticationResource {
         return createUserRO(principal, loginRO.getUsername());
     }
 
-    @DeleteMapping(value = "/public/security/authentication")
+    @DeleteMapping(value = "/internal/user/security/authentication")
     public void logout(HttpServletRequest request, HttpServletResponse response) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null) {
@@ -146,7 +146,7 @@ public class AuthenticationResource {
         return true;
     }
 
-    @GetMapping(value = "/public/security/user")
+    @GetMapping(value = "/internal/user/security/user")
     public UserRO getUser() {
         LOG.debug("get user - start");
         DomibusUserDetails domibusUserDetails = authenticationService.getLoggedUser();
