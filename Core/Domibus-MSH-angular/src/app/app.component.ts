@@ -57,6 +57,19 @@ export class AppComponent implements OnInit {
   }
 
   async ngOnInit() {
+    this.httpEventService.subscribe((error) => this.onHttpEventService(error));
+
+    this.securityEventService.onLogoutSuccessEvent().subscribe(
+      data => {
+        console.log('logged out')
+        this.router.navigate([this.isExtAuthProviderEnabled() ? '/logout' : '/login']);
+      });
+    
+    const authenticated = await this.securityService.isAppInitialized();
+    if (!authenticated) {
+      console.log('not authenticated; exit app init')
+      return;
+    }
     const getUserFn = () => this.securityService.getCurrentUserFromServer();
     await this.securityService.initialiseApp(getUserFn);
 
@@ -69,13 +82,6 @@ export class AppComponent implements OnInit {
     }
 
     this.isMultiDomain = await this.domainService.isMultiDomain().toPromise();
-
-    this.httpEventService.subscribe((error) => this.onHttpEventService(error));
-
-    this.securityEventService.onLogoutSuccessEvent().subscribe(
-      data => {
-        this.router.navigate([this.isExtAuthProviderEnabled() ? '/logout' : '/login']);
-      });
   }
 
   isAdmin(): boolean {

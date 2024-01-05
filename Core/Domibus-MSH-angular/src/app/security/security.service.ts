@@ -90,6 +90,7 @@ export class SecurityService {
     this.domainService.resetDomain();
 
     return this.http.delete(this.securityPrivateUrl + '/authentication').subscribe((res) => {
+        console.log('logged out 0')
         this.securityEventService.notifyLogoutSuccessEvent(res);
       },
       (error: any) => {
