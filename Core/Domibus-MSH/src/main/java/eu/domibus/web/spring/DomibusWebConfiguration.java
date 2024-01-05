@@ -30,14 +30,8 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(defaultPasswordInterceptor())
                 .addPathPatterns("/rest/**")
-                // ????
-                .excludePathPatterns("/rest/public/security/user")
                 .excludePathPatterns("/rest/internal/user/security/user/connected")
-                .excludePathPatterns("/rest/public/security/authentication")
-                .excludePathPatterns("/rest/internal/user/security/user/domain")
-                .excludePathPatterns("/rest/internal/user/security/user/password")
-                .excludePathPatterns("/rest/internal/super/userdomains")
-                .excludePathPatterns("/rest/public/application/**");
+                .excludePathPatterns("/rest/public/**");
 
         registry.addInterceptor(restQueryParamsValidationInterceptor())
                 .addPathPatterns("/rest/**");
