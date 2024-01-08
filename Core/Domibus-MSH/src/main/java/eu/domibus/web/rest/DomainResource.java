@@ -60,7 +60,7 @@ public class DomainResource {
      * @return a list of domains
      */
     @GetMapping(value = "")
-    public List<DomainRO> getDomains(@Valid Boolean active) {
+    public List<DomainRO> getDomains(@RequestParam(value = "active", required = false) @Valid Boolean active) {
         List<Domain> domains;
         if (BooleanUtils.isNotTrue(active)) {
             LOG.debug("Getting all valid domains.");
