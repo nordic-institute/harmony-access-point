@@ -33,6 +33,10 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 public class DomibusAccessiblePropertiesResource extends BaseResource {
     private static final Logger LOG = DomibusLoggerFactory.getLogger(DomibusAccessiblePropertiesResource.class);
 
+    /**
+     * This is the list of all properties accessible for normal users
+     * They are used in MesssageLog and ErrorLogs pages of admin console
+     */
     private final List<String> properties = Arrays.asList(
             DOMIBUS_UI_CSV_MAX_ROWS,
             DOMIBUS_UI_MESSAGE_LOGS_DEFAULT_INTERVAL,
@@ -62,7 +66,8 @@ public class DomibusAccessiblePropertiesResource extends BaseResource {
     }
 
     /**
-     * Returns the property metadata and the current value for a property
+     *
+     * Returns the property metadata and the current value for a property accessible for normal users (with role USER_ROLE)
      *
      * @param propertyName the name of the property
      * @return object containing both metadata and value
@@ -74,8 +79,7 @@ public class DomibusAccessiblePropertiesResource extends BaseResource {
         }
 
         DomibusProperty prop = domibusPropertyResourceHelper.getProperty(propertyName);
-        DomibusPropertyRO convertedProp = domibusPropertyMetadataMapper.propertyApiToPropertyRO(prop);
-        return convertedProp;
+        return domibusPropertyMetadataMapper.propertyApiToPropertyRO(prop);
     }
 
 }
