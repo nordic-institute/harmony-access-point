@@ -34,7 +34,7 @@ class ApplicationResourceIT extends AbstractIT {
     }
 
     @Test
-    void gettAppInfo() throws Exception {
+    void getAppInfo() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/application/info")
                         .with(csrf())
                 )

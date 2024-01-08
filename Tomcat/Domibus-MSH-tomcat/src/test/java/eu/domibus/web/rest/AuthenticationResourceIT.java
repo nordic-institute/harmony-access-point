@@ -54,7 +54,7 @@ class AuthenticationResourceIT extends AbstractIT {
     }
 
     @Test
-    void gettCurrentUser() throws Exception {
+    void getCurrentUser() throws Exception {
         MvcResult result1 = mockMvc.perform(get("/rest/internal/user/security/user")
                         .with(csrf())
                 )
