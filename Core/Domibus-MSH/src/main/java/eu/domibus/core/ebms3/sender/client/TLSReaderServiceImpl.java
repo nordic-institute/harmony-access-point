@@ -93,6 +93,21 @@ public class TLSReaderServiceImpl implements TLSReaderService {
     }
 
     @Override
+    public void updateType(String domainCode, String type) {
+        updateTlsTrustStoreConfiguration(domainCode, TruststoreProperty.TYPE, type);
+    }
+
+    @Override
+    public void updateLocation(String domainCode, String fileLocation) {
+        updateTlsTrustStoreConfiguration(domainCode, TruststoreProperty.LOCATION, fileLocation);
+    }
+
+    @Override
+    public void updatePassword(String domainCode, String password) {
+        updateTlsTrustStoreConfiguration(domainCode, TruststoreProperty.PASSWORD, password);
+    }
+
+    @Override
     public Optional<TLSClientParametersType> getTlsTrustStoreConfiguration(String domainCode) {
         Optional<Path> path = getClientAuthenticationPath(domainCode);
         if (!path.isPresent()) {
@@ -108,14 +123,12 @@ public class TLSReaderServiceImpl implements TLSReaderService {
         }
     }
 
-    @Override
-    public void updateTlsTrustStoreConfiguration(String domainCode, String type, String fileLocation, String password) {
+    protected void updateTlsTrustStoreConfiguration(String domainCode, TruststoreProperty property, String value) {
         Optional<TLSClientParametersType> tlsParams = getTlsTrustStoreConfiguration(domainCode);
         if (!tlsParams.isPresent()) {
             LOG.info("Could not get TlsTrustStoreConfiguration; exiting");
             return;
         }
-
         Optional<Path> path = getClientAuthenticationPath(domainCode);
         if (!path.isPresent()) {
             LOG.info("Could not get ClientAuthenticationPath; exiting");
@@ -123,15 +136,21 @@ public class TLSReaderServiceImpl implements TLSReaderService {
         }
 
         KeyStoreType store = tlsParams.get().getTrustManagers().getKeyStore();
-        if(type != null) {
-            store.setType(type);
+        switch (property) {
+            case TYPE:
+                LOG.debug("Setting type [{}] for tls truststore on domain [{}]", value, domainCode);
+                store.setType(value);
+                break;
+            case LOCATION:
+                LOG.debug("Setting file location [{}] for tls truststore on domain [{}]", value, domainCode);
+                store.setFile(value);
+                break;
+            case PASSWORD:
+                LOG.debug("Setting password for tls truststore on domain [{}]", domainCode);
+                store.setPassword(value);
+                break;
         }
-        if(fileLocation != null) {
-            store.setFile(fileLocation);
-        }
-        if(password != null) {
-            store.setPassword(password);
-        }
+
         try {
             persistTLSParameters(tlsParams.get(), path.get());
         } catch (JAXBException | FileNotFoundException e) {
@@ -216,5 +235,11 @@ public class TLSReaderServiceImpl implements TLSReaderService {
         }
 
         return context;
+    }
+
+    enum TruststoreProperty {
+        TYPE,
+        LOCATION,
+        PASSWORD
     }
 }

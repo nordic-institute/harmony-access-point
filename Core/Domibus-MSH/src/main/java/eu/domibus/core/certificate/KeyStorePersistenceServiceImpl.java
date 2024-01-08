@@ -114,13 +114,21 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
 
     @Override
     public void saveStore(KeyStoreContentInfo contentInfo, KeystorePersistenceInfo persistenceInfo) {
-        if (!StringUtils.equalsIgnoreCase(contentInfo.getType(), persistenceInfo.getType())
-                || !StringUtils.equalsIgnoreCase(contentInfo.getPassword(), persistenceInfo.getPassword())) {
-            throw new DomibusCertificateException(
-                    String.format("Cannot override store [%s] because password and/or type differ from the one on disk. The type should be [%s]",
-                            persistenceInfo.getName(), persistenceInfo.getType()));
+        String diskFileLocation = persistenceInfo.getFileLocation();
+        String diskFileName = FilenameUtils.getName(diskFileLocation);
+        if (!StringUtils.equals(contentInfo.getFileName(), diskFileName)) {
+            Path newStoreFileLocation = Paths.get(FilenameUtils.getFullPath(diskFileLocation), contentInfo.getFileName());
+            String newFileLocationString = newStoreFileLocation.toString().replace("\\", "/");
+
+            doSaveStore(contentInfo.getContent(), newFileLocationString, persistenceInfo);
+            persistenceInfo.updateFileLocation(newFileLocationString);
+        } else {
+            doSaveStore(contentInfo.getContent(), persistenceInfo);
         }
-        saveStore(contentInfo.getContent(), contentInfo.getType(), persistenceInfo);
+
+        if (!StringUtils.equals(contentInfo.getType(), persistenceInfo.getType())) {
+            persistenceInfo.updateType(contentInfo.getType());
+        }
         if (!StringUtils.equals(contentInfo.getPassword(), persistenceInfo.getPassword())) {
             persistenceInfo.updatePassword(contentInfo.getPassword());
         }
@@ -128,16 +136,13 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
 
     @Override
     public void saveStore(KeyStore store, KeystorePersistenceInfo persistenceInfo) {
-        try (ByteArrayOutputStream byteStream = new ByteArrayOutputStream()) {
-            String password = persistenceInfo.getPassword();
-            String decryptedPassword = decrypt(persistenceInfo.getName(), password);
-            store.store(byteStream, decryptedPassword.toCharArray());
-            byte[] content = byteStream.toByteArray();
+        byte[] content = getContent(store, persistenceInfo);
+        doSaveStore(content, persistenceInfo);
+    }
 
-            saveStore(content, persistenceInfo.getType(), persistenceInfo);
-        } catch (IOException | KeyStoreException | NoSuchAlgorithmException | CertificateException e) {
-            throw new CryptoException("Could not persist store:", e);
-        }
+    @Override
+    public void saveStore(byte[] content, KeystorePersistenceInfo persistenceInfo) {
+        doSaveStore(content, persistenceInfo);
     }
 
     @Override
@@ -183,8 +188,14 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         }
     }
 
-    protected void saveStore(byte[] storeContent, String storeType, KeystorePersistenceInfo persistenceInfo) {
-        String storeFileLocation = persistenceInfo.getFileLocation();
+    private void doSaveStore(byte[] content, KeystorePersistenceInfo persistenceInfo) {
+        doSaveStore(content, null, persistenceInfo);
+    }
+
+    protected void doSaveStore(byte[] storeContent, String storeFileLocation, KeystorePersistenceInfo persistenceInfo) {
+        if (storeFileLocation == null) {
+            storeFileLocation = persistenceInfo.getFileLocation();
+        }
         File storeFile = new File(storeFileLocation);
         try {
             backupService.backupFile(storeFile, "backups");
@@ -193,21 +204,19 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         }
 
         try {
-            if (StringUtils.equals(storeType, persistenceInfo.getType())) {
-                // same store type: just persist it
             Files.write(Paths.get(storeFileLocation), storeContent);
-            } else {
-                // different store type: store name changes, so type and location properties must be also changed
-                String fileExtension = certificateHelper.getStoreFileExtension(storeType);
-                String newFileName = FilenameUtils.getBaseName(storeFileLocation) + "." + fileExtension;
-                Path newStoreFileLocation = Paths.get(FilenameUtils.getFullPath(storeFileLocation), newFileName);
-
-                Files.write(newStoreFileLocation, storeContent, StandardOpenOption.CREATE);
-
-                String newFileLocationString = newStoreFileLocation.toString().replace("\\", "/");
-                persistenceInfo.updateTypeAndFileLocation(storeType, newFileLocationString);
-            }
         } catch (IOException e) {
+            throw new CryptoException("Could not persist store:", e);
+        }
+    }
+
+    private byte[] getContent(KeyStore store, KeystorePersistenceInfo persistenceInfo) {
+        try (ByteArrayOutputStream byteStream = new ByteArrayOutputStream()) {
+            String password = persistenceInfo.getPassword();
+            String decryptedPassword = decrypt(persistenceInfo.getName(), password);
+            store.store(byteStream, decryptedPassword.toCharArray());
+            return byteStream.toByteArray();
+        } catch (IOException | KeyStoreException | NoSuchAlgorithmException | CertificateException e) {
             throw new CryptoException("Could not persist store:", e);
         }
     }
@@ -253,12 +262,6 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         }
 
         @Override
-        public void updateTypeAndFileLocation(String type, String fileLocation) {
-            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_TYPE, type);
-            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, fileLocation);
-        }
-
-        @Override
         public String toString() {
             return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
         }
@@ -268,6 +271,15 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
             domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD, password);
         }
 
+        @Override
+        public void updateType(String type) {
+            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_TYPE, type);
+        }
+
+        @Override
+        public void updateFileLocation(String fileLocation) {
+            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, fileLocation);
+        }
     }
 
     class KeyStorePersistenceInfoImpl implements KeystorePersistenceInfo {
@@ -298,12 +310,6 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         }
 
         @Override
-        public void updateTypeAndFileLocation(String type, String fileLocation) {
-            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_KEYSTORE_TYPE, type);
-            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_KEYSTORE_LOCATION, fileLocation);
-        }
-
-        @Override
         public String toString() {
             return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
         }
@@ -311,6 +317,16 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         @Override
         public void updatePassword(String password) {
             domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_KEYSTORE_PASSWORD, password);
+        }
+
+        @Override
+        public void updateType(String type) {
+            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_KEYSTORE_TYPE, type);
+        }
+
+        @Override
+        public void updateFileLocation(String fileLocation) {
+            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_KEYSTORE_LOCATION, fileLocation);
         }
 
     }
