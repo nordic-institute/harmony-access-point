@@ -20,16 +20,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Transactional
-class UserDomainResourceIT extends AbstractIT {
+class DomainResourceIT extends AbstractIT {
     private MockMvc mockMvc;
 
     @Autowired
     DomainResource domainResource;
-
-//    @Override
-//    protected void setAuth() {
-//        //intentionally
-//    }
 
     @BeforeEach
     public void setUp() {
