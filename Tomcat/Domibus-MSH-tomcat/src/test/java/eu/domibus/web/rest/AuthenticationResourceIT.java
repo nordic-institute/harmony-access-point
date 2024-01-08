@@ -1,8 +1,10 @@
 package eu.domibus.web.rest;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import eu.domibus.AbstractIT;
 import eu.domibus.web.rest.ro.LoginRO;
 import eu.domibus.web.rest.ro.UserRO;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.Assert;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,44 @@ class AuthenticationResourceIT extends AbstractIT {
         payload.setUsername(TEST_PLUGIN_USERNAME);
         payload.setPassword(TEST_PLUGIN_PASSWORD);
 
+        MvcResult result = login(payload);
+
+        String content = result.getResponse().getContentAsString();
+        UserRO user = objectMapper.readValue(content, UserRO.class);
+        Assert.assertEquals(TEST_PLUGIN_USERNAME, user.getUsername());
+
+        logout();
+    }
+
+    @Test
+    void gettCurrentUser() throws Exception {
+        MvcResult result1 = mockMvc.perform(get("/rest/internal/user/security/user")
+                        .with(csrf())
+                )
+                .andReturn();
+
+        String content = result1.getResponse().getContentAsString();
+        Assert.assertEquals(StringUtils.EMPTY, content);
+
+        LoginRO payload = new LoginRO();
+        payload.setUsername(TEST_PLUGIN_USERNAME);
+        payload.setPassword(TEST_PLUGIN_PASSWORD);
+
+        MvcResult result2 = login(payload);
+        String content2 = result2.getResponse().getContentAsString();
+        UserRO user1 = objectMapper.readValue(content2, new TypeReference<UserRO>() {});
+
+        MvcResult result3 = mockMvc.perform(get("/rest/internal/user/security/user")
+                        .with(csrf())
+                )
+                .andReturn();
+        String content3 = result3.getResponse().getContentAsString();
+        UserRO user2 = objectMapper.readValue(content3, new TypeReference<UserRO>() {});
+
+        Assert.assertEquals(user1.getUsername(), user2.getUsername());
+    }
+
+    private MvcResult login(LoginRO payload) throws Exception {
         MvcResult result = mockMvc.perform(post("/rest/public/security/authentication")
                         .content(asJsonString(payload))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -49,11 +89,10 @@ class AuthenticationResourceIT extends AbstractIT {
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
+        return result;
+    }
 
-        String content = result.getResponse().getContentAsString();
-        UserRO user = objectMapper.readValue(content, UserRO.class);
-        Assert.assertEquals(TEST_PLUGIN_USERNAME, user.getUsername());
-
+    private void logout() throws Exception {
         mockMvc.perform(delete("/rest/internal/user/security/authentication")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
@@ -61,5 +100,4 @@ class AuthenticationResourceIT extends AbstractIT {
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
     }
-
 }

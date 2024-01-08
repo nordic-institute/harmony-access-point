@@ -33,7 +33,7 @@ class DomainResourceIT extends AbstractIT {
     }
 
     @Test
-    void setCurrentDomain() throws Exception {
+    void gettDomains() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/super/domains")
                                 .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                                 .with(csrf())
