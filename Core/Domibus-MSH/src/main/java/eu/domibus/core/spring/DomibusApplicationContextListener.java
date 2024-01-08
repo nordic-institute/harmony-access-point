@@ -172,14 +172,14 @@ public class DomibusApplicationContextListener {
      */
     protected void executeSynchronized(boolean completeInitialization) {
         messageDictionaryService.createStaticDictionaryEntries();
-        multiDomainCryptoService.saveStoresFromDBToDisk();
-        tlsCertificateManager.saveStoresFromDBToDisk();
         domibusPropertyValidatorService.enforceValidation();
         encryptionService.handleEncryption();
         getUserService().createDefaultUserIfApplicable();
 
         if (completeInitialization) {
             backendFilterInitializerService.updateMessageFilters();
+            multiDomainCryptoService.saveStoresFromDBToDisk();
+            tlsCertificateManager.saveStoresFromDBToDisk();
         }
 
         initializePluginsWithLockIfNeeded();

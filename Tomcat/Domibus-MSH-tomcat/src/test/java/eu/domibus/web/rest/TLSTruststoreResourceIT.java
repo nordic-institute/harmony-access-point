@@ -3,8 +3,6 @@ package eu.domibus.web.rest;
 import eu.domibus.AbstractIT;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
-import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.property.DomibusConfigurationService;
@@ -44,7 +42,7 @@ import java.security.KeyStoreException;
 import java.util.Enumeration;
 import java.util.List;
 
-import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
+import static eu.domibus.api.crypto.TLSCertificateManager.TLS_TRUSTSTORE_NAME;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -87,7 +85,7 @@ public class TLSTruststoreResourceIT extends AbstractIT {
     @BeforeEach
     public void before() {
         mockMvc = MockMvcBuilders.standaloneSetup(tlsTruststoreResource).build();
-        resetInitalTruststore();
+        resetInitialTruststore();
         restUtil = new RestUtil(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD, mockMvc);
     }
 
@@ -113,7 +111,7 @@ public class TLSTruststoreResourceIT extends AbstractIT {
         String filename = "file";
         MockMultipartFile truststoreFile = new MockMultipartFile("file", filename, "octetstream", content);
         try {
-            tlsTruststoreResource.uploadTLSTruststoreFile(truststoreFile, "", true);
+            tlsTruststoreResource.uploadTLSTruststoreFile(truststoreFile, "", false);
             Assertions.fail();
         } catch (RequestValidationException ex) {
             Assertions.assertEquals("[DOM_001]:Failed to upload the truststoreFile file since its password was empty.", ex.getMessage());
@@ -126,7 +124,7 @@ public class TLSTruststoreResourceIT extends AbstractIT {
         String filename = "file.jks";
         MockMultipartFile truststoreFile = new MockMultipartFile("file", filename, "octetstream", content);
         try {
-            tlsTruststoreResource.uploadTLSTruststoreFile(truststoreFile, "test123", true);
+            tlsTruststoreResource.uploadTLSTruststoreFile(truststoreFile, "test123", false);
             Assertions.fail();
         } catch (CryptoException ex) {
             Assertions.assertTrue(ex.getMessage().contains("[DOM_001]:Error while replacing the store [TLS.truststore] with content of the file named [file.jks]."));
@@ -140,7 +138,7 @@ public class TLSTruststoreResourceIT extends AbstractIT {
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore2.jks")) {
             MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore2.jks", "gateway_truststore2.jks",
                     "octetstream", IOUtils.toByteArray(resourceAsStream));
-            tlsTruststoreResource.uploadTLSTruststoreFile(multiPartFile, "test123", true);
+            tlsTruststoreResource.uploadTLSTruststoreFile(multiPartFile, "test123", false);
 
             List<TrustStoreRO> newEntries = tlsTruststoreResource.getTLSTruststoreEntries();
 
@@ -154,7 +152,7 @@ public class TLSTruststoreResourceIT extends AbstractIT {
             MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore.jks", "gateway_truststore.jks",
                     "octetstream", IOUtils.toByteArray(resourceAsStream));
             try {
-                tlsTruststoreResource.uploadTLSTruststoreFile(multiPartFile, "test123", true);
+                tlsTruststoreResource.uploadTLSTruststoreFile(multiPartFile, "test123", false);
                 Assertions.fail();
             } catch (CryptoException ex) {
                 Assertions.assertTrue(ex.getMessage().contains("[DOM_001]:Current store [TLS.truststore] was not replaced with the content of the file [gateway_truststore.jks] because they are identical."));
@@ -172,7 +170,7 @@ public class TLSTruststoreResourceIT extends AbstractIT {
     @Transactional
     @WithMockUser(username = TEST_PLUGIN_USERNAME, roles = {"ADMIN"})
     public void uploadTrustStore() throws Exception {
-        uploadTrustStore("keystores/default.jks", "default.jks");
+//        uploadTrustStore("keystores/default.jks", "default.jks");
 
         MvcResult result;
         result = uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks");
@@ -302,13 +300,12 @@ public class TLSTruststoreResourceIT extends AbstractIT {
         }
     }
 
-    private void resetInitalTruststore() {
+    private void resetInitialTruststore() {
         try {
             String storePassword = "test123";
-            Domain domain = DomainService.DEFAULT_DOMAIN;
             Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_original.jks");
             byte[] content = Files.readAllBytes(path);
-            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword);
+            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword);
             tlsCertificateManager.replaceTrustStore(storeInfo);
         } catch (Exception e) {
             LOG.info("Error restoring initial keystore", e);

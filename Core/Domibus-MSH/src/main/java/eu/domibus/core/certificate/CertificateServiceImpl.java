@@ -22,6 +22,7 @@ import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.output.ByteArrayOutputStream;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -59,7 +60,6 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CERTIFICATE_REVOCATION_OFFSET;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CRL_BY_CERT_CACHE_ENABLED;
-import static eu.domibus.logging.DomibusMessageCode.SEC_CERTIFICATE_REVOKED;
 import static eu.domibus.logging.DomibusMessageCode.SEC_CERTIFICATE_SOON_REVOKED;
 import static eu.domibus.logging.DomibusMessageCode.SEC_DOMIBUS_CERTIFICATE_REVOKED;
 
@@ -169,7 +169,7 @@ public class CertificateServiceImpl implements CertificateService {
             return false;
         }
         try {
-            if(LOG.isDebugEnabled()) {
+            if (LOG.isDebugEnabled()) {
                 Boolean useCrlByCertCache = domibusPropertyProvider.getBooleanProperty(DOMIBUS_CRL_BY_CERT_CACHE_ENABLED);
                 LOG.debug("CRL by certificate cache is [{}]", useCrlByCertCache ? "enabled" : "disabled");
             }
@@ -374,10 +374,15 @@ public class CertificateServiceImpl implements CertificateService {
             if (checkEqual && storesAreEqual(persistenceInfo, storeName, uploadedStore)) {
                 return false;
             }
-            if (sameProperties(storeInfo, persistenceInfo) || storeInfo.isAllowChangingDiskStoreProps()) {
+            if (sameProperties(storeInfo, persistenceInfo)) {
+                LOG.info("New and current stores have the same type and password, so persisting it with these values.");
+                keystorePersistenceService.saveStore(storeInfo.getContent(), persistenceInfo);
+            } else if (storeInfo.isAllowChangingDiskStoreProps()) {
+                LOG.info("New and current stores have different type and/or password and isAllowChangingDiskStoreProps is true, so persisting it with new properties.");
                 keystorePersistenceService.saveStore(storeInfo, persistenceInfo);
             } else {
                 // we need to copy the certificates to a store with the same props as the ones on disk store
+                LOG.info("New and current stores have different type and/or password and isAllowChangingDiskStoreProps is false, so persisting it with the old properties.");
                 KeyStore destStore = getNewKeystore(persistenceInfo.getType());
                 copyStoreCertificates(uploadedStore, destStore);
                 keystorePersistenceService.saveStore(destStore, persistenceInfo);
@@ -542,8 +547,8 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     private boolean sameProperties(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo) {
-        return StringUtils.equalsIgnoreCase(storeInfo.getType(), persistenceInfo.getType())
-                && StringUtils.equalsIgnoreCase(storeInfo.getPassword(), persistenceInfo.getPassword());
+        return StringUtils.equalsIgnoreCase(storeInfo.getFileName(), FilenameUtils.getName(persistenceInfo.getFileLocation()))
+                && StringUtils.equals(storeInfo.getPassword(), persistenceInfo.getPassword());
     }
 
     public KeyStore getNewKeystore(String storeType) throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException {
