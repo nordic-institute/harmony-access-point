@@ -95,6 +95,7 @@ public abstract class AbstractIT {
     public static final String TEST_PLUGIN_USERNAME = "admin";
 
     public static final String TEST_PLUGIN_PASSWORD = "123456";
+
     public ObjectMapper objectMapper = new ObjectMapper();
 
     @Autowired
