@@ -39,6 +39,7 @@ class ApplicationResourceIT extends BaseResourceIT {
     void getAppInfo() throws Exception {
 //        login("user", "123456");
 //        loginWithAdmin();
+        // this shall fail without login
         MvcResult result = mockMvc.perform(get("/rest/internal/user/application/info")
                         .with(csrf())
                 )

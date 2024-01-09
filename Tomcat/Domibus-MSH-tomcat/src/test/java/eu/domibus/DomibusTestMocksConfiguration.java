@@ -32,11 +32,12 @@ import java.util.Collections;
 })
 public class DomibusTestMocksConfiguration {
 
-//    @Primary
-//    @Bean()
-//    public AuthenticationService authenticationService() {
-//        return new MockAuthenticationService();
-//    }
+    // please comment this in order to use domibus security in IT tests
+    @Primary
+    @Bean()
+    public AuthenticationService authenticationService() {
+        return new MockAuthenticationService();
+    }
 
     @Primary
     @Bean
