@@ -32,7 +32,7 @@ export class SecurityService {
 
   private securityPublicUrl = 'rest/public/security';
   private securityPrivateUrl = 'rest/internal/user/security';
-  private appUrl = 'rest/public/application';
+  private appUrl = 'rest/internal/user/application';
   private userUrl = 'rest/internal/user/security/user';
 
   public static async getAllowedRolesForSTandMT(stRoles, mtRoles) {
