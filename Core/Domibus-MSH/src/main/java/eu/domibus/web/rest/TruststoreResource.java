@@ -35,7 +35,7 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTS
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/truststore")
+@RequestMapping(value = "/rest/internal/admin/truststore")
 public class TruststoreResource extends TruststoreResourceBase {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TruststoreResource.class);

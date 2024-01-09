@@ -35,23 +35,23 @@ import java.util.stream.Collectors;
  * Created by musatmi on 10/05/2017.
  */
 @RestController
-@RequestMapping(value = "/rest/message")
+@RequestMapping(value = "/rest")
 public class MessageResource {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageResource.class);
     private static final String PROPERTY_MESSAGE_STATUS = "messageStatus";
 
-    private UserMessageService userMessageService;
+    private final UserMessageService userMessageService;
 
-    private ErrorHandlerService errorHandlerService;
+    private final ErrorHandlerService errorHandlerService;
 
     protected DomibusPropertyProvider domibusPropertyProvider;
 
-    private UserMessageRestoreService restoreService;
+    private final UserMessageRestoreService restoreService;
 
-    private RequestFilterUtils requestFilterUtils;
+    private final RequestFilterUtils requestFilterUtils;
 
-    private MessagesLogService messagesLogService;
+    private final MessagesLogService messagesLogService;
 
     public MessageResource(UserMessageService userMessageService, ErrorHandlerService errorHandlerService, DomibusPropertyProvider domibusPropertyProvider,
                            UserMessageRestoreService restoreService,  RequestFilterUtils requestFilterUtils, MessagesLogService messagesLogService) {
@@ -73,12 +73,12 @@ public class MessageResource {
         return errorHandlerService.createResponse(ex, HttpStatus.NOT_FOUND);
     }
 
-    @RequestMapping(path = "/restore", method = RequestMethod.PUT)
+    @RequestMapping(path = "/internal/admin/message/restore", method = RequestMethod.PUT)
     public void resend(@RequestParam(value = "messageId", required = true) String messageId) {
         restoreService.resendFailedOrSendEnqueuedMessage(messageId);
     }
 
-    @PutMapping("/failed/restore/selected")
+    @PutMapping("/internal/admin/message/failed/restore/selected")
     public void restoreSelectedFailedMessages(@RequestBody List<MessageLogRO> messageLogEntries) throws SchedulerException {
         LOG.info("Restoring Selected Failed Messages...");
         List<String> messageIds = messageLogEntries.stream()
@@ -89,7 +89,7 @@ public class MessageResource {
     }
 
 
-    @PutMapping(value = "/failed/restore/filtered")
+    @PutMapping(value = "/internal/admin/message/failed/restore/filtered")
     public void restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) throws SchedulerException {
         LOG.debug("Getting all messages to restore");
 
@@ -111,7 +111,7 @@ public class MessageResource {
         restoreService.restoreFailedMessages(messageIds);
     }
 
-    @RequestMapping(value = "/download")
+    @RequestMapping(value = "/internal/user/message/download")
     public ResponseEntity<ByteArrayResource> downloadUserMessage(@RequestParam(value = "messageId", required = true) String messageId,
                                                                  @RequestParam(value = "mshRole") MSHRole mshRole)
             throws MessageNotFoundException, IOException {
@@ -128,13 +128,13 @@ public class MessageResource {
         }
     }
 
-    @RequestMapping(value = "/exists", method = RequestMethod.GET)
+    @RequestMapping(value = "/internal/user/message/exists", method = RequestMethod.GET)
     public void checkCanDownload(@RequestParam(value = "messageId") String messageId,
                                  @RequestParam(value = "mshRole") MSHRole mshRole) {
         userMessageService.checkCanGetMessageContent(messageId, mshRole);
     }
 
-    @GetMapping(value = "/envelopes")
+    @GetMapping(value = "/internal/user/message/envelopes")
     public ResponseEntity<ByteArrayResource> downloadEnvelopes(@RequestParam(value = "messageId", required = true) String messageId,
                                                                @RequestParam(value = "mshRole") MSHRole mshRole) {
         return getByteArrayResourceResponseEntity(messageId, mshRole);

@@ -30,7 +30,7 @@ export class PModeArchiveComponent extends mix(BaseListComponent)
   .with(ModifiableListMixin, ClientPageableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  static readonly PMODE_URL: string = 'rest/pmode';
+  static readonly PMODE_URL: string = 'rest/internal/admin/pmode';
   static readonly PMODE_CSV_URL: string = PModeArchiveComponent.PMODE_URL + '/csv';
 
   @ViewChild('descriptionTpl', {static: false}) public descriptionTpl: TemplateRef<any>;

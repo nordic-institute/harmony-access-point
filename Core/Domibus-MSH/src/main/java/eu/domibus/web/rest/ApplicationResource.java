@@ -15,7 +15,7 @@ import eu.domibus.web.rest.ro.DomibusInfoRO;
 import eu.domibus.web.rest.ro.PasswordPolicyRO;
 import eu.domibus.web.rest.ro.SupportTeamInfoRO;
 import org.slf4j.Logger;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -30,7 +30,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * Rest for getting application related information
  */
 @RestController
-@RequestMapping(value = "/rest/application")
+@RequestMapping(value = "/rest")
 public class ApplicationResource {
 
     private static final Logger LOG = DomibusLoggerFactory.getLogger(ApplicationResource.class);
@@ -39,39 +39,45 @@ public class ApplicationResource {
     static final String SUPPORT_TEAM_NAME_KEY = DOMIBUS_UI_SUPPORT_TEAM_NAME;
     static final String SUPPORT_TEAM_EMAIL_KEY = DOMIBUS_UI_SUPPORT_TEAM_EMAIL;
 
-    @Autowired
-    private DomibusVersionService domibusVersionService;
+    private final DomibusVersionService domibusVersionService;
 
-    @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected final DomibusConfigurationService domibusConfigurationService;
 
-    @Autowired
-    protected DomainService domainService;
+    protected final DomainService domainService;
 
-    @Autowired
-    protected DomibusCoreMapper coreMapper;
+    protected final DomibusCoreMapper coreMapper;
 
-    @Autowired
-    protected DomainContextProvider domainContextProvider;
+    protected final DomainContextProvider domainContextProvider;
 
-    @Autowired
-    protected AuthUtils authUtils;
+    protected final AuthUtils authUtils;
 
-    @Autowired
-    private DomibusTaskExecutor domainTaskExecutor;
+    private final DomibusTaskExecutor domainTaskExecutor;
 
-    @Autowired
     protected DomibusLocalCacheService domibusLocalCacheService;
+
+    public ApplicationResource(DomibusVersionService domibusVersionService, DomibusPropertyProvider domibusPropertyProvider,
+                               DomibusConfigurationService domibusConfigurationService, DomainService domainService,
+                               DomibusCoreMapper coreMapper, DomainContextProvider domainContextProvider, AuthUtils authUtils,
+                               DomibusTaskExecutor domainTaskExecutor) {
+        this.domibusVersionService = domibusVersionService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.domibusConfigurationService = domibusConfigurationService;
+        this.domainService = domainService;
+        this.coreMapper = coreMapper;
+        this.domainContextProvider = domainContextProvider;
+        this.authUtils = authUtils;
+        this.domainTaskExecutor = domainTaskExecutor;
+    }
 
     /**
      * Rest method for the Domibus Info (Version, Build Time, ...)
      *
      * @return Domibus Info
      */
-    @RequestMapping(value = "info", method = RequestMethod.GET)
+    @RequestMapping(value = "/internal/user/application/info", method = RequestMethod.GET)
+//    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
     public DomibusInfoRO getDomibusInfo() {
         LOG.debug("Getting application info");
         final DomibusInfoRO domibusInfoRO = new DomibusInfoRO();
@@ -85,7 +91,7 @@ public class ApplicationResource {
      *
      * @return Domibus Customized Name
      */
-    @RequestMapping(value = "name", method = RequestMethod.GET)
+    @RequestMapping(value = "/public/application/title", method = RequestMethod.GET)
     public String getDomibusName() {
         LOG.debug("Getting application name");
         Domain domain = null;
@@ -104,7 +110,7 @@ public class ApplicationResource {
      *
      * @return true if multi-tenancy is enabled
      */
-    @RequestMapping(value = "multitenancy", method = RequestMethod.GET)
+    @RequestMapping(value = "/internal/user/application/multitenancy", method = RequestMethod.GET)
     public Boolean getMultiTenancy() {
         LOG.debug("Getting multi-tenancy status");
         return domibusConfigurationService.isMultiTenantAware();
@@ -115,7 +121,7 @@ public class ApplicationResource {
      *
      * @return
      */
-    @RequestMapping(value = "extauthproviderenabled", method = RequestMethod.GET)
+    @RequestMapping(value = "/public/application/extauthproviderenabled", method = RequestMethod.GET)
     public boolean getExtAuthProviderEnabled() {
         LOG.debug("Getting external authentication provider enabled");
         return domibusConfigurationService.isExtAuthProviderEnabled();
@@ -127,7 +133,7 @@ public class ApplicationResource {
      * @param forDomain specifies if it is for the current domain, or super when false
      * @return password policy info
      */
-    @RequestMapping(value = "passwordPolicy", method = RequestMethod.GET)
+    @RequestMapping(value = "/internal/user/application/passwordPolicy", method = RequestMethod.GET)
     public PasswordPolicyRO getPasswordPolicy(@RequestParam(defaultValue = "true") Boolean forDomain) {
         LOG.debug("Getting password policy fo domain: {}", forDomain);
 
@@ -151,7 +157,7 @@ public class ApplicationResource {
      *
      * @return password policy info
      */
-    @RequestMapping(value = "pluginPasswordPolicy", method = RequestMethod.GET)
+    @RequestMapping(value = "/internal/user/application/pluginPasswordPolicy", method = RequestMethod.GET)
     public PasswordPolicyRO getPluginUsersPasswordPolicy() {
         LOG.debug("Getting plugin password policy");
 
@@ -167,7 +173,7 @@ public class ApplicationResource {
      *
      * @return {@code SupportTeamInfoRO} object
      */
-    @RequestMapping(value = "supportteam", method = RequestMethod.GET)
+    @RequestMapping(value = "/public/application/supportteam", method = RequestMethod.GET)
     public SupportTeamInfoRO getSupportTeamInfo() {
         LOG.debug("Getting support team info");
         SupportTeamInfoRO supportTeamInfoRO = new SupportTeamInfoRO();

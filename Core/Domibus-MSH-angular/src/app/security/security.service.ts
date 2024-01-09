@@ -30,6 +30,11 @@ export class SecurityService {
 
   private initialiseAppPromise: Promise<User>;
 
+  private securityPublicUrl = 'rest/public/security';
+  private securityPrivateUrl = 'rest/internal/user/security';
+  private appUrl = 'rest/internal/user/application';
+  private userUrl = 'rest/internal/user/security/user';
+
   public static async getAllowedRolesForSTandMT(stRoles, mtRoles) {
     let domainService = SecurityService.injector.get<DomainService>(DomainService);
     let isMulti = await domainService.isMultiDomain().toPromise();
@@ -62,7 +67,10 @@ export class SecurityService {
   }
 
   private async doLogin(username: string, password: string): Promise<User> {
-    const user = await this.http.post<User>('rest/security/authentication', {username: username, password: password}).toPromise();
+    const user = await this.http.post<User>(this.securityPublicUrl + '/authentication', {
+      username: username,
+      password: password
+    }).toPromise();
     if (!user) {
       throw new Error('An error occurred while logging in.');
     }
@@ -81,7 +89,8 @@ export class SecurityService {
     this.clearSession();
     this.domainService.resetDomain();
 
-    return this.http.delete('rest/security/authentication').subscribe((res) => {
+    return this.http.delete(this.securityPrivateUrl + '/authentication').subscribe((res) => {
+        console.log('logged out 0')
         this.securityEventService.notifyLogoutSuccessEvent(res);
       },
       (error: any) => {
@@ -97,7 +106,7 @@ export class SecurityService {
 
   getPluginPasswordPolicy(): Promise<PasswordPolicyRO> {
     if (!this.pluginPasswordPolicy) {
-      this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>('rest/application/pluginPasswordPolicy')
+      this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>(this.appUrl + '/pluginPasswordPolicy')
         .map(this.formatValidationMessage)
         .toPromise();
     }
@@ -125,11 +134,11 @@ export class SecurityService {
   }
 
   isUserConnected(): Promise<string> {
-    return this.http.get<string>('rest/security/user/connected').toPromise();
+    return this.http.get<string>(this.userUrl + '/connected').toPromise();
   }
 
   getCurrentUserFromServer(): Promise<User> {
-    return this.http.get<User>('rest/security/user').toPromise();
+    return this.http.get<User>(this.userUrl).toPromise();
   }
 
   isAuthenticated(): Promise<boolean> {
@@ -180,7 +189,7 @@ export class SecurityService {
   }
 
   getPasswordPolicy(forDomain: boolean = true): Promise<PasswordPolicyRO> {
-    return this.http.get<PasswordPolicyRO>('rest/application/passwordPolicy?forDomain=' + forDomain)
+    return this.http.get<PasswordPolicyRO>(this.appUrl + '/passwordPolicy?forDomain=' + forDomain)
       .map(this.formatValidationMessage)
       .toPromise();
   }
@@ -220,7 +229,7 @@ export class SecurityService {
   }
 
   async changePassword(params): Promise<any> {
-    const res = this.http.put('rest/security/user/password', params).toPromise();
+    const res = this.http.put(this.userUrl + '/password', params).toPromise();
     await res;
 
     const currentUser = this.getCurrentUser();

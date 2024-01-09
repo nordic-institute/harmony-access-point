@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 @RestController
-@RequestMapping(value = "/rest/alerts")
+@RequestMapping(value = "/rest/internal/admin/alerts")
 @Validated
 public class AlertResource extends BaseResource {
 

@@ -77,7 +77,7 @@ class ErrorLogResourceIT extends AbstractIT {
 
     @Test
     void getErrorLog_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/errorlogs")
+        MvcResult result = mockMvc.perform(get("/rest/internal/user/errorlogs")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
                         .param("messageInErrorId", mockMessageId)
@@ -102,7 +102,7 @@ class ErrorLogResourceIT extends AbstractIT {
 
     @Test
     void getCsv_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/errorlogs/csv")
+        MvcResult result = mockMvc.perform(get("/rest/internal/user/errorlogs/csv")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())

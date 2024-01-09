@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/messagefilters")
+@RequestMapping(value = "/rest/internal/admin/messagefilters")
 public class MessageFilterResource extends BaseResource {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageFilterResource.class);

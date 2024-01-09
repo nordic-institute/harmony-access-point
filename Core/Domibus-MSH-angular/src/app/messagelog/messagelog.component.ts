@@ -42,13 +42,17 @@ export class MessageLogComponent extends mix(BaseListComponent)
   .with(FilterableListMixin, ServerPageableListMixin, ServerSortableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  static readonly RESEND_URL: string = 'rest/message/restore?messageId=${messageId}';
-  static readonly RESEND_SELECTED_URL: string = 'rest/message/failed/restore/selected';
-  static readonly RESEND_ALL_URL: string = 'rest/message/failed/restore/filtered';
-  static readonly DOWNLOAD_MESSAGE_URL: string = 'rest/message/download?messageId=${messageId}&mshRole=${mshRole}';
-  static readonly CAN_DOWNLOAD_MESSAGE_URL: string = 'rest/message/exists?messageId=${messageId}&mshRole=${mshRole}';
-  static readonly MESSAGE_LOG_URL: string = 'rest/messagelog';
-  static readonly DOWNLOAD_ENVELOPE_URL: string = 'rest/message/envelopes?messageId=${messageId}&mshRole=${mshRole}';
+  private static userUrl = 'rest/internal/user';
+
+  static readonly MESSAGE_LOG_URL: string = MessageLogComponent.userUrl + '/messagelog';
+  static readonly DOWNLOAD_MESSAGE_URL: string = MessageLogComponent.userUrl + '/message/download?messageId=${messageId}&mshRole=${mshRole}';
+  static readonly CAN_DOWNLOAD_MESSAGE_URL: string = MessageLogComponent.userUrl + '/message/exists?messageId=${messageId}&mshRole=${mshRole}';
+  static readonly DOWNLOAD_ENVELOPE_URL: string = MessageLogComponent.userUrl + '/message/envelopes?messageId=${messageId}&mshRole=${mshRole}';
+
+  private static readonly adminUrl = 'rest/internal/admin/message';
+  static readonly RESEND_URL: string = MessageLogComponent.adminUrl + '/restore?messageId=${messageId}';
+  static readonly RESEND_SELECTED_URL: string = MessageLogComponent.adminUrl + '/failed/restore/selected';
+  static readonly RESEND_ALL_URL: string = MessageLogComponent.adminUrl + '/failed/restore/filtered';
 
   @ViewChild('rowWithDateFormatTpl', {static: false}) public rowWithDateFormatTpl: TemplateRef<any>;
   @ViewChild('nextAttemptInfoTpl', {static: false}) public nextAttemptInfoTpl: TemplateRef<any>;

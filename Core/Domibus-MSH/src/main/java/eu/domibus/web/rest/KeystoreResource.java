@@ -32,15 +32,13 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTO
  * @since 5.0
  */
 @RestController
-@RequestMapping(value = "/rest/keystore")
+@RequestMapping(value = "/rest/internal/admin/keystore")
 public class KeystoreResource extends TruststoreResourceBase {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(KeystoreResource.class);
 
     private final MultiDomainCryptoService multiDomainCertificateProvider;
 
     private final DomainContextProvider domainProvider;
-
-    private final ErrorHandlerService errorHandlerService;
 
     public KeystoreResource(MultiDomainCryptoService multiDomainCertificateProvider,
                             DomainContextProvider domainProvider,
@@ -58,7 +56,6 @@ public class KeystoreResource extends TruststoreResourceBase {
 
         this.multiDomainCertificateProvider = multiDomainCertificateProvider;
         this.domainProvider = domainProvider;
-        this.errorHandlerService = errorHandlerService;
     }
 
     @Override

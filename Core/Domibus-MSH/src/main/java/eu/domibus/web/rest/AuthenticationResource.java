@@ -44,7 +44,7 @@ import static eu.domibus.web.rest.error.ErrorMessages.DEFAULT_MESSAGE_FOR_AUTHEN
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/security")
+@RequestMapping(value = "/rest")
 @Validated
 public class AuthenticationResource {
 
@@ -88,7 +88,7 @@ public class AuthenticationResource {
         return errorHandlerService.createResponse(ex, HttpStatus.FORBIDDEN);
     }
 
-    @PostMapping(value = "authentication")
+    @PostMapping(value = "/public/security/authentication")
     public UserRO authenticate(@RequestBody @Valid LoginRO loginRO, HttpServletResponse response, HttpServletRequest request) {
 
         String domainCode = userDomainService.getDomainForUser(loginRO.getUsername());
@@ -119,7 +119,7 @@ public class AuthenticationResource {
         return createUserRO(principal, loginRO.getUsername());
     }
 
-    @DeleteMapping(value = "authentication")
+    @DeleteMapping(value = "/internal/user/security/authentication")
     public void logout(HttpServletRequest request, HttpServletResponse response) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null) {
@@ -141,12 +141,12 @@ public class AuthenticationResource {
      *
      * @return always true
      */
-    @GetMapping(value = "user/connected")
+    @GetMapping(value = "/internal/user/security/user/connected")
     public boolean isUserConnected() {
         return true;
     }
 
-    @GetMapping(value = "user")
+    @GetMapping(value = "/internal/user/security/user")
     public UserRO getUser() {
         LOG.debug("get user - start");
         DomibusUserDetails domibusUserDetails = authenticationService.getLoggedUser();
@@ -159,7 +159,7 @@ public class AuthenticationResource {
      *
      * @return the current domain
      */
-    @GetMapping(value = "user/domain")
+    @GetMapping(value = "/internal/user/security/user/domain")
     public DomainRO getCurrentDomain() {
         LOG.debug("Getting current domain");
         Domain domain = domainContextProvider.getCurrentDomainSafely();
@@ -171,7 +171,7 @@ public class AuthenticationResource {
      *
      * @param domainCode the code of the new current domain
      */
-    @PutMapping(value = "user/domain")
+    @PutMapping(value = "/internal/super/security/user/domain")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void setCurrentDomain(@RequestBody @Valid String domainCode) {
         LOG.debug("Setting current domain " + domainCode);
@@ -183,7 +183,7 @@ public class AuthenticationResource {
      *
      * @param param the object holding the current and new passwords of the current user
      */
-    @PutMapping(value = "user/password")
+    @PutMapping(value = "/internal/user/security/user/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@RequestBody @Valid ChangePasswordRO param) {
         authenticationService.changePassword(param.getCurrentPassword(), param.getNewPassword());

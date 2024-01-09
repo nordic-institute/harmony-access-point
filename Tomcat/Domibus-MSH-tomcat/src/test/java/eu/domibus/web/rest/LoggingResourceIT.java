@@ -81,7 +81,7 @@ public class LoggingResourceIT extends AbstractIT {
     @WithMockUser
     void getLogLevel_accessDenied() {
         // the order of the items are not checked
-        Assertions.assertThrows(NestedServletException.class, () -> mockMvc.perform(get("/rest/logging/loglevel")));
+        Assertions.assertThrows(NestedServletException.class, () -> mockMvc.perform(get("/rest/internal/admin/logging/loglevel")));
     }
 
     @Test
@@ -112,7 +112,7 @@ public class LoggingResourceIT extends AbstractIT {
         Mockito.when(loggingService.getLoggingLevel(loggingFilterRequestRO.getLoggerName(), loggingFilterRequestRO.isShowClasses())).thenReturn(loggingEntryList);
 
         // the order of the items are not checked
-        mockMvc.perform(get("/rest/logging/loglevel")
+        mockMvc.perform(get("/rest/internal/admin/logging/loglevel")
                         .param("page", loggingFilterRequestRO.getPage() + "")
                         .param("loggerName", loggingFilterRequestRO.getLoggerName())
                         .param("pageSize", loggingFilterRequestRO.getPageSize() + "")

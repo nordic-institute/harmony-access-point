@@ -176,8 +176,10 @@ export class JmsComponent extends mix(BaseListComponent)
     this._selectedSource = this.queues.find(el => el.name == this.filter.source);
   }
 
+  private url = 'rest/internal/admin/jms/';
+
   private getDestinations(): Observable<any> {
-    return this.http.get<any>('rest/jms/destinations')
+    return this.http.get<any>(this.url + 'destinations')
       .map(response => response.jmsDestinations)
       .catch((error) => this.alertService.exception('Could not load queues ', error));
   }
@@ -240,7 +242,7 @@ export class JmsComponent extends mix(BaseListComponent)
   }
 
   protected get GETUrl(): string {
-    return 'rest/jms/messages';
+    return this.url + 'messages';
   }
 
   protected async onBeforeGetData(): Promise<any> {
@@ -424,7 +426,7 @@ export class JmsComponent extends mix(BaseListComponent)
   async serverMoveSelected(payload: MessagesRequestRO) {
     super.isSaving = true;
     try {
-      await this.http.post('rest/jms/messages/action', payload).toPromise();
+      await this.http.post(this.url + '/messages/action', payload).toPromise();
       // refresh destinations
       this.refreshDestinations().subscribe(res => {
         this.setDefaultQueue(this.currentSearchSelectedSource.name);
@@ -444,7 +446,7 @@ export class JmsComponent extends mix(BaseListComponent)
 
   async serverRemove(source: string, messageIds: Array<any>): Promise<void> {
     try {
-      const res = await this.http.post('rest/jms/messages/action', {
+      const res = await this.http.post(this.url + '/messages/action', {
         source: source,
         selectedMessages: messageIds,
         action: 'REMOVE'
@@ -477,7 +479,7 @@ export class JmsComponent extends mix(BaseListComponent)
   }
 
   get csvUrl(): string {
-    return 'rest/jms/csv?' + this.createAndSetParameters();
+    return this.url + 'csv?' + this.createAndSetParameters();
   }
 
   isDirty(): boolean {

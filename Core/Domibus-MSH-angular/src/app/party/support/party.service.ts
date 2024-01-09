@@ -12,11 +12,12 @@ import {FileUploadValidatorService} from '../../common/file-upload-validator.ser
 
 @Injectable()
 export class PartyService {
-  static readonly CERTIFICATE: string = 'rest/party/{partyName}/certificate';
-  static readonly LIST_PROCESSES: string = 'rest/party/processes';
-  static readonly LIST_PARTIES: string = 'rest/party/list?pageSize=0';
-  static readonly UPDATE_PARTIES: string = 'rest/party/update';
-  static readonly CSV_PARTIES: string = 'rest/party/csv';
+  private static readonly url = 'rest/internal/admin/party';
+  static readonly CERTIFICATE: string = PartyService.url + '/{partyName}/certificate';
+  static readonly LIST_PROCESSES: string = PartyService.url + '/processes';
+  static readonly LIST_PARTIES: string = PartyService.url + '/list?pageSize=0';
+  static readonly UPDATE_PARTIES: string = PartyService.url + '/update';
+  static readonly CSV_PARTIES: string = PartyService.url + '/csv';
 
   constructor(private http: HttpClient, private fileUploadValidatorService: FileUploadValidatorService) {
   }

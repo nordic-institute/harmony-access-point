@@ -12,16 +12,17 @@ import 'rxjs-compat/add/observable/from';
  */
 @Injectable()
 export class AuditService {
+  static readonly BASE_URL = 'rest/internal/admin/audit';
 
   constructor(private http: HttpClient) {
   }
 
   countAuditLogs(searchParams: HttpParams): Observable<number> {
-    return this.http.get<number>('rest/audit/count', {params: searchParams});
+    return this.http.get<number>(AuditService.BASE_URL + '/count', {params: searchParams});
   }
 
   listTargetTypes(): Observable<string[]> {
-    return this.http.get<string[]>('rest/audit/targets');
+    return this.http.get<string[]>(AuditService.BASE_URL + '/targets');
   }
 
   listActions(): Observable<string> {

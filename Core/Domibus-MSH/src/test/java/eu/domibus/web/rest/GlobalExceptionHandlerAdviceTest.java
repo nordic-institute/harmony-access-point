@@ -185,7 +185,7 @@ public class GlobalExceptionHandlerAdviceTest {
 
     private String mockMvcResultContent(ResultMatcher expectedStatus) throws Exception {
         String dummyPayload = "[]";
-        MvcResult result = mockMvc.perform(put("/rest/plugin/users")
+        MvcResult result = mockMvc.perform(put("/rest/internal/admin/plugin/users")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(dummyPayload)
         )
@@ -198,7 +198,7 @@ public class GlobalExceptionHandlerAdviceTest {
 
     private MockHttpServletResponse mockMvcPmodeCall() throws Exception {
         MultipartFile file = new MockMultipartFile("filename", new byte[]{1, 0, 1});
-        MvcResult result = mockMvcPmode.perform(post("/rest/pmode")
+        MvcResult result = mockMvcPmode.perform(post("/rest/internal/admin/pmode")
                 .content(file.getBytes()))
                 .andReturn();
         return result.getResponse();

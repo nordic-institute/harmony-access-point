@@ -67,7 +67,7 @@ class MessageResourceIT extends AbstractIT {
 
     @Test
     void checkCanDownload_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/message/exists")
+        MvcResult result = mockMvc.perform(get("/rest/internal/user/message/exists")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
                         .param("messageId", messageId)
@@ -85,7 +85,7 @@ class MessageResourceIT extends AbstractIT {
     @Test
     void checkCanDownload_non_existing_message() throws Exception {
         String nonexistentMessageId = "msg_ack_100_XXX";
-        MvcResult result = mockMvc.perform(get("/rest/message/exists")
+        MvcResult result = mockMvc.perform(get("/rest/internal/user/message/exists")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
                         .param("messageId", nonexistentMessageId)
@@ -104,7 +104,7 @@ class MessageResourceIT extends AbstractIT {
 
     @Test
     void downloadUserMessage_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/message/download")
+        MvcResult result = mockMvc.perform(get("/rest/internal/user/message/download")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())
@@ -124,7 +124,7 @@ class MessageResourceIT extends AbstractIT {
 
     @Test
     void downloadEnvelopes_OK() throws Exception {
-        MvcResult result = mockMvc.perform(get("/rest/message/envelopes")
+        MvcResult result = mockMvc.perform(get("/rest/internal/user/message/envelopes")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                         .with(csrf())

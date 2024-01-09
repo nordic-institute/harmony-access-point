@@ -11,7 +11,9 @@ import {DomainService} from '../../security/domain.service';
 @Injectable()
 export class PluginUserService {
 
-  static readonly PLUGIN_USERS_URL: string = 'rest/plugin/users';
+  static readonly BASE_URL: string = 'rest/internal/admin/plugin/';
+  static readonly PLUGIN_USERS_URL: string = PluginUserService.BASE_URL + 'users';
+  public static CSV_URL = PluginUserService.BASE_URL + 'csv';
 
   public static passwordPattern = '^(?=.*[A-Z])(?=.*[ !#$%&\'()*+,-./:;<=>?@\\[^_`{|}~\\\]"])(?=.*[0-9])(?=.*[a-z]).{8,32}$';
   public static originalUserRequiredMessage = 'Original user field is required!';
@@ -19,7 +21,6 @@ export class PluginUserService {
   public static certificateIdPattern = 'CN=[a-zA-Z0-9_]+,O=[a-zA-Z0-9_]+,C=[a-zA-Z]{2}:[a-zA-Z0-9]+';
   public static certificateIdMessage = 'You should follow the rule CN=[name],O=[name],C=[country code]:[id]';
 
-  public static CSV_URL = 'rest/plugin/csv';
 
   readonly ROLE_AP_ADMIN = SecurityService.ROLE_AP_ADMIN;
 

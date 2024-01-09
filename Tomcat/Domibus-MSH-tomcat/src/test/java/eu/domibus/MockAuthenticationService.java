@@ -1,17 +1,32 @@
 package eu.domibus;
 
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.security.DomibusUserDetails;
 import eu.domibus.web.security.AuthenticationService;
 import eu.domibus.web.security.DomibusUserDetailsImpl;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.util.Collections;
+
+import static eu.domibus.AbstractIT.TEST_PLUGIN_PASSWORD;
+import static eu.domibus.AbstractIT.TEST_PLUGIN_USERNAME;
 
 public class MockAuthenticationService implements AuthenticationService {
     @Override
     public DomibusUserDetailsImpl authenticate(String username, String password, String domain) {
-        return null;
+        SecurityContextHolder.getContext()
+                .setAuthentication(new UsernamePasswordAuthenticationToken(
+                        TEST_PLUGIN_USERNAME,
+                        TEST_PLUGIN_PASSWORD,
+                        Collections.singleton(new SimpleGrantedAuthority(eu.domibus.api.security.AuthRole.ROLE_ADMIN.name()))));
+
+        DomibusUserDetailsImpl userDetails = getLoggedUser();
+        return userDetails;
     }
 
     @Override
@@ -20,7 +35,6 @@ public class MockAuthenticationService implements AuthenticationService {
 
     @Override
     public void changePassword(String currentPassword, String newPassword) {
-
     }
 
     @Override

@@ -12,7 +12,7 @@ import {AbstractControl, NgControl, NgForm} from '@angular/forms';
 })
 export class PmodeUploadComponent implements OnInit {
 
-  private url = 'rest/pmode';
+  private url = 'rest/internal/admin/pmode';
   submitInProgress = false;
   description = '';
   useFileSelector = true;

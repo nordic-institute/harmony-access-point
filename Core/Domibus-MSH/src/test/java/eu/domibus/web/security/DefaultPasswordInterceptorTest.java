@@ -45,7 +45,7 @@ public class DefaultPasswordInterceptorTest {
             result = "true";
 
             request.getRequestURI();
-            result = "domibus/rest/authentication";
+            result = "domibus/rest/public/authentication";
 
             authUtils.getUserDetails();
             result = domibusUserDetails;
@@ -72,7 +72,7 @@ public class DefaultPasswordInterceptorTest {
             result = "true";
 
             request.getRequestURI();
-            result = "domibus/rest/authentication";
+            result = "domibus/rest/public/authentication";
 
             authUtils.getUserDetails();
             result = domibusUserDetails;
@@ -97,7 +97,7 @@ public class DefaultPasswordInterceptorTest {
             result = "true";
 
             request.getRequestURI();
-            result = "domibus/rest/authentication";
+            result = "domibus/rest/public/authentication";
 
             authUtils.getUserDetails();
             result = null;

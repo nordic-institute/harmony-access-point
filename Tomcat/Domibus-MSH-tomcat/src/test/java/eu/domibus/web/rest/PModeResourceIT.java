@@ -48,7 +48,7 @@ class PModeResourceIT extends AbstractIT {
         try(InputStream pmodeInputStream = new ClassPathResource("dataset/pmode/PModeTemplate.xml").getInputStream()) {
             byte[] pmodeByteArray = IOUtils.toByteArray(pmodeInputStream);
             MockMultipartFile multiPartFile = new MockMultipartFile("file", "pmode1.xml", MimeTypeUtils.APPLICATION_XML_VALUE, pmodeByteArray);
-            mockMvc.perform(multipart("/rest/pmode")
+            mockMvc.perform(multipart("/rest/internal/admin/pmode")
                             .file(multiPartFile)
                             .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                             .with(csrf())
@@ -58,7 +58,7 @@ class PModeResourceIT extends AbstractIT {
                     .andReturn();
 
             // Get current
-            MvcResult getCurrentResult = mockMvc.perform(get("/rest/pmode/current")
+            MvcResult getCurrentResult = mockMvc.perform(get("/rest/internal/admin/pmode/current")
                             .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                             .with(csrf())
                     )
@@ -71,7 +71,7 @@ class PModeResourceIT extends AbstractIT {
             Assertions.assertEquals("testPmode", pmodeResponseRO.getDescription());
 
             // Download
-            MvcResult downloadResult = mockMvc.perform(get("/rest/pmode/" + pmodeResponseRO.getId())
+            MvcResult downloadResult = mockMvc.perform(get("/rest/internal/admin/pmode/" + pmodeResponseRO.getId())
                             .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                             .with(csrf())
                     )

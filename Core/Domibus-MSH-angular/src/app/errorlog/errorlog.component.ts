@@ -23,7 +23,7 @@ export class ErrorLogComponent extends mix(BaseListComponent)
   .with(FilterableListMixin, ServerSortableListMixin, ServerPageableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  static readonly ERROR_LOG_URL: string = 'rest/errorlogs';
+  static readonly ERROR_LOG_URL: string = 'rest/internal/user/errorlogs';
   static readonly ERROR_LOG_CSV_URL: string = ErrorLogComponent.ERROR_LOG_URL + '/csv?';
 
   @ViewChild('rowWithDateFormatTpl', {static: false}) rowWithDateFormatTpl: TemplateRef<any>;

@@ -9,10 +9,15 @@ import {Title} from '@angular/platform-browser';
 @Injectable()
 export class DomainService {
 
-  static readonly MULTI_TENANCY_URL: string = 'rest/application/multitenancy';
-  static readonly CURRENT_DOMAIN_URL: string = 'rest/security/user/domain';
-  static readonly APP_DOMAIN_LIST_URL = 'rest/domains';
-  static readonly USER_DOMAIN_LIST_URL = 'rest/userdomains';
+  private static readonly privateAppUrl = 'rest/internal/user/application';
+  private static readonly publicAppUrl = 'rest/public/application';
+  private static readonly superUrl = 'rest/internal/super';
+
+  static readonly MULTI_TENANCY_URL: string = DomainService.privateAppUrl + '/multitenancy';
+  static readonly GET_CURRENT_DOMAIN_URL: string = 'rest/internal/user/security/user/domain';
+  static readonly SET_CURRENT_DOMAIN_URL: string = DomainService.superUrl + '/security/user/domain';
+  static readonly APP_DOMAIN_LIST_URL = DomainService.superUrl + '/domains';
+  static readonly USER_DOMAIN_LIST_URL = DomainService.superUrl + '/userdomains';
 
   private isMultiDomainSubject: Subject<boolean>;
   private domainSubject: Subject<Domain>;
@@ -40,7 +45,7 @@ export class DomainService {
   getCurrentDomain(): Observable<Domain> {
     if (!this.domainSubject) {
       var subject = new BehaviorSubject<Domain>(null);
-      this.http.get<Domain>(DomainService.CURRENT_DOMAIN_URL)
+      this.http.get<Domain>(DomainService.GET_CURRENT_DOMAIN_URL)
         .subscribe(res => {
           subject.next(res);
         }, (error: any) => {
@@ -53,7 +58,7 @@ export class DomainService {
   }
 
   retrieveCurrentDomain(): Promise<Domain> {
-    return this.http.get<Domain>(DomainService.CURRENT_DOMAIN_URL).toPromise();
+    return this.http.get<Domain>(DomainService.GET_CURRENT_DOMAIN_URL).toPromise();
   }
 
   resetDomain(): void {
@@ -91,7 +96,7 @@ export class DomainService {
   }
 
   setCurrentDomain(domain: Domain) {
-    return this.http.put(DomainService.CURRENT_DOMAIN_URL, domain.code).toPromise().then(() => {
+    return this.http.put(DomainService.SET_CURRENT_DOMAIN_URL, domain.code).toPromise().then(() => {
       if (this.domainSubject) {
         this.domainSubject.next(domain);
       }
@@ -99,7 +104,7 @@ export class DomainService {
   }
 
   private getTitle(): Promise<string> {
-    return this.http.get<string>('rest/application/name').toPromise();
+    return this.http.get<string>(DomainService.publicAppUrl + '/title').toPromise();
   }
 
   setAppTitle() {
