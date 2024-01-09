@@ -42,7 +42,6 @@ class DomainResourceIT extends BaseResourceIT {
     @Test
     void getDomains() throws Exception {
 //        login("user", "123456");
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         MvcResult result = mockMvc.perform(get("/rest/internal/super/domains")
                                 .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                                 .with(csrf())

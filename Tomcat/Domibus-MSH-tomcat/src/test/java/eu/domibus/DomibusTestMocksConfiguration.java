@@ -35,7 +35,6 @@ public class DomibusTestMocksConfiguration {
 //    @Primary
 //    @Bean()
 //    public AuthenticationService authenticationService() {
-////        return new AuthenticationServiceImpl();
 //        return new MockAuthenticationService();
 //    }
 

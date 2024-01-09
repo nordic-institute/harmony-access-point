@@ -37,9 +37,8 @@ class ApplicationResourceIT extends BaseResourceIT {
 
     @Test
     void getAppInfo() throws Exception {
-        logout();
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 //        login("user", "123456");
+//        loginWithAdmin();
         MvcResult result = mockMvc.perform(get("/rest/internal/user/application/info")
                         .with(csrf())
                 )

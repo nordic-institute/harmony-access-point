@@ -15,6 +15,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * @author Ion Perpegel
+ * @since 5.2
+ * Base class for IT test classes that test resources
+ */
 @Transactional
 class BaseResourceIT extends AbstractIT {
     private MockMvc authMockMvc;
@@ -39,11 +44,9 @@ class BaseResourceIT extends AbstractIT {
         MockMvc mockMvc = MockMvcBuilders.standaloneSetup(authenticationResource)
                 .build();
 
-
         LoginRO payload = new LoginRO();
         payload.setUsername(userName);
         payload.setPassword(userPass);
-
 
         MvcResult result = mockMvc.perform(post("/rest/public/security/authentication")
                         .content(asJsonString(payload))
