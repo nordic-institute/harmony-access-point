@@ -7,6 +7,8 @@ import org.junit.Assert;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -20,20 +22,27 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Transactional
-class DomainResourceIT extends AbstractIT {
+class DomainResourceIT extends BaseResourceIT {
     private MockMvc mockMvc;
 
     @Autowired
     DomainResource domainResource;
 
+    @Override
+    protected void setAuth() {
+        //intentionally
+    }
+
     @BeforeEach
     public void setUp() {
-        this.mockMvc = MockMvcBuilders.standaloneSetup(domainResource)
-                .build();
+        super.setUp();
+        this.mockMvc = MockMvcBuilders.standaloneSetup(domainResource).build();
     }
 
     @Test
-    void gettDomains() throws Exception {
+    void getDomains() throws Exception {
+//        login("user", "123456");
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         MvcResult result = mockMvc.perform(get("/rest/internal/super/domains")
                                 .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
                                 .with(csrf())

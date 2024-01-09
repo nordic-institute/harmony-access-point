@@ -6,6 +6,8 @@ import eu.domibus.web.rest.ro.DomibusInfoRO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -16,7 +18,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Transactional
-class ApplicationResourceIT extends AbstractIT {
+class ApplicationResourceIT extends BaseResourceIT {
     private MockMvc mockMvc;
 
     @Autowired
@@ -29,12 +31,15 @@ class ApplicationResourceIT extends AbstractIT {
 
     @BeforeEach
     public void setUp() {
-        this.mockMvc = MockMvcBuilders.standaloneSetup(applicationResource)
-                .build();
+        super.setUp();
+        this.mockMvc = MockMvcBuilders.standaloneSetup(applicationResource).build();
     }
 
     @Test
     void getAppInfo() throws Exception {
+        logout();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+//        login("user", "123456");
         MvcResult result = mockMvc.perform(get("/rest/internal/user/application/info")
                         .with(csrf())
                 )

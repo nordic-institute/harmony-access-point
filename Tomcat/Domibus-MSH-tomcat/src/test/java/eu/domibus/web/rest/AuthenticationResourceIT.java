@@ -21,11 +21,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Transactional
-class AuthenticationResourceIT extends AbstractIT {
+class AuthenticationResourceIT extends BaseResourceIT {
     private MockMvc mockMvc;
-
-    @Autowired
-    AuthenticationResource authenticationResource;
 
     @Override
     protected void setAuth() {
@@ -34,17 +31,13 @@ class AuthenticationResourceIT extends AbstractIT {
 
     @BeforeEach
     public void setUp() {
-        this.mockMvc = MockMvcBuilders.standaloneSetup(authenticationResource)
-                .build();
+        super.setUp();
+        mockMvc = MockMvcBuilders.standaloneSetup(authenticationResource).build();
     }
 
     @Test
-    void logOutAndLogIn() throws Exception {
-        LoginRO payload = new LoginRO();
-        payload.setUsername(TEST_PLUGIN_USERNAME);
-        payload.setPassword(TEST_PLUGIN_PASSWORD);
-
-        MvcResult result = login(payload);
+    void logInAndOut() throws Exception {
+        MvcResult result = loginWithAdmin();
 
         String content = result.getResponse().getContentAsString();
         UserRO user = objectMapper.readValue(content, UserRO.class);
@@ -63,11 +56,7 @@ class AuthenticationResourceIT extends AbstractIT {
         String content = result1.getResponse().getContentAsString();
         Assert.assertEquals(StringUtils.EMPTY, content);
 
-        LoginRO payload = new LoginRO();
-        payload.setUsername(TEST_PLUGIN_USERNAME);
-        payload.setPassword(TEST_PLUGIN_PASSWORD);
-
-        MvcResult result2 = login(payload);
+        MvcResult result2 = loginWithAdmin();
         String content2 = result2.getResponse().getContentAsString();
         UserRO user1 = objectMapper.readValue(content2, new TypeReference<UserRO>() {});
 
@@ -81,23 +70,4 @@ class AuthenticationResourceIT extends AbstractIT {
         Assert.assertEquals(user1.getUsername(), user2.getUsername());
     }
 
-    private MvcResult login(LoginRO payload) throws Exception {
-        MvcResult result = mockMvc.perform(post("/rest/public/security/authentication")
-                        .content(asJsonString(payload))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .with(csrf())
-                )
-                .andExpect(status().is2xxSuccessful())
-                .andReturn();
-        return result;
-    }
-
-    private void logout() throws Exception {
-        mockMvc.perform(delete("/rest/internal/user/security/authentication")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
-                        .with(csrf())
-                )
-                .andExpect(status().is2xxSuccessful())
-                .andReturn();
-    }
 }
