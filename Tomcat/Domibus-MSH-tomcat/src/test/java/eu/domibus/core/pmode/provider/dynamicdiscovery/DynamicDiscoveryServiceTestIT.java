@@ -613,7 +613,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
     }
 
 
-    private void cleanBeforeLookup() {
+    private void cleanBeforeLookup() throws IOException {
         cleanTruststore();
         deleteAllFinalRecipients();
         refreshPmode();
@@ -623,13 +623,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
         multiDomainPModeProvider.refresh();
     }
 
-    private void cleanTruststore() {
-        List<String> initialAliasesInTheTruststore = new ArrayList<>();
-        initialAliasesInTheTruststore.add("blue_gw");
-        initialAliasesInTheTruststore.add("red_gw");
-        keepOnlyInitialCertificates(initialAliasesInTheTruststore);
-
-        multiDomainCryptoService.resetTrustStore(DOMAIN);
+    private void cleanTruststore() throws IOException {
+        certificateTestUtils.resetTruststore("keystores/gateway_truststore_dyn_disc.jks", "test123");
     }
 
     private void doLookupForFinalRecipient(String finalRecipient) throws EbMS3Exception {

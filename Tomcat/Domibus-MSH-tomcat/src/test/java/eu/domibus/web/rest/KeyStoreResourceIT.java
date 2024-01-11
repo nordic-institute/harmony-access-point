@@ -30,7 +30,7 @@ import java.util.List;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_FILE_UPLOAD_MAX_SIZE;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 
-public class KeyStoreResourceIT extends AbstractIT {
+public class KeyStoreResourceIT extends BaseResourceIT {
     public static final String KEYSTORES = "keystores";
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TruststoreResourceIT.class);
@@ -52,6 +52,7 @@ public class KeyStoreResourceIT extends AbstractIT {
 
     @BeforeEach
     public void before() {
+        super.setUp();
         resetInitialStore();
     }
 

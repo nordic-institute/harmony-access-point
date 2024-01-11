@@ -1,6 +1,5 @@
 package eu.domibus.web.rest;
 
-import eu.domibus.AbstractIT;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.pki.DomibusCertificateException;
@@ -26,9 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -54,7 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Ion Perpegel
  * @since 5.0
  */
-public class TLSTruststoreResourceIT extends AbstractIT {
+public class TLSTruststoreResourceIT extends BaseResourceIT {
     public static final String KEYSTORES = "keystores";
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSTruststoreResourceIT.class);
@@ -78,15 +75,14 @@ public class TLSTruststoreResourceIT extends AbstractIT {
     @Autowired
     TLSCertificateManagerImpl tlsCertificateManager;
 
-    private MockMvc mockMvc;
 
     protected RestUtilBase restUtil;
 
     @BeforeEach
     public void before() {
-        mockMvc = MockMvcBuilders.standaloneSetup(tlsTruststoreResource).build();
+        super.setUp();
         resetInitialTruststore();
-        restUtil = new RestUtil(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD, mockMvc);
+        restUtil = new RestUtil(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD, mockMvc);
     }
 
     @Test
@@ -168,14 +164,14 @@ public class TLSTruststoreResourceIT extends AbstractIT {
 
     @Test
     @Transactional
-    @WithMockUser(username = TEST_PLUGIN_USERNAME, roles = {"ADMIN"})
+    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void uploadTrustStore() throws Exception {
 //        uploadTrustStore("keystores/default.jks", "default.jks");
 
         MvcResult result;
         result = uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks");
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("TLS truststore file has been successfully replaced.", content);
+        Assertions.assertEquals("\"TLS truststore file has been successfully replaced.\"", content);
     }
 
     private static String getAliases(KeyStore keystore) throws KeyStoreException {
@@ -203,7 +199,7 @@ public class TLSTruststoreResourceIT extends AbstractIT {
                             .file(multiPartFile)
                             .param("password", "test123")
                             .param("allowChangingDiskStoreProps", "false")
-                            .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                            .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                             .with(csrf()))
                     .andExpect(status().is2xxSuccessful())
                     .andReturn();
@@ -213,13 +209,13 @@ public class TLSTruststoreResourceIT extends AbstractIT {
 
     @Test
     @Transactional
-    @WithMockUser(username = TEST_PLUGIN_USERNAME, roles = {"ADMIN"})
+    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void downloadTrustStore() throws Exception {
         uploadTrustStore("keystores/default.jks", "default.jks");
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_RESOURCE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -251,7 +247,7 @@ public class TLSTruststoreResourceIT extends AbstractIT {
 
     @Test
     @Transactional
-    @WithMockUser(username = TEST_PLUGIN_USERNAME, roles = {"ADMIN"})
+    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void addWithSecurityProfiles() throws Exception {
         //given
         uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks");
@@ -261,25 +257,25 @@ public class TLSTruststoreResourceIT extends AbstractIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("Certificate [red_gw_rsa_decrypt] has been successfully added to the [TLS.truststore].", content);
+        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully added to the [TLS.truststore].\"", content);
     }
 
     @Test
     @Transactional
-    @WithMockUser(username = TEST_PLUGIN_USERNAME, roles = {"ADMIN"})
+    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void deleteWithSecurityProfiles() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks");
         MvcResult result = restUtil.addCertificateToStore(TEST_ENDPOINT_ADD_WITH_SECURITY_PROFILES);
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("Certificate [red_gw_rsa_decrypt] has been successfully added to the [TLS.truststore].", content);
+        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully added to the [TLS.truststore].\"", content);
 
         //when
         result = restUtil.deleteCertificateFromStore(TEST_ENDPOINT_DELETE_WITH_SECURITY_PROFILES);
 
         //then
         content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("Certificate [red_gw_rsa_decrypt] has been successfully removed from the [TLS.truststore].", content);
+        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully removed from the [TLS.truststore].\"", content);
     }
 
     @Test

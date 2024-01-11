@@ -12,7 +12,6 @@ import eu.domibus.core.payload.persistence.DatabasePayloadPersistence;
 import eu.domibus.core.spi.validation.UserMessageValidatorSpi;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -78,7 +77,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
 
         mockMvc.perform(multipart("/ext/messages/payloads/validation")
                         .file(file)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
@@ -104,7 +103,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
 
 
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_DOWNLOAD_PAYLOAD_MESSAGE_IDS, userMessage.getMessageId(), cid)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -120,7 +119,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
         String cid = "message";
 
         mockMvc.perform(get(TEST_ENDPOINT_DOWNLOAD_PAYLOAD_MESSAGE_IDS, "notFound", cid)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().isNotFound())
                 .andReturn();
@@ -145,7 +144,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
 
 
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_DOWNLOAD_PAYLOAD_IDS, userMessage.getEntityId(), cid)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -161,7 +160,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
         String cid = "message";
 
         mockMvc.perform(get(TEST_ENDPOINT_DOWNLOAD_PAYLOAD_IDS, 16546546L, cid)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().isNotFound())
                 .andReturn();
@@ -186,7 +185,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
 
 
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_DOWNLOAD_PAYLOAD_IDS, userMessage.getEntityId(), cid)
-                        .with(httpBasic("user", TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic("user", TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is4xxClientError())
                 .andReturn();

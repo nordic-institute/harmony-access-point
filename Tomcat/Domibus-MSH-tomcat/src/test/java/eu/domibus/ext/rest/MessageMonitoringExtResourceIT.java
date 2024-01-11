@@ -108,7 +108,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         uml1_failed.getUserMessage().setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
         userMessageLogDao.update(uml1_failed);
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ATTEMPTS, uml1_failed.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -126,7 +126,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         failedMessagesCriteriaRO.setToDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId()) + 1));
         // when
         MvcResult result = mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -146,7 +146,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         failedMessagesCriteriaRO.setToDate("2000-01-01");
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -161,7 +161,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         failedMessagesCriteriaRO.setToDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -178,7 +178,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         failedMessagesCriteriaRO.setToDate("2999-01-01");
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_FINAL_STATUS_DELETE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -192,7 +192,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
     public void delete_finalStatus_id() throws Exception {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_FINAL_STATUS_DELETE_ID, uml4_received.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -212,7 +212,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         failedMessagesCriteriaRO.setToDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId()) + 1));
         // when
         MvcResult result = mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -236,7 +236,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         failedMessagesCriteriaRO.setToDate("2000-01-01");
         // when
         mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -251,7 +251,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         failedMessagesCriteriaRO.setToDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
         // when
         mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -265,7 +265,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
 
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_DELETE_ID, uml1_failed.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -281,7 +281,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
                         .param("finalRecipient", "finalRecipient2")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -297,7 +297,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED_ELAPSED, uml1_failed.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -312,7 +312,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
 
         // when
         mockMvc.perform(put(TEST_ENDPOINT_ENQUEUED_SEND, uml2_enqueued.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -325,7 +325,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
 
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_FAILED_DELETE, uml3_failed.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -339,7 +339,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
                         .param("finalRecipient", "finalRecipient3")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -354,7 +354,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -370,7 +370,7 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(delete(TEST_ENDPOINT_DELETE_ID, "notFound")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is4xxClientError())
                 .andReturn();

@@ -39,6 +39,7 @@ public class DefaultPasswordInterceptor extends HandlerInterceptorAdapter {
 
         final DomibusUserDetails userDetails = authUtils.getUserDetails();
         if (userDetails != null && userDetails.isDefaultPasswordUsed()) {
+            LOG.warn("Access refused: default password is used");
             response.setStatus(HttpURLConnection.HTTP_FORBIDDEN);
             return false;
         }

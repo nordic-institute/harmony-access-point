@@ -13,7 +13,6 @@ import eu.domibus.ext.domain.MessageAcknowledgementDTO;
 import eu.domibus.ext.domain.MessageAcknowledgementRequestDTO;
 import eu.domibus.messaging.XmlProcessingException;
 import org.hamcrest.CoreMatchers;
-import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -92,7 +91,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractIT {
     public void geAck() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ACK, uml1.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -106,7 +105,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractIT {
     public void getAck_notFound() throws Exception {
         // when
         mockMvc.perform(get(TEST_ENDPOINT_ACK, "notFound")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().isNotFound())
                 .andReturn();
@@ -116,7 +115,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractIT {
     public void getAck_wrongUser() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ACK, uml1.getUserMessage().getMessageId())
-                        .with(httpBasic("user", TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic("user", TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().isUnauthorized())
                 .andReturn();
@@ -133,7 +132,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractIT {
         MvcResult result = mockMvc.perform(post(TEST_ENDPOINT_RESOURCE_DELIVERED)
                         .content(asJsonString(messageAcknowledgementRequestDTO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(httpBasic("user", TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic("user", TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -151,7 +150,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractIT {
         MvcResult result = mockMvc.perform(post(TEST_ENDPOINT_RESOURCE_PROCESSED)
                         .content(asJsonString(messageAcknowledgementRequestDTO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(httpBasic("user", TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic("user", TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();

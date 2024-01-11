@@ -8,6 +8,9 @@ import eu.domibus.api.multitenancy.*;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
+import eu.domibus.api.security.AuthRole;
+import eu.domibus.api.user.User;
+import eu.domibus.api.user.UserState;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.configuration.Configuration;
 import eu.domibus.common.model.configuration.ConfigurationRaw;
@@ -21,6 +24,8 @@ import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.spring.DomibusApplicationContextListener;
 import eu.domibus.core.spring.DomibusRootConfiguration;
 import eu.domibus.core.spring.lock.LockDao;
+import eu.domibus.core.user.multitenancy.SuperUserManagementServiceImpl;
+import eu.domibus.core.user.ui.UserManagementServiceImpl;
 import eu.domibus.core.user.ui.UserRoleDao;
 import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -63,10 +68,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringWriter;
-import java.util.Calendar;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -92,14 +94,26 @@ public abstract class AbstractIT {
 
     protected static final int SERVICE_PORT = 8892;
 
-    public static final String TEST_PLUGIN_USERNAME = "admin";
+    public static final String TEST_ADMIN_USERNAME = "admin";
 
-    public static final String TEST_PLUGIN_PASSWORD = "123456";
+    public static final String TEST_ADMIN_PASSWORD = "123456";
+
+    public static final String TEST_ROLE_USER_USERNAME = "user";
+    public static final String TEST_ROLE_USER_PASSWORD = "123456";
+
+    public static final String TEST_SUPER_USERNAME = "super";
+    public static final String TEST_SUPER_PASSWORD = "123456";
 
     public ObjectMapper objectMapper = new ObjectMapper();
 
     @Autowired
     protected ITTestsService itTestsService;
+
+    @Autowired
+    SuperUserManagementServiceImpl superUserManagementService;
+
+    @Autowired
+    UserManagementServiceImpl userManagementService;
 
     @Autowired
     UserMessageDao userMessageDao;
@@ -167,11 +181,12 @@ public abstract class AbstractIT {
 
     @BeforeEach
     public void initInstance() {
-        domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
-
         setAuth();
 
         if (!springContextInitialized) {
+            //the code below must run for general schema(without a domain)
+            domainContextProvider.clearCurrentDomain();
+
             LOG.info("Executing the ApplicationContextListener initialization");
             try {
                 int secondsToSleep = 5;
@@ -187,14 +202,52 @@ public abstract class AbstractIT {
                 }
 
                 domibusApplicationContextListener.initializeForTests();
+
+                createSuperUser();
             } catch (Exception ex) {
                 LOG.warn("Domibus Application Context initialization failed", ex);
             } finally {
                 springContextInitialized = true;
             }
         }
+        //set the default domain as the current domain
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
     }
+
+    protected void createSuperUser() {
+        final List<User> usersWithFilters = superUserManagementService.findUsersWithFilters(AuthRole.ROLE_AP_ADMIN, TEST_SUPER_USERNAME, null, 0, 10);
+        if(usersWithFilters.size() > 0) {
+            return;
+        }
+
+        final ArrayList<User> superUsers = new ArrayList<>();
+        final User superUser = new User();
+        superUser.setStatus(UserState.NEW.name());
+        superUser.setUserName(TEST_SUPER_USERNAME);
+        superUser.setPassword(TEST_SUPER_PASSWORD);
+        superUser.setActive(true);
+        superUser.setAuthorities(Arrays.asList(AuthRole.ROLE_AP_ADMIN.name()));
+        superUsers.add(superUser);
+        superUserManagementService.updateUsers(superUsers);
+    }
+
+    protected void createUser() {
+        final List<User> usersWithFilters = userManagementService.findUsersWithFilters(AuthRole.ROLE_USER, TEST_ROLE_USER_USERNAME, null, 0, 10);
+        if(usersWithFilters.size() > 0) {
+            return;
+        }
+
+        final ArrayList<User> superUsers = new ArrayList<>();
+        final User superUser = new User();
+        superUser.setStatus(UserState.NEW.name());
+        superUser.setUserName(TEST_ROLE_USER_USERNAME);
+        superUser.setPassword(TEST_ROLE_USER_PASSWORD);
+        superUser.setActive(true);
+        superUser.setAuthorities(Arrays.asList(AuthRole.ROLE_USER.name()));
+        superUsers.add(superUser);
+        userManagementService.updateUsers(superUsers);
+    }
+
 
     protected void setGlobalProperty(String name, String value) {
         final Domain currentDomainSafely = domainContextProvider.getCurrentDomainSafely();

@@ -1,6 +1,5 @@
 package eu.domibus.web.rest;
 
-import eu.domibus.AbstractIT;
 import eu.domibus.common.MSHRole;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
@@ -12,9 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import javax.transaction.Transactional;
 import javax.xml.soap.SOAPMessage;
@@ -30,8 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 
 @Transactional
-class MessageResourceIT extends AbstractIT {
-    private MockMvc mockMvc;
+class MessageResourceIT extends BaseResourceIT {
 
     @Autowired
     private MessageResource messageResource;
@@ -51,10 +47,8 @@ class MessageResourceIT extends AbstractIT {
     private final String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
     @BeforeEach
-    void setUp() throws Exception {
-        this.mockMvc = MockMvcBuilders.standaloneSetup(messageResource)
-                .build();
-
+    void before() throws Exception {
+        super.setUp();
         uploadPMode();
         payloadFileStorageProvider.initialize();
         BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
@@ -68,7 +62,7 @@ class MessageResourceIT extends AbstractIT {
     @Test
     void checkCanDownload_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/message/exists")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("messageId", messageId)
                         .param("mshRole", MSHRole.RECEIVING.name())
@@ -86,7 +80,7 @@ class MessageResourceIT extends AbstractIT {
     void checkCanDownload_non_existing_message() throws Exception {
         String nonexistentMessageId = "msg_ack_100_XXX";
         MvcResult result = mockMvc.perform(get("/rest/internal/user/message/exists")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("messageId", nonexistentMessageId)
                         .param("mshRole", MSHRole.RECEIVING.name())
@@ -106,7 +100,7 @@ class MessageResourceIT extends AbstractIT {
     void downloadUserMessage_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/message/download")
                         .contentType("text/html; charset=UTF-8")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("messageId", messageId)
                         .param("mshRole", MSHRole.RECEIVING.name())
@@ -126,7 +120,7 @@ class MessageResourceIT extends AbstractIT {
     void downloadEnvelopes_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/message/envelopes")
                         .contentType("text/html; charset=UTF-8")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("messageId", messageId)
                         .param("mshRole", MSHRole.RECEIVING.name())

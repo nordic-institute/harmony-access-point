@@ -1,7 +1,6 @@
 package eu.domibus;
 
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.security.DomibusUserDetails;
 import eu.domibus.web.security.AuthenticationService;
 import eu.domibus.web.security.DomibusUserDetailsImpl;
 import org.apache.commons.lang3.StringUtils;
@@ -13,16 +12,16 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Collections;
 
-import static eu.domibus.AbstractIT.TEST_PLUGIN_PASSWORD;
-import static eu.domibus.AbstractIT.TEST_PLUGIN_USERNAME;
+import static eu.domibus.AbstractIT.TEST_ADMIN_PASSWORD;
+import static eu.domibus.AbstractIT.TEST_ADMIN_USERNAME;
 
 public class MockAuthenticationService implements AuthenticationService {
     @Override
     public DomibusUserDetailsImpl authenticate(String username, String password, String domain) {
         SecurityContextHolder.getContext()
                 .setAuthentication(new UsernamePasswordAuthenticationToken(
-                        TEST_PLUGIN_USERNAME,
-                        TEST_PLUGIN_PASSWORD,
+                        TEST_ADMIN_USERNAME,
+                        TEST_ADMIN_PASSWORD,
                         Collections.singleton(new SimpleGrantedAuthority(eu.domibus.api.security.AuthRole.ROLE_ADMIN.name()))));
 
         DomibusUserDetailsImpl userDetails = getLoggedUser();

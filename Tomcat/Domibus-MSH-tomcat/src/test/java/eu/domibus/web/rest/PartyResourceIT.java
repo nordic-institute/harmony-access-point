@@ -1,7 +1,6 @@
 package eu.domibus.web.rest;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import eu.domibus.AbstractIT;
 import eu.domibus.common.CsvUtil;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.party.PartyResponseRo;
@@ -14,9 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import javax.transaction.Transactional;
 import javax.xml.soap.SOAPMessage;
@@ -34,8 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 
 @Transactional
-class PartyResourceIT extends AbstractIT {
-    private MockMvc mockMvc;
+class PartyResourceIT extends BaseResourceIT {
 
     @Autowired
     private PartyResource partyResource;
@@ -58,10 +54,8 @@ class PartyResourceIT extends AbstractIT {
     private final String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
     @BeforeEach
-    void setUp() throws Exception {
-        this.mockMvc = MockMvcBuilders.standaloneSetup(partyResource)
-                .build();
-
+    void before() throws Exception {
+        this.setUp();
         uploadPMode();
         payloadFileStorageProvider.initialize();
         BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
@@ -75,7 +69,7 @@ class PartyResourceIT extends AbstractIT {
     @Test
     void listParties_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/admin/party/list")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("orderBy", "name")
                         .param("asc", "true")
@@ -101,7 +95,7 @@ class PartyResourceIT extends AbstractIT {
     void getCsv_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/admin/party/csv")
                         .contentType("text/html; charset=UTF-8")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("orderBy", "name")
                         .param("asc", "true")

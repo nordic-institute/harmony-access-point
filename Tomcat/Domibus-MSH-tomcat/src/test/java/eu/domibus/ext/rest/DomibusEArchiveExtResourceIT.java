@@ -158,7 +158,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
     public void testGetBatch() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_BATCH, batch1.getBatchId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -176,7 +176,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
     public void testGetBatch_notFound() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_BATCH, "unknown")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is4xxClientError())
                 .andReturn();
@@ -191,7 +191,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_BATCH_EXPORT, "unknown")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("status", "ARCHIVED")
                         .param("message", "close")
@@ -209,7 +209,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_BATCH_EXPORT, batch1.getBatchId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("status", "ARCHIVED")
                         .param("message", "close")
@@ -227,7 +227,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_BATCH_CLOSE, "unknown")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("status", "ARCHIVED")
                         .param("message", "close")
@@ -245,7 +245,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_BATCH_CLOSE, batch1.getBatchId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("status", "ARCHIVED")
                         .param("message", "close")
@@ -262,7 +262,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
     public void testGetSanityArchivingStartDate() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_SANITY_DATE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -275,7 +275,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
     public void notArchived() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_NOT_ARCHIVED)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -293,7 +293,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
         long resultDate = 21101500L;
         // when
         mockMvc.perform(put(TEST_ENDPOINT_SANITY_DATE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("messageStartDate", String.valueOf(resultDate ))
                 )
@@ -301,7 +301,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
 
         // then
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_SANITY_DATE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -314,7 +314,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
     public void testGetStartDateContinuousArchive() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_CONTINUOUS_DATE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -330,7 +330,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
         long resultDate = 21101500L;
         // when
         mockMvc.perform(put(TEST_ENDPOINT_CONTINUOUS_DATE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("messageStartDate", String.valueOf(resultDate))
                 )
@@ -338,7 +338,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
 
         // then
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_CONTINUOUS_DATE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -353,7 +353,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
         Integer lastCountRequests = 10;
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_QUEUED)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("lastCountRequests", String.valueOf(lastCountRequests))
                         .param("requestType", "CONTINUOUS")
@@ -387,7 +387,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_EXPORTED)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("messageStartDate", String.valueOf(messageStartDate))
                         .param("messageEndDate", String.valueOf(messageEndDate))
@@ -422,7 +422,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
         final String batchId = "0";
 
         mockMvc.perform(MockMvcRequestBuilders.get(TEST_ENDPOINT_EXPORTED_BATCHID_MESSAGES, batchId)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(MockMvcResultMatchers.status().isNotFound())
                 .andReturn();
@@ -432,7 +432,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
     public void testGetBatchMessageIdsResultFound() throws Exception {
 
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_EXPORTED_BATCHID_MESSAGES, batch3.getBatchId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -452,7 +452,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractIT {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_QUEUED)
                         .param("lastCountRequests", String.valueOf(lastCountRequests))
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
