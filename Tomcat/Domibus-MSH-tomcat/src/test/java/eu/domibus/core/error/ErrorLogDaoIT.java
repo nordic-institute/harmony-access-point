@@ -78,7 +78,7 @@ public class ErrorLogDaoIT extends AbstractIT {
     @Test
     @Transactional
     public void test_deleteErrorLogsWithoutMessageIdOlderThan() {
-        int result = errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(2, 1000);
+        int result = errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(3, 1000);
         Assertions.assertEquals(1, result);
     }
 

@@ -39,9 +39,13 @@ public class DomibusSessionConfiguration {
     @Bean
     @SpringSessionDataSource
     public EmbeddedDatabase dataSource() {
+        boolean generateUniqueName = domibusPropertyProvider.getBooleanProperty(DOMIBUS_UI_SESSION_DATABASE_UNIQUE_NAME);
+        LOG.info("Generate unique name for the H2 database: [{}]", generateUniqueName);
+
         return new EmbeddedDatabaseBuilder()
                 .setType(EmbeddedDatabaseType.H2)
                 .addScript("org/springframework/session/jdbc/schema-h2.sql")
+                .generateUniqueName(generateUniqueName)
                 .build();
     }
 
