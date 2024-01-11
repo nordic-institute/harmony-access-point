@@ -376,6 +376,7 @@
         <packageUrl regex="true">^pkg:maven/com\.jayway\.jsonpath/json\-path@.*$</packageUrl>
         <!--Domibus receives json strings only from controlled environment -->
         <cve>CVE-2023-5072</cve>
+        <cve>CVE-2023-51074</cve>
     </suppress>
 
     <suppress>
