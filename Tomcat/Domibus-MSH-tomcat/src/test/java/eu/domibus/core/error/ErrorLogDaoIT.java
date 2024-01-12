@@ -50,7 +50,7 @@ public class ErrorLogDaoIT extends AbstractIT {
 
     @BeforeEach
     public void setUp() {
-        errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(2, 1000);
+        errorLogDao.deleteAll(errorLogDao.findAll());
 
         createErrorLog(MSHRole.SENDING, "messageId_123", ErrorCode.EBMS_0003, "error test 4", new Date());
         createErrorLog(MSHRole.SENDING, null, ErrorCode.EBMS_0001, "error test 1", DateUtils.addDays(new Date(), -1));
@@ -78,8 +78,8 @@ public class ErrorLogDaoIT extends AbstractIT {
     @Test
     @Transactional
     public void test_deleteErrorLogsWithoutMessageIdOlderThan() {
-        int result = errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(2, 1000);
-        Assertions.assertEquals(2, result);
+        int result = errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(3, 1000);
+        Assertions.assertEquals(1, result);
     }
 
     @Test

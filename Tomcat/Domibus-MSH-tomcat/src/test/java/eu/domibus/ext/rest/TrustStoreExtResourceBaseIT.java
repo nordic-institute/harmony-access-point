@@ -1,9 +1,9 @@
 package eu.domibus.ext.rest;
 
-import eu.domibus.AbstractIT;
 import eu.domibus.ext.rest.util.RestUtilBase;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.web.rest.BaseResourceIT;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -25,10 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * Base class containing common functionality for the TrustStore and TLSTrustStore IT tests
  */
-public abstract class TrustStoreExtResourceBaseIT extends AbstractIT {
+public abstract class TrustStoreExtResourceBaseIT extends BaseResourceIT {
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(TrustStoreExtResourceBaseIT.class);
-
-    protected MockMvc mockMvc;
 
     protected RestUtilBase restUtil;
 
@@ -36,7 +34,7 @@ public abstract class TrustStoreExtResourceBaseIT extends AbstractIT {
 
     protected MvcResult downloadTrustStore(String downloadEndpoint) throws Exception {
         return mockMvc.perform(get(downloadEndpoint)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -57,7 +55,7 @@ public abstract class TrustStoreExtResourceBaseIT extends AbstractIT {
             result = mockMvc.perform(multipart(uploadEndpoint)
                             .file(multiPartFile)
                             .param("password", "test123")
-                            .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                            .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                             .with(csrf()))
                     .andExpect(status().is2xxSuccessful())
                     .andReturn();

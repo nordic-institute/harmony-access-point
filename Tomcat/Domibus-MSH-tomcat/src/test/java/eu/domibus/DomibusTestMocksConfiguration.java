@@ -6,21 +6,13 @@ import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.plugin.BackendConnectorHelper;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
-import eu.domibus.web.security.AuthenticationService;
-import eu.domibus.web.security.AuthenticationServiceImpl;
+import eu.domibus.web.converter.CustomMappingJackson2HttpMessageConverter;
 import org.apache.activemq.command.ActiveMQQueue;
 import org.mockito.Mockito;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportResource;
 import org.springframework.context.annotation.Primary;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-
-import java.util.Collections;
 
 /**
  * @author Ion Perpegel
@@ -32,11 +24,11 @@ import java.util.Collections;
 })
 public class DomibusTestMocksConfiguration {
 
-    // please comment this in order to use domibus security in IT tests
+    //override the default Domibus converter so that the UI rest resources do not prepend )]}', in the response JSON
     @Primary
-    @Bean()
-    public AuthenticationService authenticationService() {
-        return new MockAuthenticationService();
+    @Bean
+    CustomMappingJackson2HttpMessageConverter customMappingJackson2HttpMessageConverter() {
+        return new CustomMappingJackson2HttpMessageConverter();
     }
 
     @Primary

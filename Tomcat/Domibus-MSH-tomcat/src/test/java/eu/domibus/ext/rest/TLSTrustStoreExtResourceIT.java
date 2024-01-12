@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -31,15 +30,15 @@ public class TLSTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     public static final String TEST_ENDPOINT_DELETE_WITH_SECURITY_PROFILES = TEST_ENDPOINT_RESOURCE + "/certificates/{partyName:.+}";
 
     @BeforeEach
-    public void setUp() throws Exception {
-        mockMvc = MockMvcBuilders.standaloneSetup(tlsTrustStoreExtResource).build();
-        restUtil = new RestUtil(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD, mockMvc);
-        legacyRestUtil = new LegacyRestUtil(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD, mockMvc);
+    public void before() throws Exception {
+        super.setUp();
+        restUtil = new RestUtil(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD, mockMvc);
+        legacyRestUtil = new LegacyRestUtil(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD, mockMvc);
     }
 
     @Test
     @Transactional
-    @WithMockUser(username = TEST_PLUGIN_USERNAME, roles = {"ADMIN"})
+    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void uploadTrustStore() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
@@ -49,12 +48,12 @@ public class TLSTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("TLS truststore file has been successfully replaced.", content);
+        Assertions.assertEquals("\"TLS truststore file has been successfully replaced.\"", content);
     }
 
     @Test
     @Transactional
-    @WithMockUser(username = TEST_PLUGIN_USERNAME, roles = {"ADMIN"})
+    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void downloadTrustStore() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
@@ -69,7 +68,7 @@ public class TLSTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
     @Test
     @Transactional
-    @WithMockUser(username = TEST_PLUGIN_USERNAME, roles = {"ADMIN"})
+    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void add() throws Exception {
         //given
         uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks", TEST_ENDPOINT_RESOURCE);
@@ -79,12 +78,12 @@ public class TLSTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("Certificate [red_gw] has been successfully added to the TLS truststore.", content);
+        Assertions.assertEquals("\"Certificate [red_gw] has been successfully added to the TLS truststore.\"", content);
     }
 
     @Test
     @Transactional
-    @WithMockUser(username = TEST_PLUGIN_USERNAME, roles = {"ADMIN"})
+    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void addWithSecurityProfiles() throws Exception {
         //given
         uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks", TEST_ENDPOINT_RESOURCE);
@@ -94,12 +93,12 @@ public class TLSTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("Certificate [red_gw_rsa_decrypt] has been successfully added to the TLS truststore.", content);
+        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully added to the TLS truststore.\"", content);
     }
 
     @Test
     @Transactional
-    @WithMockUser(username = TEST_PLUGIN_USERNAME, roles = {"ADMIN"})
+    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void delete() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
@@ -109,12 +108,12 @@ public class TLSTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("Certificate [blue_gw] has been successfully removed from the [TLS.truststore].", content);
+        Assertions.assertEquals("\"Certificate [blue_gw] has been successfully removed from the [TLS.truststore].\"", content);
     }
 
     @Test
     @Transactional
-    @WithMockUser(username = TEST_PLUGIN_USERNAME, roles = {"ADMIN"})
+    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void deleteWithSecurityProfiles() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
@@ -125,6 +124,6 @@ public class TLSTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("Certificate [red_gw_rsa_decrypt] has been successfully removed from the [TLS.truststore].", content);
+        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully removed from the [TLS.truststore].\"", content);
     }
 }

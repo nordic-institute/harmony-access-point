@@ -1,6 +1,5 @@
 package eu.domibus.web.rest;
 
-import eu.domibus.AbstractIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.error.ErrorLogDao;
@@ -13,9 +12,7 @@ import eu.domibus.web.rest.ro.ErrorLogResultRO;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
@@ -28,8 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Transactional
-class ErrorLogResourceIT extends AbstractIT {
-    private MockMvc mockMvc;
+class ErrorLogResourceIT extends BaseResourceIT {
 
     @Autowired
     UserMessageDao userMessageDao;
@@ -51,9 +47,8 @@ class ErrorLogResourceIT extends AbstractIT {
 
     @BeforeEach
     public void setUp() {
+        super.setUp();
         createEntries();
-        this.mockMvc = MockMvcBuilders.standaloneSetup(errorLogResource)
-                .build();
     }
 
     @Test
@@ -78,7 +73,7 @@ class ErrorLogResourceIT extends AbstractIT {
     @Test
     void getErrorLog_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/errorlogs")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("messageInErrorId", mockMessageId)
                         .param("errorCode", mockErrorCode.getErrorCodeName())
@@ -104,7 +99,7 @@ class ErrorLogResourceIT extends AbstractIT {
     void getCsv_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/errorlogs/csv")
                         .contentType("text/html; charset=UTF-8")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("messageInErrorId", mockMessageId)
                         .param("errorCode", mockErrorCode.getErrorCodeName())

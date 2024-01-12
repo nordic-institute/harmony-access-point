@@ -56,6 +56,11 @@ public class DistributedCacheServiceNonClusterTestIT extends AbstractIT {
     @Test
     public void getEntriesFromCache() {
         distributedCacheService.createCache(EXISTING_LOCAL_CACHE);
+        final Map<String, Object> existingEntries = distributedCacheService.getEntriesFromCache(EXISTING_LOCAL_CACHE);
+        for (String cacheKey : existingEntries.keySet()) {
+            distributedCacheService.evictEntryFromCache(EXISTING_LOCAL_CACHE, cacheKey);
+        }
+
         distributedCacheService.addEntryInCache(EXISTING_LOCAL_CACHE, "key11", "value11");
         final Map<String, Object> entriesFromCache = distributedCacheService.getEntriesFromCache(EXISTING_LOCAL_CACHE);
         assertNotNull(entriesFromCache);

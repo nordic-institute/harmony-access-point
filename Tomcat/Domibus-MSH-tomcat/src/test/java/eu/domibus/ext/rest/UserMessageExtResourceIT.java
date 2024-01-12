@@ -42,7 +42,7 @@ public class UserMessageExtResourceIT extends AbstractIT {
     public void testDownloadMsg_messageFound() throws Exception {
 
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_MESSAGE_ID, "msg_ack_100")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -58,7 +58,7 @@ public class UserMessageExtResourceIT extends AbstractIT {
 
          mockMvc.perform(get(TEST_ENDPOINT_MESSAGE_ID, "msg_ack_100")
                         .param("mshRole", MSHRole.SENDING.name())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is4xxClientError())
                 .andReturn();
@@ -69,7 +69,7 @@ public class UserMessageExtResourceIT extends AbstractIT {
     public void testDownloadEnvelop_messageFound() throws Exception {
 
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_MESSAGE_ID_ENVELOPE, "msg_ack_100")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -84,7 +84,7 @@ public class UserMessageExtResourceIT extends AbstractIT {
 
          mockMvc.perform(get(TEST_ENDPOINT_MESSAGE_ID_ENVELOPE, "msg_ack_100")
                         .param("mshRole", MSHRole.SENDING.name())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is4xxClientError())
                 .andReturn();
@@ -95,7 +95,7 @@ public class UserMessageExtResourceIT extends AbstractIT {
     public void testDownloadSignalEnvelop_messageFound() throws Exception {
 
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_MESSAGE_ID_SIGNALENVELOP, "msg_ack_100")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -110,7 +110,7 @@ public class UserMessageExtResourceIT extends AbstractIT {
 
          mockMvc.perform(get(TEST_ENDPOINT_MESSAGE_ID_SIGNALENVELOP, "msg_ack_100")
                         .param("mshRole", MSHRole.SENDING.name())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is4xxClientError())
                 .andReturn();

@@ -36,7 +36,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
-public class TruststoreResourceIT extends AbstractIT {
+public class TruststoreResourceIT extends BaseResourceIT {
     public static final String KEYSTORES = "keystores";
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TruststoreResourceIT.class);
@@ -61,6 +61,7 @@ public class TruststoreResourceIT extends AbstractIT {
 
     @BeforeEach
     public void before() {
+        super.setUp();
         resetInitialTruststore();
     }
 

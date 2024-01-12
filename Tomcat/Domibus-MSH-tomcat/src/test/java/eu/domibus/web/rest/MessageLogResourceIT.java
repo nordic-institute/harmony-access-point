@@ -1,31 +1,27 @@
 package eu.domibus.web.rest;
 
-import eu.domibus.AbstractIT;
 import eu.domibus.common.CsvUtil;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.test.common.SoapSampleUtil;
-import org.hamcrest.CoreMatchers;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import javax.transaction.Transactional;
 import javax.xml.soap.SOAPMessage;
+import java.io.UnsupportedEncodingException;
 import java.util.Arrays;
 import java.util.List;
 
 import static eu.domibus.core.message.MessageLogInfoFilter.MESSAGE_ACTION;
 import static eu.domibus.core.message.MessageLogInfoFilter.MESSAGE_SERVICE_TYPE;
 import static eu.domibus.web.rest.MessageLogResource.*;
-import static org.hamcrest.MatcherAssert.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -37,8 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 
 @Transactional
-class MessageLogResourceIT extends AbstractIT {
-    private MockMvc mockMvc;
+class MessageLogResourceIT extends BaseResourceIT {
 
     @Autowired
     private MessageLogResource messageLogResource;
@@ -61,10 +56,8 @@ class MessageLogResourceIT extends AbstractIT {
     private final String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
     @BeforeEach
-    void setUp() throws Exception {
-        this.mockMvc = MockMvcBuilders.standaloneSetup(messageLogResource)
-                .build();
-
+    protected void before() throws Exception {
+        super.setUp();
         uploadPMode();
         payloadFileStorageProvider.initialize();
         BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
@@ -79,7 +72,7 @@ class MessageLogResourceIT extends AbstractIT {
     void getMessageLog_OK() throws Exception {
         final List<String> list = Arrays.asList(PROPERTY_MESSAGE_STATUS, PROPERTY_MSH_ROLE, PROPERTY_NOTIFICATION_STATUS, MESSAGE_ACTION, MESSAGE_SERVICE_TYPE, PROPERTY_FROM_PARTY_ID, PROPERTY_TO_PARTY_ID);
         mockMvc.perform(get("/rest/internal/user/messagelog")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .param("fields", list.toArray(new String[0]))
                         .with(csrf())
                         .param("messageId", messageId)
@@ -100,7 +93,7 @@ class MessageLogResourceIT extends AbstractIT {
         final List<String> list = Arrays.asList(PROPERTY_MESSAGE_STATUS, PROPERTY_MSH_ROLE, PROPERTY_NOTIFICATION_STATUS, MESSAGE_ACTION, MESSAGE_SERVICE_TYPE, PROPERTY_FROM_PARTY_ID, PROPERTY_TO_PARTY_ID);
         MvcResult result = mockMvc.perform(get("/rest/internal/user/messagelog/csv")
                         .contentType("text/html; charset=UTF-8")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("fields", list.toArray(new String[0]))
                         .param("messageId", messageId)
@@ -134,30 +127,28 @@ class MessageLogResourceIT extends AbstractIT {
     }
 
     @Test
-    void getLastTestSent_Not_Found() {
-        Exception exception = Assertions.assertThrows(Exception.class,
-                () -> mockMvc.perform(get("/rest/internal/admin/messagelog/test/outgoing/latest")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+    void getLastTestSent_Not_Found() throws Exception {
+        MvcResult result = mockMvc.perform(get("/rest/internal/admin/messagelog/test/outgoing/latest")
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("partyId", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1")
                         .param("senderPartyId", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4")
                 )
-        );
-        Assertions.assertNotNull(exception);
-        assertThat(exception.getCause().getMessage(), CoreMatchers.containsString("[DOM_001]:No User message found for party"));
+                .andReturn();
+        String response = result.getResponse().getContentAsString();
+        Assertions.assertTrue(response.contains("[DOM_001]:No User message found for party"));
     }
 
     @Test
-    void getLastTestReceived_Not_Found() {
-        Exception exception = Assertions.assertThrows(Exception.class,
-                () -> mockMvc.perform(get("/rest/internal/admin/messagelog/test/incoming/latest")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+    void getLastTestReceived_Not_Found() throws Exception {
+        MvcResult result = mockMvc.perform(get("/rest/internal/admin/messagelog/test/incoming/latest")
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .param("partyId", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1")
                         .param("senderPartyId", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4")
                 )
-        );
-        Assertions.assertNotNull(exception);
-        Assertions.assertEquals("No Signal Message found.", exception.getCause().getMessage());
+                .andReturn();
+        String response = result.getResponse().getContentAsString();
+        Assertions.assertTrue(response.contains("No Signal Message found"));
     }
 }

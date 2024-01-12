@@ -64,7 +64,7 @@ public class PartyExtResourceIT extends AbstractIT {
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_RESOURCE)
                         .content(asJsonString(partyFilterRequestDTO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -93,7 +93,7 @@ public class PartyExtResourceIT extends AbstractIT {
         MvcResult result = mockMvc.perform(post(TEST_ENDPOINT_RESOURCE)
                         .content(asJsonString(partyDTO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -106,7 +106,7 @@ public class PartyExtResourceIT extends AbstractIT {
         MvcResult resultUpdate = mockMvc.perform(put(TEST_ENDPOINT_RESOURCE)
                         .content(asJsonString(partyDTO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -119,7 +119,7 @@ public class PartyExtResourceIT extends AbstractIT {
                         .param("partyName", partyDTO.getName())
                         .content(asJsonString(partyDTO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -133,7 +133,7 @@ public class PartyExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_RESOURCE_PROCESSES)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -149,7 +149,7 @@ public class PartyExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_RESOURCE_CERTIFICATE, "blue_gw")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();

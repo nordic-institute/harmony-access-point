@@ -1,7 +1,6 @@
 package eu.domibus.web.rest;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import eu.domibus.AbstractIT;
 import eu.domibus.common.CsvUtil;
 import eu.domibus.web.rest.ro.UserResponseRO;
 import org.junit.jupiter.api.Assertions;
@@ -9,9 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import javax.transaction.Transactional;
 import java.util.Arrays;
@@ -34,9 +31,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 
 @Transactional
-class UserResourceIT extends AbstractIT {
-    private MockMvc mockMvc;
+class UserResourceIT extends BaseResourceIT {
 
+    public static final String USER_NEW_PASSWORD = "Test321!21";
     @Autowired
     UserResource userResource;
 
@@ -44,16 +41,15 @@ class UserResourceIT extends AbstractIT {
     CsvUtil csvUtil;
 
     @BeforeEach
-    public void setUp() {
-        this.mockMvc = MockMvcBuilders.standaloneSetup(userResource)
-                .build();
+    public void before() {
+        super.setUp();
     }
 
     @Test
     void testUsersList_Add_Update_Delete_OK() throws Exception {
         // List users
         mockMvc.perform(get("/rest/internal/admin/user/users")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
@@ -71,7 +67,7 @@ class UserResourceIT extends AbstractIT {
         String usersListJson = objectMapper.writeValueAsString(usersList);
 
         mockMvc.perform(put("/rest/internal/admin/user/users")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .contentType(MediaType.APPLICATION_JSON)
                         .with(csrf())
                         .content(usersListJson)
@@ -81,7 +77,7 @@ class UserResourceIT extends AbstractIT {
 
         // List updated users
         mockMvc.perform(get("/rest/internal/admin/user/users")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, USER_NEW_PASSWORD))
                         .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
@@ -95,7 +91,7 @@ class UserResourceIT extends AbstractIT {
     @Test
     void testUserRoles_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/admin/user/roles")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
@@ -110,7 +106,7 @@ class UserResourceIT extends AbstractIT {
     void getCsv_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/admin/user/csv")
                         .contentType("text/html; charset=UTF-8")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
@@ -146,7 +142,7 @@ class UserResourceIT extends AbstractIT {
         UserResponseRO userResponseRO = new UserResponseRO();
         userResponseRO.setUserName(userName);
         userResponseRO.setEmail("email@domain.com");
-        userResponseRO.setPassword("123abc%_ABC");
+        userResponseRO.setPassword(USER_NEW_PASSWORD);
         userResponseRO.setActive(true);
         userResponseRO.setDomain("default");
         userResponseRO.setAuthorities(Collections.singletonList(role));
