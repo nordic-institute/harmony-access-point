@@ -29,6 +29,7 @@ import eu.domibus.plugin.ProcessingType;
 import eu.domibus.test.common.PKIUtil;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -233,6 +234,15 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
 
             final Thread thread = new Thread(() -> {
                 try {
+                    final long millisecondsToSleep = RandomUtils.nextLong(100, 500);
+                    //simulate the business logic executed
+                    LOG.info("Sleeping for [{}] milliseconds", millisecondsToSleep);
+                    try {
+                        Thread.sleep(millisecondsToSleep);
+                    } catch (InterruptedException e) {
+                        LOG.error("Error sleeping");
+                        throw new RuntimeException(e);
+                    }
                     //perform lookup
                     doLookupForFinalRecipient(finalRecipient);
                 } catch (EbMS3Exception e) {
