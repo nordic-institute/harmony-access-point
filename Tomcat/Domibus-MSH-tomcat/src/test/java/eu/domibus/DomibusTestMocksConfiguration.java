@@ -24,6 +24,7 @@ import org.springframework.context.annotation.Primary;
 })
 public class DomibusTestMocksConfiguration {
 
+    //override the default Domibus converter so that the UI rest resources do not prepend )]}', in the response JSON
     @Primary
     @Bean
     CustomMappingJackson2HttpMessageConverter customMappingJackson2HttpMessageConverter() {

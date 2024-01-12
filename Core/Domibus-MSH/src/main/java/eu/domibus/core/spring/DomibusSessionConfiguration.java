@@ -45,7 +45,7 @@ public class DomibusSessionConfiguration {
         return new EmbeddedDatabaseBuilder()
                 .setType(EmbeddedDatabaseType.H2)
                 .addScript("org/springframework/session/jdbc/schema-h2.sql")
-                .generateUniqueName(generateUniqueName)
+                .generateUniqueName(generateUniqueName)//for IT tests this flag is true to avoid SPRING_SESSION DB table already exists error
                 .build();
     }
 
