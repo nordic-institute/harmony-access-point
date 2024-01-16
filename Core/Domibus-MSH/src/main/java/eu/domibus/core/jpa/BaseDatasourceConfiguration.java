@@ -2,10 +2,9 @@ package eu.domibus.core.jpa;
 
 import eu.domibus.api.datasource.DataSourceConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.core.property.PrimitivePropertyTypesManager;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Conditional;
-import org.springframework.context.annotation.Configuration;
 
 import javax.sql.DataSource;
 import java.util.HashMap;
@@ -21,43 +20,60 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  */
 public abstract class BaseDatasourceConfiguration {
 
+    protected final PrimitivePropertyTypesManager primitivePropertyTypesManager;
+
+    protected final DomibusPropertyProvider domibusPropertyProvider;
+
+    protected BaseDatasourceConfiguration(DomibusPropertyProvider domibusPropertyProvider,
+                                          PrimitivePropertyTypesManager primitivePropertyTypesManager) {
+        this.primitivePropertyTypesManager = primitivePropertyTypesManager;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+    }
+
     @Bean(DataSourceConstants.DOMIBUS_JDBC_DATA_SOURCE)
-    public DataSource domibusDatasource(DomibusPropertyProvider domibusPropertyProvider) {
-        return getActualDatasource(domibusPropertyProvider);
+    public DataSource domibusDatasource() {
+        return getActualDatasource();
     }
 
     @Bean
-    public DataSource readWriteDataSource(DomibusPropertyProvider domibusPropertyProvider) {
-        return getReadWriteDataSource(domibusPropertyProvider);
+    public DataSource readWriteDataSource() {
+        return getReadWriteDataSource();
     }
 
     @Bean
-    public DataSource readOnlyDataSource(DomibusPropertyProvider domibusPropertyProvider) {
-        return getReadOnlyDataSource(domibusPropertyProvider);
+    public DataSource readOnlyDataSource() {
+        return getReadOnlyDataSource();
     }
 
-    protected DataSource getActualDatasource(DomibusPropertyProvider domibusPropertyProvider) {
+    protected abstract DataSource getReadWriteDataSource();
+
+    protected abstract DataSource getReadOnlyDataSource();
+
+    protected DataSource getActualDatasource() {
         TransactionRoutingDataSource routingDataSource = new TransactionRoutingDataSource();
 
         Map<Object, Object> dataSourceMap = new HashMap<>();
-        DataSource readWriteDataSource = getReadWriteDataSource(domibusPropertyProvider);
+
+        DataSource readWriteDataSource = getReadWriteDataSource();
         dataSourceMap.put(DataSourceType.READ_WRITE, readWriteDataSource);
 
-        final String readOnlyDataSourceUrl = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_URL);
-        if (StringUtils.isNotBlank(readOnlyDataSourceUrl)) {
-            DataSource readOnlyDataSource = getReadOnlyDataSource(domibusPropertyProvider);
-            dataSourceMap.put(DataSourceType.READ_ONLY, readOnlyDataSource);
-        } else {
-            // fallback to one datasource
-            dataSourceMap.put(DataSourceType.READ_ONLY, readWriteDataSource);
-        }
+        DataSource readOnlyDataSource = getReadOnlyDataSource(readWriteDataSource);
+        dataSourceMap.put(DataSourceType.READ_ONLY, readOnlyDataSource);
 
         routingDataSource.setTargetDataSources(dataSourceMap);
         return routingDataSource;
     }
 
-    protected abstract DataSource getReadWriteDataSource(DomibusPropertyProvider domibusPropertyProvider);
-
-    protected abstract DataSource getReadOnlyDataSource(DomibusPropertyProvider domibusPropertyProvider);
+    private DataSource getReadOnlyDataSource( DataSource readWriteDataSource) {
+        DataSource readOnlyDataSource;
+        final String readOnlyDataSourceUrl = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_URL);
+        if (StringUtils.isNotBlank(readOnlyDataSourceUrl)) {
+            readOnlyDataSource = getReadOnlyDataSource();
+        } else {
+            // fallback to default datasource
+            readOnlyDataSource = readWriteDataSource;
+        }
+        return readOnlyDataSource;
+    }
 
 }

@@ -99,35 +99,35 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
     public Integer getIntegerProperty(String propertyName) {
         checkIntegerProperty(propertyName);
         String value = getProperty(propertyName);
-        return primitivePropertyTypesManager.getIntegerInternal(propertyName, value);
+        return primitivePropertyTypesManager.getIntegerValue(propertyName, value);
     }
 
     @Override
     public Long getLongProperty(String propertyName) {
         checkLongProperty(propertyName);
         String value = getProperty(propertyName);
-        return primitivePropertyTypesManager.getLongInternal(propertyName, value);
+        return primitivePropertyTypesManager.getLongValue(propertyName, value);
     }
 
     @Override
     public double getDecimalProperty(String propertyName) {
         checkDecimalProperty(propertyName);
         String value = getProperty(propertyName);
-        return primitivePropertyTypesManager.getDecimalInternal(propertyName, value);
+        return primitivePropertyTypesManager.getDecimalValue(propertyName, value);
     }
 
     @Override
     public Boolean getBooleanProperty(String propertyName) {
         checkBooleanProperty(propertyName);
         String value = getProperty(propertyName);
-        return primitivePropertyTypesManager.getBooleanInternal(propertyName, value);
+        return primitivePropertyTypesManager.getBooleanValue(propertyName, value);
     }
 
     @Override
     public Boolean getBooleanProperty(Domain domain, String propertyName) {
         checkBooleanProperty(propertyName);
         String domainValue = getProperty(domain, propertyName);
-        return primitivePropertyTypesManager.getBooleanInternal(propertyName, domainValue);
+        return primitivePropertyTypesManager.getBooleanValue(propertyName, domainValue);
     }
 
     @Override

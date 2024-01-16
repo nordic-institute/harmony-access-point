@@ -1,6 +1,5 @@
 package eu.domibus.core.property;
 
-import eu.domibus.api.cache.CacheConstants;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.*;
@@ -128,11 +127,11 @@ public class DefaultDomibusConfigurationService implements DomibusConfigurationS
 
     protected Boolean getBooleanProperty(Domain domain, String propertyName) {
         String domainValue = propertyRetrieveManager.getInternalProperty(domain, propertyName);
-        return primitivePropertyTypesManager.getBooleanInternal(propertyName, domainValue);
+        return primitivePropertyTypesManager.getBooleanValue(propertyName, domainValue);
     }
 
     protected Boolean getBooleanProperty(String propertyName) {
         String value = propertyRetrieveManager.getInternalProperty(propertyName);
-        return primitivePropertyTypesManager.getBooleanInternal(propertyName, value);
+        return primitivePropertyTypesManager.getBooleanValue(propertyName, value);
     }
 }

@@ -186,11 +186,11 @@ public class PrimitivePropertyTypesManagerDeenTest {
     }
 
     private void whenRetrievingTheIntegerProperty() {
-        myResult = primitivePropertyTypesManager.getIntegerInternal(propertyName, customValue);
+        myResult = primitivePropertyTypesManager.getIntegerValue(propertyName, customValue);
     }
 
     private void whenRetrievingTheBooleanProperty() {
-        myResult = primitivePropertyTypesManager.getBooleanInternal(propertyName, customValue);
+        myResult = primitivePropertyTypesManager.getBooleanValue(propertyName, customValue);
     }
 
     private void thenPropertyValueTakenFromDefaults(String message, Object expectedValue) {

@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Qualifier;
 
-import javax.persistence.criteria.CriteriaBuilder;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -46,7 +45,7 @@ public class PrimitivePropertyTypesManagerTest {
     @Test()
     public void getIntInternal_number() {
         String customValue = "100";
-        Integer res = primitivePropertyTypesManager.getIntegerInternal(propertyName, customValue);
+        Integer res = primitivePropertyTypesManager.getIntegerValue(propertyName, customValue);
 
         assertEquals(Integer.valueOf(customValue), res);
     }
@@ -59,8 +58,8 @@ public class PrimitivePropertyTypesManagerTest {
             returns(defaultVal, defaultVal);
         }};
 
-        Integer res1 = primitivePropertyTypesManager.getIntegerInternal(propertyName, null);
-        Integer res2 = primitivePropertyTypesManager.getIntegerInternal(propertyName, "aaaa");
+        Integer res1 = primitivePropertyTypesManager.getIntegerValue(propertyName, null);
+        Integer res2 = primitivePropertyTypesManager.getIntegerValue(propertyName, "aaaa");
 
         new Verifications() {{
             primitivePropertyTypesManager.getDefaultIntegerValue(propertyName);
@@ -73,7 +72,7 @@ public class PrimitivePropertyTypesManagerTest {
     @Test()
     public void getLongInternal_number() {
         String customValue = "100";
-        Long res = primitivePropertyTypesManager.getLongInternal(propertyName, customValue);
+        Long res = primitivePropertyTypesManager.getLongValue(propertyName, customValue);
 
         assertEquals(Long.valueOf(customValue), res);
     }
@@ -86,8 +85,8 @@ public class PrimitivePropertyTypesManagerTest {
             returns(defaultVal, defaultVal);
         }};
 
-        Long res1 = primitivePropertyTypesManager.getLongInternal(propertyName, null);
-        Long res2 = primitivePropertyTypesManager.getLongInternal(propertyName, "aaaa");
+        Long res1 = primitivePropertyTypesManager.getLongValue(propertyName, null);
+        Long res2 = primitivePropertyTypesManager.getLongValue(propertyName, "aaaa");
 
         new Verifications() {{
             primitivePropertyTypesManager.getDefaultLongValue(propertyName);
@@ -100,7 +99,7 @@ public class PrimitivePropertyTypesManagerTest {
     @Test()
     public void getBooleanInternal_ok() {
         String customValue = "true";
-        Boolean res = primitivePropertyTypesManager.getBooleanInternal(propertyName, customValue);
+        Boolean res = primitivePropertyTypesManager.getBooleanValue(propertyName, customValue);
 
         assertEquals(Boolean.valueOf(customValue), res);
     }
@@ -113,8 +112,8 @@ public class PrimitivePropertyTypesManagerTest {
             returns(defaultVal, defaultVal);
         }};
 
-        Boolean res1 = primitivePropertyTypesManager.getBooleanInternal(propertyName, null);
-        Boolean res2 = primitivePropertyTypesManager.getBooleanInternal(propertyName, "aaaa");
+        Boolean res1 = primitivePropertyTypesManager.getBooleanValue(propertyName, null);
+        Boolean res2 = primitivePropertyTypesManager.getBooleanValue(propertyName, "aaaa");
 
         new Verifications() {{
             primitivePropertyTypesManager.getDefaultBooleanValue(propertyName);
