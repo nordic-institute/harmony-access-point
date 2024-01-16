@@ -45,7 +45,7 @@ public abstract class BaseDatasourceConfiguration {
 
     @Bean
     public DataSource readOnlyDataSource() {
-        return getReadOnlyDataSource();
+        return getActualReadOnlyDataSource();
     }
 
     protected abstract DataSource getReadWriteDataSource();
@@ -60,14 +60,14 @@ public abstract class BaseDatasourceConfiguration {
         DataSource readWriteDataSource = getReadWriteDataSource();
         dataSourceMap.put(DataSourceType.READ_WRITE, readWriteDataSource);
 
-        DataSource readOnlyDataSource = getReadOnlyDataSource(readWriteDataSource);
+        DataSource readOnlyDataSource = getActualReadOnlyDataSource();
         dataSourceMap.put(DataSourceType.READ_ONLY, readOnlyDataSource);
 
         routingDataSource.setTargetDataSources(dataSourceMap);
         return routingDataSource;
     }
 
-    private DataSource getReadOnlyDataSource( DataSource readWriteDataSource) {
+    private DataSource getActualReadOnlyDataSource() {
         DataSource readOnlyDataSource;
         final String readOnlyDataSourceUrl = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_URL);
         if (StringUtils.isNotBlank(readOnlyDataSourceUrl)) {
@@ -76,7 +76,7 @@ public abstract class BaseDatasourceConfiguration {
         } else {
             // fallback to default datasource
             LOG.info("Replica datasource url is not set; falling back to read-write/default data source.");
-            readOnlyDataSource = readWriteDataSource;
+            readOnlyDataSource = getReadWriteDataSource();
         }
         return readOnlyDataSource;
     }
