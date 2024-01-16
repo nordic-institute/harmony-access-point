@@ -97,69 +97,50 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
         final String dataSourceURL = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_URL);
         dataSource.setJdbcUrl(dataSourceURL);
 
-        String driverClassName = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_DRIVER_CLASS_NAME);
-        if (StringUtils.isBlank(driverClassName)) {
-            // fallback to default datasource property
-            driverClassName = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_DRIVER_CLASS_NAME);
-        }
+        String driverClassName = getStringPropertyValueWithfallback(DOMIBUS_DATASOURCE_REPLICA_DRIVER_CLASS_NAME, DOMIBUS_DATASOURCE_DRIVER_CLASS_NAME);
         dataSource.setDriverClassName(driverClassName);
 
-        String user = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_USER);
-        if (StringUtils.isBlank(driverClassName)) {
-            user = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_USER);
-        }
+        String user = getStringPropertyValueWithfallback(DOMIBUS_DATASOURCE_REPLICA_USER, DOMIBUS_DATASOURCE_USER);
         dataSource.setUsername(user);
 
-        String password = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_PASSWORD); //NOSONAR
-        if (StringUtils.isBlank(driverClassName)) {
-            password = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_PASSWORD); //NOSONAR
-        }
+        String password = getStringPropertyValueWithfallback(DOMIBUS_DATASOURCE_REPLICA_PASSWORD, DOMIBUS_DATASOURCE_PASSWORD); //NOSONAR
         dataSource.setPassword(password);
 
-        String maxLifetimeInSecsString = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_MAX_LIFETIME);
-        if (StringUtils.isBlank(maxLifetimeInSecsString)) {
-            maxLifetimeInSecsString = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_MAX_LIFETIME);
-        }
-        Integer maxLifetimeInSecs = primitivePropertyTypesManager.getIntegerValue(DOMIBUS_DATASOURCE_MAX_LIFETIME, maxLifetimeInSecsString);
+        Integer maxLifetimeInSecs = getIntegerPropertyValueWithFallback(DOMIBUS_DATASOURCE_REPLICA_MAX_LIFETIME, DOMIBUS_DATASOURCE_MAX_LIFETIME);
         dataSource.setMaxLifetime(maxLifetimeInSecs * MILLIS_PER_SECOND);
 
-        String maxPoolSizeString = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_MAX_POOL_SIZE);
-        if (StringUtils.isBlank(maxPoolSizeString)) {
-            maxPoolSizeString = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_MAX_POOL_SIZE);
-        }
-        Integer maxPoolSize = primitivePropertyTypesManager.getIntegerValue(DOMIBUS_DATASOURCE_MAX_POOL_SIZE, maxPoolSizeString);
+        Integer maxPoolSize = getIntegerPropertyValueWithFallback(DOMIBUS_DATASOURCE_REPLICA_MAX_POOL_SIZE, DOMIBUS_DATASOURCE_MAX_POOL_SIZE);
         dataSource.setMaximumPoolSize(maxPoolSize);
 
-        String connectionTimeoutString = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_CONNECTION_TIMEOUT);
-        if (StringUtils.isBlank(connectionTimeoutString)) {
-            connectionTimeoutString = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_CONNECTION_TIMEOUT);
-        }
-        Integer connectionTimeout = primitivePropertyTypesManager.getIntegerValue(DOMIBUS_DATASOURCE_CONNECTION_TIMEOUT, connectionTimeoutString);
+        Integer connectionTimeout = getIntegerPropertyValueWithFallback(DOMIBUS_DATASOURCE_REPLICA_CONNECTION_TIMEOUT, DOMIBUS_DATASOURCE_CONNECTION_TIMEOUT);
         dataSource.setConnectionTimeout(connectionTimeout * MILLIS_PER_SECOND);
 
-        String idleTimeoutString = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_IDLE_TIMEOUT);
-        if (StringUtils.isBlank(idleTimeoutString)) {
-            idleTimeoutString = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_IDLE_TIMEOUT);
-        }
-        Integer idleTimeout = primitivePropertyTypesManager.getIntegerValue(DOMIBUS_DATASOURCE_IDLE_TIMEOUT, idleTimeoutString);
+        Integer idleTimeout = getIntegerPropertyValueWithFallback(DOMIBUS_DATASOURCE_REPLICA_IDLE_TIMEOUT, DOMIBUS_DATASOURCE_IDLE_TIMEOUT);
         dataSource.setIdleTimeout(idleTimeout * MILLIS_PER_SECOND);
 
-        String minimumIdleString = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_MINIMUM_IDLE);
-        if (StringUtils.isBlank(minimumIdleString)) {
-            minimumIdleString = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_MINIMUM_IDLE);
-        }
-        Integer minimumIdle = primitivePropertyTypesManager.getIntegerValue(DOMIBUS_DATASOURCE_MINIMUM_IDLE, minimumIdleString);
+        Integer minimumIdle = getIntegerPropertyValueWithFallback(DOMIBUS_DATASOURCE_REPLICA_MINIMUM_IDLE, DOMIBUS_DATASOURCE_MINIMUM_IDLE);
         dataSource.setMinimumIdle(minimumIdle);
 
-        String poolName = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_POOL_NAME);
-        if (StringUtils.isBlank(maxPoolSizeString)) {
-            poolName = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_POOL_NAME);
-        }
+        String poolName = getStringPropertyValueWithfallback(DOMIBUS_DATASOURCE_REPLICA_POOL_NAME, DOMIBUS_DATASOURCE_POOL_NAME);
         if (!StringUtils.isBlank(poolName)) {
             dataSource.setPoolName(poolName);
         }
 
         return dataSource;
+    }
+
+    private Integer getIntegerPropertyValueWithFallback(String replicaPropertyName, String mainPropertyName) {
+        String propertyValueAsString = getStringPropertyValueWithfallback(replicaPropertyName, mainPropertyName);
+        return primitivePropertyTypesManager.getIntegerValue(mainPropertyName, propertyValueAsString);
+    }
+
+    private String getStringPropertyValueWithfallback(String replicaPropertyName, String mainPropertyName) {
+        String propertyValue = domibusPropertyProvider.getProperty(replicaPropertyName);
+        if (StringUtils.isNotBlank(propertyValue)) {
+            return propertyValue;
+        }
+        // fallback to default datasource property
+        return domibusPropertyProvider.getProperty(mainPropertyName);
     }
 
 }
