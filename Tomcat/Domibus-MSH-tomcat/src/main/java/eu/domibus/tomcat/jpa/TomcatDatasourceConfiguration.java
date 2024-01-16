@@ -2,7 +2,6 @@ package eu.domibus.tomcat.jpa;
 
 import com.zaxxer.hikari.HikariDataSource;
 import eu.domibus.api.datasource.DataSourceConstants;
-import eu.domibus.api.model.AbstractBaseAuditEntity;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.jpa.BaseDatasourceConfiguration;
 import eu.domibus.core.property.PrimitivePropertyTypesManager;
@@ -13,7 +12,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
-import sun.util.locale.provider.LocaleServiceProviderPool;
 
 import javax.sql.DataSource;
 

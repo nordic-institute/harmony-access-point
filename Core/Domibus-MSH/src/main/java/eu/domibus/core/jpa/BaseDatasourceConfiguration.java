@@ -3,6 +3,8 @@ package eu.domibus.core.jpa;
 import eu.domibus.api.datasource.DataSourceConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.property.PrimitivePropertyTypesManager;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.annotation.Bean;
 
@@ -19,6 +21,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * Base data source configuration that routes to either read-only or read-write datasources, depending on the readOnly property of a Transaction
  */
 public abstract class BaseDatasourceConfiguration {
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(BaseDatasourceConfiguration.class);
 
     protected final PrimitivePropertyTypesManager primitivePropertyTypesManager;
 
@@ -68,9 +71,11 @@ public abstract class BaseDatasourceConfiguration {
         DataSource readOnlyDataSource;
         final String readOnlyDataSourceUrl = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_URL);
         if (StringUtils.isNotBlank(readOnlyDataSourceUrl)) {
+            LOG.info("Replica datasource url is set; creating read-only data source.");
             readOnlyDataSource = getReadOnlyDataSource();
         } else {
             // fallback to default datasource
+            LOG.info("Replica datasource url is not set; falling back to read-write/default data source.");
             readOnlyDataSource = readWriteDataSource;
         }
         return readOnlyDataSource;
