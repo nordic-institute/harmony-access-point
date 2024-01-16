@@ -2,14 +2,18 @@ package eu.domibus.tomcat.jpa;
 
 import com.zaxxer.hikari.HikariDataSource;
 import eu.domibus.api.datasource.DataSourceConstants;
+import eu.domibus.api.model.AbstractBaseAuditEntity;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.jpa.BaseDatasourceConfiguration;
 import eu.domibus.core.property.PrimitivePropertyTypesManager;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.tomcat.environment.NoH2DatabaseCondition;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
+import sun.util.locale.provider.LocaleServiceProviderPool;
 
 import javax.sql.DataSource;
 
@@ -23,6 +27,7 @@ import static org.apache.commons.lang3.time.DateUtils.MILLIS_PER_SECOND;
 @Conditional(NoH2DatabaseCondition.class)
 @Configuration
 public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TomcatDatasourceConfiguration.class);
 
     private HikariDataSource defaultDataSource;
 
@@ -137,10 +142,13 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
     private String getStringPropertyValueWithfallback(String replicaPropertyName, String mainPropertyName) {
         String propertyValue = domibusPropertyProvider.getProperty(replicaPropertyName);
         if (StringUtils.isNotBlank(propertyValue)) {
+            LOG.debug("Returning replica datasource property value [{}] for property [{}]",propertyValue, replicaPropertyName);
             return propertyValue;
         }
         // fallback to default datasource property
-        return domibusPropertyProvider.getProperty(mainPropertyName);
+        propertyValue = domibusPropertyProvider.getProperty(mainPropertyName);
+        LOG.info("Falling back to default datasource property value [{}] for property [{}]", propertyValue, mainPropertyName);
+        return propertyValue;
     }
 
 }
