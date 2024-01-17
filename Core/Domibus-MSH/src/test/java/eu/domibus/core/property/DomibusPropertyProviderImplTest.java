@@ -137,7 +137,7 @@ public class DomibusPropertyProviderImplTest {
             result = DomibusPropertyMetadata.Type.POSITIVE_INTEGER;
             domibusPropertyProvider.getProperty(propertyName);
             result = val;
-            primitivePropertyTypesManager.getIntegerInternal(propertyName, val);
+            primitivePropertyTypesManager.getIntegerValue(propertyName, val);
             result = intVal;
         }};
 
@@ -158,7 +158,7 @@ public class DomibusPropertyProviderImplTest {
             result = DomibusPropertyMetadata.Type.NUMERIC;
             domibusPropertyProvider.getProperty(propertyName);
             result = val;
-            primitivePropertyTypesManager.getLongInternal(propertyName, val);
+            primitivePropertyTypesManager.getLongValue(propertyName, val);
             result = longVal;
         }};
 
@@ -179,7 +179,7 @@ public class DomibusPropertyProviderImplTest {
             result = DomibusPropertyMetadata.Type.BOOLEAN;
             domibusPropertyProvider.getProperty(propertyName);
             result = val;
-            primitivePropertyTypesManager.getBooleanInternal(propertyName, val);
+            primitivePropertyTypesManager.getBooleanValue(propertyName, val);
             result = boolVal;
         }};
 
@@ -200,7 +200,7 @@ public class DomibusPropertyProviderImplTest {
             result = DomibusPropertyMetadata.Type.BOOLEAN;
             domibusPropertyProvider.getProperty(domain, propertyName);
             result = val;
-            primitivePropertyTypesManager.getBooleanInternal(propertyName, val);
+            primitivePropertyTypesManager.getBooleanValue(propertyName, val);
             result = boolVal;
         }};
 
