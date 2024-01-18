@@ -14,7 +14,7 @@ export class DomainService {
   private static readonly superUrl = 'rest/internal/super';
 
   static readonly MULTI_TENANCY_URL: string = DomainService.privateAppUrl + '/multitenancy';
-  static readonly GET_CURRENT_DOMAIN_URL: string = 'rest/internal/admin/security/user/domain';
+  static readonly GET_CURRENT_DOMAIN_URL: string = 'rest/internal/user/security/user/domain';
   static readonly SET_CURRENT_DOMAIN_URL: string = DomainService.superUrl + '/security/user/domain';
   static readonly APP_DOMAIN_LIST_URL = DomainService.superUrl + '/domains';
   static readonly USER_DOMAIN_LIST_URL = DomainService.superUrl + '/userdomains';
