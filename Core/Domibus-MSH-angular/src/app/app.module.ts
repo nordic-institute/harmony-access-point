@@ -267,10 +267,10 @@ import {OkDialogComponent} from './common/dialogs/ok-dialog/ok-dialog.component'
     DomibusInfoService,
     AlertService,
     {provide: HTTP_INTERCEPTORS, useClass: ExtendedHttpInterceptor, multi: true},
-    // {
-    //   provide: ErrorHandler,
-    //   useClass: GlobalErrorHandler,
-    // },
+    {
+      provide: ErrorHandler,
+      useClass: GlobalErrorHandler,
+    },
     UserService,
     UserValidatorService,
     PluginUserValidatorService,

@@ -140,7 +140,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
     super.ngOnInit();
 
     this.detailedSearch = await this.isMessageLogPageAdvancedSearchEnabled();
-    console.log('detailedSearch=', this.detailedSearch)
+    // console.log('detailedSearch=', this.detailedSearch)
 
     this.timestampFromMaxDate = new Date();
     this.timestampToMinDate = null;
@@ -343,7 +343,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
       .filter(col => col.isSelected)
       .forEach(col => filterParams = filterParams.append('fields', col.prop));
 
-    console.log('filterParams==', filterParams);
+    // console.log('filterParams==', filterParams);
     return filterParams;
   }
 
@@ -690,7 +690,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
       prop: detailedDefaultSortColumn,
       dir: 'desc'
     }] : null;
-    console.log('this.sortedColumns =', this.sortedColumns)
+    // console.log('this.sortedColumns =', this.sortedColumns)
     this.columnPicker.allColumns.forEach(col => col.sortable = this.detailedSearch);
   }
 

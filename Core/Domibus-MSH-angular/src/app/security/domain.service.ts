@@ -49,8 +49,7 @@ export class DomainService {
         .subscribe(res => {
           subject.next(res);
         }, (error: any) => {
-          console.log('getCurrentDomain:' + error);
-          subject.next(null);
+          subject.error(error);
         });
       this.domainSubject = subject;
     }

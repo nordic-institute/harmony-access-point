@@ -10,6 +10,7 @@ import {
 } from './support/multiple-items-response';
 import {MatSnackBar} from '@angular/material';
 import {AlertComponent} from './alert.component';
+import {Server} from '../../security/Server';
 
 enum MessageType {
   ERROR = 'error',
@@ -51,6 +52,7 @@ export class AlertService {
     }
 
     const errMsg = this.formatError(error, message);
+    // console.log('formatted error is:', errMsg)
     this.displayErrorMessage(errMsg, false, 0, messageType);
     return Promise.resolve();
   }
@@ -139,6 +141,7 @@ export class AlertService {
 
   private formatError(error: HttpErrorResponse | HttpResponse<any> | string | any, message: string = null): string {
     let errMsg = this.tryExtractErrorMessageFromResponse(error);
+    console.log('extracted error = ', errMsg)
     errMsg = this.tryParseHtmlResponse(errMsg);
     errMsg = this.tryClearMessage(errMsg);
     return (message ? message + ' \n' : '') + (errMsg || '');
@@ -153,16 +156,20 @@ export class AlertService {
       if (response.message) {
         console.warn(response.message);
       }
-      if (response.error) {
-        if (instanceOfMultipleItemsResponse(response.error)) {
-          errMsg = this.processMultipleItemsResponse(response.error);
-        } else if (response.error.message) {
-          errMsg = this.escapeHtml(response.error.message);
-        } else {
-          errMsg = this.tryParseHtmlResponse(response.error);
+      if (response.status === Server.HTTP_UNAUTHORIZED || response.status === Server.HTTP_FORBIDDEN) {
+        errMsg = response.statusText + ' URL: ' + response.url;
+      } else {
+        if (response.error) {
+          if (instanceOfMultipleItemsResponse(response.error)) {
+            errMsg = this.processMultipleItemsResponse(response.error);
+          } else if (response.error.message) {
+            errMsg = this.escapeHtml(response.error.message);
+          } else {
+            errMsg = this.tryParseHtmlResponse(response.error);
+          }
+        } else if (response.message) {
+          errMsg = response.message;
         }
-      } else if (response.message) {
-        errMsg = response.message;
       }
     } else if (response instanceof HttpResponse) {
       errMsg = response.body;
