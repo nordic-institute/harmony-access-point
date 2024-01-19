@@ -7,8 +7,8 @@ import distribution.DomibusArtifactWithDependencies;
 import distribution.DuplicateDependenciesChecker;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +63,7 @@ public class DuplicateDependenciesTest {
         equivalentDependenciesSet1.add("eu.domibus:artifact2");
         equivalentDependencies.add(equivalentDependenciesSet1);
 
-        Assert.assertThrows(RuntimeException.class, () -> duplicateDependenciesChecker.checkDuplicateDependencies(artifactDependencies, null, equivalentDependencies));
+        Assertions.assertThrows(RuntimeException.class, () -> duplicateDependenciesChecker.checkDuplicateDependencies(artifactDependencies, null, equivalentDependencies));
     }
 
     @Test
@@ -75,7 +75,7 @@ public class DuplicateDependenciesTest {
         LOG.info("ArtifactWithDependencies as JSON: [{}]", jsonValue);
 
         final DomibusArtifactWithDependencies artifactWithDependencies = objectMapper.readValue(jsonValue, DomibusArtifactWithDependencies.class);
-        Assert.assertEquals(artifactWithDependencies.getArtifacts().size(), artifactWithDependencies.getArtifacts().size());
+        Assertions.assertEquals(artifactWithDependencies.getArtifacts().size(), artifactWithDependencies.getArtifacts().size());
     }
 
     private DomibusArtifactWithDependencies createArtifactDependencies() {
