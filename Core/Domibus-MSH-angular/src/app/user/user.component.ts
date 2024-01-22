@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import {UserResponseRO, UserState} from './support/user';
 import {UserSearchCriteria, UserService} from './support/user.service';
-import { MAT_CHECKBOX_CLICK_ACTION } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import {UserValidatorService} from 'app/user/support/uservalidator.service';
 import {AlertService} from '../common/alert/alert.service';
@@ -31,9 +30,7 @@ import {ComponentName} from '../common/component-name-decorator';
   // moduleId: module.id,
   templateUrl: 'user.component.html',
   styleUrls: ['./user.component.css'],
-  providers: [
-    {provide: MAT_CHECKBOX_CLICK_ACTION, useValue: 'check'}
-  ]
+  providers: []
 })
 @ComponentName('Users')
 export class UserComponent extends mix(BaseListComponent)

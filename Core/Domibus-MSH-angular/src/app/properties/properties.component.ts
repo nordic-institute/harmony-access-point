@@ -17,7 +17,6 @@ import FilterableListMixin from '../common/mixins/filterable-list.mixin';
 import {HttpClient} from '@angular/common/http';
 import {ApplicationContextService} from '../common/application-context.service';
 import {ComponentName} from '../common/component-name-decorator';
-import {MAT_CHECKBOX_CLICK_ACTION} from '@angular/material/checkbox';
 import {DialogsService} from '../common/dialogs/dialogs.service';
 import {AddNestedPropertyDialogComponent} from './support/add-nested-property-dialog/add-nested-property-dialog.component';
 import {ServerSortableListMixin} from '../common/mixins/sortable-list.mixin';
@@ -26,7 +25,7 @@ import {ServerSortableListMixin} from '../common/mixins/sortable-list.mixin';
   // moduleId: module.id,
   templateUrl: 'properties.component.html',
   styleUrls: ['properties.component.css'],
-  providers: [PropertiesService, {provide: MAT_CHECKBOX_CLICK_ACTION, useValue: 'check'}]
+  providers: [PropertiesService]
 })
 @ComponentName('Domibus Properties')
 export class PropertiesComponent extends mix(BaseListComponent)
