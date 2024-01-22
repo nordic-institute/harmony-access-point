@@ -13,7 +13,7 @@ import BaseListComponent from '../common/mixins/base-list.component';
 import {ClientPageableListMixin} from '../common/mixins/pageable-list.mixin';
 import * as moment from 'moment';
 import {ConnectionMonitorEntry, ConnectionsMonitorService} from './support/connectionsmonitor.service';
-import {MatDialog} from '@angular/material';
+import { MatDialog } from '@angular/material/dialog';
 import {ConnectionDetailsComponent} from './connection-details/connection-details.component';
 import {ApplicationContextService} from '../common/application-context.service';
 import {ComponentName} from '../common/component-name-decorator';

@@ -1,5 +1,5 @@
 import {Component, ElementRef, Inject, ViewChild} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import {UserValidatorService} from '../../user/support/uservalidator.service';
 import {PluginUserService} from '../support/pluginuser.service';
 import {EditPluginUserFormBaseComponent} from './edit-plugin-user-form-base.component';

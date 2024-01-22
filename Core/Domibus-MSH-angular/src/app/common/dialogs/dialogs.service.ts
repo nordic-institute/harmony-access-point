@@ -1,6 +1,6 @@
 ﻿import {Injectable, TemplateRef} from '@angular/core';
 import {ComponentType} from '@angular/cdk/overlay';
-import {MatDialog, MatDialogConfig, MatDialogRef} from '@angular/material';
+import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import {YesNoDialogComponent} from './yes-no-dialog/yes-no-dialog.component';
 import {OkDialogComponent} from './ok-dialog/ok-dialog.component';
 
