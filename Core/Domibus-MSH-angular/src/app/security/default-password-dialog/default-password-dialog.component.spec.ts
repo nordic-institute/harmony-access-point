@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { DefaultPasswordDialogComponent } from './default-password-dialog.component';
 
@@ -6,7 +6,7 @@ describe('DefaultPasswordDialogComponent', () => {
   let component: DefaultPasswordDialogComponent;
   let fixture: ComponentFixture<DefaultPasswordDialogComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ DefaultPasswordDialogComponent ]
     })
