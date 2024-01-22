@@ -2,11 +2,11 @@ import {BrowserModule} from '@angular/platform-browser';
 import {ErrorHandler, NgModule} from '@angular/core';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {HTTP_INTERCEPTORS, HttpClientModule} from '@angular/common/http';
+import {MatButtonModule} from '@angular/material/button';
+import {MatButtonToggleModule} from '@angular/material/button-toggle';
+import {MatCardModule} from '@angular/material/card';
+import {MatCheckboxModule} from '@angular/material/checkbox';
 import {
-  MatButtonModule,
-  MatButtonToggleModule,
-  MatCardModule,
-  MatCheckboxModule,
   MatDialogModule,
   MatExpansionModule,
   MatIconModule,
@@ -76,7 +76,9 @@ import {PmodeViewComponent} from './pmode/archive/pmode-view/pmode-view.componen
 import {AlertsComponent} from './alerts/alerts.component';
 import {PluginUserComponent} from './pluginuser/pluginuser.component';
 import {EditBasicPluginUserFormComponent} from './pluginuser/editpluginuser-form/edit-basic-plugin-user-form.component';
-import {EditCertificatePluginUserFormComponent} from './pluginuser/editpluginuser-form/edit-certificate-plugin-user-form.component';
+import {
+  EditCertificatePluginUserFormComponent
+} from './pluginuser/editpluginuser-form/edit-certificate-plugin-user-form.component';
 import {PartyIdentifierDetailsComponent} from './party/party-identifier-details/party-identifier-details.component';
 import {GlobalErrorHandler} from './common/global.error-handler';
 import {UserService} from './user/support/user.service';
@@ -108,7 +110,9 @@ import {ApplicationContextService} from './common/application-context.service';
 import {SessionExpiredDialogComponent} from './security/session-expired-dialog/session-expired-dialog.component';
 import {SessionService} from './security/session.service';
 import {AuthInternalProviderGuard} from './common/guards/auth-internal-provider.guard';
-import {AddNestedPropertyDialogComponent} from './properties/support/add-nested-property-dialog/add-nested-property-dialog.component';
+import {
+  AddNestedPropertyDialogComponent
+} from './properties/support/add-nested-property-dialog/add-nested-property-dialog.component';
 import {TLSTruststoreComponent} from './truststore/tls.truststore.component';
 import {TruststoreComponent} from './truststore/truststore.component';
 import {KeystoreComponent} from './truststore/keystore.component';

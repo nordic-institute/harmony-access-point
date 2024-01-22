@@ -1,8 +1,17 @@
-import {AfterViewChecked, AfterViewInit, ChangeDetectorRef, Component, OnInit, TemplateRef, ViewChild} from '@angular/core';
+import {
+  AfterViewChecked,
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  TemplateRef,
+  ViewChild
+} from '@angular/core';
 import {AlertsResult} from './support/alertsresult';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {AlertService} from '../common/alert/alert.service';
-import {ErrorStateMatcher, MatDialog, ShowOnDirtyErrorStateMatcher} from '@angular/material';
+import {ErrorStateMatcher, ShowOnDirtyErrorStateMatcher} from '@angular/material/core';
+import {MatDialog} from '@angular/material/dialog';
 import {SecurityService} from '../security/security.service';
 import mix from '../common/mixins/mixin.utils';
 import BaseListComponent from '../common/mixins/base-list.component';
@@ -131,7 +140,14 @@ export class AlertsComponent extends mix(BaseListComponent)
       {name: 'Max Attempts', width: 50},
       {name: 'Next Attempt', cellTemplate: this.rowWithFutureDateFormatTpl, width: 155},
       {name: 'Reporting Time Failure', cellTemplate: this.rowWithDateFormatTpl, width: 155},
-      {name: 'Actions', cellTemplate: this.rowActions, width: 60, canAutoResize: true, sortable: false, showInitially: true}
+      {
+        name: 'Actions',
+        cellTemplate: this.rowActions,
+        width: 60,
+        canAutoResize: true,
+        sortable: false,
+        showInitially: true
+      }
     ];
 
     this.columnPicker.selectedColumns = this.columnPicker.allColumns.filter(col => {
