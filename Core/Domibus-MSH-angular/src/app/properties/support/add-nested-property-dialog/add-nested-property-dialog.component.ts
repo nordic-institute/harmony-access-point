@@ -1,7 +1,7 @@
 import {Component, Inject, ViewChild} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {PropertyModel} from '../properties.service';
-import {AbstractControl, FormGroup, NgControl, NgForm} from '@angular/forms';
+import {AbstractControl, UntypedFormGroup, NgControl, NgForm} from '@angular/forms';
 import {EditPopupBaseComponent} from '../../../common/edit-popup-base.component';
 
 /**
@@ -14,7 +14,7 @@ import {EditPopupBaseComponent} from '../../../common/edit-popup-base.component'
 })
 export class AddNestedPropertyDialogComponent extends EditPopupBaseComponent {
   @ViewChild('editForm')
-  public editForm: NgForm | FormGroup;
+  public editForm: NgForm | UntypedFormGroup;
 
   property: PropertyModel;
   propertySuffix = '';
