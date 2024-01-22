@@ -26,7 +26,7 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
   identifiers: Array<IdentifierRo>;
   selectedIdentifiers = [];
 
-  @ViewChild('fileInput', {static: false})
+  @ViewChild('fileInput')
   private fileInput;
 
   endpointPattern = '^(?:(?:(?:https?):)?\\/\\/)(?:\\S+)$';

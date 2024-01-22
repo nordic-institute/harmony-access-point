@@ -14,7 +14,7 @@ export class EditBasicPluginUserFormComponent extends EditPluginUserFormBaseComp
   public passwordPattern: string;
   public passwordValidationMessage: string;
 
-  @ViewChild('user_name', {static: false}) user_name: ElementRef;
+  @ViewChild('user_name') user_name: ElementRef;
 
   constructor(public dialogRef: MatDialogRef<EditBasicPluginUserFormComponent>,
               @Inject(MAT_DIALOG_DATA) public data: any,

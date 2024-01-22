@@ -46,11 +46,11 @@ export class AlertsComponent extends mix(BaseListComponent)
   DATE_SUFFIX = '_DATE';
   IMMINENT_SUFFIX = '_IMMINENT';
 
-  @ViewChild('rowProcessed', {static: false}) rowProcessed: TemplateRef<any>;
-  @ViewChild('rowWithDateFormatTpl', {static: false}) rowWithDateFormatTpl: TemplateRef<any>;
-  @ViewChild('rowWithFutureDateFormatTpl', {static: false}) rowWithFutureDateFormatTpl: TemplateRef<any>;
-  @ViewChild('rowWithSpaceAfterCommaTpl', {static: false}) rowWithSpaceAfterCommaTpl: TemplateRef<any>;
-  @ViewChild('rowActions', {static: false}) rowActions: TemplateRef<any>;
+  @ViewChild('rowProcessed') rowProcessed: TemplateRef<any>;
+  @ViewChild('rowWithDateFormatTpl') rowWithDateFormatTpl: TemplateRef<any>;
+  @ViewChild('rowWithFutureDateFormatTpl') rowWithFutureDateFormatTpl: TemplateRef<any>;
+  @ViewChild('rowWithSpaceAfterCommaTpl') rowWithSpaceAfterCommaTpl: TemplateRef<any>;
+  @ViewChild('rowActions') rowActions: TemplateRef<any>;
 
   aTypes: Array<any>;
   aStatuses: Array<any>;

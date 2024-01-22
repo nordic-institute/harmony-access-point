@@ -14,7 +14,7 @@ export class EditCertificatePluginUserFormComponent extends EditPluginUserFormBa
   public certificateIdPattern = PluginUserService.certificateIdPattern;
   public certificateIdMessage = PluginUserService.certificateIdMessage;
 
-  @ViewChild('certificate_id', {static: false}) certificate_id: ElementRef;
+  @ViewChild('certificate_id') certificate_id: ElementRef;
 
   constructor(public dialogRef: MatDialogRef<EditCertificatePluginUserFormComponent>,
               @Inject(MAT_DIALOG_DATA) public data: any) {

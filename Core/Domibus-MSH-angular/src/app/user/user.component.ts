@@ -43,11 +43,11 @@ export class UserComponent extends mix(BaseListComponent)
   static readonly USER_USERS_URL: string = UserComponent.USER_URL + '/users';
   static readonly USER_CSV_URL: string = UserComponent.USER_URL + '/csv';
 
-  @ViewChild('editableTpl', {static: false}) editableTpl: TemplateRef<any>;
-  @ViewChild('checkBoxTpl', {static: false}) checkBoxTpl: TemplateRef<any>;
-  @ViewChild('deletedTpl', {static: false}) deletedTpl: TemplateRef<any>;
-  @ViewChild('rowActions', {static: false}) rowActions: TemplateRef<any>;
-  @ViewChild('rowWithDateFormatTpl', {static: false}) public rowWithDateFormatTpl: TemplateRef<any>;
+  @ViewChild('editableTpl') editableTpl: TemplateRef<any>;
+  @ViewChild('checkBoxTpl') checkBoxTpl: TemplateRef<any>;
+  @ViewChild('deletedTpl') deletedTpl: TemplateRef<any>;
+  @ViewChild('rowActions') rowActions: TemplateRef<any>;
+  @ViewChild('rowWithDateFormatTpl') public rowWithDateFormatTpl: TemplateRef<any>;
 
   userRoles: Array<String>;
   domains: Domain[];

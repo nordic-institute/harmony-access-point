@@ -17,7 +17,7 @@ import {UserValidatorService} from '../user/support/uservalidator.service';
 
 export class EditPopupBaseComponent {
 
-  @ViewChild('editForm', {static: false})
+  @ViewChild('editForm')
   public editForm: NgForm | FormGroup;
 
   userNamePattern = UserValidatorService.USER_NAME_PATTERN;

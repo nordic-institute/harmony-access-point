@@ -33,9 +33,9 @@ export class PModeArchiveComponent extends mix(BaseListComponent)
   static readonly PMODE_URL: string = 'rest/internal/admin/pmode';
   static readonly PMODE_CSV_URL: string = PModeArchiveComponent.PMODE_URL + '/csv';
 
-  @ViewChild('descriptionTpl', {static: false}) public descriptionTpl: TemplateRef<any>;
-  @ViewChild('rowWithDateFormatTpl', {static: false}) public rowWithDateFormatTpl: TemplateRef<any>;
-  @ViewChild('rowActions', {static: false}) rowActions: TemplateRef<any>;
+  @ViewChild('descriptionTpl') public descriptionTpl: TemplateRef<any>;
+  @ViewChild('rowWithDateFormatTpl') public rowWithDateFormatTpl: TemplateRef<any>;
+  @ViewChild('rowActions') rowActions: TemplateRef<any>;
 
   deleteList: any[];
 

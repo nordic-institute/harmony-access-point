@@ -12,7 +12,7 @@ export class PmodeViewComponent implements OnInit {
   public pModeType: string;
   public display = false;
 
-  @ViewChild('pmode_view_content', {static: false})
+  @ViewChild('pmode_view_content')
   private pmode_view_content;
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: { metadata: any, content: string },

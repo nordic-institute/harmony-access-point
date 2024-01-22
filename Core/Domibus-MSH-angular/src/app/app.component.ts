@@ -26,7 +26,7 @@ export class AppComponent implements OnInit {
   isMultiDomain = false;
   extAuthProvideRedirectTo: string;
 
-  @ViewChild(RouterOutlet, {static: false})
+  @ViewChild(RouterOutlet)
   outlet: RouterOutlet;
 
   constructor(private securityService: SecurityService,

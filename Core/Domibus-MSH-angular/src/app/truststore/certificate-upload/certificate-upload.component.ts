@@ -16,7 +16,7 @@ export class CertificateUploadComponent {
   selectedFileName: string;
   fileSelected = false;
 
-  @ViewChild('fileInput', {static: false}) fileInput;
+  @ViewChild('fileInput') fileInput;
 
   constructor(public dialogRef: MatDialogRef<CertificateUploadComponent>, private fb: FormBuilder, @Inject(MAT_DIALOG_DATA) public data: any) {
     this.truststoreForm = fb.group({

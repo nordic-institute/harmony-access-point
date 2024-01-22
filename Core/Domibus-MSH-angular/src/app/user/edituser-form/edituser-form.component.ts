@@ -33,7 +33,7 @@ export class EditUserComponent implements OnInit {
   formTitle: string;
   userForm: FormGroup;
 
-  @ViewChild('user_name', {static: false}) user_name: ElementRef;
+  @ViewChild('user_name') user_name: ElementRef;
 
   constructor(public dialogRef: MatDialogRef<EditUserComponent>, @Inject(MAT_DIALOG_DATA) public data: any,
               private fb: FormBuilder, private userValidatorService: UserValidatorService,

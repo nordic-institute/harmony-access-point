@@ -18,7 +18,7 @@ export class PmodeUploadComponent implements OnInit {
   useFileSelector = true;
   selectedFileName: string;
 
-  @ViewChild('fileInput', {static: false})
+  @ViewChild('fileInput')
   private fileInput;
 
   constructor(@Inject(MAT_DIALOG_DATA) private data: { pModeContents: string },

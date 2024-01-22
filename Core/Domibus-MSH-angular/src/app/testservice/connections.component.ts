@@ -37,14 +37,14 @@ import {MatSelectChange} from '@angular/material/select';
 export class ConnectionsComponent extends mix(BaseListComponent).with(ClientPageableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  @ViewChild('rowActions', {static: false}) rowActions: TemplateRef<any>;
-  @ViewChild('monitorStatus', {static: false}) monitorStatusTemplate: TemplateRef<any>;
-  @ViewChild('monitorStatusHeader', {static: false}) monitorStatusHeaderTemplate: TemplateRef<any>;
-  @ViewChild('alertableStatus', {static: false}) alertableStatusTemplate: TemplateRef<any>;
-  @ViewChild('alertableStatusHeader', {static: false}) alertableStatusHeaderTemplate: TemplateRef<any>;
-  @ViewChild('deleteOldStatus', {static: false}) deleteOldStatusTemplate: TemplateRef<any>;
-  @ViewChild('deleteOldStatusHeader', {static: false}) deleteOldStatusHeaderTemplate: TemplateRef<any>;
-  @ViewChild('connectionStatus', {static: false}) connectionStatusTemplate: TemplateRef<any>;
+  @ViewChild('rowActions') rowActions: TemplateRef<any>;
+  @ViewChild('monitorStatus') monitorStatusTemplate: TemplateRef<any>;
+  @ViewChild('monitorStatusHeader') monitorStatusHeaderTemplate: TemplateRef<any>;
+  @ViewChild('alertableStatus') alertableStatusTemplate: TemplateRef<any>;
+  @ViewChild('alertableStatusHeader') alertableStatusHeaderTemplate: TemplateRef<any>;
+  @ViewChild('deleteOldStatus') deleteOldStatusTemplate: TemplateRef<any>;
+  @ViewChild('deleteOldStatusHeader') deleteOldStatusHeaderTemplate: TemplateRef<any>;
+  @ViewChild('connectionStatus') connectionStatusTemplate: TemplateRef<any>;
   allMonitored: boolean;
   allAllertable: boolean;
   allDeleteHistory: boolean;

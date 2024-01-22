@@ -36,7 +36,7 @@ export class LoggingComponent extends mix(BaseListComponent)
   LOGGING_URL = this.base_url + 'loglevel';
   RESET_LOGGING_URL = this.base_url + 'reset';
 
-  @ViewChild('rowWithToggleTpl', {static: false}) rowWithToggleTpl: TemplateRef<any>;
+  @ViewChild('rowWithToggleTpl') rowWithToggleTpl: TemplateRef<any>;
 
   levels: Array<String>;
 

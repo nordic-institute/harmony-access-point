@@ -13,7 +13,7 @@ import {EditPopupBaseComponent} from '../../../common/edit-popup-base.component'
   templateUrl: './add-nested-property-dialog.component.html'
 })
 export class AddNestedPropertyDialogComponent extends EditPopupBaseComponent {
-  @ViewChild('editForm', {static: false})
+  @ViewChild('editForm')
   public editForm: NgForm | FormGroup;
 
   property: PropertyModel;

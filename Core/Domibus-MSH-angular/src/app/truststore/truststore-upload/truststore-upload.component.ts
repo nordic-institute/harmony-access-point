@@ -16,9 +16,9 @@ export class TrustStoreUploadComponent {
   selectedFileName: string;
   fileSelected = false;
 
-  @ViewChild('fileInput', {static: false}) fileInput;
+  @ViewChild('fileInput') fileInput;
 
-  @ViewChild('passwordField', {static: false}) passwordField;
+  @ViewChild('passwordField') passwordField;
 
   constructor(public dialogRef: MatDialogRef<TrustStoreUploadComponent>, private fb: FormBuilder, @Inject(MAT_DIALOG_DATA) public data: any) {
     this.truststoreForm = fb.group({

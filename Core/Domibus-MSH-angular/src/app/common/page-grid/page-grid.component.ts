@@ -12,8 +12,8 @@ import {DatatableComponent} from '@swimlane/ngx-datatable';
 })
 
 export class PageGridComponent implements AfterViewChecked {
-  @ViewChild('tableWrapper', {static: false}) tableWrapper;
-  @ViewChild(DatatableComponent, {static: false}) table: DatatableComponent;
+  @ViewChild('tableWrapper') tableWrapper;
+  @ViewChild(DatatableComponent) table: DatatableComponent;
   private currentComponentWidth;
 
   messages = {};

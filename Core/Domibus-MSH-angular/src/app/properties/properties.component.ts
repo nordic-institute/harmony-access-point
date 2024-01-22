@@ -35,7 +35,7 @@ export class PropertiesComponent extends mix(BaseListComponent)
 
   showGlobalPropertiesControl: boolean;
 
-  @ViewChild('propertyValueTpl', {static: false}) propertyValueTpl: TemplateRef<any>;
+  @ViewChild('propertyValueTpl') propertyValueTpl: TemplateRef<any>;
   private inLostFocus: boolean;
 
   constructor(private applicationService: ApplicationContextService, private http: HttpClient, private propertiesService: PropertiesService,
