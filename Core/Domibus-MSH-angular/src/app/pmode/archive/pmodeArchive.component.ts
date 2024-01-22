@@ -20,7 +20,7 @@ import {ApplicationContextService} from '../../common/application-context.servic
 import {ComponentName} from '../../common/component-name-decorator';
 
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'pmodeArchive.component.html',
   providers: [],
   styleUrls: ['./pmodeArchive.component.css']

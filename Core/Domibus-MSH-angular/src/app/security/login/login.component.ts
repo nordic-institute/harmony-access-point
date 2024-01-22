@@ -8,7 +8,7 @@ import {DefaultPasswordDialogComponent} from 'app/security/default-password-dial
 import {Server} from '../Server';
 
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'login.component.html',
   styleUrls: ['./login.component.css']
 })

@@ -27,7 +27,7 @@ import {ComponentName} from '../common/component-name-decorator';
 import {Md2DateChange} from 'angular-md2';
 
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'alerts.component.html',
 })
 @ComponentName('Alerts')

@@ -15,7 +15,7 @@ import {ManageBackendsComponent} from './manageBackends-form/manageBackends-form
 import {DialogsService} from '../common/dialogs/dialogs.service';
 
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'messagefilter.component.html',
   providers: [],
   styleUrls: ['./messagefilter.component.css']

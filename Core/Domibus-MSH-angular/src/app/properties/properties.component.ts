@@ -23,7 +23,7 @@ import {AddNestedPropertyDialogComponent} from './support/add-nested-property-di
 import {ServerSortableListMixin} from '../common/mixins/sortable-list.mixin';
 
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'properties.component.html',
   styleUrls: ['properties.component.css'],
   providers: [PropertiesService, {provide: MAT_CHECKBOX_CLICK_ACTION, useValue: 'check'}]

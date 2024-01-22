@@ -28,7 +28,7 @@ import {MatSelectChange} from '@angular/material/select';
  * Connections monitor form.
  */
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'connections.component.html',
   styleUrls: ['connections.component.css'],
   providers: [ConnectionsMonitorService]

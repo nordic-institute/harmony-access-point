@@ -12,7 +12,7 @@ import {DomainService} from '../../security/domain.service';
 import {Domain} from '../../security/domain';
 
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'currentPMode.component.html',
   providers: [],
   styleUrls: ['./currentPMode.component.css']

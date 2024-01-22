@@ -33,7 +33,7 @@ import {ComponentName} from '../common/component-name-decorator';
 import {MessageLogEntry} from './support/messagelogentry';
 
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'messagelog.component.html',
   providers: [],
   styleUrls: ['./messagelog.component.css']

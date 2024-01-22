@@ -28,7 +28,7 @@ import {ApplicationContextService} from '../common/application-context.service';
 import {ComponentName} from '../common/component-name-decorator';
 
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'user.component.html',
   styleUrls: ['./user.component.css'],
   providers: [

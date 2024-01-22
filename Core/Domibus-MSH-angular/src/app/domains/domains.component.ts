@@ -25,7 +25,7 @@ import {SecurityService} from 'app/security/security.service';
  * Domains management page
  */
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'domains.component.html',
   styleUrls: ['domains.component.css'],
   providers: []

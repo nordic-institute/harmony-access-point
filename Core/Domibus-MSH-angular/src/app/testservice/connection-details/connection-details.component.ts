@@ -14,7 +14,7 @@ import {PartyResponseRo} from '../../party/support/party';
  */
 
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'connection-details.component.html',
   styleUrls: ['connection-details.component.css'],
   providers: [ConnectionsMonitorService]
