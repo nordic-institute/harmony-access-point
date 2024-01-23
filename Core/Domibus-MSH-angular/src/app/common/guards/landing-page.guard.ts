@@ -1,5 +1,5 @@
 ﻿import {Injectable} from '@angular/core';
-import {ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot} from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
 import {SecurityService} from '../../security/security.service';
 import {PropertiesService} from 'app/properties/support/properties.service';
 
@@ -9,7 +9,7 @@ import {PropertiesService} from 'app/properties/support/properties.service';
  * - authorization - either Properties or Error Log page
  */
 @Injectable()
-export class LandingPageGuard implements CanActivate {
+export class LandingPageGuard  {
 
   constructor(private router: Router, private securityService: SecurityService,
               private propertiesService: PropertiesService) {
