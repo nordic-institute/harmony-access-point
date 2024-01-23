@@ -3,6 +3,7 @@ package eu.domibus.core.earchive;
 import eu.domibus.AbstractIT;
 import eu.domibus.api.earchive.*;
 import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.JPAConstants;
@@ -18,14 +19,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
-import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static eu.domibus.core.earchive.EArchivingDefaultService.CONTINUOUS_ID;
 import static eu.domibus.core.earchive.EArchivingDefaultService.SANITY_ID;
-import static java.time.format.DateTimeFormatter.ofPattern;
 
 /**
  * @author François Gautier
@@ -67,6 +67,8 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
     @Autowired
     protected PlatformTransactionManager transactionManager;
 
+    @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     EArchiveBatchEntity batch1;
     EArchiveBatchEntity batch2;
@@ -333,5 +335,48 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
         EArchiveBatchEntity batchUpdated = eArchiveBatchDao.findEArchiveBatchByBatchId(batch1.getBatchId());
         Assertions.assertEquals(EArchiveBatchStatus.ARCHIVE_FAILED, batchUpdated.getEArchiveBatchStatus());
         Assertions.assertEquals(message, batchUpdated.getMessage());
+    }
+
+    @Test
+    public void reexportBatch() {
+        // GIVEN
+        Date currentDate = new Date();
+        uml1 = messageDaoTestUtil.createUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
+        uml2 = messageDaoTestUtil.createUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
+        uml3 = messageDaoTestUtil.createUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
+
+        batch1 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(UUID.randomUUID().toString(),
+                EArchiveRequestType.CONTINUOUS,
+                EArchiveBatchStatus.STARTED,
+                DateUtils.addDays(currentDate, -10),
+                uml1.getEntityId(),
+                uml3.getEntityId(),
+                3,
+                "/tmp/batch"));
+
+        eArchiveBatchUserMessageDao.create(batch1, Arrays.asList(
+                new EArchiveBatchUserMessage(uml1.getEntityId(), uml1.getUserMessage().getMessageId()),
+                new EArchiveBatchUserMessage(uml2.getEntityId(), uml2.getUserMessage().getMessageId()),
+                new EArchiveBatchUserMessage(uml3.getEntityId(), uml3.getUserMessage().getMessageId())));
+
+        // WHEN
+        EArchiveBatchRequestDTO result = eArchivingService.reExportBatch(batch1.getBatchId());
+
+        // THEN
+        EArchiveBatchEntity persistedResult = eArchiveBatchDao.findEArchiveBatchByBatchId(result.getBatchId());
+        Set<String> persistedMessageIds = eArchiveBatchUserMessageDao.getBatchMessageList(persistedResult.getEntityId(), null, null).stream().map(EArchiveBatchUserMessage::getMessageId).collect(Collectors.toSet());
+
+        Assertions.assertTrue(persistedMessageIds.size() == 3
+                        && persistedMessageIds.containsAll(Arrays.asList(uml1.getUserMessage().getMessageId(),
+                        uml2.getUserMessage().getMessageId(),
+                        uml3.getUserMessage().getMessageId())),
+                "The exported batch should contain all of the initial messages");
+        Assertions.assertEquals(EArchiveRequestType.MANUAL.name(), result.getRequestType(), "The exported batch should have its request type set to manual");
+        Assertions.assertEquals(batch1.getBatchId(), persistedResult.getOriginalBatchId(), "The exported batch should have the original ID set to the initial batch ID");
+
+        Assertions.assertEquals(EArchiveBatchStatus.FAILED, batch1.getEArchiveBatchStatus(), "The original batch should have been marked as failed");
+
+        Assertions.assertEquals(batch1.getFirstPkUserMessage(), result.getMessageStartId(), "The start IDs should match");
+        Assertions.assertEquals(batch1.getLastPkUserMessage(), result.getMessageEndId(), "The end IDs should match");
     }
 }

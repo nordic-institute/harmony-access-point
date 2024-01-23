@@ -21,6 +21,7 @@
                         <goals>
                             <goal>generate</goal>
                         </goals>
+                        <phase>generate-sources</phase>
                         <configuration>
                             <inputSpec>
                                 ${project.basedir}/../Domibus-archive-webhook-swagger/src/main/resources/domibus-archive-webhook-openapi.json
