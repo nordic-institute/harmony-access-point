@@ -273,7 +273,7 @@ export const appRoutes: Routes = [
 
 ];
 
-export const routing = RouterModule.forRoot(appRoutes, { onSameUrlNavigation: 'reload', relativeLinkResolution: 'legacy' });
+export const routing = RouterModule.forRoot(appRoutes, { onSameUrlNavigation: 'reload' });
 
 export function checkRoles(stRoles, mtRoles) {
   return () => SecurityService.getAllowedRolesForSTandMT(stRoles, mtRoles);

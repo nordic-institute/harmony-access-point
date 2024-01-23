@@ -1,8 +1,9 @@
 ﻿import {Injectable, TemplateRef} from '@angular/core';
 import {ComponentType} from '@angular/cdk/overlay';
-import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
+import { MatLegacyDialog as MatDialog, MatLegacyDialogConfig as MatDialogConfig, MatLegacyDialogRef as MatDialogRef} from '@angular/material/legacy-dialog';
 import {YesNoDialogComponent} from './yes-no-dialog/yes-no-dialog.component';
 import {OkDialogComponent} from './ok-dialog/ok-dialog.component';
+// import {MatDialog, MatDialogConfig, MatDialogRef} from '@angular/material/dialog';
 
 @Injectable()
 export class DialogsService {

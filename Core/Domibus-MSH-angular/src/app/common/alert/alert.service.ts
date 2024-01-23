@@ -8,9 +8,10 @@ import {
   MultipleItemsResponse,
   ResponseItemDetail
 } from './support/multiple-items-response';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatLegacySnackBar as MatSnackBar} from '@angular/material/legacy-snack-bar';
 import {AlertComponent} from './alert.component';
 import {Server} from '../../security/Server';
+// import {MatSnackBar} from '@angular/material/snack-bar';
 
 enum MessageType {
   ERROR = 'error',
@@ -110,7 +111,7 @@ export class AlertService {
   }
 
   private getPath(url: string): string {
-    var parser = document.createElement('a');
+    const parser = document.createElement('a');
     parser.href = url;
     return parser.pathname;
   }
