@@ -12,7 +12,7 @@ import {
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {MessageLogResult} from './support/messagelogresult';
 import {AlertService} from '../common/alert/alert.service';
-import {MatLegacyDialog as MatDialog} from '@angular/material/legacy-dialog';
+import {MatDialog} from '@angular/material/dialog';
 import {MatLegacySelectChange as MatSelectChange} from '@angular/material/legacy-select';
 import {MessagelogDetailsComponent} from 'app/messagelog/messagelog-details/messagelog-details.component';
 import {DownloadService} from '../common/download.service';

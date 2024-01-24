@@ -1,5 +1,5 @@
 import {Component, OnInit} from '@angular/core';
-import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
+import { MatDialog } from '@angular/material/dialog';
 import {ResolveEnd, Router} from '@angular/router';
 import {DomibusInfoService} from '../appinfo/domibusinfo.service';
 import {isNullOrUndefined} from '@swimlane/ngx-datatable';

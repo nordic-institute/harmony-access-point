@@ -11,7 +11,7 @@ import 'rxjs/add/operator/map';
 import 'rxjs/add/operator/catch';
 import {TrustStoreService} from './support/trustore.service';
 import {TruststoreDialogComponent} from './truststore-dialog/truststore-dialog.component';
-import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
+import { MatDialog } from '@angular/material/dialog';
 import {TrustStoreUploadComponent} from './truststore-upload/truststore-upload.component';
 import {AlertService} from '../common/alert/alert.service';
 import {HttpClient} from '@angular/common/http';

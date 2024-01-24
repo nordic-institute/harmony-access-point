@@ -1,7 +1,7 @@
 import {Injectable} from '@angular/core';
 import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import {Observable} from 'rxjs/Observable';
-import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
+import { MatDialog } from '@angular/material/dialog';
 import {SecurityService} from '../../security/security.service';
 
 @Injectable()
