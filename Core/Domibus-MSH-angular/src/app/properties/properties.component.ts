@@ -154,6 +154,7 @@ export class PropertiesComponent extends mix(BaseListComponent)
   }
 
   onPropertyValueBlur(row: PropertyModel) {
+    // @ts-ignore
     row.timeoutId = setTimeout(() => {
       this.revertProperty(row);
       row.timeoutId = null;
