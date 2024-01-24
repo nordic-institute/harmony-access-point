@@ -44,7 +44,7 @@ export class PageGridComponent implements AfterViewChecked {
       this.table.recalculate();
       this.changeDetector.detectChanges();
 
-      setTimeout(() => {
+      window.setTimeout(() => {
         let evt = document.createEvent('HTMLEvents');
         evt.initEvent('resize', true, false);
         window.dispatchEvent(evt)

@@ -173,7 +173,7 @@ export class PModeArchiveComponent extends mix(BaseListComponent)
     }
     super.rows = [...this.rows];
 
-    setTimeout(() => {
+    window.setTimeout(() => {
       super.selected = [];
       super.isChanged = true;
     }, 100);

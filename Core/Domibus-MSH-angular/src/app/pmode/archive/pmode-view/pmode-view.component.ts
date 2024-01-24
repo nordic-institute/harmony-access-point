@@ -23,7 +23,7 @@ export class PmodeViewComponent implements OnInit {
     this.pMode = this.data;
     this.pModeType = this.pMode.metadata.current ? 'Current' : 'Archive';
     console.log(this.pmode_view_content);
-    setTimeout(() => {
+    window.setTimeout(() => {
       this.display = true;
     }, 500);
   }

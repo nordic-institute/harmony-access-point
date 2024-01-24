@@ -449,7 +449,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
 
     this.http.put(url, {}, {}).subscribe(res => {
       this.alertService.success('The operation resend message completed successfully');
-      setTimeout(() => {
+      window.setTimeout(() => {
         this.messageResent.emit();
       }, 500);
     }, err => {
@@ -462,7 +462,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
     let url = MessageLogComponent.RESEND_ALL_URL;
     this.http.put(url, filters).subscribe(res => {
       this.alertService.success('The operation resend messages scheduled successfully. Please refresh the page after sometime.');
-      setTimeout(() => {
+      window.setTimeout(() => {
         this.messageResent.emit();
       }, 500);
     }, err => {
@@ -474,7 +474,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
     let url = MessageLogComponent.RESEND_SELECTED_URL;
     this.http.put(url, messageLogEntries).subscribe(res => {
       this.alertService.success('The operation resend messages completed successfully');
-      setTimeout(() => {
+      window.setTimeout(() => {
         this.messageResent.emit();
       }, 500);
     }, err => {

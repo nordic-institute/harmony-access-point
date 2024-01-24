@@ -106,7 +106,7 @@ export class AlertService {
     });
 
     if (fadeTime) {
-      setTimeout(() => this.clearAlert(), fadeTime);
+      window.setTimeout(() => this.clearAlert(), fadeTime);
     }
   }
 

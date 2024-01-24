@@ -22,6 +22,6 @@ export class EditCertificatePluginUserFormComponent extends EditPluginUserFormBa
   }
 
   async ngOnInit() {
-    setTimeout(() => this.certificate_id.nativeElement.focus(), 1000);
+    window.setTimeout(() => this.certificate_id.nativeElement.focus(), 1000);
   }
 }

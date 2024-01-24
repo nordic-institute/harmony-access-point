@@ -54,7 +54,7 @@ export class EditUserComponent implements OnInit {
 
     this.handleSetRole(this.user.roles);
 
-    setTimeout(() => this.user_name.nativeElement.focus(), 1000);
+    window.setTimeout(() => this.user_name.nativeElement.focus(), 1000);
   }
 
   private updateModel(changes) {

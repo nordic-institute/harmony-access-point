@@ -120,7 +120,7 @@ export class AppComponent implements OnInit {
     this.menuClass = this.fullMenu ? 'menu-expanded' : 'menu-collapsed';
 
     // ugly hack but otherwise the ng-datatable doesn't resize when collapsing the menu
-    setTimeout(() => {
+    window.setTimeout(() => {
       let evt = document.createEvent('HTMLEvents');
       evt.initEvent('resize', true, false);
       window.dispatchEvent(evt);

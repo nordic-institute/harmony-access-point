@@ -118,7 +118,7 @@ export class DomainsComponent extends mix(BaseListComponent).with(ClientPageable
       super.isLoading = false;
     } catch (err) {
       this.alertService.exception(`Error while ${active ? 'adding' : 'removing'} domain ${domain.name}. `, err);
-      setTimeout(() => {
+      window.setTimeout(() => {
         domain.active = !active;
         super.isLoading = false;
       }, 200);

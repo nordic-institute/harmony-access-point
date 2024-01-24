@@ -30,7 +30,7 @@ export class EditBasicPluginUserFormComponent extends EditPluginUserFormBaseComp
     this.passwordPattern = passwordPolicy.pattern;
     this.passwordValidationMessage = passwordPolicy.validationMessage;
 
-    setTimeout(() => this.user_name.nativeElement.focus(), 1000);
+    window.setTimeout(() => this.user_name.nativeElement.focus(), 1000);
   }
 
 }

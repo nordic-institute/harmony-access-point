@@ -230,7 +230,7 @@ export class ConnectionsComponent extends mix(BaseListComponent).with(ClientPage
     Object.assign(row, refreshedRow);
 
     if (row.status == 'PENDING') {
-      setTimeout(() => this.refreshMonitor(row), 1500);
+      window.setTimeout(() => this.refreshMonitor(row), 1500);
     }
   }
 
