@@ -1,7 +1,7 @@
 <div style="width: 500px">
   <h2 mat-dialog-title>{{formTitle}}</h2>
   <form #editForm="ngForm" (submit)="submitForm()">
-    <mat-card>
+    <mat-card appearance="outlined">
       <div>
         <mat-select matInput placeholder="Plugin" id="backendfilter_id" name="plugin" [(ngModel)]="entity.backendName" #plugin="ngModel"
                     floatPlaceholder="always" [style.width]="'100%'">

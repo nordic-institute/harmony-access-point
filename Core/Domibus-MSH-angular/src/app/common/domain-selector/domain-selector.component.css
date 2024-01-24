@@ -4,7 +4,7 @@
   margin-top: 10px;
 }
 
-:host ::ng-deep .mat-select {
+:host ::ng-deep .mat-mdc-select {
   min-width: 140px;
   max-width: 200px;
 }

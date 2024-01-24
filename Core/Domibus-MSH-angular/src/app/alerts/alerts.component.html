@@ -2,7 +2,7 @@
   <page-header id="alertsheader_id" >Alerts</page-header>
 
   <div class="selectionCriteria">
-    <mat-card>
+    <mat-card appearance="outlined">
       <mat-card-content>
         <div class="panel">
           <form name="filterForm" #filterForm="ngForm" (submit)="tryFilter()">
@@ -152,7 +152,7 @@
 -->
             <!-- Alert Type Criteria -->
             <div class="panel" *ngIf="filter.alertType">
-              <mat-card>
+              <mat-card appearance="outlined">
                 <div>
                   <mat-card-title>
                     {{filter.alertType}}

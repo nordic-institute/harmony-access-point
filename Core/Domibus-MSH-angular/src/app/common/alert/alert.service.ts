@@ -8,7 +8,7 @@ import {
   MultipleItemsResponse,
   ResponseItemDetail
 } from './support/multiple-items-response';
-import { MatLegacySnackBar as MatSnackBar} from '@angular/material/legacy-snack-bar';
+import { MatSnackBar} from '@angular/material/snack-bar';
 import {AlertComponent} from './alert.component';
 import {Server} from '../../security/Server';
 // import {MatSnackBar} from '@angular/material/snack-bar';

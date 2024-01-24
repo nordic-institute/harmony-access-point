@@ -5,7 +5,7 @@ import {ButtonClickBehaviourDirective} from '../directive/ButtonClickBehaviour';
 import {AdvancedFilterBehaviourDirective} from '../directive/AdvancedFilterBehaviour';
 import {InputDebounceBehaviourDirective} from '../directive/InputDebounceBehaviour';
 import {TriStateCheckboxComponent} from '../directive/tri-state-checkbox/tri-state-checkbox.component';
-import {MatLegacyCheckboxModule as MatCheckboxModule} from '@angular/material/legacy-checkbox';
+import {MatCheckboxModule} from '@angular/material/checkbox';
 import {FormsModule} from '@angular/forms';
 import {AddNestedPropertyDialogComponent} from '../../properties/support/add-nested-property-dialog/add-nested-property-dialog.component';
 import {MatDialogModule} from '@angular/material/dialog';

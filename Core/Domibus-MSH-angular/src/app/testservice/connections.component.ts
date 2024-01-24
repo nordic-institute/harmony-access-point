@@ -19,7 +19,7 @@ import {ApplicationContextService} from '../common/application-context.service';
 import {ComponentName} from '../common/component-name-decorator';
 import {HttpClient, HttpErrorResponse, HttpParams} from '@angular/common/http';
 import {PartyResponseRo} from '../party/support/party';
-import {MatLegacySelectChange as MatSelectChange} from '@angular/material/legacy-select';
+import {MatSelectChange} from '@angular/material/select';
 
 /**
  * @author Ion Perpegel

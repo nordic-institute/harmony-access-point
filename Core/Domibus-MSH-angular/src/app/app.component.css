@@ -96,7 +96,7 @@ router-outlet {
   /*display: block;*/
 }
 
-.mat-raised-button:not([class*="mat-elevation-z"]) {
+.mat-mdc-raised-button:not([class*="mat-elevation-z"]) {
   box-shadow: none;
 }
 
