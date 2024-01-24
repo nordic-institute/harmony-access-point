@@ -18,6 +18,31 @@
               </mat-select>
             </mat-form-field>
 
+            <mat-form-field>
+              <input matInput [ngxMatDatetimePicker]="receivedFrom" placeholder="Received From:" id="jmsFromDatePicker" name="receivedFrom"
+                     [ngModel]="filter.fromDate" (ngModelChange)='onTimestampFromChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [max]="timestampFromMaxDate">
+              <mat-datepicker-toggle matSuffix [for]="receivedFrom" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedFrom>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
+            <mat-form-field>
+              <input matInput [ngxMatDatetimePicker]="receivedTo" placeholder="Received Up To:" id="jmsToDatePicker" name="receivedTo"
+                     [ngModel]="filter.toDate" (ngModelChange)='onTimestampToChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [min]="timestampToMinDate" [max]="timestampToMaxDate">
+              <mat-datepicker-toggle matSuffix [for]="receivedTo" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedTo>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
+            <!--
             <md2-datepicker id="jmsFromDatePicker" appClearInvalid
                             placeholder="Received From:"
                             [(ngModel)]="filter.fromDate"
@@ -38,7 +63,7 @@
                             [type]="'datetime'"
                             >
             </md2-datepicker>
-
+-->
             <mat-form-field *ngIf="isDLQQueue()" class="domibus" style="width:40%">
               <mat-select [(ngModel)]="originalQueueName" (selectionChange)="onSelectOriginalQueue()"
                            placeholder="Original Queue" name="sourceQueue" id="sourceQueue_id" style="width:100%">

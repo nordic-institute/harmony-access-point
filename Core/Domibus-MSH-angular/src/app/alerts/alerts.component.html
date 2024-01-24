@@ -47,7 +47,33 @@
                 {{alevel}}
               </mat-option>
             </mat-select>
+
+            <mat-form-field>
+              <input matInput [ngxMatDatetimePicker]="receivedFrom" placeholder="Creation From:" id="creationfrom_id" name="creationFrom"
+                     [ngModel]="filter.creationFrom" (ngModelChange)='onTimestampCreationFromChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [max]="creationFromMaxDate">
+              <mat-datepicker-toggle matSuffix [for]="receivedFrom" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedFrom>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
+            <mat-form-field>
+              <input matInput [ngxMatDatetimePicker]="receivedTo" placeholder="Creation To:" id="creationto_id" name="creationTo"
+                     [ngModel]="filter.creationTo" (ngModelChange)='onTimestampCreationToChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [min]="creationToMinDate" [max]="creationToMaxDate">
+              <mat-datepicker-toggle matSuffix [for]="receivedTo" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedTo>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
             <!-- Creation From (Basic) -->
+            <!--
             <md2-datepicker placeholder="Creation From:" appClearInvalid
                             [(ngModel)]="filter.creationFrom"
                             name="creationFrom"
@@ -56,7 +82,9 @@
                             [type]="'datetime'"
                             id="creationfrom_id">
             </md2-datepicker>
+            --->
             <!-- Creation To (Basic) -->
+            <!--
             <md2-datepicker placeholder="Creation To:" appClearInvalid
                             [(ngModel)]="filter.creationTo"
                             name="creationTo"
@@ -66,12 +94,39 @@
                             [type]="'datetime'"
                             id="creationto_id">
             </md2-datepicker>
+            -->
             <ng-container *ngIf="displayDomainCheckBox">
               <mat-checkbox name="showDomainAlerts" [(ngModel)]="filter.domainAlerts" id="showDomainAlerts_id">
                 Show domain alerts
               </mat-checkbox>
             </ng-container>
+
+            <mat-form-field *ngIf="advancedSearch">
+              <input matInput [ngxMatDatetimePicker]="reportingFrom" placeholder="Reporting From:" id="reportingfrom_id" name="reportingFrom"
+                     [ngModel]="filter.reportingFrom" (ngModelChange)='onTimestampReportingFromChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [max]="reportingFromMaxDate" advanced-filter-behaviour [parent]="this">
+              <mat-datepicker-toggle matSuffix [for]="reportingFrom" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #reportingFrom>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
+            <mat-form-field *ngIf="advancedSearch">
+              <input matInput [ngxMatDatetimePicker]="reportingTo" placeholder="Reporting To:" id="reportingto_id" name="reportingTo"
+                     [ngModel]="filter.reportingTo" (ngModelChange)='onTimestampReportingToChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [min]="reportingToMinDate" [max]="reportingToMaxDate" advanced-filter-behaviour [parent]="this">
+              <mat-datepicker-toggle matSuffix [for]="reportingTo" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #reportingTo>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
             <!-- Reporting From -->
+            <!--
             <md2-datepicker placeholder="Reporting From:" appClearInvalid
                             [(ngModel)]="filter.reportingFrom"
                             name="reportingFrom"
@@ -81,7 +136,9 @@
                             id="reportingfrom_id" *ngIf="advancedSearch"
                             advanced-filter-behaviour [parent]="this">
             </md2-datepicker>
+            -->
             <!-- Reporting To -->
+            <!--
             <md2-datepicker placeholder="Reporting To:" appClearInvalid
                             [(ngModel)]="filter.reportingTo"
                             name="reportingTo"
@@ -92,7 +149,7 @@
                             id="reportingto_id" *ngIf="advancedSearch"
                             advanced-filter-behaviour [parent]="this">
             </md2-datepicker>
-
+-->
             <!-- Alert Type Criteria -->
             <div class="panel" *ngIf="filter.alertType">
               <mat-card>
@@ -107,26 +164,51 @@
                            #{{item}}="ngModel" id={{item}}_id>
                   </mat-form-field>
                   <span *ngIf="alertTypeWithDate">
-                  <md2-datepicker matInput
-                                  placeholder={{dateFromName}}
-                                  [(ngModel)]="dynamicDatesFilter.from"
-                                  name="from"
-                                  [max]="dynamicDataFromMaxDate"
-                                  (change)='onDynamicDataFromChange($event)'
-                                  [type]="'datetime'"
-                                  id={{dateFromName}}_id>
-                  </md2-datepicker>
-                  <md2-datepicker matInput
-                                  placeholder={{dateToName}}
-                                  [(ngModel)]="dynamicDatesFilter.to"
-                                  name="To"
-                                  [min]="dynamicDataToMinDate"
-                                  [max]="dynamicDataToMaxDate"
-                                  (change)='onDynamicDataToChange($event)'
-                                  [type]="'datetime'"
-                                  id={{dateToName}}_id>
-                  </md2-datepicker>
-                </span>
+                                <mat-form-field>
+                                  <input matInput [ngxMatDatetimePicker]="dynamicDatesFilterFrom" placeholder={{dateFromName}} id={{dateFromName}}_id name="from"
+                                         [ngModel]="dynamicDatesFilter.from" (ngModelChange)='onDynamicDataFromChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                                         [max]="dynamicDataFromMaxDate">
+                                  <mat-datepicker-toggle matSuffix [for]="dynamicDatesFilterFrom" ></mat-datepicker-toggle>
+                                  <ngx-mat-datetime-picker #dynamicDatesFilterFrom>
+                                    <ngx-mat-datepicker-actions>
+                                      <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                                    </ngx-mat-datepicker-actions>
+                                  </ngx-mat-datetime-picker>
+                                </mat-form-field>
+
+                                <mat-form-field>
+                                  <input matInput [ngxMatDatetimePicker]="dynamicDatesFilterTo" placeholder={{dateToName}} id={{dateToName}}_id name="To"
+                                         [ngModel]="dynamicDatesFilter.to" (ngModelChange)='onDynamicDataToChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                                         [min]="dynamicDataToMinDate" [max]="dynamicDataToMaxDate">
+                                  <mat-datepicker-toggle matSuffix [for]="dynamicDatesFilterTo" ></mat-datepicker-toggle>
+                                  <ngx-mat-datetime-picker #dynamicDatesFilterTo>
+                                    <ngx-mat-datepicker-actions>
+                                      <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                                    </ngx-mat-datepicker-actions>
+                                  </ngx-mat-datetime-picker>
+                                </mat-form-field>
+                                  <!--
+                                <md2-datepicker matInput
+                                                placeholder={{dateFromName}}
+                                                [(ngModel)]="dynamicDatesFilter.from"
+                                                name="from"
+                                                [max]="dynamicDataFromMaxDate"
+                                                (change)='onDynamicDataFromChange($event)'
+                                                [type]="'datetime'"
+                                                id={{dateFromName}}_id>
+                                </md2-datepicker>
+                                <md2-datepicker matInput
+                                                placeholder={{dateToName}}
+                                                [(ngModel)]="dynamicDatesFilter.to"
+                                                name="To"
+                                                [min]="dynamicDataToMinDate"
+                                                [max]="dynamicDataToMaxDate"
+                                                (change)='onDynamicDataToChange($event)'
+                                                [type]="'datetime'"
+                                                id={{dateToName}}_id>
+                                </md2-datepicker>
+                                --->
+                  </span>
                 </mat-card-content>
               </mat-card>
             </div>

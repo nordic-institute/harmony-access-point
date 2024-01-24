@@ -25,6 +25,7 @@ import {ApplicationContextService} from '../common/application-context.service';
 import {AlertsEntry} from './support/alertsentry';
 import {ComponentName} from '../common/component-name-decorator';
 import {Md2DateChange} from 'angular-md2';
+import {Moment} from 'moment';
 
 @Component({
   // moduleId: module.id,
@@ -258,28 +259,46 @@ export class AlertsComponent extends mix(BaseListComponent)
     return alertType && alertType.includes(this.IMMINENT_SUFFIX);
   }
 
-  onTimestampCreationFromChange(event) {
-    this.creationToMinDate = event.value;
+  onTimestampCreationFromChange(param: Moment) {
+    if (param) {
+      this.creationToMinDate = param.toDate();
+      this.filter.creationFrom = param.toDate();
+    }
   }
 
-  onTimestampCreationToChange(event) {
-    this.creationFromMaxDate = event.value;
+  onTimestampCreationToChange(param: Moment) {
+    if (param) {
+      this.creationFromMaxDate = param.toDate();
+      this.filter.creationTo = param.toDate();
+    }
   }
 
-  onTimestampReportingFromChange(event) {
-    this.reportingToMinDate = event.value;
+  onTimestampReportingFromChange(param: Moment) {
+    if (param) {
+      this.reportingToMinDate = param.toDate();
+      this.filter.reportingFrom = param.toDate();
+    }
   }
 
-  onTimestampReportingToChange(event) {
-    this.reportingFromMaxDate = event.value;
+  onTimestampReportingToChange(param: Moment) {
+    if (param) {
+      this.reportingFromMaxDate = param.toDate();
+      this.filter.reportingTo = param.toDate();
+    }
   }
 
-  onDynamicDataFromChange($event: Md2DateChange) {
-    this.dynamicDataToMinDate = $event.value;
+  onDynamicDataFromChange(param: Moment) {
+    if (param) {
+      this.dynamicDataToMinDate = param.toDate();
+      this.dynamicDatesFilter.from = param.toDate();
+    }
   }
 
-  onDynamicDataToChange($event: Md2DateChange) {
-    this.dynamicDataFromMaxDate = $event.value;
+  onDynamicDataToChange(param: Moment) {
+    if (param) {
+      this.dynamicDataFromMaxDate = param.toDate();
+      this.dynamicDatesFilter.to = param.toDate();
+    }
   }
 
   setIsDirty() {

@@ -11,6 +11,7 @@ import {ServerSortableListMixin} from '../common/mixins/sortable-list.mixin';
 import {ServerPageableListMixin} from '../common/mixins/pageable-list.mixin';
 import {ApplicationContextService} from '../common/application-context.service';
 import {ComponentName} from '../common/component-name-decorator';
+import {Moment} from 'moment';
 // import {MatDialog, MatDialogRef} from '@angular/material/dialog';
 
 @Component({
@@ -128,20 +129,32 @@ export class ErrorLogComponent extends mix(BaseListComponent)
     this.errorCodes = result.errorCodes;
   }
 
-  onTimestampFromChange(event) {
-    this.timestampToMinDate = event.value;
+  onTimestampFromChange(param: Moment) {
+    if (param) {
+      this.timestampToMinDate = param.toDate();
+      this.filter.timestampFrom = param.toDate();
+    }
   }
 
-  onTimestampToChange(event) {
-    this.timestampFromMaxDate = event.value;
+  onTimestampToChange(param: Moment) {
+    if (param) {
+      this.timestampFromMaxDate = param.toDate();
+      this.filter.timestampTo = param.toDate();
+    }
   }
 
-  onNotifiedFromChange(event) {
-    this.notifiedToMinDate = event.value;
+  onNotifiedFromChange(param: Moment) {
+    if (param) {
+      this.notifiedToMinDate = param.toDate();
+      this.filter.notifiedFrom = param.toDate();
+    }
   }
 
-  onNotifiedToChange(event) {
-    this.notifiedFromMaxDate = event.value;
+  onNotifiedToChange(param: Moment) {
+    if (param) {
+      this.notifiedFromMaxDate = param.toDate();
+      this.filter.notifiedTo = param.toDate();
+    }
   }
 
   showDetails(selectedRow: any) {

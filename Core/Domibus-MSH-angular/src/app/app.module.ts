@@ -20,8 +20,7 @@ import {MatLegacySnackBarModule as MatSnackBarModule} from '@angular/material/le
 import {MatLegacyTooltipModule as MatTooltipModule} from '@angular/material/legacy-tooltip';
 
 import {NgxDatatableModule} from '@swimlane/ngx-datatable';
-import {Md2DatepickerModule, MdNativeDateModule} from 'angular-md2';
-
+// import {Md2DatepickerModule, MdNativeDateModule} from 'angular-md2';
 import {AppComponent} from './app.component';
 import {LoginComponent} from './security/login/login.component';
 import {CurrentPModeComponent} from './pmode/current/currentPMode.component';
@@ -121,6 +120,25 @@ import {DataTablePagerComponent} from './common/page-grid/datatable-pager.comone
 import {ManageBackendsComponent} from './messagefilter/manageBackends-form/manageBackends-form.component';
 import {LandingPageGuard} from './common/guards/landing-page.guard';
 import {OkDialogComponent} from './common/dialogs/ok-dialog/ok-dialog.component';
+import {
+  NGX_MAT_DATE_FORMATS,
+  NgxMatDateFormats,
+  NgxMatDatetimePickerModule
+} from '@angular-material-components/datetime-picker';
+import {NgxMatMomentModule} from '@angular-material-components/moment-adapter';
+import {MatDatepickerModule} from '@angular/material/datepicker';
+
+const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
+  parse: {
+    dateInput: 'DD/MM/YYYY HH:mm'
+  },
+  display: {
+    dateInput: 'DD/MM/YYYY HH:mm',
+    monthYearLabel: 'MMM YYYY',
+    dateA11yLabel: 'LL',
+    monthYearA11yLabel: 'MMMM YYYY'
+  }
+};
 
 @NgModule({
   declarations: [
@@ -193,6 +211,7 @@ import {OkDialogComponent} from './common/dialogs/ok-dialog/ok-dialog.component'
     DataTablePagerComponent
   ],
   imports: [
+    NgxMatDatetimePickerModule,
     MatDialogModule,
     BrowserModule,
     BrowserAnimationsModule,
@@ -209,8 +228,8 @@ import {OkDialogComponent} from './common/dialogs/ok-dialog/ok-dialog.component'
     MatSelectModule,
     routing,
     ReactiveFormsModule,
-    Md2DatepickerModule,
-    MdNativeDateModule,
+    // Md2DatepickerModule,
+    // MdNativeDateModule,
     SharedModule,
     MatExpansionModule,
     MatCheckboxModule,
@@ -221,8 +240,14 @@ import {OkDialogComponent} from './common/dialogs/ok-dialog/ok-dialog.component'
     MatSlideToggleModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
+    MatDatepickerModule,
+    NgxMatDatetimePickerModule,
+    NgxMatMomentModule
   ],
   providers: [
+    MatDatepickerModule,
+    NgxMatMomentModule,
+    NgxMatDatetimePickerModule,
     AuthenticatedAuthorizedGuard,
     DirtyGuard,
     DefaultPasswordGuard,
@@ -250,9 +275,12 @@ import {OkDialogComponent} from './common/dialogs/ok-dialog/ok-dialog.component'
     FileUploadValidatorService,
     ApplicationContextService,
     DatePipe,
-    DecimalPipe
+    DecimalPipe,
+    {provide: NGX_MAT_DATE_FORMATS, useValue: CUSTOM_MOMENT_FORMATS}
   ],
   bootstrap: [AppComponent]
 })
 export class AppModule {
 }
+
+

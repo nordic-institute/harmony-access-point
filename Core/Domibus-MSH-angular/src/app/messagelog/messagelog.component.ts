@@ -12,8 +12,8 @@ import {
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {MessageLogResult} from './support/messagelogresult';
 import {AlertService} from '../common/alert/alert.service';
-import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
-import { MatLegacySelectChange as MatSelectChange } from '@angular/material/legacy-select';
+import {MatLegacyDialog as MatDialog} from '@angular/material/legacy-dialog';
+import {MatLegacySelectChange as MatSelectChange} from '@angular/material/legacy-select';
 import {MessagelogDetailsComponent} from 'app/messagelog/messagelog-details/messagelog-details.component';
 import {DownloadService} from '../common/download.service';
 import {DatatableComponent} from '@swimlane/ngx-datatable';
@@ -27,10 +27,12 @@ import {ServerPageableListMixin} from '../common/mixins/pageable-list.mixin';
 import {ApplicationContextService} from '../common/application-context.service';
 import {PropertiesService} from '../properties/support/properties.service';
 import * as moment from 'moment';
+import {Moment} from 'moment';
 import 'moment-precise-range-plugin';
 import {SecurityService} from '../security/security.service';
 import {ComponentName} from '../common/component-name-decorator';
 import {MessageLogEntry} from './support/messagelogentry';
+import {NgxMatDatetimepicker} from '@angular-material-components/datetime-picker/lib/datepicker';
 
 @Component({
   // moduleId: module.id,
@@ -616,14 +618,20 @@ export class MessageLogComponent extends mix(BaseListComponent)
     this.setCustomMessageInterval();
   }
 
-  onTimestampFromChange(event) {
-    this.timestampToMinDate = event.value;
-    this.setCustomMessageInterval();
+  onTimestampFromChange(param: Moment) {
+    if (param) {
+      this.timestampToMinDate = param.toDate();
+      this.filter.receivedFrom = param.toDate();
+      this.setCustomMessageInterval();
+    }
   }
 
-  onTimestampToChange(event) {
-    this.timestampFromMaxDate = event.value;
-    this.setCustomMessageInterval();
+  onTimestampToChange(param: Moment) {
+    if (param) {
+      this.timestampFromMaxDate = param.toDate();
+      this.filter.receivedTo = param.toDate();
+      this.setCustomMessageInterval();
+    }
   }
 
   private setCustomMessageInterval() {

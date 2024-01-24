@@ -24,6 +24,33 @@
               </mat-checkbox>
             </ng-container>
 
+            <br/>
+
+            <mat-form-field *ngIf="advancedSearch">
+              <input matInput [ngxMatDatetimePicker]="receivedFrom" placeholder="Changed from:" id="from_id" name="from"
+                     [ngModel]="filter.from" (ngModelChange)='onTimestampFromChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [max]="timestampFromMaxDate" advanced-filter-behaviour [parent]="this">
+              <mat-datepicker-toggle matSuffix [for]="receivedFrom" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedFrom>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
+            <mat-form-field *ngIf="advancedSearch">
+              <input matInput [ngxMatDatetimePicker]="receivedTo" placeholder="Changed to:" id="to_id" name="to"
+                     [ngModel]="filter.to" (ngModelChange)='onTimestampToChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [min]="timestampToMinDate" [max]="timestampToMaxDate" advanced-filter-behaviour [parent]="this">
+              <mat-datepicker-toggle matSuffix [for]="receivedTo" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedTo>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
+            <!--
             <md2-datepicker placeholder="Changed from:" appClearInvalid
                             [(ngModel)]="filter.from" name="from" [type]="'datetime'"
                             [max]="timestampFromMaxDate"
@@ -39,7 +66,7 @@
                             id="to_id" *ngIf="advancedSearch"
                             advanced-filter-behaviour [parent]="this">
             </md2-datepicker>
-
+-->
             <filter-area-footer [parent]="this" [form]="filterForm"></filter-area-footer>
           </form>
         </div>

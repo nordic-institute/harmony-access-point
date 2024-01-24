@@ -33,6 +33,30 @@
               </mat-option>
             </mat-select>
 
+            <mat-form-field *ngIf="advancedSearch">
+              <input matInput [ngxMatDatetimePicker]="receivedFrom" placeholder="Received From:" name="receivedFrom"
+                     [ngModel]="filter.receivedFrom" (ngModelChange)='onTimestampFromChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [max]="timestampFromMaxDate" advanced-filter-behaviour [parent]="this">
+              <mat-datepicker-toggle matSuffix [for]="receivedFrom" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedFrom>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
+            <mat-form-field *ngIf="advancedSearch">
+              <input matInput [ngxMatDatetimePicker]="receivedTo" placeholder="Received Up To:" name="receivedTo"
+                     [ngModel]="filter.receivedTo" (ngModelChange)='onTimestampToChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [min]="timestampToMinDate" [max]="timestampToMaxDate" advanced-filter-behaviour [parent]="this">
+              <mat-datepicker-toggle matSuffix [for]="receivedTo" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedTo>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+            <!--
             <md2-datepicker placeholder="Received From:" appClearInvalid
                             [(ngModel)]="filter.receivedFrom"
                             name="receivedFrom"
@@ -52,7 +76,7 @@
                             #timestampControl="ngModel" id="receivedto_id" *ngIf="advancedSearch"
                             advanced-filter-behaviour [parent]="this">
             </md2-datepicker>
-
+            -->
             <mat-form-field *ngIf="advancedSearch">
               <input matInput [readonly]="!searchUserMessages" placeholder="Conversation Id" name="conversationId"
                      [(ngModel)]="filter.conversationId"
