@@ -73,18 +73,18 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "browserTarget": "domibus-MSH-web:build"
+            "buildTarget": "domibus-MSH-web:build"
           },
           "configurations": {
             "production": {
-              "browserTarget": "domibus-MSH-web:build:production"
+              "buildTarget": "domibus-MSH-web:build:production"
             }
           }
         },
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "browserTarget": "domibus-MSH-web:build"
+            "buildTarget": "domibus-MSH-web:build"
           }
         },
         "test": {
