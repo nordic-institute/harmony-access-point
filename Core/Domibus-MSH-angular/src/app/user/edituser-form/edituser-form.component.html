@@ -1,4 +1,4 @@
-<div style="width: 700px" *ngIf="userForm">
+<div style="width: 700px; margin: 20px; overflow-x: hidden;" *ngIf="userForm">
   <p class="domibusTextSmall" style="margin:0;font-weight: bold">{{formTitle}}</p>
 
   <form [formGroup]="userForm" (submit)="submitForm()" novalidate autocomplete="off">

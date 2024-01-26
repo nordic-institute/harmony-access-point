@@ -8,6 +8,9 @@ mat-sidenav-container {
   /*border: solid green;*/
 
 }
+mat-sidenav-container button {
+margin-bottom: 10px;
+}
 
 mat-sidenav {
   text-align: center;
