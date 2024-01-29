@@ -158,7 +158,8 @@ export class AlertService {
         console.warn(response.message);
       }
       if (response.status === Server.HTTP_UNAUTHORIZED || response.status === Server.HTTP_FORBIDDEN) {
-        errMsg = response.statusText + ' URL: ' + response.url;
+        return null;
+        // errMsg = response.statusText + ' URL: ' + response.url;
       } else {
         if (response.error) {
           if (instanceOfMultipleItemsResponse(response.error)) {
