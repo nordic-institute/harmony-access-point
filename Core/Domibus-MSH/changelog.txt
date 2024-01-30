@@ -14,6 +14,7 @@ Domibus 5.1.3
 - Added support for special characters in message ids
 - Improved the handling/persistence of digital certificates
 - Handle receipts with the same message id
+- Upgraded Tomcat 9 to the latest version 9.0.85
 Domibus 5.1.2
 - Optimise HQL queries by eliminating unnecessary cross joins, resulting in enhanced overall performance.
 - Users can now update the truststore with varying types and passwords, increasing adaptability.

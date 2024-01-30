@@ -6,6 +6,7 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.security.AuthUtils;
 import eu.domibus.common.ErrorResult;
 import eu.domibus.core.error.ErrorLogEntry;
 import eu.domibus.core.error.ErrorLogService;
@@ -18,10 +19,11 @@ import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.junit.Assert;
 import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.ArrayList;
@@ -29,7 +31,7 @@ import java.util.List;
 import java.util.UUID;
 
 @SuppressWarnings({"ResultOfMethodCallIgnored", "ConstantConditions"})
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class MessageRetrieverImplTest {
     private static final String MESS_ID = UUID.randomUUID().toString();
 
@@ -134,7 +136,7 @@ public class MessageRetrieverImplTest {
         List<ErrorLogEntry> list = new ArrayList<>();
         list.add(errorLogEntry);
         new Expectations() {{
-            userMessageLogService.findByMessageId(MESS_ID);
+            userMessageLogService.findByMessageId(MESS_ID, MSHRole.RECEIVING);
             result = userMessageLog;
             errorLogService.getErrorsForMessage(MESS_ID);
             result = list;
@@ -155,11 +157,11 @@ public class MessageRetrieverImplTest {
         List<ErrorLogEntry> list = new ArrayList<>();
         list.add(errorLogEntry);
         new Expectations() {{
-            userMessageLogService.findByMessageId(MESS_ID);
+            userMessageLogService.findByMessageId(MESS_ID, MSHRole.RECEIVING);
             result = new DuplicateMessageFoundException(MESS_ID);
         }};
 
-        Assert.assertThrows(DuplicateMessageException.class, () -> messageRetriever.getErrorsForMessage(MESS_ID));
+        Assertions.assertThrows(DuplicateMessageException.class, () -> messageRetriever.getErrorsForMessage(MESS_ID));
 
         new Verifications() {{
             errorLogService.convert(errorLogEntry);

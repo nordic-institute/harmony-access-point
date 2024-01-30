@@ -24,7 +24,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
  * @author François Gautier
  * @since 4.2
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 public class AuthUtilsImplIT {
 
     @Autowired
@@ -67,15 +67,4 @@ public class AuthUtilsImplIT {
         Assertions.assertThrows(AuthenticationCredentialsNotFoundException.class, () -> authUtils.checkHasAdminRoleOrUserRoleWithOriginalUser());
     }
 
-    @Test(expected = AccessDeniedException.class)
-    @WithMockUser(username = "admin", roles={"AP_ADMIN"})
-    public void hasUserRole_apAdmin() {
-        authUtils.hasUserRole();
-    }
-
-    @Test(expected = AccessDeniedException.class)
-    @WithMockUser(username = "admin", roles={"ADMIN"})
-    public void hasUserRole_admin() {
-        authUtils.hasUserRole();
-    }
 }

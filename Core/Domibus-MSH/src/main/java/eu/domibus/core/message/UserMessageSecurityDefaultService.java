@@ -34,11 +34,6 @@ public class UserMessageSecurityDefaultService implements UserMessageSecuritySer
         this.userMessageDao = userMessageDao;
     }
 
-    @Override
-    public void checkMessageAuthorization(UserMessage userMessage) throws AuthenticationException {
-        doCheckMessageAuthorization(userMessage);
-    }
-
     /**
      * @param userMessage with set of {@link eu.domibus.api.model.MessageProperty}
      * @throws AuthenticationException if the authOriginalUser is not ORIGINAL_SENDER or FINAL_RECIPIENT of the {@link UserMessage}
@@ -53,7 +48,6 @@ public class UserMessageSecurityDefaultService implements UserMessageSecuritySer
      * @throws AuthenticationException if the authOriginalUser is not ORIGINAL_SENDER or FINAL_RECIPIENT of the {@link UserMessage}
      */
     @Override
-    public void checkMessageAuthorizationWithUnsecureLoginAllowed(UserMessage userMessage) throws AuthenticationException {
     public void checkMessageAuthorizationWithUnsecureLoginAllowed(UserMessage userMessage) throws AuthenticationException {
         /* unsecured login allowed */
         if (authUtils.isUnsecureLoginAllowed()) {

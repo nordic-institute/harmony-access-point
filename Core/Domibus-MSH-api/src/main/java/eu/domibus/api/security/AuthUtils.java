@@ -120,5 +120,9 @@ public interface AuthUtils {
     void runWithDomibusSecurityContext(AuthenticatedProcedure method, AuthRole authRole, boolean forceSecurityContext);
 
     <R> R runFunctionWithDomibusSecurityContext(AuthenticatedFunction function, AuthRole authRole, boolean forceSecurityContext);
+
+    void executeOnLoggedUser(Consumer<DomibusUserDetails> consumer);
+
+    void executeOnLoggedUser(Consumer<DomibusUserDetails> consumer, Authentication authentication);
 }
 

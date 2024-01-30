@@ -241,4 +241,28 @@ public class AuthUtilsImpl implements AuthUtils {
     public void clearSecurityContext() {
         SecurityContextHolder.clearContext();
     }
+
+    @Override
+    public void executeOnLoggedUser(Consumer<DomibusUserDetails> consumer) {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        executeOnLoggedUser(consumer, authentication);
+    }
+
+    @Override
+    public void executeOnLoggedUser(Consumer<DomibusUserDetails> consumer, Authentication authentication) {
+        if (authentication == null) {
+            LOG.debug("Authentication is missing from the security context");
+            return;
+        }
+        DomibusUserDetails securityUser = (DomibusUserDetails) authentication.getPrincipal();
+        if (securityUser == null) {
+            LOG.debug("User details are missing from the authentication");
+            return;
+        }
+
+        consumer.accept(securityUser);
+
+        SecurityContextHolder.clearContext();
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
 }

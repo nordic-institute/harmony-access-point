@@ -107,11 +107,6 @@ public class ExtExceptionHelper {
         return createResponse(authenticationException.getMessage(), HttpStatus.UNAUTHORIZED);
     }
 
-    public ResponseEntity<ErrorDTO> handleExtException(AuthenticationException authenticationException) {
-        LOG.error("Access denied due to incorrect role:", authenticationException);
-        return createResponse(authenticationException.getMessage(), HttpStatus.UNAUTHORIZED);
-    }
-
     public ResponseEntity<ErrorDTO> handleExtException(ConstraintViolationException constraintViolationException) {
         LOG.error("Invalid path variable:", constraintViolationException);
         return createResponse(constraintViolationException.getMessage(), HttpStatus.BAD_REQUEST);

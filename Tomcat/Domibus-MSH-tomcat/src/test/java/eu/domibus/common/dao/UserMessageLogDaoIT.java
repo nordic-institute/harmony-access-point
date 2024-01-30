@@ -1,14 +1,12 @@
 package eu.domibus.common.dao;
 
 import eu.domibus.AbstractIT;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.MessageDaoTestUtil;
-import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.core.message.MessageLogInfo;
-import eu.domibus.core.message.MessageStatusDao;
-import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.MpcDao;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
@@ -22,7 +20,6 @@ import org.junit.jupiter.api.*;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -67,18 +64,6 @@ public class UserMessageLogDaoIT extends AbstractIT {
     @Autowired
     private BackendConnectorProvider backendConnectorProvider;
 
-    @Autowired
-    private ITTestsService itTestsService;
-
-    @Autowired
-    private BackendConnectorProvider backendConnectorProvider;
-
-    @Autowired
-    private MpcDao mpcDao;
-
-    @Autowired
-    private NotificationStatusDao notificationStatusDao;
-
     private Date before;
     private Date after;
     private Date old;
@@ -100,9 +85,6 @@ public class UserMessageLogDaoIT extends AbstractIT {
     private UserMessageLog msg2;
     private UserMessageLog msg3;
 
-    @Before
-    @Transactional
-    public void setup() throws Exception {
     @Autowired
     private MpcDao mpcDao;
 
@@ -124,20 +106,6 @@ public class UserMessageLogDaoIT extends AbstractIT {
         after = dateUtil.fromString("2021-01-01T12:00:00Z");
         old = Date.from(before.toInstant().minusSeconds(60 * 60 * 24)); // one day older than "before"
 
-        uploadPmode();
-        Mockito.when(backendConnectorProvider.getBackendConnector(Matchers.anyString()))
-                .thenReturn(new BackendConnectorMock(WS_PLUGIN));
-        String messageOneId = "msg1-" + randomUUID();
-        String messageTwoId = "msg2-" + randomUUID();
-        String messageThreeId = "msg3-" + randomUUID();
-        String messageFourId = "msg4-" + randomUUID();
-        msg1 = receiveMessage(messageOneId, timeT, false);
-
-        msg2 = receiveMessage(messageTwoId , timeT, false);
-
-        msg3 = receiveMessage(messageThreeId, old, false);
-
-        msg1Fragment = receiveMessage(messageFourId, timeT, true);
         uploadPMode();
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
                 .thenReturn(new BackendConnectorMock(WS_PLUGIN));
@@ -166,16 +134,6 @@ public class UserMessageLogDaoIT extends AbstractIT {
         sendMessage(downloadedWithProperties, timeT, DOWNLOADED, true, null);
         sendMessage(waitingForRetryWithProperties, timeT, WAITING_FOR_RETRY, true, null);
         sendMessage(sendFailureWithProperties, timeT, SEND_FAILURE, true, null);
-        sendMessage(deletedNoProperties, timeT, DELETED, false, new Date());
-        sendMessage(receivedNoProperties, timeT, RECEIVED, false, new Date());
-        sendMessage(downloadedNoProperties, timeT, DOWNLOADED, false, new Date());
-        sendMessage(waitingForRetryNoProperties, timeT, WAITING_FOR_RETRY, false, new Date());
-        sendMessage(sendFailureNoProperties, timeT, SEND_FAILURE, false, new Date());
-        sendMessage(deletedWithProperties, timeT, DELETED, true, null);
-        sendMessage(receivedWithProperties, timeT, RECEIVED, true, null);
-        sendMessage(downloadedWithProperties, timeT, DOWNLOADED, true, null);
-        sendMessage(waitingForRetryWithProperties, timeT, WAITING_FOR_RETRY, true, null);
-        sendMessage(sendFailureWithProperties, timeT, SEND_FAILURE, true, null);
 
         maxEntityId = tsidUtil.zonedTimeDateToMaxTsid(
                 ZonedDateTime.now(ZoneOffset.UTC)
@@ -184,34 +142,6 @@ public class UserMessageLogDaoIT extends AbstractIT {
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
     }
 
-
-    private void sendMessage(String messageId, Date timeT, MessageStatus status, boolean hasProperties, Date archivedAndExported) throws MessagingProcessingException {
-        UserMessageLog userMessageLog = itTestsService.sendMessageWithStatus(status, messageId);
-        userMessageLog.setNotificationStatus(notificationStatusDao.findOrCreate(NotificationStatus.NOTIFIED));
-        UserMessage userMessage = userMessageLog.getUserMessage();
-        userMessage.setMpc(mpcDao.findOrCreateMpc(MPC));
-
-        Set<MessageProperty> messageProperties = userMessage.getMessageProperties();
-        messageProperties.clear();
-        if(hasProperties){
-            MessageProperty messageProperty1 = messageDaoTestUtil.createMessageProperty("originalSender", ORIGINAL_SENDER, "");
-            MessageProperty messageProperty2 = messageDaoTestUtil.createMessageProperty("finalRecipient", FINAL_RECIPIENT, "");
-            messageProperties.addAll(Arrays.asList(messageProperty1, messageProperty2));
-        }
-        MessageDaoTestUtil.setUserMessageLogDates(userMessageLog, timeT, archivedAndExported);
-    }
-
-    private UserMessageLog receiveMessage(String messageId, Date timeT, boolean isFragment) throws Exception {
-        itTestsService.receiveMessage(messageId);
-        UserMessageLog msg = userMessageLogDao.findByMessageId(messageId);
-        MessageDaoTestUtil.setUserMessageLogDates(msg, timeT, null);
-        if(isFragment){
-            msg.getUserMessage().setMessageFragment(true);
-        }
-        return msg;
-    }
-
-    @BeforeClass
     private void sendMessage(String messageId, Date timeT, MessageStatus status, boolean hasProperties, Date archivedAndExported) throws MessagingProcessingException {
         UserMessageLog userMessageLog = itTestsService.sendMessageWithStatus(status, messageId);
         userMessageLog.setNotificationStatus(notificationStatusDao.findOrCreate(NotificationStatus.NOTIFIED));
@@ -732,6 +662,7 @@ public class UserMessageLogDaoIT extends AbstractIT {
     }
 
     @Test
+    @Transactional
     public void findMessagesToDeleteInFinalStatus() {
         String originalUser = "pluginUser1";
         String originalSender = originalUser;
