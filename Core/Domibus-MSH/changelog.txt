@@ -6,6 +6,14 @@ Domibus 5.2
 - Added new method "submitMessage" to submit a message and the associated metric
 - Deprecated eu.domibus.ext.services.DomainTaskExtExecutor
 - Added eu.domibus.ext.services.DomibusTaskExtExecutor to better handle asynchronous operations using the plugin API
+Domibus 5.1.3
+- Removed edeliveryNonXA datasources for weblogic from cli and properties files
+- removed eDeliveryMysqlNonXADS and eDeliveryOracleNonXADS datasources from wildfly standalone-full.xml file
+- Improved the self sending mechanism
+- Added property for disabling the use of system default certificates (cacerts) on https downloads (CRLs).
+- Added support for special characters in message ids
+- Improved the handling/persistence of digital certificates
+- Handle receipts with the same message id
 Domibus 5.1.2
 - Optimise HQL queries by eliminating unnecessary cross joins, resulting in enhanced overall performance.
 - Users can now update the truststore with varying types and passwords, increasing adaptability.

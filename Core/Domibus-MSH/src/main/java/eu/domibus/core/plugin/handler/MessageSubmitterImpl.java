@@ -145,9 +145,9 @@ public class MessageSubmitterImpl implements MessageSubmitter {
     }
 
     @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID}, cleanOnStart = true)
-    @Timer(clazz = MessageSubmitterImpl.class, value = "submitMessage")
-    @Counter(clazz = MessageSubmitterImpl.class, value = "submitMessage")
-    public MessageSubmitResult submitMessage(final Submission submission, final String backendName) throws MessagingProcessingException {
+    @Timer(clazz = MessageSubmitterImpl.class, value = "submit")
+    @Counter(clazz = MessageSubmitterImpl.class, value = "submit")
+    public String submit(final Submission submission, final String backendName) throws MessagingProcessingException {
         if (!backendConnectorService.isBackendConnectorEnabled(backendName)) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, String.format("Backend connector [%s] is not enabled; Cancelling submit", backendName));
         }

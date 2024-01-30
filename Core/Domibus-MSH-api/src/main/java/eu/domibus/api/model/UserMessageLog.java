@@ -211,7 +211,7 @@ import java.util.Date;
                         "from UserMessageLog uml " +
                         "where uml.entityId > :LAST_ENTITY_ID " +
                         "  and (:MAX_ENTITY_ID IS NULL OR uml.entityId < :MAX_ENTITY_ID) " +
-                        "  and uml.messageStatus.messageStatus.entityId in :STATUS_IDS " +
+                        "  and uml.messageStatus in :STATUSES  " +
                         "  and uml.userMessage.testMessage IS FALSE " +
                         "  and uml.deleted IS NULL " +
                         "  and uml.archived IS NULL "),
@@ -235,8 +235,8 @@ import java.util.Date;
                         "FROM UserMessageLog uml " +
                         "INNER JOIN uml.userMessage um " +
                         "where uml.received <= :MINUTES_AGO_TIMESTAMP " +
-                        "and (uml.messageStatus.messageStatus = eu.domibus.api.model.MessageStatus.SEND_ENQUEUED " +
-                        "       or (uml.messageStatus.messageStatus = eu.domibus.api.model.MessageStatus.WAITING_FOR_RETRY " +
+                        "and (uml.messageStatus = eu.domibus.api.model.MessageStatus.SEND_ENQUEUED " +
+                        "       or (uml.messageStatus = eu.domibus.api.model.MessageStatus.WAITING_FOR_RETRY " +
                         "               and uml.entityId < :MAX_ENTITY_ID))"),
 
 })
