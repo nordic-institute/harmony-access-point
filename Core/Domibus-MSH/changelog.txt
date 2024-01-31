@@ -6,6 +6,8 @@ Domibus 5.2
 - Added new method "submitMessage" to submit a message and the associated metric
 - Deprecated eu.domibus.ext.services.DomainTaskExtExecutor
 - Added eu.domibus.ext.services.DomibusTaskExtExecutor to better handle asynchronous operations using the plugin API
+- Dynamic discovery: add support for multiple SML zones
+- Dynamic discovery: possibility to skip DNS lookup in case of using a central SMP
 Domibus 5.1.2
 - Optimise HQL queries by eliminating unnecessary cross joins, resulting in enhanced overall performance.
 - Users can now update the truststore with varying types and passwords, increasing adaptability.
