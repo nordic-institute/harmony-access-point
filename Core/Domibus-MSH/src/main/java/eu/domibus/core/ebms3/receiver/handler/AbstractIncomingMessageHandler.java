@@ -40,7 +40,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractIncomingMessageHandler.class);
 
-    private final static String INCOMING_TEST_MESSAGE ="incoming-test-message";
+    private static final String INCOMING_TEST_MESSAGE ="incoming-test-message";
 
     @Autowired
     protected BackendNotificationService backendNotificationService;
@@ -95,7 +95,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
             } catch (RuntimeException e) {
                 throw e;
             } catch (Exception e){
-                new WebServiceException("Unexpected exception", e);    //should never happen
+                throw new WebServiceException("Unexpected exception", e);    //should never happen
             }
         }
         return processMessage(request, ebms3Messaging, pmodeKey, userMessage, false);
@@ -107,7 +107,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
         try {
             responseMessage = processMessage(legConfiguration, pmodeKey, request, ebms3Messaging, testMessage);
-            LOG.businessInfo(testMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,
+            LOG.businessInfo(Boolean.TRUE.equals(testMessage) ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,
                     ebms3Messaging.getUserMessage().getFromFirstPartyId(), ebms3Messaging.getUserMessage().getToFirstPartyId());
 
             LOG.debug("Ping message {}", testMessage);
