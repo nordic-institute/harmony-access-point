@@ -34,6 +34,10 @@ public class UserMessageSecurityDefaultService implements UserMessageSecuritySer
         this.userMessageDao = userMessageDao;
     }
 
+    /**
+     * @param userMessage with set of {@link eu.domibus.api.model.MessageProperty}
+     * @throws AuthenticationException if the authOriginalUser is not ORIGINAL_SENDER or FINAL_RECIPIENT of the {@link UserMessage}
+     */
     @Override
     public void checkMessageAuthorization(UserMessage userMessage) throws AuthenticationException {
         doCheckMessageAuthorization(userMessage);
@@ -65,13 +69,10 @@ public class UserMessageSecurityDefaultService implements UserMessageSecuritySer
         String authOriginalUser = authUtils.getOriginalUserWithUnsecureLoginAllowed();
         LOG.debug("Check authorization as [{}]", authOriginalUser == null ? "super user" : authOriginalUser);
 
-        if(authOriginalUser != null) {
-            check(userMessage, propertyName, authOriginalUser);
+        if (StringUtils.isBlank(authOriginalUser)) {
+            return;
         }
-        LOG.trace("Could validate originalUser for [{}]", authOriginalUser);
-    }
-
-    public void check(UserMessage userMessage, String propertyName, String authOriginalUser) {
+        LOG.trace("OriginalUser is [{}] not admin", authOriginalUser);
         /* check the message belongs to the authenticated user */
         String originalUser = userMessageServiceHelper.getPropertyValue(userMessage, propertyName);
         if (!StringUtils.equalsIgnoreCase(originalUser, authOriginalUser)) {
