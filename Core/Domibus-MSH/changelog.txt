@@ -6,6 +6,8 @@ Domibus 5.2
 - Added new method "submitMessage" to submit a message and the associated metric
 - Deprecated eu.domibus.ext.services.DomainTaskExtExecutor
 - Added eu.domibus.ext.services.DomibusTaskExtExecutor to better handle asynchronous operations using the plugin API
+- Dynamic discovery: add support for multiple SML zones
+- Dynamic discovery: possibility to skip DNS lookup in case of using a central SMP
 Domibus 5.1.3
 - Removed edeliveryNonXA datasources for weblogic from cli and properties files
 - removed eDeliveryMysqlNonXADS and eDeliveryOracleNonXADS datasources from wildfly standalone-full.xml file
