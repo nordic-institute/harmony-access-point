@@ -27,6 +27,11 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ProcessingType;
 import eu.domibus.test.common.PKIUtil;
+import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;
+import eu.europa.ec.dynamicdiscovery.core.locator.IMetadataLocator;
+import eu.europa.ec.dynamicdiscovery.core.locator.impl.DefaultBDXRLocator;
+import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
+import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.RandomUtils;
@@ -36,12 +41,12 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.jms.Topic;
 import java.io.IOException;
 import java.math.BigInteger;
+import java.net.URI;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.sql.SQLException;
@@ -102,8 +107,13 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
     @Autowired
     CertificateTestUtils certificateTestUtils;
 
+    //injected mock from DynamicDiscoveryServicePEPPOLConfigurationMockup
     @Autowired
     DynamicDiscoveryServicePEPPOL dynamicDiscoveryService;
+
+    //real instance(no mock)
+    @Autowired
+    DynamicDiscoveryServiceRealInstance dynamicDiscoveryServiceRealInstance;
 
     @BeforeEach
     public void setUp() throws Exception {
@@ -746,7 +756,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
     }
 
     @Test
-    public void testGetAllowedSMPCertificatePolicyOIDsPropertyNotDefined() {
+    public void testGetAllowedSMPCertificatePolicyOIDsPropertyNotDefined() throws XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
         final String initialValue = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_DYNAMICDISCOVERY_CLIENT_CERTIFICATE_POLICY_OID_VALIDATION);
@@ -859,14 +870,67 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
         domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SMLZONE, "");
 
         Assertions.assertThrows(DomibusCoreException.class, () -> {
-                    dynamicDiscoveryService.lookupInformation("domain",
-                            "participantId_expired",
-                            "participantIdScheme",
-                            "scheme::value",
-                            "urn:epsosPatientService::List",
-                            "ehealth-procid-qns");
-                });
+            dynamicDiscoveryService.lookupInformation("domain",
+                    "participantId_expired",
+                    "participantIdScheme",
+                    "scheme::value",
+                    "urn:epsosPatientService::List",
+                    "ehealth-procid-qns");
+        });
 
         domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SMLZONE, initialValue);
     }
+
+    @Test
+    public void createDynamicDiscoveryClientWithOneSmlZone() {
+        final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
+        final IMetadataLocator metadataLocator = dynamicDiscoveryClient.getService().getMetadataLocator();
+        Assertions.assertTrue(metadataLocator instanceof DefaultBDXRLocator);
+        final DefaultBDXRLocator defaultBDXRLocator = (DefaultBDXRLocator) metadataLocator;
+        final List<String> topDnsDomains = defaultBDXRLocator.getTopDnsDomains();
+        Assertions.assertTrue(CollectionUtils.isNotEmpty(topDnsDomains));
+        Assertions.assertEquals(1, topDnsDomains.size());
+        Assertions.assertEquals("acc.edelivery.tech.ec.europa.eu", topDnsDomains.get(0));
+    }
+
+    @Test
+    public void createDynamicDiscoveryClientWithMultipleSmlZones() {
+        final String initialSmlZoneValue = domibusPropertyProvider.getProperty(DOMIBUS_SMLZONE);
+        String smlZone1 = "zone1.edelivery.tech.ec.europa.eu";
+        String smlZone2 = "zone2.edelivery.tech.ec.europa.eu";
+        String smlZonePropertyValueWithMultipleSmlZones = smlZone1 + "," + smlZone2;
+        domibusPropertyProvider.setProperty(DOMIBUS_SMLZONE, smlZonePropertyValueWithMultipleSmlZones);
+
+        try {
+            final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
+            final IMetadataLocator metadataLocator = dynamicDiscoveryClient.getService().getMetadataLocator();
+            Assertions.assertTrue(metadataLocator instanceof DefaultBDXRLocator);
+            final DefaultBDXRLocator defaultBDXRLocator = (DefaultBDXRLocator) metadataLocator;
+            final List<String> topDnsDomains = defaultBDXRLocator.getTopDnsDomains();
+            Assertions.assertTrue(CollectionUtils.isNotEmpty(topDnsDomains));
+            Assertions.assertEquals(2, topDnsDomains.size());
+            Assertions.assertTrue(topDnsDomains.contains(smlZone1));
+            Assertions.assertTrue(topDnsDomains.contains(smlZone2));
+        } finally {
+            domibusPropertyProvider.setProperty(DOMIBUS_SMLZONE, initialSmlZoneValue);
+        }
+    }
+
+    @Test
+    public void createDynamicDiscoveryClientWithStaticSmpUrl() throws TechnicalException {
+        String staticSmpUrl = "http://localhost:8080/staticSmp";
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_URL, staticSmpUrl);
+
+        try {
+            final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
+            final IMetadataLocator metadataLocator = dynamicDiscoveryClient.getService().getMetadataLocator();
+            Assertions.assertTrue(metadataLocator instanceof StaticMapMetadataLocator);
+            final StaticMapMetadataLocator staticMapMetadataLocator = (StaticMapMetadataLocator) metadataLocator;
+            final URI lookedUpSmpUrl = staticMapMetadataLocator.lookup("partId", "partScheme");
+            Assertions.assertEquals(staticSmpUrl, lookedUpSmpUrl.toString());
+        } finally {
+            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_URL, "");
+        }
+    }
+
 }
