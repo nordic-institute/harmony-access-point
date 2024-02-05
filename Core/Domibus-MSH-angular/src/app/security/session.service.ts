@@ -31,11 +31,8 @@ export class SessionService implements OnDestroy {
     this.domibusInfoService.isExtAuthProviderEnabled().then(res => {
       this.extAuthProviderEnabled = res;
     });
-    this.timerSubscription = timer(0, 3000)
-      .subscribe(everyThreeSeconds => this.refreshUsingSessionState());
     this.loginSubscription = this.securityEventService.onLoginSuccessEvent()
       .subscribe(() => this.onLoginSuccessEvent());
-
   }
 
   resetCurrentSession() {
@@ -122,6 +119,9 @@ export class SessionService implements OnDestroy {
 
   private onLoginSuccessEvent() {
     this.clearSessionStorage();
+
+    this.timerSubscription = timer(0, 3000)
+      .subscribe(everyThreeSeconds => this.refreshUsingSessionState());
   }
 
   ngOnDestroy() {

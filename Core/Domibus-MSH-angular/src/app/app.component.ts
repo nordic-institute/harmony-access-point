@@ -74,7 +74,7 @@ export class AppComponent implements OnInit {
       }
     }
 
-    const authenticated = await this.securityService.isAppInitialized();
+    const authenticated = await this.securityService.isAuthenticated();
     if (!authenticated) {
       console.log('not authenticated; exit app init')
       return;

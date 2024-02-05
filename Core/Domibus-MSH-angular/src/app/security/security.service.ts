@@ -300,8 +300,8 @@ export class SecurityService {
   }
 
   initialiseApp(getUserFn: () => Promise<User>): Promise<User> {
-    console.log('initialiseApp')
     this.initialiseAppPromise = new Promise((resolve, reject) => {
+      console.log('initialiseApp')
       this.sessionService.resetCurrentSession();
       this.clearSession();
       getUserFn().then((user: User) => {
