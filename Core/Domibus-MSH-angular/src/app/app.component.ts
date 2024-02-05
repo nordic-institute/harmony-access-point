@@ -83,7 +83,6 @@ export class AppComponent implements OnInit {
     const getUserFn = () => this.securityService.getCurrentUserFromServer();
     await this.securityService.initialiseApp(getUserFn);
 
-
     this.isMultiDomain = await this.domainService.isMultiDomain().toPromise();
   }
 
