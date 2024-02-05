@@ -447,7 +447,7 @@ html, body, app-root, ng-component {
 
 .domibus-grid-container {
   flex-grow: 1;
-  overflow-y: auto;
+  overflow-y: hidden;
   overflow-x: hidden;
 }
 
