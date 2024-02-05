@@ -101,44 +101,6 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
         return dataSource;
     }
 
-//    private HikariDataSource getMainDataSource() {
-//        HikariDataSource dataSource = new HikariDataSource();
-//
-//        final String dataSourceURL = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_URL);
-//        dataSource.setJdbcUrl(dataSourceURL);
-//
-//        final String driverClassName = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_DRIVER_CLASS_NAME);
-//        dataSource.setDriverClassName(driverClassName);
-//
-//        final String user = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_USER);
-//        dataSource.setUsername(user);
-//
-//        final String password = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_PASSWORD); //NOSONAR
-//        dataSource.setPassword(password);
-//
-//        final Integer maxLifetimeInSecs = domibusPropertyProvider.getIntegerProperty(DOMIBUS_DATASOURCE_MAX_LIFETIME);
-//        dataSource.setMaxLifetime(maxLifetimeInSecs * MILLIS_PER_SECOND);
-//
-//        final Integer maxPoolSize = domibusPropertyProvider.getIntegerProperty(DOMIBUS_DATASOURCE_MAX_POOL_SIZE);
-//        dataSource.setMaximumPoolSize(maxPoolSize);
-//
-//        final Integer connectionTimeout = domibusPropertyProvider.getIntegerProperty(DOMIBUS_DATASOURCE_CONNECTION_TIMEOUT);
-//        dataSource.setConnectionTimeout(connectionTimeout * MILLIS_PER_SECOND);
-//
-//        final Integer idleTimeout = domibusPropertyProvider.getIntegerProperty(DOMIBUS_DATASOURCE_IDLE_TIMEOUT);
-//        dataSource.setIdleTimeout(idleTimeout * MILLIS_PER_SECOND);
-//
-//        final Integer minimumIdle = domibusPropertyProvider.getIntegerProperty(DOMIBUS_DATASOURCE_MINIMUM_IDLE);
-//        dataSource.setMinimumIdle(minimumIdle);
-//
-//        final String poolName = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_POOL_NAME);
-//        if (!StringUtils.isBlank(poolName)) {
-//            dataSource.setPoolName(poolName);
-//        }
-//
-//        return dataSource;
-//    }
-
     private HikariDataSource getReplicaDataSource() {
         HikariDataSource dataSource = new HikariDataSource();
 
