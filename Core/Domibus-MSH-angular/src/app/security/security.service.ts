@@ -95,7 +95,7 @@ export class SecurityService {
 
   clearAppData(sessionState: SessionState) {
     // did we have a valid session previously?
-    if (this.isClientConnected()) {
+    if (this.hasUser()) {
       this.alertService.close();
       this.sessionService.setExpiredSession(sessionState);
       this.clearSession();
@@ -122,7 +122,7 @@ export class SecurityService {
     return policy;
   }
 
-  clearSession() {
+  private clearSession() {
     localStorage.removeItem(this.CURRENT_USER);
     localStorage.removeItem(this.CURRENT_USER_UPDATED_ON);
   }
@@ -137,7 +137,7 @@ export class SecurityService {
     localStorage.setItem(this.CURRENT_USER_UPDATED_ON, new Date().toJSON());
   }
 
-  isUserConnected(): Promise<string> {
+  private isUserConnected(): Promise<string> {
     return this.http.get<string>(this.userUrl + '/connected').toPromise();
   }
 
@@ -145,22 +145,19 @@ export class SecurityService {
     return this.http.get<User>(this.userUrl).toPromise();
   }
 
-  isAuthenticated(): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-      // we 'ping' the server to check whether we are connected
-      try {
-        this.isUserConnected().then(isConnected => {
-          resolve(true);
-        }, err => {
-          console.log('Error while calling isUserConnected: ', err);
-          resolve(false);
-        });
-      } catch (ex) {
-        console.log('Error while calling isUserConnected: ', ex);
-        this.alertService.error('An error occurred while checking authentication:');
-        resolve(false);
-      }
-    });
+  async isAuthenticated(): Promise<boolean> {
+    if (!this.hasUser()) {
+      console.log('session user is null; returning not authenticated')
+      return false;
+    }
+    // we 'ping' the server to check whether we are connected
+    try {
+      await this.isUserConnected();
+      return true;
+    } catch (err) {
+      console.log('Error while calling isUserConnected: ', err);
+      return false;
+    }
   }
 
   isCurrentUserSuperAdmin(): boolean {
@@ -250,7 +247,6 @@ export class SecurityService {
   }
 
   async canAbandonUnsavedChanges(component: any) {
-
     if (!component) {
       return true;
     }
@@ -286,10 +282,11 @@ export class SecurityService {
     }
   }
 
-  isClientConnected(): boolean {
+  private hasUser(): boolean {
     return this.getCurrentUser() != null;
   }
 
+  // needs revising
   async isAppInitialized(): Promise<boolean> {
     if (this.initialiseAppPromise) {
       try {
@@ -303,6 +300,7 @@ export class SecurityService {
     return false;
   }
 
+  // needs revising
   initialiseApp(getUserFn: () => Promise<User>): Promise<User> {
     this.initialiseAppPromise = new Promise((resolve, reject) => {
       console.log('initialiseApp')
