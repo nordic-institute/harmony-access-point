@@ -566,13 +566,14 @@ html, body, app-root, ng-component {
 .mat-datepicker-actions {
   padding: 0px !important;
 }
+
 /* TODO(mdc-migration): The following rule targets internal classes of form-field that may no longer apply for the MDC version. */
-.mat-form-field-appearance-legacy .mat-form-field-prefix .mat-datepicker-toggle .mat-mdc-icon-button, .mat-form-field-appearance-legacy .mat-form-field-suffix .mat-datepicker-toggle .mat-mdc-icon-button{
+.mat-form-field-appearance-legacy .mat-form-field-prefix .mat-datepicker-toggle .mat-mdc-icon-button, .mat-form-field-appearance-legacy .mat-form-field-suffix .mat-datepicker-toggle .mat-mdc-icon-button {
   width: 2em !important;
 }
 
 .mdc-text-field--filled:not(.mdc-text-field--disabled) {
-   background-color: white !important;
+  background-color: white !important;
 }
 
 .mat-mdc-form-field-focus-overlay {
@@ -595,3 +596,7 @@ html, body, app-root, ng-component {
 .mat-mdc-card-outlined {
   border-color: transparent !important;
 }
+
+/*input:-internal-autofill-selected {*/
+/*  background-color: white !important;*/
+/*}*/
