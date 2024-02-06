@@ -187,6 +187,23 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     }
 
     @Test
+    public void deleteExpiredSent_deletesAll_ifIsNotDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+        //given
+        uploadPmodeWithCustomMpc(false, 0, MAX_VALUE, MAX_VALUE, 2, 0, 0);
+        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
+        String messageId = receiveMessageToDelete();
+        setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
+        makeMessageFieldOlderAndDeletedForSentMessage(messageId, "modificationTime", "deleted", 10);
+        //when
+        service.deleteExpiredSentMessages(MPC_URI, 100, false);
+        //then
+        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
+        assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
+                "Expecting all data to be deleted but instead we have:\n" + getMessageDetails(initialMap, finalMap));
+    }
+
+
+    @Test
     public void deleteExpiredSent_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
         uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE);
@@ -273,22 +290,6 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     }
 
     @Test
-    public void deleteExpiredSent_deletesAll_ifIsNotDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
-        //given
-        uploadPmodeWithCustomMpc(false, 0, MAX_VALUE, MAX_VALUE, 0, 2,0);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
-        makeMessageFieldOlderAndDeletedForSentMessage(messageId, "modificationTime", "deleted", 10);
-        //when
-        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false);
-        //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting all data to be deleted but instead we have");
-    }
-
-    @Test
     public void deleteExpiredSent_deletesAll_ifIsDeleteMessageMetadataAndNonZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
         uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 0, 0, 2);
@@ -342,7 +343,6 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
                 .setParameter("DATE", date)
                 .executeUpdate();
     }
-
     private void setMessageStatus(String messageId, MessageStatus status) {
         UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId);
         userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(status));
