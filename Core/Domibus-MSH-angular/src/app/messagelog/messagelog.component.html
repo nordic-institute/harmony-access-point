@@ -66,42 +66,48 @@
                 </ngx-mat-datepicker-actions>
               </ngx-mat-datetime-picker>
             </mat-form-field>
-            
+
             <mat-form-field *ngIf="advancedSearch">
-              <input matInput [readonly]="!searchUserMessages" placeholder="Conversation Id" name="conversationId"
-                     [(ngModel)]="filter.conversationId"
-                     #conversationId="ngModel" id="conversationid_id" advanced-filter-behaviour [parent]="this">
+              <mat-label>Conversation Id</mat-label>
+              <input matInput [readonly]="!searchUserMessages" name="conversationId" [(ngModel)]="filter.conversationId"
+                     id="conversationid_id" advanced-filter-behaviour [parent]="this">
             </mat-form-field>
-            <mat-select placeholder="AP Role" name="mshRole" [(ngModel)]="filter.mshRole" id="aprole_id"
-                        *ngIf="advancedSearch" advanced-filter-behaviour [parent]="this">
-              <mat-option [value]="">
-              </mat-option>
-              <mat-option *ngFor="let role of mshRoles" [value]="role">
-                {{role}}
-              </mat-option>
-            </mat-select>
-            <mat-select placeholder="Message Type" name="messageType" [(ngModel)]="filter.messageType"
-                        id="messagetype_id"
-                        *ngIf="advancedSearch" (selectionChange)="onMessageTypeChanged($event)"
-                        advanced-filter-behaviour [parent]="this">
-              <mat-option *ngFor="let type of msgTypes" [value]="type">
-                {{type}}
-              </mat-option>
-            </mat-select>
-            <mat-select [disabled]="!searchUserMessages" placeholder="Notification Status"
-                        [(ngModel)]="filter.notificationStatus" class="optionField"
-                        name="notificationStatus" id="notificationstatus_id" *ngIf="advancedSearch"
-                        advanced-filter-behaviour [parent]="this">
-              <mat-option [value]="">
-              </mat-option>
-              <mat-option *ngFor="let nstatus of notifStatus" [value]="nstatus">
-                {{nstatus}}
-              </mat-option>
-            </mat-select>
+
             <mat-form-field *ngIf="advancedSearch">
-              <input matInput placeholder="Reference Message Id" name="refToMessageId"
-                     [(ngModel)]="filter.refToMessageId"
-                     #refToMessageId="ngModel" id="referencemessageid_id" advanced-filter-behaviour [parent]="this">
+              <mat-label>AP Role</mat-label>
+              <mat-select name="mshRole" [(ngModel)]="filter.mshRole" id="aprole_id" advanced-filter-behaviour [parent]="this">
+                <mat-option [value]=""></mat-option>
+                <mat-option *ngFor="let role of mshRoles" [value]="role">
+                  {{role}}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field *ngIf="advancedSearch">
+              <mat-label>Message Type</mat-label>
+              <mat-select name="messageType" [(ngModel)]="filter.messageType" id="messagetype_id"
+                          (selectionChange)="onMessageTypeChanged($event)" advanced-filter-behaviour [parent]="this">
+                <mat-option *ngFor="let type of msgTypes" [value]="type">
+                  {{type}}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field *ngIf="advancedSearch">
+              <mat-label>Notification Status</mat-label>
+              <mat-select [disabled]="!searchUserMessages" [(ngModel)]="filter.notificationStatus" class="optionField"
+                          name="notificationStatus" id="notificationstatus_id" advanced-filter-behaviour [parent]="this">
+                <mat-option [value]=""></mat-option>
+                <mat-option *ngFor="let nstatus of notifStatus" [value]="nstatus">
+                  {{nstatus}}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field *ngIf="advancedSearch">
+              <mat-label>Reference Message Id</mat-label>
+              <input matInput name="refToMessageId" [(ngModel)]="filter.refToMessageId"
+                     id="referencemessageid_id" advanced-filter-behaviour [parent]="this">
             </mat-form-field>
 
             <br/>
@@ -110,28 +116,36 @@
                           advanced-filter-behaviour [parent]="this" style="margin-right: 20px;">
               Detailed Search
             </mat-checkbox>
+
             <ng-container *ngIf="advancedSearch">
+              <mat-form-field *ngIf="advancedSearch">
+                <mat-label>Original Sender</mat-label>
+                <input matInput [disabled]="!detailedSearch" name="originalSender" [(ngModel)]="filter.originalSender"
+                       id="originalsender_id" advanced-filter-behaviour [parent]="this">
+              </mat-form-field>
 
               <mat-form-field *ngIf="advancedSearch">
-                <input matInput [disabled]="!detailedSearch" placeholder="Original Sender" name="originalSender" [(ngModel)]="filter.originalSender"
-                       #originalSender="ngModel" id="originalsender_id" advanced-filter-behaviour [parent]="this">
-              </mat-form-field>
-              <mat-form-field *ngIf="advancedSearch">
-                <input matInput [disabled]="!detailedSearch" placeholder="Final Recipient" name="finalRecipient" [(ngModel)]="filter.finalRecipient"
-                       #finalRecipient="ngModel" id="finalrecipient_id" advanced-filter-behaviour [parent]="this">
+                <mat-label>Final Recipient</mat-label>
+                <input matInput [disabled]="!detailedSearch" name="finalRecipient" [(ngModel)]="filter.finalRecipient"
+                        id="finalrecipient_id" advanced-filter-behaviour [parent]="this">
               </mat-form-field>
 
               <mat-form-field>
-                <input matInput [disabled]="!detailedSearch" placeholder="Action" name="action" [(ngModel)]="filter.action"
-                       #action="ngModel" id="action_id" advanced-filter-behaviour [parent]="this">
+                <mat-label>Action</mat-label>
+                <input matInput [disabled]="!detailedSearch" name="action" [(ngModel)]="filter.action"
+                       id="action_id" advanced-filter-behaviour [parent]="this">
               </mat-form-field>
+
               <mat-form-field>
-                <input matInput [disabled]="!detailedSearch" placeholder="Service Type" name="serviceType" [(ngModel)]="filter.serviceType"
-                       #serviceType="ngModel" id="serviceType_id" advanced-filter-behaviour [parent]="this">
+                <mat-label>Service Type</mat-label>
+                <input matInput [disabled]="!detailedSearch" name="serviceType" [(ngModel)]="filter.serviceType"
+                       id="serviceType_id" advanced-filter-behaviour [parent]="this">
               </mat-form-field>
+
               <mat-form-field>
-                <input matInput [disabled]="!detailedSearch" placeholder="Service Value" name="serviceValue" [(ngModel)]="filter.serviceValue"
-                       #serviceValue="ngModel" id="serviceValue_id" advanced-filter-behaviour [parent]="this">
+                <mat-label>Service Value</mat-label>
+                <input matInput [disabled]="!detailedSearch" name="serviceValue" [(ngModel)]="filter.serviceValue"
+                       id="serviceValue_id" advanced-filter-behaviour [parent]="this">
               </mat-form-field>
 
               <br/>
