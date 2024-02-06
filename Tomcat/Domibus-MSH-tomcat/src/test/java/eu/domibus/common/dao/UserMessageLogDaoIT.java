@@ -1,6 +1,6 @@
 package eu.domibus.common.dao;
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.api.model.*;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;

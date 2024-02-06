@@ -1,6 +1,6 @@
 package eu.domibus.core.earchive;
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.api.earchive.*;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.common.JPAConstants;

@@ -1,6 +1,6 @@
 package eu.domibus.core.message;
 
-import eu.domibus.ITTestsService;
+import eu.domibus.test.ITTestsService;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;

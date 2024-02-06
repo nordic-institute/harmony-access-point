@@ -1,7 +1,7 @@
 package eu.domibus.core.plugin.handler;
 
-import eu.domibus.AbstractIT;
-import eu.domibus.ITTestsService;
+import eu.domibus.test.AbstractIT;
+import eu.domibus.test.ITTestsService;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorResult;

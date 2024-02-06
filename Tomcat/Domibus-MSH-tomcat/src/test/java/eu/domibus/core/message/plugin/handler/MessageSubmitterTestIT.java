@@ -1,6 +1,6 @@
 package eu.domibus.core.message.plugin.handler;
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageType;
 import eu.domibus.api.model.UserMessageLog;

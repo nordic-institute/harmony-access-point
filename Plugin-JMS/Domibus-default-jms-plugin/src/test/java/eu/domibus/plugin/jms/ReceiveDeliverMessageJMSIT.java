@@ -7,15 +7,19 @@ import eu.domibus.api.jms.JMSManager;
 import eu.domibus.common.DomibusJMSConstants;
 import eu.domibus.core.message.MessagingService;
 import eu.domibus.core.message.UserMessageLogDefaultService;
+import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.Submission;
 import eu.domibus.test.PModeUtil;
+import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.JMSMessageUtil;
 import eu.domibus.test.common.SubmissionUtil;
 import org.apache.activemq.command.ActiveMQMapMessage;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
@@ -63,6 +67,9 @@ public class ReceiveDeliverMessageJMSIT extends AbstractBackendJMSIT {
     JMSManager jmsManager;
 
     @Autowired
+    BackendConnectorProvider backendConnectorProvider;
+
+    @Autowired
     PModeUtil pModeUtil;
 
     @BeforeEach
@@ -80,6 +87,9 @@ public class ReceiveDeliverMessageJMSIT extends AbstractBackendJMSIT {
     @Test
     public void testReceiveMessage() throws Exception {
         final MapMessage mapMessage = createJMSMessageForReceive();
+
+        Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
+                .thenReturn(new BackendConnectorMock("JMS"));
 
         pModeUtil.uploadPmode();
 

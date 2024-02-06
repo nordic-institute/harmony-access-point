@@ -1,4 +1,4 @@
-package eu.domibus;
+package eu.domibus.test;
 
 import eu.domibus.api.model.*;
 import eu.domibus.common.JPAConstants;
@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
-import javax.persistence.Query;
 import javax.xml.soap.SOAPMessage;
 import java.util.ArrayList;
 import java.util.HashSet;

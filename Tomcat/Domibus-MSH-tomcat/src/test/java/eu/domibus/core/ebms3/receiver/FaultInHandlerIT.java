@@ -1,6 +1,6 @@
 package eu.domibus.core.ebms3.receiver;
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.ext.exceptions.DomibusErrorCode;
