@@ -7,7 +7,8 @@ import {EditPluginUserFormBaseComponent} from './edit-plugin-user-form-base.comp
 @Component({
   selector: 'editcertificatepluginuser-form',
   templateUrl: './edit-certificate-plugin-user-form.component.html',
-  providers: [UserValidatorService]
+  providers: [UserValidatorService],
+  styleUrls: ['./edit-plugin-user.component.css']
 })
 export class EditCertificatePluginUserFormComponent extends EditPluginUserFormBaseComponent {
 
