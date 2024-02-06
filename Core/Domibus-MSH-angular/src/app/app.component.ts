@@ -26,7 +26,7 @@ export class AppComponent implements OnInit {
   isMultiDomain = false;
   extAuthProvideRedirectTo: string;
 
-  @ViewChild(RouterOutlet, {static: false})
+  @ViewChild(RouterOutlet)
   outlet: RouterOutlet;
 
   constructor(private securityService: SecurityService,
@@ -83,7 +83,6 @@ export class AppComponent implements OnInit {
     const getUserFn = () => this.securityService.getCurrentUserFromServer();
     await this.securityService.initialiseApp(getUserFn);
 
-
     this.isMultiDomain = await this.domainService.isMultiDomain().toPromise();
   }
 
@@ -120,7 +119,7 @@ export class AppComponent implements OnInit {
     this.menuClass = this.fullMenu ? 'menu-expanded' : 'menu-collapsed';
 
     // ugly hack but otherwise the ng-datatable doesn't resize when collapsing the menu
-    setTimeout(() => {
+    window.setTimeout(() => {
       let evt = document.createEvent('HTMLEvents');
       evt.initEvent('resize', true, false);
       window.dispatchEvent(evt);

@@ -25,7 +25,7 @@ import {SecurityService} from 'app/security/security.service';
  * Domains management page
  */
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'domains.component.html',
   styleUrls: ['domains.component.css'],
   providers: []
@@ -34,8 +34,8 @@ import {SecurityService} from 'app/security/security.service';
 export class DomainsComponent extends mix(BaseListComponent).with(ClientPageableListMixin, ClientSortableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  @ViewChild('rowActions', {static: false}) rowActions: TemplateRef<any>;
-  @ViewChild('monitorStatus', {static: false}) statusTemplate: TemplateRef<any>;
+  @ViewChild('rowActions') rowActions: TemplateRef<any>;
+  @ViewChild('monitorStatus') statusTemplate: TemplateRef<any>;
 
   constructor(private alertService: AlertService, private domainService: DomainService, private changeDetector: ChangeDetectorRef,
       private userService: UserService, private securityService: SecurityService) {
@@ -118,7 +118,7 @@ export class DomainsComponent extends mix(BaseListComponent).with(ClientPageable
       super.isLoading = false;
     } catch (err) {
       this.alertService.exception(`Error while ${active ? 'adding' : 'removing'} domain ${domain.name}. `, err);
-      setTimeout(() => {
+      window.setTimeout(() => {
         domain.active = !active;
         super.isLoading = false;
       }, 200);

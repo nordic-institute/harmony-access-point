@@ -2,22 +2,45 @@
   <page-header id="jmsmonitoringheader_id">JMS Monitoring</page-header>
 
   <div class="selectionCriteria">
-    <mat-card>
+    <mat-card appearance="outlined">
       <mat-card-content>
         <div class="panel">
           <form name="filterForm" #filterForm="ngForm" (submit)="tryFilter()">
 
-            <mat-form-field class="domibus" style="width:40%">
               <mat-select class="searchField" placeholder="Source Queue" [(ngModel)]="selectedSource" name="jmsQueueSelector"
-                          id="jmsQueueSelector" style="width:100%;">
+                          id="jmsQueueSelector" style="width:40%;">
                 <input matInput placeholder="type so filter" (keyup)="onFilterSourceQueuesKey($event.target.value)"
                        style="width: 90%; padding: 10px 20px; border-bottom: grey solid 0.5px">
                 <mat-option *ngFor="let queue of filteredQueues" [value]="queue" class="queue-combo-item">
                   {{queue.internal ? "[internal]" : ""}} {{queue.name}} {{queue.numberOfMessages != -1 ? "(" + queue.numberOfMessages + ")" : ""}}
                 </mat-option>
               </mat-select>
+
+            <mat-form-field>
+              <input matInput [ngxMatDatetimePicker]="receivedFrom" placeholder="Received From:" id="jmsFromDatePicker" name="receivedFrom"
+                     [ngModel]="filter.fromDate" (ngModelChange)='onTimestampFromChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [max]="timestampFromMaxDate">
+              <mat-datepicker-toggle matSuffix [for]="receivedFrom" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedFrom>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
             </mat-form-field>
 
+            <mat-form-field>
+              <input matInput [ngxMatDatetimePicker]="receivedTo" placeholder="Received Up To:" id="jmsToDatePicker" name="receivedTo"
+                     [ngModel]="filter.toDate" (ngModelChange)='onTimestampToChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [min]="timestampToMinDate" [max]="timestampToMaxDate">
+              <mat-datepicker-toggle matSuffix [for]="receivedTo" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedTo>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
+            <!--
             <md2-datepicker id="jmsFromDatePicker" appClearInvalid
                             placeholder="Received From:"
                             [(ngModel)]="filter.fromDate"
@@ -38,8 +61,8 @@
                             [type]="'datetime'"
                             >
             </md2-datepicker>
-
-            <mat-form-field *ngIf="isDLQQueue()" class="domibus" style="width:40%">
+-->
+            <div *ngIf="isDLQQueue()" class="domibus" style="display: inline-block; width:40%">
               <mat-select [(ngModel)]="originalQueueName" (selectionChange)="onSelectOriginalQueue()"
                            placeholder="Original Queue" name="sourceQueue" id="sourceQueue_id" style="width:100%">
                 <input matInput placeholder="type so filter" (keyup)="onFilterOriginalQueuesKey($event.target.value)"
@@ -49,7 +72,7 @@
                   {{queue.internal ? "[internal]" :""}} {{queue.name}} {{queue.numberOfMessages != -1 ? "(" + queue.numberOfMessages + ")" : ""}}
                 </mat-option>
               </mat-select>
-            </mat-form-field>
+            </div>
 
             <mat-form-field id="jmsSelector">
               <input id="jmsSelectorinput" name="selector" matInput placeholder="Selector" [(ngModel)]="filter.selector">

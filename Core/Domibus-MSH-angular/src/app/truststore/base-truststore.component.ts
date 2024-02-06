@@ -11,7 +11,7 @@ import 'rxjs/add/operator/map';
 import 'rxjs/add/operator/catch';
 import {TrustStoreService} from './support/trustore.service';
 import {TruststoreDialogComponent} from './truststore-dialog/truststore-dialog.component';
-import {MatDialog} from '@angular/material';
+import { MatDialog } from '@angular/material/dialog';
 import {TrustStoreUploadComponent} from './truststore-upload/truststore-upload.component';
 import {AlertService} from '../common/alert/alert.service';
 import {HttpClient} from '@angular/common/http';
@@ -48,7 +48,7 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   protected storeExists: boolean;
   showResetOperation: boolean;
 
-  @ViewChild('rowWithDateFormatTpl', {static: false}) rowWithDateFormatTpl: TemplateRef<any>;
+  @ViewChild('rowWithDateFormatTpl') rowWithDateFormatTpl: TemplateRef<any>;
 
   constructor(private applicationService: ApplicationContextService, protected http: HttpClient, protected trustStoreService: TrustStoreService,
               public dialog: MatDialog, public alertService: AlertService, private changeDetector: ChangeDetectorRef,

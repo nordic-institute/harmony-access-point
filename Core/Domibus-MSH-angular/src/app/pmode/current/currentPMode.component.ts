@@ -1,7 +1,7 @@
 ﻿import {Component, OnInit} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {AlertService} from 'app/common/alert/alert.service';
-import {MatDialog} from '@angular/material';
+import { MatDialog} from '@angular/material/dialog';
 import {PmodeUploadComponent} from '../upload/pmode-upload.component';
 import * as FileSaver from 'file-saver';
 import {DirtyOperations} from 'app/common/dirty-operations';
@@ -10,9 +10,10 @@ import {DialogsService} from '../../common/dialogs/dialogs.service';
 import {ApplicationContextService} from '../../common/application-context.service';
 import {DomainService} from '../../security/domain.service';
 import {Domain} from '../../security/domain';
+// import {MatDialog} from '@angular/material/dialog';
 
 @Component({
-  moduleId: module.id,
+  // moduleId: module.id,
   templateUrl: 'currentPMode.component.html',
   providers: [],
   styleUrls: ['./currentPMode.component.css']
@@ -36,6 +37,26 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
   deleteList = [];
 
   currentDomain: Domain;
+
+
+  /**
+   * Downloader for the XML file
+   * @param data
+   * @param date
+   * @param domain
+   */
+  private static downloadFile(data: any, date: string, domain: string) {
+    const blob = new Blob([data], {type: 'text/xml'});
+    let filename = 'PMode';
+    if (domain) {
+          filename += '-' + domain;
+        }
+    if (date !== '') {
+      filename += '-' + date;
+    }
+    filename += '.xml';
+    FileSaver.saveAs(blob, filename);
+  }
 
   /**
    * Constructor
@@ -188,26 +209,6 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
    */
   textChanged() {
     this.pModeContentsDirty = true;
-  }
-
-
-  /**
-   * Downloader for the XML file
-   * @param data
-   * @param date
-   * @param domain
-   */
-  private static downloadFile(data: any, date: string, domain: string) {
-    const blob = new Blob([data], {type: 'text/xml'});
-    let filename = 'PMode';
-    if (domain) {
-          filename += '-' + domain;
-        }
-    if (date !== '') {
-      filename += '-' + date;
-    }
-    filename += '.xml';
-    FileSaver.saveAs(blob, filename);
   }
 
   /**

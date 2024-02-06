@@ -2,7 +2,7 @@
   <page-header id="errorlogheader_id">Error Log</page-header>
 
   <div class="selectionCriteria">
-    <mat-card>
+    <mat-card appearance="outlined">
       <mat-card-content>
         <div class="panel">
           <form name="filterForm" #filterForm="ngForm" (submit)="tryFilter()">
@@ -16,6 +16,32 @@
               <input matInput placeholder="Message Id" name="messageInErrorId" [(ngModel)]="filter.messageInErrorId"
                      #messageInErrorId="ngModel" id="messageid_id">
             </mat-form-field>
+
+            <mat-form-field>
+              <input matInput [ngxMatDatetimePicker]="receivedFrom" placeholder="Error From:" id="fromtimestamp_id" name="fromTimestmap"
+                     [ngModel]="filter.timestampFrom" (ngModelChange)='onTimestampFromChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [max]="timestampFromMaxDate">
+              <mat-datepicker-toggle matSuffix [for]="receivedFrom" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedFrom>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
+            <mat-form-field>
+              <input matInput [ngxMatDatetimePicker]="receivedTo" placeholder="Error To:" id="totimestamp_id" name="toTimestmap"
+                     [ngModel]="filter.timestampTo" (ngModelChange)='onTimestampToChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [min]="timestampToMinDate" [max]="timestampToMaxDate">
+              <mat-datepicker-toggle matSuffix [for]="receivedTo" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #receivedTo>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
+            <!--
             <md2-datepicker placeholder="Error From:" appClearInvalid
                             [(ngModel)]="filter.timestampFrom"
                             name="fromTimestmap"
@@ -31,7 +57,7 @@
                             (change)='onTimestampToChange($event)'
                             [type]="'datetime'"
                             id="totimestamp_id"></md2-datepicker>
-
+-->
             <mat-form-field *ngIf="advancedSearch">
               <input matInput placeholder="Error Detail" name="errorDetail" [(ngModel)]="filter.errorDetail"
                      #errorDetail="ngModel" id="errordetail_id" advanced-filter-behaviour [parent]="this">
@@ -54,7 +80,31 @@
               </mat-option>
             </mat-select>
 
+            <mat-form-field *ngIf="advancedSearch">
+              <input matInput [ngxMatDatetimePicker]="notifiedFrom" placeholder="Notified From:" id="notifiedfrom_id" name="notifiedFrom"
+                     [ngModel]="filter.notifiedFrom" (ngModelChange)='onNotifiedFromChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [max]="notifiedFromMaxDate" advanced-filter-behaviour [parent]="this">
+              <mat-datepicker-toggle matSuffix [for]="notifiedFrom" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #notifiedFrom>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
 
+            <mat-form-field *ngIf="advancedSearch">
+              <input matInput [ngxMatDatetimePicker]="notifiedTo" placeholder="Notified To:" id="notifiedto_id" name="notifiedTo"
+                     [ngModel]="filter.notifiedTo" (ngModelChange)='onNotifiedToChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
+                     [min]="notifiedToMinDate" [max]="notifiedToMaxDate" advanced-filter-behaviour [parent]="this">
+              <mat-datepicker-toggle matSuffix [for]="notifiedTo" ></mat-datepicker-toggle>
+              <ngx-mat-datetime-picker #notifiedTo>
+                <ngx-mat-datepicker-actions>
+                  <button mat-icon-button ngxMatDatepickerApply><mat-icon>check</mat-icon></button>
+                </ngx-mat-datepicker-actions>
+              </ngx-mat-datetime-picker>
+            </mat-form-field>
+
+            <!--
             <md2-datepicker placeholder="Notified From:" appClearInvalid
                             [(ngModel)]="filter.notifiedFrom"
                             name="notifiedFrom"
@@ -74,7 +124,7 @@
                             id="notifiedto_id"
                             *ngIf="advancedSearch" advanced-filter-behaviour [parent]="this">
             </md2-datepicker>
-
+-->
             <filter-area-footer [parent]="this" [form]="filterForm"></filter-area-footer>
 
           </form>
