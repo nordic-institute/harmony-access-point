@@ -131,12 +131,8 @@ export class AppComponent implements OnInit {
   }
 
   private onHttpEventService(error) {
-    if (error && (error.status === Server.HTTP_UNAUTHORIZED)) {
-      // did we have previously a valid session?
-      if (this.securityService.isClientConnected()) {
-        this.sessionService.setExpiredSession(SessionState.EXPIRED_INACTIVITY_OR_ERROR);
-        this.securityService.logout();
-      }
+    if (error && (error.status === Server.HTTP_UNAUTHORIZED || error.status === Server.HTTP_FORBIDDEN)) {
+      this.securityService.clearAppData(SessionState.EXPIRED_INACTIVITY_OR_ERROR);
     }
   }
 
@@ -145,6 +141,7 @@ export class AppComponent implements OnInit {
   }
 
   async showVersionInfo($event: MouseEvent) {
+    console.log('showVersionInfo')
     const domibusInfo: DomibusInfo = await this.domibusInfoService.getDomibusInfo();
     this.dialogsService.openOkDialog('Domibus Version Info', domibusInfo.version);
   }

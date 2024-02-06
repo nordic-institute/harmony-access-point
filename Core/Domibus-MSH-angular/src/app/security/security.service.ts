@@ -78,19 +78,14 @@ export class SecurityService {
   }
 
   async logout(): Promise<any> {
-    this.alertService.close();
-
     const canLogout = await this.canLogout();
     if (!canLogout) {
       return;
     }
 
-    this.sessionService.setExpiredSession(SessionState.EXPIRED_LOGGED_OUT);
-    this.clearSession();
-    this.domainService.resetDomain();
-
+    this.clearAppData(SessionState.EXPIRED_LOGGED_OUT);
     return this.http.delete(this.securityPrivateUrl + '/authentication').subscribe((res) => {
-        console.log('logged out 0')
+        console.log('logged out')
         this.securityEventService.notifyLogoutSuccessEvent(res);
       },
       (error: any) => {
@@ -98,8 +93,17 @@ export class SecurityService {
       });
   }
 
-  async canLogout(): Promise<boolean> {
+  clearAppData(sessionState: SessionState) {
+    // did we have a valid session previously?
+    if (this.isClientConnected()) {
+      this.alertService.close();
+      this.sessionService.setExpiredSession(sessionState);
+      this.clearSession();
+      this.domainService.resetDomain();
+    }
+  }
 
+  async canLogout(): Promise<boolean> {
     const currentComponent = this.applicationService.getCurrentComponent();
     return this.canAbandonUnsavedChanges(currentComponent);
   }

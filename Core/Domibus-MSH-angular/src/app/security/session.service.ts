@@ -48,13 +48,13 @@ export class SessionService implements OnDestroy {
     localStorage.setItem(LOCAL_STORAGE_KEY_CURRENT_SESSION, JSON.stringify(session));
   }
 
-  setExpiredSession(session: SessionState) {
-    if (session === SessionState.EXPIRED_LOGGED_OUT || session === SessionState.EXPIRED_INACTIVITY_OR_ERROR) {
+  setExpiredSession(sessionState: SessionState) {
+    this.updateCurrentSession(sessionState);
+    if (sessionState === SessionState.EXPIRED_INACTIVITY_OR_ERROR) {
       const currentSession = this.getCurrentSession();
       // Only mark the current session as expired when the user is logged in
       if (currentSession === SessionState.ACTIVE) {
-        this.updateCurrentSession(session);
-        // this.showExpirationPopup();
+        this.showExpirationPopup();
       }
     }
   }
