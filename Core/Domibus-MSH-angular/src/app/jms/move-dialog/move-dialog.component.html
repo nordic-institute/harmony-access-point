@@ -5,12 +5,15 @@
 </h1>
 
 <div style="width:100%;margin-bottom: 15px;">
-  <mat-select placeholder="Destination" [(ngModel)]="selectedSource" name="jmsQueueSelector" id="jmsqueuedestination_id"
-             style="width:100%" disabled={{destinationsChoiceDisabled}}>
-    <mat-option *ngFor="let queue of queues" [value]="queue" style="width:95%">
-      {{queue.internal ? "[internal]" :""}} {{queue.name}} {{queue.numberOfMessages != -1 ? "(" + queue.numberOfMessages + ")" : ""}}
-    </mat-option>
-  </mat-select>
+  <mat-form-field>
+    <mat-label>Destination:</mat-label>
+    <mat-select [(ngModel)]="selectedSource" name="jmsQueueSelector" id="jmsqueuedestination_id"
+               style="width:100%" disabled={{destinationsChoiceDisabled}}>
+      <mat-option *ngFor="let queue of queues" [value]="queue" style="width:95%">
+        {{queue.internal ? "[internal]" :""}} {{queue.name}} {{queue.numberOfMessages != -1 ? "(" + queue.numberOfMessages + ")" : ""}}
+      </mat-option>
+    </mat-select>
+  </mat-form-field>
 </div>
 
 <div class="divTable">
