@@ -237,10 +237,10 @@ mat-card {
 }
 
 /* --- INPUT ---*/
-.panel mat-select, .panel md2-datepicker, .panel mat-select {
-  padding-top: 10px;
-  padding-bottom: 10px;
-}
+/*.panel mat-select, .panel md2-datepicker, .panel mat-select {*/
+/*  padding-top: 10px;*/
+/*  padding-bottom: 10px;*/
+/*}*/
 
 /* TODO(mdc-migration): The following rule targets internal classes of input that may no longer apply for the MDC version. */
 .panel mat-select, .panel mat-input-container, .panel md2-datepicker, .panel mat-select {
@@ -248,9 +248,9 @@ mat-card {
 }
 
 /* TODO(mdc-migration): The following rule targets internal classes of input that may no longer apply for the MDC version. */
-.panel mat-input-container, .panel mat-select, .panel md2-datepicker, .panel mat-select {
-  width: 22%;
-}
+/*.panel mat-input-container, .panel mat-select, .panel md2-datepicker, .panel mat-select {*/
+/*  width: 22%;*/
+/*}*/
 
 @media (max-width: 991px) {
   /* TODO(mdc-migration): The following rule targets internal classes of input that may no longer apply for the MDC version. */
@@ -327,25 +327,24 @@ mat-card {
   display: inline-block;
   width: 22%;
   margin-right: 30px;
-  /*vertical-align: middle;*/
 }
 
 .mat-icon {
   margin-right: 10px;
 }
 
-input {
-  background-color: white !important;
-}
+/*input {*/
+/*  background-color: white !important;*/
+/*}*/
 
-.mat-mdc-select-trigger {
-  /*padding-bottom: 15px;*/
-  border-bottom: solid 0.5px lightgray;
-}
+/*.mat-mdc-select-trigger {*/
+/*  !*padding-bottom: 15px;*!*/
+/*  border-bottom: solid 0.5px lightgray;*/
+/*}*/
 
-.mat-mdc-select {
-  padding: 20px 0 !important;
-}
+/*.mat-mdc-select {*/
+/*  padding: 20px 0 !important;*/
+/*}*/
 
 .mat-mdc-card:not([class*=mat-elevation-z]) {
   box-shadow: none !important;
@@ -589,9 +588,9 @@ html, body, app-root, ng-component {
   /*padding: 12px 8px 12px 8px !important;*/
 }
 
-.mat-mdc-text-field-wrapper {
-  height: 40px !important;
-}
+/*.mat-mdc-text-field-wrapper {*/
+/*  height: 40px !important;*/
+/*}*/
 
 .mat-mdc-card-outlined {
   border-color: transparent !important;
