@@ -39,25 +39,30 @@
           <div class="panel">
             <div>
               <mat-form-field>
-                <input matInput placeholder="To Party Id" name="toPartyId" id="toPartyId_id"
+                <mat-label>To Party Id:</mat-label>
+                <input matInput name="toPartyId" id="toPartyId_id"
                        [(ngModel)]="messageInfoSent.toPartyId" readonly>
               </mat-form-field>
             </div>
 
             <mat-form-field>
-              <input matInput placeholder="To Access Point" name="toAccessPoint" id="toAccessPoint_id"
+              <mat-label>To Access Point:</mat-label>
+              <input matInput name="toAccessPoint" id="toAccessPoint_id"
                      [(ngModel)]="messageInfoSent.finalRecipient" readonly>
             </mat-form-field>
 
             <div>
               <mat-form-field>
-                <input matInput placeholder="Time Sent" name="timeSent" id="timeSent_id"
+                <mat-label>Time Sent:</mat-label>
+                <input matInput name="timeSent" id="timeSent_id"
                        [(ngModel)]="messageInfoSent.receivedTo" readonly>
               </mat-form-field>
             </div>
+
             <div>
               <mat-form-field>
-                <input matInput placeholder="Message Id" name="toMessageId" id="toMessageId_id"
+                <mat-label>Message Id:</mat-label>
+                <input matInput name="toMessageId" id="toMessageId_id"
                        [(ngModel)]="messageInfoSent.messageId" readonly>
               </mat-form-field>
             </div>
@@ -72,25 +77,32 @@
           <div class="panel">
             <div>
               <mat-form-field>
-                <input matInput placeholder="From Party Id" name="fromPartyId" id="fromPartyId_id"
+                <mat-label>From Party Id:</mat-label>
+                <input matInput name="fromPartyId" id="fromPartyId_id"
                        [(ngModel)]="messageInfoReceived.fromPartyId" readonly>
               </mat-form-field>
             </div>
+
             <div>
               <mat-form-field>
-                <input matInput placeholder="From Access Point" name="fromAccessPoint" id="fromAccessPoint_id"
+                <mat-label>From Access Point:</mat-label>
+                <input matInput name="fromAccessPoint" id="fromAccessPoint_id"
                        [(ngModel)]="messageInfoReceived.originalSender" readonly>
               </mat-form-field>
             </div>
+
             <div>
               <mat-form-field>
-                <input matInput placeholder="Time Received" name="timeReceived" id="timeReceived_id"
+                <mat-label>Time Received:</mat-label>
+                <input matInput name="timeReceived" id="timeReceived_id"
                        [(ngModel)]="messageInfoReceived.receivedFrom" readonly>
               </mat-form-field>
             </div>
+
             <div>
               <mat-form-field>
-                <input matInput placeholder="Message Id" name="fromMessageId" id="fromMessageId_id"
+                <mat-label>Message Id:</mat-label>
+                <input matInput name="fromMessageId" id="fromMessageId_id"
                        [(ngModel)]="messageInfoReceived.messageId" readonly>
               </mat-form-field>
             </div>
