@@ -20,7 +20,6 @@ import {MatSnackBarModule} from '@angular/material/snack-bar';
 import {MatTooltipModule} from '@angular/material/tooltip';
 
 import {NgxDatatableModule} from '@swimlane/ngx-datatable';
-// import {Md2DatepickerModule, MdNativeDateModule} from 'angular-md2';
 import {AppComponent} from './app.component';
 import {LoginComponent} from './security/login/login.component';
 import {CurrentPModeComponent} from './pmode/current/currentPMode.component';
@@ -65,7 +64,6 @@ import {ActionDirtyDialogComponent} from './pmode/action-dirty-dialog/action-dir
 import {AuditComponent} from './audit/audit.component';
 import {PartyComponent} from './party/party.component';
 import {PartyDetailsComponent} from './party/party-details/party-details.component';
-import {ClearInvalidDirective} from './common/customDate/clearInvalid.directive';
 import {PageHeaderComponent} from './common/page-header/page-header.component';
 import {DomainSelectorComponent} from './common/domain-selector/domain-selector.component';
 import {PmodeViewComponent} from './pmode/archive/pmode-view/pmode-view.component';
@@ -182,7 +180,6 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     AuditComponent,
     PartyComponent,
     PartyDetailsComponent,
-    ClearInvalidDirective,
     PageHeaderComponent,
     DomainSelectorComponent,
     AlertsComponent,
@@ -228,8 +225,6 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     MatSelectModule,
     routing,
     ReactiveFormsModule,
-    // Md2DatepickerModule,
-    // MdNativeDateModule,
     SharedModule,
     MatExpansionModule,
     MatCheckboxModule,
