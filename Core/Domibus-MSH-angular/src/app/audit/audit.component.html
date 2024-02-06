@@ -7,16 +7,27 @@
         <div class="panel">
           <form name="filterForm" #filterForm="ngForm" (submit)="tryFilter()">
 
-            <mat-select matInput placeholder="Table" id="table_id" name="table" multiple [(ngModel)]="filter.auditTargetName">
-              <mat-option *ngFor="let item of existingAuditTargets" [value]="item">{{item}}</mat-option>
-            </mat-select>
-            <mat-select matInput placeholder="User" id="user_id" name="userId" multiple [(ngModel)]="filter.user"
-                        *ngIf="!extAuthProviderEnabled" id="user_id">
-              <mat-option *ngFor="let item of existingUsers" [value]="item">{{item}}</mat-option>
-            </mat-select>
-            <mat-select matInput placeholder="Action" id="action_id" name="action" multiple [(ngModel)]="filter.action">
-              <mat-option *ngFor="let item of existingActions" [value]="item">{{item}}</mat-option>
-            </mat-select>
+            <mat-form-field>
+              <mat-label>Table:</mat-label>
+              <mat-select matInput id="table_id" name="table" multiple [(ngModel)]="filter.auditTargetName">
+                <mat-option *ngFor="let item of existingAuditTargets" [value]="item">{{item}}</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>User:</mat-label>
+              <mat-select matInput id="user_id" name="userId" multiple [(ngModel)]="filter.user"
+                          *ngIf="!extAuthProviderEnabled" id="user_id">
+                <mat-option *ngFor="let item of existingUsers" [value]="item">{{item}}</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Action:</mat-label>
+              <mat-select matInput id="action_id" name="action" multiple [(ngModel)]="filter.action">
+                <mat-option *ngFor="let item of existingActions" [value]="item">{{item}}</mat-option>
+              </mat-select>
+            </mat-form-field>
 
             <ng-container *ngIf="displayDomainCheckBox">
               <mat-checkbox name="showDomainAlerts" [(ngModel)]="filter.domain" id="isDomain_id">
@@ -27,7 +38,8 @@
             <br/>
 
             <mat-form-field *ngIf="advancedSearch">
-              <input matInput [ngxMatDatetimePicker]="receivedFrom" placeholder="Changed from:" id="from_id" name="from"
+              <mat-label>Changed From:</mat-label>
+              <input matInput [ngxMatDatetimePicker]="receivedFrom" id="from_id" name="from"
                      [ngModel]="filter.from" (ngModelChange)='onTimestampFromChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
                      [max]="timestampFromMaxDate" advanced-filter-behaviour [parent]="this">
               <mat-datepicker-toggle matSuffix [for]="receivedFrom" ></mat-datepicker-toggle>
@@ -39,7 +51,8 @@
             </mat-form-field>
 
             <mat-form-field *ngIf="advancedSearch">
-              <input matInput [ngxMatDatetimePicker]="receivedTo" placeholder="Changed to:" id="to_id" name="to"
+              <mat-label>Changed To:</mat-label>
+              <input matInput [ngxMatDatetimePicker]="receivedTo" id="to_id" name="to"
                      [ngModel]="filter.to" (ngModelChange)='onTimestampToChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
                      [min]="timestampToMinDate" [max]="timestampToMaxDate" advanced-filter-behaviour [parent]="this">
               <mat-datepicker-toggle matSuffix [for]="receivedTo" ></mat-datepicker-toggle>

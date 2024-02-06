@@ -24,7 +24,6 @@ import {ServerPageableListMixin} from '../common/mixins/pageable-list.mixin';
 import {ApplicationContextService} from '../common/application-context.service';
 import {AlertsEntry} from './support/alertsentry';
 import {ComponentName} from '../common/component-name-decorator';
-import {Md2DateChange} from 'angular-md2';
 import {Moment} from 'moment';
 
 @Component({
