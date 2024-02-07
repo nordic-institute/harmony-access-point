@@ -249,7 +249,7 @@ public abstract class AbstractIT {
                 "domains/red", "domains/red/encrypt", "domains/red/keystores"};
 
         for (String folder : folders) {
-            DomibusResourcesUtil.copyResourceToDisk(domibusConfigLocation, folder, folder);
+            DomibusResourcesUtil.copyResourceToDisk(domibusConfigLocation, "abstractIT/" + folder, folder);
         }
     }
 

@@ -44,7 +44,7 @@
                                     </includes>
                                 </resource>
                                 <resource>
-                                    <directory>../../Core/Domibus-MSH-test/src/main/conf</directory>
+                                    <directory>../../Tomcat/Domibus-MSH-tomcat/src/test/resources</directory>
                                     <includes>
                                         <include>domibus.properties</include>
                                     </includes>

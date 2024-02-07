@@ -31,8 +31,9 @@ public class DomibusResourcesUtil {
             final String fileName = resource.getFilename();
             final String url = resource.getURL().toString();
 
-            //we only take into account resources from the target/classes and thus excluding target/test-classes; this is needed to avoid endless recursion when copying resources
-            if (!StringUtils.containsIgnoreCase(url, "target/classes")) {
+            //we only take into account resources from the domibus-msh-test module(the case when the AbstractIT is used by a plugin/extension)
+            //when the AbstractIT is running in the tomcat module we don't have to copy the resources because they are already in the src/test/resources directory and they are copied automatically
+            if (!StringUtils.containsIgnoreCase(url, "domibus-msh-test")) {
                 LOG.debug("Skip copying file [{}]", url);
                 continue;
             }
