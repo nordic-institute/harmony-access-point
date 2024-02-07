@@ -11,7 +11,6 @@ import {
 import { MatSnackBar} from '@angular/material/snack-bar';
 import {AlertComponent} from './alert.component';
 import {Server} from '../../security/Server';
-// import {MatSnackBar} from '@angular/material/snack-bar';
 
 enum MessageType {
   ERROR = 'error',
@@ -159,7 +158,6 @@ export class AlertService {
       }
       if (response.status === Server.HTTP_UNAUTHORIZED || response.status === Server.HTTP_FORBIDDEN) {
         return null;
-        // errMsg = response.statusText + ' URL: ' + response.url;
       } else {
         if (response.error) {
           if (instanceOfMultipleItemsResponse(response.error)) {

@@ -2,7 +2,6 @@ import {Component, Inject} from '@angular/core';
 import {MAT_SNACK_BAR_DATA} from '@angular/material/snack-bar';
 
 @Component({
-  // moduleId: module.id,
   selector: 'alert',
   templateUrl: './alert.component.html',
   styleUrls: ['./alert.component.css']

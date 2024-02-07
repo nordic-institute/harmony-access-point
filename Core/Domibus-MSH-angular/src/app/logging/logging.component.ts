@@ -23,7 +23,6 @@ import {ComponentName} from '../common/component-name-decorator';
  * @since 4.1
  */
 @Component({
-  // moduleId: module.id,
   templateUrl: 'logging.component.html',
   providers: [],
 })

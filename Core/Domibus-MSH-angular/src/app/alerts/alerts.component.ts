@@ -27,7 +27,6 @@ import {ComponentName} from '../common/component-name-decorator';
 import {Moment} from 'moment';
 
 @Component({
-  // moduleId: module.id,
   templateUrl: 'alerts.component.html',
 })
 @ComponentName('Alerts')

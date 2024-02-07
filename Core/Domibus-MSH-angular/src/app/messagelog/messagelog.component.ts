@@ -35,7 +35,6 @@ import {MessageLogEntry} from './support/messagelogentry';
 import {NgxMatDatetimepicker} from '@angular-material-components/datetime-picker/lib/datepicker';
 
 @Component({
-  // moduleId: module.id,
   templateUrl: 'messagelog.component.html',
   providers: [],
   styleUrls: ['./messagelog.component.css']

@@ -12,10 +12,8 @@ import {ServerPageableListMixin} from '../common/mixins/pageable-list.mixin';
 import {ApplicationContextService} from '../common/application-context.service';
 import {ComponentName} from '../common/component-name-decorator';
 import {Moment} from 'moment';
-// import {MatDialog, MatDialogRef} from '@angular/material/dialog';
 
 @Component({
-  // moduleId: module.id,
   templateUrl: 'errorlog.component.html',
   providers: [],
   styleUrls: ['./errorlog.component.css']
@@ -74,7 +72,6 @@ export class ErrorLogComponent extends mix(BaseListComponent)
       },
       {
         name: 'Error Code',
-        // width: 50
       },
       {
         name: 'Error Detail',
@@ -84,7 +81,6 @@ export class ErrorLogComponent extends mix(BaseListComponent)
       {
         cellTemplate: this.rowWithDateFormatTpl,
         name: 'Timestamp',
-        // width: 180
       },
       {
         cellTemplate: this.rowWithDateFormatTpl,
