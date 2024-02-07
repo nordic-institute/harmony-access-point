@@ -63,23 +63,6 @@
               </ngx-mat-datetime-picker>
             </mat-form-field>
 
-            <!--
-            <md2-datepicker placeholder="Changed from:" appClearInvalid
-                            [(ngModel)]="filter.from" name="from" [type]="'datetime'"
-                            [max]="timestampFromMaxDate"
-                            (change)='onTimestampFromChange($event)'
-                            id="from_id" *ngIf="advancedSearch"
-                            advanced-filter-behaviour [parent]="this">
-            </md2-datepicker>
-            <md2-datepicker placeholder=" Changed to:" appClearInvalid
-                            [(ngModel)]="filter.to" name="to" [type]="'datetime'"
-                            [min]="timestampToMinDate"
-                            [max]="timestampToMaxDate"
-                            (change)='onTimestampToChange($event)'
-                            id="to_id" *ngIf="advancedSearch"
-                            advanced-filter-behaviour [parent]="this">
-            </md2-datepicker>
--->
             <filter-area-footer [parent]="this" [form]="filterForm"></filter-area-footer>
           </form>
         </div>
