@@ -107,6 +107,7 @@ public abstract class AbstractIT {
 
     public static final String TEST_SUPER_USERNAME = "super";
     public static final String TEST_SUPER_PASSWORD = "123456";
+    public static final String DOMIBUS_CONFIG_LOCATION = "target/test-classes";
 
     public ObjectMapper objectMapper = new ObjectMapper();
 
@@ -172,13 +173,13 @@ public abstract class AbstractIT {
         LOG.info(WarningUtil.warnOutput("Initializing Spring context"));
 
         FileUtils.deleteDirectory(new File("target/temp"));
-        final File domibusConfigLocation = new File("target/test-classes");
+        final File domibusConfigLocation = new File(DOMIBUS_CONFIG_LOCATION);
         String absolutePath = domibusConfigLocation.getAbsolutePath();
         System.setProperty("domibus.config.location", absolutePath);
 
         copyActiveMQFile(domibusConfigLocation);
-        copyResourceFolder(domibusConfigLocation, "abstractIT/keystores", "keystores");
-        copyResourceFolder(domibusConfigLocation, "abstractIT/policies", "policies");
+        copyKeystores(domibusConfigLocation);
+        copyPolicies(domibusConfigLocation);
         copyDomibusProperties(domibusConfigLocation);
         copyDomainResourceFolders(domibusConfigLocation);
 
@@ -224,49 +225,31 @@ public abstract class AbstractIT {
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
     }
 
-    private static void copyDomibusProperties(File domibusConfigLocation) throws IOException {
-        final File destDomibusPropertiesFile = new File(domibusConfigLocation, "domibus.properties");
-        try (InputStream inputStream = ResourceLoader.class.getClassLoader().getResourceAsStream("abstractIT/domibus.properties")) {
-            if (inputStream != null) {
-                Files.copy(inputStream, destDomibusPropertiesFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-        }
+    protected static void copyActiveMQFile(File domibusConfigLocation) throws IOException {
+        DomibusResourcesUtil.copyActiveMQFile(domibusConfigLocation);
     }
 
-    private static void copyActiveMQFile(File domibusConfigLocation) throws IOException {
-        final File internalDirectory = new File(domibusConfigLocation, "internal");
-        FileUtils.forceMkdir(internalDirectory);
-        final File destActiveMQ = new File(internalDirectory, "activemq.xml");
-        try (InputStream inputStream = ResourceLoader.class.getClassLoader().getResourceAsStream("abstractIT/activemq.xml")) {
-            if (inputStream != null) {
-                Files.copy(inputStream, destActiveMQ.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-        }
+    protected static void copyKeystores(File domibusConfigLocation) throws IOException {
+        LOG.info("Copying keystores");
+        DomibusResourcesUtil.copyResourceToDisk(domibusConfigLocation, "abstractIT/keystores", "keystores");
     }
 
-    private static void copyDomainResourceFolders(File domibusConfigLocation) throws IOException {
+    protected static void copyPolicies(File domibusConfigLocation) throws IOException {
+        LOG.info("Copying policies");
+        DomibusResourcesUtil.copyResourceToDisk(domibusConfigLocation, "abstractIT/policies", "policies");
+    }
+
+    protected static void copyDomibusProperties(File domibusConfigLocation) throws IOException {
+        DomibusResourcesUtil.copyDomibusProperties(domibusConfigLocation);
+    }
+
+    protected static void copyDomainResourceFolders(File domibusConfigLocation) throws IOException {
         final String[] folders = {"domains",
                 "domains/default", "domains/default/encrypt", "domains/default/keystores",
                 "domains/red", "domains/red/encrypt", "domains/red/keystores"};
 
         for (String folder : folders) {
-            copyResourceFolder(domibusConfigLocation, folder, folder);
-        }
-    }
-
-    public static void copyResourceFolder(File domibusConfigLocation, String resourceFolder, String destFolder) throws IOException {
-        final File destDirectory = new File(domibusConfigLocation, destFolder);
-        FileUtils.forceMkdir(destDirectory);
-        final PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
-        final Resource[] resourceList = resolver.getResources("classpath*:" + resourceFolder + "/*");
-        for (Resource resource : resourceList) {
-            final String fileName = resource.getFilename();
-            final String url = resource.getURL().toString();
-            // copy just resources from domibus-msh-test
-            if (fileName != null && url.contains("domibus-msh-test")) {
-                final File destinationPath = new File(destDirectory, fileName);
-                Files.copy(resource.getInputStream(), destinationPath.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
+            DomibusResourcesUtil.copyResourceToDisk(domibusConfigLocation, folder, folder);
         }
     }
 
