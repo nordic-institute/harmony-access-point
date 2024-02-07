@@ -54,6 +54,10 @@
                                     <targetPath>keystores</targetPath>
                                 </resource>
                                 <resource>
+                                    <directory>../../Tomcat/Domibus-MSH-tomcat/src/test/resources/domains</directory>
+                                    <targetPath>domains</targetPath>
+                                </resource>
+                                <resource>
                                     <directory>../../Core/Domibus-MSH/src/main/conf/domibus/policies</directory>
                                     <targetPath>policies</targetPath>
                                 </resource>
