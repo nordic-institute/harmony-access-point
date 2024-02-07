@@ -107,6 +107,7 @@ public abstract class AbstractIT {
 
     public static final String TEST_SUPER_USERNAME = "super";
     public static final String TEST_SUPER_PASSWORD = "123456";
+    public static final String DOMIBUS_CONFIG_LOCATION = "target/test-classes";
 
     public ObjectMapper objectMapper = new ObjectMapper();
 
@@ -172,15 +173,9 @@ public abstract class AbstractIT {
         LOG.info(WarningUtil.warnOutput("Initializing Spring context"));
 
         FileUtils.deleteDirectory(new File("target/temp"));
-        final File domibusConfigLocation = new File("target/test-classes");
+        final File domibusConfigLocation = new File(DOMIBUS_CONFIG_LOCATION);
         String absolutePath = domibusConfigLocation.getAbsolutePath();
         System.setProperty("domibus.config.location", absolutePath);
-
-        copyActiveMQFile(domibusConfigLocation);
-        DomibusResourcesUtil.copyResourceToDisk(domibusConfigLocation, "abstractIT/keystores", "keystores");
-        DomibusResourcesUtil.copyResourceToDisk(domibusConfigLocation, "abstractIT/policies", "policies");
-        copyDomibusProperties(domibusConfigLocation);
-        copyDomainResourceFolders(domibusConfigLocation);
 
         //we are using randomly available port in order to allow run in parallel
         String activeMQBrokerName = "localhost" + SocketUtils.findAvailableTcpPort(61616, 62690);
@@ -199,6 +194,14 @@ public abstract class AbstractIT {
 
             LOG.info("Executing the ApplicationContextListener initialization");
             try {
+                final File domibusConfigLocation = new File(DOMIBUS_CONFIG_LOCATION);
+                copyActiveMQFile(domibusConfigLocation);
+                copyKeystores(domibusConfigLocation);
+                copyPolicies(domibusConfigLocation);
+                copyDomibusProperties(domibusConfigLocation);
+                copyDomainResourceFolders(domibusConfigLocation);
+
+
                 int secondsToSleep = 5;
                 LOG.info("Waiting for database initialization: sleeping for [{}] seconds", secondsToSleep);
                 //we need to wait a bit until all schemas and tables are completely initialized; the code below which waits for the records to be created in each schema is not enough for the database to be fully initialized
@@ -224,27 +227,25 @@ public abstract class AbstractIT {
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
     }
 
-    public static void copyDomibusProperties(File domibusConfigLocation) throws IOException {
-        final File destDomibusPropertiesFile = new File(domibusConfigLocation, "domibus.properties");
-        try (InputStream inputStream = ResourceLoader.class.getClassLoader().getResourceAsStream("abstractIT/domibus.properties")) {
-            if (inputStream != null) {
-                Files.copy(inputStream, destDomibusPropertiesFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-        }
+    protected void copyActiveMQFile(File domibusConfigLocation) throws IOException {
+        DomibusResourcesUtil.copyActiveMQFile(domibusConfigLocation);
     }
 
-    public static void copyActiveMQFile(File domibusConfigLocation) throws IOException {
-        final File internalDirectory = new File(domibusConfigLocation, "internal");
-        FileUtils.forceMkdir(internalDirectory);
-        final File destActiveMQ = new File(internalDirectory, "activemq.xml");
-        try (InputStream inputStream = ResourceLoader.class.getClassLoader().getResourceAsStream("abstractIT/activemq.xml")) {
-            if (inputStream != null) {
-                Files.copy(inputStream, destActiveMQ.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-        }
+    protected void copyKeystores(File domibusConfigLocation) throws IOException {
+        LOG.info("Copying keystores");
+        DomibusResourcesUtil.copyResourceToDisk(domibusConfigLocation, "abstractIT/keystores", "keystores");
     }
 
-    public static void copyDomainResourceFolders(File domibusConfigLocation) throws IOException {
+    protected void copyPolicies(File domibusConfigLocation) throws IOException {
+        LOG.info("Copying policies");
+        DomibusResourcesUtil.copyResourceToDisk(domibusConfigLocation, "abstractIT/policies", "policies");
+    }
+
+    protected void copyDomibusProperties(File domibusConfigLocation) throws IOException {
+        DomibusResourcesUtil.copyDomibusProperties(domibusConfigLocation);
+    }
+
+    protected void copyDomainResourceFolders(File domibusConfigLocation) throws IOException {
         final String[] folders = {"domains",
                 "domains/default", "domains/default/encrypt", "domains/default/keystores",
                 "domains/red", "domains/red/encrypt", "domains/red/keystores"};

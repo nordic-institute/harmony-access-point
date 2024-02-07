@@ -5,10 +5,12 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 
@@ -17,6 +19,8 @@ public class DomibusResourcesUtil {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusResourcesUtil.class);
 
     public static void copyResourceToDisk(File domibusConfigLocation, String resourceFolder, String destFolder) throws IOException {
+        LOG.info("Copying from [{}] to [{}]", resourceFolder, destFolder);
+
         final File destDirectory = new File(domibusConfigLocation, destFolder);
         FileUtils.forceMkdir(destDirectory);
 
@@ -49,4 +53,32 @@ public class DomibusResourcesUtil {
             }
         }
     }
+
+    public static void copyActiveMQFile(File domibusConfigLocation) throws IOException {
+        LOG.info("Copying activemq.xml file");
+
+        final File internalDirectory = new File(domibusConfigLocation, "internal");
+        FileUtils.forceMkdir(internalDirectory);
+        final File destActiveMQ = new File(internalDirectory, "activemq.xml");
+        try (InputStream inputStream = ResourceLoader.class.getClassLoader().getResourceAsStream("abstractIT/activemq.xml")) {
+            if (inputStream != null) {
+                LOG.info("Copying activemq.xml file to [{}]", destActiveMQ);
+                Files.copy(inputStream, destActiveMQ.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+    }
+
+    public static void copyDomibusProperties(File domibusConfigLocation) throws IOException {
+        LOG.info("Copying domibus.properties file");
+
+        final File destDomibusPropertiesFile = new File(domibusConfigLocation, "domibus.properties");
+        try (InputStream inputStream = ResourceLoader.class.getClassLoader().getResourceAsStream("abstractIT/domibus.properties")) {
+            if (inputStream != null) {
+                LOG.info("Copying domibus.properties file to [{}]", destDomibusPropertiesFile);
+                Files.copy(inputStream, destDomibusPropertiesFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+    }
+
+
 }
