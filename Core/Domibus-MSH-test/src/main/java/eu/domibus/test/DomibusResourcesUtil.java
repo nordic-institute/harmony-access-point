@@ -29,6 +29,7 @@ public class DomibusResourcesUtil {
 
             //we only take into account resources from the target/classes and thus excluding target/test-classes; this is needed to avoid endless recursion when copying resources
             if (!StringUtils.containsIgnoreCase(url, "target/classes")) {
+                LOG.debug("Skip copying file [{}]", url);
                 continue;
             }
 
