@@ -5,12 +5,10 @@ label:hover, label:active, input:hover + label, input:active + label {
 .divTable {
   display: table;
   width: 100%;
-  /*border: solid red;*/
 }
 
 .divTableRow {
   display: table-row;
-  /*border: dashed greenyellow;*/
 }
 
 .divTableHeading {
@@ -19,7 +17,6 @@ label:hover, label:active, input:hover + label, input:active + label {
 }
 
 .divTableCell, .divTableHead {
-  /*border: 1px solid #999999;*/
   display: table-cell;
   padding: 3px 3px;
   text-align: center;
@@ -39,6 +36,5 @@ label:hover, label:active, input:hover + label, input:active + label {
 
 .divTableBody {
   display: table-row-group;
-  /*border: solid blue;*/
 }
 
