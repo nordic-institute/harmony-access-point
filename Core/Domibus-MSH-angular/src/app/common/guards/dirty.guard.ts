@@ -1,16 +1,9 @@
 import {Injectable} from '@angular/core';
-import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
-import {Observable} from 'rxjs/Observable';
-import { MatDialog } from '@angular/material/dialog';
-import {DialogsService} from '../dialogs/dialogs.service';
+import {ActivatedRouteSnapshot, RouterStateSnapshot} from '@angular/router';
 import {SecurityService} from '../../security/security.service';
-import {SessionState} from '../../security/SessionState';
-import {SessionService} from '../../security/session.service';
-import {instanceOfModifiableList} from '../mixins/type.utils';
-import {ApplicationContextService} from '../application-context.service';
 
 @Injectable()
-export class DirtyGuard  {
+export class DirtyGuard {
 
   constructor(private securityService: SecurityService) {
   };

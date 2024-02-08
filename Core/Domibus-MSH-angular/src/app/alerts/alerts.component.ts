@@ -139,14 +139,7 @@ export class AlertsComponent extends mix(BaseListComponent)
       {name: 'Max Attempts', width: 50},
       {name: 'Next Attempt', cellTemplate: this.rowWithFutureDateFormatTpl, width: 155},
       {name: 'Reporting Time Failure', cellTemplate: this.rowWithDateFormatTpl, width: 155},
-      {
-        name: 'Actions',
-        cellTemplate: this.rowActions,
-        width: 60,
-        canAutoResize: true,
-        sortable: false,
-        showInitially: true
-      }
+      {name: 'Actions', cellTemplate: this.rowActions, width: 60, canAutoResize: true, sortable: false, showInitially: true}
     ];
 
     this.columnPicker.selectedColumns = this.columnPicker.allColumns.filter(col => {
