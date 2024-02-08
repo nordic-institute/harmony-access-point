@@ -19,7 +19,7 @@ export class ChangePasswordComponent implements OnInit {
   public passwordPattern: string;
   public passwordValidationMessage: string;
 
-  @ViewChild('userForm', {static: false})
+  @ViewChild('userForm')
   public userForm: NgForm;
 
   constructor(private securityService: SecurityService, private http: HttpClient,

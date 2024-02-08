@@ -42,7 +42,7 @@ let FilterableListMixin = (superclass: Constructable) => class extends superclas
     this.activeFilter = {};
 
     this.advancedSearch = true;
-    setTimeout(() => this.advancedSearch = false, 10);
+    window.setTimeout(() => this.advancedSearch = false, 10);
   }
 
   /**

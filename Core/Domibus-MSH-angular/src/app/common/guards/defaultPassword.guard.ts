@@ -1,11 +1,11 @@
 import {Injectable} from '@angular/core';
-import {CanActivate, ActivatedRouteSnapshot, RouterStateSnapshot, CanDeactivate} from '@angular/router';
+import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import {Observable} from 'rxjs/Observable';
-import {MatDialog} from '@angular/material';
+import { MatDialog } from '@angular/material/dialog';
 import {SecurityService} from '../../security/security.service';
 
 @Injectable()
-export class DefaultPasswordGuard implements CanActivate, CanDeactivate<any> {
+export class DefaultPasswordGuard  {
 
   constructor(public dialog: MatDialog, private securityService: SecurityService) {
   };

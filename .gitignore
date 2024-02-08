@@ -1,4 +1,4 @@
-﻿## Eclipse config files ##
+## Eclipse config files ##
 .settings/
 .classpath
 .project
@@ -41,3 +41,4 @@ cargo
 dependency-reduced-pom.xml
 /.idea/
 /out/*
+**/.angular/cache/

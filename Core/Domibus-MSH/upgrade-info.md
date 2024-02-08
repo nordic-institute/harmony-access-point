@@ -6,6 +6,54 @@
                 - In all eDeliveryAS4Policy xml files, the hardcoded algorithm suite name defined in AsymmetricBinding/Policy/AlgorithSuite/ (e.g Basic128GCMSha256MgfSha256) was replaced with the placeholder: ${algorithmSuitePlaceholder} which will be automatically replaced in code according to the security setup
                 - Replace/update all policy files that have the AsymmetricBinding/Policy/AlgorithSuite tag defined(e.g. eDeliveryAS4Policy.xml, eDeliveryAS4Policy_BST.xml, eDeliveryAS4Policy_BST_PKIP.xml,eDeliveryAS4Policy_IS.xml, signOnly.xml etc.) to accomodate this change
                 The policy xml config files can be found in the Domibus distribution inside the file domibus-msh-distribution-5.1.1-application_server_name-configuration.zip under the folder /policies or inside the file domibus-msh-distribution-5.1.1-application_server_name-full.zip under the folder domibus/conf/domibus/policies
+## Domibus 5.1.3 (from 5.1.2)
+    ### Tomcat only
+    - add values for quartz data source properties if defaults are not good
+      #the name of the DataSource class provided by the JDBC driver
+      domibus.quartz.datasource.driverClassName=${domibus.datasource.driverClassName}
+      #the JDBC url for the DB
+      domibus.quartz.datasource.url=j${domibus.datasource.url}
+      #default authentication username used when obtaining Connections from the underlying driver
+      domibus.quartz.datasource.user=${domibus.datasource.user}
+      #the default authentication password used when obtaining Connections from the underlying driver
+      domibus.quartz.datasource.password=${domibus.datasource.password}
+      #HikariCP specific
+      #Controls the maximum lifetime of a connection in the pool (in seconds)
+      domibus.quartz.datasource.maxLifetime=1800
+      #Controls the maximum amount of time (in seconds) that a client will wait for a connection from the pool
+      domibus.quartz.datasource.connectionTimeout=30
+      #Controls the maximum amount of time (in seconds) that a connection is allowed to sit idle in the pool
+      domibus.quartz.datasource.idleTimeout=600
+      #Controls the maximum size that the pool is allowed to reach, including both idle and in-use connections
+      domibus.quartz.datasource.maxPoolSize=10
+      #Controls the minimum number of idle connections that HikariCP tries to maintain in the pool
+      domibus.quartz.datasource.minimumIdle=1
+    
+    ### Weblogic only
+     - execute the WLST API script(from "/conf/domibus/scripts/upgrades") 5.0-to-5.0.8-Weblogic-renameJDBCDatasources.properties to rename quartz datasources
+     - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
+    
+    ### Wildfly only
+     - in file "cef_edelivery_path/domibus/standalone/configuration/standalone-full.xml":
+        - replace the following datasource and pool names from 
+            .............................
+            <datasource jndi-name="java:/jdbc/cipaeDeliveryNonXADs" pool-name="eDeliveryMysqlNonXADS" enabled="true" use-ccm="true">
+            .....................    
+            to
+            .............................
+            <datasource jndi-name="java:/jdbc/cipaeDeliveryQuartzDs" pool-name="eDeliveryMysqlQuartzDS" enabled="true" use-ccm="true">
+            .....................    
+            and from
+            <!-- Oracle
+            <datasource jndi-name="java:/jdbc/cipaeDeliveryNonXADs" pool-name="eDeliveryOracleNonXADS" enabled="true" use-ccm="true">
+            .............................
+            to
+            <!-- Oracle
+            <datasource jndi-name="java:/jdbc/cipaeDeliveryQuartzDs" pool-name="eDeliveryOracleQuartzDS" enabled="true" use-ccm="true">
+            .............................
+
+    - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
+
 ## Domibus 5.1.2 (from 5.1.1)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
@@ -538,3 +586,4 @@
                 - Replace the Domibus war
                 - Replace the default plugins property files and jars into "conf/domibus/plugins/config" respectively into "/conf/domibus/plugins/lib"
                 - Replace the default dss extention jar into  "/conf/domibus/extensions/lib"
+ 

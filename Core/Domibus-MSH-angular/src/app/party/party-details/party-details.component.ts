@@ -1,12 +1,12 @@
 import {AfterViewInit, ChangeDetectorRef, Component, Inject, OnInit, ViewChild} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialog, MatDialogRef} from '@angular/material';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import {ColumnPickerBase} from 'app/common/column-picker/column-picker-base';
 import {IdentifierRo, PartyResponseRo, ProcessInfoRo} from '../support/party';
 import {PartyIdentifierDetailsComponent} from '../party-identifier-details/party-identifier-details.component';
 import {PartyService} from '../support/party.service';
 import {AlertService} from '../../common/alert/alert.service';
 import {EditPopupBaseComponent} from '../../common/edit-popup-base.component';
-import {FormGroup} from '@angular/forms';
+import {UntypedFormGroup} from '@angular/forms';
 
 @Component({
   selector: 'app-party-details',
@@ -26,7 +26,7 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
   identifiers: Array<IdentifierRo>;
   selectedIdentifiers = [];
 
-  @ViewChild('fileInput', {static: false})
+  @ViewChild('fileInput')
   private fileInput;
 
   endpointPattern = '^(?:(?:(?:https?):)?\\/\\/)(?:\\S+)$';
@@ -174,7 +174,7 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
   }
 
   private markDirty() {
-    if (!(this.editForm instanceof FormGroup)) {
+    if (!(this.editForm instanceof UntypedFormGroup)) {
       this.editForm.form.markAsDirty();
     }
   }

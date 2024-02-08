@@ -8,9 +8,10 @@ import {
   MultipleItemsResponse,
   ResponseItemDetail
 } from './support/multiple-items-response';
-import {MatSnackBar} from '@angular/material';
+import { MatSnackBar} from '@angular/material/snack-bar';
 import {AlertComponent} from './alert.component';
 import {Server} from '../../security/Server';
+// import {MatSnackBar} from '@angular/material/snack-bar';
 
 enum MessageType {
   ERROR = 'error',
@@ -105,12 +106,12 @@ export class AlertService {
     });
 
     if (fadeTime) {
-      setTimeout(() => this.clearAlert(), fadeTime);
+      window.setTimeout(() => this.clearAlert(), fadeTime);
     }
   }
 
   private getPath(url: string): string {
-    var parser = document.createElement('a');
+    const parser = document.createElement('a');
     parser.href = url;
     return parser.pathname;
   }
@@ -157,7 +158,8 @@ export class AlertService {
         console.warn(response.message);
       }
       if (response.status === Server.HTTP_UNAUTHORIZED || response.status === Server.HTTP_FORBIDDEN) {
-        errMsg = response.statusText + ' URL: ' + response.url;
+        return null;
+        // errMsg = response.statusText + ' URL: ' + response.url;
       } else {
         if (response.error) {
           if (instanceOfMultipleItemsResponse(response.error)) {

@@ -357,32 +357,20 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
         query.setMaxResults(expiredMessagesLimit);
         return query.getResultList();
     }
-    public List<UserMessageLogDto> getSentUserMessagesOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean isDeleteMessageMetadata, boolean eArchiveIsActive) {
-        if (isDeleteMessageMetadata) {
+    public List<UserMessageLogDto> getSentUserMessagesOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean eArchiveIsActive) {
             List<MessageStatusEntity> msgStatuses = messageStatusDao.getEntitiesOf(Arrays.asList(MessageStatus.ACKNOWLEDGED, MessageStatus.SEND_FAILURE));
             return getMessagesOlderThan(date, mpcDao.findMpc(mpc), expiredSentMessagesLimit, "UserMessageLog.findSentUserMessagesOlderThan", eArchiveIsActive, msgStatuses);
-        }
-        // return only messages with payload not already cleared
-        return getSentUserMessagesWithPayloadNotClearedOlderThan(date, mpc, expiredSentMessagesLimit, eArchiveIsActive);
+
     }
 
-
-    public List<UserMessageLogDto> getSentSuccessUserMessagesOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean isDeleteMessageMetadata, boolean eArchiveIsActive) {
-        if (isDeleteMessageMetadata) {
+    public List<UserMessageLogDto> getSentSuccessUserMessagesOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean eArchiveIsActive) {
             MessageStatusEntity msgStatus = messageStatusDao.getEntity(MessageStatus.ACKNOWLEDGED);
             return getMessagesOlderThanWithStatus(date, mpcDao.findMpc(mpc), expiredSentMessagesLimit, "UserMessageLog.findSentSuccessUserMessagesOlderThan", eArchiveIsActive, msgStatus);
-        }
-        // return only messages with payload not already cleared
-        return getSentSuccessUserMessagesWithPayloadNotClearedOlderThan(date, mpc, expiredSentMessagesLimit, eArchiveIsActive);
     }
 
-    public List<UserMessageLogDto> getSentFailureUserMessagesOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean isDeleteMessageMetadata, boolean eArchiveIsActive) {
-        if (isDeleteMessageMetadata) {
+    public List<UserMessageLogDto> getSentFailureUserMessagesOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean eArchiveIsActive) {
             MessageStatusEntity msgStatus = messageStatusDao.getEntity(MessageStatus.SEND_FAILURE);
             return getMessagesOlderThanWithStatus(date, mpcDao.findMpc(mpc), expiredSentMessagesLimit, "UserMessageLog.findSentFailureUserMessagesOlderThan", eArchiveIsActive, msgStatus);
-        }
-        // return only messages with payload not already cleared
-        return getSentFailureUserMessagesWithPayloadNotClearedOlderThan(date, mpc, expiredSentMessagesLimit, eArchiveIsActive);
     }
 
     public List<UserMessageLogDto> getAllMessages() {
@@ -430,20 +418,6 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
         }
     }
 
-    protected List<UserMessageLogDto> getSentUserMessagesWithPayloadNotClearedOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean eArchiveIsActive) {
-        List<MessageStatusEntity> msgStatuses = messageStatusDao.getEntitiesOf(Arrays.asList(MessageStatus.ACKNOWLEDGED, MessageStatus.SEND_FAILURE));
-        return getMessagesOlderThan(date, mpcDao.findMpc(mpc), expiredSentMessagesLimit, "UserMessageLog.findSentUserMessagesWithPayloadNotClearedOlderThan", eArchiveIsActive, msgStatuses);
-    }
-
-    protected List<UserMessageLogDto> getSentSuccessUserMessagesWithPayloadNotClearedOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean eArchiveIsActive) {
-        MessageStatusEntity msgStatus = messageStatusDao.getEntity(MessageStatus.ACKNOWLEDGED);
-        return getMessagesOlderThanWithStatus(date, mpcDao.findMpc(mpc), expiredSentMessagesLimit, "UserMessageLog.findSentSuccessUserMessagesWithPayloadNotClearedOlderThan", eArchiveIsActive, msgStatus);
-    }
-
-    protected List<UserMessageLogDto> getSentFailureUserMessagesWithPayloadNotClearedOlderThan(Date date, String mpc, Integer expiredSentMessagesLimit, boolean eArchiveIsActive) {
-        MessageStatusEntity msgStatus = messageStatusDao.getEntity(MessageStatus.SEND_FAILURE);
-        return getMessagesOlderThanWithStatus(date, mpcDao.findMpc(mpc), expiredSentMessagesLimit, "UserMessageLog.findSentFailureUserMessagesWithPayloadNotClearedOlderThan", eArchiveIsActive,msgStatus);
-    }
     @Transactional
     public int getAllMessagesWithStatus(String mpc, MessageStatus messageStatus, String partitionName) {
         return getMessagesNewerThan(null, mpc, messageStatus, partitionName);

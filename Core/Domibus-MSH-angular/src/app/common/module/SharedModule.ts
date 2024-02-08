@@ -10,6 +10,7 @@ import {FormsModule} from '@angular/forms';
 import {AddNestedPropertyDialogComponent} from '../../properties/support/add-nested-property-dialog/add-nested-property-dialog.component';
 import {MatDialogModule} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
+import {NgxMatDatetimePickerModule} from '@angular-material-components/datetime-picker';
 
 @NgModule({
   declarations: [
@@ -20,6 +21,7 @@ import {MatIconModule} from '@angular/material/icon';
     TriStateCheckboxComponent,
   ],
   imports: [
+    NgxMatDatetimePickerModule,
     MatCheckboxModule,
     FormsModule,
     MatDialogModule,

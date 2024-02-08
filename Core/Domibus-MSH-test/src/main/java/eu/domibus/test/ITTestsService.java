@@ -35,7 +35,7 @@ import java.util.List;
 @Service
 public class ITTestsService {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractIT.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ITTestsService.class);
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;

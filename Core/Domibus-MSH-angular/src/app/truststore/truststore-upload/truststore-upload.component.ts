@@ -1,7 +1,7 @@
 import {Component, Inject, ViewChild} from '@angular/core';
-import {MatDialogRef} from '@angular/material';
+import { MatDialogRef } from '@angular/material/dialog';
 import {TrustStoreService} from '../support/trustore.service';
-import {AbstractControl, FormBuilder, FormControl, FormGroup, NgControl, NgForm, Validators} from '@angular/forms';
+import {AbstractControl, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, NgControl, NgForm, Validators} from '@angular/forms';
 import {MAT_DIALOG_DATA} from '@angular/material/dialog';
 
 @Component({
@@ -12,18 +12,18 @@ import {MAT_DIALOG_DATA} from '@angular/material/dialog';
 })
 export class TrustStoreUploadComponent {
 
-  truststoreForm: FormGroup;
+  truststoreForm: UntypedFormGroup;
   selectedFileName: string;
   fileSelected = false;
 
-  @ViewChild('fileInput', {static: false}) fileInput;
+  @ViewChild('fileInput') fileInput;
 
-  @ViewChild('passwordField', {static: false}) passwordField;
+  @ViewChild('passwordField') passwordField;
 
-  constructor(public dialogRef: MatDialogRef<TrustStoreUploadComponent>, private fb: FormBuilder, @Inject(MAT_DIALOG_DATA) public data: any) {
+  constructor(public dialogRef: MatDialogRef<TrustStoreUploadComponent>, private fb: UntypedFormBuilder, @Inject(MAT_DIALOG_DATA) public data: any) {
     this.truststoreForm = fb.group({
-      'password': new FormControl('', Validators.required),
-      'allowChangingDiskStoreProps': new FormControl(false),
+      'password': new UntypedFormControl('', Validators.required),
+      'allowChangingDiskStoreProps': new UntypedFormControl(false),
     });
   }
 
