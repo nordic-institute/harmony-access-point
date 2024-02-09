@@ -38,3 +38,6 @@ label:hover, label:active, input:hover + label, input:active + label {
   display: table-row-group;
 }
 
+.mat-mdc-form-field {
+  width: 100% !important;
+}

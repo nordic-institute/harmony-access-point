@@ -7,7 +7,7 @@
         <div class="panel">
           <form name="filterForm" #filterForm="ngForm" (submit)="tryFilter()">
 
-            <mat-form-field>
+            <mat-form-field style="width: 40% !important;">
               <mat-label>Source Queue:</mat-label>
               <mat-select class="searchField" [(ngModel)]="selectedSource" name="jmsQueueSelector"
                           id="jmsQueueSelector">
@@ -46,7 +46,7 @@
             </mat-form-field>
 
             <br>
-            <mat-form-field *ngIf="isDLQQueue()" class="domibus" style="display: inline-block;">
+            <mat-form-field *ngIf="isDLQQueue()" class="domibus" style="display: inline-block; width: 40% !important;">
               <mat-label>Original Queue:</mat-label>
               <mat-select [(ngModel)]="originalQueueName" (selectionChange)="onSelectOriginalQueue()"
                            name="sourceQueue" id="sourceQueue_id" style="width:100%">
