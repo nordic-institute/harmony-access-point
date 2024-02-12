@@ -815,16 +815,9 @@ public class UserSecurityPolicyManagerTest {
             result = user;
             securityPolicyManager.getMaxAttemptAmount(user);
             result = attemptCount;
-            /*securityPolicyManager.getUserAlertsService();
-            result = userAlertsService;*/
         }};
 
         securityPolicyManager.handleWrongAuthentication(userName);
-
-        /*new Verifications() {{
-            userAlertsService.triggerDisabledEvent(user);
-            times = 1;
-        }};*/
 
         assertTrue(user.isActive());
         assertNull(user.getSuspensionDate());
@@ -853,7 +846,6 @@ public class UserSecurityPolicyManagerTest {
         }};
 
         securityPolicyManager.handleWrongAuthentication(userName);
-
         new Verifications() {{
             userAlertsService.triggerDisabledEvent(user);
             times = 1;
