@@ -23,16 +23,13 @@ import {SecurityEventService} from './security.event.service';
 export class SessionService implements OnDestroy {
   extAuthProviderEnabled = false;
   private timerSubscription: Subscription;
-  private loginSubscription: Subscription;
 
   constructor(private router: Router, private dialogsService: DialogsService,
-              private domibusInfoService: DomibusInfoService, private securityEventService: SecurityEventService) {
+              private domibusInfoService: DomibusInfoService) {
 
     this.domibusInfoService.isExtAuthProviderEnabled().then(res => {
       this.extAuthProviderEnabled = res;
     });
-    this.loginSubscription = this.securityEventService.onLoginSuccessEvent()
-      .subscribe(() => this.onLoginSuccessEvent());
   }
 
   resetCurrentSession() {
@@ -108,8 +105,9 @@ export class SessionService implements OnDestroy {
   }
 
   private refreshRoute() {
+    console.log('session service refreshRoute nav to /')
     this.router.navigate([], {
-      skipLocationChange: true, // don't pushing a new state into history
+      skipLocationChange: true, // don't push a new state into history
     });
   }
 
@@ -119,13 +117,17 @@ export class SessionService implements OnDestroy {
 
   private onLoginSuccessEvent() {
     this.clearSessionStorage();
+  }
 
+  checkSessionState() {
+    if (this.timerSubscription) {
+      this.timerSubscription.unsubscribe();
+    }
     this.timerSubscription = timer(0, 3000)
       .subscribe(everyThreeSeconds => this.refreshUsingSessionState());
   }
 
   ngOnDestroy() {
     this.timerSubscription.unsubscribe();
-    this.loginSubscription.unsubscribe();
   }
 }
