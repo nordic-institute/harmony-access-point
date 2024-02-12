@@ -164,10 +164,6 @@ export class SecurityService {
   }
 
   async isAuthenticated(): Promise<boolean> {
-    if (!this.hasUser()) {
-      console.log('session user is null; returning not authenticated')
-      return false;
-    }
     // we 'ping' the server to check whether we are connected
     try {
       await this.isUserConnected();
