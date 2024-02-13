@@ -35,7 +35,7 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
                 .excludePathPatterns("/rest/internal/user/application/info")
                 .excludePathPatterns("/rest/internal/user/application/multitenancy")
                 .excludePathPatterns("/rest/internal/user/application/passwordPolicy")
-                .excludePathPatterns("/rest/internal/user/security/use")
+                .excludePathPatterns("/rest/internal/user/security/user")
                 .excludePathPatterns("/rest/internal/user/security/user/password")
         ;
 
