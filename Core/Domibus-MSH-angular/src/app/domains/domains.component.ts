@@ -25,7 +25,6 @@ import {SecurityService} from 'app/security/security.service';
  * Domains management page
  */
 @Component({
-  // moduleId: module.id,
   templateUrl: 'domains.component.html',
   styleUrls: ['domains.component.css'],
   providers: []
@@ -83,14 +82,6 @@ export class DomainsComponent extends mix(BaseListComponent).with(ClientPageable
         canAutoResize: true,
         sortable: false
       },
-      // {
-      //   cellTemplate: this.rowActions,
-      //   name: 'Actions',
-      //   prop: 'actions',
-      //   width: 60,
-      //   canAutoResize: true,
-      //   sortable: false
-      // }
     ];
     this.columnPicker.selectedColumns = this.columnPicker.allColumns;
   }

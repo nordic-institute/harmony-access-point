@@ -8,10 +8,9 @@ import {
   MultipleItemsResponse,
   ResponseItemDetail
 } from './support/multiple-items-response';
-import { MatSnackBar} from '@angular/material/snack-bar';
+import {MatSnackBar} from '@angular/material/snack-bar';
 import {AlertComponent} from './alert.component';
 import {Server} from '../../security/Server';
-// import {MatSnackBar} from '@angular/material/snack-bar';
 
 enum MessageType {
   ERROR = 'error',
@@ -53,7 +52,11 @@ export class AlertService {
     }
 
     const errMsg = this.formatError(error, message);
-    // console.log('formatted error is:', errMsg)
+    console.log('formatted error is:', errMsg);
+    if (!errMsg || errMsg == '') {
+      console.log('no err msg, exit');
+      return;
+    }
     this.displayErrorMessage(errMsg, false, 0, messageType);
     return Promise.resolve();
   }
@@ -159,7 +162,6 @@ export class AlertService {
       }
       if (response.status === Server.HTTP_UNAUTHORIZED || response.status === Server.HTTP_FORBIDDEN) {
         return null;
-        // errMsg = response.statusText + ' URL: ' + response.url;
       } else {
         if (response.error) {
           if (instanceOfMultipleItemsResponse(response.error)) {

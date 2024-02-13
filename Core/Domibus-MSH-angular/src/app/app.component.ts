@@ -74,7 +74,7 @@ export class AppComponent implements OnInit {
       }
     }
 
-    const authenticated = await this.securityService.isAppInitialized();
+    const authenticated = await this.securityService.isAuthenticated();
     if (!authenticated) {
       console.log('not authenticated; exit app init')
       return;
@@ -131,12 +131,10 @@ export class AppComponent implements OnInit {
   }
 
   private onHttpEventService(error) {
-    if (error && (error.status === Server.HTTP_UNAUTHORIZED)) {
-      // did we have previously a valid session?
-      if (this.securityService.isClientConnected()) {
-        this.sessionService.setExpiredSession(SessionState.EXPIRED_INACTIVITY_OR_ERROR);
-        this.securityService.logout();
-      }
+    console.log('onHttpEventService in app component error=', error)
+    if (error && (error.status === Server.HTTP_UNAUTHORIZED || error.status === Server.HTTP_FORBIDDEN)) {
+      this.securityService.clearAppData(SessionState.EXPIRED_INACTIVITY_OR_ERROR);
+      this.router.navigate(['/login']);
     }
   }
 
@@ -145,6 +143,7 @@ export class AppComponent implements OnInit {
   }
 
   async showVersionInfo($event: MouseEvent) {
+    console.log('showVersionInfo')
     const domibusInfo: DomibusInfo = await this.domibusInfoService.getDomibusInfo();
     this.dialogsService.openOkDialog('Domibus Version Info', domibusInfo.version);
   }

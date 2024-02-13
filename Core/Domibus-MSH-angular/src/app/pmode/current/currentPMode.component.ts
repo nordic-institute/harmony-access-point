@@ -10,10 +10,8 @@ import {DialogsService} from '../../common/dialogs/dialogs.service';
 import {ApplicationContextService} from '../../common/application-context.service';
 import {DomainService} from '../../security/domain.service';
 import {Domain} from '../../security/domain';
-// import {MatDialog} from '@angular/material/dialog';
 
 @Component({
-  // moduleId: module.id,
   templateUrl: 'currentPMode.component.html',
   providers: [],
   styleUrls: ['./currentPMode.component.css']

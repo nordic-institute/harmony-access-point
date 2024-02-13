@@ -22,8 +22,16 @@
 .connection-monitor-status {
   display: inline-block;
   height: 58px;
-  line-height: 50px;
 }
 .connection-monitor-status mat-slide-toggle {
   margin-top: 12px;
+}
+.mat-icon {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+::ng-deep .ngx-datatable.material .datatable-body .datatable-body-row .datatable-body-cell .mat-mdc-icon-button {
+  height: 30px !important;
+  margin-top: 0px !important;
 }

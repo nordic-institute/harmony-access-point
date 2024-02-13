@@ -8,7 +8,8 @@
 
       <div style="margin-top:15px;">
         <mat-form-field [style.width]="'100%'">
-          <input #certificate_id matInput placeholder="Certificate Id" name="certificateId" id="username_id" [(ngModel)]="user.certificateId" [disabled]="editMode"
+          <mat-label>Certificate Id *</mat-label>
+          <input #certificate_id matInput name="certificateId" id="username_id" [(ngModel)]="user.certificateId" [disabled]="editMode"
                  input-debounce #certificateId="ngModel" [pattern]="certificateIdPattern" maxlength="255" required>
           <span class="help-block" *ngIf="shouldShowErrors(certificateId)">
             <div *ngIf="certificateId.errors?.required" style="color:red; font-size: 70%">You should type a certificate id</div>
@@ -19,7 +20,8 @@
 
       <div style="margin-top:0;">
         <mat-form-field [style.width]="'100%'">
-          <input matInput placeholder="Original User" name="originalUser" id="originalUser_id" [(ngModel)]="user.originalUser" input-debounce
+          <mat-label>Original User *</mat-label>
+          <input matInput name="originalUser" id="originalUser_id" [(ngModel)]="user.originalUser" input-debounce
                  #originalUser="ngModel" [required]="isRoleUserSelected(role)" maxlength="255">
           <span class="help-block" *ngIf="shouldShowErrors(originalUser)">
             <div *ngIf="originalUser.errors?.required" style="color:red; font-size: 70%">{{originalUserRequiredMessage}}</div>
@@ -28,13 +30,16 @@
       </div>
 
       <div style="margin-top:15px;">
-        <mat-select matInput placeholder="Role" name="role" id="role_id" [(ngModel)]="user.authRoles"
-                    #role="ngModel" required [style.width]="'100%'">
-          <mat-option *ngFor="let item of existingRoles" [value]="item">{{item}}</mat-option>
-        </mat-select>
-        <span class="help-block" *ngIf="shouldShowErrors(role)">
-          <div *ngIf="role.errors?.required" style="color:red; font-size: 70%">You need to choose a role for this user</div>
-        </span>
+        <mat-form-field>
+          <mat-label>Role *</mat-label>
+          <mat-select matInput name="role" id="role_id" [(ngModel)]="user.authRoles"
+                      #role="ngModel" required [style.width]="'100%'">
+            <mat-option *ngFor="let item of existingRoles" [value]="item">{{item}}</mat-option>
+          </mat-select>
+          <span class="help-block" *ngIf="shouldShowErrors(role)">
+            <div *ngIf="role.errors?.required" style="color:red; font-size: 70%">You need to choose a role for this user</div>
+          </span>
+        </mat-form-field>
       </div>
 
       <popup-edit-footer [parent]="this"></popup-edit-footer>
