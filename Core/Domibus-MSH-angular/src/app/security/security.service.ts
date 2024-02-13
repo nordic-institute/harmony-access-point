@@ -14,7 +14,6 @@ import {SessionState} from './SessionState';
 import {instanceOfModifiableList} from '../common/mixins/type.utils';
 import {DefaultPasswordDialogComponent} from './default-password-dialog/default-password-dialog.component';
 import {Router} from '@angular/router';
-import {MatDialog} from '@angular/material/dialog';
 
 @Injectable()
 export class SecurityService {
@@ -53,8 +52,7 @@ export class SecurityService {
               private propertiesService: PropertiesService,
               private sessionService: SessionService,
               private injector: Injector,
-              private router: Router,
-              private dialog: MatDialog) {
+              private router: Router) {
     SecurityService.injector = this.injector;
   }
 
@@ -76,7 +74,7 @@ export class SecurityService {
     const changePassword = this.shouldChangePassword();
     if (changePassword.response === true) {
       this.password = password;
-      this.dialog.open(DefaultPasswordDialogComponent, {data: changePassword.reason});
+      this.dialogsService.open(DefaultPasswordDialogComponent, {data: changePassword.reason});
       this.router.navigate([changePassword.redirectUrl]);
     } else {
       this.router.navigate([returnUrl]);
