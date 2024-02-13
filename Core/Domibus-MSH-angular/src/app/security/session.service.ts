@@ -10,7 +10,6 @@ import {Router} from '@angular/router';
 import {DialogsService} from '../common/dialogs/dialogs.service';
 import {DomibusInfoService} from '../common/appinfo/domibusinfo.service';
 import {Subscription, timer} from 'rxjs';
-import {SecurityEventService} from './security.event.service';
 
 /**
  * Service providing operation required for managing sessions.

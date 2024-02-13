@@ -52,8 +52,9 @@ export class AlertService {
     }
 
     const errMsg = this.formatError(error, message);
-    console.log('formatted error is:', errMsg)
+    console.log('formatted error is:', errMsg);
     if (!errMsg || errMsg == '') {
+      console.log('no err msg, exit');
       return;
     }
     this.displayErrorMessage(errMsg, false, 0, messageType);

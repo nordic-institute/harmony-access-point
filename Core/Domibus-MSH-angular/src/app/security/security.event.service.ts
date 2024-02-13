@@ -18,17 +18,17 @@ export class SecurityEventService {
     this.loginSuccessSubject.next();
   }
 
-  // onLoginSuccessEvent(): Observable<any> {
-  //   return this.loginSuccessSubject.asObservable();
-  // }
+  onLoginSuccessEvent(): Observable<any> {
+    return this.loginSuccessSubject.asObservable();
+  }
 
   notifyLoginErrorEvent(error: any) {
     this.loginErrorSubject.next(error);
   }
 
-  // onLoginErrorEvent(): Observable<any> {
-  //   return this.loginErrorSubject.asObservable();
-  // }
+  onLoginErrorEvent(): Observable<any> {
+    return this.loginErrorSubject.asObservable();
+  }
 
   notifyLogoutSuccessEvent(res: any) {
     this.logoutSuccessSubject.next(res);

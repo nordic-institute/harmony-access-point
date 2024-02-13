@@ -1,12 +1,8 @@
-﻿import {Component, OnDestroy, OnInit} from '@angular/core';
+﻿import {Component, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {SecurityService} from '../security.service';
 import {AlertService} from '../../common/alert/alert.service';
-import {SecurityEventService} from '../security.event.service';
-import { MatDialog} from '@angular/material/dialog';
-import {DefaultPasswordDialogComponent} from 'app/security/default-password-dialog/default-password-dialog.component';
 import {Server} from '../Server';
-import {SessionService} from '../session.service';
 
 @Component({
   templateUrl: 'login.component.html',
