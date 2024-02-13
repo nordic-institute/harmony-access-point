@@ -7,7 +7,6 @@ import {
   TemplateRef,
   ViewChild
 } from '@angular/core';
-import {MatDialog} from '@angular/material/dialog';
 import {PartyService} from './support/party.service';
 import {PartyFilteredResult, PartyResponseRo, ProcessRo} from './support/party';
 import {AlertService} from '../common/alert/alert.service';
@@ -53,7 +52,7 @@ export class PartyComponent extends mix(BaseListComponent)
 
   pModeExists: boolean;
 
-  constructor(private applicationService: ApplicationContextService, public dialog: MatDialog, private dialogsService: DialogsService,
+  constructor(private applicationService: ApplicationContextService, private dialogsService: DialogsService,
               public partyService: PartyService, public alertService: AlertService, private http: HttpClient,
               private changeDetector: ChangeDetectorRef) {
     super();
@@ -236,7 +235,7 @@ export class PartyComponent extends mix(BaseListComponent)
     const edited = JSON.parse(JSON.stringify(row)); // clone
     const allProcessesCopy = JSON.parse(JSON.stringify(this.allProcesses));
 
-    const dialogRef = this.dialog.open(PartyDetailsComponent, {
+    const dialogRef = this.dialogsService.open(PartyDetailsComponent, {
       data: {
         edit: edited,
         allProcesses: allProcessesCopy

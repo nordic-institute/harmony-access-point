@@ -11,7 +11,7 @@ import {
 import {HttpClient} from '@angular/common/http';
 import {AlertService} from '../common/alert/alert.service';
 import {MessagesRequestRO} from './ro/messages-request-ro';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import {MatDialogRef} from '@angular/material/dialog';
 import {MoveDialogComponent} from './move-dialog/move-dialog.component';
 import {MessageDialogComponent} from './message-dialog/message-dialog.component';
 import {DirtyOperations} from '../common/dirty-operations';
@@ -80,7 +80,7 @@ export class JmsComponent extends mix(BaseListComponent)
   }
 
   constructor(private applicationService: ApplicationContextService, private http: HttpClient, private alertService: AlertService,
-              public dialog: MatDialog, private dialogsService: DialogsService, private changeDetector: ChangeDetectorRef) {
+              private dialogsService: DialogsService, private changeDetector: ChangeDetectorRef) {
     super();
   }
 
@@ -388,7 +388,7 @@ export class JmsComponent extends mix(BaseListComponent)
   }
 
   showDetails(selectedRow: any) {
-    const dialogRef: MatDialogRef<MessageDialogComponent> = this.dialog.open(MessageDialogComponent);
+    const dialogRef: MatDialogRef<MessageDialogComponent> = this.dialogsService.open(MessageDialogComponent);
     dialogRef.componentInstance.message = selectedRow;
     dialogRef.componentInstance.currentSearchSelectedSource = this.currentSearchSelectedSource;
   }

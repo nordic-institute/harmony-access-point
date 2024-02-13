@@ -131,8 +131,10 @@ export class AppComponent implements OnInit {
   }
 
   private onHttpEventService(error) {
+    console.log('onHttpEventService in app component error=', error)
     if (error && (error.status === Server.HTTP_UNAUTHORIZED || error.status === Server.HTTP_FORBIDDEN)) {
       this.securityService.clearAppData(SessionState.EXPIRED_INACTIVITY_OR_ERROR);
+      this.router.navigate(['/login']);
     }
   }
 

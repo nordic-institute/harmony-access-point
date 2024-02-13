@@ -46,11 +46,13 @@ export class SessionService implements OnDestroy {
   }
 
   setExpiredSession(sessionState: SessionState) {
+    const currentSession = this.getCurrentSession();
+    const prevSession = currentSession;
     this.updateCurrentSession(sessionState);
+    console.log('setExpiredSession=', sessionState)
     if (sessionState === SessionState.EXPIRED_INACTIVITY_OR_ERROR) {
-      const currentSession = this.getCurrentSession();
       // Only mark the current session as expired when the user is logged in
-      if (currentSession === SessionState.ACTIVE) {
+      if (prevSession === SessionState.ACTIVE) {
         this.showExpirationPopup();
       }
     }

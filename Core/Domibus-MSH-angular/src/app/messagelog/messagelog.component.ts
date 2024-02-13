@@ -12,7 +12,6 @@ import {
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {MessageLogResult} from './support/messagelogresult';
 import {AlertService} from '../common/alert/alert.service';
-import {MatDialog} from '@angular/material/dialog';
 import {MatSelectChange} from '@angular/material/select';
 import {MessagelogDetailsComponent} from 'app/messagelog/messagelog-details/messagelog-details.component';
 import {DownloadService} from '../common/download.service';
@@ -32,7 +31,6 @@ import 'moment-precise-range-plugin';
 import {SecurityService} from '../security/security.service';
 import {ComponentName} from '../common/component-name-decorator';
 import {MessageLogEntry} from './support/messagelogentry';
-import {NgxMatDatetimepicker} from '@angular-material-components/datetime-picker/lib/datepicker';
 
 @Component({
   templateUrl: 'messagelog.component.html',
@@ -132,7 +130,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
   }
 
   constructor(private applicationService: ApplicationContextService, private http: HttpClient, private alertService: AlertService,
-              private domibusInfoService: DomibusInfoService, public dialog: MatDialog, public dialogsService: DialogsService,
+              private domibusInfoService: DomibusInfoService, public dialogsService: DialogsService,
               private elementRef: ElementRef, private changeDetector: ChangeDetectorRef, private propertiesService: PropertiesService,
               private securityService: SecurityService) {
     super();
@@ -605,7 +603,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
     let allColumns = <any[]>this.columnPicker.allColumns;
     const allFields = allColumns.map(col => col.prop);
     let fetchData = allColumns.some(col => !col.isSelected);
-    this.dialog.open(MessagelogDetailsComponent, {
+    this.dialogsService.open(MessagelogDetailsComponent, {
       data: {message: selectedRow, fields: allFields, fetchData: fetchData}
     });
   }

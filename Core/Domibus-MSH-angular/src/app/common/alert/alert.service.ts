@@ -8,7 +8,7 @@ import {
   MultipleItemsResponse,
   ResponseItemDetail
 } from './support/multiple-items-response';
-import { MatSnackBar} from '@angular/material/snack-bar';
+import {MatSnackBar} from '@angular/material/snack-bar';
 import {AlertComponent} from './alert.component';
 import {Server} from '../../security/Server';
 
@@ -52,7 +52,10 @@ export class AlertService {
     }
 
     const errMsg = this.formatError(error, message);
-    // console.log('formatted error is:', errMsg)
+    console.log('formatted error is:', errMsg)
+    if (!errMsg || errMsg == '') {
+      return;
+    }
     this.displayErrorMessage(errMsg, false, 0, messageType);
     return Promise.resolve();
   }

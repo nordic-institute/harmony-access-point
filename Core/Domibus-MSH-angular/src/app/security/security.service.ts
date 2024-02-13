@@ -112,9 +112,11 @@ export class SecurityService {
   }
 
   clearAppData(sessionState: SessionState) {
+    console.log('clearAppData')
     // did we have a valid session previously?
     if (this.hasUser()) {
       this.alertService.close();
+      this.dialogsService.closeActive();
       this.sessionService.setExpiredSession(sessionState);
       this.clearSession();
       this.domainService.resetDomain();
