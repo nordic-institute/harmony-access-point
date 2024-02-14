@@ -21,11 +21,11 @@
         <messaging.saaj.version>1.5.3</messaging.saaj.version>
         <spring.version>5.3.31</spring.version>
         <spring.security.version>5.8.9</spring.security.version>
-        <spring.session.core.version>2.7.0</spring.session.core.version>
-        <spring.session.jdbc.version>2.7.0</spring.session.jdbc.version>
-        <springdoc.version>1.6.12</springdoc.version>
-        <io.swagger.core.v3.version>2.2.4</io.swagger.core.v3.version>
-        <swagger-ui.version>4.15.5</swagger-ui.version>
+        <spring.session.core.version>2.7.4</spring.session.core.version>
+        <spring.session.jdbc.version>2.7.4</spring.session.jdbc.version>
+        <springdoc.version>1.7.0</springdoc.version>
+        <io.swagger.core.v3.version>2.2.20</io.swagger.core.v3.version>
+        <swagger-ui.version>4.19.1</swagger-ui.version>
         <hibernate.version>5.6.15.Final</hibernate.version>
         <activemq.version>5.16.7</activemq.version>
         <aspectj.version>1.9.9.1</aspectj.version>
