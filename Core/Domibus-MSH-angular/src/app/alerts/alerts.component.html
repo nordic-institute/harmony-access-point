@@ -6,6 +6,13 @@
       <mat-card-content>
         <div class="panel">
           <form name="filterForm" #filterForm="ngForm" (submit)="tryFilter()">
+            <ng-container *ngIf="displayDomainCheckBox" >
+              <mat-checkbox name="showDomainAlerts" [(ngModel)]="filter.domainAlerts" id="showDomainAlerts_id"
+                            style="margin-right: 20px;">
+                Show domain alerts
+              </mat-checkbox>
+            </ng-container>
+
             <!-- Processed -->
             <mat-form-field>
               <mat-label>Processing Type:</mat-label>
@@ -85,12 +92,6 @@
                 </ngx-mat-datepicker-actions>
               </ngx-mat-datetime-picker>
             </mat-form-field>
-
-            <ng-container *ngIf="displayDomainCheckBox">
-              <mat-checkbox name="showDomainAlerts" [(ngModel)]="filter.domainAlerts" id="showDomainAlerts_id">
-                Show domain alerts
-              </mat-checkbox>
-            </ng-container>
 
             <mat-form-field *ngIf="advancedSearch">
               <mat-label>Reporting From:</mat-label>

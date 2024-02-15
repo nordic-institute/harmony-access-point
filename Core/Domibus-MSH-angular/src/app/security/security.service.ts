@@ -101,7 +101,7 @@ export class SecurityService {
 
     this.clearAppData(SessionState.EXPIRED_LOGGED_OUT);
     return this.http.delete(this.securityPrivateUrl + '/authentication').subscribe((res) => {
-        console.log('logged out')
+        // console.log('logged out')
         this.securityEventService.notifyLogoutSuccessEvent(res);
       },
       (error: any) => {
