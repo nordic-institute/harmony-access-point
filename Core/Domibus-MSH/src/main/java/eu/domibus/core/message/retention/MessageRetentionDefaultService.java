@@ -123,7 +123,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         for (final String mpc : mpcs) {
             deleteExpiredMessages(mpc, expiredDownloadedMessagesLimit, expiredNotDownloadedMessagesLimit, expiredSentMessagesLimit, expiredPayloadDeletedMessagesLimit, eArchiveIsActive);
         }
-        if(databaseUtil.isPartitionable()) {
+        if (databaseUtil.isPartitionable()) {
             List<DatabasePartition> allPartitionNames = retentionPartitionsService.getAllPartitionNames();
             if (!allPartitionNames.isEmpty()) {
                 List<String> expiredPartitionNames = retentionPartitionsService.getExpiredPartitionNames(allPartitionNames);
