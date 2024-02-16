@@ -62,7 +62,7 @@ export class AppComponent implements OnInit {
 
     this.securityEventService.onLogoutSuccessEvent().subscribe(
       data => {
-        console.log('logged out')
+        // console.log('logged out')
         this.router.navigate([this.isExtAuthProviderEnabled() ? '/logout' : '/login']);
       });
 

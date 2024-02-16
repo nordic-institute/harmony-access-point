@@ -56,7 +56,7 @@
 
             <mat-form-field *ngIf="advancedSearch">
               <mat-label>Received Up To:</mat-label>
-              <input matInput [ngxMatDatetimePicker]="receivedTo" name="receivedTo"
+              <input matInput [ngxMatDatetimePicker]="receivedTo" name="receivedTo" #receivedToField="ngModel"
                      [ngModel]="filter.receivedTo" (ngModelChange)='onTimestampToChange($event)' [ngModelOptions]="{ updateOn: 'blur' }"
                      [min]="timestampToMinDate" [max]="timestampToMaxDate" advanced-filter-behaviour [parent]="this">
               <mat-datepicker-toggle matSuffix [for]="receivedTo" ></mat-datepicker-toggle>
