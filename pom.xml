@@ -1387,7 +1387,7 @@
                             <id>default-test</id>
                             <configuration>
                                 <!--suppress UnresolvedMavenProperty -->
-                                    <!-- Use the below line with ${surefire.argLine} when the jacoco plugin issue is fixed -->
+                                    <!-- Use the below line with ${surefire.argLine} when the jacoco plugin issue is fixed by EDELIVERY-12844 -->
 <!--                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${surefire.argLine}-->
                                 <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m
                                     -javaagent:${settings.localRepository}/org/jmockit/jmockit/${jmockit.version}/jmockit-${jmockit.version}.jar
@@ -1413,7 +1413,9 @@
                             <configuration>
                                 <!-- Sets the VM argument line used when integration tests are run. -->
                                 <!--suppress UnresolvedMavenProperty -->
-                                <argLine>-server -ea -Xms512m -Xmx3048m -Duser.language=en ${failsafeArgLine}
+                                <!-- Use the below line with ${failsafeArgLine} when the jacoco plugin issue is fixed by EDELIVERY-12844 -->
+<!--                                <argLine>-server -ea -Xms512m -Xmx3048m -Duser.language=en ${failsafeArgLine}-->
+                                <argLine>-server -ea -Xms512m -Xmx3048m -Duser.language=en
                                     -javaagent:${settings.localRepository}/org/jmockit/jmockit/${jmockit.version}/jmockit-${jmockit.version}.jar
                                 </argLine>
                                 <!-- Skips integration tests if the value of skipITs property is true-->
