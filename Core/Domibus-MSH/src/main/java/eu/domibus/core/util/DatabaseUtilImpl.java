@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import javax.annotation.PostConstruct;
 import javax.sql.DataSource;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 
 /**
@@ -28,6 +29,8 @@ public class DatabaseUtilImpl implements DatabaseUtil {
 
     private String databaseUserName;
 
+    private String databaseType;
+
     @Qualifier(DataSourceConstants.DOMIBUS_JDBC_DATA_SOURCE)
     @Autowired
     private DataSource dataSource; //NOSONAR: not necessary to be transient or serializable
@@ -35,7 +38,9 @@ public class DatabaseUtilImpl implements DatabaseUtil {
     @PostConstruct
     public void init() {
         try (Connection connection = dataSource.getConnection()) {
-            databaseUserName = connection.getMetaData().getUserName();
+            DatabaseMetaData metaData = connection.getMetaData();
+            databaseUserName = metaData.getUserName();
+            databaseType = metaData.getDatabaseProductName().toUpperCase();
             LOG.info("Found database username [{}]", databaseUserName);
         } catch (SQLException e) {
             LOG.error("Could not read the current database username", e);
@@ -45,5 +50,10 @@ public class DatabaseUtilImpl implements DatabaseUtil {
 
     public String getDatabaseUserName() {
         return databaseUserName;
+    }
+
+    @Override
+    public boolean isPartitionable(){
+        return "ORACLE".equals(databaseType);
     }
 }

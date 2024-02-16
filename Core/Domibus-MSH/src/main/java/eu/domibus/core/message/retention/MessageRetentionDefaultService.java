@@ -9,6 +9,7 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.core.message.*;
 import eu.domibus.core.metrics.Counter;
@@ -93,6 +94,8 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
     @Autowired
     private DomainContextProvider domainContextProvider;
 
+    @Autowired
+    private DatabaseUtil databaseUtil;
 
 
     @Override
@@ -120,20 +123,22 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         for (final String mpc : mpcs) {
             deleteExpiredMessages(mpc, expiredDownloadedMessagesLimit, expiredNotDownloadedMessagesLimit, expiredSentMessagesLimit, expiredPayloadDeletedMessagesLimit, eArchiveIsActive);
         }
-        List<DatabasePartition> allPartitionNames = retentionPartitionsService.getAllPartitionNames();
-        if (!allPartitionNames.isEmpty()) {
-            List<String> expiredPartitionNames = retentionPartitionsService.getExpiredPartitionNames(allPartitionNames);
-            List<String> emptyPartitions = getEmptyPartitionNames(expiredPartitionNames);
-            for (String partitionName : emptyPartitions) {
-                LOG.debug("Verify partition [{}]", partitionName);
-                // To avoid SQL injection issues, check the partition name used in the next checks, inside native SQL queries
-                if (!partitionName.matches(PARTITION_NAME_REGEXP)) {
-                    LOG.error("Partition [{}] has invalid name", partitionName);
-                    continue;
-                }
+        if (databaseUtil.isPartitionable()) {
+            List<DatabasePartition> allPartitionNames = retentionPartitionsService.getAllPartitionNames();
+            if (!allPartitionNames.isEmpty()) {
+                List<String> expiredPartitionNames = retentionPartitionsService.getExpiredPartitionNames(allPartitionNames);
+                List<String> emptyPartitions = getEmptyPartitionNames(expiredPartitionNames);
+                for (String partitionName : emptyPartitions) {
+                    LOG.debug("Verify partition [{}]", partitionName);
+                    // To avoid SQL injection issues, check the partition name used in the next checks, inside native SQL queries
+                    if (!partitionName.matches(PARTITION_NAME_REGEXP)) {
+                        LOG.error("Partition [{}] has invalid name", partitionName);
+                        continue;
+                    }
 
-                LOG.info("Delete empty partition [{}]", partitionName);
-                userMessageDao.dropPartition(partitionName);
+                    LOG.info("Delete empty partition [{}]", partitionName);
+                    userMessageDao.dropPartition(partitionName);
+                }
             }
         }
     }
