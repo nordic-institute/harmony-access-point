@@ -4,7 +4,7 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
-  EventEmitter,
+  EventEmitter, OnDestroy,
   OnInit,
   TemplateRef,
   ViewChild
@@ -31,6 +31,10 @@ import 'moment-precise-range-plugin';
 import {SecurityService} from '../security/security.service';
 import {ComponentName} from '../common/component-name-decorator';
 import {MessageLogEntry} from './support/messagelogentry';
+import {FormControl, NgForm} from '@angular/forms';
+import 'rxjs/add/observable/interval';
+import {Observable} from 'rxjs/Observable';
+import {Subscription} from 'rxjs';
 
 @Component({
   templateUrl: 'messagelog.component.html',
@@ -40,7 +44,7 @@ import {MessageLogEntry} from './support/messagelogentry';
 @ComponentName('Message Logs')
 export class MessageLogComponent extends mix(BaseListComponent)
   .with(FilterableListMixin, ServerPageableListMixin, ServerSortableListMixin)
-  implements OnInit, AfterViewInit, AfterViewChecked {
+  implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
 
   private static userUrl = 'rest/internal/user';
 
@@ -60,6 +64,8 @@ export class MessageLogComponent extends mix(BaseListComponent)
   @ViewChild('rawTextTpl') public rawTextTpl: TemplateRef<any>;
   @ViewChild('rowActions') rowActions: TemplateRef<any>;
   @ViewChild('list') list: DatatableComponent;
+  @ViewChild('receivedToField') receivedToField: FormControl;
+  @ViewChild('filterForm') filterForm: NgForm;
 
   timestampFromMaxDate: Date;
   timestampToMinDate: Date;
@@ -103,6 +109,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
   detailedSearch: boolean;
   detailedSearchFields = ['originalSender', 'finalRecipient', 'action', 'serviceType', 'serviceValue'];
   sortedColumns: [{ prop: string; dir: string }];
+  receivedToFieldSub: Subscription;
 
   get messageInterval(): DateInterval {
     return this._messageInterval;
@@ -134,6 +141,14 @@ export class MessageLogComponent extends mix(BaseListComponent)
               private elementRef: ElementRef, private changeDetector: ChangeDetectorRef, private propertiesService: PropertiesService,
               private securityService: SecurityService) {
     super();
+    this.receivedToFieldSub = Observable.interval(2000)
+      .subscribe((val) => {
+        if (this.receivedToField && this.receivedToField.errors && this.receivedToField.errors['matDatetimePickerMax']) {
+          this.filterForm.controls['receivedTo'].setErrors(null);
+          this.timestampToMaxDate = new Date(this.filter.receivedTo + 60000);
+        }
+      });
+
   }
 
   async ngOnInit() {
@@ -704,6 +719,11 @@ export class MessageLogComponent extends mix(BaseListComponent)
     const prop = await this.propertiesService.getMessageLogPageAdvancedSearchEnabledProperty();
     return prop && prop.value && prop.value.toLowerCase() == 'true';
   }
+
+  ngOnDestroy() {
+    this.receivedToFieldSub.unsubscribe();
+  }
+
 }
 
 interface DateInterval {

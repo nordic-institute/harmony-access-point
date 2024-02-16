@@ -431,8 +431,8 @@ export class JmsComponent extends mix(BaseListComponent)
   }
 
   async serverMoveSelected(payload: MessagesRequestRO) {
-    super.isSaving = true;
     try {
+      this.isSaving = true;
       await this.http.post(this.url + '/messages/action', payload).toPromise();
       // refresh destinations
       this.refreshDestinations().subscribe(res => {
@@ -447,7 +447,7 @@ export class JmsComponent extends mix(BaseListComponent)
     } catch (error) {
       this.alertService.exception('The operation \'move messages\' could not be completed: ', error);
     } finally {
-      super.isSaving = false;
+      this.isSaving = false;
     }
   }
 
@@ -467,12 +467,16 @@ export class JmsComponent extends mix(BaseListComponent)
 
   async serverRemoveAll(source: string): Promise<any> {
     try {
+      this.isSaving = true;
       const messageIds = this.rows.map(el => el.id);
       await this.serverRemove(source, messageIds);
       super.rows = [];
+      this.alertService.success('Messages were deleted.')
     } catch (ex) {
       this.alertService.exception('Exception trying to delete filtered messages:', ex);
-      return null
+      return null;
+    } finally {
+      this.isSaving = false;
     }
   }
 
@@ -510,7 +514,7 @@ export class JmsComponent extends mix(BaseListComponent)
   }
 
   canDeleteAll() {
-    return this.rows.length > 0;
+    return this.rows.length > 0 && !this.isBusy();
   }
 
   private atLeastOneRowSelected() {

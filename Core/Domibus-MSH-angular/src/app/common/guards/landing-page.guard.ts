@@ -22,7 +22,7 @@ export class LandingPageGuard {
       return;
     }
 
-    console.log('LandingPageGuard')
+    // console.log('LandingPageGuard')
     const useMessagesPage = await this.propertiesService.useMessageLogLandingPage();
     if (useMessagesPage) {
       return true;

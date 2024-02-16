@@ -21,6 +21,7 @@ import {ServerPageableListMixin} from '../common/mixins/pageable-list.mixin';
 import {ApplicationContextService} from '../common/application-context.service';
 import {ComponentName} from '../common/component-name-decorator';
 import {Moment} from 'moment';
+import {DialogsService} from '../common/dialogs/dialogs.service';
 
 @Component({
   templateUrl: 'errorlog.component.html',
@@ -50,7 +51,7 @@ export class ErrorLogComponent extends mix(BaseListComponent)
   errorCodes: string[];
 
   constructor(private applicationService: ApplicationContextService, private elementRef: ElementRef, private http: HttpClient,
-              private alertService: AlertService, private changeDetector: ChangeDetectorRef) {
+              private alertService: AlertService, private changeDetector: ChangeDetectorRef, private dialogsService: DialogsService) {
     super();
   }
 
