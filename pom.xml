@@ -1387,7 +1387,9 @@
                             <id>default-test</id>
                             <configuration>
                                 <!--suppress UnresolvedMavenProperty -->
-                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${surefire.argLine}
+                                    <!-- Use the below line with ${surefire.argLine} when the jacoco plugin issue is fixed -->
+<!--                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${surefire.argLine}-->
+                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m
                                     -javaagent:${settings.localRepository}/org/jmockit/jmockit/${jmockit.version}/jmockit-${jmockit.version}.jar
                                 </argLine>
                                 <excludes>
