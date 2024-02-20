@@ -33,7 +33,7 @@ public class DatabaseUtilImplTest {
     @Mock
     private DatabaseMetaData databaseMetaData;
 
-    @Disabled //TODO: fix
+    @Disabled //TODO: fix test: EDELIVERY-12854
     @Test
     public void getDatabaseUserName() throws Exception {
         Mockito.when(dataSource.getConnection()).thenReturn(connection);
