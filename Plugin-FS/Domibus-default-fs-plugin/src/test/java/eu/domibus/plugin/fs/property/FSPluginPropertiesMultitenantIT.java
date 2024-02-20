@@ -87,7 +87,7 @@ public class FSPluginPropertiesMultitenantIT extends AbstractIT {
 
     @Test
     public void testGetUser_NotSecured() {
-        Assertions.assertEquals(null, fsPluginProperties.getUser(DOMAIN2));
+        Assertions.assertNull(fsPluginProperties.getUser(DOMAIN2));
     }
 
     @Test
@@ -97,7 +97,7 @@ public class FSPluginPropertiesMultitenantIT extends AbstractIT {
 
     @Test
     public void testGetPassword_NotSecured() {
-        Assertions.assertNull(null, fsPluginProperties.getPassword(DOMAIN2));
+        Assertions.assertNull(fsPluginProperties.getPassword(DOMAIN2));
     }
 
     @Test
