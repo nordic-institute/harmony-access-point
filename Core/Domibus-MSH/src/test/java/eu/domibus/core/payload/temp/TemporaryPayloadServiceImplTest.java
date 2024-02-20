@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.File;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -119,13 +120,10 @@ public class TemporaryPayloadServiceImplTest {
 
         IOFileFilter ageFileFilter = temporaryPayloadService.getAgeFileFilter();
 
-
         Assertions.assertEquals(AgeFileFilter.class, ageFileFilter.getClass());
 
-
-        Long cutoffMillis = (Long) ReflectionTestUtils.getField(ageFileFilter, "cutoffMillis");
-        assertThat(cutoffMillis, lessThan(System.currentTimeMillis()));
-
+        Instant cutoffMillis = (Instant) ReflectionTestUtils.getField(ageFileFilter, "cutoffInstant");
+        assertThat(cutoffMillis, lessThan(Instant.now()));
     }
 
     @Test
