@@ -1741,7 +1741,7 @@
                                     |CPL
                                     |MPL 2.0 or EPL 1.0
                                 </licenseMerge>
-                                <licenseMerge>The MIT License|MIT License</licenseMerge>
+                                <licenseMerge>The MIT License|MIT License|MIT</licenseMerge>
                                 <!-- jaxen  - jaxen:jaxen:1.1.4 from the page is noted BSD license -->
                                 <licenseMerge>BSD license (all versions)
                                     |http://jaxen.codehaus.org/license.html
