@@ -1,6 +1,5 @@
 package eu.domibus.common.dao;
 
-import eu.domibus.AbstractIT;
 import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.util.DateUtil;
@@ -15,6 +14,7 @@ import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessagingProcessingException;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.test.common.BackendConnectorMock;
 import org.junit.jupiter.api.*;
 import org.mockito.ArgumentMatchers;
