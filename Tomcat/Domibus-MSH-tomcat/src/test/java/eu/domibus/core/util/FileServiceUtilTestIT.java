@@ -1,6 +1,6 @@
 package eu.domibus.core.util;
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Disabled;

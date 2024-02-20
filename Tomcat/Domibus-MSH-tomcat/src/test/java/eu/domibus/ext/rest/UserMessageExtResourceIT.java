@@ -1,7 +1,7 @@
 package eu.domibus.ext.rest;
 
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.common.MSHRole;
 import eu.domibus.ext.domain.UserMessageDTO;
 import org.junit.jupiter.api.Assertions;

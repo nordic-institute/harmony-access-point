@@ -1,9 +1,8 @@
 package eu.domibus.plugin.fs.property;
 
-import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusPropertyException;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.property.DefaultDomibusConfigurationService;
 import eu.domibus.core.property.PropertyProviderHelper;
 import eu.domibus.core.property.PropertyRetrieveManager;
@@ -88,7 +87,7 @@ public class FSPluginPropertiesMultitenantIT extends AbstractIT {
 
     @Test
     public void testGetUser_NotSecured() {
-        Assertions.assertEquals("", fsPluginProperties.getUser(DOMAIN2));
+        Assertions.assertNull(fsPluginProperties.getUser(DOMAIN2));
     }
 
     @Test
@@ -98,7 +97,7 @@ public class FSPluginPropertiesMultitenantIT extends AbstractIT {
 
     @Test
     public void testGetPassword_NotSecured() {
-        Assertions.assertEquals("", fsPluginProperties.getPassword(DOMAIN2));
+        Assertions.assertNull(fsPluginProperties.getPassword(DOMAIN2));
     }
 
     @Test

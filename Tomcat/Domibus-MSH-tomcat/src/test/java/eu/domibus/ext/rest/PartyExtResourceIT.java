@@ -1,6 +1,6 @@
 package eu.domibus.ext.rest;
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.ext.domain.*;
 import eu.domibus.logging.DomibusLogger;

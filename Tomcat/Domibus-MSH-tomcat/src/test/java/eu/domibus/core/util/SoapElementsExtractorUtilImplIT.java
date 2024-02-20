@@ -1,6 +1,6 @@
 package eu.domibus.core.util;
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.core.ebms3.SoapElementsExtractorUtilImpl;
 import org.apache.commons.io.IOUtils;
 import org.apache.cxf.binding.soap.SoapMessage;

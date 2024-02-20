@@ -1,6 +1,6 @@
 package eu.domibus.executor;
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.common.AuthRole;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.exceptions.DomainTaskExtException;

@@ -1,7 +1,7 @@
 package eu.domibus.ext.delegate.services.message;
 
-import eu.domibus.AbstractIT;
-import eu.domibus.ITTestsService;
+import eu.domibus.test.AbstractIT;
+import eu.domibus.test.ITTestsService;
 import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.common.ErrorResult;
 import eu.domibus.common.MSHRole;

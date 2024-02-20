@@ -1,6 +1,6 @@
 package eu.domibus.user;
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.api.user.AtLeastOneAdminException;
 import eu.domibus.ext.delegate.services.cache.CacheServiceDelegate;
 import eu.domibus.api.multitenancy.DomainService;

@@ -1,7 +1,7 @@
 package eu.domibus.ext.rest;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.ext.domain.CacheEntryDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;

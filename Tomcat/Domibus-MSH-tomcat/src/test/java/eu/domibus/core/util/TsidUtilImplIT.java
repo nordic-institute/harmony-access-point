@@ -1,7 +1,7 @@
 package eu.domibus.core.util;
 
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.logging.DomibusLogger;

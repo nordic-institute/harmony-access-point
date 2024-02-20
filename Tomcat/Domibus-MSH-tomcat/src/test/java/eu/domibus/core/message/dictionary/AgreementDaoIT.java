@@ -1,6 +1,6 @@
 package eu.domibus.core.message.dictionary;
 
-import eu.domibus.AbstractIT;
+import eu.domibus.test.AbstractIT;
 import eu.domibus.api.model.AgreementRefEntity;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
