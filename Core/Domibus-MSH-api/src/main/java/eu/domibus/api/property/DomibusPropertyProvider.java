@@ -39,6 +39,7 @@ public interface DomibusPropertyProvider {
      * @return A set of property names
      * @deprecated use {@link #filterPropertyNames(Predicate)} instead
      */
+    @Deprecated
     Set<String> filterPropertiesName(Predicate<String> predicate);
 
     /**

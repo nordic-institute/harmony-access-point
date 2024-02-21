@@ -40,6 +40,7 @@ public interface BackendConnector<U, T> {
      * @throws MessagingProcessingException If the message was rejected by the Domibus MSH
      * @deprecated since 5.2 Use instead {@link #submitMessage(U messageData)}
      */
+    @Deprecated
     String submit(final U message) throws MessagingProcessingException;
 
     /**
