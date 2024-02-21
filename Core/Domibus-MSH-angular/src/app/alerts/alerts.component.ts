@@ -11,7 +11,6 @@ import {AlertsResult} from './support/alertsresult';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {AlertService} from '../common/alert/alert.service';
 import {ErrorStateMatcher, ShowOnDirtyErrorStateMatcher} from '@angular/material/core';
-import {MatDialog} from '@angular/material/dialog';
 import {SecurityService} from '../security/security.service';
 import mix from '../common/mixins/mixin.utils';
 import BaseListComponent from '../common/mixins/base-list.component';
@@ -24,11 +23,9 @@ import {ServerPageableListMixin} from '../common/mixins/pageable-list.mixin';
 import {ApplicationContextService} from '../common/application-context.service';
 import {AlertsEntry} from './support/alertsentry';
 import {ComponentName} from '../common/component-name-decorator';
-import {Md2DateChange} from 'angular-md2';
 import {Moment} from 'moment';
 
 @Component({
-  // moduleId: module.id,
   templateUrl: 'alerts.component.html',
 })
 @ComponentName('Alerts')
@@ -85,7 +82,7 @@ export class AlertsComponent extends mix(BaseListComponent)
   matcher: ErrorStateMatcher = new ShowOnDirtyErrorStateMatcher;
 
   constructor(private applicationService: ApplicationContextService, private http: HttpClient, private alertService: AlertService,
-              public dialog: MatDialog, private dialogsService: DialogsService,
+              private dialogsService: DialogsService,
               private securityService: SecurityService, private changeDetector: ChangeDetectorRef) {
     super();
 

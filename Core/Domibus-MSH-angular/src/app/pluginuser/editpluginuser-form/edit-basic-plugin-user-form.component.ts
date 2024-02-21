@@ -6,6 +6,7 @@ import {EditPluginUserFormBaseComponent} from './edit-plugin-user-form-base.comp
 @Component({
   selector: 'editbasicpluginuser-form',
   templateUrl: './edit-basic-plugin-user-form.component.html',
+  styleUrls: ['./edit-plugin-user.component.css']
 })
 
 export class EditBasicPluginUserFormComponent extends EditPluginUserFormBaseComponent implements OnInit {

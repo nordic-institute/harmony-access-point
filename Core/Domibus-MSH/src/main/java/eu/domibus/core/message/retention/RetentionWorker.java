@@ -53,6 +53,6 @@ public class RetentionWorker extends DomibusQuartzJobBean {
         LOG.debug("Deletion strategy is [{}]", deletionStrategy);
         messageRetentionServices.stream()
                 .filter(messageRetentionService -> messageRetentionService.handlesDeletionStrategy(deletionStrategy))
-                .forEach(messageRetentionService -> messageRetentionService.deleteExpiredMessages());
+                .forEach(MessageRetentionService::deleteExpiredMessages);
     }
 }

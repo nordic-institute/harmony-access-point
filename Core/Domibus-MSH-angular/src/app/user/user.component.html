@@ -6,15 +6,20 @@
       <mat-card-content>
         <div class="panel">
           <form name="filterForm" #filterForm="ngForm" (submit)="tryFilter()">
-            <mat-select placeholder="User role" [(ngModel)]="filter.authRole" id="role_id" name="roleId">
-              <mat-option [value]=""></mat-option>
-              <mat-option *ngFor="let t of userRoles" [value]="t">
-                {{t}}
-              </mat-option>
-            </mat-select>
 
             <mat-form-field>
-              <input matInput placeholder="Username" [(ngModel)]="filter.userName" id="username_id" name="userName">
+              <mat-label>User Role:</mat-label>
+              <mat-select [(ngModel)]="filter.authRole" id="role_id" name="roleId">
+                <mat-option [value]=""></mat-option>
+                <mat-option *ngFor="let t of userRoles" [value]="t">
+                  {{t}}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>User Name:</mat-label>
+              <input matInput [(ngModel)]="filter.userName" id="username_id" name="userName">
             </mat-form-field>
 
             <span style="margin-left: 20px;">

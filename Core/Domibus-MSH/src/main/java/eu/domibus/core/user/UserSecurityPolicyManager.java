@@ -2,7 +2,6 @@ package eu.domibus.core.user;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
-import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.UserDomainService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -246,7 +245,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
         user.setAttemptCount(user.getAttemptCount() + 1);
         LOG.debug("setAttemptCount [{}] out of [{}] for user [{}]", user.getAttemptCount(), maxAttemptAmount, user.getUserName());
 
-        if (user.getAttemptCount() >= maxAttemptAmount) {
+        if (user.getAttemptCount() > maxAttemptAmount) {
             onSuspendUser(user, maxAttemptAmount);
         }
 

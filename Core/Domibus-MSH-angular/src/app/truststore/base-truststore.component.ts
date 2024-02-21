@@ -11,7 +11,6 @@ import 'rxjs/add/operator/map';
 import 'rxjs/add/operator/catch';
 import {TrustStoreService} from './support/trustore.service';
 import {TruststoreDialogComponent} from './truststore-dialog/truststore-dialog.component';
-import { MatDialog } from '@angular/material/dialog';
 import {TrustStoreUploadComponent} from './truststore-upload/truststore-upload.component';
 import {AlertService} from '../common/alert/alert.service';
 import {HttpClient} from '@angular/common/http';
@@ -51,7 +50,7 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   @ViewChild('rowWithDateFormatTpl') rowWithDateFormatTpl: TemplateRef<any>;
 
   constructor(private applicationService: ApplicationContextService, protected http: HttpClient, protected trustStoreService: TrustStoreService,
-              public dialog: MatDialog, public alertService: AlertService, private changeDetector: ChangeDetectorRef,
+              public alertService: AlertService, private changeDetector: ChangeDetectorRef,
               private fileUploadValidatorService: FileUploadValidatorService, protected truststoreService: TrustStoreService,
               private dialogsService: DialogsService) {
     super();
@@ -125,7 +124,7 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   }
 
   showDetails(selectedRow: any) {
-    this.dialog.open(TruststoreDialogComponent, {data: {trustStoreEntry: selectedRow}})
+    this.dialogsService.open(TruststoreDialogComponent, {data: {trustStoreEntry: selectedRow}})
       .afterClosed().subscribe(result => {
     });
   }
@@ -199,7 +198,7 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
     if (!confirm) {
       return;
     }
-    
+
     try {
       super.isLoading = true;
       let res = await this.truststoreService.removeCertificate(this.REMOVE_CERTIFICATE_URL, cert);
@@ -213,7 +212,7 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   }
 
   protected async uploadFile(comp: ComponentType<unknown>, url: string) {
-    let params = await this.dialog.open(comp).afterClosed().toPromise();
+    let params = await this.dialogsService.open(comp).afterClosed().toPromise();
     if (params != null) {
       try {
         super.isLoading = true;

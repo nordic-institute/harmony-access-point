@@ -1,5 +1,5 @@
-<div class="table-wrapper" #tableWrapper style="width: 100%;">
-  <ngx-datatable #table
+<div class="table-wrapper" #tableWrapper style="width: 100%; height: 100%;">
+  <ngx-datatable #table style="height: 100%"
                  id="pageGridId"
                  class="material striped"
                  [rows]="parent.rows"
@@ -8,10 +8,8 @@
                  [headerHeight]="50"
                  [footerHeight]="50"
                  [rowHeight]="'auto'"
-                 [scrollbarH]="true"
                  [externalPaging]="useExternalPaging()"
                  [externalSorting]="useExternalSorting()"
-                 [loadingIndicator]="parent.isLoading"
                  [count]="parent.count"
                  [offset]="parent.offset"
                  [limit]="parent.rowLimiter.pageSize"

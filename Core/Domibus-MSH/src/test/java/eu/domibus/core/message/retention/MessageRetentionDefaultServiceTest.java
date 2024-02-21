@@ -6,6 +6,7 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.core.message.*;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
@@ -73,6 +74,8 @@ public class MessageRetentionDefaultServiceTest {
     DbSchemaUtil dbSchemaUtil;
     @Injectable
     DomainContextProvider domainContextProvider;
+    @Injectable
+    DatabaseUtil databaseUtil;
 
     @Test
     public void deleteExpiredMessagesTest_WithPartitionedDB() {
@@ -105,6 +108,9 @@ public class MessageRetentionDefaultServiceTest {
 
             pModeProvider.getMpcURIList();
             result = mpcs;
+
+            databaseUtil.isPartitionable();
+            result = true;
 
             retentionPartitionsService.getAllPartitionNames();
             result = allPartitionNames;
@@ -145,6 +151,9 @@ public class MessageRetentionDefaultServiceTest {
 
             pModeProvider.getMpcURIList();
             result = mpcs;
+
+            databaseUtil.isPartitionable();
+            result = true;
 
             retentionPartitionsService.getAllPartitionNames();
             result = allPartitionNames;

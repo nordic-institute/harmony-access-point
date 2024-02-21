@@ -4,7 +4,7 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
-  EventEmitter,
+  EventEmitter, OnDestroy,
   OnInit,
   TemplateRef,
   ViewChild
@@ -12,7 +12,6 @@ import {
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {MessageLogResult} from './support/messagelogresult';
 import {AlertService} from '../common/alert/alert.service';
-import {MatDialog} from '@angular/material/dialog';
 import {MatSelectChange} from '@angular/material/select';
 import {MessagelogDetailsComponent} from 'app/messagelog/messagelog-details/messagelog-details.component';
 import {DownloadService} from '../common/download.service';
@@ -32,10 +31,12 @@ import 'moment-precise-range-plugin';
 import {SecurityService} from '../security/security.service';
 import {ComponentName} from '../common/component-name-decorator';
 import {MessageLogEntry} from './support/messagelogentry';
-import {NgxMatDatetimepicker} from '@angular-material-components/datetime-picker/lib/datepicker';
+import {FormControl, NgForm} from '@angular/forms';
+import 'rxjs/add/observable/interval';
+import {Observable} from 'rxjs/Observable';
+import {Subscription} from 'rxjs';
 
 @Component({
-  // moduleId: module.id,
   templateUrl: 'messagelog.component.html',
   providers: [],
   styleUrls: ['./messagelog.component.css']
@@ -43,7 +44,7 @@ import {NgxMatDatetimepicker} from '@angular-material-components/datetime-picker
 @ComponentName('Message Logs')
 export class MessageLogComponent extends mix(BaseListComponent)
   .with(FilterableListMixin, ServerPageableListMixin, ServerSortableListMixin)
-  implements OnInit, AfterViewInit, AfterViewChecked {
+  implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
 
   private static userUrl = 'rest/internal/user';
 
@@ -63,6 +64,8 @@ export class MessageLogComponent extends mix(BaseListComponent)
   @ViewChild('rawTextTpl') public rawTextTpl: TemplateRef<any>;
   @ViewChild('rowActions') rowActions: TemplateRef<any>;
   @ViewChild('list') list: DatatableComponent;
+  @ViewChild('receivedToField') receivedToField: FormControl;
+  @ViewChild('filterForm') filterForm: NgForm;
 
   timestampFromMaxDate: Date;
   timestampToMinDate: Date;
@@ -106,6 +109,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
   detailedSearch: boolean;
   detailedSearchFields = ['originalSender', 'finalRecipient', 'action', 'serviceType', 'serviceValue'];
   sortedColumns: [{ prop: string; dir: string }];
+  receivedToFieldSub: Subscription;
 
   get messageInterval(): DateInterval {
     return this._messageInterval;
@@ -133,10 +137,18 @@ export class MessageLogComponent extends mix(BaseListComponent)
   }
 
   constructor(private applicationService: ApplicationContextService, private http: HttpClient, private alertService: AlertService,
-              private domibusInfoService: DomibusInfoService, public dialog: MatDialog, public dialogsService: DialogsService,
+              private domibusInfoService: DomibusInfoService, public dialogsService: DialogsService,
               private elementRef: ElementRef, private changeDetector: ChangeDetectorRef, private propertiesService: PropertiesService,
               private securityService: SecurityService) {
     super();
+    this.receivedToFieldSub = Observable.interval(2000)
+      .subscribe((val) => {
+        if (this.receivedToField && this.receivedToField.errors && this.receivedToField.errors['matDatetimePickerMax']) {
+          this.filterForm.controls['receivedTo'].setErrors(null);
+          this.timestampToMaxDate = new Date(this.filter.receivedTo + 60000);
+        }
+      });
+
   }
 
   async ngOnInit() {
@@ -606,7 +618,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
     let allColumns = <any[]>this.columnPicker.allColumns;
     const allFields = allColumns.map(col => col.prop);
     let fetchData = allColumns.some(col => !col.isSelected);
-    this.dialog.open(MessagelogDetailsComponent, {
+    this.dialogsService.open(MessagelogDetailsComponent, {
       data: {message: selectedRow, fields: allFields, fetchData: fetchData}
     });
   }
@@ -707,6 +719,11 @@ export class MessageLogComponent extends mix(BaseListComponent)
     const prop = await this.propertiesService.getMessageLogPageAdvancedSearchEnabledProperty();
     return prop && prop.value && prop.value.toLowerCase() == 'true';
   }
+
+  ngOnDestroy() {
+    this.receivedToFieldSub.unsubscribe();
+  }
+
 }
 
 interface DateInterval {
