@@ -110,13 +110,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
     CertificateTestUtils certificateTestUtils;
 
     //injected mock from DynamicDiscoveryServicePEPPOLConfigurationMockup
-    //injected mock from DynamicDiscoveryServicePEPPOLConfigurationMockup
     @Autowired
     DynamicDiscoveryServicePEPPOL dynamicDiscoveryService;
-
-    //real instance(no mock)
-    @Autowired
-    DynamicDiscoveryServiceRealInstance dynamicDiscoveryServiceRealInstance;
 
     //real instance(no mock)
     @Autowired
@@ -168,7 +163,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractIT {
         doLookupForFinalRecipient(FINAL_RECIPIENT10, finalRecipient1PartyName, 2, 1, 1, 1);
 
         final List<DynamicDiscoveryLookupEntity> dynamicDiscoveryLookupEntries = dynamicDiscoveryLookupDao.findAll();
-        Assert.assertEquals(1, dynamicDiscoveryLookupEntries.size());
+        Assertions.assertEquals(1, dynamicDiscoveryLookupEntries.size());
         final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupEntries.get(0);
         assertEquals(expectedGatewayParty, dynamicDiscoveryLookupEntity.getPartyName());
 
