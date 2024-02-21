@@ -82,6 +82,12 @@
             <artifactId>jackson-databind</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>javax</groupId>
+            <artifactId>javaee-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
         <!--Swagger dependencies-->
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
