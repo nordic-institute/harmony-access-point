@@ -1,4 +1,4 @@
-package eu.domibus;
+package eu.domibus.test;
 
 import eu.domibus.core.logging.LogbackLoggingConfigurator;
 import eu.domibus.core.property.DomibusPropertiesPropertySource;
