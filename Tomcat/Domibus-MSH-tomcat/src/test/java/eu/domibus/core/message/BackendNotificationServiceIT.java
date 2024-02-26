@@ -236,8 +236,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
         ResponseResult responseResult = Mockito.mock(ResponseResult.class);
         Mockito.when(responseResult.getResponseStatus()).thenReturn(ResponseHandler.ResponseStatus.OK);
-        Mockito.when(responseHandler.verifyResponse(Mockito.any(SOAPMessage.class), Mockito.any(String.class)))
-                .thenReturn(responseResult);
 
         Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(LegConfiguration.class)))
                 .thenReturn(ReliabilityChecker.CheckResult.OK);
@@ -267,14 +265,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
         Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.any(String.class), Mockito.any(Policy.class), Mockito.any(LegConfiguration.class), Mockito.any(String.class)))
                 .thenReturn(Mockito.mock(SOAPMessage.class));
-
-        ResponseResult responseResult = Mockito.mock(ResponseResult.class);
-        Mockito.when(responseResult.getResponseStatus()).thenReturn(ResponseHandler.ResponseStatus.OK);
-        Mockito.when(responseHandler.verifyResponse(Mockito.any(SOAPMessage.class), Mockito.any(String.class)))
-                .thenReturn(responseResult);
-
-        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(LegConfiguration.class)))
-                .thenReturn(ReliabilityChecker.CheckResult.OK);
 
         Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(Mockito.any(BackendConnector.class)))
                 .thenReturn(DEFAULT_PUSH_NOTIFICATIONS);
