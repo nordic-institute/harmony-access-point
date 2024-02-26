@@ -143,17 +143,17 @@ export class JmsComponent extends mix(BaseListComponent)
         cellTemplate: this.rowWithDateFormatTpl,
         name: 'Time',
         prop: 'timestamp',
-        width: 80
+        width: 50
       },
       {
         name: 'Custom prop',
         prop: 'customPropertiesText',
-        width: 250
+        width: 400
       },
       {
         name: 'JMS prop',
         prop: 'jmspropertiesText',
-        width: 200
+        width: 250
       },
       {
         cellTemplate: this.rowActions,
@@ -204,7 +204,7 @@ export class JmsComponent extends mix(BaseListComponent)
     result.subscribe(
       (destinations) => {
         for (const key in destinations) {
-          var src = destinations[key];
+          const src = destinations[key];
           const queue = this.queues.find(el => el.name === src.name);
           if (queue) {
             Object.assign(queue, src);
@@ -302,7 +302,7 @@ export class JmsComponent extends mix(BaseListComponent)
 
     try {
       let queues = this.getAllowedDestinationQueues(elements);
-      this.dialog.open(MoveDialogComponent, {data: {queues: queues}})
+      this.dialogsService.open(MoveDialogComponent, {data: {queues: queues}})
         .afterClosed().subscribe(result => {
         if (result && result.destination) {
           const messageIds = elements.map((message) => message.id);
