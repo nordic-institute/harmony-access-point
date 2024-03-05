@@ -30,7 +30,7 @@ import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.BackendConnector;
+import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.DomibusMTTestDatasourceConfiguration;
 import eu.domibus.web.spring.DomibusWebConfiguration;
 import org.apache.commons.collections4.CollectionUtils;
@@ -216,10 +216,7 @@ public abstract class AbstractIT {
                 }
 
                 //needed to avoid an error in eu.domibus.core.plugin.routing.BackendFilterInitializerService.updateMessageFilters
-                final BackendConnector dummyConnector = Mockito.mock(BackendConnector.class);
-                Mockito.when(dummyConnector.getName()).thenReturn("dummyConnector");
-                Mockito.when(backendConnectorProvider.getBackendConnectors()).thenReturn(Arrays.asList(dummyConnector));
-
+                Mockito.when(backendConnectorProvider.getBackendConnectors()).thenReturn(Arrays.asList(new BackendConnectorMock("wsPlugin")));
 
                 domibusApplicationContextListener.initializeForTests();
 
