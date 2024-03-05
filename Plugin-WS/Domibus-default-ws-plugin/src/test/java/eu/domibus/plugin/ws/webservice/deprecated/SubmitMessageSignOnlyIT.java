@@ -58,7 +58,7 @@ public class SubmitMessageSignOnlyIT extends AbstractBackendWSIT {
         final String messageId = messageID.iterator().next();
 
         //message will fail as the response message does not contain the right security details(signature, etc)
-        waitUntilMessageIsInWaitingForRetry(messageId);
+        domibusConditionUtil.waitUntilMessageIsInWaitingForRetry(messageId);
 
         verify(postRequestedFor(urlMatching("/domibus/services/msh"))
                 .withRequestBody(containing("DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\""))

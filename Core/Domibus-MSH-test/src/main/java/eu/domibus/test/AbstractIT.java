@@ -1,8 +1,6 @@
 package eu.domibus.test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.*;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
@@ -18,6 +16,7 @@ import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
+import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -111,13 +110,16 @@ public abstract class AbstractIT {
     protected ITTestsService itTestsService;
 
     @Autowired
-    SuperUserManagementServiceImpl superUserManagementService;
+    protected SuperUserManagementServiceImpl superUserManagementService;
 
     @Autowired
-    UserManagementServiceImpl userManagementService;
+    protected DomibusConditionUtil domibusConditionUtil;
 
     @Autowired
-    UserMessageDao userMessageDao;
+    protected UserManagementServiceImpl userManagementService;
+
+    @Autowired
+    protected UserMessageDao userMessageDao;
 
     @Autowired
     protected DomibusApplicationContextListener domibusApplicationContextListener;
@@ -150,13 +152,16 @@ public abstract class AbstractIT {
     protected UserRoleDao userRoleDao;
 
     @Autowired
-    DomainService domainService;
+    protected DomainService domainService;
 
     @Autowired
     protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
-    DomibusPropertyProvider domibusPropertyProvider;
+    BackendConnectorProvider backendConnectorProvider;
+
+    @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
@@ -207,6 +212,7 @@ public abstract class AbstractIT {
                 for (Domain domain : domains) {
                     domainTaskExecutor.submit(waitUntilDatabaseIsInitializedRunnable, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
                 }
+
 
                 domibusApplicationContextListener.initializeForTests();
 
@@ -350,30 +356,6 @@ public abstract class AbstractIT {
 
     protected void waitUntilDatabaseIsInitialized() {
         with().pollInterval(500, TimeUnit.MILLISECONDS).await().atMost(10, TimeUnit.SECONDS).until(databaseIsInitialized());
-    }
-
-    protected void waitUntilMessageHasStatus(String messageId, MSHRole mshRole, MessageStatus messageStatus) {
-        with().pollInterval(500, TimeUnit.MILLISECONDS).await().atMost(5, TimeUnit.SECONDS)
-                .until(messageHasStatus(messageId, mshRole, messageStatus));
-    }
-
-    protected void waitUntilMessageIsAcknowledged(String messageId) {
-        waitUntilMessageHasStatus(messageId, MSHRole.SENDING, MessageStatus.ACKNOWLEDGED);
-    }
-
-    protected void waitUntilMessageIsReceived(String messageId) {
-        waitUntilMessageHasStatus(messageId, MSHRole.RECEIVING, MessageStatus.RECEIVED);
-    }
-
-    protected void waitUntilMessageIsInWaitingForRetry(String messageId) {
-        waitUntilMessageHasStatus(messageId, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY);
-    }
-
-    protected Callable<Boolean> messageHasStatus(String messageId, MSHRole mshRole, MessageStatus messageStatus) {
-        return () -> {
-            domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
-            return messageStatus == userMessageLogDao.getMessageStatus(messageId, mshRole);
-        };
     }
 
     protected Callable<Boolean> databaseIsInitialized() {

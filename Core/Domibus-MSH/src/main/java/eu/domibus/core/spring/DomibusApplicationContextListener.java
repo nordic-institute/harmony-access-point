@@ -175,9 +175,10 @@ public class DomibusApplicationContextListener {
         domibusPropertyValidatorService.enforceValidation();
         encryptionService.handleEncryption();
 
+        backendFilterInitializerService.updateMessageFilters();
+
         if (completeInitialization) {
             getUserService().createDefaultUserIfApplicable();
-            backendFilterInitializerService.updateMessageFilters();
             multiDomainCryptoService.saveStoresFromDBToDisk();
             tlsCertificateManager.saveStoresFromDBToDisk();
         }

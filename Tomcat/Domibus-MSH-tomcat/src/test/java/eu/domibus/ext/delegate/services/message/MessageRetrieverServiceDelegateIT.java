@@ -39,15 +39,6 @@ public class MessageRetrieverServiceDelegateIT extends AbstractIT {
     @Autowired
     BackendConnectorProvider backendConnectorProvider;
 
-    @Configuration
-    static class ContextConfiguration {
-        @Primary
-        @Bean
-        public BackendConnectorService backendConnectorProvider() {
-            return Mockito.mock(BackendConnectorService.class);
-        }
-    }
-
     @Test
     public void testDownloadMessageAuthUserNok() {
         try {

@@ -140,6 +140,9 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         backendConnector = new BackendConnectorMock("wsPlugin");
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class)))
                 .thenReturn(backendConnector);
+//        Mockito.when(backendConnector.getRequiredNotifications()).thenReturn(NotificationType.DEFAULT_PUSH_NOTIFICATIONS);
+
+
     }
 
     @Transactional
@@ -158,9 +161,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     @Test
     @Transactional
     public void testNotifyMessageReceivedSync() throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(Mockito.any(BackendConnector.class)))
-                .thenReturn(DEFAULT_PUSH_NOTIFICATIONS);
-
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
         final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
 
@@ -179,13 +179,10 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         Mockito.when(pluginAsyncNotificationConfiguration.getBackendConnector()).thenReturn(backendConnector);
         Mockito.when(pluginAsyncNotificationConfiguration.getBackendNotificationQueue()).thenReturn(notifyBackendWebServiceQueue);
 
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(Mockito.any(BackendConnector.class)))
-                .thenReturn(DEFAULT_PUSH_NOTIFICATIONS);
-
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
         final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
 
-        waitUntilMessageHasStatus(messageId, MSHRole.SENDING, MessageStatus.NOT_FOUND);
+        domibusConditionUtil.waitUntilMessageHasStatus(messageId, MSHRole.SENDING, MessageStatus.NOT_FOUND);
 
         final Ebms3Messaging ebms3Messaging = messageUtil.getMessagingWithDom(soapResponse);
         assertNotNull(ebms3Messaging);
@@ -195,9 +192,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     @Transactional
     void testValidateAndNotifyReceivedFailure() throws SOAPException, IOException, ParserConfigurationException, SAXException {
 
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(Mockito.any(BackendConnector.class)))
-                .thenReturn(DEFAULT_PUSH_NOTIFICATIONS);
-
         filename = "InvalidBodyloadCidSOAPMessage.xml";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
         Assertions.assertThrows(WebServiceException.class, () -> mshWebserviceTest.invoke(soapMessage));
@@ -206,8 +200,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     @Test
     public void testNotifyMessageDeleted() throws MessagingProcessingException {
         String messageId = itTestsService.sendMessageWithStatus(MessageStatus.ACKNOWLEDGED);
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(Mockito.any(BackendConnector.class)))
-                .thenReturn(DEFAULT_PUSH_NOTIFICATIONS);
 
         deleteAllMessages(messageId);
 
@@ -266,8 +258,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.any(String.class), Mockito.any(Policy.class), Mockito.any(LegConfiguration.class), Mockito.any(String.class)))
                 .thenReturn(Mockito.mock(SOAPMessage.class));
 
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(Mockito.any(BackendConnector.class)))
-                .thenReturn(DEFAULT_PUSH_NOTIFICATIONS);
+//        Mockito.when(Mockito.any(BackendConnector.class).getRequiredNotifications()).thenReturn(DEFAULT_PUSH_NOTIFICATIONS);
 
         String messageId = itTestsService.sendMessageWithStatus(MessageStatus.WAITING_FOR_RETRY);
         UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
@@ -293,9 +284,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     @Test
     @Transactional
     public void testEventProps_NotifyMessageReceived() throws SOAPException, IOException, ParserConfigurationException, SAXException {
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(Mockito.any(BackendConnector.class)))
-                .thenReturn(DEFAULT_PUSH_NOTIFICATIONS);
-
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
         mshWebserviceTest.invoke(soapMessage);
 
@@ -310,9 +298,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     @Test
     @Transactional
     public void testEventProps_NotifyReceivedFailure() throws SOAPException, IOException, ParserConfigurationException, SAXException {
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(Mockito.any(BackendConnector.class)))
-                .thenReturn(DEFAULT_PUSH_NOTIFICATIONS);
-
         filename = "InvalidBodyloadCidSOAPMessage.xml";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
         try {

@@ -6,10 +6,13 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.*;
+import eu.domibus.core.message.UserMessageDefaultService;
+import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
+import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.webService.generated.BackendInterface;
 import eu.domibus.plugin.webService.generated.LargePayloadType;
 import eu.domibus.plugin.webService.generated.SubmitRequest;
@@ -18,6 +21,7 @@ import eu.domibus.plugin.ws.backend.WSBackendMessageLogDao;
 import eu.domibus.plugin.ws.backend.WSBackendMessageLogEntity;
 import eu.domibus.plugin.ws.backend.WSBackendMessageStatus;
 import eu.domibus.plugin.ws.backend.dispatch.WSPluginDispatchClientProvider;
+import eu.domibus.plugin.ws.connector.WSPluginImpl;
 import eu.domibus.plugin.ws.generated.WebServicePluginInterface;
 import eu.domibus.plugin.ws.message.WSMessageLogDao;
 import eu.domibus.test.AbstractIT;
@@ -26,7 +30,9 @@ import eu.domibus.test.PModeUtil;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.lang3.tuple.Pair;
 import org.awaitility.core.ConditionTimeoutException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -87,12 +93,37 @@ public abstract class AbstractBackendWSIT extends AbstractIT {
     protected WebServicePluginInterface webServicePluginInterface;
 
     @Autowired
-    WSMessageLogDao wsMessageLogDao;
+    protected WSMessageLogDao wsMessageLogDao;
 
     @Autowired
-    DomibusConditionUtil domibusConditionUtil;
+    protected DomibusConditionUtil domibusConditionUtil;
+
     @Autowired
-    PModeUtil pModeUtil;
+    protected BackendConnectorProvider backendConnectorProvider;
+
+    @Autowired
+    protected UserMessageDefaultService userMessageDefaultService;
+
+    @Autowired
+    protected PModeUtil pModeUtil;
+
+    @Autowired
+    protected WSPluginImpl wsPluginConnector;
+
+    @Autowired
+    protected PayloadFileStorageProvider payloadFileStorageProvider;
+
+    @BeforeEach
+    public void initialize() {
+        payloadFileStorageProvider.initialize();
+        Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn((BackendConnector) wsPluginConnector);
+    }
+
+    @AfterEach
+    public void clean() {
+        deleteAllWsPluginMessages();
+        deleteAllMessages();
+    }
 
     @Configuration
     static class ContextConfiguration {
@@ -101,30 +132,6 @@ public abstract class AbstractBackendWSIT extends AbstractIT {
         public WSPluginDispatchClientProvider wsPluginDispatchClientProvider() {
             return Mockito.mock(WSPluginDispatchClientProvider.class);
         }
-
-        @Primary
-        @Bean
-        public BackendConnectorProvider backendConnectorProvider() {
-            return Mockito.mock(BackendConnectorProvider.class);
-        }
-    }
-
-    protected void verifySendMessageAck(eu.domibus.plugin.ws.generated.body.SubmitResponse response) {
-        final List<String> messageID = response.getMessageID();
-        assertNotNull(response);
-        assertNotNull(messageID);
-        assertEquals(1, messageID.size());
-        final String messageId = messageID.iterator().next();
-
-        domibusConditionUtil.waitUntilMessageIsAcknowledged(messageId);
-
-        verify(postRequestedFor(urlMatching("/domibus/services/msh"))
-                .withRequestBody(matching(".*"))
-                .withHeader("Content-Type", notMatching("application/soap+xml")));
-
-        final MessageStatus messageStatus = userMessageLogDao.getMessageStatus(messageId, MSHRole.SENDING);
-        Assertions.assertEquals(MessageStatus.ACKNOWLEDGED, messageStatus);
-
     }
 
     /**
@@ -319,7 +326,8 @@ public abstract class AbstractBackendWSIT extends AbstractIT {
     protected void waitForMessage(String messageId) {
         try {
             with().pollInterval(200, TimeUnit.MILLISECONDS).await().atMost(2, TimeUnit.SECONDS).until(findByMessageIdReturnMessage(messageId));
-        } catch (ConditionTimeoutException e) { //workaround as awaitility has no (yet) implemented a callable for onTimeout()
+        } catch (
+                ConditionTimeoutException e) { //workaround as awaitility has no (yet) implemented a callable for onTimeout()
             LOG.debug("ConditionTimeoutException: ", e);
         }
     }
@@ -375,23 +383,6 @@ public abstract class AbstractBackendWSIT extends AbstractIT {
         return null;
     }
 
-    protected void waitUntilMessageHasStatus(String messageId, MSHRole mshRole, MessageStatus messageStatus) {
-        with().pollInterval(500, TimeUnit.MILLISECONDS).await().atMost(120, TimeUnit.SECONDS)
-                .until(messageHasStatus(messageId, mshRole, messageStatus));
-    }
-
-    protected Callable<Boolean> messageHasStatus(String messageId, MSHRole mshRole, MessageStatus messageStatus) {
-        return () -> messageStatus == userMessageLogDao.getMessageStatus(messageId, mshRole);
-    }
-
-    protected void waitUntilMessageIsInWaitingForRetry(String messageId) {
-        waitUntilMessageHasStatus(messageId, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY);
-    }
-
-    public void waitUntilMessageIsReceived(String messageId) {
-        waitUntilMessageHasStatus(messageId, MSHRole.RECEIVING, MessageStatus.RECEIVED);
-    }
-
     public void createEntityAndFlush(List<WSBackendMessageLogEntity> entities) {
         for (WSBackendMessageLogEntity entity : entities) {
             wsBackendMessageLogDao.create(entity);
@@ -427,6 +418,10 @@ public abstract class AbstractBackendWSIT extends AbstractIT {
 
     private Date yesterday() {
         return Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusDays(1).toInstant());
+    }
+
+    protected void deleteAllWsPluginMessages() {
+        wsMessageLogDao.deleteAll(wsMessageLogDao.findAll());
     }
 
 }

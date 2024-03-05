@@ -39,12 +39,6 @@ public class DomibusTestMocksConfiguration {
 
     @Primary
     @Bean
-    public BackendConnectorHelper backendConnectorHelper() {
-        return Mockito.mock(BackendConnectorHelper.class);
-    }
-
-    @Primary
-    @Bean
     PluginAsyncNotificationConfiguration pluginAsyncNotificationConfiguration() {
         return Mockito.mock(PluginAsyncNotificationConfiguration.class);
     }

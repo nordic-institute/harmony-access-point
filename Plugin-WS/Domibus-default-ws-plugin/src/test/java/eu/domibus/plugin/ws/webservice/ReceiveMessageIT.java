@@ -1,20 +1,22 @@
 package eu.domibus.plugin.ws.webservice;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
+import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.UserMessage;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
-import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ws.AbstractBackendWSIT;
 import eu.domibus.plugin.ws.backend.dispatch.WSPluginDispatchClientProvider;
-import eu.domibus.test.common.BackendConnectorMock;
+import eu.domibus.plugin.ws.generated.body.MarkMessageAsDownloadedRequest;
+import eu.domibus.plugin.ws.generated.body.MarkMessageAsDownloadedResponse;
+import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
 
@@ -22,8 +24,11 @@ import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.Dispatch;
+import javax.xml.ws.Holder;
 import java.io.IOException;
 import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 
 /**
@@ -47,19 +52,9 @@ public class ReceiveMessageIT extends AbstractBackendWSIT {
     @Autowired
     WSPluginDispatchClientProvider wsPluginDispatchClientProvider;
 
-    @Autowired
-    private BackendConnectorProvider backendConnectorProvider;
-
-    @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;
 
     @BeforeEach
     public void before(WireMockRuntimeInfo wmRuntimeInfo) throws IOException, XmlProcessingException {
-        payloadFileStorageProvider.initialize();
-
-        Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
-                .thenReturn(new BackendConnectorMock("name"));
-
         uploadPmode(wmRuntimeInfo.getHttpPort());
     }
 
@@ -78,8 +73,6 @@ public class ReceiveMessageIT extends AbstractBackendWSIT {
 
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
         mshWebserviceTest.invoke(soapMessage);
-
-        deleteAllMessages(messageId);
     }
 
     @Test
@@ -109,7 +102,46 @@ public class ReceiveMessageIT extends AbstractBackendWSIT {
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
 
         mshWebserviceTest.invoke(soapMessage);
+    }
 
-        deleteAllMessages(messageId);
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void testMarkMessageAsDownloadedUsingMessageId() throws Exception {
+        String filename = "SOAPMessage2.xml";
+        String messageId = "ping123@domibus.eu";
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+
+        mshWebserviceTest.invoke(soapMessage);
+
+        MarkMessageAsDownloadedRequest markMessageAsDownloadedRequest = new MarkMessageAsDownloadedRequest();
+        markMessageAsDownloadedRequest.setMessageID(messageId);
+        Holder<MarkMessageAsDownloadedResponse> markMessageAsDownloadedResponse = new Holder(new MarkMessageAsDownloadedResponse());
+        Holder<Messaging> headerInfo = new Holder(new Messaging());
+
+        webServicePluginInterface.markMessageAsDownloaded(markMessageAsDownloadedRequest, markMessageAsDownloadedResponse, headerInfo);
+
+        assertEquals(messageId, markMessageAsDownloadedResponse.value.getMessageID());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void testMarkMessageAsDownloadedUsingMessageEntityId() throws Exception {
+        String filename = "SOAPMessage2.xml";
+        String messageId = "ping123@domibus.eu";
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+
+        mshWebserviceTest.invoke(soapMessage);
+
+        final UserMessage userMessage = userMessageDefaultService.getByMessageId(messageId, MSHRole.RECEIVING);
+
+        MarkMessageAsDownloadedRequest markMessageAsDownloadedRequest = new MarkMessageAsDownloadedRequest();
+        final long userMessageEntityId = userMessage.getEntityId();
+        markMessageAsDownloadedRequest.setMessageEntityID(userMessageEntityId);
+        Holder<MarkMessageAsDownloadedResponse> markMessageAsDownloadedResponse = new Holder(new MarkMessageAsDownloadedResponse());
+        Holder<Messaging> headerInfo = new Holder(new Messaging());
+
+        webServicePluginInterface.markMessageAsDownloaded(markMessageAsDownloadedRequest, markMessageAsDownloadedResponse, headerInfo);
+
+        assertEquals(userMessageEntityId, markMessageAsDownloadedResponse.value.getMessageEntityID());
     }
 }

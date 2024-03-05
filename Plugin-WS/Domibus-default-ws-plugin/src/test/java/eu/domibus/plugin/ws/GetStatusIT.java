@@ -1,25 +1,25 @@
 package eu.domibus.plugin.ws;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
+import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.MessagingService;
 import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
-import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ws.generated.StatusFault;
 import eu.domibus.plugin.ws.generated.body.MessageStatus;
 import eu.domibus.plugin.ws.generated.body.MshRole;
+import eu.domibus.plugin.ws.generated.body.StatusRequest;
 import eu.domibus.plugin.ws.generated.body.StatusRequestWithAccessPointRole;
 import eu.domibus.test.DomibusConditionUtil;
 import eu.domibus.test.PModeUtil;
-import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentMatchers;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
@@ -40,11 +40,12 @@ public class GetStatusIT extends AbstractBackendWSIT {
     @Autowired
     MSHWebservice mshWebserviceTest;
 
-    @Autowired
-    DomibusConditionUtil domibusConditionUtil;
 
     @Autowired
-    private BackendConnectorProvider backendConnectorProvider;
+    UserMessageService userMessageService;
+
+    @Autowired
+    DomibusConditionUtil domibusConditionUtil;
 
     @Autowired
     private PayloadFileStorageProvider payloadFileStorageProvider;
@@ -60,11 +61,6 @@ public class GetStatusIT extends AbstractBackendWSIT {
 
     @BeforeEach
     public void before(WireMockRuntimeInfo wmRuntimeInfo) throws IOException, XmlProcessingException {
-        payloadFileStorageProvider.initialize();
-
-        Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
-                .thenReturn(new BackendConnectorMock("name"));
-
         pModeUtil.uploadPmode(wmRuntimeInfo.getHttpPort());
     }
 
@@ -106,5 +102,26 @@ public class GetStatusIT extends AbstractBackendWSIT {
         statusRequest.setMessageID(messageId);
         statusRequest.setAccessPointRole(role);
         return statusRequest;
+    }
+
+    @Test
+    public void getStatusWithMessageIdAndMessageEntityId() throws SOAPException, IOException, ParserConfigurationException, SAXException, StatusFault {
+        String filename = "SOAPMessage2.xml";
+        String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+        mshWebserviceTest.invoke(soapMessage);
+
+        final UserMessage userMessage = userMessageService.getMessageEntity(messageId, MSHRole.RECEIVING);
+
+        StatusRequest statusRequestWithMessageId = new StatusRequest();
+        statusRequestWithMessageId.setMessageID(messageId);
+        final MessageStatus statusWithMessageId = webServicePluginInterface.getStatus(statusRequestWithMessageId);
+
+        Assertions.assertEquals(MessageStatus.RECEIVED, statusWithMessageId);
+
+        StatusRequest statusRequestWithMessageEntityId = new StatusRequest();
+        statusRequestWithMessageEntityId.setMessageEntityID(userMessage.getEntityId());
+        final MessageStatus statusWithMessageEntityId = webServicePluginInterface.getStatus(statusRequestWithMessageEntityId);
+        Assertions.assertEquals(MessageStatus.RECEIVED, statusWithMessageEntityId);
     }
 }
