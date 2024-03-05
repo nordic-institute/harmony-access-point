@@ -4,8 +4,6 @@ import eu.domibus.ext.services.BackendConnectorProviderExtService;
 import eu.domibus.plugin.property.DefaultEnabledChangeListener;
 import org.springframework.stereotype.Component;
 
-import static eu.domibus.backendConnector.TestFSPluginMock.TEST_FS_PLUGIN;
-import static eu.domibus.backendConnector.TestFSPluginPropertyManager.TEST_FSPLUGIN_DOMAIN_ENABLED;
 import static eu.domibus.backendConnector.TestWSPluginMock.TEST_WS_PLUGIN;
 import static eu.domibus.backendConnector.TestWSPluginPropertyManager.TEST_WSPLUGIN_DOMAIN_ENABLED;
 

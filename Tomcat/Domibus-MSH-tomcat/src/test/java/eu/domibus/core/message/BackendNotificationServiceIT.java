@@ -140,9 +140,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         backendConnector = new BackendConnectorMock("wsPlugin");
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class)))
                 .thenReturn(backendConnector);
-//        Mockito.when(backendConnector.getRequiredNotifications()).thenReturn(NotificationType.DEFAULT_PUSH_NOTIFICATIONS);
-
-
     }
 
     @Transactional
@@ -257,8 +254,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
         Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.any(String.class), Mockito.any(Policy.class), Mockito.any(LegConfiguration.class), Mockito.any(String.class)))
                 .thenReturn(Mockito.mock(SOAPMessage.class));
-
-//        Mockito.when(Mockito.any(BackendConnector.class).getRequiredNotifications()).thenReturn(DEFAULT_PUSH_NOTIFICATIONS);
 
         String messageId = itTestsService.sendMessageWithStatus(MessageStatus.WAITING_FOR_RETRY);
         UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);

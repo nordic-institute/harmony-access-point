@@ -100,9 +100,6 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
 
         Mockito.when(backendConnectorProvider.getEnableAwares())
                 .thenReturn(Arrays.asList(testWSPluginMock, testFSPluginMock));
-/*
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(Mockito.any(BackendConnector.class)))
-                .thenReturn(DEFAULT_PUSH_NOTIFICATIONS);*/
 
         routingService.invalidateBackendFiltersCache();
         domibusLocalCacheService.clearCache(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE);
