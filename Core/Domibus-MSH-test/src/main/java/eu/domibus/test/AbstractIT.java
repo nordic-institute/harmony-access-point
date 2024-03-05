@@ -30,6 +30,7 @@ import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
+import eu.domibus.plugin.BackendConnector;
 import eu.domibus.test.common.DomibusMTTestDatasourceConfiguration;
 import eu.domibus.web.spring.DomibusWebConfiguration;
 import org.apache.commons.collections4.CollectionUtils;
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
@@ -158,7 +160,7 @@ public abstract class AbstractIT {
     protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
-    BackendConnectorProvider backendConnectorProvider;
+    protected BackendConnectorProvider backendConnectorProvider;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -212,6 +214,11 @@ public abstract class AbstractIT {
                 for (Domain domain : domains) {
                     domainTaskExecutor.submit(waitUntilDatabaseIsInitializedRunnable, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
                 }
+
+                //needed to avoid an error in eu.domibus.core.plugin.routing.BackendFilterInitializerService.updateMessageFilters
+                final BackendConnector dummyConnector = Mockito.mock(BackendConnector.class);
+                Mockito.when(dummyConnector.getName()).thenReturn("dummyConnector");
+                Mockito.when(backendConnectorProvider.getBackendConnectors()).thenReturn(Arrays.asList(dummyConnector));
 
 
                 domibusApplicationContextListener.initializeForTests();

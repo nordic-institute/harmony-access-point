@@ -1,6 +1,8 @@
 package eu.domibus.web.rest;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import eu.domibus.backendConnector.TestWSPluginMock;
+import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.user.multitenancy.SuperUserManagementServiceImpl;
 import eu.domibus.web.rest.ro.DomainRO;
 import org.junit.Assert;
@@ -25,6 +27,12 @@ class DomainResourceIT extends BaseResourceIT {
 
     @Autowired
     SuperUserManagementServiceImpl superUserManagementService;
+
+    @Autowired
+    protected BackendConnectorProvider backendConnectorProvider;
+
+    @Autowired
+    TestWSPluginMock testWSPluginMock;
 
     @Override
     protected void setAuth() {
