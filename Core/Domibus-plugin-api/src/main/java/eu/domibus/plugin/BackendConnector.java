@@ -77,7 +77,9 @@ public interface BackendConnector<U, T> {
      * @return the message object with the given messageId
      * @throws MessageNotFoundException if the message was not found
      */
-    T downloadMessage(final String messageId, final T target, boolean markAsDownloaded) throws MessageNotFoundException;
+    default T downloadMessage(final String messageId, final T target, boolean markAsDownloaded) throws MessageNotFoundException {
+        return null;
+    }
 
     /**
      * provides the message with the corresponding messageId. A target object (i.e. an instance of javax.jms.Message)
@@ -117,7 +119,9 @@ public interface BackendConnector<U, T> {
      * @param messageEntityId the message entity id of the message to download
      * @throws MessageNotFoundException if the message was not found
      */
-    void markMessageAsDownloaded(final Long messageEntityId) throws MessageNotFoundException;
+    default void markMessageAsDownloaded(final Long messageEntityId) throws MessageNotFoundException {
+
+    }
 
     /**
      * Browses the message with the corresponding messageId. A target object (i.e. an instance of javax.jms.Message)
