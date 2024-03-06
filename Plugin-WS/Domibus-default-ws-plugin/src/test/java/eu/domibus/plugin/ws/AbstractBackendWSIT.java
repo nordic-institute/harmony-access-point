@@ -117,6 +117,8 @@ public abstract class AbstractBackendWSIT extends AbstractIT {
     @BeforeEach
     public void initialize() {
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn((BackendConnector) wsPluginConnector);
+        //activate sync notifications
+        itTestsService.clearConnectorFromAsyncNotification();
     }
 
     @Override
