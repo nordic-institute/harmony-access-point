@@ -160,7 +160,7 @@ public class WebServicePluginImplTest {
                                                                                     @Injectable Messaging ebMSHeaderInfo) throws RetrieveMessageFault {
         new Expectations(webServicePlugin) {{
             retrieveMessageRequest.getMessageID();
-            result = "-Dom137--";
+            result = new ObjectFactory().createRetrieveMessageRequestMessageID("-Dom137--");
         }};
 
 //        webServicePlugin.setLister(lister);
