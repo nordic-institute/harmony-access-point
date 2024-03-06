@@ -145,6 +145,7 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
             UserMessageLog res = userMessageLogDao.findByMessageId(el.getMessageId(), el.getMshRole());
             userMessageLogDao.deleteMessageLogs(Arrays.asList(res.getEntityId()));
         });
+        routingService.invalidateBackendFiltersCache();
     }
 
     @Test

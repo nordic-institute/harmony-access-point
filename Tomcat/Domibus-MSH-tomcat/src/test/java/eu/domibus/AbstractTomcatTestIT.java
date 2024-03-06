@@ -1,7 +1,6 @@
 package eu.domibus;
 
 import eu.domibus.plugin.BackendConnector;
-import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.test.AbstractIT;
 import eu.domibus.test.common.BackendConnectorMock;
 import org.springframework.beans.factory.annotation.Autowired;
