@@ -33,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.activation.DataHandler;
 import javax.activation.URLDataSource;
+import javax.xml.bind.JAXBElement;
 import javax.xml.ws.BindingType;
 import javax.xml.ws.Holder;
 import javax.xml.ws.soap.SOAPBinding;
@@ -358,7 +359,7 @@ public class WebServiceImpl implements WebServicePluginInterface {
 
         List<WSMessageLogEntity> pending = wsMessageLogService.findAllWithFilter(
                 listPendingMessagesRequest.getMessageId(),
-                listPendingMessagesRequest.getMessageEntityId(),
+                listPendingMessagesRequest.getMessageEntityID(),
                 listPendingMessagesRequest.getFromPartyId(),
                 listPendingMessagesRequest.getConversationId(),
                 listPendingMessagesRequest.getRefToMessageId(),
@@ -504,8 +505,17 @@ public class WebServiceImpl implements WebServicePluginInterface {
                                         Holder<MarkMessageAsDownloadedResponse> markMessageAsDownloadedResponse,
                                         Holder<Messaging> ebMSHeaderInfo) throws MarkMessageAsDownloadedFault {
 
-        String messageID = markMessageAsDownloadedRequest.getMessageID();
-        final Long messageEntityID = markMessageAsDownloadedRequest.getMessageEntityID();
+        final JAXBElement<String> messageIDElement = markMessageAsDownloadedRequest.getMessageID();
+        String messageID = null;
+        if (messageIDElement != null) {
+            messageID = messageIDElement.getValue();
+        }
+
+        final JAXBElement<Long> messageEntityIDElement = markMessageAsDownloadedRequest.getMessageEntityID();
+        Long messageEntityID = null;
+        if (messageEntityIDElement != null) {
+            messageEntityID = messageEntityIDElement.getValue();
+        }
 
         validateMessageIdForMarkMessageAsDownloaded(messageID, messageEntityID);
 
@@ -565,10 +575,20 @@ public class WebServiceImpl implements WebServicePluginInterface {
                                 Holder<RetrieveMessageResponse> retrieveMessageResponse,
                                 Holder<Messaging> ebMSHeaderInfo) throws RetrieveMessageFault {
 
-        final Long messageEntityID = retrieveMessageRequest.getMessageEntityID();
-        validateMessageIdForRetrieveMessage(retrieveMessageRequest.getMessageID(), messageEntityID);
+        final JAXBElement<Long> messageEntityIDElement = retrieveMessageRequest.getMessageEntityID();
+        Long messageEntityID = null;
+        if (messageEntityIDElement != null) {
+            messageEntityID = messageEntityIDElement.getValue();
+        }
 
-        String trimmedMessageId = messageExtService.cleanMessageIdentifier(retrieveMessageRequest.getMessageID());
+        final JAXBElement<String> messageIDElement = retrieveMessageRequest.getMessageID();
+        String messageId = null;
+        if (messageIDElement != null) {
+            messageId = messageIDElement.getValue();
+        }
+        validateMessageIdForRetrieveMessage(messageId, messageEntityID);
+
+        String trimmedMessageId = messageExtService.cleanMessageIdentifier(messageId);
         boolean markAsDownloaded = toBooleanDefaultIfNull(toBooleanObject(retrieveMessageRequest.getMarkAsDownloaded()), true);  //workaround jaxws bug
 
         WSMessageLogEntity wsMessageLogEntity = getWSMessageLogEntity(trimmedMessageId, messageEntityID);

@@ -19,9 +19,14 @@ import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.test.common.SoapSampleUtil;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MutablePropertySources;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,7 +42,6 @@ import static eu.domibus.backendConnector.TestFSPluginMock.TEST_FS_PLUGIN;
 import static eu.domibus.backendConnector.TestFSPluginPropertyManager.TEST_FSPLUGIN_DOMAIN_ENABLED;
 import static eu.domibus.backendConnector.TestWSPluginMock.TEST_WS_PLUGIN;
 import static eu.domibus.backendConnector.TestWSPluginPropertyManager.TEST_WSPLUGIN_DOMAIN_ENABLED;
-import static eu.domibus.common.NotificationType.DEFAULT_PUSH_NOTIFICATIONS;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -82,6 +86,24 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
     ConfigurableEnvironment environment;
 
     String messageId, filename;
+
+    @Configuration
+    static class ContextConfiguration {
+        @Bean
+        public TestWSPluginMock testWSPluginMock(TestWSPluginPropertyManager testWSPluginPropertyManager) {
+            return new TestWSPluginMock(testWSPluginPropertyManager);
+        }
+
+        @Bean
+        public TestFSPluginMock testWSFsPluginMockPluginMock(TestFSPluginPropertyManager testPluginPropertyManager) {
+            return new TestFSPluginMock(testPluginPropertyManager);
+        }
+    }
+
+    @Override
+    protected List<BackendConnector<?, ?>> getBackendConnectors() {
+        return Arrays.asList(testWSPluginMock, testFSPluginMock);
+    }
 
     @BeforeEach
     public void before() throws XmlProcessingException, IOException {

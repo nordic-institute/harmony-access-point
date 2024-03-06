@@ -25,6 +25,7 @@ public class MessageFilterResourceIT extends BaseResourceIT {
 
     @Autowired
     private BackendConnectorProvider backendConnectorProvider;
+
     @Autowired
     private MessageFilterResource messageFilterResource;
 
@@ -36,13 +37,13 @@ public class MessageFilterResourceIT extends BaseResourceIT {
     @Test
     public void getMessageFilter() throws Exception {
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class)))
-                .thenReturn(new BackendConnectorMock("wsPlugin"));
+                .thenReturn(backendConnectorMock);
 
         mockMvc.perform(get(TEST_ENDPOINT_RESOURCE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is2xxSuccessful())
-                .andExpect((jsonPath("$.messageFilterEntries", Matchers.hasSize(2))));
+                .andExpect((jsonPath("$.messageFilterEntries", Matchers.hasSize(1))));
     }
 
 }

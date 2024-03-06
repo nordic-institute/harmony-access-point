@@ -8,6 +8,7 @@ import eu.domibus.core.property.PropertyProviderHelper;
 import eu.domibus.core.property.PropertyRetrieveManager;
 import eu.domibus.ext.exceptions.DomibusPropertyExtException;
 import eu.domibus.ext.services.DomainExtService;
+import eu.domibus.plugin.fs.AbstractFSPluginTestIT;
 import eu.domibus.test.AbstractIT;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImp
  * @author Catalin Enache
  * @since 5.0
  */
-public class FSPluginPropertiesMultitenantIT extends AbstractIT {
+public class FSPluginPropertiesMultitenantIT extends AbstractFSPluginTestIT {
 
     private static final String DOMAIN1 = "default";
     private static final String DOMAIN2 = "red";

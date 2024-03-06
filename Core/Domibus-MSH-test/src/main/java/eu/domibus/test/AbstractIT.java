@@ -30,6 +30,7 @@ import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
+import eu.domibus.plugin.BackendConnector;
 import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.DomibusMTTestDatasourceConfiguration;
 import eu.domibus.web.spring.DomibusWebConfiguration;
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
@@ -165,8 +167,14 @@ public abstract class AbstractIT {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
+    @Autowired
+    protected ObjectProvider<BackendConnectorMock> backendConnectorMocksProvider;
+
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
+
+
+    protected BackendConnectorMock backendConnectorMock;
 
     public static boolean springContextInitialized = false;
 
@@ -216,7 +224,8 @@ public abstract class AbstractIT {
                 }
 
                 //needed to avoid an error in eu.domibus.core.plugin.routing.BackendFilterInitializerService.updateMessageFilters
-                Mockito.when(backendConnectorProvider.getBackendConnectors()).thenReturn(Arrays.asList(new BackendConnectorMock("wsPlugin")));
+                final List<BackendConnector<?, ?>> backendConnectors = getBackendConnectors();
+                Mockito.when(backendConnectorProvider.getBackendConnectors()).thenReturn(backendConnectors);
 
                 domibusApplicationContextListener.initializeForTests();
 
@@ -229,6 +238,11 @@ public abstract class AbstractIT {
         }
         //set the default domain as the current domain
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
+    }
+
+    protected List<BackendConnector<?, ?>> getBackendConnectors() {
+        backendConnectorMock = backendConnectorMocksProvider.getObject();
+        return Arrays.asList(backendConnectorMock);
     }
 
     protected static void copyActiveMQFile(File domibusConfigLocation) throws IOException {
@@ -261,7 +275,7 @@ public abstract class AbstractIT {
 
     protected void createSuperUser() {
         final List<User> usersWithFilters = superUserManagementService.findUsersWithFilters(AuthRole.ROLE_AP_ADMIN, TEST_SUPER_USERNAME, null, 0, 10);
-        if(usersWithFilters.size() > 0) {
+        if (usersWithFilters.size() > 0) {
             return;
         }
 
@@ -278,7 +292,7 @@ public abstract class AbstractIT {
 
     protected void createUser() {
         final List<User> usersWithFilters = userManagementService.findUsersWithFilters(AuthRole.ROLE_USER, TEST_ROLE_USER_USERNAME, null, 0, 10);
-        if(usersWithFilters.size() > 0) {
+        if (usersWithFilters.size() > 0) {
             return;
         }
 

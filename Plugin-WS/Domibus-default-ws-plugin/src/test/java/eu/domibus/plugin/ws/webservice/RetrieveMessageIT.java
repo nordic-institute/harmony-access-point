@@ -13,6 +13,7 @@ import eu.domibus.plugin.handler.MessageRetriever;
 import eu.domibus.plugin.ws.AbstractBackendWSIT;
 import eu.domibus.plugin.ws.connector.WSPluginImpl;
 import eu.domibus.plugin.ws.generated.RetrieveMessageFault;
+import eu.domibus.plugin.ws.generated.body.ObjectFactory;
 import eu.domibus.plugin.ws.generated.body.RetrieveMessageRequest;
 import eu.domibus.plugin.ws.generated.body.RetrieveMessageResponse;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
@@ -103,7 +104,7 @@ public class RetrieveMessageIT extends AbstractBackendWSIT {
         final eu.domibus.api.model.UserMessage userMessageFromDb = userMessageDefaultService.getByMessageId(messageId, MSHRole.RECEIVING);
 
         RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
-        retrieveMessageRequest.setMessageEntityID(userMessageFromDb.getEntityId());
+        retrieveMessageRequest.setMessageEntityID(new ObjectFactory().createRetrieveMessageRequestMessageEntityID(userMessageFromDb.getEntityId()));
 
         Holder<RetrieveMessageResponse> retrieveMessageResponse = new Holder<>();
         Holder<eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging> ebMSHeaderInfo = new Holder<>();
@@ -134,7 +135,7 @@ public class RetrieveMessageIT extends AbstractBackendWSIT {
 
     private RetrieveMessageRequest createRetrieveMessageRequest(String messageId) {
         RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
-        retrieveMessageRequest.setMessageID(messageId);
+        retrieveMessageRequest.setMessageID(new ObjectFactory().createRetrieveMessageRequestMessageID(messageId));
         return retrieveMessageRequest;
     }
 }

@@ -55,8 +55,7 @@ public class DownloadMessageJMSIT extends AbstractBackendJMSIT {
     @Autowired
     private ConnectionFactory jmsConnectionFactory;
 
-    @Autowired
-    JMSPluginImpl backendJms;
+
 
     @Autowired
     MessagingService messagingService;
@@ -97,7 +96,7 @@ public class DownloadMessageJMSIT extends AbstractBackendJMSIT {
         String messageId = "invalid@e-delivery.eu";
 
         DeliverMessageEvent deliverMessageEvent = new DeliverMessageEvent(123, messageId, new HashMap<>());
-        Assertions.assertThrows(RuntimeException.class, () -> backendJms.deliverMessage(deliverMessageEvent));
+        Assertions.assertThrows(RuntimeException.class, () -> jmsPlugin.deliverMessage(deliverMessageEvent));
 
     }
 

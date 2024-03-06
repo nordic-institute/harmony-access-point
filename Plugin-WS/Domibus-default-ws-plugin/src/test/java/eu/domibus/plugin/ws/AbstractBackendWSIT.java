@@ -56,6 +56,7 @@ import java.io.StringWriter;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -115,8 +116,12 @@ public abstract class AbstractBackendWSIT extends AbstractIT {
 
     @BeforeEach
     public void initialize() {
-        payloadFileStorageProvider.initialize();
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn((BackendConnector) wsPluginConnector);
+    }
+
+    @Override
+    protected List<BackendConnector<?, ?>> getBackendConnectors() {
+        return Arrays.asList(wsPluginConnector);
     }
 
     @AfterEach

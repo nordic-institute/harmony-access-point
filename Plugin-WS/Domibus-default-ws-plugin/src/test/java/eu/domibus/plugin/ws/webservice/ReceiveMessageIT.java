@@ -10,6 +10,7 @@ import eu.domibus.plugin.ws.AbstractBackendWSIT;
 import eu.domibus.plugin.ws.backend.dispatch.WSPluginDispatchClientProvider;
 import eu.domibus.plugin.ws.generated.body.MarkMessageAsDownloadedRequest;
 import eu.domibus.plugin.ws.generated.body.MarkMessageAsDownloadedResponse;
+import eu.domibus.plugin.ws.generated.body.ObjectFactory;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -114,7 +115,7 @@ public class ReceiveMessageIT extends AbstractBackendWSIT {
         mshWebserviceTest.invoke(soapMessage);
 
         MarkMessageAsDownloadedRequest markMessageAsDownloadedRequest = new MarkMessageAsDownloadedRequest();
-        markMessageAsDownloadedRequest.setMessageID(messageId);
+        markMessageAsDownloadedRequest.setMessageID(new ObjectFactory().createMarkMessageAsDownloadedRequestMessageID(messageId));
         Holder<MarkMessageAsDownloadedResponse> markMessageAsDownloadedResponse = new Holder(new MarkMessageAsDownloadedResponse());
         Holder<Messaging> headerInfo = new Holder(new Messaging());
 
@@ -136,7 +137,7 @@ public class ReceiveMessageIT extends AbstractBackendWSIT {
 
         MarkMessageAsDownloadedRequest markMessageAsDownloadedRequest = new MarkMessageAsDownloadedRequest();
         final long userMessageEntityId = userMessage.getEntityId();
-        markMessageAsDownloadedRequest.setMessageEntityID(userMessageEntityId);
+        markMessageAsDownloadedRequest.setMessageEntityID(new ObjectFactory().createMarkMessageAsDownloadedRequestMessageEntityID(userMessageEntityId));
         Holder<MarkMessageAsDownloadedResponse> markMessageAsDownloadedResponse = new Holder(new MarkMessageAsDownloadedResponse());
         Holder<Messaging> headerInfo = new Holder(new Messaging());
 

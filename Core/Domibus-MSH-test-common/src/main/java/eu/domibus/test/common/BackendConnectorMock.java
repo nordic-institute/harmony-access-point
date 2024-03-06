@@ -15,6 +15,8 @@ import static eu.domibus.messaging.MessageConstants.*;
  */
 public class BackendConnectorMock extends AbstractBackendConnector {
 
+    public static final String BACKEND_CONNECTOR_NAME = "backendConnectorMock";
+
     private MessageReceiveFailureEvent messageReceiveFailureEvent;
     private PayloadSubmittedEvent payloadSubmittedEvent;
     private PayloadProcessedEvent payloadProcessedEvent;

@@ -41,9 +41,6 @@ import static eu.domibus.plugin.jms.JMSMessageConstants.MESSAGE_ID;
 public class ReceiveDeliverMessageJMSIT extends AbstractBackendJMSIT {
 
     @Autowired
-    private JMSPluginImpl jmsPluginImpl;
-
-    @Autowired
     @Qualifier(DomibusJMSConstants.DOMIBUS_JMS_CONNECTION_FACTORY)
     private ConnectionFactory jmsConnectionFactory;
 
@@ -98,7 +95,7 @@ public class ReceiveDeliverMessageJMSIT extends AbstractBackendJMSIT {
         mapMessage.setStringProperty(MESSAGE_ID, messageId); // Cleaning the message ID since it is supposed to submit a new message.
         mapMessage.setStringProperty(JMSMessageConstants.JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY, JMSMessageConstants.MESSAGE_TYPE_SUBMIT);
         // The downloaded MapMessage is used as input parameter for the real Test case here!
-        jmsPluginImpl.receiveMessage(mapMessage);
+        jmsPlugin.receiveMessage(mapMessage);
 
         // Verifies that the message is really in the queue
         Message message = popMessageFromQueue();
@@ -137,10 +134,10 @@ public class ReceiveDeliverMessageJMSIT extends AbstractBackendJMSIT {
         System.out.println("MapMessage: " + mapMessage);
         mapMessage.setStringProperty(JMSMessageConstants.JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY, JMSMessageConstants.MESSAGE_TYPE_SUBMIT);
         // The downloaded MapMessage is used as input parameter for the real Test case here!
-        jmsPluginImpl.receiveMessage(mapMessage);
+        jmsPlugin.receiveMessage(mapMessage);
         popMessageFromQueue();
 
-        jmsPluginImpl.receiveMessage(mapMessage);
+        jmsPlugin.receiveMessage(mapMessage);
         // Verifies that the message is really in the queue
         Message message = popMessageFromQueue();
         Assertions.assertEquals(message.getStringProperty(JMSMessageConstants.MESSAGE_ID), messageId);

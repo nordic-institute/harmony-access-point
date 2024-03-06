@@ -95,7 +95,7 @@ public class PendingMessagesListIT extends AbstractBackendWSIT {
         //based on message entity id
         final UserMessage userMessage = userMessageService.getMessageEntity(messageId1, MSHRole.RECEIVING);
         ListPendingMessagesRequest requestMessageBasedOnMessageEntityId = new ListPendingMessagesRequest();
-        requestMessageBasedOnMessageEntityId.setMessageEntityId(userMessage.getEntityId());
+        requestMessageBasedOnMessageEntityId.setMessageEntityID(userMessage.getEntityId());
         ListPendingMessagesResponse responseBaseOnMessageEntityId = webServicePluginInterface.listPendingMessages(requestMessageBasedOnMessageEntityId);
         assertNotNull(responseBaseOnMessageEntityId);
         assertEquals(1, responseBaseOnMessageEntityId.getMessageID().size());
