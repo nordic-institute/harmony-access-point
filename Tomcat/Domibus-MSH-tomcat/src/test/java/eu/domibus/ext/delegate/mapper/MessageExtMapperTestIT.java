@@ -1,6 +1,6 @@
 package eu.domibus.ext.delegate.mapper;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.message.acknowledge.MessageAcknowledgement;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.ext.domain.MessageAcknowledgementDTO;
@@ -18,7 +18,7 @@ import java.util.List;
  * @since 5.0
  */
 @Transactional
-public class MessageExtMapperTestIT extends AbstractIT {
+public class MessageExtMapperTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     private MessageExtMapper messageExtMapper;

@@ -1,6 +1,6 @@
 package eu.domibus.user;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.user.AtLeastOneAdminException;
 import eu.domibus.ext.delegate.services.cache.CacheServiceDelegate;
 import eu.domibus.api.multitenancy.DomainService;
@@ -30,7 +30,7 @@ import java.util.List;
  * @since 5.0
  */
 @Transactional
-public class UserManagementServiceTestIT extends AbstractIT {
+public class UserManagementServiceTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserManagementServiceTestIT.class);
 

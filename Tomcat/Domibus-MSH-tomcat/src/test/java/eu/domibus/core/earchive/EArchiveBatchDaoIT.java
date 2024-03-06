@@ -1,6 +1,6 @@
 package eu.domibus.core.earchive;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.EArchiveBatchEntity;
 import eu.domibus.api.earchive.EArchiveRequestType;
 import eu.domibus.common.JPAConstants;
@@ -20,7 +20,7 @@ import javax.persistence.PersistenceContext;
  * @since 5.0
  */
 @Transactional
-public class EArchiveBatchDaoIT extends AbstractIT {
+public class EArchiveBatchDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveBatchDaoIT.class);
 

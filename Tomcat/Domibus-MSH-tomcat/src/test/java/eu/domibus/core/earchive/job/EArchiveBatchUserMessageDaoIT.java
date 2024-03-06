@@ -1,6 +1,6 @@
 package eu.domibus.core.earchive.job;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.EArchiveRequestType;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.util.DateUtil;
@@ -28,7 +28,7 @@ import java.util.UUID;
  * @since 5.0
  */
 @Transactional
-public class EArchiveBatchUserMessageDaoIT extends AbstractIT {
+public class EArchiveBatchUserMessageDaoIT extends AbstractTomcatTestIT {
 
     @Autowired
     EArchiveBatchUserMessageDao eArchiveBatchUserMessageDao;

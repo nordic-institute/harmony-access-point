@@ -1,6 +1,6 @@
 package eu.domibus.core.ebms3.receiver;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.core.ebms3.receiver.interceptor.AbortChainInterceptor;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.cxf.binding.soap.SoapMessage;
@@ -19,7 +19,7 @@ import java.util.UUID;
  * @author Lucian Furca
  * @since 5.2
  */
-public class AbortChainInterceptorIT extends AbstractIT {
+public class AbortChainInterceptorIT extends AbstractTomcatTestIT {
 
     @Autowired
     SoapSampleUtil soapSampleUtil;

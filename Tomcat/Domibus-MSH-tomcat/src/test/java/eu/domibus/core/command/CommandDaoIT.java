@@ -1,6 +1,6 @@
 package eu.domibus.core.command;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.clustering.CommandDao;
 import eu.domibus.core.clustering.CommandEntity;
@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @author Cosmin Baciu
  * @since 4.0.1
  */
-public class CommandDaoIT extends AbstractIT {
+public class CommandDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(CommandDaoIT.class);
 

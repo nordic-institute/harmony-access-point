@@ -1,6 +1,6 @@
 package eu.domibus.core;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.alerts.AlertLevel;
 import eu.domibus.core.alerts.dao.AlertDao;
 import eu.domibus.core.alerts.model.common.AlertCriteria;
@@ -28,7 +28,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
  * @since 4.0
  */
 @Transactional
-public class SequenceGeneratorIT extends AbstractIT {
+public class SequenceGeneratorIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(SequenceGeneratorIT.class);
 

@@ -1,6 +1,6 @@
 package eu.domibus.ext.delegate.mapper;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pmode.PModeArchiveInfo;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.ext.domain.PModeArchiveInfoDTO;
@@ -18,7 +18,7 @@ import java.util.List;
  * @since 5.0
  */
 @Transactional
-public class PModeExtMapperTestIT extends AbstractIT {
+public class PModeExtMapperTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     private PModeExtMapper pModeExtMapper;

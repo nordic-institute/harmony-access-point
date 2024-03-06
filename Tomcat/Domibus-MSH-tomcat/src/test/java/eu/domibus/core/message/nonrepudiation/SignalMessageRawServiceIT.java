@@ -1,6 +1,6 @@
 package eu.domibus.core.message.nonrepudiation;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.SignalMessage;
@@ -19,7 +19,7 @@ import java.util.Date;
  * @since 5.0
  */
 @Transactional
-public class SignalMessageRawServiceIT extends AbstractIT {
+public class SignalMessageRawServiceIT extends AbstractTomcatTestIT {
 
     public static final String RAW_XML = "TEST";
     @Autowired

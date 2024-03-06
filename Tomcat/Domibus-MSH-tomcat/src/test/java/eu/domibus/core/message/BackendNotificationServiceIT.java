@@ -1,6 +1,5 @@
 package eu.domibus.core.message;
 
-import eu.domibus.test.ITTestsService;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
@@ -17,22 +16,23 @@ import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.plugin.BackendConnectorHelper;
-import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.BackendConnector;
-import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
+import eu.domibus.test.ITTestsService;
 import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
-import eu.domibus.web.rest.ro.MessageLogResultRO;
 import org.apache.neethi.Policy;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -49,7 +49,6 @@ import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING;
-import static eu.domibus.common.NotificationType.DEFAULT_PUSH_NOTIFICATIONS;
 import static eu.domibus.jms.spi.InternalJMSConstants.UNKNOWN_RECEIVER_QUEUE;
 import static eu.domibus.messaging.MessageConstants.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -60,9 +59,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
     @Autowired
     protected MessageExchangeService messageExchangeService;
-
-    @Autowired
-    BackendConnectorProvider backendConnectorProvider;
 
     @Autowired
     SoapSampleUtil soapSampleUtil;
@@ -125,7 +121,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(BackendNotificationServiceIT.class);
 
-    BackendConnectorMock backendConnector;
     String messageId, filename;
 
     @Transactional
@@ -137,15 +132,15 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
         uploadPMode();
 
-        backendConnector = new BackendConnectorMock("wsPlugin");
-        Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class)))
-                .thenReturn(backendConnector);
+        Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
+                .thenReturn(backendConnectorMock);
     }
 
     @Transactional
     @AfterEach
     public void after() {
-        backendConnector.clear();
+        backendConnectorMock.clear();
+        Mockito.reset(pluginAsyncNotificationConfiguration);
         List<MessageLogInfo> list = userMessageLogDao.findAllInfoPaged(0, 100, "ID_PK", true, new HashMap<>(), Collections.emptyList());
         if (list.size() > 0) {
             list.forEach(el -> {
@@ -161,19 +156,19 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
         final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
 
-        assertEquals(backendConnector.getDeliverMessageEvent().getMessageId(), messageId);
+        assertEquals(backendConnectorMock.getDeliverMessageEvent().getMessageId(), messageId);
 
         final Ebms3Messaging ebms3Messaging = messageUtil.getMessagingWithDom(soapResponse);
         assertNotNull(ebms3Messaging);
 
-        assertEquals(backendConnector.getDeliverMessageEvent().getMessageId(), messageId);
+        assertEquals(backendConnectorMock.getDeliverMessageEvent().getMessageId(), messageId);
     }
 
     @Test
     @Transactional
     public void testValidateAndNotifyAsync() throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
 
-        Mockito.when(pluginAsyncNotificationConfiguration.getBackendConnector()).thenReturn(backendConnector);
+        Mockito.when(pluginAsyncNotificationConfiguration.getBackendConnector()).thenReturn(backendConnectorMock);
         Mockito.when(pluginAsyncNotificationConfiguration.getBackendNotificationQueue()).thenReturn(notifyBackendWebServiceQueue);
 
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
@@ -200,7 +195,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
         deleteAllMessages(messageId);
 
-        MessageDeletedBatchEvent messageDeletedBatchEvent = backendConnector.getMessageDeletedBatchEvent();
+        MessageDeletedBatchEvent messageDeletedBatchEvent = backendConnectorMock.getMessageDeletedBatchEvent();
         assertEquals(1, messageDeletedBatchEvent.getMessageDeletedEvents().size());
         MessageDeletedEvent singleMessageDeletedEvent = messageDeletedBatchEvent.getMessageDeletedEvents().get(0);
         assertEquals(singleMessageDeletedEvent.getMessageId(), messageId);
@@ -231,8 +226,8 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
         String messageId = itTestsService.sendMessageWithStatus(MessageStatus.SEND_ENQUEUED);
 
-        PayloadSubmittedEvent payloadSubmittedEvent = backendConnector.getPayloadSubmittedEvent();
-        PayloadProcessedEvent payloadProcessedEvent = backendConnector.getPayloadProcessedEvent();
+        PayloadSubmittedEvent payloadSubmittedEvent = backendConnectorMock.getPayloadSubmittedEvent();
+        PayloadProcessedEvent payloadProcessedEvent = backendConnectorMock.getPayloadProcessedEvent();
         assertEquals(payloadSubmittedEvent.getMessageId(), messageId);
         assertNotNull(payloadSubmittedEvent.getMessageEntityId());
         assertEquals(payloadProcessedEvent.getMessageId(), messageId);
@@ -266,7 +261,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
         messageSenderErrorHandler.handleError(new Exception());
 
-        MessageSendFailedEvent messageSendFailedEvent = backendConnector.getMessageSendFailedEvent();
+        MessageSendFailedEvent messageSendFailedEvent = backendConnectorMock.getMessageSendFailedEvent();
         assertEquals(messageSendFailedEvent.getMessageId(), messageId);
         assertNotNull(messageSendFailedEvent.getMessageEntityId());
 
@@ -282,7 +277,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
         mshWebserviceTest.invoke(soapMessage);
 
-        DeliverMessageEvent messageReceivedEvent = backendConnector.getDeliverMessageEvent();
+        DeliverMessageEvent messageReceivedEvent = backendConnectorMock.getDeliverMessageEvent();
         assertEquals(messageReceivedEvent.getMessageId(), messageId);
         assertNotNull(messageReceivedEvent.getMessageEntityId());
         assertEquals(messageReceivedEvent.getProps().get(MSH_ROLE), eu.domibus.common.MSHRole.RECEIVING.name());
@@ -301,7 +296,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
             //do nothing here, make the assertions below
         }
 
-        MessageReceiveFailureEvent messageReceivedFailure = backendConnector.getMessageReceiveFailureEvent();
+        MessageReceiveFailureEvent messageReceivedFailure = backendConnectorMock.getMessageReceiveFailureEvent();
         assertEquals(messageReceivedFailure.getMessageId(), messageId);
         assertNotNull(messageReceivedFailure.getMessageEntityId());
         assertEquals(messageReceivedFailure.getProps().get(MSH_ROLE), eu.domibus.common.MSHRole.RECEIVING.name());

@@ -1,6 +1,6 @@
 package eu.domibus.core.util;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Disabled;
@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-public class FileServiceUtilTestIT extends AbstractIT {
+public class FileServiceUtilTestIT extends AbstractTomcatTestIT {
 
     final File parentDir = new File("target/test");
 

@@ -1,6 +1,6 @@
 package eu.domibus.ext.delegate.mapper;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.EArchiveBatchRequestDTO;
 import eu.domibus.api.earchive.EArchiveBatchStatus;
 import eu.domibus.api.util.TsidUtil;
@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @since 5.0
  */
 @Transactional
-public class EArchiveExtMapperTestIT extends AbstractIT {
+public class EArchiveExtMapperTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     private EArchiveExtMapper archiveExtMapper;

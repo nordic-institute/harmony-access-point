@@ -1,6 +1,6 @@
 package eu.domibus.ext.delegate.mapper;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.alerts.AlertEvent;
 import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.ext.domain.AlertEventDTO;
@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
  * @since 5.0
  */
 @Transactional
-public class AlertExtMapperTestIT extends AbstractIT {
+public class AlertExtMapperTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     private AlertExtMapper alertExtMapper;

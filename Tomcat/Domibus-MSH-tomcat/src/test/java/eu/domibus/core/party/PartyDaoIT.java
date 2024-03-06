@@ -1,6 +1,6 @@
 package eu.domibus.core.party;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.common.model.configuration.Identifier;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @since 4.0
  */
 @Transactional
-public class PartyDaoIT extends AbstractIT {
+public class PartyDaoIT extends AbstractTomcatTestIT {
 
     @PersistenceContext
     private javax.persistence.EntityManager em;

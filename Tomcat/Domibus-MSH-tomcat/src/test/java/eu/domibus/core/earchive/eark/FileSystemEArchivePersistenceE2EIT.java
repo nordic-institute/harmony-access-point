@@ -1,7 +1,7 @@
 package eu.domibus.core.earchive.eark;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -53,7 +53,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @since 5.0
  */
 @Transactional
-public class FileSystemEArchivePersistenceE2EIT extends AbstractIT {
+public class FileSystemEArchivePersistenceE2EIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FileSystemEArchivePersistenceE2EIT.class);
 
@@ -101,10 +101,9 @@ public class FileSystemEArchivePersistenceE2EIT extends AbstractIT {
     @Transactional
     @BeforeEach
     public void setUp() throws Exception {
-        payloadFileStorageProvider.initialize();
 
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
-                .thenReturn(new BackendConnectorMock("name"));
+                .thenReturn(backendConnectorMock);
         // because we must not use DirtyContext do not use common identifiers!
         //messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         messageId = UUID.randomUUID() + "@domibus.eu";

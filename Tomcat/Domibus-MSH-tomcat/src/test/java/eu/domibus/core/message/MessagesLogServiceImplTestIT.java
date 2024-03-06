@@ -1,6 +1,6 @@
 package eu.domibus.core.message;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.test.ITTestsService;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
@@ -33,7 +33,7 @@ import static org.junit.Assert.*;
  * @since 5.0
  */
 @Transactional
-public class MessagesLogServiceImplTestIT extends AbstractIT {
+public class MessagesLogServiceImplTestIT extends AbstractTomcatTestIT {
     public static final String MPC = "UserMessageLogDaoITMpc";
 
     @Autowired

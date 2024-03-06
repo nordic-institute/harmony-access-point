@@ -1,6 +1,6 @@
 package eu.domibus.core.message.dictionary;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.PartProperty;
 import eu.domibus.api.model.Property;
 import eu.domibus.core.message.UserMessageDefaultFactory;
@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @since 5.0
  */
 @Transactional
-public class PartPropertyDaoTestIT extends AbstractIT {
+public class PartPropertyDaoTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     PartPropertyDao partPropertyDao;

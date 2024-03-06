@@ -9,6 +9,7 @@ import eu.domibus.core.message.MessagingService;
 import eu.domibus.core.message.UserMessageLogDefaultService;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.messaging.XmlProcessingException;
+import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.Submission;
 import eu.domibus.test.PModeUtil;
 import eu.domibus.test.common.BackendConnectorMock;
@@ -86,7 +87,7 @@ public class ReceiveDeliverMessageJMSIT extends AbstractBackendJMSIT {
         final MapMessage mapMessage = createJMSMessageForReceive();
 
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
-                .thenReturn(new BackendConnectorMock("JMS"));
+                .thenReturn((BackendConnector)jmsPlugin);
 
         pModeUtil.uploadPmode();
 

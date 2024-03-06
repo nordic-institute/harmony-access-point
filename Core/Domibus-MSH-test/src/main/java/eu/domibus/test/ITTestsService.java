@@ -22,6 +22,7 @@ import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.notification.AsyncNotificationConfiguration;
+import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
@@ -127,7 +128,7 @@ public class ITTestsService {
     public UserMessageLog sendMessageWithStatus(MessageStatus endStatus, String messageId) throws MessagingProcessingException {
 
         Submission submission = submissionUtil.createSubmission(messageId);
-        final String dbMessageId = messageSubmitter.submit(submission, "mybackend");
+        final String dbMessageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
         final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(dbMessageId, MSHRole.SENDING);
         userMessageLogDao.setMessageStatus(userMessageLog, endStatus);

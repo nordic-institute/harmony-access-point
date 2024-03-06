@@ -1,6 +1,6 @@
 package eu.domibus.core.certificate;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
 import eu.domibus.logging.DomibusLogger;
@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @since 4.0
  */
 @Transactional
-public class CertificateDaoImplIT extends AbstractIT {
+public class CertificateDaoImplIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CertificateDaoImplIT.class);
 

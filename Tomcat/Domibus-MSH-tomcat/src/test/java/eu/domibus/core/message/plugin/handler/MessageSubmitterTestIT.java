@@ -32,7 +32,8 @@ import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.handler.MessageSubmitter;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
 import org.apache.neethi.Policy;
@@ -66,7 +67,7 @@ import static eu.domibus.test.common.SubmissionUtil.DOMIBUS_BLUE;
 import static eu.domibus.test.common.SubmissionUtil.DOMIBUS_RED;
 
 @Transactional
-public class MessageSubmitterTestIT extends AbstractIT {
+public class MessageSubmitterTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     DynamicDiscoveryAssertionUtil dynamicDiscoveryAssertionUtil;
@@ -123,8 +124,6 @@ public class MessageSubmitterTestIT extends AbstractIT {
 
     @BeforeEach
     public void before() {
-        payloadFileStorageProvider.initialize();
-
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
         Mockito.when(backendConnector.getRequiredNotifications()).thenReturn(NotificationType.DEFAULT_PUSH_NOTIFICATIONS);
     }
@@ -148,7 +147,7 @@ public class MessageSubmitterTestIT extends AbstractIT {
 
         Submission submission = submissionUtil.createSubmission();
         uploadPMode();
-        final String messageId = messageSubmitter.submit(submission, "mybackend");
+        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
         //put the real manager back
         itTestsService.setJmsManager(savedJmsManagerField);
@@ -246,7 +245,7 @@ public class MessageSubmitterTestIT extends AbstractIT {
         submission.getFromParties().add(new Submission.Party("blue_gw", "urn:fdc:peppol.eu:2017:identifiers:ap"));
         final String finalRecipient = "0208:1111";
         finalRecipientProperty.setValue(finalRecipient);
-        final String messageId = messageSubmitter.submit(submission, "mybackend");
+        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
         //we check that the discovered certificate was added to the truststore by the dynamic discovery mechanism
         final X509Certificate certificateFromTruststore = multiDomainCryptoService.getCertificateFromTruststore(currentDomain, expectedDiscoveredPartyName);
@@ -281,7 +280,7 @@ public class MessageSubmitterTestIT extends AbstractIT {
 
         uploadPMode();
         try {
-            messageSubmitter.submit(submission, "mybackend");
+            messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
             Assertions.fail("Messaging exception should have been thrown");
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof MessagingProcessingException);
@@ -296,7 +295,7 @@ public class MessageSubmitterTestIT extends AbstractIT {
 
         uploadPMode();
         try {
-            messageSubmitter.submit(submission, "mybackend");
+            messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
             Assertions.fail("Messaging exception should have been thrown");
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof MessagingProcessingException);

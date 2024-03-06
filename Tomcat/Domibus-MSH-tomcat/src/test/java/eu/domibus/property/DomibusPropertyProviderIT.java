@@ -1,6 +1,6 @@
 package eu.domibus.property;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -35,7 +35,7 @@ import static eu.domibus.property.ExternalTestModulePropertyManager.*;
  * @author Ion Perpegel
  * @since 4.2
  */
-public class DomibusPropertyProviderIT extends AbstractIT {
+public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
 
     @Autowired
     org.springframework.cache.CacheManager cacheManager;

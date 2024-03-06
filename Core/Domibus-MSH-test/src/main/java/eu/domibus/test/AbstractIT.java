@@ -173,9 +173,6 @@ public abstract class AbstractIT {
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
-
-    protected BackendConnectorMock backendConnectorMock;
-
     public static boolean springContextInitialized = false;
 
     @BeforeAll
@@ -240,10 +237,7 @@ public abstract class AbstractIT {
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
     }
 
-    protected List<BackendConnector<?, ?>> getBackendConnectors() {
-        backendConnectorMock = backendConnectorMocksProvider.getObject();
-        return Arrays.asList(backendConnectorMock);
-    }
+    protected abstract List<BackendConnector<?, ?>> getBackendConnectors();
 
     protected static void copyActiveMQFile(File domibusConfigLocation) throws IOException {
         DomibusResourcesUtil.copyActiveMQFile(domibusConfigLocation);

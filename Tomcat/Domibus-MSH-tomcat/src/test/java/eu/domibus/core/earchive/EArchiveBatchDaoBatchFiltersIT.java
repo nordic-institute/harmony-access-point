@@ -1,6 +1,6 @@
 package eu.domibus.core.earchive;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.*;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.common.JPAConstants;
@@ -35,7 +35,7 @@ import static org.junit.jupiter.params.provider.Arguments.of;
  */
 @SuppressWarnings("unused")
 @Transactional
-public class EArchiveBatchDaoBatchFiltersIT extends AbstractIT {
+public class EArchiveBatchDaoBatchFiltersIT extends AbstractTomcatTestIT {
     // test data
     private static final String BATCH_ID_00 = "BATCH_ID_00@" + UUID.randomUUID();
 
