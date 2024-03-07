@@ -13,6 +13,8 @@ import java.util.Date;
 @Table(name = "WS_PLUGIN_TB_MESSAGE_LOG")
 @NamedQuery(name = "WSMessageLogEntity.findByMessageId",
         query = "select wsMessageLogEntity from WSMessageLogEntity wsMessageLogEntity where wsMessageLogEntity.messageId=:MESSAGE_ID")
+@NamedQuery(name = "WSMessageLogEntity.findByMessageEntityId",
+        query = "select wsMessageLogEntity from WSMessageLogEntity wsMessageLogEntity where wsMessageLogEntity.messageEntityId=:MESSAGE_ENTITY_ID")
 @NamedQuery(name = "WSMessageLogEntity.findAll",
         query = "select wsMessageLogEntity from WSMessageLogEntity wsMessageLogEntity order by wsMessageLogEntity.received asc")
 @NamedQuery(name = "WSMessageLogEntity.findAllByFinalRecipient",
@@ -25,6 +27,9 @@ public class WSMessageLogEntity extends AbstractWSEntity {
 
     @Column(name = "MESSAGE_ID")
     private String messageId;
+
+    @Column(name = "MESSAGE_ENTITY_ID")
+    private Long messageEntityId;
 
     @Column(name = "CONVERSATION_ID")
     private String conversationId;
@@ -48,15 +53,24 @@ public class WSMessageLogEntity extends AbstractWSEntity {
     public WSMessageLogEntity() {
     }
 
-    public WSMessageLogEntity(String messageId, String conversationId, String refToMessageId, String fromPartyId,
+    public WSMessageLogEntity(String messageId, Long messageEntityId, String conversationId, String refToMessageId, String fromPartyId,
                               String finalRecipient, String originalSender, Date received) {
         this.messageId = messageId;
+        this.messageEntityId = messageEntityId;
         this.conversationId = conversationId;
         this.refToMessageId = refToMessageId;
         this.fromPartyId = fromPartyId;
         this.finalRecipient = finalRecipient;
         this.originalSender = originalSender;
         this.received = received;
+    }
+
+    public Long getMessageEntityId() {
+        return messageEntityId;
+    }
+
+    public void setMessageEntityId(Long messageEntityId) {
+        this.messageEntityId = messageEntityId;
     }
 
     public String getMessageId() {

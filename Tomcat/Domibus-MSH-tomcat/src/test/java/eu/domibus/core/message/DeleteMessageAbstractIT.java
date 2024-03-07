@@ -1,16 +1,16 @@
 package eu.domibus.core.message;
 
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
-import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.messaging.XmlProcessingException;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.test.common.MessageDBUtil;
 import eu.domibus.test.common.SoapSampleUtil;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
@@ -27,10 +27,7 @@ import java.util.List;
  * @author idragusa
  * @since 5.0
  */
-public abstract class DeleteMessageAbstractIT extends AbstractIT {
-
-    @Autowired
-    protected BackendConnectorProvider backendConnectorProvider;
+public abstract class DeleteMessageAbstractIT extends AbstractTomcatTestIT {
 
     @Autowired
     protected MessageRetentionDefaultService messageRetentionService;
@@ -62,7 +59,6 @@ public abstract class DeleteMessageAbstractIT extends AbstractIT {
     @Transactional
     @BeforeEach
     public void before() throws XmlProcessingException, IOException {
-        payloadFileStorageProvider.initialize();
     }
 
     protected String receiveMessageToDelete() throws SOAPException, IOException, ParserConfigurationException, SAXException {

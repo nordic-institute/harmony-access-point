@@ -1,6 +1,6 @@
 package eu.domibus.core;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.KeyStoreContentInfo;
@@ -30,7 +30,7 @@ import static eu.domibus.core.crypto.TLSCertificateManagerImpl.TLS_TRUSTSTORE_NA
  * @since 5.0
  */
 @Transactional
-public class TLSCertificateManagerIT extends AbstractIT {
+public class TLSCertificateManagerIT extends AbstractTomcatTestIT {
     public static final String KEYSTORES = "keystores";
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSCertificateManagerIT.class);

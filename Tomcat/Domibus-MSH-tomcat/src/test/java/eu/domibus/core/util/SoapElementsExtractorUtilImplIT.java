@@ -1,6 +1,6 @@
 package eu.domibus.core.util;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.core.ebms3.SoapElementsExtractorUtilImpl;
 import org.apache.commons.io.IOUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
@@ -21,7 +21,7 @@ import java.util.Objects;
  * @since 5.2
  */
 @Transactional
-public class SoapElementsExtractorUtilImplIT extends AbstractIT {
+public class SoapElementsExtractorUtilImplIT extends AbstractTomcatTestIT {
     public static String ENCRYPTION_METHOD_ALGORITHM_RSA = "http://www.w3.org/2009/xmlenc11#rsa-oaep";
 
     @Autowired

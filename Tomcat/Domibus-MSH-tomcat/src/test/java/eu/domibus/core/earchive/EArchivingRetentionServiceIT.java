@@ -1,7 +1,7 @@
 package eu.domibus.core.earchive;
 
 import com.codahale.metrics.MetricRegistry;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.*;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.multitenancy.DomainService;
@@ -48,7 +48,7 @@ import static java.util.Collections.singletonList;
  * @since 5.0
  */
 @Transactional
-public class EArchivingRetentionServiceIT extends AbstractIT {
+public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchivingRetentionServiceIT.class);
 

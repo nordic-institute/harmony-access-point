@@ -1,6 +1,6 @@
 package eu.domibus.core.audit;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.core.user.ui.User;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -15,7 +15,7 @@ import javax.persistence.PersistenceContext;
  * @since 4.0
  */
 @Transactional
-public class AuditIT extends AbstractIT {
+public class AuditIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AuditIT.class);
 

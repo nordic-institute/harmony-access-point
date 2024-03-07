@@ -1,6 +1,6 @@
 package eu.domibus.core.message;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.model.Ebms3UserMessage;
 import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.UserMessage;
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @author Cosmin Baciu
  * @since 5.0
  */
-public class Ebms3ConverterTestIT extends AbstractIT {
+public class Ebms3ConverterTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     Ebms3Converter ebms3Converter;

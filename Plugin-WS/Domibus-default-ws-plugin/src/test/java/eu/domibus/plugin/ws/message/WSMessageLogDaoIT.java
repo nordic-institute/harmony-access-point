@@ -95,26 +95,26 @@ public class WSMessageLogDaoIT extends AbstractBackendWSIT {
     @Test
     @Transactional
     public void findAll_WithFilter() {
-       List<WSMessageLogEntity> wsMessageLogEntityList =  wsMessageLogDao.findAllWithFilter(null, "domibus-blue", null,
+       List<WSMessageLogEntity> wsMessageLogEntityList =  wsMessageLogDao.findAllWithFilter(null, null,"domibus-blue", null,
                 null, null, null, null, null, 0);
        Assertions.assertTrue(CollectionUtils.isNotEmpty(wsMessageLogEntityList));
        Assertions.assertEquals(2, wsMessageLogEntityList.size());
        Assertions.assertEquals("messageID_1", wsMessageLogEntityList.get(0).getMessageId());
 
-        wsMessageLogEntityList =  wsMessageLogDao.findAllWithFilter(null, "domibus-blue", null,
+        wsMessageLogEntityList =  wsMessageLogDao.findAllWithFilter(null, null, "domibus-blue", null,
                 "refToMessageID_2", null, null, null, null, 0);
         Assertions.assertTrue(CollectionUtils.isNotEmpty(wsMessageLogEntityList));
         Assertions.assertEquals(1, wsMessageLogEntityList.size());
         Assertions.assertEquals("messageID_2", wsMessageLogEntityList.get(0).getMessageId());
 
-        wsMessageLogEntityList =  wsMessageLogDao.findAllWithFilter(null, null, "conversationID_3",
+        wsMessageLogEntityList =  wsMessageLogDao.findAllWithFilter(null, null,null, "conversationID_3",
                 null, null, null, null, null, 0);
         Assertions.assertTrue(CollectionUtils.isNotEmpty(wsMessageLogEntityList));
         Assertions.assertEquals(1, wsMessageLogEntityList.size());
         Assertions.assertEquals("messageID_3", wsMessageLogEntityList.get(0).getMessageId());
 
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
-        wsMessageLogEntityList =  wsMessageLogDao.findAllWithFilter(null, null, null,
+        wsMessageLogEntityList =  wsMessageLogDao.findAllWithFilter(null, null, null, null,
                 null, null, null, now.minus(Period.ofDays(3)), now, 0);
         Assertions.assertTrue(CollectionUtils.isNotEmpty(wsMessageLogEntityList));
         Assertions.assertEquals(3, wsMessageLogEntityList.size());

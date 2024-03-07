@@ -1,6 +1,6 @@
 package eu.domibus.core.earchive;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.*;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -32,7 +32,7 @@ import static eu.domibus.core.earchive.EArchivingDefaultService.SANITY_ID;
  * @since 5.0
  */
 @Transactional
-public class EArchivingDefaultServiceIT extends AbstractIT {
+public class EArchivingDefaultServiceIT extends AbstractTomcatTestIT {
 
     @Autowired
     EArchivingDefaultService eArchivingService;

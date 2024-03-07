@@ -1,6 +1,6 @@
 package eu.domibus.core.message.attempt;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.test.ITTestsService;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
 import eu.domibus.api.model.MSHRole;
@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @since 3.3
  */
 @Transactional
-public class MessageAttemptDaoTestIT extends AbstractIT {
+public class MessageAttemptDaoTestIT extends AbstractTomcatTestIT {
 
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageAcknowledgementDao.class);
 

@@ -1,6 +1,6 @@
 package eu.domibus.core.message.dictionary;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.NotificationStatus;
@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @since 5.0.3
  */
 @Transactional
-public class StaticDictionaryServiceImplTestIT extends AbstractIT {
+public class StaticDictionaryServiceImplTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     StaticDictionaryServiceImpl staticDictionaryService;

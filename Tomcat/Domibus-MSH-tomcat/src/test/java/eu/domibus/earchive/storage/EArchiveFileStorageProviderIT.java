@@ -1,6 +1,6 @@
 package eu.domibus.earchive.storage;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.core.earchive.storage.EArchiveFileStorage;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
@@ -16,7 +16,7 @@ import java.util.Set;
  * @author François Gautier
  * @since 5.0
  */
-public class EArchiveFileStorageProviderIT extends AbstractIT {
+public class EArchiveFileStorageProviderIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveFileStorageProviderIT.class);
 

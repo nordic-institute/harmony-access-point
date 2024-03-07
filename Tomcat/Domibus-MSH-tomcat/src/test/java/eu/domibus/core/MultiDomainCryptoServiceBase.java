@@ -1,6 +1,6 @@
 package eu.domibus.core;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
@@ -45,7 +45,7 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
  * @since 5.0
  */
 
-public class MultiDomainCryptoServiceBase extends AbstractIT {
+public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
     public static final String KEYSTORES = "keystores";
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MultiDomainCryptoServiceBase.class);

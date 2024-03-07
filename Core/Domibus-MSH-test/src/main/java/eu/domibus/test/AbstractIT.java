@@ -1,8 +1,6 @@
 package eu.domibus.test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.*;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
@@ -18,6 +16,7 @@ import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
+import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -31,6 +30,8 @@ import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
+import eu.domibus.plugin.BackendConnector;
+import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.DomibusMTTestDatasourceConfiguration;
 import eu.domibus.web.spring.DomibusWebConfiguration;
 import org.apache.commons.collections4.CollectionUtils;
@@ -40,6 +41,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
@@ -111,13 +114,16 @@ public abstract class AbstractIT {
     protected ITTestsService itTestsService;
 
     @Autowired
-    SuperUserManagementServiceImpl superUserManagementService;
+    protected SuperUserManagementServiceImpl superUserManagementService;
 
     @Autowired
-    UserManagementServiceImpl userManagementService;
+    protected DomibusConditionUtil domibusConditionUtil;
 
     @Autowired
-    UserMessageDao userMessageDao;
+    protected UserManagementServiceImpl userManagementService;
+
+    @Autowired
+    protected UserMessageDao userMessageDao;
 
     @Autowired
     protected DomibusApplicationContextListener domibusApplicationContextListener;
@@ -150,13 +156,19 @@ public abstract class AbstractIT {
     protected UserRoleDao userRoleDao;
 
     @Autowired
-    DomainService domainService;
+    protected DomainService domainService;
 
     @Autowired
     protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
-    DomibusPropertyProvider domibusPropertyProvider;
+    protected BackendConnectorProvider backendConnectorProvider;
+
+    @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
+    @Autowired
+    protected ObjectProvider<BackendConnectorMock> backendConnectorMocksProvider;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
@@ -208,6 +220,10 @@ public abstract class AbstractIT {
                     domainTaskExecutor.submit(waitUntilDatabaseIsInitializedRunnable, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
                 }
 
+                //needed to avoid an error in eu.domibus.core.plugin.routing.BackendFilterInitializerService.updateMessageFilters
+                final List<BackendConnector<?, ?>> backendConnectors = getBackendConnectors();
+                Mockito.when(backendConnectorProvider.getBackendConnectors()).thenReturn(backendConnectors);
+
                 domibusApplicationContextListener.initializeForTests();
 
                 createSuperUser();
@@ -220,6 +236,8 @@ public abstract class AbstractIT {
         //set the default domain as the current domain
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
     }
+
+    protected abstract List<BackendConnector<?, ?>> getBackendConnectors();
 
     protected static void copyActiveMQFile(File domibusConfigLocation) throws IOException {
         DomibusResourcesUtil.copyActiveMQFile(domibusConfigLocation);
@@ -251,7 +269,7 @@ public abstract class AbstractIT {
 
     protected void createSuperUser() {
         final List<User> usersWithFilters = superUserManagementService.findUsersWithFilters(AuthRole.ROLE_AP_ADMIN, TEST_SUPER_USERNAME, null, 0, 10);
-        if(usersWithFilters.size() > 0) {
+        if (usersWithFilters.size() > 0) {
             return;
         }
 
@@ -268,7 +286,7 @@ public abstract class AbstractIT {
 
     protected void createUser() {
         final List<User> usersWithFilters = userManagementService.findUsersWithFilters(AuthRole.ROLE_USER, TEST_ROLE_USER_USERNAME, null, 0, 10);
-        if(usersWithFilters.size() > 0) {
+        if (usersWithFilters.size() > 0) {
             return;
         }
 
@@ -350,30 +368,6 @@ public abstract class AbstractIT {
 
     protected void waitUntilDatabaseIsInitialized() {
         with().pollInterval(500, TimeUnit.MILLISECONDS).await().atMost(10, TimeUnit.SECONDS).until(databaseIsInitialized());
-    }
-
-    protected void waitUntilMessageHasStatus(String messageId, MSHRole mshRole, MessageStatus messageStatus) {
-        with().pollInterval(500, TimeUnit.MILLISECONDS).await().atMost(5, TimeUnit.SECONDS)
-                .until(messageHasStatus(messageId, mshRole, messageStatus));
-    }
-
-    protected void waitUntilMessageIsAcknowledged(String messageId) {
-        waitUntilMessageHasStatus(messageId, MSHRole.SENDING, MessageStatus.ACKNOWLEDGED);
-    }
-
-    protected void waitUntilMessageIsReceived(String messageId) {
-        waitUntilMessageHasStatus(messageId, MSHRole.RECEIVING, MessageStatus.RECEIVED);
-    }
-
-    protected void waitUntilMessageIsInWaitingForRetry(String messageId) {
-        waitUntilMessageHasStatus(messageId, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY);
-    }
-
-    protected Callable<Boolean> messageHasStatus(String messageId, MSHRole mshRole, MessageStatus messageStatus) {
-        return () -> {
-            domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
-            return messageStatus == userMessageLogDao.getMessageStatus(messageId, mshRole);
-        };
     }
 
     protected Callable<Boolean> databaseIsInitialized() {

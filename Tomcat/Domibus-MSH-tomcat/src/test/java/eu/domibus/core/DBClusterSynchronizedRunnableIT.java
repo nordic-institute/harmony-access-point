@@ -1,6 +1,6 @@
 package eu.domibus.core;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.multitenancy.lock.DBClusterSynchronizedRunnable;
 import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
 import eu.domibus.core.spring.lock.LockEntity;
@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Ion Perpegel
  * @since 5.0
  */
-public class DBClusterSynchronizedRunnableIT extends AbstractIT {
+public class DBClusterSynchronizedRunnableIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(DBClusterSynchronizedRunnableIT.class);
     public static final String SELECT_FROM_TABLE_WHERE_VALUE_IN_LIST = "select e from LockEntity e where lockKey in :TEST_VALUES";

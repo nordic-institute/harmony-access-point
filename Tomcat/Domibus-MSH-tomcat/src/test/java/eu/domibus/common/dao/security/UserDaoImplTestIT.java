@@ -1,6 +1,6 @@
 package eu.domibus.common.dao.security;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.user.ui.User;
@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Thomas Dussart, Ion Perpegel
  * @since 3.3
  */
-public class UserDaoImplTestIT extends AbstractIT {
+public class UserDaoImplTestIT extends AbstractTomcatTestIT {
     @Autowired
     private UserDao userDao;
 

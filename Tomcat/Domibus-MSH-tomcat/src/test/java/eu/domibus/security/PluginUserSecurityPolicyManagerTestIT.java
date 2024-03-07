@@ -1,6 +1,6 @@
 package eu.domibus.security;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
@@ -26,7 +26,7 @@ import javax.persistence.PersistenceContext;
  * @since 4.1
  */
 @Transactional
-public class PluginUserSecurityPolicyManagerTestIT extends AbstractIT {
+public class PluginUserSecurityPolicyManagerTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     PluginUserSecurityPolicyManager userSecurityPolicyManager;

@@ -9,6 +9,7 @@ import eu.domibus.core.message.MessagingService;
 import eu.domibus.core.message.UserMessageLogDefaultService;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.messaging.XmlProcessingException;
+import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.Submission;
 import eu.domibus.test.PModeUtil;
 import eu.domibus.test.common.BackendConnectorMock;
@@ -39,9 +40,6 @@ import static eu.domibus.plugin.jms.JMSMessageConstants.MESSAGE_ID;
  */
 @WireMockTest
 public class ReceiveDeliverMessageJMSIT extends AbstractBackendJMSIT {
-
-    @Autowired
-    private JMSPluginImpl jmsPluginImpl;
 
     @Autowired
     @Qualifier(DomibusJMSConstants.DOMIBUS_JMS_CONNECTION_FACTORY)
@@ -89,7 +87,7 @@ public class ReceiveDeliverMessageJMSIT extends AbstractBackendJMSIT {
         final MapMessage mapMessage = createJMSMessageForReceive();
 
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
-                .thenReturn(new BackendConnectorMock("JMS"));
+                .thenReturn((BackendConnector)jmsPlugin);
 
         pModeUtil.uploadPmode();
 
@@ -98,7 +96,7 @@ public class ReceiveDeliverMessageJMSIT extends AbstractBackendJMSIT {
         mapMessage.setStringProperty(MESSAGE_ID, messageId); // Cleaning the message ID since it is supposed to submit a new message.
         mapMessage.setStringProperty(JMSMessageConstants.JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY, JMSMessageConstants.MESSAGE_TYPE_SUBMIT);
         // The downloaded MapMessage is used as input parameter for the real Test case here!
-        jmsPluginImpl.receiveMessage(mapMessage);
+        jmsPlugin.receiveMessage(mapMessage);
 
         // Verifies that the message is really in the queue
         Message message = popMessageFromQueue();
@@ -137,10 +135,10 @@ public class ReceiveDeliverMessageJMSIT extends AbstractBackendJMSIT {
         System.out.println("MapMessage: " + mapMessage);
         mapMessage.setStringProperty(JMSMessageConstants.JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY, JMSMessageConstants.MESSAGE_TYPE_SUBMIT);
         // The downloaded MapMessage is used as input parameter for the real Test case here!
-        jmsPluginImpl.receiveMessage(mapMessage);
+        jmsPlugin.receiveMessage(mapMessage);
         popMessageFromQueue();
 
-        jmsPluginImpl.receiveMessage(mapMessage);
+        jmsPlugin.receiveMessage(mapMessage);
         // Verifies that the message is really in the queue
         Message message = popMessageFromQueue();
         Assertions.assertEquals(message.getStringProperty(JMSMessageConstants.MESSAGE_ID), messageId);

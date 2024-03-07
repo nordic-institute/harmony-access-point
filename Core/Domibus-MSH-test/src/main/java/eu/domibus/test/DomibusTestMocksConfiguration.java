@@ -1,9 +1,7 @@
 package eu.domibus.test;
 
-import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
-import eu.domibus.core.plugin.BackendConnectorHelper;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
 import eu.domibus.web.converter.CustomMappingJackson2HttpMessageConverter;
@@ -35,12 +33,6 @@ public class DomibusTestMocksConfiguration {
     @Bean
     public BackendConnectorProvider backendConnectorProvider() {
         return Mockito.mock(BackendConnectorProvider.class);
-    }
-
-    @Primary
-    @Bean
-    public BackendConnectorHelper backendConnectorHelper() {
-        return Mockito.mock(BackendConnectorHelper.class);
     }
 
     @Primary

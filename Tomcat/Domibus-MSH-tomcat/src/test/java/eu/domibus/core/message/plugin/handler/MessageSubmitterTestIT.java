@@ -5,7 +5,6 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.MessageEvent;
@@ -33,8 +32,8 @@ import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.handler.MessageSubmitter;
-import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
 import org.apache.neethi.Policy;
@@ -44,9 +43,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
@@ -71,16 +67,7 @@ import static eu.domibus.test.common.SubmissionUtil.DOMIBUS_BLUE;
 import static eu.domibus.test.common.SubmissionUtil.DOMIBUS_RED;
 
 @Transactional
-public class MessageSubmitterTestIT extends AbstractIT {
-
-    @Configuration
-    static class ContextConfiguration {
-        @Primary
-        @Bean
-        public BackendConnectorService backendConnectorProvider() {
-            return Mockito.mock(BackendConnectorService.class);
-        }
-    }
+public class MessageSubmitterTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     DynamicDiscoveryAssertionUtil dynamicDiscoveryAssertionUtil;
@@ -125,9 +112,6 @@ public class MessageSubmitterTestIT extends AbstractIT {
     BackendConnectorHelper backendConnectorHelper;
 
     @Autowired
-    PluginAsyncNotificationConfiguration pluginAsyncNotificationConfiguration;
-
-    @Autowired
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
@@ -140,10 +124,8 @@ public class MessageSubmitterTestIT extends AbstractIT {
 
     @BeforeEach
     public void before() {
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(backendConnector)).thenReturn(NotificationType.DEFAULT_PUSH_NOTIFICATIONS);
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
-
-        payloadFileStorageProvider.initialize();
+        Mockito.when(backendConnector.getRequiredNotifications()).thenReturn(NotificationType.DEFAULT_PUSH_NOTIFICATIONS);
     }
 
     @Test
@@ -159,33 +141,18 @@ public class MessageSubmitterTestIT extends AbstractIT {
     }
 
     @Test
-    public void messageSendSuccessWithStaticDiscovery() throws MessagingProcessingException, IOException, EbMS3Exception, SOAPException, ParserConfigurationException, SAXException {
+    public void messageSendSuccessWithStaticDiscovery() throws Exception {
         //we save the JMS manager to restore it later
-        Object saveField = ReflectionTestUtils.getField(userMessageDefaultService, "jmsManager");
-        ReflectionTestUtils.setField(userMessageDefaultService, "jmsManager", new JMSManagerImpl() {
-            public void sendMessageToQueue(JmsMessage message, Queue destination) {
-                //we simulate the dispatch of the JMS message
-                String domainCode = message.getStringProperty(MessageConstants.DOMAIN);
-                Long messageEntityId = Long.valueOf(message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID));
-                String messageId = message.getStringProperty(MessageConstants.MESSAGE_ID);
-                messageSenderService.sendUserMessage(messageId, messageEntityId, 0);
-            }
-        });
-
-        final SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage("validAS4Response.xml", "123");
-        Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.anyString(), Mockito.any(Policy.class), Mockito.any(LegConfiguration.class), Mockito.anyString())).thenReturn(soapMessage);
-
-        //reliability is OK
-        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(LegConfiguration.class))).thenReturn(ReliabilityChecker.CheckResult.OK);
+        Object savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
 
         Submission submission = submissionUtil.createSubmission();
         uploadPMode();
-        final String messageId = messageSubmitter.submit(submission, "mybackend");
-
-        assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, DOMIBUS_BLUE, DOMIBUS_RED);
+        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
         //put the real manager back
-        ReflectionTestUtils.setField(userMessageDefaultService, "jmsManager", saveField);
+        itTestsService.setJmsManager(savedJmsManagerField);
+
+        assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, DOMIBUS_BLUE, DOMIBUS_RED);
 
         //reset the mocks so that they don't interfere with other tests
 //        Mockito.clearInvocations(mshDispatcher);
@@ -278,7 +245,7 @@ public class MessageSubmitterTestIT extends AbstractIT {
         submission.getFromParties().add(new Submission.Party("blue_gw", "urn:fdc:peppol.eu:2017:identifiers:ap"));
         final String finalRecipient = "0208:1111";
         finalRecipientProperty.setValue(finalRecipient);
-        final String messageId = messageSubmitter.submit(submission, "mybackend");
+        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
         //we check that the discovered certificate was added to the truststore by the dynamic discovery mechanism
         final X509Certificate certificateFromTruststore = multiDomainCryptoService.getCertificateFromTruststore(currentDomain, expectedDiscoveredPartyName);
@@ -313,7 +280,7 @@ public class MessageSubmitterTestIT extends AbstractIT {
 
         uploadPMode();
         try {
-            messageSubmitter.submit(submission, "mybackend");
+            messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
             Assertions.fail("Messaging exception should have been thrown");
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof MessagingProcessingException);
@@ -328,7 +295,7 @@ public class MessageSubmitterTestIT extends AbstractIT {
 
         uploadPMode();
         try {
-            messageSubmitter.submit(submission, "mybackend");
+            messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
             Assertions.fail("Messaging exception should have been thrown");
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof MessagingProcessingException);

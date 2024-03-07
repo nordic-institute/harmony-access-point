@@ -1,7 +1,7 @@
 package eu.domibus.core.error;
 
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MSHRoleEntity;
 import eu.domibus.api.model.UserMessage;
@@ -31,7 +31,7 @@ import java.util.Map;
  * @since 5.0
  */
 @Transactional
-public class ErrorLogDaoIT extends AbstractIT {
+public class ErrorLogDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(ErrorLogDaoIT.class);
     public static final long USER_MESSAGE_ENTITY_ID = 19700101L;

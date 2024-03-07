@@ -1,6 +1,6 @@
 package eu.domibus.core.plugin.handler;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.test.ITTestsService;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.usermessage.UserMessageService;
@@ -18,6 +18,7 @@ import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.handler.MessageRetriever;
 import eu.domibus.plugin.handler.MessageSubmitResult;
 import eu.domibus.plugin.handler.MessageSubmitter;
+import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
 import org.apache.commons.collections4.CollectionUtils;
@@ -41,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @since 5.2
  */
 @Transactional
-public class MessageRetrieverTestIT extends AbstractIT {
+public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
 
     public static final String DOMIBUS_MESSAGE_ID = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
@@ -163,7 +164,7 @@ public class MessageRetrieverTestIT extends AbstractIT {
     public void testBrowseMessageForSentMessageWithEntityId() throws Exception {
         Submission submissionToSend = submissionUtil.createSubmission();
         uploadPMode();
-        final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(submissionToSend, "mybackend");
+        final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(submissionToSend, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
         final Submission submission = messageRetriever.browseMessage(messageSubmitResult.getMessageEntityId());
         assertNotNull(submission);
@@ -179,7 +180,7 @@ public class MessageRetrieverTestIT extends AbstractIT {
 
 
         try {
-            final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(submission, "mybackend");
+            final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof MessagingProcessingException);
         }

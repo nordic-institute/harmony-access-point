@@ -1,6 +1,6 @@
 package eu.domibus.ext.delegate.services.message;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.test.ITTestsService;
 import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.common.ErrorResult;
@@ -26,7 +26,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Transactional
-public class MessageRetrieverServiceDelegateIT extends AbstractIT {
+public class MessageRetrieverServiceDelegateIT extends AbstractTomcatTestIT {
     private static final String MESS_ID = UUID.randomUUID().toString();
     private static final String MESS_1 = "msg_ack_100";
 
@@ -38,15 +38,6 @@ public class MessageRetrieverServiceDelegateIT extends AbstractIT {
 
     @Autowired
     BackendConnectorProvider backendConnectorProvider;
-
-    @Configuration
-    static class ContextConfiguration {
-        @Primary
-        @Bean
-        public BackendConnectorService backendConnectorProvider() {
-            return Mockito.mock(BackendConnectorService.class);
-        }
-    }
 
     @Test
     public void testDownloadMessageAuthUserNok() {

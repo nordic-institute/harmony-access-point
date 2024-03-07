@@ -1,7 +1,7 @@
 package eu.domibus.core.util;
 
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -19,7 +19,7 @@ import java.util.Date;
  * @author Cosmin Baciu
  * @since 5.2
  */
-public class TsidUtilImplIT extends AbstractIT {
+public class TsidUtilImplIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TsidUtilImplIT.class);
     public static final long TSID_DIFFERENCE_BETWEEN_2_DATES_WITH_ONE_HOUR_DIFFERENCE = 15099494400000L;

@@ -1,6 +1,6 @@
 package eu.domibus.core.pmode;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pmode.PModeArchiveInfo;
 import eu.domibus.common.model.configuration.ConfigurationRaw;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @since 5.0
  */
 @Transactional
-public class ConfigurationRawDAOIT  extends AbstractIT {
+public class ConfigurationRawDAOIT  extends AbstractTomcatTestIT {
 
     public static final String LAST_DESCRIPTION = "Last and current";
 

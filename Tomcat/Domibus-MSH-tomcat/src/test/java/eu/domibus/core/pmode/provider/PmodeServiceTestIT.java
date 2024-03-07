@@ -1,6 +1,6 @@
 package eu.domibus.core.pmode.provider;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.Party;
@@ -27,7 +27,7 @@ import static org.junit.Assert.assertTrue;
  * @since 5.1.1
  */
 @Transactional
-public class PmodeServiceTestIT extends AbstractIT {
+public class PmodeServiceTestIT extends AbstractTomcatTestIT {
 
 
     @Autowired

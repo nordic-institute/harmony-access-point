@@ -1,6 +1,6 @@
 package eu.domibus.core.message;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.model.Ebms3MessageInfo;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
@@ -57,18 +57,9 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class MshWebServiceTestIT extends AbstractIT {
+public class MshWebServiceTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MshWebServiceTestIT.class);
-
-    @Configuration
-    static class ContextConfiguration {
-        @Primary
-        @Bean
-        public BackendConnectorService backendConnectorProvider() {
-            return Mockito.mock(BackendConnectorService.class);
-        }
-    }
 
     @Autowired
     MessageRetentionDefaultService messageRetentionService;
@@ -145,7 +136,6 @@ public class MshWebServiceTestIT extends AbstractIT {
     @BeforeEach
     public void before() throws IOException, XmlProcessingException {
         uploadPMode();
-        payloadFileStorageProvider.initialize();
     }
 
     @Test
@@ -194,7 +184,7 @@ public class MshWebServiceTestIT extends AbstractIT {
         BackendFilter backendFilter = Mockito.mock(BackendFilter.class);
         Mockito.when(routingService.getMatchingBackendFilter(Mockito.any(UserMessage.class))).thenReturn(backendFilter);
         Mockito.when(backendFilter.getBackendName()).thenReturn("jmsPlugin");
-        Mockito.when(pluginAsyncNotificationConfiguration.getBackendConnector()).thenReturn(new BackendConnectorMock("jmsPlugin"));
+        Mockito.when(pluginAsyncNotificationConfiguration.getBackendConnector()).thenReturn(backendConnectorMock);
         Mockito.when(pluginAsyncNotificationConfiguration.getQueueName()).thenReturn("notificationQueue");
         Mockito.when(pluginAsyncNotificationConfiguration.getBackendNotificationQueue()).thenReturn(queue);
 

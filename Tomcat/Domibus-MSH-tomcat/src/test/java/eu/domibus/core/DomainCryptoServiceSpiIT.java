@@ -1,6 +1,6 @@
 package eu.domibus.core;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.core.crypto.spi.DomainCryptoServiceSpi;
 import eu.domibus.core.crypto.spi.DomainSpi;
@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * @since 5.1
  */
 
-public class DomainCryptoServiceSpiIT extends AbstractIT {
+public class DomainCryptoServiceSpiIT extends AbstractTomcatTestIT {
 
     @Autowired
     private DomainCryptoServiceSpi domainCryptoServiceSpi;

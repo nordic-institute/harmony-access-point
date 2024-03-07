@@ -1,6 +1,6 @@
 package eu.domibus.core.pmode;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.security.AuthRole;
@@ -46,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SuppressWarnings("ConstantConditions")
 @Transactional
-public class UploadPModeIT extends AbstractIT {
+public class UploadPModeIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UploadPModeIT.class);
 

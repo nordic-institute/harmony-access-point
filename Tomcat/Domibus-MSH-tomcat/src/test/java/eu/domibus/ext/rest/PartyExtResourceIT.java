@@ -1,6 +1,6 @@
 package eu.domibus.ext.rest;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.ext.domain.*;
 import eu.domibus.logging.DomibusLogger;
@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * The complete rest endpoint integration tests
  */
 @Transactional
-public class PartyExtResourceIT extends AbstractIT {
+public class PartyExtResourceIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(PartyExtResourceIT.class);
 

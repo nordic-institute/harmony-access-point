@@ -10,16 +10,15 @@ import static eu.domibus.backendConnector.TestWSPluginPropertyManager.TEST_WSPLU
  * @author Ion perpegel
  * @since 5.2
  */
-@Service
 public class TestWSPluginMock extends BackendConnectorBaseMock {
 
     public static final String TEST_WS_PLUGIN = "wsPlugin";
 
-    @Autowired
     TestWSPluginPropertyManager testWSPluginPropertyManager;
 
-    public TestWSPluginMock() {
+    public TestWSPluginMock(TestWSPluginPropertyManager testWSPluginPropertyManager) {
         super(TEST_WS_PLUGIN);
+        this.testWSPluginPropertyManager = testWSPluginPropertyManager;
     }
 
     @Override

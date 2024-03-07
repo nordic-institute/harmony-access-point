@@ -77,7 +77,9 @@ public interface BackendConnector<U, T> {
      * @return the message object with the given messageId
      * @throws MessageNotFoundException if the message was not found
      */
-    T downloadMessage(final String messageId, final T target, boolean markAsDownloaded) throws MessageNotFoundException;
+    default T downloadMessage(final String messageId, final T target, boolean markAsDownloaded) throws MessageNotFoundException {
+        return null;
+    }
 
     /**
      * provides the message with the corresponding messageId. A target object (i.e. an instance of javax.jms.Message)
@@ -85,18 +87,42 @@ public interface BackendConnector<U, T> {
      * factory (i.e. a JMS session).
      *
      * @param messageEntityId the entity id of the message to retrieve
-     * @param target    the target object to be filled.
+     * @param target          the target object to be filled.
      * @return the message object with the given messageId
      * @throws MessageNotFoundException if the message was not found
      */
     T downloadMessage(final Long messageEntityId, final T target) throws MessageNotFoundException;
 
     /**
+     * provides the message with the corresponding messageId. A target object (i.e. an instance of javax.jms.Message)
+     * can be provided. This is necessary in case the DTO for transfer to the backend is constructed by a
+     * factory (i.e. a JMS session).
+     *
+     * @param messageEntityId the entity id of the message to retrieve
+     * @param target          the target object to be filled.
+     * @return the message object with the given messageId
+     * @throws MessageNotFoundException if the message was not found
+     */
+    T downloadMessage(final Long messageEntityId, final T target, boolean markAsDownloaded) throws MessageNotFoundException;
+
+    /**
      * Validates the message status and marks it as downloaded
-     * @param messageId the messageId of the message to browse
+     *
+     * @param messageId the messageId of the message to download
      * @throws MessageNotFoundException if the message was not found
      */
     void markMessageAsDownloaded(final String messageId) throws MessageNotFoundException;
+
+    /**
+     * Validates the message status and marks it as downloaded
+     *
+     * @param messageEntityId the message entity id of the message to download
+     * @throws MessageNotFoundException if the message was not found
+     */
+    default void markMessageAsDownloaded(final Long messageEntityId) throws MessageNotFoundException {
+
+    }
+
     /**
      * Browses the message with the corresponding messageId. A target object (i.e. an instance of javax.jms.Message)
      * can be provided. This is necessary in case the DTO for transfer to the backend is constructed by a
@@ -117,7 +143,7 @@ public interface BackendConnector<U, T> {
      * factory (i.e. a JMS session).
      *
      * @param messageEntityId the entity id of the message to browse
-     * @param target    the target object to be filled.
+     * @param target          the target object to be filled.
      * @return the message object with the given messageId
      * @throws MessageNotFoundException if the message was not found
      */

@@ -1,6 +1,6 @@
 package eu.domibus.core.ebms3.receiver;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.ext.exceptions.DomibusErrorCode;
@@ -14,7 +14,7 @@ import java.util.MissingResourceException;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 
-public class FaultInHandlerIT extends AbstractIT {
+public class FaultInHandlerIT extends AbstractTomcatTestIT {
     public static final String MESSAGE_ID = "123";
 
     @Autowired

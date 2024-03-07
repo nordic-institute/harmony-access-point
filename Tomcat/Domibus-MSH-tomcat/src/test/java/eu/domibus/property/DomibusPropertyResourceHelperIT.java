@@ -1,6 +1,6 @@
 package eu.domibus.property;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.property.DomibusProperty;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
@@ -24,7 +24,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * @since 5.0
  */
 @Service
-public class DomibusPropertyResourceHelperIT extends AbstractIT {
+public class DomibusPropertyResourceHelperIT extends AbstractTomcatTestIT {
 
     @Autowired
     DomibusPropertyResourceHelperImpl configurationPropertyResourceHelper;

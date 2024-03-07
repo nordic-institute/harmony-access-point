@@ -1,6 +1,6 @@
 package eu.domibus.core.alert;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.alerts.AlertLevel;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.alerts.dao.AlertDao;
@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @since 4.0
  */
 @Transactional
-public class AlertDaoIT extends AbstractIT {
+public class AlertDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(AlertDaoIT.class);
 

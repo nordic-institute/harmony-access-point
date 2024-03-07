@@ -1,7 +1,7 @@
 package eu.domibus.ext.rest;
 
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.common.MSHRole;
 import eu.domibus.ext.domain.UserMessageDTO;
 import org.junit.jupiter.api.Assertions;
@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 
-public class UserMessageExtResourceIT extends AbstractIT {
+public class UserMessageExtResourceIT extends AbstractTomcatTestIT {
 
     public static final String TEST_ENDPOINT_BASE = "/ext/messages/usermessages";
     public static final String TEST_ENDPOINT_MESSAGE_ID = TEST_ENDPOINT_BASE + "/{messageId}";

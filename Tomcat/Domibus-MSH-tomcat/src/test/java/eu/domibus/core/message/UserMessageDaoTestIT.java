@@ -1,6 +1,6 @@
 package eu.domibus.core.message;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.model.*;
 import eu.domibus.common.MessageDaoTestUtil;
@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @Transactional
-public class UserMessageDaoTestIT extends AbstractIT {
+public class UserMessageDaoTestIT extends AbstractTomcatTestIT {
 
     private static final String STRING_TYPE = "string";
 

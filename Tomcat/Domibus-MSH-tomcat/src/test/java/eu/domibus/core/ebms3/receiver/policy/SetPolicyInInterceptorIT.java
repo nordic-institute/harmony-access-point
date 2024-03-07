@@ -1,6 +1,6 @@
 package eu.domibus.core.ebms3.receiver.policy;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.core.ebms3.receiver.leg.MessageLegConfigurationFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.test.common.SoapSampleUtil;
@@ -23,7 +23,7 @@ import java.util.UUID;
  * @since 3.3
  */
 @Transactional
-public class SetPolicyInInterceptorIT extends AbstractIT {
+public class SetPolicyInInterceptorIT extends AbstractTomcatTestIT {
 
     @Autowired
     SoapSampleUtil soapSampleUtil;
