@@ -115,8 +115,7 @@
         <sonar.core.coveragePlugin>jacoco</sonar.core.coveragePlugin>
         <sonar.host.url>http://localhost:9000/sonar/</sonar.host.url>
         <sonar.ws.timeout>300</sonar.ws.timeout>
-        <!-- downgrade Jacoco due to condy(Dynamic class-file constants - introduced in Java 11) issue causing a Jacoco conflict with Jmockit on Java 11: https://github.com/jacoco/jacoco/issues/896
-        When Jmockit-Jacoco conflict issue is fixed, please upgrade both-->
+        <!-- downgrade Jacoco due to condy(Dynamic class-file constants - introduced in Java 11) issue causing a Jacoco conflict with Jmockit on Java 11: https://github.com/jacoco/jacoco/issues/896 When Jmockit-Jacoco conflict issue is fixed, please upgrade both-->
         <jacoco.maven.plugin.version>0.8.3</jacoco.maven.plugin.version>
         <maven-surefire-plugin.version>3.2.5</maven-surefire-plugin.version>
         <maven-failsafe-plugin.version>3.2.5</maven-failsafe-plugin.version>
