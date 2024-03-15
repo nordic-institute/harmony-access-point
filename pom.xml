@@ -115,7 +115,8 @@
         <sonar.core.coveragePlugin>jacoco</sonar.core.coveragePlugin>
         <sonar.host.url>http://localhost:9000/sonar/</sonar.host.url>
         <sonar.ws.timeout>300</sonar.ws.timeout>
-        <jacoco.maven.plugin.version>0.8.11</jacoco.maven.plugin.version>
+        <!-- downgrade JaCoCo due to condy(Dynamic class-file constants - introduced in Java 11) issue causing a JaCoCo conflict with JMockit on Java 11: https://github.com/jacoco/jacoco/issues/896 When JMockit-JaCoCo conflict issue is fixed, please upgrade both-->
+        <jacoco.maven.plugin.version>0.8.3</jacoco.maven.plugin.version>
         <maven-surefire-plugin.version>3.2.5</maven-surefire-plugin.version>
         <maven-failsafe-plugin.version>3.2.5</maven-failsafe-plugin.version>
         <!--   Enable the proxy when running sonar from within the EC network -->
@@ -169,8 +170,6 @@
 
         <!-- For increased readability, please leave these Java properties at the very end -->
         <jdk.version>11</jdk.version>
-        <maven.compiler.source>${jdk.version}</maven.compiler.source>
-        <maven.compiler.target>${jdk.version}</maven.compiler.target>
         <enforcer-api.version>3.4.1</enforcer-api.version>
         <maven-core.version>3.9.6</maven-core.version>
         <javassist.version>3.30.2-GA</javassist.version>
@@ -1289,8 +1288,7 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${maven-compiler-plugin.version}</version>
                     <configuration>
-                        <source>${maven.compiler.source}</source>
-                        <target>${maven.compiler.target}</target>
+                        <release>${jdk.version}</release>
                         <encoding>UTF-8</encoding>
                     </configuration>
                 </plugin>
@@ -1340,15 +1338,13 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.1.2</version>
+                    <version>${maven-surefire-plugin.version}</version>
                     <executions>
                         <execution>
                             <id>default-test</id>
                             <configuration>
                                 <!--suppress UnresolvedMavenProperty -->
-                                <!-- Use the below line with ${surefire.argLine} when the jacoco plugin issue is fixed by EDELIVERY-12844 -->
-                                <!--                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${surefire.argLine}-->
-                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m
+                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${surefire.argLine}
                                     -javaagent:${settings.localRepository}/org/jmockit/jmockit/${jmockit.version}/jmockit-${jmockit.version}.jar
                                 </argLine>
                                 <excludes>
@@ -1372,9 +1368,7 @@
                             <configuration>
                                 <!-- Sets the VM argument line used when integration tests are run. -->
                                 <!--suppress UnresolvedMavenProperty -->
-                                <!-- Use the below line with ${failsafeArgLine} when the jacoco plugin issue is fixed by EDELIVERY-12844 -->
-                                <!--                                <argLine>-server -ea -Xms512m -Xmx3048m -Duser.language=en ${failsafeArgLine}-->
-                                <argLine>-server -ea -Xms512m -Xmx3048m -Duser.language=en
+                                <argLine>-server -ea -Xms512m -Xmx3048m -Duser.language=en ${failsafeArgLine}
                                     -javaagent:${settings.localRepository}/org/jmockit/jmockit/${jmockit.version}/jmockit-${jmockit.version}.jar
                                 </argLine>
                                 <!-- Skips integration tests if the value of skipITs property is true-->
