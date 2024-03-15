@@ -170,8 +170,6 @@
 
         <!-- For increased readability, please leave these Java properties at the very end -->
         <jdk.version>11</jdk.version>
-        <maven.compiler.source>${jdk.version}</maven.compiler.source>
-        <maven.compiler.target>${jdk.version}</maven.compiler.target>
         <enforcer-api.version>3.4.1</enforcer-api.version>
         <maven-core.version>3.9.6</maven-core.version>
         <javassist.version>3.30.2-GA</javassist.version>
@@ -1290,7 +1288,7 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${maven-compiler-plugin.version}</version>
                     <configuration>
-                        <release>11</release>
+                        <release>${jdk.version}</release>
                         <encoding>UTF-8</encoding>
                     </configuration>
                 </plugin>
