@@ -1,14 +1,14 @@
 package eu.domibus.core.ebms3;
 
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.cxf.CxfCurrentMessageService;
 import eu.domibus.core.ebms3.receiver.FaultInHandler;
 import eu.domibus.core.property.PropertyProviderHelper;
-import eu.domibus.test.AbstractIT;
 import org.apache.cxf.message.Exchange;
 import org.apache.cxf.message.Message;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.xml.ws.handler.soap.SOAPMessageContext;
 
 @Transactional
-public class FaultInHandlerTestIT extends AbstractIT {
+public class FaultInHandlerTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     FaultInHandler faultInHandler;
