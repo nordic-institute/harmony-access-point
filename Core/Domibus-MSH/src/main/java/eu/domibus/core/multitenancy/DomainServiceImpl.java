@@ -60,10 +60,8 @@ public class DomainServiceImpl implements DomainService {
     public List<Domain> getDomains() {
         if (domains == null) {
             synchronized (domainsLock) {
-                if (domains == null) {
                     domains = getAllValidDomains();
                 }
-            }
         }
         return domains;
     }
