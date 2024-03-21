@@ -24,7 +24,8 @@ import java.util.stream.Collectors;
  * Rest for managing user domains
  */
 @RestController
-@RequestMapping(value = "/rest/internal/super/userdomains")
+// needs to be user because of ECAS
+@RequestMapping(value = "/rest/internal/user/userdomains")
 public class UserDomainResource {
 
     private static final Logger LOG = DomibusLoggerFactory.getLogger(UserDomainResource.class);
