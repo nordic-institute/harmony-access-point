@@ -87,8 +87,8 @@ export class ErrorLogComponent extends mix(BaseListComponent)
       {
         name: 'Signal Message Id',
         prop: 'errorSignalMessageId',
-        width: 200,
-        minWidth: 190
+        width: 300,
+        minWidth: 290
       },
       {
         name: 'AP Role',
@@ -100,8 +100,8 @@ export class ErrorLogComponent extends mix(BaseListComponent)
         name: 'Message Id',
         cellTemplate: this.rawTextTpl,
         prop: 'messageInErrorId',
-        width: 350,
-        minWidth: 340
+        width: 300,
+        minWidth: 290
       },
       {
         name: 'Error Code',
