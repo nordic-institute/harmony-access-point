@@ -54,7 +54,7 @@ public class JMSPluginQueueServiceTest {
             jmsPluginQueueService.getJMSQueue((QueueContext) any, anyString, anyString);
         }};
 
-        final QueueContext queueContext = new QueueContext(messageId, service, action);
+        final QueueContext queueContext = new QueueContext(messageId, null, service, action);
         jmsPluginQueueService.getJMSQueue(queueContext, defaultQueueProperty, routingQueuePrefixProperty);
 
         new Verifications() {{

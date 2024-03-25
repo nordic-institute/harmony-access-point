@@ -114,10 +114,7 @@ public class SubmitMessageIT extends AbstractBackendWSIT {
         Messaging ebMSHeaderInfo = createMessageHeaderWs(payloadHref);
 
         //we modify the retry policy so that the message fails immediately and not goes in WAITING_FOR_RETRY
-        final CachingPModeProvider currentPModeProvider = (CachingPModeProvider) pModeProvider.getCurrentPModeProvider();
-        final ReceptionAwareness receptionAwareness = currentPModeProvider.getConfiguration().getBusinessProcesses().getAs4ConfigReceptionAwareness().stream().findFirst().orElse(null);
-        receptionAwareness.setRetryCount(1);
-        receptionAwareness.setRetryTimeout(0);
+        itTestsService.updatePmodeWithZeroRetries();
 
         //we save the JMS manager to restore it later
         Object savedJmsManagerField = itTestsService.prepareMocksForFailingSendingMessage(new RuntimeException("Simulating dispatch error"));

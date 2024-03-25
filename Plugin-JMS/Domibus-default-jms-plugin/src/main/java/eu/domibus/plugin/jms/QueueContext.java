@@ -12,14 +12,25 @@ public class QueueContext {
 
     protected String messageId;
 
+    protected Long messageEntityId;
+
     protected String service;
 
     protected String action;
 
-    public QueueContext(String messageId, String service, String action) {
+    public QueueContext(String messageId, Long messageEntityId, String service, String action) {
         this.messageId = messageId;
+        this.messageEntityId = messageEntityId;
         this.service = service;
         this.action = action;
+    }
+
+    public Long getMessageEntityId() {
+        return messageEntityId;
+    }
+
+    public void setMessageEntityId(Long messageEntityId) {
+        this.messageEntityId = messageEntityId;
     }
 
     public String getMessageId() {

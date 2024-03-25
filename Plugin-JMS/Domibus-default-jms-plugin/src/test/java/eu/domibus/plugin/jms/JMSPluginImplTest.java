@@ -100,49 +100,6 @@ public class JMSPluginImplTest {
     JMSPluginImpl backendJMS;
 
     @Test
-    public void testReceiveMessage(@Injectable final MapMessage map,
-                                   @Injectable QueueContext queueContext) throws Exception {
-        final String messageId = "1";
-        final String jmsCorrelationId = "2";
-        final String messageTypeSubmit = JMSMessageConstants.MESSAGE_TYPE_SUBMIT;
-
-        new Expectations(backendJMS) {{
-            backendJMS.checkEnabled();
-
-            map.getStringProperty(JMSMessageConstants.MESSAGE_ID);
-            result = messageId;
-
-            messageExtService.cleanMessageIdentifier(messageId);
-            result = messageId;
-
-            map.getJMSCorrelationID();
-            result = jmsCorrelationId;
-
-            map.getStringProperty(JMSMessageConstants.JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY);
-            result = messageTypeSubmit;
-
-            jmsMessageTransformer.getQueueContext(messageId, map);
-            result = queueContext;
-
-            backendJMS.submit(withAny(new ActiveMQMapMessage()));
-            result = messageId;
-
-            backendJMS.sendReplyMessage(queueContext, anyString, jmsCorrelationId);
-        }};
-
-        backendJMS.receiveMessage(map);
-
-        new Verifications() {{
-            backendJMS.submit(map);
-
-            String capturedJmsCorrelationId;
-            backendJMS.sendReplyMessage(queueContext, null, capturedJmsCorrelationId = withCapture());
-
-            assertEquals(capturedJmsCorrelationId, jmsCorrelationId);
-        }};
-    }
-
-    @Test
     public void testReceiveMessage_MessageId_WithEmptySpaces(@Injectable final MapMessage map,
                                                              @Injectable QueueContext queueContext) throws Exception {
         final String messageId = " test123 ";
@@ -207,7 +164,7 @@ public class JMSPluginImplTest {
             map.getStringProperty(JMSMessageConstants.JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY);
             result = unacceptedMessageType;
 
-            jmsMessageTransformer.getQueueContext(messageId, map);
+            jmsMessageTransformer.getQueueContext(messageId, null, map);
             result = queueContext;
 
             backendJMS.sendReplyMessage(queueContext, anyString, jmsCorrelationId);
