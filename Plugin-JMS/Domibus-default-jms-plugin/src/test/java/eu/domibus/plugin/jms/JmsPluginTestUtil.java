@@ -7,6 +7,10 @@ import javax.jms.JMSException;
 import javax.jms.Message;
 import java.util.List;
 
+/**
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 @Service
 public class JmsPluginTestUtil {
 
