@@ -7,8 +7,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DateUtil;
-import eu.domibus.api.util.TsidUtil;
-import eu.domibus.api.earchive.EArchiveBatchUserMessage;
+import eu.domibus.core.earchive.EArchiveBatchUserMessage;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.scheduler.DomibusQuartzJobBean;
@@ -24,6 +23,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static eu.domibus.api.model.DomibusDatePrefixedSequenceIdGeneratorGenerator.MIN;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
@@ -49,16 +49,7 @@ public class OngoingMessagesSanitizingWorker  extends DomibusQuartzJobBean {
     private DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
-    private UserMessageLogDao userMessageLogDao;
-
-    @Autowired
-    private MessageRetentionPartitionsService messageRetentionPartitionsService;
-
-    @Autowired
-    private DateUtil dateUtil;
-
-    @Autowired
-    TsidUtil tsidUtil;
+    OngoingMessageSanitizingService ongoingMessageSanitizingService;
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
@@ -72,13 +63,7 @@ public class OngoingMessagesSanitizingWorker  extends DomibusQuartzJobBean {
             return;
         }
 
-        int maxRetention = messageRetentionPartitionsService.getMaxRetention();
-        long lastMessageId = Long.MAX_VALUE;
-        if(maxRetention > 0) {
-            Date lastDateNotBeingProcessed = DateUtils.addMinutes(dateUtil.getUtcDate(), maxRetention * -1);
-            lastMessageId = tsidUtil.dateToTsid(lastDateNotBeingProcessed);
-        }
-        List<EArchiveBatchUserMessage> messagesNotFinalAsc = userMessageLogDao.findMessagesNotFinalAsc(0, lastMessageId);
+        List<EArchiveBatchUserMessage> messagesNotFinalAsc = ongoingMessageSanitizingService.findOngoingMessagesWhichAreNotProcessedAnymore();
         if(messagesNotFinalAsc.isEmpty()){
             LOG.debug("No ongoing messages found that are not still being processed.");
             return;
@@ -99,6 +84,8 @@ public class OngoingMessagesSanitizingWorker  extends DomibusQuartzJobBean {
         alertEvent.setEmailSubject(subject);
         alertEvent.setName(subject);
         //alertEvent.setEventType(EventType.OLD_ONGOING_MESSAGES); // TODO Francois GAUTIER 21/06/2023 EDELIVERY-11342
+
+        LOG.info("Sending ongoing message alert [{}]", alertEvent);
 
         pluginEventService.enqueueMessageEvent(alertEvent);
     }
