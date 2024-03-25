@@ -2,16 +2,21 @@
   <div id="formContainer">
     <form name="loginForm" #loginForm="ngForm" (ngSubmit)="login()">
 
-        <mat-form-field>
-          <mat-label>User Name:</mat-label>
+      <mat-card appearance="outlined">
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>User Name</mat-label>
           <input matInput name="username" [(ngModel)]="model.username"
                  required id="username_id" autocomplete="username">
         </mat-form-field>
-        <mat-form-field>
-          <mat-label>Password:</mat-label>
+
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>Password</mat-label>
           <input type="password" matInput name="password" [(ngModel)]="model.password"
                  required id="password_id" autocomplete="current-password">
         </mat-form-field>
+
+      </mat-card>
+
         <button mat-raised-button color="primary" [disabled]="!loginForm.form.valid" id="loginbutton_id"
                 button-click-behaviour>
           <mat-icon>input</mat-icon>
