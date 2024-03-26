@@ -4,6 +4,7 @@ import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.common.model.configuration.Mpc;
 import eu.domibus.common.model.configuration.ReceptionAwareness;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.ebms3.sender.MessageSenderService;
@@ -268,5 +269,21 @@ public class ITTestsService {
      */
     public void clearConnectorFromAsyncNotification() {
         asyncNotificationConfigurations.stream().forEach(asyncNotificationConfiguration -> ReflectionTestUtils.setField(asyncNotificationConfiguration, "backendConnector", null));
+    }
+
+    public void modifyPmodeRetryParameters(int retryTimeout, int retryCount) {
+        //we modify the retry policy so that the message fails immediately and not goes in WAITING_FOR_RETRY
+        final CachingPModeProvider currentPModeProvider = (CachingPModeProvider) pModeProvider.getCurrentPModeProvider();
+        final ReceptionAwareness receptionAwareness = currentPModeProvider.getConfiguration().getBusinessProcesses().getAs4ConfigReceptionAwareness().stream().findFirst().orElse(null);
+        receptionAwareness.setRetryCount(retryTimeout);
+        receptionAwareness.setRetryTimeout(retryCount);
+    }
+
+    public void modifyPmodeRetentionParameters(Integer retentionDownloaded, Integer retentionUnDownloaded) {
+        //we modify the retry policy so that the message fails immediately and not goes in WAITING_FOR_RETRY
+        final CachingPModeProvider currentPModeProvider = (CachingPModeProvider) pModeProvider.getCurrentPModeProvider();
+        final Mpc mpc = currentPModeProvider.getConfiguration().getMpcs().iterator().next();
+        mpc.setRetentionUndownloaded(retentionUnDownloaded);
+        mpc.setRetentionDownloaded(retentionDownloaded);
     }
 }
