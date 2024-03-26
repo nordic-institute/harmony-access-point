@@ -9,11 +9,14 @@ import eu.domibus.ext.domain.JmsMessageDTO;
  */
 public class ReplyMessageCreator {
     private String messageId;
+
+    private Long messageEntityId;
     private String errorMessage;
     private String correlationId;
 
-    ReplyMessageCreator(final String messageId, final String errorMessage, final String correlationId) {
+    ReplyMessageCreator(final String messageId, Long messageEntityId, final String errorMessage, final String correlationId) {
         this.messageId = messageId;
+        this.messageEntityId = messageEntityId;
         this.errorMessage = errorMessage;
         this.correlationId = correlationId;
     }
@@ -25,6 +28,9 @@ public class ReplyMessageCreator {
         jmsMessageBuilder.jmsCorrelationId(correlationId);
         if (messageId != null) {
             jmsMessageBuilder.property(JMSMessageConstants.MESSAGE_ID, messageId);
+        }
+        if(messageEntityId != null) {
+            jmsMessageBuilder.property(JMSMessageConstants.MESSAGE_ENTITY_ID, messageEntityId);
         }
         if (errorMessage != null) {
             jmsMessageBuilder.property("ErrorMessage", errorMessage);

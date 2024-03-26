@@ -256,6 +256,14 @@ public class ITTestsService {
         return savedJmsManagerField;
     }
 
+    public void updatePmodeWithZeroRetries() {
+        //we modify the retry policy so that the message fails immediately and not goes in WAITING_FOR_RETRY
+        final CachingPModeProvider currentPModeProvider = (CachingPModeProvider) pModeProvider.getCurrentPModeProvider();
+        final ReceptionAwareness receptionAwareness = currentPModeProvider.getConfiguration().getBusinessProcesses().getAs4ConfigReceptionAwareness().stream().findFirst().orElse(null);
+        receptionAwareness.setRetryCount(1);
+        receptionAwareness.setRetryTimeout(0);
+    }
+
     /**
      * Sets the connector to null for all async notifications; this is useful in tests to force delivering the messages from Domibus to the plugins in a synchronous way
      */
