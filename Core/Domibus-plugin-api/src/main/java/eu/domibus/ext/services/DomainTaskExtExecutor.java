@@ -9,6 +9,7 @@ import eu.domibus.ext.domain.DomainDTO;
  * @since 4.1
  * @deprecated Use {@link eu.domibus.ext.services.DomibusTaskExtExecutor}
  */
+@Deprecated
 public interface DomainTaskExtExecutor {
 
 

@@ -33,15 +33,15 @@
           {{totalMessage?.replace('$1', rowCount.toLocaleString())}}
         </div>
         <domibus-datatable-pager [grid]="this"
-          [pagerLeftArrowIcon]="'datatable-icon-left'"
-          [pagerRightArrowIcon]="'datatable-icon-right'"
-          [pagerPreviousIcon]="'datatable-icon-prev'"
-          [pagerNextIcon]="'datatable-icon-skip'"
-          [page]="curPage"
-          [size]="pageSize"
-          [count]="rowCount"
-          [hidden]="!((rowCount / pageSize) > 1)"
-          (change)="onFooterChange($event)">
+                                 [pagerLeftArrowIcon]="'datatable-icon-left'"
+                                 [pagerRightArrowIcon]="'datatable-icon-right'"
+                                 [pagerPreviousIcon]="'datatable-icon-prev'"
+                                 [pagerNextIcon]="'datatable-icon-skip'"
+                                 [page]="curPage"
+                                 [size]="pageSize"
+                                 [count]="rowCount"
+                                 [hidden]="!((rowCount / pageSize) > 1)"
+                                 (change)="onFooterChange($event)">
         </domibus-datatable-pager>
       </ng-template>
     </ngx-datatable-footer>

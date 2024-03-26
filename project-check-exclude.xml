@@ -761,4 +761,20 @@
         <cve>CVE-2023-45960</cve>
     </suppress>
 
+    <suppress>
+        <notes><![CDATA[
+   file name: dozer-5.4.0.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/net\.sf\.dozer/dozer@.*$</packageUrl>
+        <!-- Brought as a dependency by commons-test, used in testing environment -->
+        <cve>CVE-2014-9515</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: junit-4.12.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/junit/junit@.*$</packageUrl>
+        <!-- Brought as a dependency by commons-test, used in testing environment -->
+        <cve>CVE-2020-15250</cve>
+    </suppress>
 </suppressions>
