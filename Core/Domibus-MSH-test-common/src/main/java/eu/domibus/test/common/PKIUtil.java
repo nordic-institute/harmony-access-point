@@ -297,7 +297,7 @@ public class PKIUtil {
 
             List<String> certificatePolicies = certificatePoliciesOids.size() > i ? certificatePoliciesOids.get(i) : Collections.emptyList();
             KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
-            keyGen.initialize(1024);
+            keyGen.initialize(2048);
             KeyPair key = keyGen.generateKeyPair();
 
             X509v3CertificateBuilder certBuilder = new X509v3CertificateBuilder(new X500Name(issuer == null ? subject : issuer),

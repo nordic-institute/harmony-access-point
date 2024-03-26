@@ -37,7 +37,7 @@ public class DomainDaoImpl implements DomainDao {
 
     protected static final String DOMAIN_NAME_REGEX = "^[a-z0-9_]*$";
 
-    public static int DOMAIN_TITLE_MAX_LENGTH = 50;
+    protected static final int  DOMAIN_TITLE_MAX_LENGTH = 50;
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 

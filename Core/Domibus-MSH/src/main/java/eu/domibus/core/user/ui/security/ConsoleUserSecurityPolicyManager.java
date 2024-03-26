@@ -56,6 +56,10 @@ public class ConsoleUserSecurityPolicyManager extends UserSecurityPolicyManager<
     @Autowired
     UserSessionsService userSessionsService;
 
+    public ConsoleUserSecurityPolicyManager() {
+        super(transactionManager);
+    }
+
     @Override
     protected String getPasswordComplexityPatternProperty() {
         return PASSWORD_COMPLEXITY_PATTERN;

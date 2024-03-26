@@ -14,7 +14,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -60,9 +59,7 @@ public class DomainServiceImpl implements DomainService {
     public List<Domain> getDomains() {
         if (domains == null) {
             synchronized (domainsLock) {
-                if (domains == null) {
-                    domains = getAllValidDomains();
-                }
+                    domains = getAllValidDomains(); 
             }
         }
         return domains;

@@ -17,7 +17,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionCallbackWithoutResult;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.security.cert.X509Certificate;
 import java.util.Date;
@@ -47,7 +51,9 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
     protected PModeProvider pModeProvider;
     protected SignalService signalService;
 
-    public DynamicDiscoveryLookupService(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao, CertificateService certificateService, MultiDomainCryptoService multiDomainCryptoService, DomainContextProvider domainProvider, DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper, PModeProvider pModeProvider, SignalService signalService) {
+    private final PlatformTransactionManager transactionManager;
+
+    public DynamicDiscoveryLookupService(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao, CertificateService certificateService, MultiDomainCryptoService multiDomainCryptoService, DomainContextProvider domainProvider, DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper, PModeProvider pModeProvider, SignalService signalService, PlatformTransactionManager transactionManager) {
         this.dynamicDiscoveryLookupDao = dynamicDiscoveryLookupDao;
         this.certificateService = certificateService;
         this.multiDomainCryptoService = multiDomainCryptoService;
@@ -55,6 +61,7 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         this.dynamicDiscoveryLookupHelper = dynamicDiscoveryLookupHelper;
         this.pModeProvider = pModeProvider;
         this.signalService = signalService;
+        this.transactionManager = transactionManager;
     }
 
     @Override
@@ -77,7 +84,18 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
      */
     @Override
     public void afterDynamicDiscoveryLookup(String finalRecipientValue, String finalRecipientUrl, String partyName, String partyType, List<String> partyProcessNames, String certificateCn, X509Certificate x509Certificate) {
-        saveDynamicDiscoveryLookupTime(finalRecipientValue, finalRecipientUrl, partyName, partyType, partyProcessNames, certificateCn, x509Certificate);
+        try {
+            new TransactionTemplate(transactionManager).execute(new TransactionCallbackWithoutResult() {
+                @SuppressWarnings("squid:S2229")
+                //we can ignore the Sonar check here because the transaction is created by TransactionTemplate
+                protected void doInTransactionWithoutResult(TransactionStatus status) {
+                    saveDynamicDiscoveryLookupTime(finalRecipientValue, finalRecipientUrl, partyName, partyType, partyProcessNames, certificateCn, x509Certificate);
+                }
+            });
+        } catch (Exception e) {
+            LOG.error("Failed to  save dynamicDiscoveryLookupTime", e);
+        }
+
     }
 
     public String getEndpointURL(String finalRecipient) {

@@ -43,8 +43,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.ResourceLoader;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -70,15 +68,12 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringWriter;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
-import static eu.domibus.test.common.DomibusMTTestDatasourceConfiguration.ALL_DOMAINS;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.awaitility.Awaitility.with;
 
@@ -98,18 +93,22 @@ public abstract class AbstractIT {
 
     protected static final int SERVICE_PORT = 8892;
 
+    public static final String TEST_DOMAIN_1 = "test_domain1";
+    public static final String TEST_DOMAIN_2 = "test_domain2";
+    private static final List<Domain> ALL_DOMAINS = new ArrayList<>();
+    static {
+        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_1, TEST_DOMAIN_1));
+        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_2, TEST_DOMAIN_2));
+    }
+
     public static final String TEST_ADMIN_USERNAME = "admin";
-
-    public static final String TEST_ADMIN_PASSWORD = "123456";
-
     public static final String TEST_ROLE_USER_USERNAME = "user";
-    public static final String TEST_ROLE_USER_PASSWORD = "123456";
-
+    private static final String TEST_ROLE_USER_PASSWORD = "123456";
     public static final String TEST_SUPER_USERNAME = "super";
-    public static final String TEST_SUPER_PASSWORD = "123456";
+    private static final String TEST_SUPER_PASSWORD = "123456";
     public static final String DOMIBUS_CONFIG_LOCATION = "target/test-classes";
 
-    public ObjectMapper objectMapper = new ObjectMapper();
+    protected static final ObjectMapper objectMapper = new ObjectMapper();
 
     @Autowired
     protected ITTestsService itTestsService;
@@ -165,7 +164,7 @@ public abstract class AbstractIT {
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
-    public static boolean springContextInitialized = false;
+    private static boolean springContextInitialized = false;
 
     @BeforeAll
     public static void init() throws IOException {
@@ -409,7 +408,7 @@ public abstract class AbstractIT {
             return writer.getBuffer().toString().replaceAll("\n|\r", "");
         } catch (Exception exc) {
             Assertions.fail(exc.getMessage());
-            exc.printStackTrace();
+           LOG.error("Exception occurred: ", exc);
         }
         return null;
     }

@@ -14,7 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Transactional
 class ApplicationResourceIT extends BaseResourceIT {
-
+    private static final String TEST_ROLE_USER_PASSWORD = "123456";
     @BeforeEach
     public void setUp() {
         super.setUp();

@@ -18,8 +18,12 @@ import org.springframework.lang.Nullable;
 import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionCallbackWithoutResult;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -43,6 +47,8 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
 
     private static final String CREDENTIALS_EXPIRED = "Expired";
 
+    private final PlatformTransactionManager transactionManager;
+
     @Autowired
     private DomibusPropertyProvider domibusPropertyProvider;
 
@@ -54,6 +60,10 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
 
     @Autowired
     protected DomibusConfigurationService domibusConfigurationService;
+
+    protected UserSecurityPolicyManager(PlatformTransactionManager transactionManager) {
+        this.transactionManager = transactionManager;
+    }
 
     protected abstract String getPasswordComplexityPatternProperty();
 
@@ -178,7 +188,17 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
 
         String userName = user.getUserName();
         validateComplexity(userName, newPassword);
-        validateHistory(userName, newPassword);
+        try {
+            new TransactionTemplate(transactionManager).execute(new TransactionCallbackWithoutResult() {
+                @SuppressWarnings("squid:S2229")
+                //we can ignore the Sonar check here because the transaction is created by TransactionTemplate
+                protected void doInTransactionWithoutResult(TransactionStatus status) {
+                    validateHistory(userName, newPassword);
+                }
+            });
+        } catch (Exception e) {
+            LOG.error("Failed to validate history [" + userName + "]", e);
+        }
 
         user.setPassword(bCryptEncoder.encode(newPassword));
         user.setDefaultPassword(false);

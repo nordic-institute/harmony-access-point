@@ -20,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class DomainResourceIT extends BaseResourceIT {
 
+    private static final String TEST_SUPER_PASSWORD = "123456";
+
     @Autowired
     DomainResource domainResource;
 

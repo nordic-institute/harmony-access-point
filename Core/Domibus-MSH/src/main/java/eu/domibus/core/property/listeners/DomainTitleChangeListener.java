@@ -18,7 +18,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMAIN_T
  */
 @Service
 public class DomainTitleChangeListener implements DomibusPropertyChangeListener {
-    public static int DOMAIN_TITLE_MAX_LENGTH = 50;
+    private static final int DOMAIN_TITLE_MAX_LENGTH = 50;
 
     private final DomainService domainService;
 
