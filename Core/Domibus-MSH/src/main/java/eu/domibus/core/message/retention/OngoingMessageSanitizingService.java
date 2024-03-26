@@ -1,7 +1,8 @@
 package eu.domibus.core.message.retention;
 
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.api.util.DateUtil;
-import eu.domibus.core.earchive.EArchiveBatchUserMessage;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.core.message.UserMessageLogDao;
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.stereotype.Service;
@@ -9,7 +10,6 @@ import org.springframework.stereotype.Service;
 import java.util.Date;
 import java.util.List;
 
-import static eu.domibus.api.model.DomibusDatePrefixedSequenceIdGeneratorGenerator.MIN;
 
 /**
  * @author Cosmin Baciu
@@ -24,10 +24,13 @@ public class OngoingMessageSanitizingService {
 
     private UserMessageLogDao userMessageLogDao;
 
-    public OngoingMessageSanitizingService(MessageRetentionPartitionsService messageRetentionPartitionsService, DateUtil dateUtil, UserMessageLogDao userMessageLogDao) {
+    private TsidUtil tsidUtil;
+
+    public OngoingMessageSanitizingService(MessageRetentionPartitionsService messageRetentionPartitionsService, DateUtil dateUtil, UserMessageLogDao userMessageLogDao, TsidUtil tsidUtil) {
         this.messageRetentionPartitionsService = messageRetentionPartitionsService;
         this.dateUtil = dateUtil;
         this.userMessageLogDao = userMessageLogDao;
+        this.tsidUtil = tsidUtil;
     }
 
     public List<EArchiveBatchUserMessage> findOngoingMessagesWhichAreNotProcessedAnymore() {
@@ -35,8 +38,7 @@ public class OngoingMessageSanitizingService {
         long lastMessageId = Long.MAX_VALUE;
         if(maxRetention > 0) {
             Date lastDateNotBeingProcessed = DateUtils.addMinutes(dateUtil.getUtcDate(), maxRetention * -1);
-            String idPrefix = dateUtil.getIdPkDateHourPrefix(lastDateNotBeingProcessed);
-            lastMessageId = Long.parseLong(idPrefix + MIN);
+            lastMessageId = tsidUtil.dateToTsid(lastDateNotBeingProcessed);
         }
         List<EArchiveBatchUserMessage> messagesNotFinalAsc = userMessageLogDao.findMessagesNotFinalAsc(0, lastMessageId);
         return messagesNotFinalAsc;

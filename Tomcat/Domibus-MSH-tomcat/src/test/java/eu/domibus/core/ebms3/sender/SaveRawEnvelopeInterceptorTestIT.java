@@ -1,16 +1,16 @@
 package eu.domibus.core.ebms3.sender;
 
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.RawEnvelopeDto;
 import eu.domibus.api.model.SignalMessage;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.message.nonrepudiation.SaveRawEnvelopeInterceptor;
 import eu.domibus.core.message.nonrepudiation.SignalMessageRawEnvelopeDao;
-import eu.domibus.test.AbstractIT;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.xml.sax.SAXException;
 
@@ -21,7 +21,7 @@ import java.io.IOException;
 import java.util.Date;
 import java.util.UUID;
 
-public class SaveRawEnvelopeInterceptorTestIT extends AbstractIT {
+public class SaveRawEnvelopeInterceptorTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     SaveRawEnvelopeInterceptor saveRawEnvelopeInterceptor;

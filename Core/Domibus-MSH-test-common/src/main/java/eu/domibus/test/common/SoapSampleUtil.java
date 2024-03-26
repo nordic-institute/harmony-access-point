@@ -107,23 +107,4 @@ public class SoapSampleUtil {
         return StringUtils.joinWith(PModeConstants.PMODEKEY_SEPARATOR, senderParty,
                 receiverParty, service, action, agreement, legName);
     }
-
-    public SoapMessage createSoapMessage(String filename, String messageId) throws IOException {
-        String datasetString = IOUtils.toString(getClass().getClassLoader().getResourceAsStream("dataset/as4/" + filename), StandardCharsets.UTF_8);
-        datasetString = StringUtils.replace(datasetString, "MESSAGE_ID", messageId);
-        Reader reader = new StringReader(datasetString);
-        XMLStreamReader xmlReader = null;
-        XMLInputFactory factory = XMLInputFactory.newInstance(); // Or newFactory()
-        try {
-            xmlReader = factory.createXMLStreamReader(reader);
-        } catch (XMLStreamException e) {
-            throw new IllegalArgumentException("Could not create XML", e);
-        }
-
-        SoapMessage soapMessage = new SoapMessage(Soap11.getInstance());
-        soapMessage.setContent(XMLStreamReader.class, xmlReader);
-        soapMessage.setInterceptorChain(new PhaseInterceptorChain(new TreeSet<>()));
-        soapMessage.setExchange(new ExchangeImpl());
-        return soapMessage;
-    }
 }
