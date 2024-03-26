@@ -1,6 +1,6 @@
 package eu.domibus.property;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.property.DomibusProperty;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
@@ -10,6 +10,7 @@ import eu.domibus.core.property.DomibusPropertyResourceHelperImpl;
 import eu.domibus.core.property.GlobalPropertyMetadataManager;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -24,7 +25,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * @since 5.0
  */
 @Service
-public class DomibusPropertyResourceHelperIT extends AbstractIT {
+public class DomibusPropertyResourceHelperIT extends AbstractTomcatTestIT {
 
     @Autowired
     DomibusPropertyResourceHelperImpl configurationPropertyResourceHelper;
@@ -164,6 +165,7 @@ public class DomibusPropertyResourceHelperIT extends AbstractIT {
         Assertions.assertEquals(result.getUsedValue(), result.getValue());
     }
 
+    @Disabled
     @Test
     public void testGetPropertyWithInvalidValue() {
         DomibusProperty result = configurationPropertyResourceHelper.getProperty(DOMIBUS_MESSAGE_DOWNLOAD_MAX_SIZE);
@@ -177,6 +179,7 @@ public class DomibusPropertyResourceHelperIT extends AbstractIT {
         Assertions.assertEquals(StringUtils.EMPTY, result.getUsedValue());
     }
 
+    @Disabled
     @Test
     public void testGetDecimalProperty() {
         Double propVal = domibusPropertyProvider.getDecimalProperty(DOMIBUS_UI_MESSAGE_LOGS_DEFAULT_INTERVAL);

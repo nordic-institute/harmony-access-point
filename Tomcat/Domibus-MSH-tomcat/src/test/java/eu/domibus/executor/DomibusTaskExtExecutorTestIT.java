@@ -1,6 +1,6 @@
 package eu.domibus.executor;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.common.AuthRole;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.exceptions.DomainTaskExtException;
@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class DomibusTaskExtExecutorTestIT extends AbstractIT {
+public class DomibusTaskExtExecutorTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusTaskExtExecutorTestIT.class);
 

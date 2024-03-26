@@ -1,6 +1,6 @@
 package eu.domibus.core.message;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.*;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -25,7 +25,7 @@ import java.util.Date;
  * @since 5.0
  */
 @Transactional
-public class MessageExchangeServiceIT extends AbstractIT {
+public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
 
     @Autowired
     MessagesLogServiceImpl messagesLogService;

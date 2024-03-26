@@ -50,6 +50,7 @@
             <column name="MESSAGE_ID" type="VARCHAR(255)">
                 <constraints nullable="false"/>
             </column>
+            <column name="MESSAGE_ENTITY_ID" type="BIGINT"/>
             <column name="CONVERSATION_ID" type="VARCHAR(255)"/>
             <column name="REF_TO_MESSAGE_ID" type="VARCHAR(255)"/>
             <column name="FROM_PARTY_ID" type="VARCHAR(255)"/>

@@ -1,6 +1,7 @@
 package eu.domibus.web.rest;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.ro.LoginRO;
@@ -25,7 +26,7 @@ import static org.springframework.test.web.servlet.setup.SharedHttpSessionConfig
  * Base class for IT test classes that test resources
  */
 @Transactional
-public class BaseResourceIT extends AbstractIT {
+public class BaseResourceIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(BaseResourceIT.class);
 

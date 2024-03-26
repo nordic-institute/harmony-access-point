@@ -1,7 +1,7 @@
 package eu.domibus.core.cache.distributed;
 
 import com.hazelcast.core.HazelcastInstance;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.cache.distributed.DistributedCacheService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -14,7 +14,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class DistributedCacheServiceNonClusterTestIT extends AbstractIT {
+public class DistributedCacheServiceNonClusterTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DistributedCacheServiceNonClusterTestIT.class);
     public static final String EXISTING_LOCAL_CACHE = "userDomain";

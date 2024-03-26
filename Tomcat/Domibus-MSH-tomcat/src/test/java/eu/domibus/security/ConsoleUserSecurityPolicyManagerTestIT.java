@@ -2,7 +2,7 @@ package eu.domibus.security;
 
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
@@ -29,7 +29,7 @@ import javax.persistence.PersistenceContext;
  * @since 4.1
  */
 @Transactional
-public class ConsoleUserSecurityPolicyManagerTestIT extends AbstractIT {
+public class ConsoleUserSecurityPolicyManagerTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     ConsoleUserSecurityPolicyManager userSecurityPolicyManager;

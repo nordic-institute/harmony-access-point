@@ -14,8 +14,7 @@ import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessagingProcessingException;
-import eu.domibus.test.AbstractIT;
-import eu.domibus.test.common.BackendConnectorMock;
+import eu.domibus.AbstractTomcatTestIT;
 import org.junit.jupiter.api.*;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
@@ -30,6 +29,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static eu.domibus.api.model.MessageStatus.*;
+import static eu.domibus.test.common.BackendConnectorMock.BACKEND_CONNECTOR_NAME;
 import static java.util.UUID.randomUUID;
 import static org.apache.commons.lang3.StringUtils.equalsAnyIgnoreCase;
 import static org.hamcrest.CoreMatchers.hasItems;
@@ -42,13 +42,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * @since 5.0
  */
 @Transactional
-public class UserMessageLogDaoIT extends AbstractIT {
+public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
     public static final String TIMEZONE_ID_AMERICA_LOS_ANGELES = "America/Los_Angeles";
     public static final String MPC = "UserMessageLogDaoITMpc";
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageLogDaoIT.class);
 
     private final static String NUMBER_FORMAT_DEFAULT = "%010d";
-    public static final String WS_PLUGIN = "wsPlugin";
     public static final String ORIGINAL_SENDER = "originalSender1";
     public static final String FINAL_RECIPIENT = "finalRecipient2";
 
@@ -108,7 +107,7 @@ public class UserMessageLogDaoIT extends AbstractIT {
 
         uploadPMode();
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
-                .thenReturn(new BackendConnectorMock(WS_PLUGIN));
+                .thenReturn(backendConnectorMock);
         String messageOneId = "msg1-" + randomUUID();
         String messageTwoId = "msg2-" + randomUUID();
         String messageThreeId = "msg3-" + randomUUID();
@@ -644,7 +643,7 @@ public class UserMessageLogDaoIT extends AbstractIT {
     @Test
     public void findBackendForMessageId() {
         String backendForMessageId = userMessageLogDao.findBackendForMessageId(msg1.getUserMessage().getMessageId(), msg1.getUserMessage().getMshRole().getRole());
-        assertEquals(WS_PLUGIN, backendForMessageId);
+        assertEquals(BACKEND_CONNECTOR_NAME, backendForMessageId);
     }
 
     @Test
@@ -733,7 +732,7 @@ public class UserMessageLogDaoIT extends AbstractIT {
     @Test
     public void findBackendForMessageEntityId() {
         String backend = userMessageLogDao.findBackendForMessageEntityId(msg1.getUserMessage().getEntityId());
-        assertEquals(WS_PLUGIN, backend);
+        assertEquals(BACKEND_CONNECTOR_NAME, backend);
     }
 
     @Test

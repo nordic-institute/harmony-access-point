@@ -3,7 +3,7 @@ package eu.domibus.web.rest;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import eu.domibus.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.logging.LoggingEntry;
@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.hamcrest.CoreMatchers.hasItems;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author François Gautier
  * @since 4.2
  */
-public class LoggingResourceIT extends AbstractIT {
+public class LoggingResourceIT extends BaseResourceIT {
 
     @Autowired
     private DomibusCoreMapper coreMapper;
@@ -50,16 +51,9 @@ public class LoggingResourceIT extends AbstractIT {
     @Autowired
     protected AuthUtils authUtils;
 
-    private MockMvc mockMvc;
 
     @Configuration
     static class ContextConfiguration {
-        @Primary
-        @Bean
-        public AuthUtils authUtils() {
-            return Mockito.mock(AuthUtils.class);
-        }
-
         @Primary
         @Bean
         public LoggingService loggingService() {
@@ -70,23 +64,19 @@ public class LoggingResourceIT extends AbstractIT {
 
     @BeforeEach
     public void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(loggingResource).build();
-    }
-
-    protected void setAuth() {
-        // intentionally empty to avoid base class auth setup
+        super.setUp();
     }
 
     @Test
-    @WithMockUser
-    void getLogLevel_accessDenied() {
-        // the order of the items are not checked
-        Assertions.assertThrows(NestedServletException.class, () -> mockMvc.perform(get("/rest/logging/loglevel")));
+    void getLogLevel_accessDenied() throws Exception {
+        mockMvc.perform(get("/rest/internal/admin/logging/loglevel"))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = {"AP_ADMIN"})
     public void getLogLevel_ok() throws Exception {
+        domainContextProvider.clearCurrentDomain();
+
         final List<LoggingEntry> loggingEntryList = new ArrayList<>();
         LoggingEntry loggingLevelRO1 = new LoggingEntry();
         loggingLevelRO1.setLevel("INFO");
@@ -112,7 +102,7 @@ public class LoggingResourceIT extends AbstractIT {
         Mockito.when(loggingService.getLoggingLevel(loggingFilterRequestRO.getLoggerName(), loggingFilterRequestRO.isShowClasses())).thenReturn(loggingEntryList);
 
         // the order of the items are not checked
-        mockMvc.perform(get("/rest/logging/loglevel")
+        mockMvc.perform(get("/rest/internal/admin/logging/loglevel").with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
                         .param("page", loggingFilterRequestRO.getPage() + "")
                         .param("loggerName", loggingFilterRequestRO.getLoggerName())
                         .param("pageSize", loggingFilterRequestRO.getPageSize() + "")
@@ -136,16 +126,5 @@ public class LoggingResourceIT extends AbstractIT {
                         "TRACE"
                 )))
         ;
-    }
-
-    public static byte[] convertObjectToJsonBytes(Object object)
-            throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
-
-        JavaTimeModule module = new JavaTimeModule();
-        mapper.registerModule(module);
-
-        return mapper.writeValueAsBytes(object);
     }
 }

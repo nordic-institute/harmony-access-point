@@ -1,6 +1,6 @@
 package eu.domibus.core;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.core.spring.lock.LockDao;
 import eu.domibus.core.spring.lock.LockEntity;
 import eu.domibus.logging.DomibusLogger;
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @author Ion Perpegel
  * @since 5.0
  */
-public class LockDaoIT extends AbstractIT {
+public class LockDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(LockDaoIT.class);
 

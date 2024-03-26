@@ -2,7 +2,7 @@ package eu.domibus.core.cache.distributed;
 
 import com.hazelcast.core.HazelcastInstance;
 import com.hazelcast.map.IMap;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.cache.DomibusCacheException;
 import eu.domibus.api.cache.distributed.DistributedCacheService;
 import eu.domibus.logging.DomibusLogger;
@@ -19,7 +19,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 @TestPropertySource(properties = {"domibus.deployment.clustered=true"})
-public class DistributedCacheServiceClusterTestIT extends AbstractIT {
+public class DistributedCacheServiceClusterTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DistributedCacheServiceClusterTestIT.class);
 

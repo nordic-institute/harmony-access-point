@@ -1,6 +1,5 @@
 package eu.domibus.plugin.ws.webservice;
 
-import eu.domibus.api.util.DateUtil;
 import eu.domibus.common.MSHRole;
 import eu.domibus.common.MessageStatus;
 import eu.domibus.ext.domain.DomainDTO;
@@ -22,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.xml.ws.Holder;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -162,7 +160,7 @@ public class WebServicePluginImplTest {
                                                                                     @Injectable Messaging ebMSHeaderInfo) throws RetrieveMessageFault {
         new Expectations(webServicePlugin) {{
             retrieveMessageRequest.getMessageID();
-            result = "-Dom137--";
+            result = new ObjectFactory().createRetrieveMessageRequestMessageID("-Dom137--");
         }};
 
 //        webServicePlugin.setLister(lister);
@@ -237,7 +235,7 @@ public class WebServicePluginImplTest {
         };
 
         try {
-            webServicePlugin.validateMessageId(statusRequest.getMessageID());
+            webServicePlugin.validateMessageIdForGetStatus(statusRequest.getMessageID());
             Assertions.fail();
         } catch (StatusFault statusFault) {
             assertEquals(statusFault.getMessage(), "Message ID is empty");

@@ -52,7 +52,7 @@ public class SubmitMessageIT extends AbstractBackendWSIT {
         final String messageId = messageID.iterator().next();
 
         //message will fail as the response message does not contain the right security details(signature, etc)
-        waitUntilMessageIsInWaitingForRetry(messageId);
+        domibusConditionUtil.waitUntilMessageIsInWaitingForRetry(messageId);
 
         verify(postRequestedFor(urlMatching("/domibus/services/msh"))
                 .withRequestBody(containing("EncryptionMethod Algorithm=\"http://www.w3.org/2009/xmlenc11#rsa-oaep\""))

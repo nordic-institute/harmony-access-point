@@ -1,6 +1,6 @@
 package eu.domibus.property;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.core.property.GatewayConfigurationValidator;
 import eu.domibus.logging.DomibusLogger;
@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * @author François Gautier
  * @since 5.1
  */
-public class GatewayConfigurationValidatorIT extends AbstractIT {
+public class GatewayConfigurationValidatorIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(GatewayConfigurationValidatorIT.class);
 

@@ -1,6 +1,6 @@
 package eu.domibus.property;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.core.property.GlobalPropertyMetadataManager;
 import org.junit.jupiter.api.Assertions;
@@ -14,7 +14,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @author Ion Perpegel
  * @since 5.0
  */
-public class GlobalPropertyMetadataManagerIT extends AbstractIT {
+public class GlobalPropertyMetadataManagerIT extends AbstractTomcatTestIT {
 
     @Autowired
     private GlobalPropertyMetadataManager globalPropertyMetadataManager;

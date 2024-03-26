@@ -1,6 +1,6 @@
 package eu.domibus.core.message.dictionary;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.AgreementRefEntity;
 import eu.domibus.api.model.PartProperty;
 import eu.domibus.api.multitenancy.DomainService;
@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.concurrent.*;
 
 @Transactional
-public class AbstractDictionaryServiceIT extends AbstractIT {
+public class AbstractDictionaryServiceIT extends AbstractTomcatTestIT {
 
     @Autowired
     protected AgreementDictionaryService agreementDictionaryService;

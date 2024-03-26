@@ -1,6 +1,6 @@
 package eu.domibus.core.message.receive.handler;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.core.ebms3.receiver.handler.*;
 import eu.domibus.core.message.pull.IncomingPullReceiptHandler;
@@ -17,7 +17,7 @@ import javax.xml.soap.SOAPMessage;
  * @author Cosmin Baciu
  * @since 5.1.1
  */
-public class IncomingMessageHandlerFactoryTestIT extends AbstractIT {
+public class IncomingMessageHandlerFactoryTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     SoapSampleUtil soapSampleUtil;

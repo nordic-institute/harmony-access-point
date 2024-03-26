@@ -1,6 +1,6 @@
 package eu.domibus.ext.delegate.mapper;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.party.Party;
@@ -23,7 +23,7 @@ import java.util.List;
  * @since 5.0
  */
 @Transactional
-public class DomibusExtMapperTestIT extends AbstractIT {
+public class DomibusExtMapperTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     private DomibusExtMapper domibusExtMapper;

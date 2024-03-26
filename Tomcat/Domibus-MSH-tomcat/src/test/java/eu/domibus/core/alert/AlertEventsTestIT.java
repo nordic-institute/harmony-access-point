@@ -1,6 +1,6 @@
 package eu.domibus.core.alert;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessageLog;
@@ -38,7 +38,7 @@ import java.util.Map;
  */
 @SuppressWarnings("rawtypes")
 @Transactional
-class AlertEventsTestIT extends AbstractIT {
+class AlertEventsTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     private EventServiceImpl eventService;

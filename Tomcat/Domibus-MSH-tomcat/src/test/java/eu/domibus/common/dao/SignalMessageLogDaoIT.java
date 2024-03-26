@@ -1,6 +1,6 @@
 package eu.domibus.common.dao;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.NotificationStatus;
@@ -26,7 +26,7 @@ import java.util.stream.Stream;
  * @since 5.0
  */
 @Transactional
-public class SignalMessageLogDaoIT extends AbstractIT {
+public class SignalMessageLogDaoIT extends AbstractTomcatTestIT {
 
     @Autowired
     SignalMessageLogDao signalMessageLogDao;

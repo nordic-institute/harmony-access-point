@@ -12,16 +12,15 @@ import static eu.domibus.backendConnector.TestFSPluginPropertyManager.TEST_FSPLU
  * @author Ion perpegel
  * @since 5.2
  */
-@Service
 public class TestFSPluginMock extends BackendConnectorBaseMock {
 
     public static final String TEST_FS_PLUGIN = "fsPlugin";
 
-    @Autowired
     TestFSPluginPropertyManager testPluginPropertyManager;
 
-    public TestFSPluginMock() {
+    public TestFSPluginMock(TestFSPluginPropertyManager testPluginPropertyManager) {
         super(TEST_FS_PLUGIN);
+        this.testPluginPropertyManager = testPluginPropertyManager;
     }
 
     @Override

@@ -2,6 +2,7 @@ package eu.domibus.plugin.ws.webservice;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import eu.domibus.api.jms.JMSManager;
+import eu.domibus.api.model.MSHRole;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.MessagingService;
 import eu.domibus.core.message.UserMessageLogDefaultService;
@@ -12,6 +13,7 @@ import eu.domibus.plugin.handler.MessageRetriever;
 import eu.domibus.plugin.ws.AbstractBackendWSIT;
 import eu.domibus.plugin.ws.connector.WSPluginImpl;
 import eu.domibus.plugin.ws.generated.RetrieveMessageFault;
+import eu.domibus.plugin.ws.generated.body.ObjectFactory;
 import eu.domibus.plugin.ws.generated.body.RetrieveMessageRequest;
 import eu.domibus.plugin.ws.generated.body.RetrieveMessageResponse;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
@@ -65,7 +67,7 @@ public class RetrieveMessageIT extends AbstractBackendWSIT {
 
     @Test
     void testMessageIdEmpty() {
-        Assertions.assertThrows(RetrieveMessageFault.class, () -> retrieveMessageFail("", "Message ID is empty"));
+        Assertions.assertThrows(RetrieveMessageFault.class, () -> retrieveMessageFail("", "Please provide message id or message entity id"));
     }
 
     @Test
@@ -73,33 +75,46 @@ public class RetrieveMessageIT extends AbstractBackendWSIT {
         Assertions.assertThrows(RetrieveMessageFault.class, () -> retrieveMessageFail("notFound", "Message not found, id [notFound]"));
     }
 
-    @Disabled("will be fixed by EDELIVERY-11139") //TODO
     @Test
-    public void testRetrieveMessageOk() throws Exception {
+    public void testRetrieveMessageBasedOnMessageId() throws Exception {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
         mshWebserviceTest.invoke(soapMessage);
 
-        waitForMessage(messageId);
-
         RetrieveMessageRequest retrieveMessageRequest = createRetrieveMessageRequest(messageId);
         Holder<RetrieveMessageResponse> retrieveMessageResponse = new Holder<>();
         Holder<eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging> ebMSHeaderInfo = new Holder<>();
 
-        try {
-            webServicePluginInterface.retrieveMessage(retrieveMessageRequest, retrieveMessageResponse, ebMSHeaderInfo);
-        } catch (RetrieveMessageFault dmf) {
-            Assertions.assertTrue(dmf.getMessage().contains(WebServiceImpl.MESSAGE_NOT_FOUND_ID));
-            throw dmf;
-        }
+        webServicePluginInterface.retrieveMessage(retrieveMessageRequest, retrieveMessageResponse, ebMSHeaderInfo);
 
         final Messaging messaging = ebMSHeaderInfo.value;
         final UserMessage userMessage = messaging.getUserMessage();
         assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
         assertEquals(2, userMessage.getMessageProperties().getProperty().size());
+    }
 
-        deleteAllMessages(messageId);
+    @Test
+    public void testRetrieveMessageBasedOnMessageEntityId() throws Exception {
+        String filename = "SOAPMessage2.xml";
+        String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+        mshWebserviceTest.invoke(soapMessage);
+
+        final eu.domibus.api.model.UserMessage userMessageFromDb = userMessageDefaultService.getByMessageId(messageId, MSHRole.RECEIVING);
+
+        RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
+        retrieveMessageRequest.setMessageEntityID(new ObjectFactory().createRetrieveMessageRequestMessageEntityID(userMessageFromDb.getEntityId()));
+
+        Holder<RetrieveMessageResponse> retrieveMessageResponse = new Holder<>();
+        Holder<eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging> ebMSHeaderInfo = new Holder<>();
+
+        webServicePluginInterface.retrieveMessage(retrieveMessageRequest, retrieveMessageResponse, ebMSHeaderInfo);
+
+        final Messaging messaging = ebMSHeaderInfo.value;
+        final UserMessage userMessage = messaging.getUserMessage();
+        assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
+        assertEquals(2, userMessage.getMessageProperties().getProperty().size());
     }
 
     private void retrieveMessageFail(String messageId, String errorMessage) throws RetrieveMessageFault {
@@ -120,7 +135,7 @@ public class RetrieveMessageIT extends AbstractBackendWSIT {
 
     private RetrieveMessageRequest createRetrieveMessageRequest(String messageId) {
         RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
-        retrieveMessageRequest.setMessageID(messageId);
+        retrieveMessageRequest.setMessageID(new ObjectFactory().createRetrieveMessageRequestMessageID(messageId));
         return retrieveMessageRequest;
     }
 }

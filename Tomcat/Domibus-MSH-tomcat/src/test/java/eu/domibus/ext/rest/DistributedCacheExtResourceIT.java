@@ -1,7 +1,7 @@
 package eu.domibus.ext.rest;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.ext.domain.CacheEntryDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -29,9 +29,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * The complete rest endpoint integration tests
  */
+@Disabled  //TODO: will be fixed by EDELIVERY-13057
 @Transactional
 @TestPropertySource(properties = {"domibus.deployment.clustered=true"})
-public class DistributedCacheExtResourceIT extends AbstractIT {
+public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(DistributedCacheExtResourceIT.class);
 

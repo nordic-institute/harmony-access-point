@@ -1,6 +1,6 @@
 package eu.domibus.core.message.acknowledge;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.model.*;
@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @since 3.3
  */
 @Transactional
-public class MessageAcknowledgementDaoTestIT extends AbstractIT {
+public class MessageAcknowledgementDaoTestIT extends AbstractTomcatTestIT {
 
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageAcknowledgementDao.class);
 

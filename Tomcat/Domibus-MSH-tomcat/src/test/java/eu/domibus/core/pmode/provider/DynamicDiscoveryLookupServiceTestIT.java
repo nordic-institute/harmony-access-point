@@ -1,6 +1,6 @@
 package eu.domibus.core.pmode.provider;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.dynamicdyscovery.DynamicDiscoveryLookupEntity;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupDao;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
@@ -27,7 +27,7 @@ import static org.junit.Assert.*;
  * @author Cosmin Baciu
  * @since 5.1.1
  */
-public class DynamicDiscoveryLookupServiceTestIT extends AbstractIT {
+public class DynamicDiscoveryLookupServiceTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryLookupServiceTestIT.class);
 

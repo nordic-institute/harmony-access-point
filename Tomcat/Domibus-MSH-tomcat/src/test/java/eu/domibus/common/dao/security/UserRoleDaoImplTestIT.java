@@ -1,6 +1,6 @@
 package eu.domibus.common.dao.security;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.user.ui.UserRole;
 import eu.domibus.core.user.ui.UserRoleDaoImpl;
@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @author Ion Perpegel
  * @since 4.1
  */
-public class UserRoleDaoImplTestIT extends AbstractIT {
+public class UserRoleDaoImplTestIT extends AbstractTomcatTestIT {
     @Autowired
     private UserRoleDaoImpl userRoleDao;
 

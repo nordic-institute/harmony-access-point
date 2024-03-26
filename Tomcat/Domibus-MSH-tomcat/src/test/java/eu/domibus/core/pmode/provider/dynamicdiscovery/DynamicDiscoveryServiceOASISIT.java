@@ -1,6 +1,6 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.exception.ConfigurationException;
@@ -31,7 +31,7 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTS
  * @version 5.1
  * @since 27-12-22
  */
-public class DynamicDiscoveryServiceOASISIT extends AbstractIT {
+public class DynamicDiscoveryServiceOASISIT extends AbstractTomcatTestIT {
 
 
     private static SMPServiceMetadata serviceMetadata;

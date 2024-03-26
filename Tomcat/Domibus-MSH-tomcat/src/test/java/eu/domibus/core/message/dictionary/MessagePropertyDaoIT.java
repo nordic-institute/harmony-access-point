@@ -1,6 +1,6 @@
 package eu.domibus.core.message.dictionary;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MessageProperty;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @since 5.0
  */
 @Transactional
-public class MessagePropertyDaoIT extends AbstractIT {
+public class MessagePropertyDaoIT extends AbstractTomcatTestIT {
 
     @Autowired
     private MessagePropertyDao propertyDao;

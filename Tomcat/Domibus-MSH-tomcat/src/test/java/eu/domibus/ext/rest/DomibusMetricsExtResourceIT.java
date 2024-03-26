@@ -1,6 +1,6 @@
 package eu.domibus.ext.rest;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.messaging.XmlProcessingException;
 import org.hamcrest.CoreMatchers;
 import org.hamcrest.MatcherAssert;
@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * The complete rest endpoint integration tests
  */
 @Transactional
-public class DomibusMetricsExtResourceIT extends AbstractIT {
+public class DomibusMetricsExtResourceIT extends AbstractTomcatTestIT {
 
     // The endpoints to test
     public static final String TEST_ENDPOINT_RESOURCE = "/ext/metrics";

@@ -1,26 +1,41 @@
 package eu.domibus.test;
 
+import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.common.JPAConstants;
+import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
+import eu.domibus.core.ebms3.sender.MessageSenderService;
+import eu.domibus.core.ebms3.sender.ResponseResult;
+import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageDefaultServiceHelper;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.*;
+import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.plugin.Submission;
+import eu.domibus.plugin.notification.AsyncNotificationConfiguration;
+import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.neethi.Policy;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.jms.Queue;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.xml.soap.SOAPMessage;
@@ -40,6 +55,11 @@ public class ITTestsService {
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
+    @Autowired(required = false)
+    @Lazy
+    //Lazy loading of AsyncNotificationConfiguration to avoid the circular dependency triggered by loading the BackendConnectors(SPIs) at startup
+    protected List<AsyncNotificationConfiguration> asyncNotificationConfigurations;
+
 
     @Autowired
     protected UserMessageDefaultServiceHelper userMessageDefaultServiceHelper;
@@ -52,6 +72,9 @@ public class ITTestsService {
 
     @Autowired
     protected SubmissionUtil submissionUtil;
+
+    @Autowired
+    ReliabilityChecker reliabilityChecker;
 
     @Autowired
     protected MessageSubmitterImpl messageSubmitter;
@@ -72,6 +95,9 @@ public class ITTestsService {
     protected ActionDao actionDao;
 
     @Autowired
+    MSHDispatcher mshDispatcher;
+
+    @Autowired
     protected ServiceDao serviceDao;
 
     @Autowired
@@ -89,6 +115,9 @@ public class ITTestsService {
     @Autowired
     MSHWebservice mshWebserviceTest;
 
+    @Autowired
+    MessageSenderService messageSenderService;
+
     @Transactional
     public String sendMessageWithStatus(MessageStatus endStatus) throws MessagingProcessingException {
         UserMessageLog userMessageLog = sendMessageWithStatus(endStatus, null);
@@ -99,7 +128,7 @@ public class ITTestsService {
     public UserMessageLog sendMessageWithStatus(MessageStatus endStatus, String messageId) throws MessagingProcessingException {
 
         Submission submission = submissionUtil.createSubmission(messageId);
-        final String dbMessageId = messageSubmitter.submit(submission, "mybackend");
+        final String dbMessageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
         final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(dbMessageId, MSHRole.SENDING);
         userMessageLogDao.setMessageStatus(userMessageLog, endStatus);
@@ -178,5 +207,52 @@ public class ITTestsService {
         if (allMessages.size() > 0) {
             userMessageDefaultService.deleteMessages(allMessages);
         }
+    }
+
+    public Object modifyJmsManagerToSubmitUserMessage() {
+        //we save the JMS manager to restore it later
+        Object savedJmsManager = ReflectionTestUtils.getField(userMessageDefaultService, "jmsManager");
+        ReflectionTestUtils.setField(userMessageDefaultService, "jmsManager", new JMSManagerImpl() {
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                //we simulate the dispatch of the JMS message
+                String domainCode = message.getStringProperty(MessageConstants.DOMAIN);
+                Long messageEntityId = Long.valueOf(message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID));
+                String messageId = message.getStringProperty(MessageConstants.MESSAGE_ID);
+                messageSenderService.sendUserMessage(messageId, messageEntityId, 0);
+            }
+        });
+        return savedJmsManager;
+    }
+
+    public void setJmsManager(Object jmsManager) {
+        //put the real manager back
+        ReflectionTestUtils.setField(userMessageDefaultService, "jmsManager", jmsManager);
+    }
+
+    public Object prepareMocksForSendingMessage(String returnedAs4MessageFile,
+                                                String userMessageId,
+                                                ReliabilityChecker.CheckResult returnedCheckResult) throws Exception {
+        Object savedJmsManagerField = modifyJmsManagerToSubmitUserMessage();
+
+        final SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(returnedAs4MessageFile, userMessageId);
+        Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.anyString(), Mockito.any(Policy.class), Mockito.any(LegConfiguration.class), Mockito.anyString())).thenReturn(soapMessage);
+
+        //reliability is OK
+        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(LegConfiguration.class))).thenReturn(returnedCheckResult);
+
+        return savedJmsManagerField;
+    }
+
+    public Object prepareMocksForFailingSendingMessage(Exception submissionThrownException) throws Exception {
+        Object savedJmsManagerField = modifyJmsManagerToSubmitUserMessage();
+        Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.anyString(), Mockito.any(Policy.class), Mockito.any(LegConfiguration.class), Mockito.anyString())).thenThrow(submissionThrownException);
+        return savedJmsManagerField;
+    }
+
+    /**
+     * Sets the connector to null for all async notifications; this is useful in tests to force delivering the messages from Domibus to the plugins in a synchronous way
+     */
+    public void clearConnectorFromAsyncNotification() {
+        asyncNotificationConfigurations.stream().forEach(asyncNotificationConfiguration -> ReflectionTestUtils.setField(asyncNotificationConfiguration, "backendConnector", null));
     }
 }

@@ -1,6 +1,6 @@
 package eu.domibus.ext.delegate.mapper;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.monitoring.domain.*;
 import eu.domibus.ext.domain.monitoring.*;
 import eu.europa.ec.digit.commons.test.api.ObjectService;
@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
  * @since 5.0
  */
 @Transactional
-public class MonitoringExtMapperTestIT extends AbstractIT {
+public class MonitoringExtMapperTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     private MonitoringExtMapper monitoringExtMapper;

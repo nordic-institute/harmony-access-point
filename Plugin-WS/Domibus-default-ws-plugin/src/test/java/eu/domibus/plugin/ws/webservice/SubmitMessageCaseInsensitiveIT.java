@@ -59,7 +59,7 @@ public class SubmitMessageCaseInsensitiveIT extends AbstractBackendWSIT {
         assertEquals(1, messageID.size());
         final String messageId = messageID.iterator().next();
         //message will fail as the response message does not contain the right security details(signature, etc)
-        waitUntilMessageIsInWaitingForRetry(messageId);
+        domibusConditionUtil.waitUntilMessageIsInWaitingForRetry(messageId);
 
         deleteAllMessages(message_id.getRight(), messageId);
     }

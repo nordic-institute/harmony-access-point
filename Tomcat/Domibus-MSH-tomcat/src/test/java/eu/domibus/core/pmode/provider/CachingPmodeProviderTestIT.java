@@ -1,6 +1,6 @@
 package eu.domibus.core.pmode.provider;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -34,7 +34,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @since 5.0.2
  */
 @Transactional
-public class CachingPmodeProviderTestIT extends AbstractIT {
+public class CachingPmodeProviderTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     protected PModeProviderFactoryImpl pModeProviderFactory;

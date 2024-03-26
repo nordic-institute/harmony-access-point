@@ -28,6 +28,10 @@ public class WSMessageLogServiceImpl implements WSMessageLogService {
         return wsMessageLogDao.findByMessageId(messageId);
     }
 
+    public WSMessageLogEntity findByMessageEntityId(Long messageEntityId) {
+        return wsMessageLogDao.findByMessageEntityId(messageEntityId);
+    }
+
     @Override
     public void delete(WSMessageLogEntity wsMessageLogEntity) {
         wsMessageLogDao.delete(wsMessageLogEntity);
@@ -44,8 +48,8 @@ public class WSMessageLogServiceImpl implements WSMessageLogService {
     }
 
     @Override
-    public List<WSMessageLogEntity> findAllWithFilter(String messageId, String fromPartyId, String conversationId, String referenceMessageId, String originalSender, String finalRecipient, LocalDateTime receivedFrom, LocalDateTime receivedTo, int maxPendingMessagesRetrieveCount) {
-        return wsMessageLogDao.findAllWithFilter(messageId, fromPartyId, conversationId, referenceMessageId, originalSender,
+    public List<WSMessageLogEntity> findAllWithFilter(String messageId, Long messageEntityId, String fromPartyId, String conversationId, String referenceMessageId, String originalSender, String finalRecipient, LocalDateTime receivedFrom, LocalDateTime receivedTo, int maxPendingMessagesRetrieveCount) {
+        return wsMessageLogDao.findAllWithFilter(messageId, messageEntityId, fromPartyId, conversationId, referenceMessageId, originalSender,
                 finalRecipient, receivedFrom, receivedTo, maxPendingMessagesRetrieveCount);
     }
 

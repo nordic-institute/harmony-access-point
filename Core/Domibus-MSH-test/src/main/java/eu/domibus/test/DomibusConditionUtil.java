@@ -4,6 +4,8 @@ import eu.domibus.api.datasource.DataSourceConstants;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.api.util.FaultyDatabaseSchemaNameException;
 import eu.domibus.core.message.UserMessageLogDao;
@@ -39,6 +41,9 @@ public class DomibusConditionUtil {
 
     @Autowired
     protected DbSchemaUtil dbSchemaUtil;
+
+    @Autowired
+    protected DomainContextProvider domainContextProvider;
 
     @Qualifier(DataSourceConstants.DOMIBUS_JDBC_DATA_SOURCE)
     @Autowired
@@ -124,6 +129,10 @@ public class DomibusConditionUtil {
         waitUntilMessageHasStatus(messageId, MSHRole.SENDING, MessageStatus.ACKNOWLEDGED);
     }
 
+    public void waitUntilMessageIsSentFailed(String messageId) {
+        waitUntilMessageHasStatus(messageId, MSHRole.SENDING, MessageStatus.SEND_FAILURE);
+    }
+
     public void waitUntilMessageIsReceived(String messageId) {
         waitUntilMessageHasStatus(messageId, MSHRole.RECEIVING, MessageStatus.RECEIVED);
     }
@@ -132,7 +141,13 @@ public class DomibusConditionUtil {
         waitUntilMessageHasStatus(messageId, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY);
     }
 
-    public Callable<Boolean> messageHasStatus(String messageId, MSHRole mshRole, MessageStatus messageStatus) {
-        return () -> messageStatus == userMessageLogDao.getMessageStatus(messageId, mshRole);
+    public Callable<Boolean> messageHasStatus(String messageId, MSHRole mshRole, MessageStatus expectedMessageStatus) {
+        return () -> {
+            LOG.info("Checking if message [{}] with role [{}] has status [{}]", messageId, mshRole, expectedMessageStatus);
+            domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
+            final MessageStatus currentMessageStatus = userMessageLogDao.getMessageStatus(messageId, mshRole);
+            LOG.info("Message [{}] has status [{}]", messageId, currentMessageStatus);
+            return expectedMessageStatus == currentMessageStatus;
+        };
     }
 }

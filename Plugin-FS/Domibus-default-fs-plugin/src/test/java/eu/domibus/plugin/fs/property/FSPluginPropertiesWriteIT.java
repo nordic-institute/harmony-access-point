@@ -5,6 +5,7 @@ import eu.domibus.core.property.DefaultDomibusConfigurationService;
 import eu.domibus.core.property.PropertyChangeManager;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.services.DomainContextExtService;
+import eu.domibus.plugin.fs.AbstractFSPluginTestIT;
 import eu.domibus.test.AbstractIT;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
@@ -25,7 +26,7 @@ import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImp
  * @author Ion Perpegel
  * @since 5.1
  */
-public class FSPluginPropertiesWriteIT extends AbstractIT {
+public class FSPluginPropertiesWriteIT extends AbstractFSPluginTestIT {
 
     @Autowired
     FSPluginProperties fsPluginProperties;

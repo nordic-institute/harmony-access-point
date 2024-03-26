@@ -1,6 +1,6 @@
 package eu.domibus.core.message.dictionary;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.AgreementRefEntity;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @since 5.0
  */
 @Transactional
-public class AgreementDaoIT extends AbstractIT {
+public class AgreementDaoIT extends AbstractTomcatTestIT {
 
     @Autowired
     private AgreementDao agreementDao;

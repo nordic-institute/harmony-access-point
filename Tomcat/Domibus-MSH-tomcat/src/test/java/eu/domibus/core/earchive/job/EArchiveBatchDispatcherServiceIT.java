@@ -1,6 +1,6 @@
 package eu.domibus.core.earchive.job;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.EArchiveBatchStatus;
 import eu.domibus.api.earchive.EArchiveRequestType;
 import eu.domibus.api.jms.JMSManager;
@@ -48,7 +48,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * @since 5.0
  */
 @Transactional
-public class EArchiveBatchDispatcherServiceIT extends AbstractIT {
+public class EArchiveBatchDispatcherServiceIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveBatchDispatcherServiceIT.class);
 
@@ -93,10 +93,8 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractIT {
 
     @BeforeEach
     public void setUp() throws Exception {
-        payloadFileStorageProvider.initialize();
-
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
-                .thenReturn(new BackendConnectorMock("name"));
+                .thenReturn(backendConnectorMock);
         domain = new Domain("default", "default");
         uploadPMode(SERVICE_PORT);
 

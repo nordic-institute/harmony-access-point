@@ -90,36 +90,7 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
         }
     }
 
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED)
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
-    public T downloadMessage(final Long messageEntityId, final T target) throws MessageNotFoundException {
-        LOG.debug("Downloading message [{}]", messageEntityId);
-        if (messageEntityId != null) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
-        }
 
-        try {
-            MessageStatus status = messageRetriever.getStatus(messageEntityId);
-            if (MessageStatus.NOT_FOUND == status) {
-                LOG.debug("Message with id [{}] was not found", messageEntityId);
-                throw new MessageNotFoundException(String.format("Message with id [%s] was not found", messageEntityId));
-            }
-            if (MessageStatus.DOWNLOADED == status) {
-                LOG.debug("Message with id [{}] was already downloaded", messageEntityId);
-                throw new MessageNotFoundException(String.format("Message with id [%s] was already downloaded", messageEntityId));
-            }
-
-            Submission submission = messageRetriever.downloadMessage(messageEntityId);
-            T t = this.getMessageRetrievalTransformer().transformFromSubmission(submission, target);
-
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_RETRIEVED);
-            return t;
-        } catch (Exception ex) {
-            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, ex);
-            throw ex;
-        }
-    }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED)
@@ -145,6 +116,51 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, ex);
             throw ex;
         }
+    }
+
+    @Override
+    public void markMessageAsDownloaded(Long messageEntityId) throws MessageNotFoundException {
+        LOG.debug("Downloading message using entity id [{}]", messageEntityId);
+        if (messageEntityId != null) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
+        }
+
+        try {
+            validateMessageStatus(messageEntityId, true);
+            messageRetriever.markMessageAsDownloaded(messageEntityId);
+            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_STATUS_CHANGED);
+        } catch (Exception ex) {
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, ex);
+            throw ex;
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED)
+    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
+    public T downloadMessage(Long messageEntityId, T target, boolean markAsDownloaded) throws MessageNotFoundException {
+        LOG.debug("Downloading message [{}]", messageEntityId);
+        if (messageEntityId != null) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
+        }
+        try {
+            validateMessageStatus(messageEntityId, markAsDownloaded);
+            Submission submission = messageRetriever.downloadMessage(messageEntityId);
+            T t = this.getMessageRetrievalTransformer().transformFromSubmission(submission, target);
+
+            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_RETRIEVED);
+            return t;
+        } catch (Exception ex) {
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, ex);
+            throw ex;
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED)
+    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
+    public T downloadMessage(final Long messageEntityId, final T target) throws MessageNotFoundException {
+        return downloadMessage(messageEntityId, target, true);
     }
 
     @Override
@@ -179,6 +195,18 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
         if (markAsDownloaded && MessageStatus.DOWNLOADED == status) {
             LOG.debug("Message with id [{}] was already downloaded", messageId);
             throw new MessageNotFoundException(String.format("Message with id [%s] was already downloaded", messageId));
+        }
+    }
+
+    private void validateMessageStatus(Long messageEntityId, boolean markAsDownloaded) throws MessageNotFoundException {
+        MessageStatus status = messageRetriever.getStatus(messageEntityId);
+        if (MessageStatus.NOT_FOUND == status) {
+            LOG.debug("Message with entity id [{}] was not found", messageEntityId);
+            throw new MessageNotFoundException(String.format("Message with entity id [%s] was not found", messageEntityId));
+        }
+        if (markAsDownloaded && MessageStatus.DOWNLOADED == status) {
+            LOG.debug("Message with entity id [{}] was already downloaded", messageEntityId);
+            throw new MessageNotFoundException(String.format("Message with entity id [%s] was already downloaded", messageEntityId));
         }
     }
 

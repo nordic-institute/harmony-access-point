@@ -1,6 +1,6 @@
 package eu.domibus.ext.rest;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessageLog;
@@ -44,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @since 4.2
  */
 @Transactional
-public class MessageAcknowledgementExtResourceIT extends AbstractIT {
+public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
 
     public static final String TEST_ENDPOINT_RESOURCE = "/ext/messages/acknowledgments";
     public static final String TEST_ENDPOINT_RESOURCE_DELIVERED = TEST_ENDPOINT_RESOURCE + "/delivered";
