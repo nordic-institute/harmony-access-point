@@ -159,9 +159,9 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
                 1,
                 "/tmp/batch"));
 
-        uml1 = messageDaoTestUtil.createUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
-        uml2 = messageDaoTestUtil.createUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
-        uml3 = messageDaoTestUtil.createUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
+        uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
+        uml2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
+        uml3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
 
         eArchiveBatchUserMessageDao.create(batch4, Arrays.asList(
                 new EArchiveBatchUserMessage(uml1.getEntityId(), uml1.getUserMessage().getMessageId()),

@@ -87,14 +87,14 @@ public class EArchivingDefaultServiceIT extends AbstractTomcatTestIT {
         Assertions.assertEquals(0L, ((long) eArchiveBatchStartDao.read(SANITY_ID).getLastPkUserMessage()));
         // prepare
         Date currentDate = Calendar.getInstance().getTime();
-        uml1 = messageDaoTestUtil.createUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
-        uml2 = messageDaoTestUtil.createUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
-        uml3 = messageDaoTestUtil.createUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
-        uml4 = messageDaoTestUtil.createUserMessageLog("uml4-" + UUID.randomUUID(), currentDate);
-        uml5 = messageDaoTestUtil.createUserMessageLog("uml5-" + UUID.randomUUID(), currentDate);
-        uml6 = messageDaoTestUtil.createUserMessageLog("uml6-" + UUID.randomUUID(), currentDate);
-        uml7_not_archived = messageDaoTestUtil.createUserMessageLog("uml7-" + UUID.randomUUID(), currentDate);
-        uml8_not_archived = messageDaoTestUtil.createUserMessageLog("uml8-" + UUID.randomUUID(), currentDate);
+        uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
+        uml2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
+        uml3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
+        uml4 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml4-" + UUID.randomUUID(), currentDate);
+        uml5 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml5-" + UUID.randomUUID(), currentDate);
+        uml6 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml6-" + UUID.randomUUID(), currentDate);
+        uml7_not_archived = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml7-" + UUID.randomUUID(), currentDate);
+        uml8_not_archived = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml8-" + UUID.randomUUID(), currentDate);
 
         batch1 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
                 UUID.randomUUID().toString(),
@@ -341,9 +341,9 @@ public class EArchivingDefaultServiceIT extends AbstractTomcatTestIT {
     public void reexportBatch() {
         // GIVEN
         Date currentDate = new Date();
-        uml1 = messageDaoTestUtil.createUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
-        uml2 = messageDaoTestUtil.createUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
-        uml3 = messageDaoTestUtil.createUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
+        uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
+        uml2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
+        uml3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
 
         batch1 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(UUID.randomUUID().toString(),
                 EArchiveRequestType.CONTINUOUS,

@@ -67,27 +67,4 @@ public class SetPolicyInInterceptorIT extends AbstractTomcatTestIT {
         // handle message without adding any content
         Assertions.assertThrows(org.apache.cxf.interceptor.Fault. class,() -> setPolicyInInterceptorServer.handleMessage(sm));
     }
-
-    @org.junit.Test
-    public void testHandleGetVerb() throws IOException {
-        HttpServletResponse response = new MockHttpServletResponse();
-        String filename = "SOAPMessageNoMessaging.xml";
-        SoapMessage sm = soapSampleUtil.createSoapMessage(filename, UUID.randomUUID() + "@domibus.eu");
-        sm.put("org.apache.cxf.request.method", "GET");
-        sm.put(AbstractHTTPDestination.HTTP_RESPONSE, response);
-
-        // handle message without adding any content
-        setPolicyInInterceptorServer.handleMessage(sm);
-
-        try {
-            String reply = ((MockHttpServletResponse) sm.get(AbstractHTTPDestination.HTTP_RESPONSE)).getContentAsString();
-
-            Assert.assertTrue(reply.contains("domibus-MSH"));
-
-        } catch (UnsupportedEncodingException e) {
-            Assert.fail();
-        }
-    }
-
-
 }

@@ -11,6 +11,7 @@
     <!-- properties - to be used in column definitions -->
     <include file="common/changelog-properties-v2.xml" relativeToChangelogFile="true"/>
 
+    <!-- start standard Domibus insert data script - these are the same entries executed in the installation scripts -->
     <changeSet id="insert_default_roles" author="Sebastian-Ion TINCU" dbms="h2">
         <comment>Setup default roles</comment>
         <insert tableName="TB_USER_ROLE">
@@ -20,6 +21,73 @@
         <insert tableName="TB_USER_ROLE">
             <column name="ID_PK" value="${default_id_pk}0000000002" type="INT"/>
             <column name="ROLE_NAME" value="ROLE_USER"/>
+        </insert>
+    </changeSet>
+
+    <changeSet author="ionperpegel" id="EDELIVERY-7368">
+        <insert tableName="TB_D_MSH_ROLE">
+            <column name="ID_PK" value="${default_id_pk}0000000001" type="BIGINT"/>
+            <column name="ROLE" value="SENDING"/>
+        </insert>
+        <insert tableName="TB_D_MSH_ROLE">
+            <column name="ID_PK" value="${default_id_pk}0000000002" type="BIGINT"/>
+            <column name="ROLE" value="RECEIVING"/>
+        </insert>
+    </changeSet>
+
+    <changeSet author="idragusa" id="EDELIVERY-7836-insert">
+        <insert tableName="TB_USER_MESSAGE">
+            <column name="ID_PK" value="${default_id_pk}" type="BIGINT"/>
+            <column name="MSH_ROLE_ID_FK" value="${default_id_pk}0000000001" type="BIGINT"/>
+        </insert>
+    </changeSet>
+
+    <changeSet author="ion perpegel" id="EDELIVERY-8503_2">
+        <insert tableName="TB_LOCK">
+            <column name="ID_PK" value="${default_id_pk}0000000001" type="BIGINT"/>
+            <column name="LOCK_KEY" value="bootstrap-synchronization.lock"/>
+        </insert>
+    </changeSet>
+    <changeSet author="ion perpegel" id="EDELIVERY-9451">
+        <insert tableName="TB_LOCK">
+            <column name="ID_PK" value="${default_id_pk}0000000002" type="BIGINT"/>
+            <column name="LOCK_KEY" value="scheduler-synchronization.lock"/>
+        </insert>
+    </changeSet>
+    <changeSet author="ion perpegel" id="EDELIVERY-11248">
+        <insert tableName="TB_LOCK">
+            <column name="ID_PK" value="${default_id_pk}0000000003" type="BIGINT"/>
+            <column name="LOCK_KEY" value="keystore-synchronization.lock"/>
+        </insert>
+    </changeSet>
+
+    <!-- DO NOT CHANGE ID of entries the values 1 and 2 have special meaning in code! -->
+    <changeSet id="insert_last_pk_in_TB_EARCHIVE_START" author="gautifr">
+        <insert tableName="TB_EARCHIVE_START">
+            <column name="ID_PK" value="1"/>
+            <column name="LAST_PK_USER_MESSAGE" value="0"/> <!-- 0 means 2020-01-01 -->
+            <column name="DESCRIPTION" value ="START ID_PK FOR CONTINUOUS EXPORT"/>
+        </insert>
+        <insert tableName="TB_EARCHIVE_START">
+            <column name="ID_PK" value="2"/>
+            <column name="LAST_PK_USER_MESSAGE" value="0"/> <!-- 0 means 2020-01-01 -->
+            <column name="DESCRIPTION" value ="START ID_PK FOR SANITY EXPORT"/>
+        </insert>
+    </changeSet>
+    <!-- end standard Domibus insert data -->
+
+
+    <!-- Start scripts specific to IT tests -->
+    <changeSet id="insert_backendFilter_in_TB_BACKEND" author="gautifr">
+        <insert tableName="TB_BACKEND_FILTER">
+            <column name="ID_PK" value="1"/>
+            <column name="PRIORITY" value="1"/>
+            <column name="BACKEND_NAME" value="wsPlugin"/>
+        </insert>
+        <insert tableName="TB_BACKEND_FILTER">
+            <column name="ID_PK" value="2"/>
+            <column name="PRIORITY" value="2"/>
+            <column name="BACKEND_NAME" value="fsPlugin"/>
         </insert>
     </changeSet>
 
@@ -71,177 +139,6 @@
         <insert tableName="TB_AUTHENTICATION_ENTRY">
             <column name="CERTIFICATE_ID" value="CN=blue_gw,O=eDelivery,C=BE:10370035830817850458"/>
             <column name="AUTH_ROLES" value="ROLE_ADMIN"/>
-        </insert>
-    </changeSet>
-
-    <changeSet author="ionperpegel" id="EDELIVERY-7368">
-        <insert tableName="TB_D_MSH_ROLE">
-            <column name="ID_PK" value="${default_id_pk}0000000001" type="BIGINT"/>
-            <column name="ROLE" value="SENDING"/>
-        </insert>
-        <insert tableName="TB_D_MSH_ROLE">
-            <column name="ID_PK" value="${default_id_pk}0000000002" type="BIGINT"/>
-            <column name="ROLE" value="RECEIVING"/>
-        </insert>
-    </changeSet>
-
-    <changeSet author="idragusa" id="EDELIVERY-7836-insert">
-        <insert tableName="TB_USER_MESSAGE">
-            <column name="ID_PK" value="${default_id_pk}" type="BIGINT"/>
-            <column name="MSH_ROLE_ID_FK" value="${default_id_pk}0000000001" type="BIGINT"/>
-        </insert>
-    </changeSet>
-
-    <changeSet author="ion perpegel" id="EDELIVERY-8503_2">
-        <insert tableName="TB_LOCK">
-            <column name="ID_PK" value="${default_id_pk}0000000001" type="BIGINT"/>
-            <column name="LOCK_KEY" value="bootstrap-synchronization.lock"/>
-        </insert>
-    </changeSet>
-    <!-- DO NOT CHANGE ID of entries the values 1 and 2 have special meaning in code! -->
-    <changeSet id="insert_last_pk_in_TB_EARCHIVE_START" author="gautifr">
-        <insert tableName="TB_EARCHIVE_START">
-            <column name="ID_PK" value="1"/>
-            <column name="LAST_PK_USER_MESSAGE" value="0"/> <!-- 0 means 2020-01-01 -->
-            <column name="DESCRIPTION" value ="START ID_PK FOR CONTINUOUS EXPORT"/>
-        </insert>
-        <insert tableName="TB_EARCHIVE_START">
-            <column name="ID_PK" value="2"/>
-            <column name="LAST_PK_USER_MESSAGE" value="0"/> <!-- 0 means 2020-01-01 -->
-            <column name="DESCRIPTION" value ="START ID_PK FOR SANITY EXPORT"/>
-        </insert>
-    </changeSet>
-    
-    <changeSet id="insert_backendFilter_in_TB_BACKEND" author="gautifr">
-        <insert tableName="TB_BACKEND_FILTER">
-            <column name="ID_PK" value="1"/>
-            <column name="PRIORITY" value="1"/>
-            <column name="BACKEND_NAME" value="wsPlugin"/>
-        </insert>
-        <insert tableName="TB_BACKEND_FILTER">
-            <column name="ID_PK" value="2"/>
-            <column name="PRIORITY" value="2"/>
-            <column name="BACKEND_NAME" value="fsPlugin"/>
-        </insert>
-    </changeSet>
-
-    <changeSet id="EDELIVERY-10711" author="maierga">
-        <insert tableName="TB_LOCK">
-            <column name="ID_PK" value="${default_id_pk}0000000002" type="BIGINT"/>
-            <column name="LOCK_KEY" value="scheduler-synchronization.lock"/>
-        </insert>
-    </changeSet>
-
-    <changeSet id="insert_messages" author="gautifr">
-        <insert tableName="TB_D_MESSAGE_STATUS">
-            <column name="ID_PK" value="230109160000001001"/>
-            <column name="STATUS" value="READY_TO_PULL"/>
-        </insert>
-        <insert tableName="TB_D_MESSAGE_STATUS">
-            <column name="ID_PK" value="230109160000001003"/>
-            <column name="STATUS" value="SEND_ENQUEUED"/>
-        </insert>
-        <insert tableName="TB_D_MESSAGE_STATUS">
-            <column name="ID_PK" value="230109160000001005"/>
-            <column name="STATUS" value="WAITING_FOR_RECEIPT"/>
-        </insert>
-        <insert tableName="TB_D_MESSAGE_STATUS">
-            <column name="ID_PK" value="230109160000001006"/>
-            <column name="STATUS" value="ACKNOWLEDGED"/>
-        </insert>
-        <insert tableName="TB_D_MESSAGE_STATUS">
-            <column name="ID_PK" value="230109160000001009"/>
-            <column name="STATUS" value="SEND_FAILURE"/>
-        </insert>
-        <insert tableName="TB_D_MESSAGE_STATUS">
-            <column name="ID_PK" value="230109160000001011"/>
-            <column name="STATUS" value="WAITING_FOR_RETRY"/>
-        </insert>
-        <insert tableName="TB_D_MESSAGE_STATUS">
-            <column name="ID_PK" value="230109160000001012"/>
-            <column name="STATUS" value="RECEIVED"/>
-        </insert>
-        <insert tableName="TB_D_MESSAGE_STATUS">
-            <column name="ID_PK" value="230109160000001014"/>
-            <column name="STATUS" value="DELETED"/>
-        </insert>
-        <insert tableName="TB_D_MESSAGE_STATUS">
-            <column name="ID_PK" value="230109160000001015"/>
-            <column name="STATUS" value="DOWNLOADED"/>
-        </insert>
-        <insert tableName="TB_D_ACTION">
-            <column name="ID_PK" value="230110090000001000"/>
-            <column name="ACTION" value="TC1Leg1"/>
-        </insert>
-        <insert tableName="TB_D_MPC">
-            <column name="ID_PK" value="230110090000001000"/>
-            <column name="VALUE" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC"/>
-        </insert>
-        <insert tableName="TB_D_SERVICE">
-            <column name="ID_PK" value="230110090000001000"/>
-            <column name="VALUE" value="bdx:noprocess"/>
-        </insert>
-        <insert tableName="TB_D_ROLE">
-            <column name="ID_PK" value="230110090000001000"/>
-            <column name="ROLE" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator"/>
-        </insert>
-        <insert tableName="TB_D_ROLE">
-            <column name="ID_PK" value="230110090000001001"/>
-            <column name="ROLE" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder"/>
-        </insert>
-        <insert tableName="TB_D_PARTY">
-            <column name="ID_PK" value="230110090000001000"/>
-            <column name="VALUE" value="urn:oasis:names:tc:ebcore:partyid-type:unregistered"/>
-        </insert>
-        <insert tableName="TB_D_PARTY">
-            <column name="ID_PK" value="230110090000001001"/>
-            <column name="VALUE" value="urn:oasis:names:tc:ebcore:partyid-type:unregistered"/>
-        </insert>
-        <insert tableName="TB_USER_MESSAGE">
-            <column name="ID_PK" value="230412100000000001"/>
-            <column name="MESSAGE_ID" value="msg_ack_100"/>
-            <column name="MSH_ROLE_ID_FK" value="${default_id_pk}0000000002"/>
-            <column name="ACTION_ID_FK" value="230110090000001000"/>
-            <column name="SERVICE_ID_FK" value="230110090000001000"/>
-            <column name="MPC_ID_FK" value="230110090000001000"/>
-            <column name="FROM_PARTY_ID_FK" value="230110090000001000"/>
-            <column name="FROM_ROLE_ID_FK" value="230110090000001000"/>
-            <column name="TO_PARTY_ID_FK" value="230110090000001001"/>
-            <column name="TO_ROLE_ID_FK" value="230110090000001001"/>
-        </insert>
-        <insert tableName="TB_USER_MESSAGE_LOG">
-            <column name="ID_PK" value="230412100000000001"/>
-            <column name="MESSAGE_STATUS_ID_FK" value="230109160000001006"/>
-            <column name="MSH_ROLE_ID_FK" value="${default_id_pk}0000000002"/>
-            <column name="received" valueComputed="${now}"/>
-            <column name="send_attempts" value="0"/>
-            <column name="send_attempts_max" value="0"/>
-            <column name="backend" value="wsPlugin"/>
-        </insert>
-        <insert tableName="TB_D_MESSAGE_PROPERTY">
-            <column name="ID_PK" value="230110090000001000"/>
-            <column name="NAME" value="originalSender"/>
-            <column name="VALUE" value="urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1"/>
-        </insert>
-        <insert tableName="TB_D_MESSAGE_PROPERTY">
-            <column name="ID_PK" value="230110090000001001"/>
-            <column name="NAME" value="finalRecipient"/>
-            <column name="VALUE" value="urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4"/>
-        </insert>
-        <insert tableName="TB_MESSAGE_PROPERTIES">
-            <column name="MESSAGE_PROPERTY_FK" value="230110090000001000"/>
-            <column name="USER_MESSAGE_ID_FK" value="230412100000000001"/>
-        </insert>
-        <insert tableName="TB_MESSAGE_PROPERTIES">
-            <column name="MESSAGE_PROPERTY_FK" value="230110090000001001"/>
-            <column name="USER_MESSAGE_ID_FK" value="230412100000000001"/>
-        </insert>
-    </changeSet>
-
-    <changeSet author="ion perpegel" id="EDELIVERY-11248">
-        <insert tableName="TB_LOCK">
-            <column name="ID_PK" value="${default_id_pk}0000000003" type="BIGINT"/>
-            <column name="LOCK_KEY" value="keystore-synchronization.lock"/>
         </insert>
     </changeSet>
 

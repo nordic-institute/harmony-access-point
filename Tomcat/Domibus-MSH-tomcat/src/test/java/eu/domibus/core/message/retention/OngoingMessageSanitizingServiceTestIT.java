@@ -66,7 +66,7 @@ public class OngoingMessageSanitizingServiceTestIT extends AbstractTomcatTestIT 
         toReplace.put("retention_undownloaded=\"0\"", "retention_undownloaded=\"10\"");
         uploadPMode(SERVICE_PORT, toReplace);
 
-        UserMessageLog userMessageLog1 = messageDaoTestUtil.createUserMessageLog(
+        UserMessageLog userMessageLog1 = messageDaoTestUtil.createUserMessageAndUserMessageLog(
                 "msg1@domibus.eu",
                 new Date(),
                 MSHRole.SENDING,
@@ -76,7 +76,7 @@ public class OngoingMessageSanitizingServiceTestIT extends AbstractTomcatTestIT 
                 "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC",
                 null,
                 false);
-        UserMessageLog userMessageLog2 = messageDaoTestUtil.createUserMessageLog(
+        UserMessageLog userMessageLog2 = messageDaoTestUtil.createUserMessageAndUserMessageLog(
                 "msg2@domibus.eu",
                 new Date(), MSHRole.SENDING,
                 MessageStatus.WAITING_FOR_RETRY,
@@ -102,7 +102,7 @@ public class OngoingMessageSanitizingServiceTestIT extends AbstractTomcatTestIT 
         //we change the id pk so that the UserMessage and UserMessageLog appear to be received on 24 March 2024 which is a date in the past older than the PMode retention time
         final Date messageReceivedDate = createDate(2024, 2, 2, 0, 0);
 
-        UserMessageLog userMessageLog1 = messageDaoTestUtil.createUserMessageLog(
+        UserMessageLog userMessageLog1 = messageDaoTestUtil.createUserMessageAndUserMessageLog(
                 "msg1@domibus.eu",
                 messageReceivedDate,
                 MSHRole.SENDING,
@@ -118,7 +118,7 @@ public class OngoingMessageSanitizingServiceTestIT extends AbstractTomcatTestIT 
         final long newIdPk1 = tsidUtil.dateToTsid(date1);
         messageDaoTestUtil.updateUserMessageAndUserMessageLogPrimaryKey(userMessageLog1.getEntityId(), newIdPk1);
 
-        UserMessageLog userMessageLog2 = messageDaoTestUtil.createUserMessageLog(
+        UserMessageLog userMessageLog2 = messageDaoTestUtil.createUserMessageAndUserMessageLog(
                 "msg2@domibus.eu",
                 messageReceivedDate,
                 MSHRole.SENDING,

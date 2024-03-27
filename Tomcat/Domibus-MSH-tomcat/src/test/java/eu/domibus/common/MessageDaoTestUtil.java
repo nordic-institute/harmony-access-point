@@ -124,18 +124,18 @@ public class MessageDaoTestUtil {
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean isTestMessage, boolean properties, String mpc, Date archivedAndExported, boolean fragment) {
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean isTestMessage, boolean properties, String mpc, Date archivedAndExported, boolean fragment) {
         String originalSender = null, finalRecipient = null;
         if (properties) {
             originalSender = "originalSender1";
             finalRecipient = "finalRecipient2";
         }
-        return createUserMessageLog(msgId, received, mshRole, messageStatus, isTestMessage, mpc, archivedAndExported, originalSender, finalRecipient, fragment);
+        return createUserMessageAndUserMessageLog(msgId, received, mshRole, messageStatus, isTestMessage, mpc, archivedAndExported, originalSender, finalRecipient, fragment);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean isTestMessage, String mpc, Date archivedAndExported,
-                                               String originalSender, String finalRecipient, boolean fragment) {
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean isTestMessage, String mpc, Date archivedAndExported,
+                                                             String originalSender, String finalRecipient, boolean fragment) {
         UserMessage userMessage = new UserMessage();
         userMessage.setMessageId(msgId);
         userMessage.setConversationId("conversation-" + msgId);
@@ -206,42 +206,42 @@ public class MessageDaoTestUtil {
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean properties, String mpc, Date archived) {
-        return createUserMessageLog(msgId, received, mshRole, messageStatus, false, properties, mpc, archived, false);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean properties, String mpc, Date archived) {
+        return createUserMessageAndUserMessageLog(msgId, received, mshRole, messageStatus, false, properties, mpc, archived, false);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus) {
-        return createUserMessageLog(msgId, received, mshRole, messageStatus, false, true, MPC, new Date(), false);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus) {
+        return createUserMessageAndUserMessageLog(msgId, received, mshRole, messageStatus, false, true, MPC, new Date(), false);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received) {
-        return createUserMessageLog(msgId, received, MessageStatus.RECEIVED, MPC, false);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received) {
+        return createUserMessageAndUserMessageLog(msgId, received, MessageStatus.RECEIVED, MPC, false);
     }
     @Transactional
     public UserMessageLog createUserMessageLogFragment(String msgId, Date received) {
-        return createUserMessageLog(msgId, received, MessageStatus.RECEIVED, MPC, true);
+        return createUserMessageAndUserMessageLog(msgId, received, MessageStatus.RECEIVED, MPC, true);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, String originalSender, String finalRecipient) {
-        return createUserMessageLog(msgId, received, mshRole, messageStatus, false, MPC, new Date(), originalSender, finalRecipient, false);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, String originalSender, String finalRecipient) {
+        return createUserMessageAndUserMessageLog(msgId, received, mshRole, messageStatus, false, MPC, new Date(), originalSender, finalRecipient, false);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MessageStatus messageStatus, String mpc, boolean fragment) {
-        return createUserMessageLog(msgId, received, MSHRole.RECEIVING, messageStatus, false, true, mpc, null, fragment);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MessageStatus messageStatus, String mpc, boolean fragment) {
+        return createUserMessageAndUserMessageLog(msgId, received, MSHRole.RECEIVING, messageStatus, false, true, mpc, null, fragment);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, MSHRole mshRole, Date received, MessageStatus messageStatus, String mpc) {
-        return createUserMessageLog(msgId, received, mshRole, messageStatus, false, true, mpc, null, false);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, MSHRole mshRole, Date received, MessageStatus messageStatus, String mpc) {
+        return createUserMessageAndUserMessageLog(msgId, received, mshRole, messageStatus, false, true, mpc, null, false);
     }
 
     @Transactional
     public UserMessageLog createTestMessage(String msgId) {
-        UserMessageLog userMessageLog = createUserMessageLog(msgId, new Date(), MSHRole.SENDING, MessageStatus.ACKNOWLEDGED, true, true, MPC, new Date(), false);
+        UserMessageLog userMessageLog = createUserMessageAndUserMessageLog(msgId, new Date(), MSHRole.SENDING, MessageStatus.ACKNOWLEDGED, true, true, MPC, new Date(), false);
 
         SignalMessage signal = new SignalMessage();
         signal.setUserMessage(userMessageLog.getUserMessage());
@@ -262,7 +262,7 @@ public class MessageDaoTestUtil {
     }
 
     public UserMessageLog createTestMessageInSend_Failure(String msgId) {
-        UserMessageLog userMessageLog = createUserMessageLog(msgId, new Date(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, MPC, new Date());
+        UserMessageLog userMessageLog = createUserMessageAndUserMessageLog(msgId, new Date(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, MPC, new Date());
 
         SignalMessage signal = new SignalMessage();
         signal.setUserMessage(userMessageLog.getUserMessage());

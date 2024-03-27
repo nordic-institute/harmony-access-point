@@ -120,7 +120,7 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
 
         msg1Fragment = receiveMessage(messageFourId, timeT, true);
 
-        messageDaoTestUtil.createUserMessageLog(testDate, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()), MSHRole.RECEIVING, MessageStatus.NOT_FOUND, true, MPC, new Date());
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(testDate, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()), MSHRole.RECEIVING, MessageStatus.NOT_FOUND, true, MPC, new Date());
 
         sendMessage(deletedNoProperties, timeT, DELETED, false, new Date());
         sendMessage(receivedNoProperties, timeT, RECEIVED, false, new Date());
@@ -668,13 +668,13 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
         String finalRecipient = "pluginUser2";
         String originalSender2 = finalRecipient;
 
-        messageDaoTestUtil.createUserMessageLog("msg1", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED, finalRecipient, originalSender);
-        messageDaoTestUtil.createUserMessageLog("msg2", new Date(), MSHRole.SENDING, ACKNOWLEDGED, originalSender, finalRecipient);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg1", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED, finalRecipient, originalSender);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg2", new Date(), MSHRole.SENDING, ACKNOWLEDGED, originalSender, finalRecipient);
 
-        messageDaoTestUtil.createUserMessageLog("msg3", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED, originalSender2, originalSender2);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg3", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED, originalSender2, originalSender2);
 
-        messageDaoTestUtil.createUserMessageLog("msg4", new Date(), MSHRole.RECEIVING, RECEIVED_WITH_WARNINGS, finalRecipient, originalSender);
-        messageDaoTestUtil.createUserMessageLog("msg5", new Date(), MSHRole.SENDING, SEND_FAILURE, originalSender, finalRecipient);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg4", new Date(), MSHRole.RECEIVING, RECEIVED_WITH_WARNINGS, finalRecipient, originalSender);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg5", new Date(), MSHRole.SENDING, SEND_FAILURE, originalSender, finalRecipient);
 
         Calendar c = Calendar.getInstance();
         c.setTime(new Date());
@@ -700,13 +700,13 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
         String finalRecipient = "pluginUser2";
         String originalSender2 = finalRecipient;
 
-        messageDaoTestUtil.createUserMessageLog("msg1", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED, finalRecipient, originalSender);
-        messageDaoTestUtil.createUserMessageLog("msg2", new Date(), MSHRole.SENDING, ACKNOWLEDGED, originalSender, finalRecipient);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg1", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED, finalRecipient, originalSender);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg2", new Date(), MSHRole.SENDING, ACKNOWLEDGED, originalSender, finalRecipient);
 
-        messageDaoTestUtil.createUserMessageLog("msg3", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED, originalSender2, originalSender2);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg3", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED, originalSender2, originalSender2);
 
-        messageDaoTestUtil.createUserMessageLog("msg4", new Date(), MSHRole.RECEIVING, RECEIVED_WITH_WARNINGS, finalRecipient, originalSender);
-        messageDaoTestUtil.createUserMessageLog("msg5", new Date(), MSHRole.SENDING, SEND_FAILURE, originalSender, finalRecipient);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg4", new Date(), MSHRole.RECEIVING, RECEIVED_WITH_WARNINGS, finalRecipient, originalSender);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg5", new Date(), MSHRole.SENDING, SEND_FAILURE, originalSender, finalRecipient);
 
         Calendar c = Calendar.getInstance();
         c.setTime(new Date());
