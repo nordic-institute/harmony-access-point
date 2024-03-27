@@ -107,8 +107,6 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
 
     @BeforeEach
     public void before() throws XmlProcessingException, IOException {
-        super.before();
-
         messageId = getMessageId();
         filename = "SOAPMessage2.xml";
 
