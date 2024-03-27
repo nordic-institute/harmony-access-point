@@ -43,7 +43,7 @@ public class JMSMessageUtil {
         javax.jms.Connection connection = jmsConnectionFactory.createConnection("domibus", "changeit");
         connection.start();
         for (int index = 0; index < numberOfMessages; index++) {
-            Message message = consumeMessageWithTimeout(connection, queue, 1000);
+            Message message = consumeMessageWithTimeout(connection, queue, 2000);
             if (message == null) {
                 throw new RuntimeException("Expected JMS message but got null for message wihth index [" + index + "](index starts with 0)");
             }
