@@ -14,6 +14,7 @@ import eu.domibus.test.PModeUtil;
 import eu.domibus.test.common.JMSMessageUtil;
 import eu.domibus.test.common.SubmissionUtil;
 import org.apache.activemq.command.ActiveMQMapMessage;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,6 +65,11 @@ public class SendMessageJMSIT extends AbstractBackendJMSIT {
     public void before() throws IOException, XmlProcessingException {
         super.before();
         pModeUtil.uploadPmode();
+    }
+
+    @AfterEach
+    public void clean() {
+        deleteAllMessages();
     }
 
     /**
@@ -142,6 +148,7 @@ public class SendMessageJMSIT extends AbstractBackendJMSIT {
         //we expect 1 notification
         final List<Message> messages = jmsMessageUtil.consumeMessages(JMS_BACKEND_REPLY_QUEUE_NAME, 1);
         assertNotNull(messages);
+        assertEquals(1, messages.size());
 
         //get the submit response notification and assert
         final Message submitResponseNotification = jmsPluginTestUtil.getMessageWithType(messages, MESSAGE_TYPE_SUBMIT_RESPONSE);

@@ -115,27 +115,37 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractTomcatTestIT {
 
     @Test
     public void startBatch() {
-        ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", jmsManager);
-        eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.CONTINUOUS);
-        Assertions.assertTrue(jmsManagerTriggered);
+        Object saveField = ReflectionTestUtils.getField(eArchiveBatchDispatcherService, "jmsManager");
 
-        jmsManagerTriggered = false;
+        try {
+            ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", jmsManager);
 
-        UserMessageLog byMessageId = userMessageLogDao.findByMessageId(messageId1, MSHRole.RECEIVING);
-        byMessageId.setExported(null);
-        //All UserMessageLog are now available for archiving again
-        eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.SANITIZER);
-        //Only 1 new batch created because START_DATE of continuous forbid the sanitizer to pick up the last message
-        List<EArchiveBatchEntity> batchesByStatus = userMessageDao.findBatchesByStatus(Arrays.asList(EArchiveBatchStatus.values()), 10000);
-        for (EArchiveBatchEntity byStatus : batchesByStatus) {
-            List<EArchiveBatchUserMessage> batchMessageList = eArchiveBatchUserMessageDao.getBatchMessageList(byStatus.getEntityId(), 0, 1000);
-            for (EArchiveBatchUserMessage eArchiveBatchUserMessage : batchMessageList) {
-                if (StringUtils.equals(eArchiveBatchUserMessage.getMessageId(), messageId1)) {
-                    LOG.info(eArchiveBatchUserMessage.toString());
-                    userMessageFound++;
+
+            eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.CONTINUOUS);
+            Assertions.assertTrue(jmsManagerTriggered);
+
+            jmsManagerTriggered = false;
+
+            UserMessageLog byMessageId = userMessageLogDao.findByMessageId(messageId1, MSHRole.RECEIVING);
+            byMessageId.setExported(null);
+            //All UserMessageLog are now available for archiving again
+            eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.SANITIZER);
+            //Only 1 new batch created because START_DATE of continuous forbid the sanitizer to pick up the last message
+            List<EArchiveBatchEntity> batchesByStatus = userMessageDao.findBatchesByStatus(Arrays.asList(EArchiveBatchStatus.values()), 10000);
+            for (EArchiveBatchEntity byStatus : batchesByStatus) {
+                List<EArchiveBatchUserMessage> batchMessageList = eArchiveBatchUserMessageDao.getBatchMessageList(byStatus.getEntityId(), 0, 1000);
+                for (EArchiveBatchUserMessage eArchiveBatchUserMessage : batchMessageList) {
+                    if (StringUtils.equals(eArchiveBatchUserMessage.getMessageId(), messageId1)) {
+                        LOG.info(eArchiveBatchUserMessage.toString());
+                        userMessageFound++;
+                    }
                 }
             }
+            Assertions.assertEquals(1, userMessageFound);
+        } finally {
+            //put the real manager back
+            ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", saveField);
         }
-        Assertions.assertEquals(1, userMessageFound);
+
     }
 }

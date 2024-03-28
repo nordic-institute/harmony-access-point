@@ -203,71 +203,76 @@ public class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     public void messageSendSuccessWithDynamicDiscovery() throws MessagingProcessingException, IOException, EbMS3Exception, SOAPException, ParserConfigurationException, SAXException, KeyStoreException {
         //we save the JMS manager to restore it later
         Object saveField = ReflectionTestUtils.getField(userMessageDefaultService, "jmsManager");
-        ReflectionTestUtils.setField(userMessageDefaultService, "jmsManager", new JMSManagerImpl() {
-            public void sendMessageToQueue(JmsMessage message, Queue destination) {
-                //we simulate the dispatch of the JMS message
-                String domainCode = message.getStringProperty(MessageConstants.DOMAIN);
-                Long messageEntityId = Long.valueOf(message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID));
-                String messageId = message.getStringProperty(MessageConstants.MESSAGE_ID);
-                messageSenderService.sendUserMessage(messageId, messageEntityId, 0);
-            }
-        });
-        final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
-        //we create the SoapResponse following the dispatch to C3
-        final SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage("validAS4Response.xml", "123");
-        Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.anyString(), Mockito.any(Policy.class), Mockito.any(LegConfiguration.class), Mockito.anyString())).thenReturn(soapMessage);
+        try {
+            ReflectionTestUtils.setField(userMessageDefaultService, "jmsManager", new JMSManagerImpl() {
+                public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                    //we simulate the dispatch of the JMS message
+                    String domainCode = message.getStringProperty(MessageConstants.DOMAIN);
+                    Long messageEntityId = Long.valueOf(message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID));
+                    String messageId = message.getStringProperty(MessageConstants.MESSAGE_ID);
+                    messageSenderService.sendUserMessage(messageId, messageEntityId, 0);
+                }
+            });
+            final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
-        //reliability is OK
-        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(LegConfiguration.class))).thenReturn(ReliabilityChecker.CheckResult.OK);
+            //we create the SoapResponse following the dispatch to C3
+            final SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage("validAS4Response.xml", "123");
+            Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.anyString(), Mockito.any(Policy.class), Mockito.any(LegConfiguration.class), Mockito.anyString())).thenReturn(soapMessage);
 
-        //upload the Pmode for dynamic discovery
-        uploadPMode(null, "dataset/pmode/PModeDynamicDiscovery.xml", null);
+            //reliability is OK
+            Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(LegConfiguration.class))).thenReturn(ReliabilityChecker.CheckResult.OK);
 
-        //activate dynamic discovery
-        domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
-        domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED, "false");
-        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION, DynamicDiscoveryClientSpecification.PEPPOL.getName());
-        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "peppol-transport-as4-v2_0");
+            //upload the Pmode for dynamic discovery
+            uploadPMode(null, "dataset/pmode/PModeDynamicDiscovery.xml", null);
 
-        //create keystore and truststore
-        createStore(DOMIBUS_TRUSTSTORE_NAME, "keystores/gateway_truststore.jks");
-        createStore(DOMIBUS_KEYSTORE_NAME, "keystores/gateway_keystore.jks");
+            //activate dynamic discovery
+            domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
+            domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED, "false");
+            domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION, DynamicDiscoveryClientSpecification.PEPPOL.getName());
+            domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "peppol-transport-as4-v2_0");
 
-        //prepare the submission
-        Submission submission = submissionUtil.createSubmission();
-        final Submission.TypedProperty finalRecipientProperty = submission.getMessageProperties().stream().filter(typedProperty -> typedProperty.getKey().equals("finalRecipient")).findFirst().orElseThrow(() -> new RuntimeException("Could not find final recipient"));
+            //create keystore and truststore
+            createStore(DOMIBUS_TRUSTSTORE_NAME, "keystores/gateway_truststore.jks");
+            createStore(DOMIBUS_KEYSTORE_NAME, "keystores/gateway_keystore.jks");
 
-        final String expectedDiscoveredPartyName = "party1";
+            //prepare the submission
+            Submission submission = submissionUtil.createSubmission();
+            final Submission.TypedProperty finalRecipientProperty = submission.getMessageProperties().stream().filter(typedProperty -> typedProperty.getKey().equals("finalRecipient")).findFirst().orElseThrow(() -> new RuntimeException("Could not find final recipient"));
 
-        //we set the correct party type according to the Pmode
-        submission.getFromParties().clear();
-        submission.getFromParties().add(new Submission.Party("blue_gw", "urn:fdc:peppol.eu:2017:identifiers:ap"));
-        final String finalRecipient = "0208:1111";
-        finalRecipientProperty.setValue(finalRecipient);
-        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+            final String expectedDiscoveredPartyName = "party1";
 
-        //we check that the discovered certificate was added to the truststore by the dynamic discovery mechanism
-        final X509Certificate certificateFromTruststore = multiDomainCryptoService.getCertificateFromTruststore(currentDomain, expectedDiscoveredPartyName);
-        Assertions.assertNotNull(certificateFromTruststore);
+            //we set the correct party type according to the Pmode
+            submission.getFromParties().clear();
+            submission.getFromParties().add(new Submission.Party("blue_gw", "urn:fdc:peppol.eu:2017:identifiers:ap"));
+            final String finalRecipient = "0208:1111";
+            finalRecipientProperty.setValue(finalRecipient);
+            final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
-        //check that the party was added in the Pmode by the dynamic discovery mechanism
-        dynamicDiscoveryAssertionUtil.verifyIfPartyIsPresentInTheListOfPartiesFromPmode(2, expectedDiscoveredPartyName);
-        dynamicDiscoveryAssertionUtil.verifyIfPartyIsPresentInTheListOfPartiesFromPmode(2, expectedDiscoveredPartyName);
+            //we check that the discovered certificate was added to the truststore by the dynamic discovery mechanism
+            final X509Certificate certificateFromTruststore = multiDomainCryptoService.getCertificateFromTruststore(currentDomain, expectedDiscoveredPartyName);
+            Assertions.assertNotNull(certificateFromTruststore);
 
-        //check an entry was added in the lookup table by the dynamic discovery mechanism
-        dynamicDiscoveryAssertionUtil.verifyThatDynamicDiscoveryLookupWasAddedInTheDatabase(1, finalRecipient, expectedDiscoveredPartyName);
+            //check that the party was added in the Pmode by the dynamic discovery mechanism
+            dynamicDiscoveryAssertionUtil.verifyIfPartyIsPresentInTheListOfPartiesFromPmode(2, expectedDiscoveredPartyName);
+            dynamicDiscoveryAssertionUtil.verifyIfPartyIsPresentInTheListOfPartiesFromPmode(2, expectedDiscoveredPartyName);
 
-        assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, "blue_gw", expectedDiscoveredPartyName);
+            //check an entry was added in the lookup table by the dynamic discovery mechanism
+            dynamicDiscoveryAssertionUtil.verifyThatDynamicDiscoveryLookupWasAddedInTheDatabase(1, finalRecipient, expectedDiscoveredPartyName);
 
-        //put the real manager back
-        ReflectionTestUtils.setField(userMessageDefaultService, "jmsManager", saveField);
+            assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, "blue_gw", expectedDiscoveredPartyName);
 
-        domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "false");
-        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION, DynamicDiscoveryClientSpecification.OASIS.getName());
-        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v1p0");
+            domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "false");
+            domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION, DynamicDiscoveryClientSpecification.OASIS.getName());
+            domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v1p0");
 
-        multiDomainCryptoService.removeCertificate(currentDomain, expectedDiscoveredPartyName);
+            multiDomainCryptoService.removeCertificate(currentDomain, expectedDiscoveredPartyName);
+
+        } finally {
+            //put the real manager back
+            ReflectionTestUtils.setField(userMessageDefaultService, "jmsManager", saveField);
+        }
+
         //reset the mocks so that they don't interfere with other tests
 //        Mockito.reset(mshDispatcher);
 //        Mockito.reset(reliabilityChecker);
