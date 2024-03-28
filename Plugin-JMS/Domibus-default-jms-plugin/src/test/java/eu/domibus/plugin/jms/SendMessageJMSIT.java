@@ -133,6 +133,9 @@ public class SendMessageJMSIT extends AbstractBackendJMSIT {
                 .refToMessageId(messageId)
                 .build());
 
+        //we consume the messages from the queue(max 3 to avoid waiting too much) in case there are leftovers from other queues;
+        jmsMessageUtil.consumeMessagesSafely(JMS_BACKEND_REPLY_QUEUE_NAME, 3);
+
         final MapMessage mapMessage = createJMSMessageForReceive();
 
         LOG.debug("Submitting MapMessage: " + mapMessage);
@@ -147,6 +150,7 @@ public class SendMessageJMSIT extends AbstractBackendJMSIT {
 
         //we expect 1 notification
         final List<Message> messages = jmsMessageUtil.consumeMessages(JMS_BACKEND_REPLY_QUEUE_NAME, 1);
+        LOG.info("Retrieved message [{}]", messages);
         assertNotNull(messages);
         assertEquals(1, messages.size());
 
