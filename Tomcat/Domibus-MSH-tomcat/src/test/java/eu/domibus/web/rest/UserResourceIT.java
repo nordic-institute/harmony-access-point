@@ -34,6 +34,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserResourceIT extends BaseResourceIT {
 
     public static final String USER_NEW_PASSWORD = "Test321!21";
+
+    private static final String TEST_ADMIN_PASSWORD = "123456";
+
     @Autowired
     UserResource userResource;
 

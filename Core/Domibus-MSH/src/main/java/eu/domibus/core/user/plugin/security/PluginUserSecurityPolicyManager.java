@@ -45,10 +45,6 @@ public class PluginUserSecurityPolicyManager extends UserSecurityPolicyManager<A
     @Autowired
     private DomibusPropertyProvider domibusPropertyProvider;
 
-    public PluginUserSecurityPolicyManager() {
-        super(transactionManager);
-    }
-
     @Override
     protected String getPasswordComplexityPatternProperty() {
         return PASSWORD_COMPLEXITY_PATTERN;

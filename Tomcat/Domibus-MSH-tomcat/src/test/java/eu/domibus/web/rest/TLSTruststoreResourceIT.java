@@ -53,6 +53,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 public class TLSTruststoreResourceIT extends BaseResourceIT {
     public static final String KEYSTORES = "keystores";
+    private static final String TEST_ADMIN_PASSWORD = "123456";
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSTruststoreResourceIT.class);
 

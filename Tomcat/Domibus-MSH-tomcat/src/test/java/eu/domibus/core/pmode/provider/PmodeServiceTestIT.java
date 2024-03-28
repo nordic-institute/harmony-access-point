@@ -5,6 +5,7 @@ import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupDao;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupHelper;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
 import eu.domibus.test.common.PKIUtil;
 import org.junit.jupiter.api.AfterEach;
@@ -35,6 +36,9 @@ public class PmodeServiceTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     protected DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
+
+    @Autowired
+    protected DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper;
 
     @Autowired
     DomibusPropertyProvider domibusPropertyProvider;
@@ -91,7 +95,7 @@ public class PmodeServiceTestIT extends AbstractTomcatTestIT {
         assertEquals(partyEndpoint, receiverPartyEndpoint);
 
         //we save the final recipient URL in the database
-        dynamicDiscoveryLookupService.saveDynamicDiscoveryLookupTime(finalRecipient, finalRecipientURL, partyName, "myPartyType", Arrays.asList("process1"), partyName, partyCertificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, finalRecipientURL, partyName, "myPartyType", Arrays.asList("process1"), partyName, partyCertificate);
 
         //final recipient should be saved in the database after we retrieved the URL
         assertEquals(1, dynamicDiscoveryLookupDao.findAll().size());

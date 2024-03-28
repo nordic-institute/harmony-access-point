@@ -35,6 +35,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class MessageLogResourceIT extends BaseResourceIT {
 
+    private static final String TEST_ADMIN_PASSWORD = "123456";
+
     @Autowired
     private MessageLogResource messageLogResource;
 

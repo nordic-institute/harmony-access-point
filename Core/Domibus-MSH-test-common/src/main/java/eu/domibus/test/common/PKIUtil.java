@@ -69,7 +69,7 @@ public class PKIUtil {
         return crlGen.generateX509CRL(caKeyPair.getPrivate(), "BC");
     }
 
-    public KeyPair generateKeyPair() throws NoSuchAlgorithmException {
+    public static KeyPair generateKeyPair() throws NoSuchAlgorithmException {
         KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
         keyGen.initialize(2048);
         return keyGen.generateKeyPair();
@@ -296,13 +296,11 @@ public class PKIUtil {
             String subject = subjects[i];
 
             List<String> certificatePolicies = certificatePoliciesOids.size() > i ? certificatePoliciesOids.get(i) : Collections.emptyList();
-            KeyPairGenerator keyGen = generateKeyPair();
-            keyGen.initialize(2048);
-            KeyPair key = keyGen.generateKeyPair();
+            KeyPair key = generateKeyPair();
 
             X509v3CertificateBuilder certBuilder = new X509v3CertificateBuilder(new X500Name(issuer == null ? subject : issuer),
                     BigInteger.valueOf(iSerial++), startDate, expiryDate, new X500Name(subject),
-                    SubjectPublicKeyInfo.getInstance(key.getPublic().getEncoded()));
+                    SubjectPublicKeyInfo.getInstance(generateKeyPair().getPublic().getEncoded()));
 
             // set basic basicConstraint  for all except the last leaf certificate
             if (i != subjects.length - 1) {
