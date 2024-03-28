@@ -99,7 +99,7 @@ public class ECASUserDetailsServiceTest {
         }};
     }
 
-    @Test(expected = AtLeastOneDomainException.class)
+    @Test
     public void loadUserByUsernameNoDomains(@Mocked final DomibusUserDetails domibusUserDetails) throws Exception {
         final String username = "super";
 
@@ -115,7 +115,7 @@ public class ECASUserDetailsServiceTest {
         }};
 
         // WHEN
-        ecasUserDetailsService.loadUserByUsername(username);
+        assertThrows(AtLeastOneDomainException.class, () -> ecasUserDetailsService.loadUserByUsername(username));
     }
 
     @Test
