@@ -296,7 +296,7 @@ public class PKIUtil {
             String subject = subjects[i];
 
             List<String> certificatePolicies = certificatePoliciesOids.size() > i ? certificatePoliciesOids.get(i) : Collections.emptyList();
-            KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
+            KeyPairGenerator keyGen = generateKeyPair();
             keyGen.initialize(2048);
             KeyPair key = keyGen.generateKeyPair();
 
