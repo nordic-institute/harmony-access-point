@@ -3,7 +3,7 @@ package eu.domibus.plugin.ws.webservice;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ws.AbstractBackendWSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
 import eu.domibus.plugin.ws.generated.SubmitMessageFault;
 import eu.domibus.plugin.ws.generated.body.SubmitRequest;
 import eu.domibus.plugin.ws.generated.body.SubmitResponse;
@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @author venugar
  * @since 3.3
  */
-public class SubmitMessageCaseInsensitiveIT extends AbstractBackendWSIT {
+public class SubmitMessageCaseInsensitiveIT extends AbstractWSPluginTestSIT {
 
     @Autowired
     MessageRetentionDefaultService messageRetentionService;

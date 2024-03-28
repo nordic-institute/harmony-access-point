@@ -14,7 +14,7 @@ import eu.domibus.plugin.webService.generated.LargePayloadType;
 import eu.domibus.plugin.webService.generated.RetrieveMessageFault;
 import eu.domibus.plugin.webService.generated.RetrieveMessageRequest;
 import eu.domibus.plugin.webService.generated.RetrieveMessageResponse;
-import eu.domibus.plugin.ws.AbstractBackendWSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
 import eu.domibus.test.DomibusConditionUtil;
 import eu.domibus.test.PModeUtil;
 import eu.domibus.test.common.UserMessageSampleUtil;
@@ -42,7 +42,7 @@ import java.nio.charset.Charset;
  */
 @Deprecated
 @Disabled("[EDELIVERY-8828] WSPLUGIN: tests for rest methods ignored")
-public class RetrieveMessageIT extends AbstractBackendWSIT {
+public class RetrieveMessageIT extends AbstractWSPluginTestSIT {
 
     @Autowired
     JMSManager jmsManager;

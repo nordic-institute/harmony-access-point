@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Cosmin Baciu
  * @author martifp
  */
-public class SendMessageJMSIT extends AbstractBackendJMSIT {
+public class SendMessageJMSIT extends AbstractJMSPluginTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SendMessageJMSIT.class);
 

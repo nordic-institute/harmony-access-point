@@ -18,9 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.Collections;
 
 /**
@@ -28,7 +25,7 @@ import java.util.Collections;
  * @since 5.1
  */
 @Transactional
-public class ListPushFailedMessagesIT extends AbstractBackendWSIT {
+public class ListPushFailedMessagesIT extends AbstractWSPluginTestSIT {
 
     @Autowired
     MessagingService messagingService;
