@@ -65,6 +65,10 @@ public class SendMessageJMSIT extends AbstractJMSPluginTestIT {
     public void before() throws IOException, XmlProcessingException {
         super.before();
         pModeUtil.uploadPmode();
+
+        //we consume the messages from the queue(max 3 to avoid waiting too much) in case there are leftovers from other queues;
+        jmsMessageUtil.consumeMessagesSafely(JMS_BACKEND_REPLY_QUEUE_NAME, 3);
+        jmsMessageUtil.consumeMessagesSafely(JMS_BACKEND_ERROR_NOTIFY_PRODUCER_QUEUE_NAME, 3);
     }
 
     @AfterEach
@@ -133,8 +137,7 @@ public class SendMessageJMSIT extends AbstractJMSPluginTestIT {
                 .refToMessageId(messageId)
                 .build());
 
-        //we consume the messages from the queue(max 3 to avoid waiting too much) in case there are leftovers from other queues;
-        jmsMessageUtil.consumeMessagesSafely(JMS_BACKEND_REPLY_QUEUE_NAME, 3);
+
 
         final MapMessage mapMessage = createJMSMessageForReceive();
 
