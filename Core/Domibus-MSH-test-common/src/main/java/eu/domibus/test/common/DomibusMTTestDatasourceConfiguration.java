@@ -45,7 +45,7 @@ public class DomibusMTTestDatasourceConfiguration {
     public static final String TEST_DOMAIN_1 = "test_domain1";
     public static final String TEST_DOMAIN_2 = "test_domain2";
 
-    private static final List<Domain> ALL_DOMAINS = new ArrayList<>();
+    public static final List<Domain> ALL_DOMAINS = new ArrayList<>();
     static {
         ALL_DOMAINS.add(new Domain(TEST_DOMAIN_1, TEST_DOMAIN_1));
         ALL_DOMAINS.add(new Domain(TEST_DOMAIN_2, TEST_DOMAIN_2));

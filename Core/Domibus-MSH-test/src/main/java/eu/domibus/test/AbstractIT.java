@@ -77,6 +77,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static eu.domibus.test.common.DomibusMTTestDatasourceConfiguration.ALL_DOMAINS;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.awaitility.Awaitility.with;
 
@@ -96,15 +97,10 @@ public abstract class AbstractIT {
 
     protected static final int SERVICE_PORT = 8892;
 
-    public static final String TEST_DOMAIN_1 = "test_domain1";
-    public static final String TEST_DOMAIN_2 = "test_domain2";
-    protected static final List<Domain> ALL_DOMAINS = new ArrayList<>();
-    static {
-        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_1, TEST_DOMAIN_1));
-        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_2, TEST_DOMAIN_2));
-    }
-
     public static final String TEST_ADMIN_USERNAME = "admin";
+
+    public static final String TEST_ADMIN_PASSWORD = "123456";
+
     public static final String TEST_ROLE_USER_USERNAME = "user";
     private static final String TEST_ROLE_USER_PASSWORD = "123456";
     public static final String TEST_SUPER_USERNAME = "super";
@@ -176,7 +172,7 @@ public abstract class AbstractIT {
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
-    private static boolean springContextInitialized = false;
+    public static boolean springContextInitialized = false;
 
     @BeforeAll
     public static void init() throws IOException {
