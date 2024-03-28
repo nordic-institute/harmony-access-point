@@ -6,7 +6,7 @@ import eu.domibus.api.model.UserMessage;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ws.AbstractBackendWSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
 import eu.domibus.plugin.ws.backend.dispatch.WSPluginDispatchClientProvider;
 import eu.domibus.plugin.ws.generated.body.MarkMessageAsDownloadedRequest;
 import eu.domibus.plugin.ws.generated.body.MarkMessageAsDownloadedResponse;
@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @author martifp
  */
 @Transactional
-public class ReceiveMessageIT extends AbstractBackendWSIT {
+public class ReceiveMessageIT extends AbstractWSPluginTestSIT {
 
     @Autowired
     MSHWebservice mshWebserviceTest;

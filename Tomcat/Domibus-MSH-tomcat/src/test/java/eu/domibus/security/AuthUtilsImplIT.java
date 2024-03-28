@@ -1,18 +1,18 @@
 package eu.domibus.security;
 
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
-import eu.domibus.core.security.AuthUtilsImpl;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
-import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.util.Collections;
 
 /**
  * This class tests the PreAuthorize annotation.
@@ -24,46 +24,48 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
  * @author François Gautier
  * @since 4.2
  */
-@ExtendWith(SpringExtension.class)
-public class AuthUtilsImplIT {
+
+public class AuthUtilsImplIT extends AbstractTomcatTestIT {
 
     @Autowired
     private AuthUtils authUtils;
 
-    @Configuration
-    @EnableGlobalMethodSecurity(prePostEnabled = true)
-    static class ContextConfiguration {
-        @Bean
-        public AuthUtils authUtils() {
-            return new AuthUtilsImpl(null, null);
-        }
-    }
-
     @Test
     void hasAdminRole_noUser() {
+        authUtils.clearSecurityContext();
+
         Assertions.assertThrows(AuthenticationCredentialsNotFoundException.class, () -> authUtils.checkHasAdminRoleOrUserRoleWithOriginalUser());
     }
 
     @Test
-    @WithMockUser(username = "ecas", roles = {"ECAS"})
     void hasAdminRole_user() {
+        SecurityContextHolder.getContext()
+                .setAuthentication(new UsernamePasswordAuthenticationToken(
+                        TEST_ADMIN_USERNAME,
+                        TEST_ADMIN_PASSWORD,
+                        Collections.singleton(new SimpleGrantedAuthority("ECAS"))));
+
         Assertions.assertThrows(AccessDeniedException.class, () -> authUtils.checkHasAdminRoleOrUserRoleWithOriginalUser());
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = {"AP_ADMIN"})
     public void hasAdminRole_apAdmin() {
+        authUtils.setAuthenticationToSecurityContext(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD, AuthRole.ROLE_AP_ADMIN);
+
         authUtils.checkHasAdminRoleOrUserRoleWithOriginalUser();
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = {"ADMIN"})
     public void hasAdminRole_admin() {
+        authUtils.setAuthenticationToSecurityContext(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD, AuthRole.ROLE_ADMIN);
+
         authUtils.checkHasAdminRoleOrUserRoleWithOriginalUser();
     }
 
     @Test
     void hasUserRole_noUser() {
+        authUtils.clearSecurityContext();
+
         Assertions.assertThrows(AuthenticationCredentialsNotFoundException.class, () -> authUtils.checkHasAdminRoleOrUserRoleWithOriginalUser());
     }
 

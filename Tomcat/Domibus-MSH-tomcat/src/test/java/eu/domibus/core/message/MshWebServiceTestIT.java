@@ -172,37 +172,41 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
     @Disabled // TODO: FGA 2023-06-22 make other tests fail with UncategorizedJmsException 'Expected Jms Error'
     public void testAsyncNotifInError() throws Exception {
         Object saveField = ReflectionTestUtils.getField(backendNotificationService, "jmsManager");
-        ReflectionTestUtils.setField(backendNotificationService, "jmsManager", new JMSManagerImpl() {
-            public void sendMessageToQueue(JmsMessage message, Queue destination) {
-                throw new UncategorizedJmsException("Expected Jms Error");
+
+        try{
+            ReflectionTestUtils.setField(backendNotificationService, "jmsManager", new JMSManagerImpl() {
+                public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                    throw new UncategorizedJmsException("Expected Jms Error");
+                }
+            });
+
+            BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
+            Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
+            Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(backendConnector)).thenReturn(Arrays.asList(NotificationType.MESSAGE_RECEIVED));
+            BackendFilter backendFilter = Mockito.mock(BackendFilter.class);
+            Mockito.when(routingService.getMatchingBackendFilter(Mockito.any(UserMessage.class))).thenReturn(backendFilter);
+            Mockito.when(backendFilter.getBackendName()).thenReturn("jmsPlugin");
+            Mockito.when(pluginAsyncNotificationConfiguration.getBackendConnector()).thenReturn(backendConnectorMock);
+            Mockito.when(pluginAsyncNotificationConfiguration.getQueueName()).thenReturn("notificationQueue");
+            Mockito.when(pluginAsyncNotificationConfiguration.getBackendNotificationQueue()).thenReturn(queue);
+
+            String filename = "SOAPMessage2.xml";
+            String messageId = UUID.randomUUID() + "@domibus.eu";
+            try {
+                mshWebserviceTest.invoke(soapSampleUtil.createSOAPMessage(filename, messageId));
+                fail();
+            } catch (RuntimeException e) {
+                //do nothing
+            } catch (Exception e) {
+                //do nothing
             }
-        });
 
-        BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
-        Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(backendConnector)).thenReturn(Arrays.asList(NotificationType.MESSAGE_RECEIVED));
-        BackendFilter backendFilter = Mockito.mock(BackendFilter.class);
-        Mockito.when(routingService.getMatchingBackendFilter(Mockito.any(UserMessage.class))).thenReturn(backendFilter);
-        Mockito.when(backendFilter.getBackendName()).thenReturn("jmsPlugin");
-        Mockito.when(pluginAsyncNotificationConfiguration.getBackendConnector()).thenReturn(backendConnectorMock);
-        Mockito.when(pluginAsyncNotificationConfiguration.getQueueName()).thenReturn("notificationQueue");
-        Mockito.when(pluginAsyncNotificationConfiguration.getBackendNotificationQueue()).thenReturn(queue);
+            UserMessageLog byMessageId = userMessageLogService.findByMessageId(messageId, MSHRole.RECEIVING);
 
-        String filename = "SOAPMessage2.xml";
-        String messageId = UUID.randomUUID() + "@domibus.eu";
-        try {
-            mshWebserviceTest.invoke(soapSampleUtil.createSOAPMessage(filename, messageId));
-            fail();
-        } catch (RuntimeException e) {
-            //do nothing
-        } catch (Exception e) {
-            //do nothing
+            assertNull(byMessageId);
+        } finally {
+            ReflectionTestUtils.setField(backendNotificationService, "jmsManager", saveField);
         }
-
-        UserMessageLog byMessageId = userMessageLogService.findByMessageId(messageId, MSHRole.RECEIVING);
-
-        assertNull(byMessageId);
-        ReflectionTestUtils.setField(backendNotificationService, "jmsManager", saveField);
     }
 
     @Transactional

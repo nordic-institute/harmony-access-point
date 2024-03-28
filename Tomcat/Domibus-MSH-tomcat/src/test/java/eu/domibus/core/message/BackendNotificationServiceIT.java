@@ -126,7 +126,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     @Transactional
     @BeforeEach
     public void before() throws XmlProcessingException, IOException {
-        super.before();
         messageId = BackendConnectorMock.MESSAGE_ID;
         filename = "SOAPMessage2.xml";
 

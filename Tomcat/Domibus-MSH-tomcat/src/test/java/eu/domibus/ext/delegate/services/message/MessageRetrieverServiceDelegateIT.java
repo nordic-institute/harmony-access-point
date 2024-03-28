@@ -1,6 +1,8 @@
 package eu.domibus.ext.delegate.services.message;
 
 import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.test.ITTestsService;
 import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.common.ErrorResult;
@@ -20,6 +22,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,6 +38,9 @@ public class MessageRetrieverServiceDelegateIT extends AbstractTomcatTestIT {
 
     @Autowired
     ITTestsService itTestsService;
+
+    @Autowired
+    MessageDaoTestUtil messageDaoTestUtil;
 
     @Autowired
     BackendConnectorProvider backendConnectorProvider;
@@ -60,6 +66,8 @@ public class MessageRetrieverServiceDelegateIT extends AbstractTomcatTestIT {
 
     @Test
     public void testGetStatus_found() throws MessageNotFoundException, DuplicateMessageException {
+        createAcknowledgedMessage();
+
 
         // When
         final MessageStatus status = messageRetrieverServiceDelegate.getStatus(MESS_1);
@@ -67,35 +75,67 @@ public class MessageRetrieverServiceDelegateIT extends AbstractTomcatTestIT {
         Assertions.assertEquals(MessageStatus.ACKNOWLEDGED, status);
     }
 
+    private UserMessageLog createAcknowledgedMessage() {
+        UserMessageLog userMessageLog1 = messageDaoTestUtil.createUserMessageAndUserMessageLog(
+                MESS_1,
+                new Date(),
+                eu.domibus.api.model.MSHRole.SENDING,
+                eu.domibus.api.model.MessageStatus.ACKNOWLEDGED,
+                false,
+                true,
+                "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC",
+                null,
+                false);
+        return userMessageLog1;
+    }
+
+    private UserMessageLog createReceivedMessage() {
+        UserMessageLog userMessageLog1 = messageDaoTestUtil.createUserMessageAndUserMessageLog(
+                MESS_1,
+                new Date(),
+                eu.domibus.api.model.MSHRole.RECEIVING,
+                eu.domibus.api.model.MessageStatus.RECEIVED,
+                false,
+                true,
+                "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC",
+                null,
+                false);
+        return userMessageLog1;
+    }
+
     @Test
     public void testGetStatus_mshrole_found() throws MessageNotFoundException {
+        createAcknowledgedMessage();
 
         // When
-        final MessageStatus status = messageRetrieverServiceDelegate.getStatus(MESS_1, MSHRole.RECEIVING);
+        final MessageStatus status = messageRetrieverServiceDelegate.getStatus(MESS_1, MSHRole.SENDING);
 
         Assertions.assertEquals(MessageStatus.ACKNOWLEDGED, status);
     }
 
     @Test
     public void testGetStatus_found2() throws MessageNotFoundException {
+        final UserMessageLog userMessageLog = createAcknowledgedMessage();
 
         // When
-        final MessageStatus status = messageRetrieverServiceDelegate.getStatus(230412100000000001L);
+        final MessageStatus status = messageRetrieverServiceDelegate.getStatus(userMessageLog.getEntityId());
 
         Assertions.assertEquals(MessageStatus.ACKNOWLEDGED, status);
     }
 
     @Test
     public void download() throws MessageNotFoundException {
+        final UserMessageLog receivedMessage = createReceivedMessage();
 
         // When
-        final Submission msg = messageRetrieverServiceDelegate.downloadMessage(230412100000000001L, false);
+        final Submission msg = messageRetrieverServiceDelegate.downloadMessage(receivedMessage.getEntityId(), false);
 
         Assertions.assertNotNull(msg);
     }
 
     @Test
     public void download2() throws MessageNotFoundException {
+        final UserMessageLog receivedMessage = createReceivedMessage();
 
         // When
         final Submission msg = messageRetrieverServiceDelegate.downloadMessage(MESS_1, false);
@@ -105,13 +145,17 @@ public class MessageRetrieverServiceDelegateIT extends AbstractTomcatTestIT {
 
     @Test
     public void download3() throws MessageNotFoundException {
+        final UserMessageLog acknowledgedMessage = createAcknowledgedMessage();
+
         // When
-        Assertions.assertThrows(MessageNotFoundException.class, () -> messageRetrieverServiceDelegate.downloadMessage(230412100000000001L));
+        Assertions.assertThrows(MessageNotFoundException.class, () -> messageRetrieverServiceDelegate.downloadMessage(acknowledgedMessage.getEntityId()));
         //expecting error: Could not find message with entity id [230412100000000001] in status RECEIVED. Current status is [ACKNOWLEDGED]
     }
 
     @Test
     public void download4() throws MessageNotFoundException {
+        final UserMessageLog acknowledgedMessage = createAcknowledgedMessage();
+
         // When
         Assertions.assertThrows(MessageNotFoundException.class, () -> messageRetrieverServiceDelegate.downloadMessage(MESS_1));
         //Could not find message with entity id [230412100000000001] in status RECEIVED. Current status is [ACKNOWLEDGED]
@@ -132,7 +176,8 @@ public class MessageRetrieverServiceDelegateIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void browseMessage() throws MessageNotFoundException {
+    public void browseMessage() throws Exception {
+        final UserMessageLog receivedMessage = createReceivedMessage();
 
         // When
         final Submission msg = messageRetrieverServiceDelegate.browseMessage(MESS_1, MSHRole.RECEIVING);
@@ -142,15 +187,17 @@ public class MessageRetrieverServiceDelegateIT extends AbstractTomcatTestIT {
 
     @Test
     public void browseMessage2() throws MessageNotFoundException {
+        final UserMessageLog receivedMessage = createReceivedMessage();
 
         // When
-        final Submission msg = messageRetrieverServiceDelegate.browseMessage(230412100000000001L);
+        final Submission msg = messageRetrieverServiceDelegate.browseMessage(receivedMessage.getEntityId());
 
         Assertions.assertNotNull(msg);
     }
 
     @Test
     public void browseMessage3() throws MessageNotFoundException {
+        final UserMessageLog receivedMessage = createReceivedMessage();
 
         // When
         final Submission msg = messageRetrieverServiceDelegate.browseMessage(MESS_1);
@@ -160,6 +207,7 @@ public class MessageRetrieverServiceDelegateIT extends AbstractTomcatTestIT {
 
     @Test
     public void getErrorsForMessage() throws MessageNotFoundException, DuplicateMessageException {
+        createAcknowledgedMessage();
 
         // When
         List<? extends ErrorResult> errorsForMessage = messageRetrieverServiceDelegate.getErrorsForMessage(MESS_1);
@@ -168,6 +216,7 @@ public class MessageRetrieverServiceDelegateIT extends AbstractTomcatTestIT {
     }
     @Test
     public void getErrorsForMessage2() throws MessageNotFoundException {
+        createReceivedMessage();
 
         // When
         List<? extends ErrorResult> errorsForMessage = messageRetrieverServiceDelegate.getErrorsForMessage(MESS_1, MSHRole.RECEIVING);

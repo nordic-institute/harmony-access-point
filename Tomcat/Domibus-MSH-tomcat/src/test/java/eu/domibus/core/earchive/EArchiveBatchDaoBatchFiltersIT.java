@@ -8,7 +8,6 @@ import eu.domibus.common.MessageDaoTestUtil;
 import org.apache.commons.lang3.time.DateUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -102,7 +101,7 @@ public class EArchiveBatchDaoBatchFiltersIT extends AbstractTomcatTestIT {
     @Transactional
     public void setup() {
         Date currentDate = Calendar.getInstance().getTime();
-        uml1 = messageDaoTestUtil.createUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
+        uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
         // prepare database -> create batches
         // reexported can be null or false
         create(BATCH_ID_00, DateUtils.addDays(currentDate, -30), 1L, 10L, EArchiveRequestType.CONTINUOUS, EArchiveBatchStatus.EXPORTED, Boolean.TRUE, null);

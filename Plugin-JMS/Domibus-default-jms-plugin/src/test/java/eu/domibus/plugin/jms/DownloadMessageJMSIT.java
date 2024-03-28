@@ -12,6 +12,7 @@ import eu.domibus.plugin.jms.property.JmsPluginPropertyManager;
 import eu.domibus.test.PModeUtil;
 import eu.domibus.test.common.JMSMessageUtil;
 import eu.domibus.test.common.SoapSampleUtil;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Cosmin Baciu
  * @author martifp
  */
-public class DownloadMessageJMSIT extends AbstractBackendJMSIT {
+public class DownloadMessageJMSIT extends AbstractJMSPluginTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DownloadMessageJMSIT.class);
 
@@ -55,6 +56,11 @@ public class DownloadMessageJMSIT extends AbstractBackendJMSIT {
     public void before() throws IOException, XmlProcessingException {
         super.before();
         pModeUtil.uploadPmode();
+    }
+
+    @AfterEach
+    public void clean() {
+        deleteAllMessages();
     }
 
     /**

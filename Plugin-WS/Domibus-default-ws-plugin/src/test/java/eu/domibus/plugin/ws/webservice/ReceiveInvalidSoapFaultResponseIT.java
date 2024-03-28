@@ -3,7 +3,7 @@ package eu.domibus.plugin.ws.webservice;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ws.AbstractBackendWSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
 import eu.domibus.plugin.ws.LoggerUtil;
 import eu.domibus.plugin.ws.generated.SubmitMessageFault;
 
@@ -16,7 +16,7 @@ import java.io.IOException;
  * @author idragusa
  * @since 5.0
  */
-public class ReceiveInvalidSoapFaultResponseIT extends AbstractBackendWSIT {
+public class ReceiveInvalidSoapFaultResponseIT extends AbstractWSPluginTestSIT {
 
     @Autowired
     LoggerUtil loggerUtil;

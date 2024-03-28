@@ -10,7 +10,7 @@ import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.handler.MessageRetriever;
-import eu.domibus.plugin.ws.AbstractBackendWSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
 import eu.domibus.plugin.ws.connector.WSPluginImpl;
 import eu.domibus.plugin.ws.generated.RetrieveMessageFault;
 import eu.domibus.plugin.ws.generated.body.ObjectFactory;
@@ -21,7 +21,6 @@ import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.eb
 import eu.domibus.test.common.SoapSampleUtil;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -31,7 +30,7 @@ import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class RetrieveMessageIT extends AbstractBackendWSIT {
+public class RetrieveMessageIT extends AbstractWSPluginTestSIT {
 
     @Autowired
     JMSManager jmsManager;

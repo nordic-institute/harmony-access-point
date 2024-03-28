@@ -7,7 +7,7 @@ import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.webService.generated.SubmitMessageFault;
 import eu.domibus.plugin.webService.generated.SubmitRequest;
 import eu.domibus.plugin.webService.generated.SubmitResponse;
-import eu.domibus.plugin.ws.AbstractBackendWSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
 import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @deprecated to be removed when deprecated endpoint /backend is removed
  */
 @Deprecated
-public class SubmitMessageSignOnlyIT extends AbstractBackendWSIT {
+public class SubmitMessageSignOnlyIT extends AbstractWSPluginTestSIT {
 
     @Autowired
     NonRepudiationChecker nonRepudiationChecker;

@@ -15,7 +15,7 @@ import java.util.List;
  * @author Cosmin Baciu
  * @since 4.0
  */
-public abstract class AbstractBackendJMSIT extends AbstractIT {
+public abstract class AbstractJMSPluginTestIT extends AbstractIT {
 
     protected static final String JMS_NOT_QUEUE_NAME = "domibus.notification.jms";
 
