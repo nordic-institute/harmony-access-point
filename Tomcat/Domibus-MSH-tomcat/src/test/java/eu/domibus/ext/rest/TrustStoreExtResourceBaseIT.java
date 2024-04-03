@@ -28,8 +28,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public abstract class TrustStoreExtResourceBaseIT extends BaseResourceIT {
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(TrustStoreExtResourceBaseIT.class);
 
-    private static final String TEST_ADMIN_PASSWORD = "123456";
-
     protected RestUtilBase restUtil;
 
     protected RestUtilBase legacyRestUtil;

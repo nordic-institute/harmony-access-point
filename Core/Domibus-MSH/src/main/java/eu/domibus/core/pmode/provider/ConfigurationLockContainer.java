@@ -47,7 +47,7 @@ public class ConfigurationLockContainer {
         return lock;
     }
 
-    @Transactional
+
     public Configuration getConfiguration() {
         if (this.configuration == null) {
             synchronized (configurationLock) {

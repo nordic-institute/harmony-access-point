@@ -102,9 +102,10 @@ public abstract class AbstractIT {
     public static final String TEST_ADMIN_PASSWORD = "123456";
 
     public static final String TEST_ROLE_USER_USERNAME = "user";
-    private static final String TEST_ROLE_USER_PASSWORD = "123456";
+    public static final String TEST_ROLE_USER_PASSWORD = "123456";
+
     public static final String TEST_SUPER_USERNAME = "super";
-    private static final String TEST_SUPER_PASSWORD = "123456";
+    public static final String TEST_SUPER_PASSWORD = "123456";
     public static final String DOMIBUS_CONFIG_LOCATION = "target/test-classes";
 
     protected static final ObjectMapper objectMapper = new ObjectMapper();
@@ -172,11 +173,11 @@ public abstract class AbstractIT {
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
-    public static boolean springContextInitialized = false;
+    private static boolean springContextInitialized = false;
 
     @BeforeAll
     public static void init() throws IOException {
-        springContextInitialized = false;
+        setSpringContextInitialized(false);
         LOG.info(WarningUtil.warnOutput("Initializing Spring context"));
 
         FileUtils.deleteDirectory(new File("target/temp"));
@@ -197,11 +198,19 @@ public abstract class AbstractIT {
         LOG.info("activeMQBrokerName=[{}]", activeMQBrokerName);
     }
 
+    public static boolean isSpringContextInitialized() {
+        return springContextInitialized;
+    }
+
+    public static void setSpringContextInitialized(boolean springContextInitialized) {
+        AbstractIT.springContextInitialized = springContextInitialized;
+    }
+
     @BeforeEach
     public void initInstance() {
         setAuth();
 
-        if (!springContextInitialized) {
+        if (!isSpringContextInitialized()) {
             //the code below must run for general schema(without a domain)
             domainContextProvider.clearCurrentDomain();
 
@@ -229,7 +238,7 @@ public abstract class AbstractIT {
             } catch (Exception ex) {
                 LOG.warn("Domibus Application Context initialization failed", ex);
             } finally {
-                springContextInitialized = true;
+                setSpringContextInitialized(true);
             }
         }
         //set the default domain as the current domain
