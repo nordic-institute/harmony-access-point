@@ -8,6 +8,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
 import javax.persistence.NoResultException;
@@ -50,6 +51,15 @@ public class MessageDBUtil {
         }
         tablesToExclude.stream().forEach(tableName -> rownums.remove(tableName));
         return rownums;
+    }
+
+    @Transactional
+    public void deleteDataFromTables(String... tableNames) {
+        for (String tableName : tableNames) {
+            String sqlQuery = "DELETE FROM " + tableName;
+            Query query = entityManager.createNativeQuery(sqlQuery);
+            query.executeUpdate();
+        }
     }
 
     public Integer getCounter(String tableName) {

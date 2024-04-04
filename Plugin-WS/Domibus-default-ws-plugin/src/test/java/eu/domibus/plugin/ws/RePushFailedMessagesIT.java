@@ -16,7 +16,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,7 +30,7 @@ import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.DOMAIN_ENABL
  * @since 5.1
  */
 @Transactional
-public class RePushFailedMessagesIT extends AbstractBackendWSIT {
+public class RePushFailedMessagesIT extends AbstractWSPluginTestSIT {
 
     @Autowired
     MessagingService messagingService;

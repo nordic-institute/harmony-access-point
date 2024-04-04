@@ -6,17 +6,15 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.ReceptionAwareness;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
-import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ws.AbstractBackendWSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
 import eu.domibus.plugin.ws.generated.body.ErrorResultImplArray;
 import eu.domibus.plugin.ws.generated.body.GetErrorsRequest;
 import eu.domibus.plugin.ws.generated.body.SubmitRequest;
@@ -37,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Created by draguio on 17/02/2016.
  */
-public class SubmitMessageIT extends AbstractBackendWSIT {
+public class SubmitMessageIT extends AbstractWSPluginTestSIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(SubmitMessageIT.class);
 
@@ -114,10 +112,7 @@ public class SubmitMessageIT extends AbstractBackendWSIT {
         Messaging ebMSHeaderInfo = createMessageHeaderWs(payloadHref);
 
         //we modify the retry policy so that the message fails immediately and not goes in WAITING_FOR_RETRY
-        final CachingPModeProvider currentPModeProvider = (CachingPModeProvider) pModeProvider.getCurrentPModeProvider();
-        final ReceptionAwareness receptionAwareness = currentPModeProvider.getConfiguration().getBusinessProcesses().getAs4ConfigReceptionAwareness().stream().findFirst().orElse(null);
-        receptionAwareness.setRetryCount(1);
-        receptionAwareness.setRetryTimeout(0);
+        itTestsService.updatePmodeWithZeroRetries();
 
         //we save the JMS manager to restore it later
         Object savedJmsManagerField = itTestsService.prepareMocksForFailingSendingMessage(new RuntimeException("Simulating dispatch error"));

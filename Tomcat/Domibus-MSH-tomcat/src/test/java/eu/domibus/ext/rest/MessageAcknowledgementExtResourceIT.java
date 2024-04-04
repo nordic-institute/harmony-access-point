@@ -65,15 +65,6 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
 
     UserMessageLog uml1;
 
-    @Configuration
-    static class ContextConfiguration {
-        @Bean
-        public AuthUtils authUtils(DomibusPropertyProvider domibusPropertyProvider,
-                                   DomibusConfigurationService domibusConfigurationService) {
-            return new AuthUtilsImpl(domibusPropertyProvider, domibusConfigurationService);
-        }
-    }
-
     @BeforeEach
     public void setUp() throws XmlProcessingException, IOException {
         mockMvc = MockMvcBuilders.webAppContextSetup(webAppContext)
@@ -82,7 +73,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
         // Note here you can not use @Transactional annotation with the following code force commit on data preparation level!!
         Date currentDate = Calendar.getInstance().getTime();
 
-        uml1 = messageDaoTestUtil.createUserMessageLog(UUID.randomUUID().toString(), MSHRole.RECEIVING, currentDate, MessageStatus.SEND_FAILURE, MessageDaoTestUtil.DEFAULT_MPC);
+        uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), MSHRole.RECEIVING, currentDate, MessageStatus.SEND_FAILURE, MessageDaoTestUtil.DEFAULT_MPC);
 
         uploadPMode(SERVICE_PORT);
     }
@@ -126,13 +117,25 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
     }
     @Test
     public void getAck_delivered() throws Exception {
+        final String messageId = "msg_ack_100";
+        UserMessageLog userMessageLog1 = messageDaoTestUtil.createUserMessageAndUserMessageLog(
+                messageId,
+                new Date(),
+                MSHRole.RECEIVING,
+                MessageStatus.RECEIVED,
+                false,
+                true,
+                "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC",
+                null,
+                false);
+
         MessageAcknowledgementRequestDTO messageAcknowledgementRequestDTO = new MessageAcknowledgementRequestDTO();
-        messageAcknowledgementRequestDTO.setMessageId("msg_ack_100");
+        messageAcknowledgementRequestDTO.setMessageId(messageId);
         // when
         MvcResult result = mockMvc.perform(post(TEST_ENDPOINT_RESOURCE_DELIVERED)
                         .content(asJsonString(messageAcknowledgementRequestDTO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(httpBasic("user", TEST_ADMIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -144,13 +147,26 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
 
     @Test
     public void getAck_processed() throws Exception {
+        final String messageId = "msg_ack_100";
         MessageAcknowledgementRequestDTO messageAcknowledgementRequestDTO = new MessageAcknowledgementRequestDTO();
-        messageAcknowledgementRequestDTO.setMessageId("msg_ack_100");
+        messageAcknowledgementRequestDTO.setMessageId(messageId);
+
+        UserMessageLog userMessageLog1 = messageDaoTestUtil.createUserMessageAndUserMessageLog(
+                messageId,
+                new Date(),
+                MSHRole.RECEIVING,
+                MessageStatus.RECEIVED,
+                false,
+                true,
+                "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC",
+                null,
+                false);
+
         // when
         MvcResult result = mockMvc.perform(post(TEST_ENDPOINT_RESOURCE_PROCESSED)
                         .content(asJsonString(messageAcknowledgementRequestDTO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(httpBasic("user", TEST_ADMIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();

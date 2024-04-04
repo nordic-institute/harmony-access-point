@@ -93,7 +93,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractTomcatTestIT {
         String cid = "message";
         String content = "hello world";
 
-        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageLog("myMessage", new Date());
+        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog("myMessage", new Date());
         UserMessage userMessage = userMessageService.getByMessageEntityId(userMessageLog.getEntityId());
 
         PartInfo partInfo = new PartInfo();
@@ -134,7 +134,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractTomcatTestIT {
         String cid = "message";
         String content = "hello world";
 
-        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageLog("myMessage", new Date());
+        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog("myMessage", new Date());
         UserMessage userMessage = userMessageService.getByMessageEntityId(userMessageLog.getEntityId());
 
         PartInfo partInfo = new PartInfo();
@@ -175,7 +175,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractTomcatTestIT {
         String cid = "message";
         String content = "hello world";
 
-        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageLog("myMessage", new Date());
+        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog("myMessage", new Date());
         UserMessage userMessage = userMessageService.getByMessageEntityId(userMessageLog.getEntityId());
 
         PartInfo partInfo = new PartInfo();

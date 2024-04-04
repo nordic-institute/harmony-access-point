@@ -240,10 +240,10 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
         return findElement(PAYLOAD_FILENAME, props);
     }
 
-    public QueueContext getQueueContext(final String messageId, final MapMessage messageIn) throws JMSException {
+    public QueueContext getQueueContext(final String messageId, Long messageEntityId, final MapMessage messageIn) throws JMSException {
         String service = getService(messageIn);
         String action = getAction(messageIn);
-        return new QueueContext(messageId, service, action);
+        return new QueueContext(messageId, messageEntityId, service, action);
     }
 
     protected String getService(final MapMessage messageIn) throws JMSException {

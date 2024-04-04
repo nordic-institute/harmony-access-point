@@ -119,7 +119,7 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
 
         Date currentDate = Calendar.getInstance().getTime();
 
-        batch1 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch1 = EArchiveTestUtils.createEArchiveBatchEntity(
                 UUID.randomUUID().toString(),
                 EArchiveRequestType.CONTINUOUS,
                 EArchiveBatchStatus.EXPORTED,
@@ -127,9 +127,10 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
                 2110100000000011L,
                 2110100000000020L,
                 1,
-                "/tmp/batch"));
+                "/tmp/batch");
+        eArchiveBatchDao.create(batch1);
 
-        batch2 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch2 = EArchiveTestUtils.createEArchiveBatchEntity(
                 UUID.randomUUID().toString(),
                 EArchiveRequestType.CONTINUOUS,
                 EArchiveBatchStatus.STARTED,
@@ -137,9 +138,10 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
                 2110100000000011L,
                 2110100000000020L,
                 1,
-                "/tmp/batch"));
+                "/tmp/batch");
+        eArchiveBatchDao.create(batch2);
 
-        batch3 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch3 = EArchiveTestUtils.createEArchiveBatchEntity(
                 UUID.randomUUID().toString(),
                 EArchiveRequestType.CONTINUOUS,
                 EArchiveBatchStatus.EXPORTED,
@@ -147,9 +149,10 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
                 2110100000000021L,
                 2110100000000030L,
                 1,
-                "/tmp/batch"));
+                "/tmp/batch");
+        eArchiveBatchDao.create(batch3);
 
-        batch4 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch4 = EArchiveTestUtils.createEArchiveBatchEntity(
                 UUID.randomUUID().toString(),
                 EArchiveRequestType.CONTINUOUS,
                 EArchiveBatchStatus.QUEUED,
@@ -157,11 +160,12 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
                 2110100000000021L,
                 2110100000000030L,
                 1,
-                "/tmp/batch"));
+                "/tmp/batch");
+        eArchiveBatchDao.create(batch4);
 
-        uml1 = messageDaoTestUtil.createUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
-        uml2 = messageDaoTestUtil.createUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
-        uml3 = messageDaoTestUtil.createUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
+        uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
+        uml2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
+        uml3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
 
         eArchiveBatchUserMessageDao.create(batch4, Arrays.asList(
                 new EArchiveBatchUserMessage(uml1.getEntityId(), uml1.getUserMessage().getMessageId()),

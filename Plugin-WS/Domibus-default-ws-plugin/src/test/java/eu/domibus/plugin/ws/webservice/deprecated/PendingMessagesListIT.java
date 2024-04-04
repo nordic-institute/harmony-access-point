@@ -8,7 +8,7 @@ import eu.domibus.common.DeliverMessageEvent;
 import eu.domibus.common.NotificationType;
 import eu.domibus.core.plugin.notification.NotifyMessageCreator;
 import eu.domibus.plugin.webService.generated.ListPendingMessagesResponse;
-import eu.domibus.plugin.ws.AbstractBackendWSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
 import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
  * @deprecated to be removed when deprecated endpoint /backend is removed
  */
 @Deprecated
-public class PendingMessagesListIT extends AbstractBackendWSIT {
+public class PendingMessagesListIT extends AbstractWSPluginTestSIT {
 
     @Autowired
     JMSManager jmsManager;

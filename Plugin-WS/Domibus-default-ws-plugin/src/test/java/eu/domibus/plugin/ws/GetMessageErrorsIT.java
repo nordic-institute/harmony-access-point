@@ -3,7 +3,6 @@ package eu.domibus.plugin.ws;
 
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessageLog;
-import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.error.ErrorLogDao;
 import eu.domibus.core.error.ErrorLogEntry;
@@ -12,7 +11,6 @@ import eu.domibus.plugin.ws.generated.GetMessageErrorsFault;
 import eu.domibus.plugin.ws.generated.body.ErrorResultImplArray;
 import eu.domibus.plugin.ws.generated.body.GetErrorsRequest;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +24,7 @@ import java.util.Date;
  * @author martifp
  */
 @Transactional
-public class GetMessageErrorsIT extends AbstractBackendWSIT {
+public class GetMessageErrorsIT extends AbstractWSPluginTestSIT {
 
     @Autowired
     ErrorLogDao errorLogDao;
