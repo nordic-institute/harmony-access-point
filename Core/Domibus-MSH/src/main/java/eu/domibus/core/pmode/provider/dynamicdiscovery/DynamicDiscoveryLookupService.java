@@ -17,11 +17,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionCallbackWithoutResult;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.security.cert.X509Certificate;
 import java.util.Date;
@@ -51,9 +47,7 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
     protected PModeProvider pModeProvider;
     protected SignalService signalService;
 
-    private final PlatformTransactionManager transactionManager;
-
-    public DynamicDiscoveryLookupService(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao, CertificateService certificateService, MultiDomainCryptoService multiDomainCryptoService, DomainContextProvider domainProvider, DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper, PModeProvider pModeProvider, SignalService signalService, PlatformTransactionManager transactionManager) {
+    public DynamicDiscoveryLookupService(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao, CertificateService certificateService, MultiDomainCryptoService multiDomainCryptoService, DomainContextProvider domainProvider, DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper, PModeProvider pModeProvider, SignalService signalService) {
         this.dynamicDiscoveryLookupDao = dynamicDiscoveryLookupDao;
         this.certificateService = certificateService;
         this.multiDomainCryptoService = multiDomainCryptoService;
@@ -61,7 +55,6 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         this.dynamicDiscoveryLookupHelper = dynamicDiscoveryLookupHelper;
         this.pModeProvider = pModeProvider;
         this.signalService = signalService;
-        this.transactionManager = transactionManager;
     }
 
     @Override
