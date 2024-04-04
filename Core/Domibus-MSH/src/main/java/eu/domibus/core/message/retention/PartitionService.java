@@ -34,7 +34,7 @@ public class PartitionService {
 
 
     public Long getExpiredPartitionsHighValue(List<DatabasePartition> partitions, Date expireDate) {
-        Long highValue = null;
+        Long highValue = 0L;
         if(getDatabasePartition(partitions).isPresent()) {
              highValue = getDatabasePartition(partitions).get().getHighValue();
         }
