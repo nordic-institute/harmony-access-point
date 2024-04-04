@@ -171,6 +171,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
         }
     }
 
+    @Transactional
     public void changePassword(U user, String newPassword) {
         // save old password in history
         savePasswordHistory(user);
@@ -327,6 +328,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
     /**
      * Throws exception if the specified user exists in any domain. Uses getUniqueIdentifier instead of the Name to accommodate plugin users identified by certificareId
      */
+    @Transactional
     public void validateUniqueUser(UserBase user) throws UserManagementException {
         String userId = user.getUniqueIdentifier();
         validateUniqueUser(userId);

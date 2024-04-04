@@ -8,6 +8,7 @@ import org.apache.commons.logging.Log;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.jms.*;
@@ -24,7 +25,7 @@ public class JMSMessageUtil {
     private ConnectionFactory jmsConnectionFactory;
 
 
-    @Transactional
+
     public Message consumeMessageWithTimeout(javax.jms.Connection connection, String queueName, long mSecs) throws Exception {
         Session session = connection.createSession(true, Session.SESSION_TRANSACTED);
         Destination destination = session.createQueue(queueName);
@@ -35,6 +36,8 @@ public class JMSMessageUtil {
         return message;
     }
 
+
+    @Transactional
     public Message consumeMessage(String queue) throws Exception {
         javax.jms.Connection connection = jmsConnectionFactory.createConnection("domibus", "changeit");
         connection.start();
@@ -43,6 +46,7 @@ public class JMSMessageUtil {
         return message;
     }
 
+    @Transactional
     public void consumeMessagesSafely(String queue, int numberOfMessages) {
         LOG.info("Consuming [{}] messages from queue [{}] if any", queue, numberOfMessages);
         for (int index = 0; index < numberOfMessages; index++) {
@@ -53,6 +57,7 @@ public class JMSMessageUtil {
             }
         }
     }
+
 
     public List<Message> consumeMessages(String queue, int numberOfMessages) throws Exception {
         List<Message> result = new ArrayList<>();
