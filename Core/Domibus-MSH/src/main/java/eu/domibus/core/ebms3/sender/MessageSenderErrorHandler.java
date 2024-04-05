@@ -50,6 +50,10 @@ public class MessageSenderErrorHandler implements ErrorHandler {
         LOG.warn("Handling dispatch error for message [{}]", messageId, t);
 
         final UserMessage userMessage = userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
+        if (userMessage == null) {
+            LOG.error("Could not find the user message with message id [{}]", messageId);
+            return;
+        }
 
         MessageAttempt attempt = new MessageAttempt();
         attempt.setMessageId(messageId);
