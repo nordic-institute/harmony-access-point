@@ -32,9 +32,6 @@ public class CacheExtResourceIT extends BaseResourceIT {
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusEArchiveExtResourceIT.class);
     public static final String NOT_FOUND = "not_found";
 
-    private static final String TEST_ROLE_USER_PASSWORD = "123456";
-    private static final String TEST_ADMIN_PASSWORD = "123456";
-
     @Autowired
     private CacheExtResource cacheExtResource;
 

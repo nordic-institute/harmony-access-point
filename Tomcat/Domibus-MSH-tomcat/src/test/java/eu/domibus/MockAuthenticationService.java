@@ -13,10 +13,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import java.util.Collections;
 
 import static eu.domibus.test.AbstractIT.TEST_ADMIN_USERNAME;
+import static eu.domibus.test.AbstractIT.TEST_ADMIN_PASSWORD;
 
 
 public class MockAuthenticationService implements AuthenticationService {
-    private static final String TEST_ADMIN_PASSWORD = "123456";
 
     @Override
     public DomibusUserDetailsImpl authenticate(String username, String password, String domain) {

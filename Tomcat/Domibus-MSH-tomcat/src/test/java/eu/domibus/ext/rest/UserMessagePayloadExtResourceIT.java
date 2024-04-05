@@ -37,7 +37,6 @@ public class UserMessagePayloadExtResourceIT extends AbstractTomcatTestIT {
     public static final String TEST_ENDPOINT_DOWNLOAD_PAYLOAD_IDS = "/ext/messages/ids/{messageEntityId}/payloads/{cid}";
     public static final String TEST_ENDPOINT_DOWNLOAD_PAYLOAD_MESSAGE_IDS = "/ext/messages/{messageId}/payloads/{cid}";
 
-    private static final String TEST_ADMIN_PASSWORD = "123456";
 
     @Autowired
     UserMessageValidatorSpi userMessageValidatorSpi;

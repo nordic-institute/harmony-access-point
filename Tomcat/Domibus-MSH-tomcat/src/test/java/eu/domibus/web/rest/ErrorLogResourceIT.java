@@ -45,7 +45,6 @@ class ErrorLogResourceIT extends BaseResourceIT {
     private final String mockMessageId = "9008713e-1912-460c-97b3-40ec12a29f49@domibus.eu";
     private final ErrorCode mockErrorCode = ErrorCode.EBMS_0048;
 
-    private static final String TEST_ADMIN_PASSWORD = "123456";
 
     @BeforeEach
     public void setUp() {

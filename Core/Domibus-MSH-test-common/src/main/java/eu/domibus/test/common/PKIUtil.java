@@ -46,6 +46,8 @@ public class PKIUtil {
     public static final String CERTIFICATE_POLICY_QCP_LEGAL = "0.4.0.194112.1.1";
     public static final String CERTIFICATE_POLICY_QCP_NATURAL_QSCD = "0.4.0.194112.1.2";
     public static final String CERTIFICATE_POLICY_QCP_LEGAL_QSCD = "0.4.0.194112.1.3";
+    public static final int KEY_SIZE = 2048;
+    public static final String SIGNATURE_ALGORITHM = "SHA256WithRSAEncryption";
 
     public X509CRL createCRL(List<BigInteger> revokedSerialNumbers) throws NoSuchAlgorithmException, SignatureException, NoSuchProviderException, InvalidKeyException {
         KeyPair caKeyPair = generateKeyPair();
@@ -55,7 +57,7 @@ public class PKIUtil {
         crlGen.setIssuerDN(new X500Principal("CN=GlobalSign Root CA"));
         crlGen.setThisUpdate(now);
         crlGen.setNextUpdate(new Date(now.getTime() + 60 * 1000));
-        crlGen.setSignatureAlgorithm("SHA256WithRSAEncryption");
+        crlGen.setSignatureAlgorithm(SIGNATURE_ALGORITHM);
 
         if (revokedSerialNumbers != null) {
             for (BigInteger revokedSerialNumber : revokedSerialNumbers) {
@@ -71,7 +73,7 @@ public class PKIUtil {
 
     public static KeyPair generateKeyPair() throws NoSuchAlgorithmException {
         KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
-        keyGen.initialize(2048);
+        keyGen.initialize(KEY_SIZE);
         return keyGen.generateKeyPair();
     }
 
@@ -86,7 +88,7 @@ public class PKIUtil {
         generator.setNotBefore(startDate);
         generator.setNotAfter(expiryDate);
         generator.setPublicKey(key.getPublic());
-        generator.setSignatureAlgorithm("SHA256WithRSAEncryption");
+        generator.setSignatureAlgorithm(SIGNATURE_ALGORITHM);
 
         if (crlUrls != null) {
             DistributionPoint[] distPoints = createDistributionPoints(crlUrls);
@@ -121,7 +123,7 @@ public class PKIUtil {
             return generateCertificate(certificateSubject, serial,
                     notBefore,
                     notAfter, null, null, null, null, null,
-                    "SHA256WithRSAEncryption", null);
+                    SIGNATURE_ALGORITHM, null);
         } catch (Exception e) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not generate certificate with subject [" + certificateSubject + "]", e);
         }
@@ -137,7 +139,7 @@ public class PKIUtil {
         return generateCertificate("CN=test,OU=Domibus,O=eDelivery,C=EU", serial,
                 DateUtils.addDays(Calendar.getInstance().getTime(), -1),
                 DateUtils.addDays(Calendar.getInstance().getTime(), 1), null, null, crlUrls, null, null,
-                "SHA256WithRSAEncryption", policies);
+                SIGNATURE_ALGORITHM, policies);
     }
 
     /**

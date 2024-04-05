@@ -25,7 +25,6 @@ public class JMSMessageUtil {
     private ConnectionFactory jmsConnectionFactory;
 
 
-
     public Message consumeMessageWithTimeout(javax.jms.Connection connection, String queueName, long mSecs) throws Exception {
         Session session = connection.createSession(true, Session.SESSION_TRANSACTED);
         Destination destination = session.createQueue(queueName);
@@ -35,7 +34,6 @@ public class JMSMessageUtil {
         session.close();
         return message;
     }
-
 
     @Transactional
     public Message consumeMessage(String queue) throws Exception {
@@ -57,7 +55,6 @@ public class JMSMessageUtil {
             }
         }
     }
-
 
     public List<Message> consumeMessages(String queue, int numberOfMessages) throws Exception {
         List<Message> result = new ArrayList<>();
