@@ -27,7 +27,6 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     public static final String TEST_ENDPOINT_DELETE = TEST_ENDPOINT_RESOURCE + "/entries/{alias}";
     public static final String TEST_ENDPOINT_DELETE_WITH_SECURITY_PROFILES = TEST_ENDPOINT_RESOURCE + "/certificates/{partyName:.+}";
 
-
     @BeforeEach
     public void before() throws Exception {
         super.setUp(DomibusHttpSessionStrategy.SHARED_SESSION);

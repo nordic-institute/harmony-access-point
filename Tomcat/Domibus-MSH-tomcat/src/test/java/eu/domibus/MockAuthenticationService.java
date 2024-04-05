@@ -12,12 +12,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Collections;
 
-import static eu.domibus.test.AbstractIT.TEST_ADMIN_USERNAME;
 import static eu.domibus.test.AbstractIT.TEST_ADMIN_PASSWORD;
+import static eu.domibus.test.AbstractIT.TEST_ADMIN_USERNAME;
 
 
 public class MockAuthenticationService implements AuthenticationService {
-
     @Override
     public DomibusUserDetailsImpl authenticate(String username, String password, String domain) {
         SecurityContextHolder.getContext()

@@ -21,7 +21,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class DomainResourceIT extends BaseResourceIT {
 
-
     @Autowired
     DomainResource domainResource;
 

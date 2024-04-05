@@ -36,7 +36,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class AlertResourceDataIT  extends BaseResourceIT {
 
-
     @Autowired
     AlertResource alertResource;
 

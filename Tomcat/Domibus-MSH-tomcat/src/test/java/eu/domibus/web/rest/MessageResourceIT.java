@@ -29,7 +29,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class MessageResourceIT extends BaseResourceIT {
 
-
     @Autowired
     private MessageResource messageResource;
 

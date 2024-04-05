@@ -30,7 +30,6 @@ public class BaseResourceIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(BaseResourceIT.class);
 
-
     protected MockMvc mockMvc;
 
     @Autowired
