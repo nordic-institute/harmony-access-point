@@ -29,8 +29,9 @@ public class DynamicDiscoveryLookupHelper {
     protected DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao;
     protected CertificateService certificateService;
 
-    public DynamicDiscoveryLookupHelper(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao) {
+    public DynamicDiscoveryLookupHelper(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao, CertificateService certificateService) {
         this.dynamicDiscoveryLookupDao = dynamicDiscoveryLookupDao;
+        this.certificateService = certificateService;
     }
 
     @Transactional
