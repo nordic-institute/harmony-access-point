@@ -26,7 +26,6 @@ public class DynamicDiscoveryLookupHelper {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryLookupHelper.class);
 
-    private final Map<String, String> finalRecipientAccessPointUrls = new ConcurrentHashMap<>();
     protected DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao;
     protected CertificateService certificateService;
 
@@ -85,9 +84,6 @@ public class DynamicDiscoveryLookupHelper {
 
         final Date dynamicDiscoveryUpdateTime = new Date();
         lookupEntity.setDynamicDiscoveryTime(dynamicDiscoveryUpdateTime);
-
-        //update the final recipient URL cache
-        finalRecipientAccessPointUrls.put(finalRecipientValue, finalRecipientUrl);
 
         LOG.debug("Saving/updating DDC lookup details [{}]", lookupEntity);
         try {

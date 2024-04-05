@@ -42,7 +42,7 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusPropertyProviderImpl.class);
 
-    private static final int  DOMAIN_TITLE_MAX_LENGTH = 50;
+    public static final int  DOMAIN_TITLE_MAX_LENGTH = 50;
 
     private final GlobalPropertyMetadataManager globalPropertyMetadataManager;
 

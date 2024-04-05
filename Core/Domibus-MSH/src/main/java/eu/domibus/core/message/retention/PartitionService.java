@@ -34,17 +34,14 @@ public class PartitionService {
 
 
     public Long getExpiredPartitionsHighValue(List<DatabasePartition> partitions, Date expireDate) {
-        Long highValue = 0L;
-        if(getDatabasePartition(partitions).isPresent()) {
-             highValue = getDatabasePartition(partitions).get().getHighValue();
-        }
+
+        Long highValue = partitions.stream()
+                .map(DatabasePartition::getHighValue)
+                .max(Comparator.naturalOrder())
+                .orElse(0L);
         Long expiredHighValue = getPartitionHighValueFromDate(expireDate);
 
         return java.lang.Math.min(highValue, expiredHighValue);
-    }
-
-    private Optional<DatabasePartition> getDatabasePartition(List<DatabasePartition> partitions) {
-        return partitions.stream().max(Comparator.comparing(DatabasePartition::getHighValue));
     }
 
     public Long getPartitionHighValueFromDate(Date partitionDate) {

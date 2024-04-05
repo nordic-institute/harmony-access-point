@@ -78,6 +78,8 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
     @Override
     public void afterDynamicDiscoveryLookup(String finalRecipientValue, String finalRecipientUrl, String partyName, String partyType, List<String> partyProcessNames, String certificateCn, X509Certificate x509Certificate) {
         dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipientValue, finalRecipientUrl, partyName, partyType, partyProcessNames, certificateCn, x509Certificate);
+        //update the final recipient URL cache
+        finalRecipientAccessPointUrls.put(finalRecipientValue, finalRecipientUrl);
     }
 
     public String getEndpointURL(String finalRecipient) {

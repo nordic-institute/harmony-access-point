@@ -9,6 +9,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMAIN_TITLE;
+import static eu.domibus.core.property.DomibusPropertyProviderImpl.DOMAIN_TITLE_MAX_LENGTH;
 
 /**
  * @author Ion Perpegel
@@ -18,8 +19,6 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMAIN_T
  */
 @Service
 public class DomainTitleChangeListener implements DomibusPropertyChangeListener {
-    private static final int DOMAIN_TITLE_MAX_LENGTH = 50;
-
     private final DomainService domainService;
 
     private final DomibusConfigurationService domibusConfigurationService;

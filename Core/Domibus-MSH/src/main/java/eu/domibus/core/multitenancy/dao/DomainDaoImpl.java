@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMAIN_TITLE;
 import static eu.domibus.core.property.DomibusPropertyConfiguration.MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX;
+import static eu.domibus.core.property.DomibusPropertyProviderImpl.DOMAIN_TITLE_MAX_LENGTH;
 
 
 /**
@@ -36,8 +37,6 @@ public class DomainDaoImpl implements DomainDao {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomainDaoImpl.class);
 
     protected static final String DOMAIN_NAME_REGEX = "^[a-z0-9_]*$";
-
-    protected static final int  DOMAIN_TITLE_MAX_LENGTH = 50;
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
