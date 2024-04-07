@@ -70,14 +70,14 @@ public class MessageSenderErrorHandler implements ErrorHandler {
         }
 
         LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-        LOG.warn("Updating the retry logging for message " + messageId);
+        LOG.warn("Updating the retry logging for message [{}]", messageId);
         try {
             updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, attempt);
         } catch (Exception e) {
             // NOTE: just log the exception here
             // we don't want the errorHandler of a Message listener container to fail:
             // if it fails, the listener gets recreated while potentially processing another message
-            LOG.error("Could update the retry logging for message " + messageId, e);
+            LOG.error("Could not update the retry logging for message [{}]", messageId, e);
         }
     }
 }
