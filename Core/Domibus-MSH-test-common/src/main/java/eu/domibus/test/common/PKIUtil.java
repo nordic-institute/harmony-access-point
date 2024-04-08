@@ -302,7 +302,7 @@ public class PKIUtil {
 
             X509v3CertificateBuilder certBuilder = new X509v3CertificateBuilder(new X500Name(issuer == null ? subject : issuer),
                     BigInteger.valueOf(iSerial++), startDate, expiryDate, new X500Name(subject),
-                    SubjectPublicKeyInfo.getInstance(generateKeyPair().getPublic().getEncoded()));
+                    SubjectPublicKeyInfo.getInstance(key.getPublic().getEncoded()));
 
             // set basic basicConstraint  for all except the last leaf certificate
             if (i != subjects.length - 1) {
