@@ -16,10 +16,13 @@ import eu.domibus.plugin.fs.queue.FSSendMessageListener;
 import eu.domibus.plugin.fs.worker.FSProcessFileService;
 import eu.domibus.plugin.fs.worker.FSSendMessagesService;
 import eu.domibus.test.PModeUtil;
+import eu.domibus.test.common.SoapAttachmentTest;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.time.DateUtils;
+import org.apache.commons.net.util.Base64;
+import org.apache.wss4j.policy.model.Attachments;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +41,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
@@ -198,6 +202,36 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
         assertTrue(metadataFile.exists());
         final File messageFile = new File(receivedMessageFolder, "message.xml");
         assertTrue(messageFile.exists());
+
+        final byte[] metadataBytes = FileUtils.readFileToByteArray(metadataFile);
+        final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
+        assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
+        assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
+    }
+
+    @Test
+    public void receiveMessageWithMultiplePayloads() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
+        String filename = "SOAPMessage-with-multiple-payloads.xml";
+        String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
+        List<SoapAttachmentTest> attachments = new ArrayList<>();
+        byte[] attachment1 = Base64.decodeBase64("PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=".getBytes());
+        attachments.add(new SoapAttachmentTest(attachment1, "message"));
+        byte[] attachment2 = Base64.decodeBase64("aW52b2ljZSBjb250ZW50".getBytes());
+        attachments.add(new SoapAttachmentTest(attachment2, "invoice"));
+
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId, attachments, false);
+        mshWebserviceTest.invoke(soapMessage);
+
+        final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
+        final File receivedMessageFolder = new File(inFolder, "urn_oasis_names_tc_ebcore_partyid-type_unregistered_C4/" + messageId);
+        assertTrue(receivedMessageFolder.exists());
+        final File metadataFile = new File(receivedMessageFolder, "metadata.xml");
+        assertTrue(metadataFile.exists());
+        final File messageFile = new File(receivedMessageFolder, "message.xml");
+        assertTrue(messageFile.exists());
+
+        final File invoiceFile = new File(receivedMessageFolder, "invoice.xml");
+        assertTrue(invoiceFile.exists());
 
         final byte[] metadataBytes = FileUtils.readFileToByteArray(metadataFile);
         final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
