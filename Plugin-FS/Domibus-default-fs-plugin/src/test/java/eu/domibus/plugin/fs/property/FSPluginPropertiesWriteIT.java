@@ -40,11 +40,6 @@ public class FSPluginPropertiesWriteIT extends AbstractFSPluginTestIT {
     @Autowired
     DomainContextExtService domainContextExtService;
 
-    @Configuration
-    @PropertySource(value = "file:${domibus.config.location}/plugins/config/fs-plugin.properties")
-    static class ContextConfiguration {
-    }
-
     @Test
     public void testKnownPropertyValue() throws IOException {
         final String domainDefault = "default";

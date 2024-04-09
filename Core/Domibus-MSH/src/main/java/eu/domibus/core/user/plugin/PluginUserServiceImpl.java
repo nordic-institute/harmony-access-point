@@ -193,7 +193,7 @@ public class PluginUserServiceImpl implements PluginUserService {
         return filters;
     }
 
-    protected void insertNewUser(AuthenticationEntity u, Domain domain) {
+    public void insertNewUser(AuthenticationEntity u, Domain domain) {
         if (u.getPassword() != null) {
             userSecurityPolicyManager.validateComplexity(u.getUserName(), u.getPassword());
             u.setPassword(bcryptEncoder.encode(u.getPassword()));

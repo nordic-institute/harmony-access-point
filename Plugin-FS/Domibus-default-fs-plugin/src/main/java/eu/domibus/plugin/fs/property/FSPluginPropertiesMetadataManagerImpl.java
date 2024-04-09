@@ -40,7 +40,7 @@ public class FSPluginPropertiesMetadataManagerImpl implements DomibusPropertyMet
 
     public static final String OUT_QUEUE_CONCURRENCY = "fsplugin.send.queue.concurrency";
 
-    protected static final String SEND_DELAY = "fsplugin.messages.send.delay";
+    public static final String SEND_DELAY = "fsplugin.messages.send.delay";
 
     public static final String SEND_WORKER_INTERVAL = "fsplugin.messages.send.worker.repeatInterval";
 

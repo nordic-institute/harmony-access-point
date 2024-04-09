@@ -235,7 +235,7 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
             FSPayload fsPayload = new FSPayload(mimeType, fileName, payload.getPayloadDatahandler());
             if (StringUtils.isNotEmpty(payload.getFilepath())) {
                 fsPayload.setFilePath(payload.getFilepath());
-                try (FileObject fileObject = VFS.getManager().resolveFile(payload.getFilepath())){
+                try (FileObject fileObject = VFS.getManager().resolveFile(payload.getFilepath())) {
                     fsPayload.setFileSize(fileObject.getContent().getSize());
                 } catch (FileSystemException e) {
                     LOG.warn("File [{}] not found to get the size", payload.getFilepath());
@@ -330,16 +330,21 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
     }
 
     protected CollaborationInfo getCollaborationInfoFromSubmission(Submission submission) {
-        AgreementRef agreementRef = objectFactory.createAgreementRef();
-        agreementRef.setType(submission.getAgreementRefType());
-        agreementRef.setValue(submission.getAgreementRef());
+        CollaborationInfo collaborationInfo = objectFactory.createCollaborationInfo();
+
+        final String agreementRefValue = submission.getAgreementRef();
+        if (StringUtils.isNotBlank(agreementRefValue)) {
+            AgreementRef agreementRef = objectFactory.createAgreementRef();
+            agreementRef.setType(submission.getAgreementRefType());
+            agreementRef.setValue(agreementRefValue);
+            collaborationInfo.setAgreementRef(agreementRef);
+        }
 
         Service service = objectFactory.createService();
         service.setType(submission.getServiceType());
         service.setValue(submission.getService());
 
-        CollaborationInfo collaborationInfo = objectFactory.createCollaborationInfo();
-        collaborationInfo.setAgreementRef(agreementRef);
+
         collaborationInfo.setService(service);
         collaborationInfo.setAction(submission.getAction());
         collaborationInfo.setConversationId(submission.getConversationId());

@@ -109,17 +109,20 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
 
     private boolean checkUserAccount(AuthenticationEntity user, String password) {
         if (user == null) {
+            LOG.debug("Could not check password: provided user is null");
             return false;
         }
 
         //check if password is correct
         boolean isPasswordCorrect = bcryptEncoder.matches(password, user.getPassword());
         if (!isPasswordCorrect) {
+            LOG.debug("Passwords do not match for user [{}]", user.getUserName());
             return false;
         }
 
         //check locked; if true, declare that it is not authenticated, so that handle method works
         if (!user.isActive()) {
+            LOG.debug("User [{}] is not active", user.getUserName());
             return false;
         }
 
