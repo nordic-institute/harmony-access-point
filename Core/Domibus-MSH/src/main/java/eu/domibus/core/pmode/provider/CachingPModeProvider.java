@@ -81,15 +81,21 @@ public class CachingPModeProvider extends PModeProvider {
         configurationLock = ConfigurationLockContainer.getForDomain(domain);
     }
 
+
     public Configuration getConfiguration() {
         if (this.configuration == null) {
-            synchronized (configurationLock) {
-                if (this.configuration == null) {
-                    this.init();
-                }
-            }
+            initConfiguration();
         }
         return this.configuration;
+    }
+
+    @Transactional(readOnly = true)
+    public void initConfiguration() {
+        synchronized (configurationLock) {
+            if (this.configuration == null) {
+                this.init();
+            }
+        }
     }
 
     @Override
