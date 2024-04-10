@@ -25,7 +25,7 @@ import java.util.Collections;
  * @since 5.1
  */
 @Transactional
-public class ListPushFailedMessagesIT extends AbstractWSPluginTestSIT {
+public class ListPushFailedMessagesIT extends AbstractWSPluginTestIT {
 
     @Autowired
     MessagingService messagingService;

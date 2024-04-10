@@ -14,7 +14,7 @@ import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import eu.domibus.plugin.ws.generated.body.ErrorResultImplArray;
 import eu.domibus.plugin.ws.generated.body.GetErrorsRequest;
 import eu.domibus.plugin.ws.generated.body.SubmitRequest;
@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Created by draguio on 17/02/2016.
  */
-public class SubmitMessageIT extends AbstractWSPluginTestSIT {
+public class SubmitMessageIT extends AbstractWSPluginTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(SubmitMessageIT.class);
 

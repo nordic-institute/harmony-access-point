@@ -24,7 +24,7 @@ import java.util.Date;
  * @author martifp
  */
 @Transactional
-public class GetMessageErrorsIT extends AbstractWSPluginTestSIT {
+public class GetMessageErrorsIT extends AbstractWSPluginTestIT {
 
     @Autowired
     ErrorLogDao errorLogDao;

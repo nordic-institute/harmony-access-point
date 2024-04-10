@@ -1,6 +1,6 @@
 package eu.domibus.plugin.ws.backend;
 
-import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import eu.domibus.plugin.ws.exception.WSPluginException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,7 +19,7 @@ import static org.hamcrest.core.Is.is;
  * @since 5.0
  */
 @Transactional
-public class WSBackendMessageLogServiceIT extends AbstractWSPluginTestSIT {
+public class WSBackendMessageLogServiceIT extends AbstractWSPluginTestIT {
 
     @Autowired
     private WSBackendMessageLogService wsBackendMessageLogService;

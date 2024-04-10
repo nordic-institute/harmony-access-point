@@ -1,7 +1,7 @@
 package eu.domibus.plugin.ws.message;
 
 import eu.domibus.common.JPAConstants;
-import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.junit.jupiter.api.Assertions;
@@ -21,7 +21,7 @@ import java.util.List;
  * @author François Gautier
  * @since 5.0
  */
-public class WSMessageLogDaoIT extends AbstractWSPluginTestSIT {
+public class WSMessageLogDaoIT extends AbstractWSPluginTestIT {
 
     @Autowired
     private WSMessageLogDao wsMessageLogDao;

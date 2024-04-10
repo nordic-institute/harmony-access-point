@@ -1,6 +1,6 @@
 package eu.domibus.plugin.ws.backend.dispatch;
 
-import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import eu.domibus.plugin.ws.backend.WSBackendMessageLogEntity;
 import eu.domibus.plugin.ws.backend.WSBackendMessageType;
 import org.junit.jupiter.api.Assertions;
@@ -16,7 +16,7 @@ import java.util.UUID;
  * @author François Gautier
  * @since 5.0
  */
-public class WSPluginDispatcherIT extends AbstractWSPluginTestSIT {
+public class WSPluginDispatcherIT extends AbstractWSPluginTestIT {
 
     private int backendPort;
 
