@@ -2,6 +2,12 @@ package eu.domibus.test;
 
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
+import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.security.AuthRole;
+import eu.domibus.api.user.plugin.AuthenticationEntity;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Mpc;
@@ -17,7 +23,12 @@ import eu.domibus.core.message.UserMessageDefaultServiceHelper;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.*;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
+import eu.domibus.core.multitenancy.dao.UserDomainDao;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
+import eu.domibus.core.user.UserPersistenceService;
+import eu.domibus.core.user.plugin.AuthenticationDAO;
+import eu.domibus.core.user.plugin.PluginUserServiceImpl;
+import eu.domibus.core.user.ui.UserRoleDaoImpl;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
@@ -69,6 +80,12 @@ public class ITTestsService {
     protected UserMessageDefaultServiceHelper userMessageDefaultServiceHelper;
 
     @Autowired
+    PluginUserServiceImpl pluginUserService;
+
+    @Autowired
+    protected UserPersistenceService userPersistenceService;
+
+    @Autowired
     protected UserMessageDefaultService userMessageDefaultService;
 
     @Autowired
@@ -96,10 +113,16 @@ public class ITTestsService {
     protected PartyRoleDao partyRoleDao;
 
     @Autowired
+    protected AuthenticationDAO userDao;
+
+    @Autowired
+    protected DomibusTaskExecutor domainTaskExecutor;
+
+    @Autowired
     protected ActionDao actionDao;
 
     @Autowired
-    MSHDispatcher mshDispatcher;
+    protected MSHDispatcher mshDispatcher;
 
     @Autowired
     protected ServiceDao serviceDao;
@@ -111,16 +134,28 @@ public class ITTestsService {
     protected UserMessageDao userMessageDao;
 
     @Autowired
+    protected DomainContextProvider domainContextProvider;
+
+    @Autowired
     protected MessagePropertyDao messagePropertyDao;
 
     @Autowired
-    SoapSampleUtil soapSampleUtil;
+    protected SoapSampleUtil soapSampleUtil;
 
     @Autowired
-    MSHWebservice mshWebserviceTest;
+    protected MSHWebservice mshWebserviceTest;
 
     @Autowired
-    MessageSenderService messageSenderService;
+    protected UserRoleDaoImpl userRoleDao;
+
+    @Autowired
+    protected DomibusConfigurationService domibusConfigurationService;
+
+    @Autowired
+    protected MessageSenderService messageSenderService;
+
+    @Autowired
+    protected UserDomainDao userDomainDao;
 
     @Autowired
     MultiDomainPModeProvider pModeProvider;
@@ -264,13 +299,6 @@ public class ITTestsService {
         receptionAwareness.setRetryTimeout(0);
     }
 
-    /**
-     * Sets the connector to null for all async notifications; this is useful in tests to force delivering the messages from Domibus to the plugins in a synchronous way
-     */
-    public void clearConnectorFromAsyncNotification() {
-        asyncNotificationConfigurations.stream().forEach(asyncNotificationConfiguration -> ReflectionTestUtils.setField(asyncNotificationConfiguration, "backendConnector", null));
-    }
-
     public void modifyPmodeRetryParameters(int retryTimeout, int retryCount) {
         //we modify the retry policy so that the message fails immediately and not goes in WAITING_FOR_RETRY
         final CachingPModeProvider currentPModeProvider = (CachingPModeProvider) pModeProvider.getCurrentPModeProvider();
@@ -285,5 +313,25 @@ public class ITTestsService {
         final Mpc mpc = currentPModeProvider.getConfiguration().getMpcs().iterator().next();
         mpc.setRetentionUndownloaded(retentionUnDownloaded);
         mpc.setRetentionDownloaded(retentionDownloaded);
+    }
+
+    /**
+     * Sets the connector to null for all async notifications; this is useful in tests to force delivering the messages from Domibus to the plugins in a synchronous way
+     */
+    public void clearConnectorFromAsyncNotification() {
+        asyncNotificationConfigurations.stream().forEach(asyncNotificationConfiguration -> ReflectionTestUtils.setField(asyncNotificationConfiguration, "backendConnector", null));
+    }
+
+    public AuthenticationEntity createPluginUser(AuthRole authRole, String userName, String password) {
+        AuthenticationEntity user = new AuthenticationEntity();
+        user.setUserName(userName);
+        user.setPassword(password);
+        user.setAuthRoles(authRole.name());
+        user.setActive(true);
+
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        pluginUserService.insertNewUser(user, currentDomain);
+
+        return user;
     }
 }

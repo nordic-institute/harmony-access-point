@@ -5,14 +5,15 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.user.UserManagementException;
 import eu.domibus.api.user.plugin.AuthenticationEntity;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.multitenancy.dao.UserDomainDao;
 import eu.domibus.core.user.plugin.AuthenticationDAO;
 import eu.domibus.core.user.plugin.security.PluginUserSecurityPolicyManager;
-import eu.domibus.core.user.ui.UserRole;
 import eu.domibus.core.user.ui.UserRoleDao;
+import eu.domibus.test.ITTestsService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +49,9 @@ public class PluginUserSecurityPolicyManagerTestIT extends AbstractTomcatTestIT 
 
     @Autowired
     private DomibusTaskExecutor domainTaskExecutor;
+
+    @Autowired
+    ITTestsService itTestsService;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager entityManager;
@@ -103,23 +107,6 @@ public class PluginUserSecurityPolicyManagerTestIT extends AbstractTomcatTestIT 
     }
 
     private AuthenticationEntity initTestUser(String userName) {
-        UserRole userRole = userRoleDao.findByName("ROLE_USER");
-        if (userRole == null) {
-            userRole = new UserRole("ROLE_USER");
-            entityManager.persist(userRole);
-        }
-        AuthenticationEntity user = new AuthenticationEntity();
-        user.setUserName(userName);
-        user.setPassword("Password-0");
-        user.setAuthRoles("ROLE_USER");
-        user.setActive(true);
-        userDao.create(user);
-
-        if (domibusConfigurationService.isMultiTenantAware()) {
-            String domainCode = domainContextProvider.getCurrentDomainSafely().getCode();
-            domainTaskExecutor.submit(() -> userDomainDao.updateOrCreateUserDomain(userName, domainCode));
-        }
-
-        return user;
+        return itTestsService.createPluginUser(AuthRole.ROLE_USER, userName, "Password-0");
     }
 }

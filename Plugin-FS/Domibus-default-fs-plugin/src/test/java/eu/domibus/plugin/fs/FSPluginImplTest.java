@@ -47,6 +47,7 @@ import java.util.*;
 public class FSPluginImplTest {
 
     private static final String TEXT_XML = "text/xml";
+    public static final Long MESSAGE_ENTITY_ID = 123L;
 
     @Injectable
     protected MessageRetriever messageRetriever;
@@ -135,7 +136,7 @@ public class FSPluginImplTest {
     private final String location = "ram:///BackendFSImplTest";
     private final String messageId = "3c5558e4-7b6d-11e7-bb31-be2e44b06b34@domibus.eu";
     private final String finalRecipientFolder = "urn_oasis_names_tc_ebcore_partyid-type_unregistered_C4";
-    private DeliverMessageEvent messageEvent = new DeliverMessageEvent(123, messageId, new HashMap<>());
+    private DeliverMessageEvent messageEvent = new DeliverMessageEvent(MESSAGE_ENTITY_ID, messageId, new HashMap<>());
     private final String messageIdFolder = messageId;
 
     @BeforeEach
@@ -182,61 +183,6 @@ public class FSPluginImplTest {
         rootDir.deleteAll();
     }
 
-    @Test
-    public void testDeliverMessage_NormalFlow(@Injectable final FSMessage fsMessage)
-            throws MessageNotFoundException, JAXBException, IOException, FSSetUpException {
-        ReflectionTestUtils.setField(backendFS, "fileUtilExtService", new FileUtilExtService() {
-            @Override
-            public String sanitizeFileName(String fileName) {
-                return fileName;
-            }
-
-            @Override
-            public String urlEncode(String s) {
-                return s;
-            }
-        });
-        final String payloadFileName = "message_test.xml";
-        final String payloadContent = "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=";
-        final DataHandler dataHandler = new DataHandler(new ByteArrayDataSource(payloadContent.getBytes(), TEXT_XML));
-        final UserMessage userMessage = FSTestHelper.getUserMessage(this.getClass(), "testDeliverMessageNormalFlow_metadata.xml");
-        final Map<String, FSPayload> fsPayloads = new HashMap<>();
-        fsPayloads.put("cid:message", new FSPayload(TEXT_XML, payloadFileName, dataHandler));
-
-        expectationsDeliverMessage(FSSendMessagesService.DEFAULT_DOMAIN, userMessage, fsPayloads);
-
-        backendFS.deliverMessage(messageEvent);
-
-        // Assert results
-        FileObject[] files = incomingFolderByMessageId.findFiles(new FileTypeSelector(FileType.FILE));
-
-        Assertions.assertEquals(2, files.length);
-
-        //metadata first
-        FileObject metadataFile = files[0];
-
-        Assertions.assertEquals(FSSendMessagesService.METADATA_FILE_NAME, metadataFile.getName().getBaseName());
-
-
-        UserMessage expectedUserMessage = FSTestHelper.getUserMessage(this.getClass(), "testDeliverMessageNormalFlow_metadata.xml");
-        new Verifications() {{
-            UserMessage savedUserMessage;
-            fsxmlHelper.writeXML((OutputStream) any, UserMessage.class, savedUserMessage = withCapture());
-            Assertions.assertEquals(expectedUserMessage, savedUserMessage);
-        }};
-
-
-        metadataFile.close();
-        metadataFile.delete();
-
-        //payload
-        FileObject payloadFile = files[1];
-
-        Assertions.assertEquals(payloadFileName, payloadFile.getName().getBaseName());
-        Assertions.assertEquals(payloadContent, IOUtils.toString(payloadFile.getContent().getInputStream(), StandardCharsets.UTF_8));
-        payloadFile.close();
-        payloadFile.delete();
-    }
 
     private void expectationsDeliverMessage(String domain, UserMessage userMessage, Map<String, FSPayload> fsPayloads) throws MessageNotFoundException, FileSystemException {
         new Expectations(backendFS) {{
@@ -269,139 +215,12 @@ public class FSPluginImplTest {
         }};
     }
 
-    @Test
-    public void testDeliverMessage_MultiplePayloads(@Injectable final FSMessage fsMessage)
-            throws MessageNotFoundException, JAXBException, IOException, FSSetUpException {
-        ReflectionTestUtils.setField(backendFS, "fileUtilExtService", new FileUtilExtService() {
-            @Override
-            public String sanitizeFileName(String fileName) {
-                return fileName;
-            }
-
-            @Override
-            public String urlEncode(String s) {
-                return s;
-            }
-        });
-        final UserMessage userMessage = FSTestHelper.getUserMessage(FSPluginImplTest.class, "testDeliverMessageNormalFlow_metadata.xml");
-        final String messageContent = "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGludm9pY2U+aGVsbG88L2ludm9pY2U+";
-        final String invoiceContent = "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=";
-
-
-        final DataHandler messageHandler = new DataHandler(new ByteArrayDataSource(messageContent.getBytes(), TEXT_XML));
-        final DataHandler invoiceHandler = new DataHandler(new ByteArrayDataSource(invoiceContent.getBytes(), TEXT_XML));
-        final Map<String, FSPayload> fsPayloads = new HashMap<>();
-        fsPayloads.put("cid:message", new FSPayload(TEXT_XML, "message.xml", messageHandler));
-        fsPayloads.put("cid:invoice", new FSPayload(TEXT_XML, "invoice.xml", invoiceHandler));
-
-        expectationsDeliverMessage(FSSendMessagesService.DEFAULT_DOMAIN, userMessage, fsPayloads);
-
-        //tested method
-        backendFS.deliverMessage(messageEvent);
-
-        // Assert results
-        FileObject[] files = incomingFolderByMessageId.findFiles(new FileTypeSelector(FileType.FILE));
-        Assertions.assertEquals(3, files.length);
-
-        FileObject fileMetadata = files[0];
-        Assertions.assertEquals(FSSendMessagesService.METADATA_FILE_NAME,
-                fileMetadata.getName().getBaseName());
-
-        UserMessage expectedUserMessage = FSTestHelper.getUserMessage(this.getClass(), "testDeliverMessageNormalFlow_metadata.xml");
-        new Verifications() {{
-            UserMessage savedUserMessage;
-            fsxmlHelper.writeXML((OutputStream) any, UserMessage.class, savedUserMessage = withCapture());
-            Assertions.assertEquals(expectedUserMessage, savedUserMessage);
-        }};
-
-
-        fileMetadata.delete();
-        fileMetadata.close();
-
-        FileObject fileMessage0 = files[1];
-        Assertions.assertEquals("message.xml",
-                fileMessage0.getName().getBaseName());
-        Assertions.assertEquals(messageContent, IOUtils.toString(fileMessage0.getContent().getInputStream(), StandardCharsets.UTF_8));
-        fileMessage0.close();
-        fileMessage0.delete();
-
-        FileObject fileMessage1 = files[2];
-        Assertions.assertEquals("invoice.xml",
-                fileMessage1.getName().getBaseName());
-        Assertions.assertEquals(invoiceContent, IOUtils.toString(fileMessage1.getContent().getInputStream(), StandardCharsets.UTF_8));
-        fileMessage1.close();
-        fileMessage1.delete();
-    }
-
-    @Test
-    public void testDeliverMessage_MultiplePayloads_WrongPayloadNames(@Injectable final FSMessage fsMessage)
-            throws MessageNotFoundException, JAXBException, IOException, FSSetUpException {
-        ReflectionTestUtils.setField(backendFS, "fileUtilExtService", new FileUtilExtService() {
-            @Override
-            public String sanitizeFileName(String fileName) {
-                return fileName;
-            }
-
-            @Override
-            public String urlEncode(String s) {
-                return s;
-            }
-        });
-        final UserMessage userMessage = FSTestHelper.getUserMessage(this.getClass(), "testDeliverMessageNormalFlow_metadata.xml");
-        final String messageContent = "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGludm9pY2U+aGVsbG88L2ludm9pY2U+";
-        final String invoiceContent = "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=";
-
-
-        final DataHandler messageHandler = new DataHandler(new ByteArrayDataSource(messageContent.getBytes(), TEXT_XML));
-        final DataHandler invoiceHandler = new DataHandler(new ByteArrayDataSource(invoiceContent.getBytes(), TEXT_XML));
-        final Map<String, FSPayload> fsPayloads = new HashMap<>();
-        fsPayloads.put("cid:message2", new FSPayload(TEXT_XML, "./../message.xml", messageHandler));
-        fsPayloads.put("cid:invoice2", new FSPayload(TEXT_XML, ".%2F..%2Finvoice.xml", invoiceHandler));
-
-        expectationsDeliverMessage(FSSendMessagesService.DEFAULT_DOMAIN, userMessage, fsPayloads);
-
-        //tested method
-        backendFS.deliverMessage(messageEvent);
-
-        // Assert results
-        FileObject[] files = incomingFolderByMessageId.findFiles(new FileTypeSelector(FileType.FILE));
-        Assertions.assertEquals(3, files.length);
-
-        FileObject fileMetadata = files[0];
-        Assertions.assertEquals(FSSendMessagesService.METADATA_FILE_NAME,
-                fileMetadata.getName().getBaseName());
-
-        UserMessage expectedUserMessage = FSTestHelper.getUserMessage(this.getClass(), "testDeliverMessageNormalFlow_metadata.xml");
-        new Verifications() {{
-            UserMessage savedUserMessage;
-            fsxmlHelper.writeXML((OutputStream) any, UserMessage.class, savedUserMessage = withCapture());
-            Assertions.assertEquals(expectedUserMessage, savedUserMessage);
-        }};
-
-
-        fileMetadata.delete();
-        fileMetadata.close();
-
-        FileObject fileMessage0 = files[1];
-        Assertions.assertEquals("message2.xml",
-                fileMessage0.getName().getBaseName());
-        Assertions.assertEquals(messageContent, IOUtils.toString(fileMessage0.getContent().getInputStream(), StandardCharsets.UTF_8));
-        fileMessage0.close();
-        fileMessage0.delete();
-
-        FileObject fileMessage1 = files[2];
-        Assertions.assertEquals("invoice2.xml",
-                fileMessage1.getName().getBaseName());
-        Assertions.assertEquals(invoiceContent, IOUtils.toString(fileMessage1.getContent().getInputStream(), StandardCharsets.UTF_8));
-        fileMessage1.close();
-        fileMessage1.delete();
-    }
 
     @Test
     void testDeliverMessage_MessageNotFound(@Injectable final FSMessage fsMessage) throws MessageNotFoundException {
 
         new Expectations(backendFS) {{
-            backendFS.browseMessage(messageId, MSHRole.RECEIVING, null);
+            backendFS.browseMessage(MESSAGE_ENTITY_ID, null);
             result = new MessageNotFoundException("message not found");
 
             backendFS.isEnabled(anyString);
@@ -422,7 +241,7 @@ public class FSPluginImplTest {
         fsPayloads.put("cid:message", new FSPayload(TEXT_XML, "message.xml", dataHandler));
 
         new Expectations(backendFS) {{
-            backendFS.browseMessage(messageId, MSHRole.RECEIVING, null);
+            backendFS.browseMessage(MESSAGE_ENTITY_ID, null);
             result = new FSMessage(fsPayloads, userMessage);
 
             fsDomainService.getFSPluginDomain();
@@ -438,35 +257,6 @@ public class FSPluginImplTest {
         Assertions.assertThrows(FSPluginException.class, () -> backendFS.deliverMessage(messageEvent));
     }
 
-    @Test
-    void testDeliverMessage_IOException(@Injectable final FSMessage fsMessage)
-            throws MessageNotFoundException, JAXBException, IOException, FSSetUpException {
-
-        // the null causes an IOException
-        final DataHandler dataHandler = new DataHandler(new ByteArrayDataSource((byte[]) null, TEXT_XML));
-        final UserMessage userMessage = FSTestHelper.getUserMessage(this.getClass(), "testDeliverMessageNormalFlow_metadata.xml");
-        final Map<String, FSPayload> fsPayloads = new HashMap<>();
-        fsPayloads.put("cid:message", new FSPayload(TEXT_XML, "message.xml", dataHandler));
-
-        new Expectations(backendFS) {{
-            backendFS.browseMessage(messageId, MSHRole.RECEIVING, null);
-            result = new FSMessage(fsPayloads, userMessage);
-
-            fsDomainService.getFSPluginDomain();
-            result = FSSendMessagesService.DEFAULT_DOMAIN;
-
-            fsFilesManager.setUpFileSystem(FSSendMessagesService.DEFAULT_DOMAIN);
-            result = rootDir;
-
-            fsFilesManager.getEnsureChildFolder(rootDir, FSFilesManager.INCOMING_FOLDER);
-            result = incomingFolder;
-
-            backendFS.isEnabled(anyString);
-            result = true;
-        }};
-
-        Assertions.assertThrows(FSPluginException.class, () -> backendFS.deliverMessage(messageEvent));
-    }
 
     @Test
     public void testGetMessageSubmissionTransformer() {
@@ -737,7 +527,7 @@ public class FSPluginImplTest {
             fsFilesManager.findAllDescendantFiles(outgoingFolder);
             result = new FileObject[]{contentFile};
 
-            backendFS.getErrorsForMessage(messageId, MSHRole.SENDING);
+            messageRetriever.getErrorsForMessage(anyLong);
             result = errorList;
 
             backendFS.isEnabled(anyString);

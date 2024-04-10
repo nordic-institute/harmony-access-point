@@ -3,7 +3,10 @@ package eu.domibus.plugin.fs;
 import eu.domibus.common.*;
 import eu.domibus.ext.domain.CronJobInfoDTO;
 import eu.domibus.ext.domain.DomainDTO;
-import eu.domibus.ext.services.*;
+import eu.domibus.ext.services.DomibusPropertyExtService;
+import eu.domibus.ext.services.DomibusPropertyManagerExt;
+import eu.domibus.ext.services.DomibusTaskExtExecutor;
+import eu.domibus.ext.services.FileUtilExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -167,12 +170,13 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         String fsPluginDomain = fsDomainService.getFSPluginDomain();
         LOG.debug("Using FS Plugin domain [{}]", fsPluginDomain);
         String messageId = event.getMessageId();
-        LOG.debug("Delivering File System Message [{}] to [{}]", messageId, event.getProps().get(MessageConstants.FINAL_RECIPIENT));
+        final Long messageEntityId = event.getMessageEntityId();
+        LOG.debug("Delivering File System Message with id [{}] and entity id [{}] to [{}]", messageId, messageEntityId, event.getProps().get(MessageConstants.FINAL_RECIPIENT));
         FSMessage fsMessage;
 
         // Browse message
         try {
-            fsMessage = browseMessage(messageId, MSHRole.RECEIVING, null);
+            fsMessage = browseMessage(messageEntityId, null);
         } catch (MessageNotFoundException e) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, e);
             throw new FSPluginException("Unable to browse message " + messageId, e);
@@ -210,10 +214,10 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
                 final Authentication currentAuthentication = SecurityContextHolder.getContext().getAuthentication();
                 domibusTaskExtExecutor.submitLongRunningTask(() -> {
                     SecurityContextHolder.getContext().setAuthentication(currentAuthentication);
-                    writePayloads(messageId, fsMessage, incomingFolderByMessageId);
+                    writePayloads(messageId, messageEntityId, fsMessage, incomingFolderByMessageId);
                 }, domainDTO);
             } else {
-                writePayloads(messageId, fsMessage, incomingFolderByMessageId);
+                writePayloads(messageId, messageEntityId, fsMessage, incomingFolderByMessageId);
             }
         } catch (JAXBException ex) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, ex);
@@ -224,8 +228,8 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         }
     }
 
-    protected void writePayloads(String messageId, FSMessage fsMessage, FileObject incomingFolderByMessageId) throws FSPluginException {
-        LOG.debug("Writing payloads for message [{}]", messageId);
+    protected void writePayloads(String messageId, Long messageEntityId, FSMessage fsMessage, FileObject incomingFolderByMessageId) throws FSPluginException {
+        LOG.debug("Writing payloads for message with id [{}] and entity id", messageId, messageEntityId);
 
         //write payloads
         for (Map.Entry<String, FSPayload> entry : fsMessage.getPayloads().entrySet()) {
@@ -237,8 +241,8 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
             try (FileObject fileObject = incomingFolderByMessageId.resolveFile(fileName);
                  FileContent fileContent = fileObject.getContent();
                  OutputStream outputStream = fileContent.getOutputStream()) {
-                    dataHandler.writeTo(outputStream);
-                    LOG.info("Message payload with cid [{}] received: [{}]", contentId, fileObject.getName());
+                dataHandler.writeTo(outputStream);
+                LOG.info("Message payload with cid [{}] received: [{}]", contentId, fileObject.getName());
             } catch (IOException e) {
                 LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, e);
                 throw new FSPluginException("An error occurred persisting downloaded message " + messageId, e);
@@ -246,9 +250,9 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         }
         // Downloads message
         try {
-            downloadMessage(messageId, null);
+            downloadMessage(messageEntityId, null);
         } catch (MessageNotFoundException e) {
-            throw new FSPluginException("Unable to download message " + messageId, e);
+            throw new FSPluginException("Unable to download message with message id [" + messageId + "] and message entity id [" + messageEntityId + "]", e);
         }
     }
 
@@ -376,20 +380,21 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         // Probably, the AbstractBackendConnector should implement a default no-op
     }
 
-    protected void handleSendFailedMessage(String domain, String messageId) {
+    protected void handleSendFailedMessage(String domain, String messageId, Long messageEntityId) {
         try (FileObject rootDir = fsFilesManager.setUpFileSystem(domain);
              FileObject outgoingFolder = fsFilesManager.getEnsureChildFolder(rootDir, FSFilesManager.OUTGOING_FOLDER);
              FileObject targetFileMessage = findMessageFile(outgoingFolder, messageId)) {
 
-            fsFilesManager.handleSendFailedMessage(targetFileMessage, domain, getErrorMessage(messageId, MSHRole.SENDING));
+            final String errorMessage = getErrorMessage(messageEntityId);
+            fsFilesManager.handleSendFailedMessage(targetFileMessage, domain, errorMessage);
 
         } catch (IOException | MessageNotFoundException e) {
             throw new FSPluginException("Error handling the send failed message file " + messageId, e);
         }
     }
 
-    protected String getErrorMessage(String messageId, MSHRole mshRole) throws MessageNotFoundException {
-        List<ErrorResult> errors = super.getErrorsForMessage(messageId, mshRole);
+    protected String getErrorMessage(Long messageEntityId) throws MessageNotFoundException {
+        List<? extends ErrorResult> errors = messageRetriever.getErrorsForMessage(messageEntityId);
         String content;
         if (!errors.isEmpty()) {
             ErrorResult lastError = errors.get(errors.size() - 1);
@@ -397,7 +402,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         } else {
             // This might occur when the destination host is unreachable
             content = "Error detail information is not available";
-            LOG.error("[{}] for [{}]", content, messageId);
+            LOG.error("[{}] for [{}]", content, messageEntityId);
         }
         return content;
     }
@@ -474,14 +479,15 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         String domain = fsDomainService.getFSPluginDomain();
 
         String messageId = event.getMessageId();
-        LOG.debug("Message [{}] changed status from [{}] to [{}] in domain [{}]", messageId, event.getFromStatus(), event.getToStatus(), domain);
+        final Long messageEntityId = event.getMessageEntityId();
+        LOG.debug("Message with id [{}] and entity id [{}]  changed status from [{}] to [{}] in domain [{}]", messageId, messageEntityId, event.getFromStatus(), event.getToStatus(), domain);
 
         if (isSendingEvent(event)) {
             renameMessageFile(domain, messageId, event.getToStatus());
         } else if (isSendSuccessEvent(event)) {
             handleSentMessage(domain, messageId);
         } else if (isSendFailedEvent(event)) {
-            handleSendFailedMessage(domain, messageId);
+            handleSendFailedMessage(domain, messageId, messageEntityId);
         }
     }
 

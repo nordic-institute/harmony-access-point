@@ -1,0 +1,241 @@
+package eu.domibus.plugin.fs;
+
+import eu.domibus.api.jms.JmsMessage;
+import eu.domibus.api.model.AbstractBaseAuditEntity;
+import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.security.AuthRole;
+import eu.domibus.common.MessageStatus;
+import eu.domibus.common.MessageStatusChangeEvent;
+import eu.domibus.core.ebms3.receiver.MSHWebservice;
+import eu.domibus.core.jms.JMSManagerImpl;
+import eu.domibus.ext.delegate.services.jms.JMSExtServiceDelegate;
+import eu.domibus.messaging.MessageConstants;
+import eu.domibus.messaging.XmlProcessingException;
+import eu.domibus.plugin.fs.queue.FSSendMessageListener;
+import eu.domibus.plugin.fs.worker.FSProcessFileService;
+import eu.domibus.plugin.fs.worker.FSSendMessagesService;
+import eu.domibus.test.PModeUtil;
+import eu.domibus.test.common.SoapAttachmentTest;
+import eu.domibus.test.common.SoapSampleUtil;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.time.DateUtils;
+import org.apache.commons.net.util.Base64;
+import org.apache.wss4j.policy.model.Attachments;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.xml.sax.SAXException;
+
+import javax.jms.Queue;
+import javax.xml.bind.JAXBException;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.soap.SOAPException;
+import javax.xml.soap.SOAPMessage;
+import javax.xml.stream.XMLStreamException;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+
+import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class FSPluginTestIT extends AbstractFSPluginTestIT {
+
+    @Autowired
+    FSPluginImpl fsPlugin;
+
+    @Autowired
+    FSSendMessagesService fsSendMessagesService;
+
+    @Autowired
+    SoapSampleUtil soapSampleUtil;
+
+    @Autowired
+    FSProcessFileService fsProcessFileService;
+
+    @Autowired
+    JMSExtServiceDelegate jmsExtServiceDelegate;
+
+    @Autowired
+    FSSendMessageListener fsSendMessageListener;
+
+    @Autowired
+    PModeUtil pModeUtil;
+
+    @Autowired
+    MSHWebservice mshWebserviceTest;
+
+    File domainDefaultFSPluginLocation;
+
+    @BeforeEach
+    public void before() throws XmlProcessingException, IOException {
+        super.before();
+        pModeUtil.uploadPmode();
+
+        deleteAllMessages();
+
+        //create the directory location for the default domain
+        domainDefaultFSPluginLocation = new File("target/fsPlugin/default");
+        FileUtils.deleteDirectory(domainDefaultFSPluginLocation);
+        FileUtils.forceMkdir(domainDefaultFSPluginLocation);
+
+        //set the property for the directory location for the default domain
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        String absolutePath = domainDefaultFSPluginLocation.getAbsolutePath();
+        domibusPropertyProvider.setProperty(currentDomain, LOCATION, absolutePath);
+    }
+
+    @AfterEach
+    public void clean() {
+        deleteAllMessages();
+    }
+
+    @Test
+    public void submitMessage() throws SQLException, IOException {
+//                Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
+
+        //make sure there are no message leftovers from other tests; we have only the dummy UserMessage with entityId 19700101
+        assertEquals(1, userMessageDao.findAll().size());
+
+        //create the plugin user used to authenticate for the default plugin
+        itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
+
+        //create the OUT folder
+        final File outFolder = new File(domainDefaultFSPluginLocation, "OUT");
+        FileUtils.forceMkdir(outFolder);
+
+        //we write the metadata.xml file to the OUT folder
+        final byte[] metadataFileBytes = IOUtils.toByteArray(this.getClass().getClassLoader().getResource("eu/domibus/plugin/fs/FSXMLHelper_testParseXML_metadata.xml"));
+        FileUtils.writeByteArrayToFile(new File(outFolder, "metadata.xml"), metadataFileBytes);
+
+        //create a file in the OUT folder so that it can be sent
+        final String fileToBeSubmitted = "file1.txt";
+        final File file = new File(outFolder, fileToBeSubmitted);
+        file.setLastModified(DateUtils.addMinutes(new Date(), -1 * 10).getTime());
+        FileUtils.writeByteArrayToFile(file, "hello".getBytes(StandardCharsets.UTF_8));
+
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+
+        //disable the timestamp verification
+        domibusPropertyProvider.setProperty(currentDomain, SEND_DELAY, "0");
+
+        //modify the JMS manager to process the file directly
+        Object savedJmsManager = null;
+        try {
+            savedJmsManager = modifyJmsManagerToSubmitUserMessage();
+        } finally {
+            //we put back the original JMS manager
+            itTestsService.setJmsManager(savedJmsManager);
+        }
+
+        fsSendMessagesService.sendMessages();
+
+        //we put back the domain on the context; sendMessagesSafely cleans the domain
+        domainContextProvider.setCurrentDomain(currentDomain);
+
+        final List<UserMessage> allMessages = userMessageDao.findAll();
+        assertEquals(2, allMessages.size());//dummy UserMessage + our submitted message
+
+        //we get the latest UserMessage based on the created date
+        final UserMessage submittedMessage = allMessages.stream().max(Comparator.comparing(AbstractBaseAuditEntity::getCreationTime)).get();
+
+        //expecting the file to be submitted
+        final String messageId = submittedMessage.getMessageId();
+        String expectedFileNameAfterSubmissionName = "file1_" + messageId + ".txt";
+        final File expectedFileNameAfterSubmission = new File(outFolder, expectedFileNameAfterSubmissionName);
+        assertTrue(expectedFileNameAfterSubmission.exists());
+
+        //we change the sent action to archive so that the file is not deleted from the OUT folder
+        domibusPropertyProvider.setProperty(currentDomain, SENT_ACTION, "archive");
+
+        MessageStatusChangeEvent sentStatusChange = new MessageStatusChangeEvent();
+        sentStatusChange.setFromStatus(MessageStatus.SEND_ENQUEUED);
+        sentStatusChange.setToStatus(MessageStatus.ACKNOWLEDGED);
+        sentStatusChange.setMessageId(messageId);
+        fsPlugin.messageStatusChanged(sentStatusChange);
+
+        //the file should be moved in the SENT folder
+        final File sentFolder = new File(domainDefaultFSPluginLocation, "SENT");
+        final File fileInSentFolder = new File(sentFolder, expectedFileNameAfterSubmissionName);
+        assertTrue(fileInSentFolder.exists());
+    }
+
+    public Object modifyJmsManagerToSubmitUserMessage() {
+        //we save the JMS manager to restore it later
+        Object savedJmsManager = ReflectionTestUtils.getField(jmsExtServiceDelegate, "jmsManager");
+
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+
+        ReflectionTestUtils.setField(jmsExtServiceDelegate, "jmsManager", new JMSManagerImpl() {
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                //we simulate the dispatch of the JMS message
+                String fileName = message.getStringProperty(MessageConstants.FILE_NAME);
+
+                fsSendMessageListener.processFile(fileName, currentDomain.getCode());
+            }
+        });
+        return savedJmsManager;
+    }
+
+    @Test
+    public void receiveMessage() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
+        String filename = "SOAPMessage2.xml";
+        String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+        mshWebserviceTest.invoke(soapMessage);
+
+        final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
+        final File receivedMessageFolder = new File(inFolder, "urn_oasis_names_tc_ebcore_partyid-type_unregistered_C4/" + messageId);
+        assertTrue(receivedMessageFolder.exists());
+        final File metadataFile = new File(receivedMessageFolder, "metadata.xml");
+        assertTrue(metadataFile.exists());
+        final File messageFile = new File(receivedMessageFolder, "message.xml");
+        assertTrue(messageFile.exists());
+
+        final byte[] metadataBytes = FileUtils.readFileToByteArray(metadataFile);
+        final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
+        assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
+        assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
+    }
+
+    @Test
+    public void receiveMessageWithMultiplePayloads() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
+        String filename = "SOAPMessage-with-multiple-payloads.xml";
+        String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
+        List<SoapAttachmentTest> attachments = new ArrayList<>();
+        byte[] attachment1 = Base64.decodeBase64("PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=".getBytes());
+        attachments.add(new SoapAttachmentTest(attachment1, "message"));
+        byte[] attachment2 = Base64.decodeBase64("aW52b2ljZSBjb250ZW50".getBytes());
+        attachments.add(new SoapAttachmentTest(attachment2, "invoice"));
+
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId, attachments, false);
+        mshWebserviceTest.invoke(soapMessage);
+
+        final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
+        final File receivedMessageFolder = new File(inFolder, "urn_oasis_names_tc_ebcore_partyid-type_unregistered_C4/" + messageId);
+        assertTrue(receivedMessageFolder.exists());
+        final File metadataFile = new File(receivedMessageFolder, "metadata.xml");
+        assertTrue(metadataFile.exists());
+        final File messageFile = new File(receivedMessageFolder, "message.xml");
+        assertTrue(messageFile.exists());
+
+        final File invoiceFile = new File(receivedMessageFolder, "invoice.xml");
+        assertTrue(invoiceFile.exists());
+
+        final byte[] metadataBytes = FileUtils.readFileToByteArray(metadataFile);
+        final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
+        assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
+        assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
+    }
+}

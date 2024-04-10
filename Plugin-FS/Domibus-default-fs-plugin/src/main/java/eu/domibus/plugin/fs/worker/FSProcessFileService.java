@@ -11,7 +11,6 @@ import eu.domibus.plugin.fs.property.FSPluginProperties;
 import org.apache.commons.vfs2.FileObject;
 import org.apache.commons.vfs2.FileSystemException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import javax.activation.DataHandler;
@@ -98,9 +97,13 @@ public class FSProcessFileService {
     }
 
     protected UserMessage parseMetadata(FileObject metadataFile) throws JAXBException, IOException, XMLStreamException {
-        try(InputStream inputStream = metadataFile.getContent().getInputStream()) {
-            return fsxmlHelper.parseXML(inputStream, UserMessage.class);
+        try (InputStream inputStream = metadataFile.getContent().getInputStream()) {
+            return parseMetadata(inputStream);
         }
+    }
+
+    public UserMessage parseMetadata(InputStream inputStream) throws XMLStreamException, JAXBException {
+        return fsxmlHelper.parseXML(inputStream, UserMessage.class);
     }
 
 }

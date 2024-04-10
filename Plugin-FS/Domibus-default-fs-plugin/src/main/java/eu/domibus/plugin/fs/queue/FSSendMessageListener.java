@@ -65,6 +65,10 @@ public class FSSendMessageListener implements MessageListener {
             return;
         }
 
+        processFile(fileName, domain);
+    }
+
+    public void processFile(String fileName, String domain) {
         try (FileObject fileObject = getVFSManager().resolveFile(fileName)) {
             if (!fileObject.exists()) {
                 LOG.warn("File does not exist: [{}] discard the JMS message", fileName);

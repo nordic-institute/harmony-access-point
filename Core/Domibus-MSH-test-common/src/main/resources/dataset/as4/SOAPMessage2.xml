@@ -24,10 +24,8 @@
                     <eb:ConversationId>6521261f-76b7-41d3-b1c2-25b05a4646a6</eb:ConversationId>
                 </eb:CollaborationInfo>
                 <eb:MessageProperties>
-                    <eb:Property name="finalRecipient">urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4
-                    </eb:Property>
-                    <eb:Property name="originalSender">urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1
-                    </eb:Property>
+                    <eb:Property name="finalRecipient">urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4</eb:Property>
+                    <eb:Property name="originalSender">urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1</eb:Property>
                 </eb:MessageProperties>
                 <eb:PayloadInfo>
                     <eb:PartInfo href="cid:message">

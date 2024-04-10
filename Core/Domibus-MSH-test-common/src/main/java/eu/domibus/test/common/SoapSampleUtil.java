@@ -26,6 +26,8 @@ import javax.xml.stream.XMLStreamReader;
 import javax.xml.transform.dom.DOMSource;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.TreeSet;
 import java.util.zip.GZIPOutputStream;
 
@@ -37,6 +39,14 @@ public class SoapSampleUtil {
     }
 
     public SOAPMessage createSOAPMessage(String dataset, String messageId, boolean compression) throws SOAPException, IOException, ParserConfigurationException, SAXException {
+        final ArrayList<SoapAttachmentTest> attachments = new ArrayList<>();
+        byte[] decodeBase64 = Base64.decodeBase64("PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=".getBytes());
+        attachments.add(new SoapAttachmentTest(decodeBase64, "message"));
+
+        return createSOAPMessage(dataset, messageId, attachments, compression);
+    }
+
+    public SOAPMessage createSOAPMessage(String dataset, String messageId, List<SoapAttachmentTest> attachments, boolean compression) throws SOAPException, IOException, ParserConfigurationException, SAXException {
         MessageFactory factory = MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL);
         SOAPMessage message = factory.createMessage();
 
@@ -51,19 +61,20 @@ public class SoapSampleUtil {
         SOAPPart soapPart = message.getSOAPPart();
         soapPart.setContent(domSource);
 
-        AttachmentPart attachment = message.createAttachmentPart();
+        for (SoapAttachmentTest soapAttachment : attachments) {
+            AttachmentPart attachment = message.createAttachmentPart();
 
-        byte[] decodeBase64 = Base64.decodeBase64("PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=".getBytes());
-        DataHandler dataHandler;
-        if (compression) {
-            dataHandler = new DataHandler(new ByteArrayDataSource(compress(decodeBase64), "text/xml"));
-        } else {
-            dataHandler = new DataHandler(new ByteArrayDataSource(decodeBase64, "text/xml"));
+            DataHandler dataHandler;
+            if (compression) {
+                dataHandler = new DataHandler(new ByteArrayDataSource(compress(soapAttachment.getAttachment()), "text/xml"));
+            } else {
+                dataHandler = new DataHandler(new ByteArrayDataSource(soapAttachment.getAttachment(), "text/xml"));
+            }
+            attachment.setDataHandler(dataHandler);
+
+            attachment.setContentId("cid:" + soapAttachment.getContentId());
+            message.addAttachmentPart(attachment);
         }
-        attachment.setDataHandler(dataHandler);
-
-        attachment.setContentId("cid:message");
-        message.addAttachmentPart(attachment);
 
         String pModeKey = composePModeKey("blue_gw", "red_gw", "testService1", "tc4Action", "", "pushTestcase1tc4Action");
 

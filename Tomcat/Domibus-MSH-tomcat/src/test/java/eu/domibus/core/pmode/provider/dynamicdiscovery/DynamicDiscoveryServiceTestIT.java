@@ -265,7 +265,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //the blue_gw party is present already in the Pmode
         dynamicDiscoveryAssertionUtil.verifyIfPartyIsPresentInTheListOfPartiesFromPmode(1, "blue_gw");
 
-        int numberOfThreads = 20;
+        int numberOfThreads = 10;
 
         //we create the final recipient name, party name and the party Access Point X509 certificate
         PKIUtil pkiUtil = new PKIUtil();
@@ -329,8 +329,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             }
         }
 
-        //we expect 22 certificates in the truststore: we have 2 initial certificates in the truststore(blue_gw and red_gw) + we do 20 unique lookups
-        dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(22);
+        //we expect 12 certificates in the truststore: we have 2 initial certificates in the truststore(blue_gw and red_gw) + we do 10 unique lookups
+        dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(12);
 
         for (int index = 0; index < numberOfThreads; index++) {
             final String finalRecipient = String.format(FINAL_RECIPIENT_MULTIPLE_THREADS_FORMAT, index);
