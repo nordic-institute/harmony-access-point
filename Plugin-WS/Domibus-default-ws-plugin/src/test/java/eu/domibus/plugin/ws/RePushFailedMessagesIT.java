@@ -30,7 +30,7 @@ import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.DOMAIN_ENABL
  * @since 5.1
  */
 @Transactional
-public class RePushFailedMessagesIT extends AbstractWSPluginTestSIT {
+public class RePushFailedMessagesIT extends AbstractWSPluginTestIT {
 
     @Autowired
     MessagingService messagingService;

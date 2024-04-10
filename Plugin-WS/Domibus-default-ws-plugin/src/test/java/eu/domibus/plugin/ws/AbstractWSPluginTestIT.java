@@ -72,9 +72,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * Created by draguio on 18/02/2016.
  */
 @WireMockTest
-public abstract class AbstractWSPluginTestSIT extends AbstractIT {
+public abstract class AbstractWSPluginTestIT extends AbstractIT {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractWSPluginTestSIT.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractWSPluginTestIT.class);
 
     public static final String STRING_TYPE = "string";
 

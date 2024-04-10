@@ -10,7 +10,7 @@ import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.handler.MessageRetriever;
-import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import eu.domibus.plugin.ws.connector.WSPluginImpl;
 import eu.domibus.plugin.ws.generated.RetrieveMessageFault;
 import eu.domibus.plugin.ws.generated.body.ObjectFactory;
@@ -30,7 +30,7 @@ import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class RetrieveMessageIT extends AbstractWSPluginTestSIT {
+public class RetrieveMessageIT extends AbstractWSPluginTestIT {
 
     @Autowired
     JMSManager jmsManager;

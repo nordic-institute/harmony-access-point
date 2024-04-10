@@ -6,7 +6,7 @@ import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import eu.domibus.plugin.ws.generated.SubmitMessageFault;
 import eu.domibus.plugin.ws.generated.body.SubmitRequest;
 import eu.domibus.plugin.ws.generated.body.SubmitResponse;
@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 /**
  * Created by draguio on 17/02/2016.
  */
-public class SubmitMessageSignOnlyIT extends AbstractWSPluginTestSIT {
+public class SubmitMessageSignOnlyIT extends AbstractWSPluginTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(WebServiceImpl.class);
 

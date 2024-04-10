@@ -7,7 +7,7 @@ import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.webService.generated.SubmitMessageFault;
 import eu.domibus.plugin.webService.generated.SubmitRequest;
 import eu.domibus.plugin.webService.generated.SubmitResponse;
-import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -23,7 +23,7 @@ import java.util.UUID;
  * @deprecated to be removed when deprecated endpoint /backend is removed
  */
 @Deprecated
-public class SubmitMessageCaseInsensitiveIT extends AbstractWSPluginTestSIT {
+public class SubmitMessageCaseInsensitiveIT extends AbstractWSPluginTestIT {
 
 
     @Autowired

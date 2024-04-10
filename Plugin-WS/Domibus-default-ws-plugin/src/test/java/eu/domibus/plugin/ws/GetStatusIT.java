@@ -32,7 +32,7 @@ import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
 
 @Transactional
-public class GetStatusIT extends AbstractWSPluginTestSIT {
+public class GetStatusIT extends AbstractWSPluginTestIT {
 
     @Autowired
     MessagingService messagingService;

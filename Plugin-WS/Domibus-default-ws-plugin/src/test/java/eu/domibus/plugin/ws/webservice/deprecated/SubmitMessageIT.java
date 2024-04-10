@@ -6,7 +6,7 @@ import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.webService.generated.SubmitMessageFault;
 import eu.domibus.plugin.webService.generated.SubmitRequest;
 import eu.domibus.plugin.webService.generated.SubmitResponse;
-import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @deprecated to be removed when deprecated endpoint /backend is removed
  */
 @Deprecated
-public class SubmitMessageIT extends AbstractWSPluginTestSIT {
+public class SubmitMessageIT extends AbstractWSPluginTestIT {
 
     @BeforeEach
     public void before(WireMockRuntimeInfo wmRuntimeInfo) throws IOException, XmlProcessingException {

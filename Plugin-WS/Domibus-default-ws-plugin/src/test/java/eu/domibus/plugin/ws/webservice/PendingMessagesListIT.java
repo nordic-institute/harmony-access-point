@@ -9,7 +9,7 @@ import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ws.AbstractWSPluginTestSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import eu.domibus.plugin.ws.generated.ListPendingMessagesFault;
 import eu.domibus.plugin.ws.generated.body.ListPendingMessagesRequest;
 import eu.domibus.plugin.ws.generated.body.ListPendingMessagesResponse;
@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Cosmin Baciu
  * @author martifp
  */
-public class PendingMessagesListIT extends AbstractWSPluginTestSIT {
+public class PendingMessagesListIT extends AbstractWSPluginTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PendingMessagesListIT.class);
 
