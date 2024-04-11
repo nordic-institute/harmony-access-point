@@ -164,9 +164,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     protected Collection<eu.domibus.common.model.configuration.Process> findDynamicSenderProcesses() {
         final Collection<eu.domibus.common.model.configuration.Process> result = new ArrayList<>();
         for (final eu.domibus.common.model.configuration.Process process : this.getConfiguration().getBusinessProcesses().getProcesses()) {
-            if (process.isDynamicInitiator() && (process.isDynamicResponder() || process.getResponderParties().contains(getConfiguration().getParty()))) {
-                if (!process.getResponderParties().contains(getConfiguration().getParty())) {
-                    throw new ConfigurationException(process + " does not contain self party " + getConfiguration().getParty() + " as a responder party.");
+            if (process.isDynamicInitiator() && (process.isDynamicResponder() || process.getResponderParties().contains(doGetConfiguration().getParty()))) {
+                if (!process.getResponderParties().contains(doGetConfiguration().getParty())) {
+                    throw new ConfigurationException(process + " does not contain self party " + doGetConfiguration().getParty() + " as a responder party.");
                 }
                 LOG.debug("Found dynamic sender process: " + process.getName());
                 result.add(process);
@@ -481,7 +481,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         // search if the party exists in the pMode
         Party configurationParty = null;
-        for (final Party party : getConfiguration().getBusinessProcesses().getParties()) {
+        for (final Party party : doGetConfiguration().getBusinessProcesses().getParties()) {
             if (StringUtils.equalsIgnoreCase(party.getName(), name)) {
                 LOG.debug("Party exists in the pmode: " + party.getName());
                 configurationParty = party;
@@ -492,7 +492,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         // remove party if exists to add it with latest values for address and type
         if (configurationParty != null) {
             LOG.debug("Remove party to add with new values " + configurationParty.getName());
-            getConfiguration().getBusinessProcesses().removeParty(configurationParty);
+            doGetConfiguration().getBusinessProcesses().removeParty(configurationParty);
         }
         // set the new endpoint if exists, otherwise copy the old one if exists
         String newEndpoint = endpoint;
@@ -509,7 +509,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         LOG.debug("New endpoint is [{}]", newEndpoint);
         Party newConfigurationParty = buildNewConfigurationParty(name, partyIdType, newEndpoint);
         LOG.debug("Add new configuration party in Pmode [{}]", newConfigurationParty.getName());
-        getConfiguration().getBusinessProcesses().addParty(newConfigurationParty);
+        doGetConfiguration().getBusinessProcesses().addParty(newConfigurationParty);
 
         return newConfigurationParty;
     }
@@ -527,7 +527,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     protected PartyIdType getOrAddPartyIdTypeInPmode(String partyType) {
-        Set<PartyIdType> partyIdTypes = getConfiguration().getBusinessProcesses().getPartyIdTypes();
+        Set<PartyIdType> partyIdTypes = doGetConfiguration().getBusinessProcesses().getPartyIdTypes();
         if (partyIdTypes == null) {
             LOG.info("Empty partyIdTypes set");
             partyIdTypes = new HashSet<>();
@@ -547,7 +547,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             configurationType.setName(partyType);
             configurationType.setValue(partyType);
             partyIdTypes.add(configurationType);
-            this.getConfiguration().getBusinessProcesses().setPartyIdTypes(partyIdTypes);
+            this.doGetConfiguration().getBusinessProcesses().setPartyIdTypes(partyIdTypes);
         }
         return configurationType;
     }
@@ -714,9 +714,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      */
     protected boolean matchProcess(final Process process, MSHRole mshRole) {
         if (MSHRole.RECEIVING.equals(mshRole)) {
-            return process.isDynamicInitiator() || process.getInitiatorParties().contains(this.getConfiguration().getParty());
+            return process.isDynamicInitiator() || process.getInitiatorParties().contains(this.doGetConfiguration().getParty());
         } else { // MSHRole.SENDING
-            return process.isDynamicResponder() || process.getResponderParties().contains(this.getConfiguration().getParty());
+            return process.isDynamicResponder() || process.getResponderParties().contains(this.doGetConfiguration().getParty());
         }
     }
 }
