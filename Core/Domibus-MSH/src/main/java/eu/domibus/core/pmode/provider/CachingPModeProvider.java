@@ -93,7 +93,7 @@ public class CachingPModeProvider extends PModeProvider {
         return this.configuration;
     }
 
-    @Transactional
+    @Transactional(readOnly=true)
     public Configuration getConfiguration()
     {
         return this.doGetConfiguration();
