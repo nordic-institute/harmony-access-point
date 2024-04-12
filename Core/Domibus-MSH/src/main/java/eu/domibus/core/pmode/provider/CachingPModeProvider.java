@@ -82,7 +82,7 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
 
-    protected Configuration doGetConfiguration() {
+    public Configuration doGetConfiguration() {
         if (this.configuration == null) {
             synchronized (configurationLock) {
                 if (this.configuration == null) {

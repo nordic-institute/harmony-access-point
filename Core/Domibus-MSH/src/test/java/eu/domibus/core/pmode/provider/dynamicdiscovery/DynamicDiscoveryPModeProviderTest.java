@@ -27,6 +27,7 @@ import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
 import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.PModeBeanConfiguration;
+import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.property.DomibusPropertyProviderImpl;
 import eu.domibus.core.util.SecurityUtilImpl;
@@ -34,6 +35,8 @@ import eu.domibus.core.util.xml.XMLUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
+import mockit.Expectations;
+import mockit.Injectable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -141,6 +144,9 @@ public class DynamicDiscoveryPModeProviderTest {
 
     @Mock
     private PModeValidationHelper pModeValidationHelper;
+
+    @Injectable
+    CachingPModeProvider cachingPModeProvider;
 
     @BeforeEach
     public void init() {
@@ -271,7 +277,7 @@ public class DynamicDiscoveryPModeProviderTest {
         Configuration testData = initializeConfiguration(NO_DYNINITIATOR_AND_NOT_SELF);
         PartyId partyId = null;
         DynamicDiscoveryPModeProvider classUnderTest = mock(DynamicDiscoveryPModeProvider.class, withSettings().defaultAnswer(CALLS_REAL_METHODS));
-        doReturn(testData).when(classUnderTest).getConfiguration();
+        doReturn(testData).when(classUnderTest).doGetConfiguration();
         doNothing().when(classUnderTest).refresh();
         ReflectionTestUtils.setField(classUnderTest, "domainProvider", domainProvider);
         ReflectionTestUtils.setField(classUnderTest, "domibusPropertyProvider", domibusPropertyProvider);
@@ -306,8 +312,9 @@ public class DynamicDiscoveryPModeProviderTest {
     @Test
     public void testFindDynamicReceiverProcesses_DynResponderAndPartySelf_ProcessInResultExpected() throws Exception {
         Configuration testData = initializeConfiguration(DYNRESPONDER_AND_PARTYSELF);
+
         DynamicDiscoveryPModeProvider classUnderTest = mock(DynamicDiscoveryPModeProvider.class, withSettings().defaultAnswer(CALLS_REAL_METHODS));
-        doReturn(testData).when(classUnderTest).getConfiguration();
+        doReturn(testData).when(classUnderTest).doGetConfiguration();
 
         Collection<Process> result = classUnderTest.findDynamicResponderProcesses();
 
@@ -322,7 +329,7 @@ public class DynamicDiscoveryPModeProviderTest {
     public void testFindDynamicReceiverProcesses_MultipleDynResponderAndPartySelf_MultipleProcessesInResultExpected() throws Exception {
         Configuration testData = initializeConfiguration(MULTIPLE_DYNRESPONDER_AND_PARTYSELF);
         DynamicDiscoveryPModeProvider classUnderTest = mock(DynamicDiscoveryPModeProvider.class, withSettings().defaultAnswer(CALLS_REAL_METHODS));
-        doReturn(testData).when(classUnderTest).getConfiguration();
+        doReturn(testData).when(classUnderTest).doGetConfiguration();
 
         Collection<Process> result = classUnderTest.findDynamicResponderProcesses();
 
@@ -339,7 +346,7 @@ public class DynamicDiscoveryPModeProviderTest {
         Configuration testData = initializeConfiguration(MULTIPLE_DYNINITIATOR_AND_PARTYSELF);
 
         DynamicDiscoveryPModeProvider classUnderTest = mock(DynamicDiscoveryPModeProvider.class, withSettings().defaultAnswer(CALLS_REAL_METHODS));
-        doReturn(testData).when(classUnderTest).getConfiguration();
+        doReturn(testData).when(classUnderTest).doGetConfiguration();
 
         Collection<Process> result = classUnderTest.findDynamicResponderProcesses();
 
@@ -351,7 +358,7 @@ public class DynamicDiscoveryPModeProviderTest {
         Configuration testData = initializeConfiguration(MULTIPLE_DYNRESPONDER_AND_DYNINITIATOR);
 
         DynamicDiscoveryPModeProvider classUnderTest = mock(DynamicDiscoveryPModeProvider.class, withSettings().defaultAnswer(CALLS_REAL_METHODS));
-        doReturn(testData).when(classUnderTest).getConfiguration();
+        doReturn(testData).when(classUnderTest).doGetConfiguration();
 
         Collection<Process> result = classUnderTest.findDynamicResponderProcesses();
 
@@ -368,7 +375,7 @@ public class DynamicDiscoveryPModeProviderTest {
         Configuration testData = initializeConfiguration(NO_DYNINITIATOR_AND_NOT_SELF);
 
         DynamicDiscoveryPModeProvider classUnderTest = mock(DynamicDiscoveryPModeProvider.class, withSettings().defaultAnswer(CALLS_REAL_METHODS));
-        doReturn(testData).when(classUnderTest).getConfiguration();
+        doReturn(testData).when(classUnderTest).doGetConfiguration();
         doNothing().when(classUnderTest).refresh();
         classUnderTest.dynamicResponderProcesses = classUnderTest.findDynamicResponderProcesses();
 
