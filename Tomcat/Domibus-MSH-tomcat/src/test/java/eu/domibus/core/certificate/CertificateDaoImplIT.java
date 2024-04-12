@@ -266,7 +266,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
         //we save the dynamically discovered certificate
         final PKIUtil pkiUtil = new PKIUtil();
         final X509Certificate certificateParty1 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(111), "CN=" + certificateAlias1 + ",OU=Domibus,O=eDelivery,C=EU");
-        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime("finalRecipient1", "endpointUrl1", certificateAlias1, "partyType", Arrays.asList("processes"), certificateAlias1, certificateParty1);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime("finalRecipient1", "endpointUrl1", certificateAlias1, "partyType", Arrays.asList("processes"), certificateAlias1, certificateParty1, null);
 
         final String certificateAlias2 = "certificate2";
         final Certificate publicCertificate2 = persistSoonRevokedCertificate(offset, certificateAlias2, CertificateType.PUBLIC);

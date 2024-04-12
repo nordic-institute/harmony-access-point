@@ -149,10 +149,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     protected Collection<eu.domibus.common.model.configuration.Process> findDynamicResponderProcesses() {
         final Collection<eu.domibus.common.model.configuration.Process> result = new ArrayList<>();
-        for (final eu.domibus.common.model.configuration.Process process : this.getConfiguration().getBusinessProcesses().getProcesses()) {
-            if (process.isDynamicResponder() && (process.isDynamicInitiator() || process.getInitiatorParties().contains(getConfiguration().getParty()))) {
-                if (!process.getInitiatorParties().contains(getConfiguration().getParty())) {
-                    throw new ConfigurationException(process + " does not contain self party " + getConfiguration().getParty() + " as an initiator party.");
+        for (final eu.domibus.common.model.configuration.Process process : this.doGetConfiguration().getBusinessProcesses().getProcesses()) {
+            if (process.isDynamicResponder() && (process.isDynamicInitiator() || process.getInitiatorParties().contains(doGetConfiguration().getParty()))) {
+                if (!process.getInitiatorParties().contains(doGetConfiguration().getParty())) {
+                    throw new ConfigurationException(process + " does not contain self party " + doGetConfiguration().getParty() + " as an initiator party.");
                 }
                 LOG.debug("Found dynamic receiver process: " + process.getName());
                 result.add(process);
@@ -163,7 +163,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     protected Collection<eu.domibus.common.model.configuration.Process> findDynamicSenderProcesses() {
         final Collection<eu.domibus.common.model.configuration.Process> result = new ArrayList<>();
-        for (final eu.domibus.common.model.configuration.Process process : this.getConfiguration().getBusinessProcesses().getProcesses()) {
+        for (final eu.domibus.common.model.configuration.Process process : this.doGetConfiguration().getBusinessProcesses().getProcesses()) {
             if (process.isDynamicInitiator() && (process.isDynamicResponder() || process.getResponderParties().contains(doGetConfiguration().getParty()))) {
                 if (!process.getResponderParties().contains(doGetConfiguration().getParty())) {
                     throw new ConfigurationException(process + " does not contain self party " + doGetConfiguration().getParty() + " as a responder party.");

@@ -67,7 +67,7 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractTomcatTestIT {
 
         final PKIUtil pkiUtil = new PKIUtil();
         final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(certificateSerialNumber), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU");
-        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate, null);
 
         final List<DynamicDiscoveryLookupEntity> dynamicDiscoveryLookupEntities = dynamicDiscoveryLookupDao.findAll();
         assertEquals(1, dynamicDiscoveryLookupEntities.size());
@@ -147,7 +147,7 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractTomcatTestIT {
 
         final PKIUtil pkiUtil = new PKIUtil();
         final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(certificateSerialNumber), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU");
-        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate, null);
 
         //we check that the final recipient URL is saved in the cache
         assertEquals(endpointUrl, dynamicDiscoveryLookupService.getFinalRecipientAccessPointUrls().get(finalRecipient));
