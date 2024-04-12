@@ -95,7 +95,7 @@ public class PmodeServiceTestIT extends AbstractTomcatTestIT {
         assertEquals(partyEndpoint, receiverPartyEndpoint);
 
         //we save the final recipient URL in the database
-        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, finalRecipientURL, partyName, "myPartyType", Arrays.asList("process1"), partyName, partyCertificate, null);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, finalRecipientURL, partyName, "myPartyType", Arrays.asList("process1"), partyName, partyCertificate);
 
         //final recipient should be saved in the database after we retrieved the URL
         assertEquals(1, dynamicDiscoveryLookupDao.findAll().size());
