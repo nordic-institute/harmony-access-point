@@ -57,8 +57,7 @@ public class DynamicDiscoveryLookupHelper {
                                                String partyType,
                                                List<String> partyProcessNames,
                                                String certificateCn,
-                                               final X509Certificate certificate,
-                                               Map<String, String> finalRecipientAccessPointUrls) {
+                                               final X509Certificate certificate) {
         LOG.debug("Saving the certificate discovery date for certificate with alias [{}]", finalRecipientValue);
 
         DynamicDiscoveryLookupEntity lookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipientValue);
@@ -87,8 +86,6 @@ public class DynamicDiscoveryLookupHelper {
         final Date dynamicDiscoveryUpdateTime = new Date();
         lookupEntity.setDynamicDiscoveryTime(dynamicDiscoveryUpdateTime);
 
-        //update the final recipient URL cache
-        finalRecipientAccessPointUrls.put(finalRecipientValue, finalRecipientUrl);
 
         LOG.debug("Saving/updating DDC lookup details [{}]", lookupEntity);
         try {
