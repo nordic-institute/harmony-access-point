@@ -43,9 +43,6 @@ public class MessagesLogServiceImplTestIT extends AbstractTomcatTestIT {
     MessageDaoTestUtil messageDaoTestUtil;
 
     @Autowired
-    ITTestsService itTestsService;
-
-    @Autowired
     protected RoutingService routingService;
 
     @Autowired

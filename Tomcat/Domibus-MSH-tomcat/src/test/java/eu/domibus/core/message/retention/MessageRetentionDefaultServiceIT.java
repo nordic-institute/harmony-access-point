@@ -1,9 +1,10 @@
 package eu.domibus.core.message.retention;
 
 import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.PartInfo;
+import eu.domibus.api.model.MessageStatusEntity;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.common.MessageStatusChangeEvent;
 import eu.domibus.common.NotificationType;
@@ -16,6 +17,7 @@ import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.time.DateUtils;
+import org.junit.*;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.jupiter.api.AfterEach;
@@ -25,7 +27,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
 
 import javax.annotation.PostConstruct;
@@ -285,7 +286,10 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         setMessageStatus(messageId, MessageStatus.SEND_FAILURE);
+
         messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
+        messageDaoTestUtil.makeMessageFieldOlder(messageId, "deleted", 10);
+
         //when
         service.deleteExpiredSentFailureMessages(MPC_URI, 100, false);
         //then
