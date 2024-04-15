@@ -2,10 +2,13 @@ package eu.domibus.core.ebms3.receiver;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
+import eu.domibus.api.message.SoapMessageMetadata;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainTaskException;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
@@ -18,6 +21,7 @@ import eu.domibus.core.util.MessageUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.MDCKey;
+import eu.domibus.messaging.MessageConstants;
 import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -52,10 +56,13 @@ public class MSHWebservice implements Provider<SOAPMessage> {
     private DomainContextProvider domainContextProvider;
 
     @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
+    @Autowired
     protected SignalMessageSoapEnvelopeSpiDelegate signalMessageSoapEnvelopeSpiDelegate;
 
-    @Timer(clazz = MSHWebservice.class,value = "incoming_user_message")
-    @Counter(clazz = MSHWebservice.class,value = "incoming_user_message")
+    @Timer(clazz = MSHWebservice.class, value = "incoming_user_message")
+    @Counter(clazz = MSHWebservice.class, value = "incoming_user_message")
     @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID}, cleanOnStart = true)
     @Override
     public SOAPMessage invoke(final SOAPMessage request) {
@@ -69,7 +76,7 @@ public class MSHWebservice implements Provider<SOAPMessage> {
 
         final IncomingMessageHandler messageHandler = incomingMessageHandlerFactory.getMessageHandler(request, ebms3Messaging);
         if (messageHandler == null) {
-            throw new WebServiceException( EbMS3ExceptionBuilder.getInstance()
+            throw new WebServiceException(EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
                     .message("Unrecognized message")
                     .refToMessageId(ebms3Messaging.getUserMessage().getMessageInfo().getMessageId())
@@ -85,7 +92,8 @@ public class MSHWebservice implements Provider<SOAPMessage> {
         }
         setUserMessageEntityIdOnContext();
 
-        soapMessage = signalMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(soapMessage);
+        final SoapMessageMetadata soapMessageMetadata = getSoapMessageMetadata(request);
+        soapMessage = signalMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(soapMessage, soapMessageMetadata);
 
         return soapMessage;
 
@@ -94,7 +102,7 @@ public class MSHWebservice implements Provider<SOAPMessage> {
     protected void setCurrentDomain(final SOAPMessage request) {
         LOG.trace("Setting the current domain");
         try {
-            final String domainCode = (String)request.getProperty(DomainContextProvider.HEADER_DOMIBUS_DOMAIN);
+            final String domainCode = (String) request.getProperty(DomainContextProvider.HEADER_DOMIBUS_DOMAIN);
             domainContextProvider.setCurrentDomainWithValidation(domainCode);
         } catch (SOAPException se) {
             throw new DomainTaskException("Could not get current domain from request header " + DomainContextProvider.HEADER_DOMIBUS_DOMAIN, se);
@@ -108,5 +116,23 @@ public class MSHWebservice implements Provider<SOAPMessage> {
 
     protected Ebms3Messaging getMessaging() {
         return (Ebms3Messaging) PhaseInterceptorChain.getCurrentMessage().get(DispatchClientDefaultProvider.MESSAGING_KEY_CONTEXT_PROPERTY);
+    }
+
+    protected SoapMessageMetadata getSoapMessageMetadata(SOAPMessage request) {
+        final Boolean httpHeaderMetadataActive = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE);
+        if (!httpHeaderMetadataActive) {
+            LOG.debug("Skipping extracting message metadata: property [{}] is not active", DomibusPropertyMetadataManagerSPI.DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE);
+            return null;
+        }
+
+        try {
+            final String contentType = (String) request.getProperty(MessageConstants.HTTP_CONTENT_TYPE);
+            final String protocolHeaders = (String) request.getProperty(MessageConstants.HTTP_PROTOCOL_HEADERS);
+            final String messageProperties = (String) request.getProperty(MessageConstants.HTTP_MESSAGE_PROPERTIES);
+            return new SoapMessageMetadata(contentType, protocolHeaders, messageProperties);
+        } catch (SOAPException se) {
+            throw new DomainTaskException("Could not get the soap message metadata from soap message", se);
+        }
+
     }
 }

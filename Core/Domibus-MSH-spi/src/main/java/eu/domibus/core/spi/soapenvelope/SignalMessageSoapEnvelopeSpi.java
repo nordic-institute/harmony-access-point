@@ -14,10 +14,13 @@ public interface SignalMessageSoapEnvelopeSpi {
      * Hook point that can be used to validate or modify the SoapEnvelope before it is being sent to C2.
      * At this stage the signing and encryption are not yet applied in the SoapEnvelope.
      *
+     * @deprecated Use {@link eu.domibus.core.spi.soapenvelope.SignalMessageSoapEnvelopeSpi#beforeSigningAndEncryption(javax.xml.soap.SOAPMessage, eu.domibus.core.spi.soapenvelope.HttpMetadata)}
      * @param soapMessage that will be sent to C2 before signing/encryption
+     * @param httpMetadata contains content-type, http headers, etc
      * @return The modified SoapEnvelope or the same SoapEnvelope in case it has not been modified
      */
-    SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage);
+    SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage, HttpMetadata httpMetadata);
+
 
     /**
      * @deprecated Use {@link SignalMessageSoapEnvelopeSpi#afterReceiving(SOAPMessage, HttpMetadata)}

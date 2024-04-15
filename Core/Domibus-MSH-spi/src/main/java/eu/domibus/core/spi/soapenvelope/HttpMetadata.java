@@ -11,6 +11,7 @@ public class HttpMetadata {
 
     protected String contentType;
     protected Map<String, List<String>> headers;
+    protected Map<String, Object> messageProperties;
 
     public String getContentType() {
         return contentType;
@@ -26,5 +27,13 @@ public class HttpMetadata {
 
     public void setHeaders(Map<String, List<String>> headers) {
         this.headers = headers;
+    }
+
+    public Map<String, Object> getMessageProperties() {
+        return messageProperties;
+    }
+
+    public void setMessageProperties(Map<String, Object> messageProperties) {
+        this.messageProperties = messageProperties;
     }
 }

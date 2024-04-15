@@ -1,8 +1,7 @@
 package eu.domibus.ext.delegate.services.message;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
+import eu.domibus.api.message.SoapMessageMetadata;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.spi.soapenvelope.HttpMetadata;
@@ -11,14 +10,9 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import javax.xml.soap.SOAPMessage;
-import java.util.List;
-import java.util.Map;
-
-import static eu.domibus.api.property.DomibusGeneralConstants.JSON_MAPPER_BEAN;
 
 /**
  * @author Cosmin Baciu
@@ -31,26 +25,36 @@ public class SignalMessageSoapEnvelopeSpiDelegateImpl implements SignalMessageSo
 
     protected SignalMessageSoapEnvelopeSpi soapEnvelopeSpi;
     protected DomibusPropertyProvider domibusPropertyProvider;
-    protected ObjectMapper objectMapper;
+    protected MessageSpiHelper messageSpiHelper;
 
     public SignalMessageSoapEnvelopeSpiDelegateImpl(@Autowired(required = false) SignalMessageSoapEnvelopeSpi soapEnvelopeSpi,
-                                                    @Qualifier(JSON_MAPPER_BEAN)
-                                                    ObjectMapper objectMapper,
+                                                    MessageSpiHelper messageSpiHelper,
                                                     DomibusPropertyProvider domibusPropertyProvider) {
         this.soapEnvelopeSpi = soapEnvelopeSpi;
         this.domibusPropertyProvider = domibusPropertyProvider;
-        this.objectMapper = objectMapper;
+        this.messageSpiHelper = messageSpiHelper;
     }
 
     @Override
-    public SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage) {
-        if (!isSoapEnvelopeSpiActive()) {
+    public SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage, SoapMessageMetadata soapMessageMetadata) {
+        final boolean soapEnvelopeSpiActive = isSoapEnvelopeSpiActive();
+        if (!soapEnvelopeSpiActive) {
             LOG.debug("BeforeSigningAndEncryption hook skipped: SPI is not active");
             return soapMessage;
         }
 
+        final Boolean httpHeaderMetadataActive = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE);
+
+        HttpMetadata httpMetadata = null;
+        if (httpHeaderMetadataActive) {
+            httpMetadata = messageSpiHelper.extractHttpMetadata(
+                    soapMessageMetadata.getContentType(),
+                    soapMessageMetadata.getHttpProtocolHeadersJson(),
+                    soapMessageMetadata.getMessagePropertiesValueJson());
+        }
+
         LOG.debug("Executing beforeSigningAndEncryption hook");
-        final SOAPMessage resultSoapMessage = soapEnvelopeSpi.beforeSigningAndEncryption(soapMessage);
+        final SOAPMessage resultSoapMessage = soapEnvelopeSpi.beforeSigningAndEncryption(soapMessage, httpMetadata);
         LOG.debug("Finished executing beforeSigningAndEncryption hook");
 
         return resultSoapMessage;
@@ -58,26 +62,20 @@ public class SignalMessageSoapEnvelopeSpiDelegateImpl implements SignalMessageSo
 
     @Override
     public SOAPMessage afterReceiving(SOAPMessage responseMessage) {
-        if (!isSoapEnvelopeSpiActive()) {
+        final boolean soapEnvelopeSpiActive = isSoapEnvelopeSpiActive();
+        if (!soapEnvelopeSpiActive) {
             LOG.debug("afterReceiving hook skipped: SPI is not active");
             return responseMessage;
         }
 
         final Boolean httpHeaderMetadataActive = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE);
-        HttpMetadata httpMetadata = new HttpMetadata();
+
+        HttpMetadata httpMetadata = null;
         if (httpHeaderMetadataActive) {
             final String contentType = LOG.getMDC(MessageConstants.HTTP_CONTENT_TYPE);
-            LOG.debug("Content-Type value is [{}]", contentType);
-            httpMetadata.setContentType(contentType);
-            final String httpProtocolHeaders = LOG.getMDC(MessageConstants.HTTP_PROTOCOL_HEADERS);
-            LOG.debug("HTTP Headers value is [{}]", httpProtocolHeaders);
-
-            try {
-                Map<String, List<String>> headers = objectMapper.readValue(httpProtocolHeaders, Map.class);
-                httpMetadata.setHeaders(headers);
-            } catch (JsonProcessingException e) {
-                LOG.error("Could not extract protocol headers from JSON [{}]", httpProtocolHeaders, e);
-            }
+            final String httpProtocolHeadersJson = LOG.getMDC(MessageConstants.HTTP_PROTOCOL_HEADERS);
+            final String messagePropertiesValueJson = LOG.getMDC(MessageConstants.HTTP_MESSAGE_PROPERTIES);
+            httpMetadata = messageSpiHelper.extractHttpMetadata(contentType, httpProtocolHeadersJson, messagePropertiesValueJson);
         }
 
         LOG.debug("Executing afterReceiving with http metadata hook");
