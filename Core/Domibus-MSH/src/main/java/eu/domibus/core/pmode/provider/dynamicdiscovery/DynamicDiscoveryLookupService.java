@@ -77,7 +77,10 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
      */
     @Override
     public void afterDynamicDiscoveryLookup(String finalRecipientValue, String finalRecipientUrl, String partyName, String partyType, List<String> partyProcessNames, String certificateCn, X509Certificate x509Certificate) {
-        saveDynamicDiscoveryLookupTime(finalRecipientValue, finalRecipientUrl, partyName, partyType, partyProcessNames, certificateCn, x509Certificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipientValue, finalRecipientUrl, partyName, partyType, partyProcessNames, certificateCn, x509Certificate);
+        //update the final recipient URL cache
+        finalRecipientAccessPointUrls.put(finalRecipientValue, finalRecipientUrl);
+
     }
 
     public String getEndpointURL(String finalRecipient) {
@@ -111,57 +114,7 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         return finalRecipientAccessPointUrls;
     }
 
-    /**
-     * Saves the time when the DDC lookup was performed last time from SMP
-     */
-    @Transactional
-    public void saveDynamicDiscoveryLookupTime(String finalRecipientValue,
-                                               String finalRecipientUrl,
-                                               String partyName,
-                                               String partyType,
-                                               List<String> partyProcessNames,
-                                               String certificateCn,
-                                               final X509Certificate certificate) {
-        LOG.debug("Saving the certificate discovery date for certificate with alias [{}]", finalRecipientValue);
 
-        DynamicDiscoveryLookupEntity lookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipientValue);
-        if (lookupEntity == null) {
-            LOG.info("Creating DDC lookup entity for final recipient [{}]", finalRecipientValue);
-            lookupEntity = new DynamicDiscoveryLookupEntity();
-            lookupEntity.setFinalRecipientValue(finalRecipientValue);
-        }
-
-        lookupEntity.setFinalRecipientUrl(finalRecipientUrl);
-        lookupEntity.setPartyName(partyName);
-        lookupEntity.setPartyType(partyType);
-        lookupEntity.setPartyProcesses(partyProcessNames);
-        lookupEntity.setCn(certificateCn);
-
-        if (certificate == null) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_004, "Could not save the dynamic discovery lookup entity: provided X509 certificate is null");
-        }
-
-        lookupEntity.setSubject(certificate.getSubjectDN().getName());
-        lookupEntity.setSerial(certificate.getSerialNumber() + "");
-        lookupEntity.setIssuerSubject(certificate.getIssuerDN().getName());
-        final String fingerprint = certificateService.extractFingerprints(certificate);
-        lookupEntity.setFingerprint(fingerprint);
-
-        final Date dynamicDiscoveryUpdateTime = new Date();
-        lookupEntity.setDynamicDiscoveryTime(dynamicDiscoveryUpdateTime);
-
-        //update the final recipient URL cache
-        finalRecipientAccessPointUrls.put(finalRecipientValue, finalRecipientUrl);
-
-        LOG.debug("Saving/updating DDC lookup details [{}]", lookupEntity);
-        try {
-            dynamicDiscoveryLookupDao.createOrUpdate(lookupEntity);
-        } catch (DataIntegrityViolationException e) {
-            //in a cluster environment, a DDC lookup entity can be created/updated in parallel and a unique constraint is raised
-            //in case a constraint violation occurs we don't do anything because the other node added the latest data in parallel
-            LOG.warn("Could not create or update DDC lookup entity with entity id [{}]. It could be that another node updated the same entity in parallel", lookupEntity.getEntityId(), e);
-        }
-    }
 
     /**
      * Cleans the dynamically discovered entries which were not discovered more recently than the specified number of hours

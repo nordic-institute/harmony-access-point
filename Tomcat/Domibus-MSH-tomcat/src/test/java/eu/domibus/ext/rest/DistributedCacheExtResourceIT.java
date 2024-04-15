@@ -44,8 +44,6 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
     public static final String TEST_ENDPOINT_ENTRIES_EVICT = TEST_ENDPOINT_ENTRIES + "/{entryKey}";
     public static final String DOMIBUS_PROPERTY_METADATA = "domibusPropertyMetadata";
     public static final String DOMIBUS_DEPLOYMENT_CLUSTERED = "domibus.deployment.clustered";
-
-
     private MockMvc mockMvc;
 
     @Autowired

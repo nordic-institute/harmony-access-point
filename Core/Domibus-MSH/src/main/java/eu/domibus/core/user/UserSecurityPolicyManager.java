@@ -95,7 +95,6 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
         }
     }
 
-    @Transactional
     public void validateHistory(final String userName, final String password) throws DomibusCoreException {
         int oldPasswordsToCheck = domibusPropertyProvider.getIntegerProperty(getPasswordHistoryPolicyProperty());
         if (oldPasswordsToCheck == 0) {
@@ -172,6 +171,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
         }
     }
 
+    @Transactional
     public void changePassword(U user, String newPassword) {
         // save old password in history
         savePasswordHistory(user);
@@ -303,7 +303,6 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
         getUserDao().update(users);
     }
 
-    @Transactional
     public void validateUniqueUser(String userId) throws UserManagementException {
         if (domibusConfigurationService.isMultiTenantAware()) {
             //check to see if it is a domain user
@@ -329,6 +328,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
     /**
      * Throws exception if the specified user exists in any domain. Uses getUniqueIdentifier instead of the Name to accommodate plugin users identified by certificareId
      */
+    @Transactional
     public void validateUniqueUser(UserBase user) throws UserManagementException {
         String userId = user.getUniqueIdentifier();
         validateUniqueUser(userId);

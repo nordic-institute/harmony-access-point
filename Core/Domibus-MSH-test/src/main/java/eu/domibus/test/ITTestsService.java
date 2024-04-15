@@ -295,16 +295,20 @@ public class ITTestsService {
         //we modify the retry policy so that the message fails immediately and not goes in WAITING_FOR_RETRY
         final CachingPModeProvider currentPModeProvider = (CachingPModeProvider) pModeProvider.getCurrentPModeProvider();
         final ReceptionAwareness receptionAwareness = currentPModeProvider.getConfiguration().getBusinessProcesses().getAs4ConfigReceptionAwareness().stream().findFirst().orElse(null);
-        receptionAwareness.setRetryCount(1);
-        receptionAwareness.setRetryTimeout(0);
+        if (receptionAwareness != null) {
+            receptionAwareness.setRetryCount(1);
+            receptionAwareness.setRetryTimeout(0);
+        }
     }
 
     public void modifyPmodeRetryParameters(int retryTimeout, int retryCount) {
         //we modify the retry policy so that the message fails immediately and not goes in WAITING_FOR_RETRY
         final CachingPModeProvider currentPModeProvider = (CachingPModeProvider) pModeProvider.getCurrentPModeProvider();
         final ReceptionAwareness receptionAwareness = currentPModeProvider.getConfiguration().getBusinessProcesses().getAs4ConfigReceptionAwareness().stream().findFirst().orElse(null);
-        receptionAwareness.setRetryCount(retryTimeout);
-        receptionAwareness.setRetryTimeout(retryCount);
+        if (receptionAwareness != null) {
+            receptionAwareness.setRetryCount(retryTimeout);
+            receptionAwareness.setRetryTimeout(retryCount);
+        }
     }
 
     public void modifyPmodeRetentionParameters(Integer retentionDownloaded, Integer retentionUnDownloaded) {

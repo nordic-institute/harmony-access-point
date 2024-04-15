@@ -399,7 +399,7 @@ public abstract class AbstractIT {
             return writer.getBuffer().toString().replaceAll("\n|\r", "");
         } catch (Exception exc) {
             Assertions.fail(exc.getMessage());
-            exc.printStackTrace();
+           LOG.error("Exception occurred: ", exc);
         }
         return null;
     }
