@@ -1,6 +1,6 @@
 Domibus 5.2
 - Executing keystore operations in cluster mode with database sync and in non-cluster mode with java synchronization mechanism
-- Upgraded Tomcat 9 to the latest version 9.0.85
+- Upgraded Tomcat 9 to the latest version 9.0.86
 - Possibility to throw custom ebMS3 error codes in the UserMessageValidatorSpi
 - Added new methods in the MessageRetriever, MessageSubmitter and BackendConnector to use message and payload entity ids for improving the performance
 - Added new method "submitMessage" to submit a message and the associated metric
