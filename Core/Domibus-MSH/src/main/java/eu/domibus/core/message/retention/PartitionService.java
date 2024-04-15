@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * This service class is responsible for the handling of partitions
@@ -33,7 +34,11 @@ public class PartitionService {
 
 
     public Long getExpiredPartitionsHighValue(List<DatabasePartition> partitions, Date expireDate) {
-        Long highValue = partitions.stream().max(Comparator.comparing(DatabasePartition::getHighValue)).get().getHighValue();
+
+        Long highValue = partitions.stream()
+                .map(DatabasePartition::getHighValue)
+                .max(Comparator.naturalOrder())
+                .orElse(0L);
         Long expiredHighValue = getPartitionHighValueFromDate(expireDate);
 
         return java.lang.Math.min(highValue, expiredHighValue);

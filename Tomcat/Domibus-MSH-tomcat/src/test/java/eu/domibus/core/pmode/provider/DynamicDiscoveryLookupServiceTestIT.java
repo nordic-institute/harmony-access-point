@@ -3,6 +3,7 @@ package eu.domibus.core.pmode.provider;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.dynamicdyscovery.DynamicDiscoveryLookupEntity;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupDao;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupHelper;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -37,6 +38,9 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractTomcatTestIT {
     @Autowired
     protected DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
 
+    @Autowired
+    protected DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper;
+
     @BeforeEach
     public void initialize() {
         deleteAllEntriesFromDB();
@@ -63,7 +67,7 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractTomcatTestIT {
 
         final PKIUtil pkiUtil = new PKIUtil();
         final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(certificateSerialNumber), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU");
-        dynamicDiscoveryLookupService.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
 
         final List<DynamicDiscoveryLookupEntity> dynamicDiscoveryLookupEntities = dynamicDiscoveryLookupDao.findAll();
         assertEquals(1, dynamicDiscoveryLookupEntities.size());
@@ -143,7 +147,7 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractTomcatTestIT {
 
         final PKIUtil pkiUtil = new PKIUtil();
         final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(certificateSerialNumber), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU");
-        dynamicDiscoveryLookupService.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
 
         //we check that the final recipient URL is saved in the cache
         assertEquals(endpointUrl, dynamicDiscoveryLookupService.getFinalRecipientAccessPointUrls().get(finalRecipient));

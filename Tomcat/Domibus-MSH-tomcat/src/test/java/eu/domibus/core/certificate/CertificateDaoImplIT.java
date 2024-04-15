@@ -2,6 +2,7 @@ package eu.domibus.core.certificate;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupHelper;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -40,7 +41,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
     private DateUtil dateUtil;
 
     @Autowired
-    protected DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
+    protected DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper;
 
     @BeforeEach
     public void setup() {
@@ -265,7 +266,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
         //we save the dynamically discovered certificate
         final PKIUtil pkiUtil = new PKIUtil();
         final X509Certificate certificateParty1 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(111), "CN=" + certificateAlias1 + ",OU=Domibus,O=eDelivery,C=EU");
-        dynamicDiscoveryLookupService.saveDynamicDiscoveryLookupTime("finalRecipient1", "endpointUrl1", certificateAlias1, "partyType", Arrays.asList("processes"), certificateAlias1, certificateParty1);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime("finalRecipient1", "endpointUrl1", certificateAlias1, "partyType", Arrays.asList("processes"), certificateAlias1, certificateParty1);
 
         final String certificateAlias2 = "certificate2";
         final Certificate publicCertificate2 = persistSoonRevokedCertificate(offset, certificateAlias2, CertificateType.PUBLIC);

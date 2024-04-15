@@ -32,7 +32,6 @@ public class CacheExtResourceIT extends BaseResourceIT {
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusEArchiveExtResourceIT.class);
     public static final String NOT_FOUND = "not_found";
 
-
     @Autowired
     private CacheExtResource cacheExtResource;
 
