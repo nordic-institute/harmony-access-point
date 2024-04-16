@@ -1,23 +1,19 @@
 # Domibus upgrade information
-
 ## Domibus 5.2 (from 5.1.2)
                 - Run the appropriate DB migration script(mysql-5.1-to-5.2-upgrade.ddl for MySQL or oracle-5.1-to-5.2-upgrade.ddl for Oracle)
                 - For multi-tenancy, run the appropriate DB migration script(mysql-5.1-to-5.2-multi-tenancy-upgrade.ddl for MySQL or oracle-5.1-to-5.2-multi-tenancy-upgrade.ddl for Oracle)
                 - In all eDeliveryAS4Policy xml files, the hardcoded algorithm suite name defined in AsymmetricBinding/Policy/AlgorithSuite/ (e.g Basic128GCMSha256MgfSha256) was replaced with the placeholder: ${algorithmSuitePlaceholder} which will be automatically replaced in code according to the security setup
                 - Replace/update all policy files that have the AsymmetricBinding/Policy/AlgorithSuite tag defined(e.g. eDeliveryAS4Policy.xml, eDeliveryAS4Policy_BST.xml, eDeliveryAS4Policy_BST_PKIP.xml,eDeliveryAS4Policy_IS.xml, signOnly.xml etc.) to accomodate this change
                 The policy xml config files can be found in the Domibus distribution inside the file domibus-msh-distribution-5.1.1-application_server_name-configuration.zip under the folder /policies or inside the file domibus-msh-distribution-5.1.1-application_server_name-full.zip under the folder domibus/conf/domibus/policies
-## Domibus 5.1.3 (from 5.1.2)
-    - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
+## Domibus 5.1.4 (from 5.1.3)
+    - Marked 'mustUnderstand' attribute from Domibus MSH Default WS Plugin Stubs V2 webservicePlugin-header.xsd as deprecated. The attribute will be removed in 6.0 
     
-    ### Multitenancy only
-    - in all domain specific logback.xml files (ie. all *-logback.xml files under the domain folders present in conf/domibus/domains) delete the element <property name="domainName" value="your_domain_name" scope="local" /> and replace all occurences of the string ${domainName} with your_domain_name
-
     ### Tomcat only
     - add values for quartz data source properties if defaults are not good
       #the name of the DataSource class provided by the JDBC driver
       domibus.quartz.datasource.driverClassName=${domibus.datasource.driverClassName}
       #the JDBC url for the DB
-      domibus.quartz.datasource.url=j${domibus.datasource.url}
+      domibus.quartz.datasource.url=${domibus.datasource.url}
       #default authentication username used when obtaining Connections from the underlying driver
       domibus.quartz.datasource.user=${domibus.datasource.user}
       #the default authentication password used when obtaining Connections from the underlying driver
@@ -35,8 +31,7 @@
       domibus.quartz.datasource.minimumIdle=1
     
     ### Weblogic only
-     - execute the WLST API script(from "/conf/domibus/scripts/upgrades") 5.0-to-5.0.8-Weblogic-renameJDBCDatasources.properties to rename quartz datasources
-     - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
+    - execute the WLST API script(from "/conf/domibus/scripts/upgrades") 5.0-to-5.0.8-Weblogic-renameJDBCDatasources.properties to rename quartz datasources
     
     ### Wildfly only
      - in file "cef_edelivery_path/domibus/standalone/configuration/standalone-full.xml":
@@ -58,6 +53,11 @@
             .............................
 
     - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
+## Domibus 5.1.3 (from 5.1.2)
+    - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
+
+    ### Multitenancy only
+    - In all domain specific logback.xml files (ie. all *-logback.xml files under the domain folders present in conf/domibus/domains) delete the element <property name="domainName" value="your_domain_name" scope="local" /> and replace all occurences of the string ${domainName} with your_domain_name 
 
 ## Domibus 5.1.2 (from 5.1.1)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
@@ -79,8 +79,6 @@
                 - Update all the domibus.UI.title.name domain property names to domibus.ui.title.name
                 - Update all the property names prefixed with domibus.metrics.sl4j to domibus.metrics.slf4j 
 ## Domibus 5.1 (from 5.0.6)
-                - Replace the Domibus war
-                - Replace the default plugin(s) property file(s) and jar(s) into "conf/domibus/plugins/config" respectively into "conf/domibus/plugins/lib"
                 - Update the file cef_edelivery_path/domibus/conf/domibus/internal/activemq.xml and make sure the <property-placeholder> section has the attribute system-properties-mode="ENVIRONMENT". Ideally the line should look exactly like this: <context:property-placeholder system-properties-mode="ENVIRONMENT" ignore-resource-not-found="false" ignore-unresolvable="false"/>
                 - Update the "/conf/domibus/internal/ehcache.xml" cache definitions file by removing domainValidity if exists
                 - Update your logback.xml configuration so that logs contain the correct origin line number. At the begginging of your <configuration> declare the conversion word domibusLine: 
@@ -110,29 +108,29 @@
 
                 - Run the appropriate DB upgrade script:
                     o [Oracle only]
-                        - single tenancy: oracle-5.0.5-to-5.1-upgrade.ddl, oracle-5.0.5-to-5.1-data-upgrade.ddl
+                        - single tenancy: oracle-5.0.6-to-5.1-upgrade.ddl, oracle-5.0.6-to-5.1-data-upgrade.ddl
                         - multitenancy:
-                            - general schema: oracle-5.0.5-to-5.1-multi-tenancy-upgrade.ddl
-                            - domain schemas: oracle-5.0.5-to-5.1-upgrade.ddl, oracle-5.0.5-to-5.1-data-upgrade.ddl
+                            - general schema: oracle-5.0.6-to-5.1-multi-tenancy-upgrade.ddl
+                            - domain schemas: oracle-5.0.6-to-5.1-upgrade.ddl, oracle-5.1-data-upgrade.ddl
                         - partitioning the database:
                             - if your database is not partitioned then run @oracle-5.0.5-to-5.0.6-partitioning-upgrade.ddl
                   o [MySQL only]
                       The scripts below - please adapt to your local configuration (i.e. users, database names) - can be run using either:
                           - the root user, specifying the target databases as part of the command. For example, for single tenancy:
-                                  mysql -u root -p domibus < mysql-5.0.5-to-5.1-upgrade.ddl
-                                  mysql -u root -p domibus < mysql-5.0.5-to-5.1-data-upgrade.ddl
+                                  mysql -u root -p domibus < mysql-5.0.6-to-5.1-upgrade.ddl
+                                  mysql -u root -p domibus < mysql-5.0.6-to-5.1-data-upgrade.ddl
                               or, for multitenancy:
-                                  mysql -u root -p domibus_general < mysql-5.0.5-to-5.1-multi-tenancy-upgrade.ddl
-                                  mysql -u root -p domibus_domain_1 < mysql-5.0.5-to-5.1-upgrade.ddl
-                                  mysql -u root -p domibus_domain_1 < mysql-5.0.5-to-5.1-data-upgrade.ddl
+                                  mysql -u root -p domibus_general < mysql-5.0.6-to-5.1-multi-tenancy-upgrade.ddl
+                                  mysql -u root -p domibus_domain_1 < mysql-5.0.6-to-5.1-upgrade.ddl
+                                  mysql -u root -p domibus_domain_1 < mysql-5.1-data-upgrade.ddl
                           - the non-root user (e.g. edelivery): for which the root user must first relax the conditions on function creation by granting the SYSTEM_VARIABLES_ADMIN right to the non-root user:
                                   GRANT SYSTEM_VARIABLES_ADMIN ON *.* TO 'edelivery'@'localhost';
                             and then specifying the target databases as part of the command. For example, for single tenancy:
-                                   mysql -u edelivery -p domibus < mysql-5.0.5-to-5.1-upgrade.ddl
+                                   mysql -u edelivery -p domibus < mysql-5.0.6-to-5.1-upgrade.ddl
                                    mysql -u edelivery -p domibus < mysql-5.1-data-upgrade.ddl
                                or, for multitenancy:
-                                   mysql -u edelivery -p domibus_general < mysql-5.0.5-to-5.1-multi-tenancy-upgrade.ddl
-                                   mysql -u edelivery -p domibus_domain_1 < mysql-5.0.5-to-5.1-upgrade.ddl
+                                   mysql -u edelivery -p domibus_general < mysql-5.0.6-to-5.1-multi-tenancy-upgrade.ddl
+                                   mysql -u edelivery -p domibus_domain_1 < mysql-5.0.6-to-5.1-upgrade.ddl
                                    mysql -u edelivery -p domibus_domain_1 < mysql-5.1-data-upgrade.ddl.
 ## Domibus 5.0.6 (from 5.0.5):
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
@@ -143,7 +141,7 @@
 ## Domibus 5.0.5 (from 5.0.4):
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
                 - Replace the default dss extension jar into  "/conf/domibus/extensions/lib"
-                - Run the appropriate DB upgrade script (mysql-5.0.2-to-5.0.5-upgrade.ddl for MySQL or oracle-5.0.2-to-5.0.5-upgrade.ddl for Oracle)
+                - Run the appropriate DB upgrade script (mysql-5.0.4-to-5.0.5-upgrade.ddl for MySQL or oracle-5.0.4-to-5.0.5-upgrade-fix.ddl for Oracle)
 ### Partitioning (only oracle)
 #### Situation A: upgrading an existing 5.0.4 database, that contains user messages and was partitioned
                     - Run as edelivery_user:
@@ -152,7 +150,7 @@
 
 #### Situation B: upgrading an existing 5.0.4 database, that contains user messages and was not partitioned
                - Run as edelivery_user:
-    @oracle-5.0.2-to-5.0.5-upgrade.ddl
+    @oracle-5.0.4-to-5.0.5-upgrade-fix.ddl
     @oracle-5.0.5-partitioning-fix.ddl
 ## Domibus 5.0.4 (from 5.0.3):
                 - Replace the Domibus war
@@ -325,56 +323,56 @@
   ### DB upgrade script
                 - Run the appropriate DB upgrade script:
                     o [Oracle only]
-                        - single tenancy: oracle-4.2.6-to-5.0-upgrade.ddl
+                        - single tenancy: oracle-4.2.9-to-5.0-upgrade.ddl
                         - multitenancy:
-                            - general schema: oracle-4.2.6-to-5.0-multi-tenancy-upgrade.ddl
-                            - domain schemas: oracle-4.2.6-to-5.0-upgrade.ddl
+                            - general schema: oracle-4.2.9-to-5.0-multi-tenancy-upgrade.ddl
+                            - domain schemas: oracle-4.2.9-to-5.0-upgrade.ddl
                     o [MySQL only]
                         The scripts below - please adapt to your local configuration (i.e. users, database names) - can be run using either:
                             - the root user, specifying the target databases as part of the command. For example, for single tenancy:
-                                    mysql -u root -p domibus < mysql-4.2.6-to-5.0-upgrade.ddl
+                                    mysql -u root -p domibus < mysql-4.2.9-to-5.0-upgrade.ddl
                                 or, for multitenancy:
-                                    mysql -u root -p domibus_general < mysql-4.2.6-to-5.0-multi-tenancy-upgrade.ddl
-                                    mysql -u root -p domibus_domain_1 < mysql-4.2.6-to-5.0-upgrade.ddl
+                                    mysql -u root -p domibus_general < mysql-4.2.9-to-5.0-multi-tenancy-upgrade.ddl
+                                    mysql -u root -p domibus_domain_1 < mysql-4.2.9-to-5.0-upgrade.ddl
                             - the non-root user (e.g. edelivery): for which the root user must first relax the conditions on function creation by granting the SYSTEM_VARIABLES_ADMIN right to the non-root user:
                                     GRANT SYSTEM_VARIABLES_ADMIN ON *.* TO 'edelivery'@'localhost';
                               and then specifying the target databases as part of the command. For example, for single tenancy:
-                                     mysql -u edelivery -p domibus < mysql-4.2.6-to-5.0-upgrade.ddl
+                                     mysql -u edelivery -p domibus < mysql-4.2.9-to-5.0-upgrade.ddl
                                  or, for multitenancy:
-                                     mysql -u edelivery -p domibus_general < mysql-4.2.6-to-5.0-multi-tenancy-upgrade.ddl
-                                     mysql -u edelivery -p domibus_domain_1 < mysql-4.2.6-to-5.0-upgrade.ddl.
+                                     mysql -u edelivery -p domibus_general < mysql-4.2.9-to-5.0-multi-tenancy-upgrade.ddl
+                                     mysql -u edelivery -p domibus_domain_1 < mysql-4.2.9-to-5.0-upgrade.ddl.
   ### Data upgrade
                 - Data upgrade scripts should be run in order to migrate data from old tables to the new tables:
    #### Oracle only
                         Domibus application (.war) should be stopped while running these:
                             - single tenancy:
-                                - step 1: oracle-4.2.6-to-5.0-data-upgrade-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
+                                - step 1: oracle-4.2.9-to-5.0-data-upgrade-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
                                 - UTC date migration step: execute the migrate procedure from the MIGRATE_42_TO_50_utc_conversion package providing the correct TIMEZONE parameter - i.e. the timezone ID in which the date time values have been previously saved (e.g. 'Europe/Brussels') -;
-                                - step 2: oracle-4.2.6-to-5.0-data-upgrade-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
+                                - step 2: oracle-4.2.9-to-5.0-data-upgrade-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
                                 If upgrade procedure fails step 1 and step 2 could be run again. Once upgrade procedure ends successfully we could proceed to step 3
-                                - step 3: oracle-4.2.6-to-5.0-data-upgrade-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
+                                - step 3: oracle-4.2.9-to-5.0-data-upgrade-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
                                 This step isn't reversible so it must be executed once step 1 and step 2 are successful
-                                - (Optional) step 4: oracle-4.2.6-to-5.0-data-upgrade-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
+                                - (Optional) step 4: oracle-4.2.9-to-5.0-data-upgrade-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
                                 This step isn't reversible so it must be executed once step 1, step 2 and step3 are successful
                                 - (Optional) partitioning: oracle-5.0-partitioning.ddl (if you further plan on using Oracle partitions in an Enterprise Editions database)
                             - multitenancy:
                                 - general schema:
-                                    - step 1: oracle-4.2.6-to-5.0-data-upgrade-multi-tenancy-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
+                                    - step 1: oracle-4.2.9-to-5.0-data-upgrade-multi-tenancy-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
                                     - UTC date migration step: execute the migrate_multitenancy procedure from the MIGRATE_42_TO_50_utc_conversion package providing the correct TIMEZONE parameter - i.e. the timezone ID in which the date time values have been previously saved (e.g. 'Europe/Brussels') -;
-                                    - step 2: oracle-4.2.6-to-5.0-data-upgrade-multi-tenancy-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
+                                    - step 2: oracle-4.2.9-to-5.0-data-upgrade-multi-tenancy-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
                                     If upgrade procedure fails step 1 and step 2 could be run again. Once upgrade procedure ends successfully we could proceed to step 3
-                                    - step 3: oracle-4.2.6-to-5.0-data-upgrade-multi-tenancy-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
+                                    - step 3: oracle-4.2.9-to-5.0-data-upgrade-multi-tenancy-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
                                     This step isn't reversible so it must be executed once step 1 and step 2 are successful
-                                    - (Optional) step 4: oracle-4.2.6-to-5.0-data-upgrade-multi-tenancy-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
+                                    - (Optional) step 4: oracle-4.2.9-to-5.0-data-upgrade-multi-tenancy-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
                                     This step isn't reversible so it must be executed once step 1, step 2 and step3 are successful
                                 - domain schemas:
-                                    - step 1: oracle-4.2.6-to-5.0-data-upgrade-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
+                                    - step 1: oracle-4.2.9-to-5.0-data-upgrade-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
                                     - UTC date migration step: execute the migrate procedure from the MIGRATE_42_TO_50_utc_conversion package providing the correct TIMEZONE parameter - i.e. the timezone ID in which the date time values have been previously saved (e.g. 'Europe/Brussels') -;
-                                    - step 2: oracle-4.2.6-to-5.0-data-upgrade-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
+                                    - step 2: oracle-4.2.9-to-5.0-data-upgrade-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
                                     If upgrade procedure fails step 1 and step 2 could be run again. Once upgrade procedure ends successfully we could proceed to step 3
-                                    - step 3: oracle-4.2.6-to-5.0-data-upgrade-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
+                                    - step 3: oracle-4.2.9-to-5.0-data-upgrade-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
                                     This step isn't reversible so it must be executed once step 1 and step 2 are successful
-                                    - (Optional) step 4: oracle-4.2.6-to-5.0-data-upgrade-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
+                                    - (Optional) step 4: oracle-4.2.9-to-5.0-data-upgrade-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
                                     This step isn't reversible so it must be executed once step 1, step 2 and step3 are successful
                                     - (Optional) partitioning: oracle-5.0-partitioning.ddl (if you further plan on using Oracle partitions in an Enterprise Editions database)
                                     - grant privileges to the general schema using oracle-5.0-multi-tenancy-rights.sql, updating the schema names before execution
@@ -382,55 +380,55 @@
 #### MySQL only
                         The scripts below - please adapt to your local configuration (i.e. users, database names) - can be run using either:
                     	    - the root user, specifying the target databases as part of the command. For example, for single tenancy:
-                                    mysql -u root -p domibus < mysql-4.2.6-to-5.0-data-upgrade-step1.ddl
+                                    mysql -u root -p domibus < mysql-4.2.9-to-5.0-data-upgrade-step1.ddl
                                 or, for multitenancy:
-                                    mysql -u root -p domibus_general < mysql-4.2.6-to-5.0-data-upgrade-multi-tenancy-step1.ddl
-                                    mysql -u root -p domibus_domain_1 < mysql-4.2.6-to-5.0-data-upgrade-step1.ddl
+                                    mysql -u root -p domibus_general < mysql-4.2.9-to-5.0-data-upgrade-multi-tenancy-step1.ddl
+                                    mysql -u root -p domibus_domain_1 < mysql-4.2.9-to-5.0-data-upgrade-step1.ddl
                             - or the non-root user (e.g. edelivery): for which the root user must first relax the conditions on function creation by granting the SYSTEM_VARIABLES_ADMIN right to the non-root user:
                                     GRANT SYSTEM_VARIABLES_ADMIN ON *.* TO 'edelivery'@'localhost';
                               and then specifying the target databases as part of the command. For example, for single tenancy:
-                                     mysql -u edelivery -p domibus < mysql-4.2.6-to-5.0-data-upgrade-step1.ddl
+                                     mysql -u edelivery -p domibus < mysql-4.2.9-to-5.0-data-upgrade-step1.ddl
                                  or, for multitenancy:
-                                     mysql -u edelivery -p domibus_general < mysql-4.2.6-to-5.0-data-upgrade-multi-tenancy-step1.ddl
-                                     mysql -u edelivery -p domibus_domain_1 < mysql-4.2.6-to-5.0-data-upgrade-step1.ddl.
+                                     mysql -u edelivery -p domibus_general < mysql-4.2.9-to-5.0-data-upgrade-multi-tenancy-step1.ddl
+                                     mysql -u edelivery -p domibus_domain_1 < mysql-4.2.9-to-5.0-data-upgrade-step1.ddl.
 
                         Domibus application (.war) should be stopped while running these:
                             - single tenancy:
-                                - step 1: mysql-4.2.6-to-5.0-data-upgrade-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
+                                - step 1: mysql-4.2.9-to-5.0-data-upgrade-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
                                 - UTC date migration step
                                     1. Identify your current named time zone such as 'Europe/Brussels', 'US/Eastern', 'MET' or 'UTC' (e.g. issue SELECT @@GLOBAL.time_zone, @@SESSION.time_zone;)
                                     2. Populate the MySQL time zone tables if not already done: https://dev.mysql.com/doc/refman/8.0/en/time-zone-support.html#time-zone-installation
                                     3. call the MIGRATE_42_TO_50_utc_conversion procedure providing the correct TIMEZONE named time zone parameter identified above - i.e. the timezone ID in which the date time values have been previously saved -;
-                                - step 2: mysql-4.2.6-to-5.0-data-upgrade-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
+                                - step 2: mysql-4.2.9-to-5.0-data-upgrade-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
                                 If upgrade procedure fails step 1 and step 2 could be run again. Once upgrade procedure ends successfully we could proceed to step 3
-                                - step 3: mysql-4.2.6-to-5.0-data-upgrade-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
+                                - step 3: mysql-4.2.9-to-5.0-data-upgrade-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
                                 This step isn't reversible so it must be executed once step 1 and step 2 are successful
-                                - (Optional) step 4: mysql-4.2.6-to-5.0-data-upgrade-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
+                                - (Optional) step 4: mysql-4.2.9-to-5.0-data-upgrade-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
                                 This step isn't reversible so it must be executed once step 1, step 2 and step3 are successful
                             - multitenancy:
                                 - general database:
-                                    - step 1: mysql-4.2.6-to-5.0-data-upgrade-multi-tenancy-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
+                                    - step 1: mysql-4.2.9-to-5.0-data-upgrade-multi-tenancy-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
                                     - UTC date migration step
                                         1. Identify your current named time zone such as 'Europe/Brussels', 'US/Eastern', 'MET' or 'UTC' (e.g. issue SELECT @@GLOBAL.time_zone, @@SESSION.time_zone;)
                                         2. Populate the MySQL time zone tables if not already done: https://dev.mysql.com/doc/refman/8.0/en/time-zone-support.html#time-zone-installation
                                         3. call the MIGRATE_42_TO_50_utc_conversion_multitenancy procedure providing the correct TIMEZONE named time zone parameter identified above - i.e. the timezone ID in which the date time values have been previously saved -;
-                                    - step 2: mysql-4.2.6-to-5.0-data-upgrade-multi-tenancy-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
+                                    - step 2: mysql-4.2.9-to-5.0-data-upgrade-multi-tenancy-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
                                     If upgrade procedure fails step 1 and step 2 could be run again. Once upgrade procedure ends successfully we could proceed to step 3
-                                    - step 3: mysql-4.2.6-to-5.0-data-upgrade-multi-tenancy-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
+                                    - step 3: mysql-4.2.9-to-5.0-data-upgrade-multi-tenancy-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
                                     This step isn't reversible so it must be executed once step 1 and step 2 are successful
-                                    - (Optional) step 4: mysql-4.2.6-to-5.0-data-upgrade-multi-tenancy-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
+                                    - (Optional) step 4: mysql-4.2.9-to-5.0-data-upgrade-multi-tenancy-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
                                     This step isn't reversible so it must be executed once step 1, step 2 and step3 are successful
                                 - domain databases:
-                                    - step 1: mysql-4.2.6-to-5.0-data-upgrade-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
+                                    - step 1: mysql-4.2.9-to-5.0-data-upgrade-step1.ddl (it will drop and then recreate new version of the tables - errors which appear during dropping could be ignored)
                                     - UTC date migration step
                                         1. Identify your current named time zone such as 'Europe/Brussels', 'US/Eastern', 'MET' or 'UTC' (e.g. issue SELECT @@GLOBAL.time_zone, @@SESSION.time_zone;)
                                         2. Populate the MySQL time zone tables if not already done: https://dev.mysql.com/doc/refman/8.0/en/time-zone-support.html#time-zone-installation
                                         3. call the MIGRATE_42_TO_50_utc_conversion procedure providing the correct TIMEZONE named time zone parameter identified above - i.e. the timezone ID in which the date time values have been previously saved -;
-                                    - step 2: mysql-4.2.6-to-5.0-data-upgrade-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
+                                    - step 2: mysql-4.2.9-to-5.0-data-upgrade-step2.ddl (it will create the package for data upgrade, run the upgrade procedure)
                                     If upgrade procedure fails step 1 and step 2 could be run again. Once upgrade procedure ends successfully we could proceed to step 3
-                                    - step 3: mysql-4.2.6-to-5.0-data-upgrade-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
+                                    - step 3: mysql-4.2.9-to-5.0-data-upgrade-step3.ddl (this step will finish the upgrade - during this step 4.2 version of the tables will be renamed to OLD_);
                                     This step isn't reversible so it must be executed once step 1 and step 2 are successful
-                                    - (Optional) step 4: mysql-4.2.6-to-5.0-data-upgrade-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
+                                    - (Optional) step 4: mysql-4.2.9-to-5.0-data-upgrade-step4.ddl (during this step the original tables and the upgrade subprograms are dropped)
                                     This step isn't reversible so it must be executed once step 1, step 2 and step3 are successful
   ### Cache
                 - Update the "/conf/domibus/internal/ehcache.xml" cache definitions file:
@@ -514,8 +512,6 @@
                                eu.domibus.common.MessageStatusChangeEvent.getProperties, eu.domibus.common.PayloadAbstractEvent.getProperties, eu.domibus.ext.services.DomibusPropertyExtService.getDomainProperty(eu.domibus.ext.domain.DomainDTO, java.lang.String),
                                eu.domibus.ext.services.DomibusPropertyExtService.setDomainProperty, eu.domibus.ext.services.DomibusPropertyExtService.getDomainProperty, eu.domibus.ext.services.DomibusPropertyExtService.getDomainResolvedProperty,
                                eu.domibus.ext.services.DomibusPropertyExtService.getResolvedProperty, eu.domibus.ext.services.PModeExtService.updatePModeFile(byte[], java.lang.String)
-## Domibus 4.2.13 (from 4.2.12):
-                - Replace the Domibus war
 ## Domibus 4.2.12 (from 4.2.11):
                 - Replace the Domibus war
                 - Replace the default dss extension jar into  "/conf/domibus/extensions/lib"
@@ -593,3 +589,4 @@
                 - Replace the Domibus war
                 - Replace the default plugins property files and jars into "conf/domibus/plugins/config" respectively into "/conf/domibus/plugins/lib"
                 - Replace the default dss extention jar into  "/conf/domibus/extensions/lib"
+ 

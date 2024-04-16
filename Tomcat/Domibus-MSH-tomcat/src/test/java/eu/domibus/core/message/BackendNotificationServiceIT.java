@@ -92,9 +92,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     MessagesLogServiceImpl messagesLogService;
 
     @Autowired
-    private ITTestsService itTestsService;
-
-    @Autowired
     private UserMessageDao userMessageDao;
 
     @Autowired
