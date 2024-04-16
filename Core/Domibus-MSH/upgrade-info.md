@@ -13,7 +13,7 @@
       #the name of the DataSource class provided by the JDBC driver
       domibus.quartz.datasource.driverClassName=${domibus.datasource.driverClassName}
       #the JDBC url for the DB
-      domibus.quartz.datasource.url=${domibus.datasource.driverClassName}
+      domibus.quartz.datasource.url=${domibus.datasource.url}
       #default authentication username used when obtaining Connections from the underlying driver
       domibus.quartz.datasource.user=${domibus.datasource.user}
       #the default authentication password used when obtaining Connections from the underlying driver
