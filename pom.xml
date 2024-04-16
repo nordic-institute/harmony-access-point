@@ -19,7 +19,7 @@
         <wss4j-ws-security.version>2.4.3</wss4j-ws-security.version>
         <xmlsec.version>2.3.4</xmlsec.version>
         <messaging.saaj.version>1.5.3</messaging.saaj.version>
-        <spring.version>5.3.33</spring.version>
+        <spring.version>5.3.34</spring.version>
         <spring.security.version>5.8.11</spring.security.version>
         <spring.session.core.version>2.7.4</spring.session.core.version>
         <spring.session.jdbc.version>2.7.4</spring.session.jdbc.version>
@@ -39,7 +39,7 @@
         <commons-collections4.version>4.4</commons-collections4.version>
         <commons-beanutils.version>1.9.4</commons-beanutils.version>
         <commons-codec.version>1.16.1</commons-codec.version>
-        <bouncycastle.version>1.77</bouncycastle.version>
+        <bouncycastle.version>1.78</bouncycastle.version>
         <quartz.version>2.3.2</quartz.version>
         <org.mapstruct.version>1.5.5.Final</org.mapstruct.version>
         <jackson.version>2.16.1</jackson.version>

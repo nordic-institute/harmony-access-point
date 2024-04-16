@@ -38,10 +38,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.ebms3.MessageExchangePattern.*;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
-import static org.apache.commons.lang3.StringUtils.isEmpty;
+import static org.apache.commons.lang3.StringUtils.*;
 
 /**
  * @author Cosmin Baciu, Thomas Dussart, Ioana Dragusanu
@@ -455,21 +454,13 @@ public class CachingPModeProvider extends PModeProvider {
      */
     protected Set<LegConfiguration> filterMatchingLegConfigurations(List<Process> matchingProcessesList, LegFilterCriteria legFilterCriteria) {
         Set<LegConfiguration> candidateLegs = new LinkedHashSet<>();
-        Set<String> mismatchedMpcs = new HashSet<>();
-        boolean foundMatchedMpc = false;
         matchingProcessesList.forEach(process -> candidateLegs.addAll(process.getLegs()));
         for (LegConfiguration candidateLeg : candidateLegs) {
             checkServiceMismatch(candidateLeg, legFilterCriteria);
             checkActionMismatch(candidateLeg, legFilterCriteria);
-            boolean matchedMpc = checkMpcMismatch(candidateLeg, legFilterCriteria, mismatchedMpcs);
-            if (matchedMpc) {
-                foundMatchedMpc = true;
-            }
+            checkMpcMismatch(candidateLeg, legFilterCriteria);
         }
-        if (!foundMatchedMpc && !mismatchedMpcs.isEmpty()) {
-            String joinedMismatchedMPcs = String.join(", ", mismatchedMpcs);
-            LOG.warn("The PMode Mpc value [{}] doesn't match with the Mpc value [{}] in the message.", joinedMismatchedMPcs, legFilterCriteria.getMpc());
-        }
+
         candidateLegs.removeAll(legFilterCriteria.listLegConfigurationsWitMismatchErrors());
         if (LOG.isDebugEnabled()) {
             LOG.debug("Names of matched legs: [{}]", listLegNames(candidateLegs));
@@ -497,18 +488,21 @@ public class CachingPModeProvider extends PModeProvider {
         legFilterCriteria.appendLegMismatchErrors(candidateLeg, "Action:[" + legFilterCriteria.getAction() + DOES_NOT_MATCH_END_STRING);
     }
 
-    protected boolean checkMpcMismatch(LegConfiguration candidateLeg, LegFilterCriteria legFilterCriteria, Set<String> mismatchedMPcs) {
+    protected boolean checkMpcMismatch(LegConfiguration candidateLeg, LegFilterCriteria legFilterCriteria) {
+        LOG.debug("Checking for mpc mismatch - Mpc:[{}]  Leg Mpc: [{}]  Leg name:[{}]", legFilterCriteria.getMpc(),
+                candidateLeg.getDefaultMpc().getQualifiedName(), candidateLeg.getName());
+
+        boolean defaultMpcFromLegEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);
+        // When the mpc is missing, check if Domibus is configured to fill it in from the leg
+        if (StringUtils.isBlank(legFilterCriteria.getMpc()) && defaultMpcFromLegEnabled) {
+            LOG.debug("Empty mpc matched for Leg:[{}] due to property [{}] set to [{}] ", candidateLeg.getName(), DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED, defaultMpcFromLegEnabled);
+            return true;
+        }
+
         boolean mpcValidationEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED);
         if (!mpcValidationEnabled) {
             LOG.debug("Mpc validation disabled");
-            if (equalsIgnoreCase(candidateLeg.getDefaultMpc().getQualifiedName(), legFilterCriteria.getMpc())) {
-                LOG.debug("Mpc:[{}] matched for Leg:[{}]", legFilterCriteria.getMpc(), candidateLeg.getName());
-                return true;
-            } else {
-                mismatchedMPcs.add(candidateLeg.getDefaultMpc().getQualifiedName());
-                LOG.debug("Mpc:[{}] does not match for Leg:[{}]", legFilterCriteria.getMpc(), candidateLeg.getName());
-                return false;
-            }
+            return true;
         }
 
         if (equalsIgnoreCase(candidateLeg.getDefaultMpc().getQualifiedName(), legFilterCriteria.getMpc())) {
