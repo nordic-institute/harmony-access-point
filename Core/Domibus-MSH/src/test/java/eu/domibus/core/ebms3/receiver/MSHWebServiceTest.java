@@ -3,6 +3,7 @@ package eu.domibus.core.ebms3.receiver;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.receiver.handler.IncomingMessageHandler;
 import eu.domibus.core.ebms3.receiver.handler.IncomingMessageHandlerFactory;
@@ -31,6 +32,9 @@ public class MSHWebServiceTest {
 
     @Tested
     MSHWebservice mshWebservice;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     MessageUtil messageUtil;
