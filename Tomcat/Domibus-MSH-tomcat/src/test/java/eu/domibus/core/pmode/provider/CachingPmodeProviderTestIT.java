@@ -96,7 +96,7 @@ public class CachingPmodeProviderTestIT extends AbstractTomcatTestIT {
         DomibusProperty initialValue = configurationPropertyResourceHelper.getProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED);
         configurationPropertyResourceHelper.setPropertyValue(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED, true, "true");
         boolean matchedMpc = pmodeProvider.checkMpcMismatch(legConfiguration, legFilterCriteria);
-        assertFalse(matchedMpc);
+        Assertions.assertFalse(matchedMpc);
         configurationPropertyResourceHelper.setPropertyValue(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED, true, initialValue.getValue());
     }
 
