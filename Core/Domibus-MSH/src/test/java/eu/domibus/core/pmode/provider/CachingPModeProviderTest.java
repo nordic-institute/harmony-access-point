@@ -1583,8 +1583,6 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findSenderRole(userMessage);
-            Assert.fail("expected error that sender role should be provided");
-            cachingPModeProvider.findInitiatorRole(userMessage);
             Assertions.fail("expected error that sender role should be provided");
         } catch (EbMS3Exception e) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
@@ -1614,8 +1612,6 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findReceiverRole(userMessage);
-            Assert.fail("expected error that responder role should be provided");
-            cachingPModeProvider.findResponderRole(userMessage);
             Assertions.fail("expected error that responder role should be provided");
         } catch (EbMS3Exception e) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
