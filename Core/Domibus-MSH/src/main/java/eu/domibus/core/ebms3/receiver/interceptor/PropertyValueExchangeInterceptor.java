@@ -6,6 +6,7 @@ import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.core.certificate.CertificateExchangeType;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.MessageConstants;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.binding.soap.interceptor.AbstractSoapInterceptor;
 import org.apache.cxf.interceptor.Fault;
@@ -35,6 +36,9 @@ public class PropertyValueExchangeInterceptor extends AbstractSoapInterceptor {
         try {
             jaxwsMessage.setProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, message.getContextualProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY));
             jaxwsMessage.setProperty(DomainContextProvider.HEADER_DOMIBUS_DOMAIN, message.getContextualProperty(DomainContextProvider.HEADER_DOMIBUS_DOMAIN));
+            jaxwsMessage.setProperty(MessageConstants.HTTP_CONTENT_TYPE, message.getContextualProperty(MessageConstants.HTTP_CONTENT_TYPE));
+            jaxwsMessage.setProperty(MessageConstants.HTTP_PROTOCOL_HEADERS, message.getContextualProperty(MessageConstants.HTTP_PROTOCOL_HEADERS));
+            jaxwsMessage.setProperty(MessageConstants.HTTP_MESSAGE_PROPERTIES, message.getContextualProperty(MessageConstants.HTTP_MESSAGE_PROPERTIES));
             jaxwsMessage.setProperty(CertificateExchangeType.getKey(), message.getContextualProperty(CertificateExchangeType.getKey()));
             jaxwsMessage.setProperty(CertificateExchangeType.getValue(), message.getContextualProperty(CertificateExchangeType.getValue()));
         } catch (final SOAPException e) {

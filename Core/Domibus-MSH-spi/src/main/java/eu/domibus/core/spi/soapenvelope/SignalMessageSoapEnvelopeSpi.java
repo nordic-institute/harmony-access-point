@@ -15,9 +15,11 @@ public interface SignalMessageSoapEnvelopeSpi {
      * At this stage the signing and encryption are not yet applied in the SoapEnvelope.
      *
      * @param soapMessage that will be sent to C2 before signing/encryption
+     * @param httpMetadata contains content-type, http headers, etc
      * @return The modified SoapEnvelope or the same SoapEnvelope in case it has not been modified
      */
-    SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage);
+    SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage, HttpMetadata httpMetadata);
+
 
     /**
      * @deprecated Use {@link SignalMessageSoapEnvelopeSpi#afterReceiving(SOAPMessage, HttpMetadata)}

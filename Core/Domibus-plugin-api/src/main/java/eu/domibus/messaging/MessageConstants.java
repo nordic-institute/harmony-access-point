@@ -44,6 +44,7 @@ public final class MessageConstants {
 
     public static final String HTTP_CONTENT_TYPE = "DOMIBUS_CONTENT_TYPE";
     public static final String HTTP_PROTOCOL_HEADERS = "DOMIBUS_PROTOCOL_HEADERS";
+    public static final String HTTP_MESSAGE_PROPERTIES = "DOMIBUS_HTTP_MESSAGE_PROPERTIES";
 
 
     /**
