@@ -121,7 +121,7 @@ public class MSHWebservice implements Provider<SOAPMessage> {
     protected SoapMessageMetadata getSoapMessageMetadata(SOAPMessage request) {
         final Boolean httpHeaderMetadataActive = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE);
         if (!httpHeaderMetadataActive) {
-            LOG.debug("Skipping extracting message metadata: property [{}] is not active", DomibusPropertyMetadataManagerSPI.DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE);
+            LOG.debug("Skip extracting message metadata: property [{}] is not active", DomibusPropertyMetadataManagerSPI.DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE);
             return null;
         }
 

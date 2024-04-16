@@ -13,14 +13,18 @@ import java.util.Map;
 
 import static eu.domibus.api.property.DomibusGeneralConstants.JSON_MAPPER_BEAN;
 
+/**
+ * @since 5.2
+ * @author Cosmin Baciu
+ */
 @Service
-public class MessageSpiHelper {
+public class SoapMessageSpiHelper {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageSpiHelper.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SoapMessageSpiHelper.class);
 
     protected ObjectMapper objectMapper;
 
-    public MessageSpiHelper(@Qualifier(JSON_MAPPER_BEAN) ObjectMapper objectMapper) {
+    public SoapMessageSpiHelper(@Qualifier(JSON_MAPPER_BEAN) ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 

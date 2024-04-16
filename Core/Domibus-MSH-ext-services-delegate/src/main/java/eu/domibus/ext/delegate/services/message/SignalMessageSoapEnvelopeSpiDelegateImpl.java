@@ -25,10 +25,10 @@ public class SignalMessageSoapEnvelopeSpiDelegateImpl implements SignalMessageSo
 
     protected SignalMessageSoapEnvelopeSpi soapEnvelopeSpi;
     protected DomibusPropertyProvider domibusPropertyProvider;
-    protected MessageSpiHelper messageSpiHelper;
+    protected SoapMessageSpiHelper messageSpiHelper;
 
     public SignalMessageSoapEnvelopeSpiDelegateImpl(@Autowired(required = false) SignalMessageSoapEnvelopeSpi soapEnvelopeSpi,
-                                                    MessageSpiHelper messageSpiHelper,
+                                                    SoapMessageSpiHelper messageSpiHelper,
                                                     DomibusPropertyProvider domibusPropertyProvider) {
         this.soapEnvelopeSpi = soapEnvelopeSpi;
         this.domibusPropertyProvider = domibusPropertyProvider;
