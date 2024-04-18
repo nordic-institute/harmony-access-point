@@ -16,8 +16,9 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static eu.domibus.common.model.configuration.Identifier_.PARTY_ID_TYPE;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 
 @Transactional
 public class UserMessageDaoTestIT extends AbstractTomcatTestIT {
@@ -118,8 +119,9 @@ public class UserMessageDaoTestIT extends AbstractTomcatTestIT {
 
         String testParty = testMessage.getUserMessage().getPartyInfo().getToParty(); // "domibus-red"
         String senderPartyId = "domibus-blue";
-        PartyId fromPartyId = partyIdDao.findFirstByValue(senderPartyId);
-        PartyId toPartyId = partyIdDao.findFirstByValue(testParty);
+        String type = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
+        PartyId fromPartyId = partyIdDao.findExistingPartyId(senderPartyId, type);
+        PartyId toPartyId = partyIdDao.findExistingPartyId(testParty, type);
         UserMessage userMessage = userMessageDao.findLastTestMessageFromPartyToParty(fromPartyId, toPartyId);
         Assert.assertNotNull(userMessage);
         Assert.assertEquals(msgId, userMessage.getMessageId());

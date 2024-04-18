@@ -20,11 +20,13 @@ import eu.domibus.api.process.Process;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.converter.PartyCoreMapper;
+import eu.domibus.core.message.dictionary.PartyIdDao;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.messaging.XmlProcessingException;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
+import org.junit.Before;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -95,6 +97,29 @@ public class PartyServiceImplTest {
 
     @Injectable
     PartyCoreMapper partyCoreMapper;
+
+    @Injectable
+    private PartyIdDao partyIdDao;
+
+    @Before
+    public void setUp() {
+        new Expectations() {{
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+            configurationBusinessProcesses.getPartiesXml();
+            result = configurationParties;
+            configurationParties.getPartyIdTypes();
+            result = configurationPartyIdTypes;
+
+            domainProvider.getCurrentDomain();
+            result = currentDomain;
+        }};
+    }
 
     @Test
     public void getParties(@Injectable Party party) {
