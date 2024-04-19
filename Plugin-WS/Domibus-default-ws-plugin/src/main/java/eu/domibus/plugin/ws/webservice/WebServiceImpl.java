@@ -18,6 +18,7 @@ import eu.domibus.plugin.handler.MessageSubmitResult;
 import eu.domibus.plugin.ws.backend.WSBackendMessageLogEntity;
 import eu.domibus.plugin.ws.backend.WSBackendMessageLogService;
 import eu.domibus.plugin.ws.connector.WSPluginImpl;
+import eu.domibus.plugin.ws.exception.WSMessageLogNotFoundException;
 import eu.domibus.plugin.ws.exception.WSPluginException;
 import eu.domibus.plugin.ws.generated.*;
 import eu.domibus.plugin.ws.generated.body.*;
@@ -170,11 +171,10 @@ public class WebServiceImpl implements WebServicePluginInterface {
         UserMessage userMessage;
         try {
             userMessage = wsPlugin.downloadMessage(messageId, null);
+        } catch (final WSMessageLogNotFoundException wsmlnfEx) {
+            LOG.warn("WSMessageLog not found for messageId [{}]", messageId);
+            throw new WSPluginException(MESSAGE_NOT_FOUND_ID + messageId + "]", wsmlnfEx);
         } catch (final MessageNotFoundException mnfEx) {
-            throw new WSPluginException(MESSAGE_NOT_FOUND_ID + messageId + "]");
-        }
-
-        if (userMessage == null) {
             throw new WSPluginException(MESSAGE_NOT_FOUND_ID + messageId + "]");
         }
         return userMessage;
@@ -618,10 +618,6 @@ public class WebServiceImpl implements WebServicePluginInterface {
             //if an error occurs related to the message acknowledgement do not block the download message operation
             LOG.error("Error acknowledging message [" + retrieveMessageRequest.getMessageID() + "]", e);
         }
-        if (markAsDownloaded) {
-            // remove downloaded message from the plugin table containing the pending messages
-            wsMessageLogService.delete(wsMessageLogEntity);
-        }
     }
 
     protected void validateMessageIdForRetrieveMessage(String messageId, Long messageEntityId) throws RetrieveMessageFault {
@@ -653,6 +649,10 @@ public class WebServiceImpl implements WebServicePluginInterface {
             } else {
                 userMessage = wsPlugin.downloadMessage(trimmedMessageId, null, markAsAcknowledged);
             }
+        } catch (WSMessageLogNotFoundException wsmlnfEx) {
+            LOG.businessError(BUS_MSG_NOT_FOUND, trimmedMessageId);
+            throw new RetrieveMessageFault(MESSAGE_NOT_FOUND_ID + trimmedMessageId + "]", webServicePluginExceptionFactory.createFaultMessageIdNotFound(trimmedMessageId));
+
         } catch (final MessageNotFoundException mnfEx) {
             if (LOG.isDebugEnabled()) {
                 LOG.debug(MESSAGE_NOT_FOUND_ID + trimmedMessageId + "]", mnfEx);
