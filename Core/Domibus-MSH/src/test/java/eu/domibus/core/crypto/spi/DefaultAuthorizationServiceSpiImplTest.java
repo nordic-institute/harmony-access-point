@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.math.BigInteger;
+import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.Collections;
@@ -156,15 +157,33 @@ public class DefaultAuthorizationServiceSpiImplTest {
     }
 
     @Test
-    public void authorizeAgainstCertificateSubjectExpressionTestOk() {
-        RegexUtil regexUtilLocal = new RegexUtilImpl();
-        String regExp = ".*TEST.EU.*";
-        X509Certificate signingCertificate = loadCertificateFromJKSFile(RESOURCE_PATH + TEST_KEYSTORE, ALIAS_TEST_AUTH, TEST_KEYSTORE_PASSWORD);
+    public void authorizeAgainstCertificateSubjectExpressionTestNotOk(@Injectable X509Certificate signingCertificate) {
+        String TRUST_EXP1 = ".*TEST.EU.*";
+        String TRUST_EXP2 = ".*TEST1.EU";
         new Expectations() {{
             domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
-            result = regExp;
-            regexUtil.matches(regExp, signingCertificate.getSubjectDN().getName());
-            result = regexUtilLocal.matches(regExp, signingCertificate.getSubjectDN().getName());
+            result = TRUST_EXP1;
+
+            signingCertificate.getSubjectDN().getName();
+            result = TRUST_EXP2;
+        }};
+
+        Assertions.assertThrows(AuthorizationException.class, () -> defaultAuthorizationServiceSpi.authorizeAgainstCertificateSubjectExpression(signingCertificate));
+
+    }
+
+    @Test
+    public void authorizeAgainstCertificateSubjectExpressionListTestOK(@Injectable X509Certificate signingCertificate) {
+        String TRUST_EXP1 = ".*TEST.EU";
+        String TRUST_EXP2 = ".*TEST1.EU";
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+
+            result = TRUST_EXP1 + " , " + TRUST_EXP2;
+
+            signingCertificate.getSubjectDN().getName();
+            result = TRUST_EXP1;
+
         }};
 
         defaultAuthorizationServiceSpi.authorizeAgainstCertificateSubjectExpression(signingCertificate);

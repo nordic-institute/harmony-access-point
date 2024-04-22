@@ -197,9 +197,13 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
             LOG.debug("[{}] is empty, verification is disabled.", DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
             return;
         }
+        // allowed list
+        List<String> certSubjectExpressionList = Arrays.asList(certSubjectExpression.split("\\s*,\\s*"));
+
+
         LOG.debug("Property [{}], value [{}]", DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION, certSubjectExpression);
-        if (!regexUtil.matches(certSubjectExpression, subject)) {
-            String excMessage = String.format("Certificate subject [%s] does not match the regular expression configured [%s]", subject, certSubjectExpression);
+        if (!certSubjectExpressionList.contains(subject)) {
+            String excMessage = String.format("Certificate subject [%s] does not contains the validation expressions configured [%s]", subject, certSubjectExpression);
             LOG.error(excMessage);
             throw new AuthorizationException(AuthorizationError.AUTHORIZATION_REJECTED, excMessage);
         }
