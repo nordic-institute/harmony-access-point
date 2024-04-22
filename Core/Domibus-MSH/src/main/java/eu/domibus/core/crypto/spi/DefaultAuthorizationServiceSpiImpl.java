@@ -33,10 +33,8 @@ import org.springframework.util.CollectionUtils;
 
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
+import java.util.regex.Pattern;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static org.apache.commons.lang3.StringUtils.trimToEmpty;
@@ -192,18 +190,21 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
         }
 
         String subject = signingCertificate.getSubjectDN().getName();
-        String certSubjectExpression = domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+        String certSubjectExpression = trimToEmpty(domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION));
         if (StringUtils.isEmpty(certSubjectExpression)) {
             LOG.debug("[{}] is empty, verification is disabled.", DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
             return;
         }
-        // allowed list
-        List<String> certSubjectExpressionList = Arrays.asList(certSubjectExpression.split("\\s*,\\s*"));
 
+        List<String> certSubjectExpressionList = new ArrayList<>(Arrays.asList(certSubjectExpression.split("\\s*,\\s*")));
 
         LOG.debug("Property [{}], value [{}]", DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION, certSubjectExpression);
-        if (!certSubjectExpressionList.contains(subject)) {
-            String excMessage = String.format("Certificate subject [%s] does not contains the validation expressions configured [%s]", subject, certSubjectExpression);
+
+        boolean matchedCertSubjectExpression = certSubjectExpressionList.stream()
+                .anyMatch(regex -> Pattern.matches(regex, subject));
+
+        if (!matchedCertSubjectExpression) {
+            String excMessage = String.format("Certificate subject [%s] does not match the regular expression configured [%s]", subject, certSubjectExpression);
             LOG.error(excMessage);
             throw new AuthorizationException(AuthorizationError.AUTHORIZATION_REJECTED, excMessage);
         }

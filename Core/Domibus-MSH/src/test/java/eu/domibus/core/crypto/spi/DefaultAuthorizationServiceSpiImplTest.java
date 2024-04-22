@@ -178,7 +178,6 @@ public class DefaultAuthorizationServiceSpiImplTest {
         String TRUST_EXP2 = ".*TEST1.EU";
         new Expectations() {{
             domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
-
             result = TRUST_EXP1 + " , " + TRUST_EXP2;
 
             signingCertificate.getSubjectDN().getName();
