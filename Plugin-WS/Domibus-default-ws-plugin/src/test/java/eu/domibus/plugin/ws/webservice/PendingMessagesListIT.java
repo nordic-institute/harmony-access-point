@@ -102,4 +102,34 @@ public class PendingMessagesListIT extends AbstractWSPluginTestIT {
         assertTrue(responseBaseOnMessageEntityId.getMessageID().contains(messageId1));
     }
 
+    @Test
+    public void testDownloadedMessagesAreNotInPendingMessages() throws SOAPException, IOException, ParserConfigurationException, SAXException, ListPendingMessagesFault {
+        wsMessageLogDao.deleteAll(wsMessageLogDao.findAll());
+
+        String filename = "SOAPMessage2.xml";
+        String messageId1 = "123@domibus.eu";
+        String messageId2 = "567@domibus.eu";
+        SOAPMessage soapMessage1 = soapSampleUtil.createSOAPMessage(filename, messageId1);
+        mshWebserviceTest.invoke(soapMessage1);
+        SOAPMessage soapMessage2 = soapSampleUtil.createSOAPMessage(filename, messageId2);
+        mshWebserviceTest.invoke(soapMessage2);
+
+        //get all messages
+        ListPendingMessagesRequest requestAllMessages = new ListPendingMessagesRequest();
+        ListPendingMessagesResponse response = webServicePluginInterface.listPendingMessages(requestAllMessages);
+        // Verifies the response
+        assertNotNull(response);
+        assertTrue(response.getMessageID().contains(messageId1));
+        assertTrue(response.getMessageID().contains(messageId2));
+        assertEquals(2, response.getMessageID().size());
+
+        ((WebServiceImpl)webServicePluginInterface).downloadUserMessage(messageId1);
+        response = webServicePluginInterface.listPendingMessages(requestAllMessages);
+        // Verifies the response
+        assertNotNull(response);
+        assertFalse(response.getMessageID().contains(messageId1));
+        assertTrue(response.getMessageID().contains(messageId2));
+        assertEquals(1, response.getMessageID().size());
+    }
+
 }
