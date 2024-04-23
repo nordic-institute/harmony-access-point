@@ -52,6 +52,7 @@ public class OngoingMessageSanitizingService {
         if(maxRetention > 0) {
             Date lastDateNotBeingProcessed = DateUtils.addMinutes(dateUtil.getUtcDate(), maxRetention * -1);
             lastMessageId = tsidUtil.dateToTsid(lastDateNotBeingProcessed);
+            LOG.debug("Last Message Id: [{}]", lastMessageId);
         }
         List<EArchiveBatchUserMessage> messagesNotFinalAsc = userMessageLogDao.findMessagesNotFinalAsc(0, lastMessageId);
         return messagesNotFinalAsc;
