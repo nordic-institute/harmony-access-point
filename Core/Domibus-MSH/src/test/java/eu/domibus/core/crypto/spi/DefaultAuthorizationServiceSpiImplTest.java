@@ -183,6 +183,9 @@ public class DefaultAuthorizationServiceSpiImplTest {
             signingCertificate.getSubjectDN().getName();
             result = TRUST_EXP1;
 
+            regexUtil.matches(TRUST_EXP1, TRUST_EXP1);
+            result = true;
+
         }};
 
         defaultAuthorizationServiceSpi.authorizeAgainstCertificateSubjectExpression(signingCertificate);

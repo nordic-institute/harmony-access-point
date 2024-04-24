@@ -201,7 +201,7 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
         LOG.debug("Property [{}], value [{}]", DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION, certSubjectExpression);
 
         boolean matchedCertSubjectExpression = certSubjectExpressionList.stream()
-                .anyMatch(regex -> Pattern.matches(regex, subject));
+                .anyMatch(regex -> regexUtil.matches(regex, subject));
 
         if (!matchedCertSubjectExpression) {
             String excMessage = String.format("Certificate subject [%s] does not match the regular expression configured [%s]", subject, certSubjectExpression);
