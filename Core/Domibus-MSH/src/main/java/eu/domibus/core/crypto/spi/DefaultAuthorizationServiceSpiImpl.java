@@ -182,7 +182,7 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
         }
     }
 
-    protected void authorizeAgainstCertificateSubjectExpression(X509Certificate signingCertificate) {
+    public void authorizeAgainstCertificateSubjectExpression(X509Certificate signingCertificate) {
         LOG.debug("Authorize against certificate subject");
         if (signingCertificate == null) {
             LOG.debug("Signing certificate is not provided.");
