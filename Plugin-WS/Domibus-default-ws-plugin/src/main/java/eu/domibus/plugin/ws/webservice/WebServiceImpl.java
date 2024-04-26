@@ -172,7 +172,7 @@ public class WebServiceImpl implements WebServicePluginInterface {
         try {
             userMessage = wsPlugin.downloadMessage(messageId, null);
         } catch (final WSMessageLogNotFoundException wsmlnfEx) {
-            LOG.warn("WSMessageLog not found for messageId [{}]", messageId);
+            LOG.warn("WSMessageLog not found for messageId [{}]", messageId, wsmlnfEx);
             throw new WSPluginException(MESSAGE_NOT_FOUND_ID + messageId + "]", wsmlnfEx);
         } catch (final MessageNotFoundException mnfEx) {
             throw new WSPluginException(MESSAGE_NOT_FOUND_ID + messageId + "]");
