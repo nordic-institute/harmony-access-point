@@ -4,23 +4,23 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.core.certificate.CertificateTestUtils;
 import eu.domibus.core.crypto.spi.DefaultAuthorizationServiceSpiImpl;
 import eu.domibus.core.crypto.spi.model.AuthorizationException;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.PKIUtil;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigInteger;
 import java.security.cert.X509Certificate;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION;
-//import static eu.domibus.core.certificate.CertificateTestUtils.loadCertificateFromJKSFile;
 
-@Transactional
-public class DefaultAuthorizationServiceSpiImplIT extends AbstractTomcatTestIT {
+
+/**
+ * @author Soumya Chandran
+ * @since 5.2
+ */public class DefaultAuthorizationServiceSpiImplIT extends AbstractTomcatTestIT {
     String TRUST_EXP = ".*TEST.EU";
     String certificateSubject = "C=EU, O=eDelivery, OU=Domibus, CN=domibus-blue";
     String PROPERTY_OLD_VALUE;
