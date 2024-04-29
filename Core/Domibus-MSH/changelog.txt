@@ -8,6 +8,7 @@ Domibus 5.2
 - Added eu.domibus.ext.services.DomibusTaskExtExecutor to better handle asynchronous operations using the plugin API
 - Dynamic discovery: add support for multiple SML zones
 - Dynamic discovery: possibility to skip DNS lookup in case of using a central SMP
+- The property 'domibus.sender.trust.validation.expression' renamed to 'domibus.sender.trust.validation.expressions'. Now this property will accept one or more comma-separated regular expressions.
 Domibus 5.1.4
 - Added endpoint for refreshing DSS Trusted lists. Can be accessed with POST /ext/trustedlists/refreshoperation
 - Added domibus properties for quartz data source in Tomcat
