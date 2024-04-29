@@ -48,6 +48,7 @@ export class ChangePasswordComponent implements OnInit {
       await this.securityService.changePassword(params);
       this.alertService.success('Password successfully changed.');
       this.router.navigate(['/']);
+      this.alertService.success('Password change was successful!')
     } catch (error) {
       this.alertService.exception('Password could not be changed.', error);
     }
