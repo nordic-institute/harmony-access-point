@@ -222,6 +222,11 @@ public class MessageDaoTestUtil {
     }
 
     @Transactional
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MessageStatus messageStatus) {
+        return createUserMessageAndUserMessageLog(msgId, received, messageStatus, MPC, false);
+    }
+
+    @Transactional
     public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received) {
         return createUserMessageAndUserMessageLog(msgId, received, MessageStatus.RECEIVED, MPC, false);
     }

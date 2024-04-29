@@ -2,6 +2,7 @@ package eu.domibus.core.message.retention;
 
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.earchive.EArchiveBatchUserMessage;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.core.message.UserMessageLogDao;
@@ -51,7 +52,8 @@ public class OngoingMessageSanitizingService {
         int maxRetention = getMaxRetention();
         if(maxRetention > 0) {
             Date lastDateNotBeingProcessed = DateUtils.addMinutes(dateUtil.getUtcDate(), maxRetention * -1);
-            lastMessageId = tsidUtil.dateToTsid(lastDateNotBeingProcessed);
+            String idPrefix = dateUtil.getIdPkDateHourPrefix(lastDateNotBeingProcessed);
+            lastMessageId = Long.parseLong(idPrefix + MIN);
             LOG.debug("Last Message Id: [{}]", lastMessageId);
         }
         List<EArchiveBatchUserMessage> messagesNotFinalAsc = userMessageLogDao.findMessagesNotFinalAsc(0, lastMessageId);
