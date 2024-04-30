@@ -23,8 +23,8 @@ public class PropertyChangeCommandTask implements CommandTask {
 
     private static final DomibusLogger LOGGER = DomibusLoggerFactory.getLogger(PropertyChangeCommandTask.class);
 
-    private DomibusPropertyProvider domibusPropertyProvider;
-    protected DomainContextProvider domainContextProvider;
+    private final DomibusPropertyProvider domibusPropertyProvider;
+    protected final DomainContextProvider domainContextProvider;
 
     public PropertyChangeCommandTask(DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider) {
         this.domibusPropertyProvider = domibusPropertyProvider;
@@ -41,7 +41,13 @@ public class PropertyChangeCommandTask implements CommandTask {
         LOGGER.debug("Property value change command");
 
         final String propName = properties.get(CommandProperty.PROPERTY_NAME);
-        final String propVal = properties.get(CommandProperty.PROPERTY_VALUE);
+        String propVal = properties.get(CommandProperty.PROPERTY_VALUE);
+        if (propVal == null) {
+            // Domibus does not permit setting a property value to null
+            // so, if it is null here, it means Weblogic transformed an empty value to null when propagating it via Oracle database;
+            // we need to correct it back
+            propVal = StringUtils.EMPTY;
+        }
         final DomibusPropertyMetadata.Type propType = domibusPropertyProvider.getPropertyType(propName);
 
         Domain domain = domainContextProvider.getCurrentDomainSafely();
