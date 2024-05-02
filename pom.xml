@@ -75,6 +75,11 @@
         <json-smart.version>2.5.0</json-smart.version>
         <xbean-spring.version>4.24</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
 
+        <maven-jar-plugin.version>2.6</maven-jar-plugin.version>
+        <maven-surefire-plugin.version>2.18.1</maven-surefire-plugin.version>
+        <maven-shade-plugin.version>2.4.3</maven-shade-plugin.version>
+        <maven-source-plugin.version>2.3</maven-source-plugin.version>
+
         <!-- Sonar properties -->
         <sonar.binaries>target/classes</sonar.binaries>
         <!--suppress UnresolvedMavenProperty -->
@@ -1325,7 +1330,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
-                    <version>2.6</version>
+                    <version>${maven-jar-plugin.version}</version>
                     <configuration>
                         <archive>
                             <index>false</index>
@@ -1398,12 +1403,12 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-shade-plugin</artifactId>
-                    <version>2.4.3</version>
+                    <version>${maven-shade-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-source-plugin</artifactId>
-                    <version>2.3</version>
+                    <version>${maven-source-plugin.version}</version>
                     <executions>
                         <execution>
                             <id>attach-sources</id>
