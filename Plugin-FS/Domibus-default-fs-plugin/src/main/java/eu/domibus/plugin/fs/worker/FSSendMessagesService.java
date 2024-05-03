@@ -36,6 +36,7 @@ import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -83,7 +84,7 @@ public class FSSendMessagesService {
     @Autowired
     protected FSErrorMessageHelper fsErrorMessageHelper;
 
-    protected Map<String, FileInfo> observedFilesInfo = new HashMap<>();
+    protected Map<String, FileInfo> observedFilesInfo = new ConcurrentHashMap<>();
 
     protected final Map<String, Optional<Pattern>> sendExcludeRegexPatternCache = new HashMap<>();
 
@@ -262,6 +263,11 @@ public class FSSendMessagesService {
     protected boolean canReadFileSafely(FileObject fileObject, String domain) {
         String filePath = fileObject.getName().getPath();
 
+        if (!checkFileExists(fileObject)) {
+            LOG.debug("Could not process file [{}] because it does not exist anymore.", filePath);
+            return false;
+        }
+
         if (checkSizeChangedRecently(fileObject, domain)) {
             LOG.debug("Could not process file [{}] because its size has changed recently.", filePath);
             return false;
@@ -376,6 +382,15 @@ public class FSSendMessagesService {
             return true;
         }
         return false;
+    }
+
+    protected boolean checkFileExists(FileObject fileObject) {
+        try {
+            return fileObject.exists();
+        } catch (FileSystemException e) {
+            LOG.warn("Error while checking file [{}]", fileObject.getName().getPath(), e);
+            return false;
+        }
     }
 
     protected void enqueueProcessableFileWithContext(final FileObject fileObject, final Map<String, String> context) {
