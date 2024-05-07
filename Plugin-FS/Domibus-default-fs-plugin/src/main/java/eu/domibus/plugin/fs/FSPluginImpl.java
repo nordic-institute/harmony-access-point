@@ -238,7 +238,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
             String contentId = entry.getKey();
             String fileName = getFileName(contentId, fsPayload, incomingFolderByMessageId);
 
-            try (FileObject fileObject = incomingFolderByMessageId.resolveFile(fileName);
+            try (FileObject fileObject = incomingFolderByMessageId.resolveFile(sanitizeFileName(fileName));
                  FileContent fileContent = fileObject.getContent();
                  OutputStream outputStream = fileContent.getOutputStream()) {
                 dataHandler.writeTo(outputStream);
