@@ -23,6 +23,15 @@ Domibus 5.1.4
 - Handle receipts with the same message id
 - Upgraded Tomcat 9 to the latest version 9.0.86
 - Fix issue with duplicate messageIds in listPending messages
+- Updated default value for property "domibus.dynamicdiscovery.peppolclient.partyid.responder.role"
+- Added new property "domibus.sender.trust.dynamicReceiver.validation.expression"
+- Updated property name from "domibus.cacerts.validation.enabled" to "domibus.cacerts.download.enabled"
+- Added new property "domibus.pmode.legconfiguration.mpc.enabled"
+- Added new property "domibus.partIdType.validation.pattern"
+- Added new property "domibus.ongoingMessagesSanitizing.worker.delay.hours"
+- Added new property "domibus.logging.sendMessage.enqueued.max.minutes"
+- Updated description of property "domibus.sender.trust.validation.expression"
+- Updated description of property "domibus.database.schema"
 Domibus 5.1.3
 - Fix logback collision error in multitenant setups, the ${domainName} string should be replaced in the <domain_name>_logback.xml with the actual <domain_name>
 Domibus 5.1.2
