@@ -92,9 +92,6 @@ public class ReliabilityServiceImpl implements ReliabilityService {
     public void handleReliability(UserMessage userMessage, UserMessageLog userMessageLog, final ReliabilityChecker.CheckResult reliabilityCheckResult, String requestRawXMLMessage, SOAPMessage responseSoapMessage, final ResponseResult responseResult, final LegConfiguration legConfiguration, final MessageAttempt attempt) {
         LOG.debug("Handling reliability");
 
-        //TODO: Fix within EDELIVERY-13107
-//        securityProfileService.checkIfAcknowledgmentSigningCertificateIsInTheTrustStore(legConfiguration.getSecurity().getProfile(), userMessage);
-
         switch (reliabilityCheckResult) {
             case OK:
                 if(StringUtils.isNotBlank(requestRawXMLMessage)) {

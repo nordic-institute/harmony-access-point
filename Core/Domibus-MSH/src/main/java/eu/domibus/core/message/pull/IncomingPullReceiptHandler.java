@@ -4,6 +4,7 @@ import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
 import eu.domibus.api.reliability.ReliabilityException;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -21,6 +22,7 @@ import eu.domibus.core.message.reliability.ReliabilityMatcher;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.security.AuthorizationServiceImpl;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -59,6 +61,7 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
     protected final MessageUtil messageUtil;
     protected final SoapUtil soapUtil;
     protected PartInfoDao partInfoDao;
+    protected AuthorizationServiceImpl authorizationService;
 
     public IncomingPullReceiptHandler(
             MessageExchangeService messageExchangeService,
@@ -72,7 +75,8 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
             UserMessageDao userMessageDao,
             MessageUtil messageUtil,
             SoapUtil soapUtil,
-            PartInfoDao partInfoDao) {
+            PartInfoDao partInfoDao,
+            AuthorizationServiceImpl authorizationService) {
         this.messageExchangeService = messageExchangeService;
         this.reliabilityChecker = reliabilityChecker;
         this.pullReceiptMatcher = pullReceiptMatcher;
@@ -85,6 +89,7 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
         this.messageUtil = messageUtil;
         this.soapUtil = soapUtil;
         this.partInfoDao = partInfoDao;
+        this.authorizationService = authorizationService;
     }
 
     @Override
@@ -132,6 +137,10 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
             LOG.debug("PMode key found : [{}]", pModeKey);
             legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
             LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+
+            SecurityProfile securityProfile = legConfiguration.getSecurity().getProfile();
+            authorizationService.authorizeUserMessage(request, userMessage, securityProfile);
+
             SOAPMessage soapMessage = getSoapMessage(messageId, legConfiguration, userMessage);
             responseResult = responseHandler.verifyResponse(request, messageId);
             isOk = responseResult.getResponseStatus();
