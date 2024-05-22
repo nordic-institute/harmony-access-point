@@ -64,9 +64,12 @@ public class Pkcs11DomainCryptoServiceSpiImpl extends DefaultDomainCryptoService
             String providerNames = Arrays.stream(Security.getProviders()).map(Provider::getName).collect(Collectors.joining(","));
             LOG.error("Security provider named [{}] defined by the property [{}] for PKCS11 was not found among the providers present [{}]",
                     providerName, DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME, providerNames);
-            throw new IllegalStateException("Security provider could not be loaded, see logs for details");
+            throw new DomibusPropertyException(String.format("Security provider defined by the property [%s] for PKCS11, see the logs for details", DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME));
         }
         String pin = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD);
+        if (StringUtils.isEmpty(pin)) {
+            throw new DomibusPropertyException(String.format("The property [%s] cannot be empty", DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD));
+        }
         userPin = pin.toCharArray();
     }
 
