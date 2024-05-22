@@ -4,6 +4,7 @@ import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.core.env.PropertySource;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -83,5 +84,22 @@ public class PropertyUtils {
         }
 
         return StringUtils.EMPTY;
+    }
+
+    public static int getPropertyValue(PropertySource propertySource, String propertyName, int defaultValue) {
+        String propertyValue = (String) propertySource.getProperty(propertyName);
+        if (StringUtils.isBlank(propertyValue)) {
+            LOG.warn("Empty value for property [{}]. Using the default value [{}].",
+                    propertyName, defaultValue);
+            return defaultValue;
+        }
+        try {
+            LOG.debug("Read value [{}] for property [{}].", propertyValue, propertyName);
+            return Integer.parseInt(propertyValue);
+        } catch (NumberFormatException ex) {
+            LOG.warn("Wrong integer format for property [{}]. Using the default value [{}].",
+                    propertyName, defaultValue);
+            return defaultValue;
+        }
     }
 }

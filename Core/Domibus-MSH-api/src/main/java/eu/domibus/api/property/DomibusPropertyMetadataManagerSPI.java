@@ -319,6 +319,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_EXTENSION_IAM_AUTHORIZATION_IDENTIFIER = "domibus.extension.iam.authorization.identifier";
     String DOMIBUS_EXCEPTIONS_REST_ENABLE = "domibus.exceptions.rest.enable";
 
+    String DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE = "domibus.extension.iam.pkcs11.configuration.file";
+    String DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME = "domibus.extension.iam.pkcs11.provider.name";
     String DOMIBUS_PAYLOAD_TEMP_JOB_RETENTION_EXCLUDE_REGEX = "domibus.payload.temp.job.retention.exclude.regex";
     String DOMIBUS_PAYLOAD_TEMP_JOB_RETENTION_EXPIRATION = "domibus.payload.temp.job.retention.expiration";
     String DOMIBUS_PAYLOAD_TEMP_JOB_RETENTION_DIRECTORIES = "domibus.payload.temp.job.retention.directories";
