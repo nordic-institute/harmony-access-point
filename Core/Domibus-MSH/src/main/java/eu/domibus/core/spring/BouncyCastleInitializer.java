@@ -1,8 +1,8 @@
 package eu.domibus.core.spring;
 
+import eu.domibus.core.property.PropertyUtils;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.StringUtils;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.springframework.core.env.PropertySource;
 
@@ -32,7 +32,7 @@ public class BouncyCastleInitializer {
     private static final int UNLIMITED_STRENGTH_MAX_KEY_LENGTH = Integer.MAX_VALUE;
 
     public BouncyCastleInitializer(PropertySource propertySource) {
-        bouncyCastlePosition = getPropertyValue(propertySource);
+        bouncyCastlePosition = PropertyUtils.getPropertyValue(propertySource, DOMIBUS_SECURITY_PROVIDER_BOUNCY_CASTLE_POSITION, HIGHEST_RECOMMENDED_POSITION_IN_ORDER_OF_PREFERENCES);
     }
 
     public void registerBouncyCastle() {
@@ -64,20 +64,7 @@ public class BouncyCastleInitializer {
                 maxKeyLen);
     }
 
-    private int getPropertyValue(PropertySource propertySource) {
-        String propertyValue = (String) propertySource.getProperty(DOMIBUS_SECURITY_PROVIDER_BOUNCY_CASTLE_POSITION);
-        if (StringUtils.isBlank(propertyValue)) {
-            LOG.warn("Empty value for property [{}]. Using the default value [{}].",
-                    DOMIBUS_SECURITY_PROVIDER_BOUNCY_CASTLE_POSITION, HIGHEST_RECOMMENDED_POSITION_IN_ORDER_OF_PREFERENCES);
-            return HIGHEST_RECOMMENDED_POSITION_IN_ORDER_OF_PREFERENCES;
-        }
-        try {
-            LOG.debug("Read value [{}] for property [{}].", propertyValue, DOMIBUS_SECURITY_PROVIDER_BOUNCY_CASTLE_POSITION);
-            return Integer.parseInt(propertyValue);
-        } catch (NumberFormatException ex) {
-            LOG.warn("Wrong integer format for property [{}]. Using the default value [{}].",
-                    DOMIBUS_SECURITY_PROVIDER_BOUNCY_CASTLE_POSITION, HIGHEST_RECOMMENDED_POSITION_IN_ORDER_OF_PREFERENCES);
-            return HIGHEST_RECOMMENDED_POSITION_IN_ORDER_OF_PREFERENCES;
-        }
+    public int getBouncyCastlePosition() {
+        return bouncyCastlePosition;
     }
 }
