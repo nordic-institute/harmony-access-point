@@ -66,9 +66,9 @@ public class Pkcs11DomainCryptoServiceSpiImpl extends DefaultDomainCryptoService
                     providerName, DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME, providerNames);
             throw new DomibusPropertyException(String.format("Security provider defined by the property [%s] for PKCS11, see the logs for details", DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME));
         }
-        String pin = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD);
+        String pin = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEYSTORE_PASSWORD);
         if (StringUtils.isEmpty(pin)) {
-            throw new DomibusPropertyException(String.format("The property [%s] cannot be empty", DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD));
+            throw new DomibusPropertyException(String.format("The property [%s] cannot be empty", DOMIBUS_SECURITY_KEYSTORE_PASSWORD));
         }
         userPin = pin.toCharArray();
     }
@@ -90,7 +90,7 @@ public class Pkcs11DomainCryptoServiceSpiImpl extends DefaultDomainCryptoService
     }
 
 
-    //TODO: override:
+    //TODO: override: (EDELIVERY-13017)
     //doAddCertificates
     //getPrivateKey
     //getMerlinForSingleLegacyAlias()
