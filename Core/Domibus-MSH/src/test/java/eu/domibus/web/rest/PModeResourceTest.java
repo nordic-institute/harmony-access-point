@@ -253,9 +253,9 @@ public class PModeResourceTest {
         final ResponseEntity<String> response = pModeResource.deletePModes(stringList);
 
         // Then
-        Assert.assertNotNull(response);
-        Assert.assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-        Assert.assertEquals("Could not delete current PMode [0]", response.getBody());
+        Assertions.assertNotNull(response);
+        Assertions.assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        Assertions.assertEquals("Could not delete current PMode [0]", response.getBody());
     }
 
     @Test
