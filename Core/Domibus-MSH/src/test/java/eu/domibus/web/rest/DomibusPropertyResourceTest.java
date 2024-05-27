@@ -7,6 +7,7 @@ import eu.domibus.core.csv.CsvServiceImpl;
 import eu.domibus.core.property.DomibusPropertiesFilter;
 import eu.domibus.core.property.DomibusPropertyMetadataMapper;
 import eu.domibus.core.property.DomibusPropertyResourceHelper;
+import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.web.rest.error.ErrorHandlerService;
 import eu.domibus.web.rest.ro.DomibusPropertyRO;
 import eu.domibus.web.rest.ro.PropertyFilterRequestRO;
@@ -48,6 +49,9 @@ public class DomibusPropertyResourceTest {
 
     @Injectable
     CsvServiceImpl csvService;
+
+    @Injectable
+    SecurityUtilImpl securityUtil;
 
     @Injectable
     DomibusPropertyMetadataMapper domibusPropertyMetadataMapper;
