@@ -55,7 +55,6 @@ public class IncomingSourceMessageHandler extends AbstractIncomingMessageHandler
 
         List<PartInfo> partInfoList = userMessagePayloadService.handlePayloads(request, ebms3Messaging, null);
         UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
-
         return userMessageHandlerService.handleNewSourceUserMessage(legConfiguration, pmodeKey, request, userMessage, partInfoList, testMessage);
     }
 }
