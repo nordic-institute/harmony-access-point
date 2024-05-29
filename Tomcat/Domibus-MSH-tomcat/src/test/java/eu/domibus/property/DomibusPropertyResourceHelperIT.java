@@ -68,8 +68,9 @@ public class DomibusPropertyResourceHelperIT extends AbstractTomcatTestIT {
     public void setProperty_composable() {
         String propertyName = "composable_property_name";
         boolean isDomain = true;
-        DomibusPropertyMetadata propertyMetadata = new DomibusPropertyMetadata(propertyName, DomibusPropertyMetadata.Usage.DOMAIN, true);
+        DomibusPropertyMetadata propertyMetadata = DomibusPropertyMetadata.getOnTheFlyProperty(propertyName);
         propertyMetadata.setComposable(true);
+        propertyMetadata.setWritable(true);
         String propertyValue = "100";
         globalPropertyMetadataManager.getAllProperties().put(propertyName, propertyMetadata);
 
@@ -115,7 +116,11 @@ public class DomibusPropertyResourceHelperIT extends AbstractTomcatTestIT {
         String composablePropertyName = "composable_property_nested";
         String nestedPropertyName = composablePropertyName + ".prop1";
         boolean isDomain = true;
-        DomibusPropertyMetadata propertyMetadata = new DomibusPropertyMetadata(composablePropertyName, DomibusPropertyMetadata.Usage.DOMAIN, true);
+
+//        DomibusPropertyMetadata propertyMetadata = new DomibusPropertyMetadata(composablePropertyName, DomibusPropertyMetadata.Usage.DOMAIN, true);
+
+        DomibusPropertyMetadata propertyMetadata = DomibusPropertyMetadata.getOnTheFlyProperty(composablePropertyName);
+        propertyMetadata.setWritable(true);
         propertyMetadata.setComposable(true);
         String propertyValue = "100";
 
@@ -161,6 +166,7 @@ public class DomibusPropertyResourceHelperIT extends AbstractTomcatTestIT {
 
     @Test
     public void testGetPropertyWithValidValue() {
+        authWithSuper();
         DomibusProperty result = configurationPropertyResourceHelper.getProperty(DOMIBUS_ENTITY_MANAGER_FACTORY_JPA_PROPERTY_HIBERNATE_FORMAT_SQL);
         Assertions.assertEquals(result.getUsedValue(), result.getValue());
     }
@@ -174,6 +180,8 @@ public class DomibusPropertyResourceHelperIT extends AbstractTomcatTestIT {
 
     @Test
     public void testGetPropertyDefaultInvalidValue() {
+        authWithSuper();
+
         DomibusProperty result = configurationPropertyResourceHelper.getProperty(DOMIBUS_PROXY_HTTP_PORT);
         Assertions.assertEquals(StringUtils.EMPTY, result.getValue());
         Assertions.assertEquals(StringUtils.EMPTY, result.getUsedValue());
