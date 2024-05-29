@@ -67,9 +67,13 @@ public class DomibusPropertyResourceHelperIT extends AbstractTomcatTestIT {
     @WithMockUser(username = "admin", roles={"AP_ADMIN"})
     public void setProperty_composable() {
         String propertyName = "composable_property_name";
-        boolean isDomain = true;
-        DomibusPropertyMetadata propertyMetadata = new DomibusPropertyMetadata(propertyName, DomibusPropertyMetadata.Usage.DOMAIN, true);
+//        boolean isDomain = true;
+//        DomibusPropertyMetadata propertyMetadata = new DomibusPropertyMetadata(propertyName, DomibusPropertyMetadata.Usage.DOMAIN, true);
+
+        boolean isDomain = false;
+        DomibusPropertyMetadata propertyMetadata = DomibusPropertyMetadata.getOnTheFlyProperty(propertyName);
         propertyMetadata.setComposable(true);
+        propertyMetadata.setWritable(true);
         String propertyValue = "100";
         globalPropertyMetadataManager.getAllProperties().put(propertyName, propertyMetadata);
 
@@ -115,7 +119,11 @@ public class DomibusPropertyResourceHelperIT extends AbstractTomcatTestIT {
         String composablePropertyName = "composable_property_nested";
         String nestedPropertyName = composablePropertyName + ".prop1";
         boolean isDomain = true;
-        DomibusPropertyMetadata propertyMetadata = new DomibusPropertyMetadata(composablePropertyName, DomibusPropertyMetadata.Usage.DOMAIN, true);
+
+//        DomibusPropertyMetadata propertyMetadata = new DomibusPropertyMetadata(composablePropertyName, DomibusPropertyMetadata.Usage.DOMAIN, true);
+
+        DomibusPropertyMetadata propertyMetadata = DomibusPropertyMetadata.getOnTheFlyProperty(composablePropertyName);
+        propertyMetadata.setWritable(true);
         propertyMetadata.setComposable(true);
         String propertyValue = "100";
 

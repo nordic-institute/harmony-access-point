@@ -52,6 +52,7 @@ public class ECASSecurityConfiguration extends AbstractWebSecurityConfigurerAdap
                 .and()
                 .sessionManagement().sessionFixation().none()
                 .and()
+                // in EuLogin version, any user can change the current domain
                 .authorizeRequests()
                 .antMatchers( "/rest/internal/user/security/user/domain").authenticated();
 

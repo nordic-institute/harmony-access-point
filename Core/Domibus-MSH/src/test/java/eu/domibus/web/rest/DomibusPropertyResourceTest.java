@@ -56,6 +56,9 @@ public class DomibusPropertyResourceTest {
     @Injectable
     DomibusPropertyMetadataMapper domibusPropertyMetadataMapper;
 
+    @Injectable
+    SecurityUtilImpl securityUtil;
+
     @Test
     public void getProperty(@Mocked DomibusProperty prop, @Mocked DomibusPropertyRO convertedProp) {
         new Expectations() {{
