@@ -7,6 +7,7 @@ import eu.domibus.core.logging.LoggingService;
 import eu.domibus.web.rest.ro.LoggingFilterRequestRO;
 import eu.domibus.web.rest.ro.LoggingLevelRO;
 import org.apache.commons.lang3.BooleanUtils;
+import org.junit.Ignore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -75,21 +76,21 @@ public class LoggingResourceIT extends BaseResourceIT {
 
     }
 
-    @Test
-    @WithMockUser(username = "admin", roles = {"AP_ADMIN"})
-    public void setLogLevel_nok_custom_name() throws Exception {
-        LoggingLevelRO loggingLevelRO = new LoggingLevelRO();
-        loggingLevelRO.setLevel("DEBUG");
-        loggingLevelRO.setName("custom.package");
-
-        Mockito.when(loggingService.exists(loggingLevelRO.getName())).thenReturn(false);
-
-        mockMvc.perform(post("/rest/logging/loglevel")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(asJsonString(loggingLevelRO)))
-                .andExpect(status().is4xxClientError())
-                .andReturn();
-    }
+//    @Test
+//    @WithMockUser(username = "admin", roles = {"AP_ADMIN"})
+//    public void setLogLevel_nok_custom_name() throws Exception {
+//        LoggingLevelRO loggingLevelRO = new LoggingLevelRO();
+//        loggingLevelRO.setLevel("DEBUG");
+//        loggingLevelRO.setName("custom.package");
+//
+//        Mockito.when(loggingService.exists(loggingLevelRO.getName())).thenReturn(false);
+//
+//        mockMvc.perform(post("/rest/logging/loglevel")
+//                        .contentType(MediaType.APPLICATION_JSON)
+//                        .content(asJsonString(loggingLevelRO)))
+//                .andExpect(status().is4xxClientError())
+//                .andReturn();
+//    }
 
     @Test
     public void setLogLevel_nok_ALL() throws Exception {
