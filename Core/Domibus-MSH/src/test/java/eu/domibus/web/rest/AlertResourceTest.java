@@ -248,38 +248,38 @@ public class AlertResourceTest {
         }};
     }
 
-    @Test
-    @Ignore
-    public void filterDomainAlerts(@Injectable AlertRo domainAlert, @Injectable AlertRo superAlert,
-                                   @Injectable AlertRo deletedDomainAlert, @Injectable AlertRo deletedSuperAlert,
-                                   @Injectable Alert filteredAlert) {
-        // GIVEN
-        new Expectations(alertResource) {{
-            domainAlert.isSuperAdmin();
-            result = false;
-            domainAlert.isSuperAdmin();
-            result = true;
-            domainAlert.isDeleted();
-            result = false;
-            deletedDomainAlert.isSuperAdmin();
-            result = false;
-            deletedDomainAlert.isDeleted();
-            result = true;
-            deletedSuperAlert.isSuperAdmin();
-            result = true;
-
-            alertResource.toAlert(domainAlert);
-            result = filteredAlert;
-        }};
-
-        // WHEN
-        List<Alert> result = alertResource.filterDomainAlerts(Lists.newArrayList(domainAlert, superAlert, deletedDomainAlert, deletedSuperAlert));
-
-        // THEN
-        new Verifications() {{
-            assertEquals(Lists.newArrayList(filteredAlert), result, "Should have filtered out the correct domain alerts");
-        }};
-    }
+//    @Test
+//    @Ignore
+//    public void filterDomainAlerts(@Injectable AlertRo domainAlert, @Injectable AlertRo superAlert,
+//                                   @Injectable AlertRo deletedDomainAlert, @Injectable AlertRo deletedSuperAlert,
+//                                   @Injectable Alert filteredAlert) {
+//        // GIVEN
+//        new Expectations(alertResource) {{
+//            domainAlert.isSuperAdmin();
+//            result = false;
+//            domainAlert.isSuperAdmin();
+//            result = true;
+//            domainAlert.isDeleted();
+//            result = false;
+//            deletedDomainAlert.isSuperAdmin();
+//            result = false;
+//            deletedDomainAlert.isDeleted();
+//            result = true;
+//            deletedSuperAlert.isSuperAdmin();
+//            result = true;
+//
+//            alertResource.toAlert(domainAlert);
+//            result = filteredAlert;
+//        }};
+//
+//        // WHEN
+//        List<Alert> result = alertResource.filterDomainAlerts(Lists.newArrayList(domainAlert, superAlert, deletedDomainAlert, deletedSuperAlert));
+//
+//        // THEN
+//        new Verifications() {{
+//            assertEquals(Lists.newArrayList(filteredAlert), result, "Should have filtered out the correct domain alerts");
+//        }};
+//    }
 
     @Test
     public void filterSuperAlerts(@Injectable AlertRo domainAlert, @Injectable AlertRo superAlert,
