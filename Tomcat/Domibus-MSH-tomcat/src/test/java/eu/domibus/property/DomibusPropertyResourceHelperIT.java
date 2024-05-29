@@ -67,10 +67,7 @@ public class DomibusPropertyResourceHelperIT extends AbstractTomcatTestIT {
     @WithMockUser(username = "admin", roles={"AP_ADMIN"})
     public void setProperty_composable() {
         String propertyName = "composable_property_name";
-//        boolean isDomain = true;
-//        DomibusPropertyMetadata propertyMetadata = new DomibusPropertyMetadata(propertyName, DomibusPropertyMetadata.Usage.DOMAIN, true);
-
-        boolean isDomain = false;
+        boolean isDomain = true;
         DomibusPropertyMetadata propertyMetadata = DomibusPropertyMetadata.getOnTheFlyProperty(propertyName);
         propertyMetadata.setComposable(true);
         propertyMetadata.setWritable(true);
@@ -169,6 +166,7 @@ public class DomibusPropertyResourceHelperIT extends AbstractTomcatTestIT {
 
     @Test
     public void testGetPropertyWithValidValue() {
+        authWithSuper();
         DomibusProperty result = configurationPropertyResourceHelper.getProperty(DOMIBUS_ENTITY_MANAGER_FACTORY_JPA_PROPERTY_HIBERNATE_FORMAT_SQL);
         Assertions.assertEquals(result.getUsedValue(), result.getValue());
     }
@@ -182,6 +180,8 @@ public class DomibusPropertyResourceHelperIT extends AbstractTomcatTestIT {
 
     @Test
     public void testGetPropertyDefaultInvalidValue() {
+        authWithSuper();
+
         DomibusProperty result = configurationPropertyResourceHelper.getProperty(DOMIBUS_PROXY_HTTP_PORT);
         Assertions.assertEquals(StringUtils.EMPTY, result.getValue());
         Assertions.assertEquals(StringUtils.EMPTY, result.getUsedValue());

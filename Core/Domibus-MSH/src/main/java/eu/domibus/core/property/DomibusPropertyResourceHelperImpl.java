@@ -164,11 +164,11 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
     protected void validatePropertyWrite(String propertyName, String propertyValue) {
         DomibusPropertyMetadata propMeta = getPropertyMetadata(propertyName);
 
+        validatePropertyMetadata(propertyName, propMeta);
+
         if(!authUtils.isAPAdmin() && propMeta.isOnlyGlobal()) {
             throw new DomibusPropertyException("Only super admins can write global properties: " + propertyName);
         }
-
-        validatePropertyMetadata(propertyName, propMeta);
 
         validatePropertyName(propMeta, propertyName);
 
