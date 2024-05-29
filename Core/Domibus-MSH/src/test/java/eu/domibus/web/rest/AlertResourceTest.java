@@ -26,6 +26,7 @@ import java.util.*;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SuppressWarnings({"unchecked", "ResultOfMethodCallIgnored"})
@@ -247,27 +248,20 @@ public class AlertResourceTest {
         }};
     }
 
-    @Test
+    @org.junit.Test
     public void filterDomainAlerts(@Injectable AlertRo domainAlert, @Injectable AlertRo superAlert,
                                    @Injectable AlertRo deletedDomainAlert, @Injectable AlertRo deletedSuperAlert,
                                    @Injectable Alert filteredAlert) {
         // GIVEN
         new Expectations(alertResource) {{
-            domainAlert.isSuperAdmin();
-            result = false;
-            domainAlert.isSuperAdmin();
-            result = true;
-            domainAlert.isDeleted();
-            result = false;
-            deletedDomainAlert.isSuperAdmin();
-            result = false;
-            deletedDomainAlert.isDeleted();
-            result = true;
-            deletedSuperAlert.isSuperAdmin();
-            result = true;
+            domainAlert.isSuperAdmin(); result = false;
+            domainAlert.isDeleted(); result = false;
+            superAlert.isSuperAdmin(); result = true;
+            deletedDomainAlert.isSuperAdmin(); result = false;
+            deletedDomainAlert.isDeleted(); result = true;
+            deletedSuperAlert.isSuperAdmin(); result = true;
 
-            alertResource.toAlert(domainAlert);
-            result = filteredAlert;
+            alertResource.toAlert(domainAlert); result = filteredAlert;
         }};
 
         // WHEN
@@ -275,7 +269,7 @@ public class AlertResourceTest {
 
         // THEN
         new Verifications() {{
-            assertEquals(Lists.newArrayList(filteredAlert), result, "Should have filtered out the correct domain alerts");
+            assertEquals("Should have filtered out the correct domain alerts", Lists.newArrayList(filteredAlert), result);
         }};
     }
 
