@@ -25,6 +25,11 @@ public interface DomibusTaskExecutor {
     <T extends Object> T submit(Callable<T> task, Domain domain);
 
     /**
+     * Launches a callable task preserving the security context
+     */
+    <T extends Object> T submitWithSecurityContext(Callable<T> task);
+
+    /**
      * Executes the callable on a different thread. Sets the domain and the authentication on the new thread before executing the callable task
      *
      * @param task           The callable task to be executed
@@ -48,6 +53,11 @@ public interface DomibusTaskExecutor {
      * See documentation for {@link DomibusTaskExecutor#submitCallable(Callable, Domain, Authentication, ExecutorWaitPolicy, Long, TimeUnit, ExecutorExceptionHandler)}
      */
     void submit(Runnable task);
+
+    /**
+     * Launches a runnable task preserving the security context
+     */
+    void submitWithSecurityContext(Runnable task);
 
     /**
      * See documentation for {@link DomibusTaskExecutor#submitCallable(Callable, Domain, Authentication, ExecutorWaitPolicy, Long, TimeUnit, ExecutorExceptionHandler)}
