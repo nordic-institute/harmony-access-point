@@ -414,7 +414,9 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
                 properties = getPropertyValues(propertiesMetadata);
             } else {
                 // for non-domain properties, we get the values in the null-domain context:
-                properties = domainTaskExecutor.submit(() -> getPropertyValues(propertiesMetadata));
+                // we need the security context restored on this thread because we try to get the logged user down the way
+                properties = domainTaskExecutor.submitWithSecurityContext(
+                        () -> getPropertyValues(propertiesMetadata));
             }
             return this;
         }

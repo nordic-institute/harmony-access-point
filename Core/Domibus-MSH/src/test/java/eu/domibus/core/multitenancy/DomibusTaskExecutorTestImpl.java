@@ -35,6 +35,11 @@ public class DomibusTaskExecutorTestImpl implements DomibusTaskExecutor {
     }
 
     @Override
+    public <T> T submitWithSecurityContext(Callable<T> task) {
+        return submit(task);
+    }
+
+    @Override
     public <T> T submitCallable(Callable<T> task, Domain domain, Authentication authentication, ExecutorWaitPolicy waitPolicy, Long timeout, TimeUnit timeUnit, ExecutorExceptionHandler errorHandler) {
         try {
             return task.call();
@@ -50,6 +55,11 @@ public class DomibusTaskExecutorTestImpl implements DomibusTaskExecutor {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Override
+    public void submitWithSecurityContext(Runnable task) {
+
     }
 
 
