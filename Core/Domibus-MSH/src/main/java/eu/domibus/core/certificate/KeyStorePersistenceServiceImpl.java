@@ -17,7 +17,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
@@ -26,7 +25,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
@@ -41,12 +39,11 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTS
  * @author Ion Perpegel
  * @since 5.1
  */
-@Service
 public class KeyStorePersistenceServiceImpl implements KeystorePersistenceService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(KeyStorePersistenceServiceImpl.class);
 
-    private final CertificateHelper certificateHelper;
+    protected final CertificateHelper certificateHelper;
 
     protected final TruststoreDao truststoreDao;
 
@@ -54,9 +51,9 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
 
     private final DomainContextProvider domainContextProvider;
 
-    private final DomibusPropertyProvider domibusPropertyProvider;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    private final DomibusRawPropertyProvider domibusRawPropertyProvider;
+    protected final DomibusRawPropertyProvider domibusRawPropertyProvider;
 
     private final BackupService backupService;
 

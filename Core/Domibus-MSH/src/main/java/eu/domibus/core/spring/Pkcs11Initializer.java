@@ -29,10 +29,9 @@ public class Pkcs11Initializer {
         LOG.info("Registering the HSM provider based on [{}] at the last position in the list of security providers.", SUN_PKCS_11);
         Provider p = Security.getProvider(SUN_PKCS_11);
         p = p.configure(pkcs11ConfigPath);
-        if (-1 == Security.addProvider(p)) {
+        if (Security.addProvider(p) == -1) {
             String providerNames = Arrays.stream(Security.getProviders()).map(Provider::getName).collect(Collectors.joining(","));
-            LOG.error("Could not configure SunPKCS11 provider from the provided configuration at [{}] as defined by the property [{}]. Available providers are [{}]", pkcs11ConfigPath, DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE, providerNames);
-            throw new DomibusPropertyException(String.format("Could not configure SunPKCS11 provider from the provided configuration at [%s] as defined by the property [%s]", pkcs11ConfigPath, DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE));
+            LOG.debug("The SunPKCS11 provider was already configured. Available providers are [{}]", providerNames);
         }
         return p;
     }

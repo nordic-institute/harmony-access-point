@@ -365,6 +365,11 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     public boolean replaceStore(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo, boolean checkEqual) {
+        if (storeInfo instanceof Pkcs11KeyStoreContentInfo) {
+            LOG.debug("Will skip replacing the KeyStore because its content is not available (PKCS11 keystore)");
+            return false;
+        }
+
         if (StringUtils.isEmpty(storeInfo.getType())) {
             storeInfo.setType(certificateHelper.getStoreType(storeInfo.getFileName()));
         }
@@ -383,7 +388,7 @@ public class CertificateServiceImpl implements CertificateService {
             } else {
                 // we need to copy the certificates to a store with the same props as the ones on disk store
                 LOG.info("New and current stores have different type and/or password and isAllowChangingDiskStoreProps is false, so persisting it with the old properties.");
-                KeyStore destStore = getNewKeystore(persistenceInfo.getType());
+                KeyStore destStore = KeyStoreUtils.getNewKeystore(persistenceInfo.getType());
                 copyStoreCertificates(uploadedStore, destStore);
                 keystorePersistenceService.saveStore(destStore, persistenceInfo);
             }
@@ -520,15 +525,8 @@ public class CertificateServiceImpl implements CertificateService {
         if (storeInfo == null) {
             throw new NoKeyStoreContentInformationException("Could not load a null store");
         }
-
-        try (InputStream contentStream = new ByteArrayInputStream(storeInfo.getContent())) {
-            KeyStore keystore = getNewKeystore(storeInfo.getType());
-            LOG.debug("Creating a new store [{}] to load content", storeInfo);
-            keystore.load(contentStream, storeInfo.getPassword().toCharArray());
-            return keystore;
-        } catch (Exception ex) {
-            throw new CryptoException("Could not load store named " + storeInfo.getName(), ex);
-        }
+        LOG.debug("Creating a new store [{}] to load content", storeInfo);
+        return storeInfo.loadKeyStore();
     }
 
     private boolean storesAreEqual(KeystorePersistenceInfo persistenceInfo, String storeName, KeyStore uploadedStore) {
@@ -549,12 +547,6 @@ public class CertificateServiceImpl implements CertificateService {
     private boolean sameProperties(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo) {
         return StringUtils.equalsIgnoreCase(storeInfo.getFileName(), FilenameUtils.getName(persistenceInfo.getFileLocation()))
                 && StringUtils.equals(storeInfo.getPassword(), persistenceInfo.getPassword());
-    }
-
-    public KeyStore getNewKeystore(String storeType) throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException {
-        KeyStore instance = KeyStore.getInstance(storeType);
-        instance.load(null, null);
-        return instance;
     }
 
     protected void copyStoreCertificates(KeyStore srcStore, KeyStore destStore) {
