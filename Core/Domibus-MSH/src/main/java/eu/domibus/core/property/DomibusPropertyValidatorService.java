@@ -33,16 +33,16 @@ public class DomibusPropertyValidatorService {
     private final DomibusPropertyProvider domibusPropertyProvider;
     private final DomibusConfigurationService domibusConfigurationService;
     private final DomainService domainService;
-    private final DomainTaskExecutor domainTaskExecutor;
+    private final DomibusTaskExecutor domibusTaskExecutor;
     private final GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
     public DomibusPropertyValidatorService(DomibusPropertyProvider domibusPropertyProvider, DomibusConfigurationService domibusConfigurationService,
-                                           DomainService domainService, DomainTaskExecutor domainTaskExecutor,
+                                           DomainService domainService, DomibusTaskExecutor domibusTaskExecutor,
                                            GlobalPropertyMetadataManager globalPropertyMetadataManager) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusConfigurationService = domibusConfigurationService;
         this.domainService = domainService;
-        this.domainTaskExecutor = domainTaskExecutor;
+        this.domibusTaskExecutor = domibusTaskExecutor;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
     }
 
@@ -60,7 +60,7 @@ public class DomibusPropertyValidatorService {
     private void validationEArchiveAndRetentionForAllDomains() {
         final List<Domain> domains = domainService.getDomains();
         for (Domain domain : domains) {
-            domainTaskExecutor.submit(this::validationEArchiveAndRetention, domain);
+            domibusTaskExecutor.submit(this::validationEArchiveAndRetention, domain);
         }
     }
 
