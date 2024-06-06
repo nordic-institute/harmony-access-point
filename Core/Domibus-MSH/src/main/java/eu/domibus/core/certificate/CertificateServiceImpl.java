@@ -365,8 +365,8 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     public boolean replaceStore(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo, boolean checkEqual) {
-        if (storeInfo instanceof Pkcs11KeyStoreContentInfo) {
-            LOG.debug("Will skip replacing the KeyStore because its content is not available (PKCS11 keystore)");
+        if (storeInfo.isReadOnly()) {
+            LOG.debug("Will skip replacing the KeyStore because it is read-only");
             return false;
         }
 

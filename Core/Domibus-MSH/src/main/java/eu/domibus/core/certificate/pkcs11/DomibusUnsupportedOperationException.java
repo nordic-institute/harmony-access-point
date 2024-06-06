@@ -4,7 +4,7 @@ package eu.domibus.core.certificate.pkcs11;
  * @author G. Maier
  * @since 5.2
  */
-public class DomibusUnsupportedOperationException extends UnsupportedOperationException{
+public class DomibusUnsupportedOperationException extends UnsupportedOperationException {
     public DomibusUnsupportedOperationException() {
     }
 

@@ -69,6 +69,13 @@ public class KeyStoreContentInfo {
         this.allowChangingDiskStoreProps = allowChangingDiskStoreProps;
     }
 
+    /**
+     * @return true if the keystore is read only
+     */
+    public boolean isReadOnly(){
+        return false;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

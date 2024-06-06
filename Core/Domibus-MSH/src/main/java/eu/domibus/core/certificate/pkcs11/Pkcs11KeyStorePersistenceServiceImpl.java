@@ -116,21 +116,6 @@ public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceSer
         return super.loadStore(persistenceInfo);
     }
 
-//    @Override
-//    public KeyStore loadKeyStore(Domain domain) {
-//        String providerName = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
-//        Provider provider = Security.getProvider(providerName);
-//        String pin = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEYSTORE_PASSWORD);
-//        char[] userPin = pin.toCharArray();
-//        try {
-//            KeyStore ks = KeyStore.getInstance("PKCS11", provider);
-//            ks.load(null, userPin);
-//            return ks;
-//        } catch (KeyStoreException | IOException | NoSuchAlgorithmException | CertificateException e) {
-//            throw new DomibusCertificateSpiException("Could not load key store", e);
-//        }
-//    }
-
     private class KeyStorePersistenceInfoImpl implements KeystorePersistenceInfo {
         @Override
         public String getName() {
