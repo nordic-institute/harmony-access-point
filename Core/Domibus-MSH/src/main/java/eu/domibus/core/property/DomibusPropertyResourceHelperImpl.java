@@ -232,17 +232,11 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
     protected void validatePropertyWrite(String propertyName, String propertyValue) {
         DomibusPropertyMetadata propMeta = getPropertyMetadata(propertyName);
 
-<<<<<<< HEAD
-        validatePropertyMetadata(propertyName, propMeta);
-
-        if(!authUtils.isAPAdmin() && propMeta.isOnlyGlobal()) {
-            throw new DomibusPropertyException("Only super admins can write global properties: " + propertyName);
-        }
-=======
         validateGlobal(propertyName, propMeta);
 
         checkAllowPassword(propertyName, propMeta);
->>>>>>> EDELIVERY-13330-2-exposure-of-passwords-to-the-super-administrator-in-the-domibus-admin-console
+
+        validatePropertyMetadata(propertyName, propMeta);
 
         validatePropertyName(propMeta, propertyName);
 
