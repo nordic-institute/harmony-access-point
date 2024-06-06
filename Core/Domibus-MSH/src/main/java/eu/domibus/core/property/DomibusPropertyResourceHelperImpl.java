@@ -194,16 +194,6 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
         if (!globalPropertyMetadataManager.hasKnownProperty(propertyName)) {
             throw new DomibusPropertyException("Unknown property: " + propertyName);
         }
-<<<<<<< HEAD
-
-        DomibusPropertyMetadata propertyMetadata = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-        if(!authUtils.isAPAdmin() && propertyMetadata.isOnlyGlobal()) {
-            throw new DomibusPropertyException("Only super admins can retrieve global properties: " + propertyName);
-        }
-
-        return getValueAndCreateProperty(propertyMetadata);
-=======
->>>>>>> EDELIVERY-13330-2-exposure-of-passwords-to-the-super-administrator-in-the-domibus-admin-console
     }
 
     protected List<DomibusProperty> getPropertyValues(List<DomibusPropertyMetadata> properties) {
