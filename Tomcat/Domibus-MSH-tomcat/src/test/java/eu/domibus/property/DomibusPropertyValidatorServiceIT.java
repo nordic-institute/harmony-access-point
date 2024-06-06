@@ -6,13 +6,7 @@ package eu.domibus.property;
  */
 
 import eu.domibus.AbstractTomcatTestIT;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -34,9 +28,9 @@ public class DomibusPropertyValidatorServiceIT extends AbstractTomcatTestIT {
 
     @Test
     public void testDomibusPropertyExceptionIsRaised() {
-        DomibusPropertyException exception = Assert.assertThrows(DomibusPropertyException.class,
+        DomibusPropertyException exception = Assertions.assertThrows(DomibusPropertyException.class,
                 () -> callPasswordPropertiesValidation(true));
-        Assert.assertTrue(exception.getMessage().contains("all password properties must match"));
+        Assertions.assertTrue(exception.getMessage().contains("all password properties must match"));
     }
 
     @Test
