@@ -33,6 +33,7 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTO
 public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceServiceImpl {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(Pkcs11KeyStorePersistenceServiceImpl.class);
     private static final String PKCS_11_KEY_STORES_ARE_READONLY = "PKCS11 key-stores are readonly";
+    private static final String WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK = "Will not persist keystore PKCS11 to the disk";
     private Provider provider;
     private char[] userPin;
     private String pin;
@@ -70,8 +71,8 @@ public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceSer
 
     @Override
     public void saveStoreFromDBToDisk(KeystorePersistenceInfo keystorePersistenceInfo) {
-        if (keystorePersistenceInfo instanceof KeyStorePersistenceInfoImpl) {
-            LOG.debug("Will not persist keystore PKCS11 to the disk");
+        if (keystorePersistenceInfo.isPkcs11Persistence()) {
+            LOG.warn(WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK);
             return;
         }
         super.saveStoreFromDBToDisk(keystorePersistenceInfo);
@@ -79,35 +80,38 @@ public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceSer
 
     @Override
     public void saveStore(KeyStoreContentInfo contentInfo, KeystorePersistenceInfo persistenceInfo) {
-        if (persistenceInfo instanceof KeyStorePersistenceInfoImpl) {
-            throw new DomibusUnsupportedOperationException(PKCS_11_KEY_STORES_ARE_READONLY);
+        if (persistenceInfo.isPkcs11Persistence()) {
+            LOG.warn(WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK);
+            return;
         }
         super.saveStore(contentInfo, persistenceInfo);
     }
 
     @Override
     public void saveStore(KeyStore store, KeystorePersistenceInfo persistenceInfo) {
-        if (persistenceInfo instanceof KeyStorePersistenceInfoImpl) {
-            throw new DomibusUnsupportedOperationException(PKCS_11_KEY_STORES_ARE_READONLY);
+        if (persistenceInfo.isPkcs11Persistence()) {
+            LOG.warn(WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK);
+            return;
         }
         super.saveStore(store, persistenceInfo);
     }
 
     @Override
     public void saveStore(byte[] content, KeystorePersistenceInfo persistenceInfo) {
-        if (persistenceInfo instanceof KeyStorePersistenceInfoImpl) {
-            throw new DomibusUnsupportedOperationException(PKCS_11_KEY_STORES_ARE_READONLY);
+        if (persistenceInfo.isPkcs11Persistence()) {
+            LOG.warn(WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK);
+            return;
         }
         super.saveStore(content, persistenceInfo);
     }
 
 
     public KeyStoreContentInfo loadStore(KeystorePersistenceInfo persistenceInfo) {
-        if (persistenceInfo instanceof KeyStorePersistenceInfoImpl) {
+        if (persistenceInfo.isPkcs11Persistence()) {
             try {
                 KeyStore ks = KeyStore.getInstance("PKCS11", provider);
                 ks.load(null, userPin);
-                return certificateHelper.createStoreContentInfo(provider.getName(), provider.getName(), ks, pin, ks.getType(), false);      //todo
+                return certificateHelper.createStoreContentInfo(provider.getName(), provider.getName(), ks, pin, ks.getType(), false);
             } catch (KeyStoreException | IOException | NoSuchAlgorithmException | CertificateException e) {
                 LOG.error("Couldn't load PKCS11 keyStore", e);
                 throw new DomibusCertificateException("Couldn't load PKCS11 keyStore", e);
@@ -155,6 +159,11 @@ public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceSer
         @Override
         public void updateFileLocation(String fileLocation) {
             domibusPropertyProvider.setProperty(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME, fileLocation);
+        }
+
+        @Override
+        public boolean isPkcs11Persistence() {
+            return true;
         }
     }
 }

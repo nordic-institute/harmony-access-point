@@ -232,10 +232,15 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     @Override
-    public eu.domibus.api.pki.KeyStoreContentInfo getKeyStoreContent() {
+    public KeyStoreContentInfo getKeyStoreContent() {
         KeyStore store = iamProvider.getKeyStore();
         KeystorePersistenceInfo persistenceInfo = keystorePersistenceService.getKeyStorePersistenceInfo();
         return certificateService.getStoreContent(store, persistenceInfo.getName(), persistenceInfo.getPassword());
+    }
+
+    @Override
+    public KeystorePersistenceInfo getKeyStorePersistenceInfo() {
+        return keystorePersistenceService.getKeyStorePersistenceInfo();
     }
 
     @Override
@@ -245,7 +250,7 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     @Override
-    public eu.domibus.api.pki.KeyStoreContentInfo getTrustStoreContent() {
+    public KeyStoreContentInfo getTrustStoreContent() {
         KeyStore store = iamProvider.getTrustStore();
         KeystorePersistenceInfo persistenceInfo = keystorePersistenceService.getTrustStorePersistenceInfo();
         return certificateService.getStoreContent(store, persistenceInfo.getName(), persistenceInfo.getPassword());

@@ -245,6 +245,11 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         }
 
         @Override
+        public boolean isPkcs11Persistence() {
+            return false;
+        }
+
+        @Override
         public String toString() {
             return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
         }

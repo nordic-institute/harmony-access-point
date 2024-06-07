@@ -7,7 +7,7 @@ import java.security.KeyStore;
 
 /**
  * @author G. Maier
- * @since 5/29/24
+ * @since 5.2
  */
 public class Pkcs11KeyStoreContentInfo extends KeyStoreContentInfo {
     private KeyStore keyStore;

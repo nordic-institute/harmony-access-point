@@ -46,6 +46,8 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   protected canHandleCertificates = false;
   protected storeExists: boolean;
   showResetOperation: boolean;
+  private isReadOnly: boolean = false;
+  private isDownloadable: boolean = true;
 
   @ViewChild('rowWithDateFormatTpl') rowWithDateFormatTpl: TemplateRef<any>;
 
@@ -114,9 +116,12 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   }
 
   async getTrustStoreEntries() {
-    const trustStoreEntries: TrustStoreEntry[] = await this.trustStoreService.getEntries(this.LIST_ENTRIES_URL);
+    const trustStoreList = await this.trustStoreService.getEntries(this.LIST_ENTRIES_URL);
+    const trustStoreEntries: TrustStoreEntry[] = trustStoreList['trustStoreList'];
 
     this.storeExists = true;
+    this.isReadOnly = trustStoreList['readOnly'];
+    this.isDownloadable = trustStoreList['downloadable'];
 
     for (const el of trustStoreEntries) {
       var dateDiffToExpiry = (new Date(el.validUntil).getTime() - new Date().getTime());
@@ -173,11 +178,11 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   }
 
   canDownload(): boolean {
-    return this.rows && this.rows.length > 0 && !this.isBusy();
+    return this.rows && this.rows.length > 0 && !this.isBusy() && this.isDownloadable;
   }
 
   canUpload() {
-    return !this.isBusy();
+    return !this.isBusy() && !this.isReadOnly;
   }
 
   public showCertificateOperations() {

@@ -3,10 +3,7 @@ package eu.domibus.web.rest;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.KeyStoreContentInfo;
-import eu.domibus.api.pki.KeystorePersistenceService;
-import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.MultiPartFileUtil;
@@ -17,7 +14,7 @@ import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.error.ErrorHandlerService;
-import eu.domibus.web.rest.ro.TrustStoreRO;
+import eu.domibus.web.rest.ro.TrustStoreListRO;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -77,9 +74,13 @@ public class KeystoreResource extends TruststoreResourceBase {
     }
 
     @GetMapping(value = {"/list"})
-    public List<TrustStoreRO> listEntries() {
+    public TrustStoreListRO listEntries() {
         LOG.debug("Listing entries of the keystore for the current domain");
-        return getTrustStoreEntries();
+        KeystorePersistenceInfo keyStorePersistenceInfo = multiDomainCertificateProvider.getKeyStorePersistenceInfo(domainProvider.getCurrentDomain());
+        return new TrustStoreListRO()
+                .setTrustStoreList(getTrustStoreEntries())
+                .setReadOnly(keyStorePersistenceInfo.isPkcs11Persistence())
+                .setDownloadable(!keyStorePersistenceInfo.isPkcs11Persistence());
     }
 
     @GetMapping(value = "/changedOnDisk")

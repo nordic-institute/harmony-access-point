@@ -277,6 +277,11 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         public void updateFileLocation(String fileLocation) {
             domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, fileLocation);
         }
+
+        @Override
+        public boolean isPkcs11Persistence() {
+            return false;
+        }
     }
 
     class KeyStorePersistenceInfoImpl implements KeystorePersistenceInfo {
@@ -324,6 +329,11 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         @Override
         public void updateFileLocation(String fileLocation) {
             domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_KEYSTORE_LOCATION, fileLocation);
+        }
+
+        @Override
+        public boolean isPkcs11Persistence() {
+            return false;
         }
 
     }
