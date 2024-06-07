@@ -30,21 +30,21 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTO
  * @author G. Maier
  * @since 5.2
  */
-public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceServiceImpl {
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(Pkcs11KeyStorePersistenceServiceImpl.class);
-    private static final String PKCS_11_KEY_STORES_ARE_READONLY = "PKCS11 key-stores are readonly";
+public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServiceImpl {
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(HsmKeyStorePersistenceServiceImpl.class);
+    private static final String PKCS_11_KEY_STORES_ARE_READONLY = "PKCS11 keystores are readonly";
     private static final String WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK = "Will not persist keystore PKCS11 to the disk";
     private Provider provider;
     private char[] userPin;
     private String pin;
 
-    public Pkcs11KeyStorePersistenceServiceImpl(CertificateHelper certificateHelper,
-                                          TruststoreDao truststoreDao,
-                                          PasswordDecryptionService passwordDecryptionService,
-                                          DomainContextProvider domainContextProvider,
-                                          DomibusPropertyProvider domibusPropertyProvider,
-                                          DomibusRawPropertyProvider domibusRawPropertyProvider,
-                                          BackupService backupService, FileServiceUtil fileServiceUtil) {
+    public HsmKeyStorePersistenceServiceImpl(CertificateHelper certificateHelper,
+                                             TruststoreDao truststoreDao,
+                                             PasswordDecryptionService passwordDecryptionService,
+                                             DomainContextProvider domainContextProvider,
+                                             DomibusPropertyProvider domibusPropertyProvider,
+                                             DomibusRawPropertyProvider domibusRawPropertyProvider,
+                                             BackupService backupService, FileServiceUtil fileServiceUtil) {
         super(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService, fileServiceUtil);
     }
 

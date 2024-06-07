@@ -7,7 +7,7 @@ import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.certificate.KeyStorePersistenceServiceImpl;
-import eu.domibus.core.certificate.pkcs11.Pkcs11KeyStorePersistenceServiceImpl;
+import eu.domibus.core.certificate.pkcs11.HsmKeyStorePersistenceServiceImpl;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.core.util.backup.BackupService;
@@ -52,7 +52,7 @@ public class CryptoConfiguration {
     @Bean
     public KeystorePersistenceService getKeystorePersistenceService () {
         if (PKCS11_AUTHENTICATION_SPI.equals(domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER))) {
-            Pkcs11KeyStorePersistenceServiceImpl pkcs11KeyStorePersistenceService = new Pkcs11KeyStorePersistenceServiceImpl(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService, fileServiceUtil);
+            HsmKeyStorePersistenceServiceImpl pkcs11KeyStorePersistenceService = new HsmKeyStorePersistenceServiceImpl(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService, fileServiceUtil);
             pkcs11KeyStorePersistenceService.init();
             return pkcs11KeyStorePersistenceService;
         }
