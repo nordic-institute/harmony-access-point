@@ -279,7 +279,12 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         }
 
         @Override
-        public boolean isPkcs11Persistence() {
+        public boolean isDownloadable() {
+            return true;
+        }
+
+        @Override
+        public boolean isReadOnly() {
             return false;
         }
     }
@@ -332,9 +337,13 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         }
 
         @Override
-        public boolean isPkcs11Persistence() {
-            return false;
+        public boolean isDownloadable() {
+            return true;
         }
 
+        @Override
+        public boolean isReadOnly() {
+            return false;
+        }
     }
 }

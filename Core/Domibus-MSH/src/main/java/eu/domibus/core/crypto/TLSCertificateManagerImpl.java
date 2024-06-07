@@ -245,7 +245,12 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         }
 
         @Override
-        public boolean isPkcs11Persistence() {
+        public boolean isDownloadable() {
+            return true;
+        }
+
+        @Override
+        public boolean isReadOnly() {
             return false;
         }
 

@@ -79,8 +79,8 @@ public class KeystoreResource extends TruststoreResourceBase {
         KeystorePersistenceInfo keyStorePersistenceInfo = multiDomainCertificateProvider.getKeyStorePersistenceInfo(domainProvider.getCurrentDomain());
         return new TrustStoreListRO()
                 .setTrustStoreList(getTrustStoreEntries())
-                .setReadOnly(keyStorePersistenceInfo.isPkcs11Persistence())
-                .setDownloadable(!keyStorePersistenceInfo.isPkcs11Persistence());
+                .setReadOnly(keyStorePersistenceInfo.isReadOnly())
+                .setDownloadable(keyStorePersistenceInfo.isDownloadable());
     }
 
     @GetMapping(value = "/changedOnDisk")

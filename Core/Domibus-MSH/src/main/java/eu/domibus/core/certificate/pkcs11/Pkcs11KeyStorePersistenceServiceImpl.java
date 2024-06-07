@@ -71,7 +71,7 @@ public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceSer
 
     @Override
     public void saveStoreFromDBToDisk(KeystorePersistenceInfo keystorePersistenceInfo) {
-        if (keystorePersistenceInfo.isPkcs11Persistence()) {
+        if (keystorePersistenceInfo.isReadOnly()) {
             LOG.warn(WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK);
             return;
         }
@@ -80,7 +80,7 @@ public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceSer
 
     @Override
     public void saveStore(KeyStoreContentInfo contentInfo, KeystorePersistenceInfo persistenceInfo) {
-        if (persistenceInfo.isPkcs11Persistence()) {
+        if (persistenceInfo.isReadOnly()) {
             LOG.warn(WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK);
             return;
         }
@@ -89,7 +89,7 @@ public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceSer
 
     @Override
     public void saveStore(KeyStore store, KeystorePersistenceInfo persistenceInfo) {
-        if (persistenceInfo.isPkcs11Persistence()) {
+        if (persistenceInfo.isReadOnly()) {
             LOG.warn(WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK);
             return;
         }
@@ -98,7 +98,7 @@ public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceSer
 
     @Override
     public void saveStore(byte[] content, KeystorePersistenceInfo persistenceInfo) {
-        if (persistenceInfo.isPkcs11Persistence()) {
+        if (persistenceInfo.isReadOnly()) {
             LOG.warn(WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK);
             return;
         }
@@ -107,7 +107,7 @@ public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceSer
 
 
     public KeyStoreContentInfo loadStore(KeystorePersistenceInfo persistenceInfo) {
-        if (persistenceInfo.isPkcs11Persistence()) {
+        if (!persistenceInfo.isDownloadable()) {
             try {
                 KeyStore ks = KeyStore.getInstance("PKCS11", provider);
                 ks.load(null, userPin);
@@ -162,7 +162,12 @@ public class Pkcs11KeyStorePersistenceServiceImpl extends KeyStorePersistenceSer
         }
 
         @Override
-        public boolean isPkcs11Persistence() {
+        public boolean isDownloadable() {
+            return false;
+        }
+
+        @Override
+        public boolean isReadOnly() {
             return true;
         }
     }
