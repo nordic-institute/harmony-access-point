@@ -48,4 +48,7 @@ public interface KeystorePersistenceInfo {
     void updateType(String type);
 
     void updateFileLocation(String fileLocation);
+
+    boolean isDownloadable();
+    boolean isReadOnly();
 }

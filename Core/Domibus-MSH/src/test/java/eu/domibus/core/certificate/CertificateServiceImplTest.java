@@ -42,8 +42,6 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.*;
@@ -945,7 +943,7 @@ public class CertificateServiceImplTest {
         new Expectations(certificateService) {{
             storeInfo.getType();
             result = "jks";
-            certificateService.getNewKeystore(anyString);
+            KeyStoreUtils.getNewKeystore(anyString);
             result = keystore;
             storeInfo.getPassword();
             result = "test123";

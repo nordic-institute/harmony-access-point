@@ -16,6 +16,7 @@ import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.error.ErrorHandlerService;
+import eu.domibus.web.rest.ro.TrustStoreListRO;
 import eu.domibus.web.rest.ro.TrustStoreRO;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ResponseEntity;
@@ -93,10 +94,10 @@ public class TruststoreResource extends TruststoreResourceBase {
     }
 
     @GetMapping(value = {"/list"})
-    public List<TrustStoreRO> trustStoreEntries() {
+    public TrustStoreListRO trustStoreEntries() {
         LOG.debug("Listing entries of the truststore for the current domain");
-
-        return getTrustStoreEntries();
+        return new TrustStoreListRO()
+                .setTrustStoreList(getTrustStoreEntries());
     }
 
     //TODO: remove with EDELIVERY-11496
