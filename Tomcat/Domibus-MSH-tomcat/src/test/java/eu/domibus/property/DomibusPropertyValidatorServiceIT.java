@@ -6,6 +6,8 @@ package eu.domibus.property;
  */
 
 import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.multitenancy.DomainTaskException;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import eu.domibus.logging.DomibusLogger;
@@ -13,7 +15,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import eu.domibus.core.property.DomibusPropertyValidatorService;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.property.DomibusPropertyException;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 public class DomibusPropertyValidatorServiceIT extends AbstractTomcatTestIT {
@@ -24,13 +25,17 @@ public class DomibusPropertyValidatorServiceIT extends AbstractTomcatTestIT {
     @Autowired
     DomibusPropertyValidatorService domibusPropertyValidatorService;
 
+    @Autowired
+    DomibusTaskExecutor domibusTaskExecutor;
+
+
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusPropertyValidatorServiceIT.class);
 
     @Test
     public void testDomibusPropertyExceptionIsRaised() {
-        DomibusPropertyException exception = Assertions.assertThrows(DomibusPropertyException.class,
+        DomainTaskException exception = Assertions.assertThrows(DomainTaskException.class,
                 () -> callPasswordPropertiesValidation(true));
-        Assertions.assertTrue(exception.getMessage().contains("all password properties must match"));
+        Assertions.assertTrue(exception.getCause().getMessage().contains("all password properties must match"));
     }
 
     @Test
@@ -39,20 +44,16 @@ public class DomibusPropertyValidatorServiceIT extends AbstractTomcatTestIT {
     }
 
     private void callPasswordPropertiesValidation(boolean enforcePasswordPolicy) {
-        String enforcePreviousPropValue = domibusPropertyProvider.getProperty(DOMIBUS_PROPERTIES_PASSWORD_POLICY_ENFORCE);
-        String patternPreviousPropValue = domibusPropertyProvider.getProperty(DOMIBUS_PROPERTIES_PASSWORD_POLICY_PATTERN);
-        String passwordPreviousPropValue = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD);
+        domibusTaskExecutor.submit(() -> {
+            String enforcePreviousPropValue = domibusPropertyProvider.getProperty(DOMIBUS_PROPERTIES_PASSWORD_POLICY_ENFORCE);
 
-        try {
-            domibusPropertyProvider.setProperty(DOMIBUS_PROPERTIES_PASSWORD_POLICY_ENFORCE, String.valueOf(enforcePasswordPolicy));
-            domibusPropertyProvider.setProperty(DOMIBUS_PROPERTIES_PASSWORD_POLICY_PATTERN, "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[~`!@#$%^&+=\\\\-_<>.,?:;*/()|\\\\[\\\\]{}'\"\\\\\\\\]).{16,32}$");
-            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD, "test123");
-            domibusPropertyValidatorService.validatePropertiesPasswordPolicy();
-        }
-        finally {
-            domibusPropertyProvider.setProperty(DOMIBUS_PROPERTIES_PASSWORD_POLICY_ENFORCE, enforcePreviousPropValue);
-            domibusPropertyProvider.setProperty(DOMIBUS_PROPERTIES_PASSWORD_POLICY_PATTERN, patternPreviousPropValue);
-            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD, passwordPreviousPropValue);
-        }
+            try {
+                domibusPropertyProvider.setProperty(DOMIBUS_PROPERTIES_PASSWORD_POLICY_ENFORCE, String.valueOf(enforcePasswordPolicy));
+                domibusPropertyValidatorService.validatePropertiesPasswordPolicy();
+            }
+            finally {
+                domibusPropertyProvider.setProperty(DOMIBUS_PROPERTIES_PASSWORD_POLICY_ENFORCE, enforcePreviousPropValue);
+            }
+        });
     }
 }
