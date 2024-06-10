@@ -109,6 +109,8 @@ public class DomibusPropertyValidatorService {
         if (property.isGlobal() && !globalPropertyMatchesPasswordPolicy(property, passwordPolicyPattern)) {
             result = false;
         }
+        // call domainPropertyMatchesPasswordPolicy even if result is false already
+        // to display warnings for all the passwords that do not match the password policy
         if (property.isDomain() && !domainPropertyMatchesPasswordPolicy(property, passwordPolicyPattern)) {
             result = false;
         }
