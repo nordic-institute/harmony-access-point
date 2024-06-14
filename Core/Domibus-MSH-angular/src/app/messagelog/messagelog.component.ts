@@ -4,7 +4,8 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
-  EventEmitter, OnDestroy,
+  EventEmitter,
+  OnDestroy,
   OnInit,
   TemplateRef,
   ViewChild
@@ -128,14 +129,12 @@ export class MessageLogComponent extends mix(BaseListComponent)
           }
         }
       });
-
   }
 
   async ngOnInit() {
     super.ngOnInit();
 
     this.detailedSearch = await this.isMessageLogPageAdvancedSearchEnabled();
-    // console.log('detailedSearch=', this.detailedSearch)
 
     this.timestampFromMaxDate = new Date();
     this.timestampToMinDate = null;
@@ -666,7 +665,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
     const allFields = allColumns.map(col => col.prop);
     let fetchData = allColumns.some(col => !col.isSelected);
     this.dialogsService.open(MessagelogDetailsComponent, {
-      data: {message: selectedRow, fields: allFields, fetchData: fetchData}
+      data: {message: selectedRow, fields: allFields, fetchData}
     });
   }
 
@@ -778,7 +777,6 @@ export class MessageLogComponent extends mix(BaseListComponent)
   ngOnDestroy() {
     this.receivedToFieldSub.unsubscribe();
   }
-
 }
 
 interface DateInterval {
