@@ -2,8 +2,6 @@ package eu.domibus.core.spring;
 
 import ch.qos.logback.classic.LoggerContext;
 import eu.domibus.core.plugin.classloader.PluginClassLoader;
-import eu.domibus.core.util.WarningUtil;
-import eu.domibus.logging.DomibusLogger;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
