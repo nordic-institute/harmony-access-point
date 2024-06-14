@@ -2,6 +2,8 @@ package eu.domibus.core.spring;
 
 import ch.qos.logback.classic.LoggerContext;
 import eu.domibus.core.plugin.classloader.PluginClassLoader;
+import eu.domibus.core.util.WarningUtil;
+import eu.domibus.logging.DomibusLogger;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
@@ -60,9 +62,13 @@ public class DomibusContextLoaderListenerTest {
     }
 
     @Test
-    public void contextDestroyed_ok(@Injectable ServletContextEvent servletContextEvent,
-                                    @Injectable ContextLoaderListener contextLoaderListener,
-                                    @Injectable ServletContext servletContext) {
+    public void contextDestroyed_ok(@Mocked ServletContextEvent servletContextEvent,
+                                    @Mocked ContextLoaderListener contextLoaderListener,
+                                    @Mocked LoggerFactory loggerFactory,
+                                    @Mocked LoggerContext loggerContext,
+                                    @Mocked DomibusLogger domibusLogger) {
+        Deencapsulation.setField(domibusContextLoaderListener, "LOG", domibusLogger);
+        Deencapsulation.setField(ShutdownUtils.class, "LOG", domibusLogger);
 
         new Expectations() {{
             servletContextEvent.getServletContext();
@@ -71,8 +77,22 @@ public class DomibusContextLoaderListenerTest {
 
         domibusContextLoaderListener.contextDestroyed(servletContextEvent);
 
-        Assertions.assertTrue(pluginClassLoader.isCloseBeingCalled());
-        new Verifications() {{
+        Assert.assertTrue(pluginClassLoader.isCloseBeingCalled());
+        new FullVerificationsInOrder() {{
+            //super.contextDestroyed
+            contextLoaderListener.contextDestroyed(servletContextEvent);
+            times = 1;
+
+            domibusLogger.info("Closing PluginClassLoader");
+            times = 1;
+
+            domibusLogger.warn(WarningUtil.warnOutput("Domibus is stopping."));
+            times = 1;
+
+
+            domibusLogger.info("Stop ch.qos.logback.classic.LoggerContext");
+            times = 1;
+
             loggerContext.stop();
             times = 1;
         }};
@@ -92,10 +112,14 @@ public class DomibusContextLoaderListenerTest {
     }
 
     @Test
-    @Disabled("EDELIVERY-6896 fails when run test class")
-    public void contextDestroyed_exception(@Injectable ServletContextEvent servletContextEvent,
-                                           @Injectable ContextLoaderListener contextLoaderListener,
-                                           @Injectable ServletContext servletContext) {
+    public void contextDestroyed_exception(@Mocked ServletContextEvent servletContextEvent,
+                                           @Mocked ContextLoaderListener contextLoaderListener,
+                                           @Mocked LoggerFactory loggerFactory,
+                                           @Mocked LoggerContext loggerContext,
+                                           @Mocked DomibusLogger domibusLogger) {
+        Deencapsulation.setField(domibusContextLoaderListener, "LOG", domibusLogger);
+        Deencapsulation.setField(ShutdownUtils.class, "LOG", domibusLogger);
+
         pluginClassLoader.throwExceptionOnClose();
 
         new Expectations() {{
@@ -105,8 +129,24 @@ public class DomibusContextLoaderListenerTest {
 
         domibusContextLoaderListener.contextDestroyed(servletContextEvent);
 
-        Assertions.assertTrue(pluginClassLoader.isCloseBeingCalled());
-        new Verifications() {{
+        Assert.assertTrue(pluginClassLoader.isCloseBeingCalled());
+        new FullVerificationsInOrder() {{
+            //super.contextDestroyed
+            contextLoaderListener.contextDestroyed(servletContextEvent);
+            times = 1;
+
+            domibusLogger.info("Closing PluginClassLoader");
+            times = 1;
+
+            domibusLogger.warn(anyString, (Throwable) any);
+            times = 1;
+
+            domibusLogger.warn(WarningUtil.warnOutput("Domibus is stopping."));
+            times = 1;
+
+            domibusLogger.info("Stop ch.qos.logback.classic.LoggerContext");
+            times = 1;
+
             loggerContext.stop();
             times = 1;
         }};
