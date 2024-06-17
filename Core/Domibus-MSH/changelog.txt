@@ -9,6 +9,10 @@ Domibus 5.2
 - Dynamic discovery: add support for multiple SML zones
 - Dynamic discovery: possibility to skip DNS lookup in case of using a central SMP
 - The property 'domibus.sender.trust.validation.expression' renamed to 'domibus.sender.trust.validation.expressions'. Now this property will accept one or more comma-separated regular expressions.
+Domibus 5.1.5
+- New property to enforce strong rules for all Domibus properties of type password
+- Update the configuration of Weblogic datasource, eDeliveryDs, to disable support for global transactions
+- Security updates on the libraries and Domibus APIs
 Domibus 5.1.4
 - Added endpoint for refreshing DSS Trusted lists. Can be accessed with POST /ext/trustedlists/refreshoperation
 - Added domibus properties for quartz data source in Tomcat
