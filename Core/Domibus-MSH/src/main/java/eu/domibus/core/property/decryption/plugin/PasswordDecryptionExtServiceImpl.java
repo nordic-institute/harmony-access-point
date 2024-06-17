@@ -1,4 +1,4 @@
-package eu.domibus.core.property.encryption.plugin;
+package eu.domibus.core.property.decryption.plugin;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
@@ -21,16 +21,12 @@ public class PasswordDecryptionExtServiceImpl implements PasswordDecryptionExtSe
 
     protected final PasswordDecryptionService passwordDecryptionService;
 
-    protected final PasswordEncryptionContextFactory passwordEncryptionContextFactory;
-
     protected final DomibusCoreMapper coreMapper;
 
     public PasswordDecryptionExtServiceImpl(
-            PasswordEncryptionContextFactory passwordEncryptionContextFactory,
             PasswordDecryptionService passwordDecryptionService,
             DomibusCoreMapper coreMapper) {
         this.passwordDecryptionService = passwordDecryptionService;
-        this.passwordEncryptionContextFactory = passwordEncryptionContextFactory;
         this.coreMapper = coreMapper;
     }
 
