@@ -5,6 +5,7 @@ import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.property.decryption.plugin.PasswordDecryptionExtServiceImpl;
 import eu.domibus.core.property.encryption.plugin.PasswordEncryptionExtServiceImpl;
 import eu.domibus.ext.domain.DomainDTO;
+import eu.domibus.ext.domain.PasswordEncryptionResultDTO;
 import eu.domibus.ext.services.PasswordDecryptionExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -13,8 +14,14 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import static eu.domibus.api.property.DomibusConfigurationService.PASSWORD_ENCRYPTION_ACTIVE_PROPERTY;
+import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.DISPATCHER_PUSH_AUTH_PASSWORD;
 import static org.apache.commons.lang3.StringUtils.isNoneBlank;
 
+/**
+ * @author Soumya Chandran
+ * @since 5.2
+ */
 public class PasswordDecryptionExtServiceIT extends AbstractWSPluginTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PasswordDecryptionExtServiceIT.class);
@@ -34,17 +41,19 @@ public class PasswordDecryptionExtServiceIT extends AbstractWSPluginTestIT {
     @Autowired
     private DomibusCoreMapper coreMapper;
 
+    @Autowired
+    private PasswordEncryptionExtServiceImpl passwordEncryptionService;
+
     @Test
     public void decryptProperty() {
-        String username = wsPluginPropertyManager.getKnownPropertyValue(WSPluginPropertyManager.DISPATCHER_PUSH_AUTH_USERNAME);
-        String password = wsPluginPropertyManager.getKnownPropertyValue(WSPluginPropertyManager.DISPATCHER_PUSH_AUTH_PASSWORD);
+        String password = wsPluginPropertyManager.getKnownPropertyValue(DISPATCHER_PUSH_AUTH_PASSWORD);
         final DomainDTO domain = coreMapper.domainToDomainDTO(domainContextProvider.getCurrentDomainSafely());
         LOG.debug("Decrypting wsplugin.push.auth property password [{}] for domain [{}]", password, domain);
         String decryptedPassword = "";
-        if (isNoneBlank(username, password)) {
-            decryptedPassword = passwordDecryptionExtService.decryptProperty(domain, username, password);
+        if (isNoneBlank(DISPATCHER_PUSH_AUTH_PASSWORD, password)) {
+            decryptedPassword = passwordDecryptionExtService.decryptProperty(domain, DISPATCHER_PUSH_AUTH_PASSWORD, password);
         }
-        Assertions.assertNotEquals(decryptedPassword, password);
+        Assertions.assertEquals(decryptedPassword, password);
     }
 
     @Test
@@ -57,6 +66,24 @@ public class PasswordDecryptionExtServiceIT extends AbstractWSPluginTestIT {
     public void isValueEncryptedBlank() {
         boolean isValueEncrypted = passwordDecryptionExtService.isValueEncrypted("");
         Assertions.assertFalse(isValueEncrypted);
+    }
+
+    @Test
+    public void decryptPropertyIfEncrypted() {
+        String encryptionOldValue = domibusPropertyProvider.getProperty(PASSWORD_ENCRYPTION_ACTIVE_PROPERTY);
+        String oldPassword = wsPluginPropertyManager.getKnownPropertyValue(DISPATCHER_PUSH_AUTH_PASSWORD);
+        final DomainDTO domain = coreMapper.domainToDomainDTO(domainContextProvider.getCurrentDomainSafely());
+        domibusPropertyProvider.setProperty(PASSWORD_ENCRYPTION_ACTIVE_PROPERTY, "true");
+        domibusPropertyProvider.setProperty(DISPATCHER_PUSH_AUTH_PASSWORD, "passwordtest");
+
+        final PasswordEncryptionResultDTO passwordEncryptionResult = passwordEncryptionService.encryptProperty(domain, "wsplugin.push.auth.password", oldPassword);
+        Assertions.assertTrue(passwordEncryptionResult.getFormattedBase64EncryptedValue().contains("ENC"));
+
+        String decryptedPassword = passwordDecryptionExtService.decryptPropertyIfEncrypted(domain, "wsplugin.push.auth.password", passwordEncryptionResult.getFormattedBase64EncryptedValue());
+        Assertions.assertEquals(decryptedPassword, "passwordtest");
+
+        domibusPropertyProvider.setProperty(PASSWORD_ENCRYPTION_ACTIVE_PROPERTY, encryptionOldValue);
+        domibusPropertyProvider.setProperty(DISPATCHER_PUSH_AUTH_PASSWORD, oldPassword);
     }
 
 }
