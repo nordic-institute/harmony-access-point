@@ -88,11 +88,10 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
         String policyName = null;
         String messageId = null;
         LegConfiguration legConfiguration;
-        Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata;
         Ebms3Messaging ebms3Messaging = null;
 
         try {
-            ebms3MessagingWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(message);
+            Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(message);
 
             ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
 
