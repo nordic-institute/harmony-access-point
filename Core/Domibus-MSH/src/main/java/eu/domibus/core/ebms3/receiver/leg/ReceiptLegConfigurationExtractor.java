@@ -4,12 +4,13 @@ import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.message.acknowledge.MessageAcknowledgeException;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.api.model.UserMessage;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.binding.soap.SoapMessage;
@@ -37,7 +38,7 @@ public class ReceiptLegConfigurationExtractor extends AbstractSignalLegConfigura
     }
 
     @Override
-    public LegConfiguration process() throws EbMS3Exception {
+    public LegConfiguration process(SecurityProfile securityProfile) throws EbMS3Exception {
         LOG.debug("Extracting configuration for receipt");
         String messageId = ebms3Messaging.getSignalMessage().getMessageInfo().getRefToMessageId();
         //@thom check it the MessageAcknolegde service is not a better choice here. The getMessage is not exposed via the api.
@@ -54,14 +55,13 @@ public class ReceiptLegConfigurationExtractor extends AbstractSignalLegConfigura
             LOG.debug("Exchange context (pull exchange), pModeKey [{}]", pModeKey);
         }
         setUpMessage(pModeKey);
-        return pModeProvider.getLegConfiguration(pModeKey);
+        return pModeProvider.getLegConfiguration(pModeKey, securityProfile);
     }
 
     @Override
     public void accept(MessageLegConfigurationVisitor visitor) {
         visitor.visit(this);
     }
-
 
     public void setUserMessageDao(UserMessageDao userMessageDao) {
         this.userMessageDao = userMessageDao;

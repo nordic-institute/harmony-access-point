@@ -390,8 +390,8 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         //skip payload and property profile validations for message fragments
         if (ebms3MessageFragmentType == null) {
             try {
-                payloadProfileValidator.validate(userMessage, partInfoList, pmodeKey);
-                propertyProfileValidator.validate(userMessage, pmodeKey);
+                payloadProfileValidator.validate(userMessage, partInfoList, legConfiguration);
+                propertyProfileValidator.validate(userMessage, legConfiguration);
             } catch (EbMS3Exception e) {
                 e.setMshRole(MSHRole.RECEIVING);
                 throw e;

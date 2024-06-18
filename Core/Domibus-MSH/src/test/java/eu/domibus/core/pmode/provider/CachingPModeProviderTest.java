@@ -924,7 +924,8 @@ public class CachingPModeProviderTest {
             result = pushProcessPartyExtractor;
 
         }};
-        String legName = cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null);
+        String legName = cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole,
+                responderRole, null, null, null);
         assertEquals(expectedLegName, legName);
     }
 
@@ -949,7 +950,7 @@ public class CachingPModeProviderTest {
         }};
 
         try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, notMyInitiatorRole, responderRole, null, null);
+            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, notMyInitiatorRole, responderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with InitiatorRole mismatch details!");
         } catch (EbMS3Exception ex) {
             assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
@@ -977,7 +978,7 @@ public class CachingPModeProviderTest {
             result = true;
         }};
         try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, notMyResponderRole, null, null);
+            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, notMyResponderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with ResponderRole mismatch details!");
         } catch (EbMS3Exception ex) {
             assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
@@ -1006,7 +1007,7 @@ public class CachingPModeProviderTest {
             result = true;
         }};
         try {
-            cachingPModeProvider.findLegName(agreement, incorrectSender, incorrectReceiver, service, action, initiatorRole, responderRole, null, null);
+            cachingPModeProvider.findLegName(agreement, incorrectSender, incorrectReceiver, service, action, initiatorRole, responderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with Initiator and Responder mismatch details!");
         } catch (EbMS3Exception ex) {
             assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
@@ -1040,7 +1041,8 @@ public class CachingPModeProviderTest {
             result = true;
         }};
         try {
-            cachingPModeProvider.findLegName(incorrectAgreement, incorrectSender, incorrectReceiver, service, action, incorrectInitiatorRole, incorrectResponderRole, null, null);
+            cachingPModeProvider.findLegName(incorrectAgreement, incorrectSender, incorrectReceiver, service, action,
+                    incorrectInitiatorRole, incorrectResponderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with all mismatch details!");
         } catch (EbMS3Exception ex) {
             assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
@@ -1072,7 +1074,7 @@ public class CachingPModeProviderTest {
         };
 
         try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null);
+            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with Leg mismatch details!");
         } catch (EbMS3Exception ex) {
             assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
@@ -1098,7 +1100,7 @@ public class CachingPModeProviderTest {
 
         }};
         try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null);
+            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with Service and Action mismatch details!");
         } catch (EbMS3Exception ex) {
             assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to start with:" + expectedErrorMsgStart);
@@ -1457,7 +1459,7 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.findActionName(action);
             result = action;
 
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null);
+            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
             result = legName;
         }};
 

@@ -6,6 +6,8 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.messaging.MessagingException;
 import eu.domibus.api.model.*;
+import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import mockit.*;
@@ -61,6 +63,12 @@ public class MessageUtilTest {
 
     @Injectable
     SoapUtil soapUtil;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
+    SecurityProfileService securityProfileService;
 
     @Test
     public void getMessaging(@Injectable SOAPMessage soapMessage,

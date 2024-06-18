@@ -2,9 +2,16 @@ package eu.domibus.core.ebms3.receiver.handler;
 
 import com.codahale.metrics.MetricRegistry;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileMetadata;
+import eu.domibus.api.util.SoapElementsExtractorUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -15,6 +22,7 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.MessageUtil;
+import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -29,6 +37,7 @@ import java.io.IOException;
 import java.util.Optional;
 
 import static com.codahale.metrics.MetricRegistry.name;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES;
 
 /**
  * Common behaviour for handling incoming AS4 messages
@@ -63,10 +72,25 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
     @Autowired
     protected MetricRegistry metricRegistry;
 
+    @Autowired
+    protected SoapUtil soapUtil;
+
+    @Autowired
+    protected SoapElementsExtractorUtil soapElementsExtractorUtil;
+
+    @Autowired
+    protected SecurityProfileService securityProfileService;
+
+    @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
+    @Autowired
+    protected DomainContextProvider domainContextProvider;
+
     @Override
     @Timer(clazz = AbstractIncomingMessageHandler.class, value = "processMessage")
     @Counter(clazz = AbstractIncomingMessageHandler.class, value = "processMessage")
-    public SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging ebms3Messaging) {
+    public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         String pmodeKey = null;
         try {
             pmodeKey = (String) request.getProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
@@ -75,6 +99,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
             LOG.error("Cannot find PModeKey property for incoming Message", soapEx);
             assert false;
         }
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
         boolean testMessage = userMessage.isTestMessage();
         if(testMessage) {
@@ -86,7 +111,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
                             try {
                                 testMessageCounter= metricRegistry.counter(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "counter"));
                                 testMessageCounter.inc();
-                                return processMessage(request, ebms3Messaging, finalPmodeKey, userMessage, true);
+                                return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, finalPmodeKey, userMessage, true);
                             } finally {
                                 Optional.ofNullable(testMessageCounter).ifPresent(com.codahale.metrics.Counter::dec);
                             }
@@ -98,13 +123,27 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
                 throw new WebServiceException("Unexpected exception", e);    //should never happen
             }
         }
-        return processMessage(request, ebms3Messaging, pmodeKey, userMessage, false);
+        return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, pmodeKey, userMessage, false);
     }
 
-    private SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging ebms3Messaging, String pmodeKey, UserMessage userMessage, Boolean testMessage) {
+    private SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata, String pmodeKey, UserMessage userMessage, Boolean testMessage) {
         SOAPMessage responseMessage;
         LOG.info("Using pmodeKey {}", pmodeKey);
-        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
+
+        LegConfiguration legConfiguration;
+
+        final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (areMultipleLegsSupported) {
+            SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
+            //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
+            SecurityProfile securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
+                                                                                                                securityProfileMetadata.getEncryptionMethod());
+            legConfiguration = pModeProvider.getLegConfiguration(pmodeKey, securityProfile);
+        } else {
+            legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
+        }
+
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         try {
             responseMessage = processMessage(legConfiguration, pmodeKey, request, ebms3Messaging, testMessage);
             LOG.businessInfo(Boolean.TRUE.equals(testMessage) ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,

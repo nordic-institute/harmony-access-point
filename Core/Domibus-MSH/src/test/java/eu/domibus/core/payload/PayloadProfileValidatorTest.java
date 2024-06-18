@@ -57,7 +57,7 @@ public class PayloadProfileValidatorTest {
         property.setValue("someOtherValue");
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), PMODE_KEY));
+                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY)));
     }
 
     @Test
@@ -73,7 +73,7 @@ public class PayloadProfileValidatorTest {
         property.setValue(COMPRESSION_PROPERTY_VALUE);
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), PMODE_KEY));
+                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY)));
     }
 
     @Test
@@ -96,7 +96,7 @@ public class PayloadProfileValidatorTest {
         partInfo.setPartProperties(new HashSet<>(Arrays.asList(propertyCompression, propertyMimeType)));
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), PMODE_KEY));
+                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY)));
     }
 
     @Test
@@ -112,7 +112,7 @@ public class PayloadProfileValidatorTest {
         PartInfo partInfo = buildPartInfo(PART_HREF);
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), PMODE_KEY));
+                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY)));
     }
 
     private static LegConfiguration getLegConfiguration(PayloadProfile payloadProfile) {
@@ -151,7 +151,7 @@ public class PayloadProfileValidatorTest {
         PartInfo partInfo = buildPartInfo(PART_HREF);
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), PMODE_KEY));
+                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY)));
     }
 
     @Test
@@ -169,7 +169,7 @@ public class PayloadProfileValidatorTest {
         }};
         PartInfo partInfo = buildPartInfo(PART_HREF);
 
-        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), PMODE_KEY);
+        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY));
     }
 
     @Test
@@ -184,7 +184,7 @@ public class PayloadProfileValidatorTest {
         }};
         PartInfo partInfo = buildPartInfo(PART_HREF);
 
-        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), PMODE_KEY);
+        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY));
     }
 
     private static Payload getPayload(String name, String mimeType) {

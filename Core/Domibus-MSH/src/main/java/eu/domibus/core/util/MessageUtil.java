@@ -5,6 +5,9 @@ import eu.domibus.api.ebms3.model.*;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.exceptions.DomibusDateTimeException;
 import eu.domibus.api.messaging.MessagingException;
+import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -13,7 +16,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.cxf.binding.soap.SoapMessage;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.NamedNodeMap;
@@ -37,6 +39,7 @@ import javax.xml.transform.stream.StreamResult;
 import java.io.StringWriter;
 import java.util.*;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES;
 import static org.apache.wss4j.common.WSS4JConstants.WSU_NS;
 import static org.apache.wss4j.common.WSS4JConstants.WSU_PREFIX;
 
@@ -87,6 +90,7 @@ public class MessageUtil {
     public static final String TYPE = "type";
     public static final String HREF = "href";
     public static final String PART_PROPERTIES = "PartProperties";
+    public static final String SIGNATURE = "Signature";
 
     protected final JAXBContext jaxbContext;
 
@@ -98,23 +102,31 @@ public class MessageUtil {
 
     protected XMLUtil xmlUtil;
 
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
+    protected SecurityProfileService securityProfileService;
+
     public MessageUtil(@Qualifier("jaxbContextEBMS") JAXBContext jaxbContext,
                        @Qualifier("jaxbContextMessageFragment") JAXBContext jaxbContextMessageFragment,
                        DomibusDateFormatter domibusDateFormatter,
                        SoapUtil soapUtil,
-                       XMLUtil xmlUtil) {
+                       XMLUtil xmlUtil,
+                       DomibusPropertyProvider domibusPropertyProvider,
+                       SecurityProfileService securityProfileService) {
         this.jaxbContext = jaxbContext;
         this.jaxbContextMessageFragment = jaxbContextMessageFragment;
         this.domibusDateFormatter = domibusDateFormatter;
         this.soapUtil = soapUtil;
         this.xmlUtil = xmlUtil;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.securityProfileService = securityProfileService;
     }
 
     @SuppressWarnings("unchecked")
     public Ebms3Messaging getMessaging(final SOAPMessage soapMessage) throws SOAPException, JAXBException, XMLStreamException, TransformerException {
         LOG.debug("Unmarshalling the Messaging instance from the SOAPMessage");
 
-        final Node messagingXml = (Node) soapMessage.getSOAPHeader().getChildElements(ObjectFactory._Messaging_QNAME).next();
+        final Node messagingXml = soapMessage.getSOAPHeader().getChildElements(ObjectFactory._Messaging_QNAME).next();
 
         XMLStreamReader reader = xmlUtil.getXmlStreamReaderFromNode(messagingXml);
 
@@ -125,9 +137,20 @@ public class MessageUtil {
         return ebms3Messaging;
     }
 
-    public Ebms3Messaging getMessagingFromSoapMessage(SoapMessage soapMessage) {
-        SOAPMessage originalMsg = soapMessage.getContent(SOAPMessage.class);
-        return getMessage(originalMsg);
+    public Ebms3MessagingWithSecurityProfileMetadata getMessagingWithSecurityProfileMetadata(final SOAPMessage soapMessage) throws SOAPException, JAXBException, XMLStreamException, TransformerException {
+        LOG.debug("Unmarshalling the Ebms3MessagingWithSecurityProfileMetadata instance from the SOAPMessage");
+
+        final Ebms3Messaging ebms3Messaging = getMessaging(soapMessage);
+        final Node securityXml = soapMessage.getSOAPHeader().getChildElements(ObjectFactory._Security_QNAME).next();
+
+        XMLStreamReader reader = xmlUtil.getXmlStreamReaderFromNode(securityXml);
+
+        final Unmarshaller unmarshaller = jaxbContext.createUnmarshaller(); //Those are not thread-safe, therefore a new one is created each call
+        final JAXBElement<SecurityProfileMetadata> root = (JAXBElement<SecurityProfileMetadata>) unmarshaller.unmarshal(reader);
+        final SecurityProfileMetadata securityProfileMetadata = root.getValue();
+
+        reader.close();
+        return new Ebms3MessagingWithSecurityProfileMetadata(ebms3Messaging, securityProfileMetadata);
     }
 
     /**
@@ -137,8 +160,31 @@ public class MessageUtil {
      * @throws EbMS3Exception in the case of a Business error while parsing the {@link SOAPMessage}
      */
     public Ebms3Messaging getMessagingWithDom(final SOAPMessage soapMessage) throws SOAPException, EbMS3Exception {
-        final Node messagingNode = (Node) soapMessage.getSOAPHeader().getChildElements(ObjectFactory._Messaging_QNAME).next();
+        final Node messagingNode = getMessagingNode(soapMessage);
         return getMessagingWithDom(messagingNode);
+    }
+
+    public Node getMessagingNode(SOAPMessage soapMessage) throws SOAPException {
+        return soapMessage.getSOAPHeader().getChildElements(ObjectFactory._Messaging_QNAME).next();
+    }
+
+    public Ebms3MessagingWithSecurityProfileMetadata getMessagingAndSecurityProfileMetadataWithDom(final Node messagingNode) throws SOAPException, EbMS3Exception {
+        SecurityProfileMetadata securityProfileMetadata = null;
+
+        final Node securityHeaderNode = messagingNode.getNextSibling();
+        if (securityHeaderNode == null) {
+            LOG.debug("No security header found in the messaging node");
+            return null;
+        }
+
+        //add security profile attribute only if the message is not a signal message. If the security header contains only the signature it is a Signal Message
+        boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (areMultipleLegsSupported && securityHeaderNode.getFirstChild() != null &&
+                securityHeaderNode.getFirstChild().getLocalName() != null && !securityHeaderNode.getFirstChild().getLocalName().equalsIgnoreCase(SIGNATURE)) {
+            securityProfileMetadata = securityProfileService.getSecurityProfileMetadata(securityHeaderNode);
+        }
+
+        return new Ebms3MessagingWithSecurityProfileMetadata(getMessagingWithDom(messagingNode), securityProfileMetadata);
     }
 
     public Ebms3Messaging getMessagingWithDom(final Node messagingNode) throws SOAPException, EbMS3Exception {
@@ -464,6 +510,7 @@ public class MessageUtil {
 
         final QName name = new QName(WSU_NS, LOCAL_NAME, WSU_PREFIX);
         result.put(name, nodeValue);
+
         return result;
     }
 
@@ -716,6 +763,16 @@ public class MessageUtil {
             throw new MessagingException("Not possible to getMessage", e);
         }
         return ebms3Messaging;
+    }
+
+    public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(SOAPMessage request) {
+        Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata;
+        try {
+            ebms3MessagingWithSecurityProfileMetadata = getMessagingWithSecurityProfileMetadata(request);
+        } catch (SOAPException | JAXBException | XMLStreamException | TransformerException e) {
+            throw new MessagingException("Not possible to getMessage", e);
+        }
+        return ebms3MessagingWithSecurityProfileMetadata;
     }
 
 }

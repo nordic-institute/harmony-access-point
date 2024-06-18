@@ -10,6 +10,7 @@ import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileException;
+import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.api.util.SoapElementsExtractorUtil;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.algorithm.DomibusAlgorithmSuiteLoader;
@@ -23,6 +24,7 @@ import org.apache.neethi.Policy;
 import org.apache.wss4j.common.WSS4JConstants;
 import org.apache.wss4j.policy.model.AlgorithmSuite;
 import org.springframework.stereotype.Service;
+import org.w3c.dom.Node;
 
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
@@ -45,16 +47,19 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
 
     protected final DomainContextProvider domainContextProvider;
 
+    protected final SoapElementsExtractorUtil soapElementsExtractorUtil;
+
     public SecurityProfileServiceImpl(DomibusAlgorithmSuiteLoader domibusAlgorithmSuiteLoader,
                                       PolicyService policyService,
                                       PModeProvider pModeProvider,
                                       MultiDomainCryptoService multiDomainCertificateProvider,
-                                      DomainContextProvider domainContextProvider) {
+                                      DomainContextProvider domainContextProvider, SoapElementsExtractorUtil soapElementsExtractorUtil) {
         this.domibusAlgorithmSuiteLoader = domibusAlgorithmSuiteLoader;
         this.policyService = policyService;
         this.pModeProvider = pModeProvider;
         this.multiDomainCertificateProvider = multiDomainCertificateProvider;
         this.domainContextProvider = domainContextProvider;
+        this.soapElementsExtractorUtil = soapElementsExtractorUtil;
     }
 
     @Override
@@ -152,6 +157,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
      * {@inheritDoc}
      */
     public SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(String signatureAlgorithm, String encryptionAlgorithm) throws SecurityProfileException {
+        //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
         if (signatureAlgorithm.equalsIgnoreCase(WSS4JConstants.RSA_SHA256) &&
                 encryptionAlgorithm.equalsIgnoreCase(SoapElementsExtractorUtil.ENCRYPTION_METHOD_ALGORITHM_RSA)) {
             return SecurityProfile.RSA;
@@ -165,5 +171,28 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
             throw new SecurityProfileException("No Security Profile can be determined for signature algorithm: " + signatureAlgorithm +
                     " and encryption algorithm: " + encryptionAlgorithm);
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(Node soapSecurityHeader) throws SecurityProfileException {
+        String encryptionAlgorithm = soapElementsExtractorUtil.getEncryptionAlgorithm(soapSecurityHeader);
+        String signatureAlgorithm = soapElementsExtractorUtil.getSignatureAlgorithm(soapSecurityHeader);
+
+        return getSecurityProfileBasedOnMessageAlgorithms(signatureAlgorithm, encryptionAlgorithm);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public SecurityProfileMetadata getSecurityProfileMetadata(Node soapSecurityHeader) throws SecurityProfileException {
+        //the Security Profile is determined at a later point based on the algorithms extracted from the Security Header
+        return new SecurityProfileMetadata(null,
+                soapElementsExtractorUtil.getEncryptionAlgorithm(soapSecurityHeader),
+                null,
+                null,
+                soapElementsExtractorUtil.getSignatureAlgorithm(soapSecurityHeader)
+        );
     }
 }
