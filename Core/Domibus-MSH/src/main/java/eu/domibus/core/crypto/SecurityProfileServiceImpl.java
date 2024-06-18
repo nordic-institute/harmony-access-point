@@ -53,7 +53,8 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
                                       PolicyService policyService,
                                       PModeProvider pModeProvider,
                                       MultiDomainCryptoService multiDomainCertificateProvider,
-                                      DomainContextProvider domainContextProvider, SoapElementsExtractorUtil soapElementsExtractorUtil) {
+                                      DomainContextProvider domainContextProvider,
+                                      SoapElementsExtractorUtil soapElementsExtractorUtil) {
         this.domibusAlgorithmSuiteLoader = domibusAlgorithmSuiteLoader;
         this.policyService = policyService;
         this.pModeProvider = pModeProvider;
