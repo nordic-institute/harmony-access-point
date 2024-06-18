@@ -101,14 +101,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             LegConfigurationExtractor legConfigurationExtractor = serverInMessageLegConfigurationFactory.extractMessageConfiguration(message, ebms3Messaging);
             if (legConfigurationExtractor == null) return;
 
-            SecurityProfile securityProfile = null;
-            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-            if (areMultipleLegsSupported) {
-                SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
-                //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
-                securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
-                                                                                                    securityProfileMetadata.getEncryptionMethod());
-            }
+            SecurityProfile securityProfile = getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
             legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
 
             policyName = legConfiguration.getSecurity().getPolicy();
@@ -146,6 +139,18 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                     .mshRole(MSHRole.RECEIVING)
                     .build());
         }
+    }
+
+    private SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
+        SecurityProfile securityProfile = null;
+        boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (areMultipleLegsSupported) {
+            SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
+            //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
+            securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
+                                                                                                securityProfileMetadata.getEncryptionMethod());
+        }
+        return securityProfile;
     }
 
     protected void saveRawMessageMessageContext(SoapMessage message) throws IOException {
