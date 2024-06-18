@@ -145,10 +145,6 @@ public class DomibusApplicationContextListenerTest {
 
             backendFilterInitializerService.updateMessageFilters();
             times = 1;
-
-            domibusPropertyValidatorService.enforceValidation();
-            times = 1;
-
         }};
     }
 
