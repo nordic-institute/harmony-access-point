@@ -209,19 +209,6 @@ public class ObjectFactory {
 
     /**
      * Create an instance of
-     * {@link JAXBElement }{@code <}{@link eu.domibus.api.security.SecurityProfileMetadata }{@code >}}
-     *
-     * @param value the {@link eu.domibus.api.security.SecurityProfileMetadata } value
-     *
-     * @return a new instance of {@link JAXBElement }{@code <}{@link eu.domibus.api.security.SecurityProfileMetadata }{@code >}}
-     */
-    @XmlElementDecl(namespace = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd", name = "Security")
-    public JAXBElement<SecurityProfileMetadata> createSecurityProfileMetadata(final SecurityProfileMetadata value) {
-        return new JAXBElement<>(ObjectFactory._Security_QNAME, SecurityProfileMetadata.class, null, value);
-    }
-
-    /**
-     * Create an instance of
      * {@link JAXBElement }{@code <}{@link Ebms3Messaging }{@code >}}
      *
      * @param value the {@link Ebms3Messaging } value
