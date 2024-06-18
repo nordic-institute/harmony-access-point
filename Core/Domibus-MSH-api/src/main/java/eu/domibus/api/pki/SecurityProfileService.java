@@ -63,15 +63,6 @@ public interface SecurityProfileService {
     SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(String signatureAlgorithm, String encryptionAlgorithm) throws SecurityProfileException;
 
     /**
-     * Retrieves the Security Profile from the <wsse:SecurityHeader> of an XML representing a cxf SoapMessage
-     *
-     * @param soapSecurityHeader the Node representing the security header
-     * @throws SecurityProfileException is thrown when the signature algorithm and encryption algorithm do not match with a security profile
-     * @return the determined Security Profile
-     */
-    SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(Node soapSecurityHeader) throws SecurityProfileException;
-
-    /**
      * Retrieves the Security Profile Metadata from the security header node of the cxf SoapMessage. The SecurityProfile inside
      * the SecurityProfileMetadata returned object is null and will be set at a later point in time
      *

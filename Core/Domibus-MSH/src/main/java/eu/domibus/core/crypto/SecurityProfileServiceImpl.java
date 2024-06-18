@@ -177,16 +177,6 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
     /**
      * {@inheritDoc}
      */
-    public SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(Node soapSecurityHeader) throws SecurityProfileException {
-        String encryptionAlgorithm = soapElementsExtractorUtil.getEncryptionAlgorithm(soapSecurityHeader);
-        String signatureAlgorithm = soapElementsExtractorUtil.getSignatureAlgorithm(soapSecurityHeader);
-
-        return getSecurityProfileBasedOnMessageAlgorithms(signatureAlgorithm, encryptionAlgorithm);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
     public SecurityProfileMetadata getSecurityProfileMetadata(Node soapSecurityHeader) throws SecurityProfileException {
         //the Security Profile is determined at a later point based on the algorithms extracted from the Security Header
         return new SecurityProfileMetadata(null,
