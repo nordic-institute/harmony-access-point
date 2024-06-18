@@ -388,7 +388,7 @@ public class CertificateServiceImpl implements CertificateService {
             } else {
                 // we need to copy the certificates to a store with the same props as the ones on disk store
                 LOG.info("New and current stores have different type and/or password and isAllowChangingDiskStoreProps is false, so persisting it with the old properties.");
-                KeyStore destStore = KeyStoreUtils.getNewKeystore(persistenceInfo.getType());
+                KeyStore destStore = certificateHelper.getNewKeystore(persistenceInfo.getType());
                 copyStoreCertificates(uploadedStore, destStore);
                 keystorePersistenceService.saveStore(destStore, persistenceInfo);
             }
