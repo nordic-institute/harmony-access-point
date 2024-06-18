@@ -5,13 +5,11 @@ import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileMetadata;
-import eu.domibus.api.util.SoapElementsExtractorUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -22,7 +20,6 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.MessageUtil;
-import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -73,19 +70,10 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
     protected MetricRegistry metricRegistry;
 
     @Autowired
-    protected SoapUtil soapUtil;
-
-    @Autowired
-    protected SoapElementsExtractorUtil soapElementsExtractorUtil;
-
-    @Autowired
     protected SecurityProfileService securityProfileService;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Autowired
-    protected DomainContextProvider domainContextProvider;
 
     @Override
     @Timer(clazz = AbstractIncomingMessageHandler.class, value = "processMessage")
