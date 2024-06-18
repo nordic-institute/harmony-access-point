@@ -118,18 +118,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         SOAPMessage responseMessage;
         LOG.info("Using pmodeKey {}", pmodeKey);
 
-        LegConfiguration legConfiguration;
-
-        final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-        if (areMultipleLegsSupported) {
-            SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
-            //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
-            SecurityProfile securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
-                                                                                                                securityProfileMetadata.getEncryptionMethod());
-            legConfiguration = pModeProvider.getLegConfiguration(pmodeKey, securityProfile);
-        } else {
-            legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
-        }
+        LegConfiguration legConfiguration = getLegConfiguration(ebms3MessagingWithSecurityProfileMetadata, pmodeKey);
 
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         try {
@@ -151,6 +140,22 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
             throw new WebServiceException(e);
         }
         return responseMessage;
+    }
+
+    private LegConfiguration getLegConfiguration(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata, String pmodeKey) {
+        LegConfiguration legConfiguration;
+
+        final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (areMultipleLegsSupported) {
+            SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
+            //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
+            SecurityProfile securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
+                                                                                                                securityProfileMetadata.getEncryptionMethod());
+            legConfiguration = pModeProvider.getLegConfiguration(pmodeKey, securityProfile);
+        } else {
+            legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
+        }
+        return legConfiguration;
     }
 
     protected abstract SOAPMessage processMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
