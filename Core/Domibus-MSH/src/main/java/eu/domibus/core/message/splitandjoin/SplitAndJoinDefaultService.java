@@ -247,11 +247,9 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         userMessage.setSourceMessage(true);
 
         MessageExchangeConfiguration userMessageExchangeContext;
-        LegConfiguration legConfiguration;
         try {
             userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING);
             String sourcePmodeKey = userMessageExchangeContext.getPmodeKey();
-            legConfiguration = pModeProvider.getLegConfiguration(sourcePmodeKey);
             sourceRequest.setProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, sourcePmodeKey);
         } catch (EbMS3Exception | SOAPException e) {
             throw new SplitAndJoinException("Error getting the pmodeKey", e);
