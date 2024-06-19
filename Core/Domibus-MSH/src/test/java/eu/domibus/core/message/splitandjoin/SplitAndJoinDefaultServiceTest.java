@@ -228,10 +228,7 @@ public class SplitAndJoinDefaultServiceTest {
                                     @Injectable final Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata,
                                     @Injectable final Ebms3UserMessage ebms3UserMessage,
                                     @Injectable final UserMessage userMessage,
-                                    @Injectable final PartInfo partInfo,
-                                    @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration,
-                                    @Injectable LegConfiguration legConfiguration
-    ) throws EbMS3Exception {
+                                    @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration) throws EbMS3Exception {
         String sourceMessageId = "123";
         String sourceMessageFile = "invoice.pdf";
         String backendName = "mybackend";
