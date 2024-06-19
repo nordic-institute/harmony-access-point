@@ -1,6 +1,5 @@
 package eu.domibus.api.security;
 
-import javax.xml.bind.annotation.*;
 import java.util.Objects;
 
 /**
@@ -9,22 +8,16 @@ import java.util.Objects;
  * @author Lucian FURCA
  * @since 5.2
  */
-@XmlAccessorType(XmlAccessType.FIELD)
-@XmlType(name = "Security", propOrder = {"securityProfile","encryptionMethod", "agreementMethod", "keyDerivationMethod", "signatureMethod"})
-@XmlRootElement(name = "Security")
 public class SecurityProfileMetadata {
     private SecurityProfile securityProfile;
-    @XmlElement(name = "EncryptionMethod", namespace = "http://www.w3.org/2001/04/xmlenc#")
-    private String encryptionMethod;
-    @XmlElement(name = "AgreementMethod")
-    private String agreementMethod;
-    @XmlElement(name = "KeyDerivationMethod")
-    private String keyDerivationMethod;
-    @XmlElement(name = "SignatureMethod")
-    private String signatureMethod;
 
-    public SecurityProfileMetadata() {
-    }
+    private String encryptionMethod;
+
+    private String agreementMethod;
+
+    private String keyDerivationMethod;
+
+    private String signatureMethod;
 
     public SecurityProfileMetadata(SecurityProfile securityProfile, String encryptionMethod, String agreementMethod, String keyDerivationMethod, String signatureMethod) {
         this.securityProfile = securityProfile;
