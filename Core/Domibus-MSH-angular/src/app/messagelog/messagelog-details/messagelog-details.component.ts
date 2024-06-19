@@ -7,8 +7,7 @@ import {MessageLogResult} from '../support/messagelogresult';
 
 @Component({
   selector: 'app-messagelog-details',
-  templateUrl: './messagelog-details.component.html',
-  styleUrls: ['./messagelog-details.component.css']
+  templateUrl: './messagelog-details.component.html'
 })
 export class MessagelogDetailsComponent implements OnInit {
 
