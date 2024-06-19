@@ -259,9 +259,6 @@ public class SplitAndJoinDefaultServiceTest {
             userMessageExchangeConfiguration.getPmodeKey();
             result = pModeKey;
 
-            pModeProvider.getLegConfiguration(pModeKey);
-            result = legConfiguration;
-
             userMessage.getMessageId();
             result = sourceMessageId;
 
