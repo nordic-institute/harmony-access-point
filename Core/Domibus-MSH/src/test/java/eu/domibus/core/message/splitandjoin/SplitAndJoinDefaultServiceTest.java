@@ -241,7 +241,7 @@ public class SplitAndJoinDefaultServiceTest {
             splitAndJoinDefaultService.rejoinSourceMessage(sourceMessageId, (File) any);
             result = sourceRequest;
 
-            messageUtil.getMessageWithSecurityProfileMetadata(sourceRequest);
+            messageUtil.getMessagingWithSecurityProfileMetadata(sourceRequest);
             result = ebms3MessagingWithSecurityProfileMetadata;
 
             ebms3Messaging.getUserMessage();

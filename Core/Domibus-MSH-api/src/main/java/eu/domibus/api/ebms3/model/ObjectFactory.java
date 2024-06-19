@@ -1,8 +1,6 @@
 package eu.domibus.api.ebms3.model;
 
 
-import eu.domibus.api.security.SecurityProfileMetadata;
-
 import javax.xml.bind.JAXBElement;
 import javax.xml.bind.annotation.XmlElementDecl;
 import javax.xml.bind.annotation.XmlRegistry;
@@ -27,10 +25,6 @@ import javax.xml.namespace.QName;
 @SuppressWarnings("ConstantNamingConvention")
 @XmlRegistry
 public class ObjectFactory {
-
-    public static final QName _Security_QNAME = new QName(
-            "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd",
-            "Security");
 
     public static final QName _Messaging_QNAME = new QName(
             "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/",

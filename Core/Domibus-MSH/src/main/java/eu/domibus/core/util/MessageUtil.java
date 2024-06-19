@@ -16,6 +16,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.NamedNodeMap;
@@ -36,10 +37,12 @@ import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerException;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
+import javax.xml.ws.WebServiceException;
 import java.io.StringWriter;
 import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES;
+import static eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA;
 import static org.apache.wss4j.common.WSS4JConstants.WSU_NS;
 import static org.apache.wss4j.common.WSS4JConstants.WSU_PREFIX;
 
@@ -139,26 +142,6 @@ public class MessageUtil {
             reader.close();
         }
         return ebms3Messaging;
-    }
-
-    public Ebms3MessagingWithSecurityProfileMetadata getMessagingWithSecurityProfileMetadata(final SOAPMessage soapMessage) throws SOAPException, JAXBException, XMLStreamException, TransformerException {
-        LOG.debug("Unmarshalling the Ebms3MessagingWithSecurityProfileMetadata instance from the SOAPMessage");
-
-        final Ebms3Messaging ebms3Messaging = getMessaging(soapMessage);
-        final Node securityXml = soapMessage.getSOAPHeader().getChildElements(ObjectFactory._Security_QNAME).next();
-
-        XMLStreamReader reader = xmlUtil.getXmlStreamReaderFromNode(securityXml);
-
-        SecurityProfileMetadata securityProfileMetadata;
-        try {
-            final Unmarshaller unmarshaller = jaxbContext.createUnmarshaller(); //Those are not thread-safe, therefore a new one is created each call
-            final JAXBElement<SecurityProfileMetadata> root = (JAXBElement<SecurityProfileMetadata>) unmarshaller.unmarshal(reader);
-            securityProfileMetadata = root.getValue();
-        } finally {
-            reader.close();
-        }
-
-        return new Ebms3MessagingWithSecurityProfileMetadata(ebms3Messaging, securityProfileMetadata);
     }
 
     /**
@@ -773,12 +756,23 @@ public class MessageUtil {
         return ebms3Messaging;
     }
 
-    public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(SOAPMessage request) {
-        Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata;
+    public  Ebms3MessagingWithSecurityProfileMetadata getMessagingWithSecurityProfileMetadata(SOAPMessage request) {
         try {
-            ebms3MessagingWithSecurityProfileMetadata = getMessagingWithSecurityProfileMetadata(request);
-        } catch (SOAPException | JAXBException | XMLStreamException | TransformerException e) {
-            throw new MessagingException("Not possible to getMessage", e);
+            Ebms3Messaging ebms3Messaging = getMessaging(request);
+            LOG.trace("Getting property [{}] from the message exchange", MESSAGING_WITH_SECURITY_PROFILE_METADATA);
+
+            Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = getEbms3MessagingWithSecurityProfileMetadataFromExchange();
+            SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata != null ? ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata() : null;
+            return new Ebms3MessagingWithSecurityProfileMetadata(ebms3Messaging, securityProfileMetadata);
+        } catch (Exception e) {
+            throw new WebServiceException("Error getting Messaging", e);
+        }
+    }
+
+    private Ebms3MessagingWithSecurityProfileMetadata getEbms3MessagingWithSecurityProfileMetadataFromExchange() {
+        Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = null;
+        if (PhaseInterceptorChain.getCurrentMessage() != null && PhaseInterceptorChain.getCurrentMessage().getExchange() != null) {
+            ebms3MessagingWithSecurityProfileMetadata = (Ebms3MessagingWithSecurityProfileMetadata) PhaseInterceptorChain.getCurrentMessage().getExchange().get(MESSAGING_WITH_SECURITY_PROFILE_METADATA);
         }
         return ebms3MessagingWithSecurityProfileMetadata;
     }
