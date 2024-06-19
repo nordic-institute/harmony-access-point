@@ -130,10 +130,14 @@ public class MessageUtil {
 
         XMLStreamReader reader = xmlUtil.getXmlStreamReaderFromNode(messagingXml);
 
-        final Unmarshaller unmarshaller = jaxbContext.createUnmarshaller(); //Those are not thread-safe, therefore a new one is created each call
-        final JAXBElement<Ebms3Messaging> root = (JAXBElement<Ebms3Messaging>) unmarshaller.unmarshal(reader);
-        final Ebms3Messaging ebms3Messaging = root.getValue();
-        reader.close();
+        Ebms3Messaging ebms3Messaging;
+        try {
+            final Unmarshaller unmarshaller = jaxbContext.createUnmarshaller(); //Those are not thread-safe, therefore a new one is created each call
+            final JAXBElement<Ebms3Messaging> root = (JAXBElement<Ebms3Messaging>) unmarshaller.unmarshal(reader);
+            ebms3Messaging = root.getValue();
+        } finally {
+            reader.close();
+        }
         return ebms3Messaging;
     }
 
@@ -145,11 +149,15 @@ public class MessageUtil {
 
         XMLStreamReader reader = xmlUtil.getXmlStreamReaderFromNode(securityXml);
 
-        final Unmarshaller unmarshaller = jaxbContext.createUnmarshaller(); //Those are not thread-safe, therefore a new one is created each call
-        final JAXBElement<SecurityProfileMetadata> root = (JAXBElement<SecurityProfileMetadata>) unmarshaller.unmarshal(reader);
-        final SecurityProfileMetadata securityProfileMetadata = root.getValue();
+        SecurityProfileMetadata securityProfileMetadata;
+        try {
+            final Unmarshaller unmarshaller = jaxbContext.createUnmarshaller(); //Those are not thread-safe, therefore a new one is created each call
+            final JAXBElement<SecurityProfileMetadata> root = (JAXBElement<SecurityProfileMetadata>) unmarshaller.unmarshal(reader);
+            securityProfileMetadata = root.getValue();
+        } finally {
+            reader.close();
+        }
 
-        reader.close();
         return new Ebms3MessagingWithSecurityProfileMetadata(ebms3Messaging, securityProfileMetadata);
     }
 
