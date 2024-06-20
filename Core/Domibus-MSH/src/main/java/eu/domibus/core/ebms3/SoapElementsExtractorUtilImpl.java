@@ -93,9 +93,9 @@ public class SoapElementsExtractorUtilImpl implements SoapElementsExtractorUtil 
     }
 
     public String getSignatureAlgorithm(Node soapSecurityHeader) throws SecurityProfileException {
-        Element signatureElement = getNextSiblingElementByName(soapSecurityHeader.getFirstChild(), SIGNATURE);
+        Element signatureElement = getChildElementByName(soapSecurityHeader, SIGNATURE);
         Element signedInfoElement = getChildElementByName(signatureElement, SIGNED_INFO);
-        Element signatureMethodElement = getNextSiblingElementByName(signedInfoElement.getFirstChild(), SIGNATURE_METHOD);
+        Element signatureMethodElement = getChildElementByName(signedInfoElement, SIGNATURE_METHOD);
 
         String signatureMethodAlgorithm = signatureMethodElement.getAttributes().getNamedItem(ALGORITHM_ATTRIBUTE).getNodeValue();
         switch (signatureMethodAlgorithm) {
@@ -153,19 +153,9 @@ public class SoapElementsExtractorUtilImpl implements SoapElementsExtractorUtil 
     }
 
     protected Element getChildElementByName(Node parentNode, String nodeName) throws XmlProcessingException {
-        for (Node searchNode = parentNode.getFirstChild(); searchNode != null; searchNode = searchNode.getFirstChild()) {
-            if (Node.ELEMENT_NODE == searchNode.getNodeType() && nodeName.equalsIgnoreCase(searchNode.getLocalName())) {
-                return (Element) searchNode;
-            }
-        }
-        LOG.error("[{}] element is null", nodeName);
-        throw new XmlProcessingException("The xml element " + nodeName + " is null.");
-    }
-
-    protected Element getNextSiblingElementByName(Node parentNode, String nodeName) throws XmlProcessingException {
-        for (Node searchNode = parentNode; searchNode != null; searchNode = searchNode.getNextSibling()) {
-            if (Node.ELEMENT_NODE == searchNode.getNodeType() && nodeName.equalsIgnoreCase(searchNode.getLocalName())) {
-                return (Element) searchNode;
+        for (Node currentChild = parentNode.getFirstChild(); currentChild != null; currentChild = currentChild.getNextSibling()) {
+            if (Node.ELEMENT_NODE == currentChild.getNodeType() && nodeName.equalsIgnoreCase(currentChild.getLocalName())) {
+                return (Element) currentChild;
             }
         }
         LOG.error("[{}] element is null", nodeName);
