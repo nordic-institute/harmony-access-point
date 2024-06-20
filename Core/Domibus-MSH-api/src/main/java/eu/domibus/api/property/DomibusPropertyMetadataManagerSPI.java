@@ -494,6 +494,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_MESSAGES_STUCK_CRON = "domibus.messages.stuck.cron";
     String DOMIBUS_MESSAGES_STUCK_IGNORE_RECENT_MINUTES = "domibus.messages.stuck.ignore.recent.minutes";
 
+    String DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES = "domibus.pmode.legConfiguration.supportMultipleLegsWithDifferentSecurityProfiles";
+
     String DOMIBUS_DISTRIBUTED_CACHE_DEFAULT_SIZE = "domibus.cache.distributed.size";
     String DOMIBUS_DISTRIBUTED_CACHE_MAX_IDLE = "domibus.cache.distributed.idle.max";
 

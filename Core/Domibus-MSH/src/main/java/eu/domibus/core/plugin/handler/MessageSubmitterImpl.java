@@ -213,8 +213,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                 fillMpc(userMessage, legConfiguration, to);
             }
 
-            backendMessageValidator.validatePayloadProfile(userMessage, partInfos, pModeKey);
-            backendMessageValidator.validatePropertyProfile(userMessage, pModeKey);
+            backendMessageValidator.validatePayloadProfile(userMessage, partInfos, legConfiguration);
+            backendMessageValidator.validatePropertyProfile(userMessage, legConfiguration);
 
             final boolean splitAndJoin = splitAndJoinConfigurationService.mayUseSplitAndJoin(legConfiguration);
             userMessage.setSourceMessage(splitAndJoin);

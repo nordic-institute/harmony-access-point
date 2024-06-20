@@ -62,7 +62,7 @@ import java.util.HashSet;
 
 import static eu.domibus.core.message.UserMessageContextKeyProvider.BACKEND_FILTER;
 import static eu.domibus.core.message.UserMessageContextKeyProvider.USER_MESSAGE;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * @author Thomas Dussart
@@ -431,7 +431,8 @@ public class UserMessageHandlerServiceImplTest {
 
 
     @Test
-    public void testPersistReceivedMessage_ValidationException()
+    public void testPersistReceivedMessage_ValidationException(@Injectable LegConfiguration legConfiguration,
+                                                               @Injectable PayloadProfile payloadProfile)
             throws EbMS3Exception {
         final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
 
@@ -439,15 +440,20 @@ public class UserMessageHandlerServiceImplTest {
             userMessage.getMessageId();
             result = "messageId";
 
+            pModeProvider.getLegConfiguration(pmodeKey);
+            result = legConfiguration;
+
             compressionService.handleDecompression(userMessage, null, legConfiguration);
 
-            propertyProfileValidator.validate(userMessage, pmodeKey);
+            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
             result = EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("Property missing exception")
                     .refToMessageId("Message Id")
                     .build();
         }};
+
+        pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
             userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, userMessage, null, null, "", null, () -> {});
@@ -458,8 +464,8 @@ public class UserMessageHandlerServiceImplTest {
         }
 
         new FullVerifications() {{
-            payloadProfileValidator.validate(userMessage, null, pmodeKey);
-            propertyProfileValidator.validate(userMessage, pmodeKey);
+            payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
+            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
         }};
     }
 
@@ -470,12 +476,18 @@ public class UserMessageHandlerServiceImplTest {
         new Expectations() {{
             compressionService.handleDecompression(userMessage, null, legConfiguration);
 
+            pModeProvider.getLegConfiguration(pmodeKey);
+            result = legConfiguration;
+
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, anyString);
             result = new CompressionException("Could not store binary data for message ", null);
 
             userMessage.getMessageId();
             result = "TestMessageId123";
         }};
+
+        pModeProvider.getLegConfiguration(pmodeKey);
+
         try {
             userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, userMessage, null, null, "", null, () -> {});
             fail("Exception for compression failure expected!");
@@ -484,8 +496,8 @@ public class UserMessageHandlerServiceImplTest {
         }
 
         new FullVerifications() {{
-            payloadProfileValidator.validate(userMessage, null, pmodeKey);
-            propertyProfileValidator.validate(userMessage, pmodeKey);
+            payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
+            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, anyString);
             userMessageLogDao.create((UserMessageLog) any);
             times = 0;
@@ -650,9 +662,14 @@ public class UserMessageHandlerServiceImplTest {
             userMessage.getMessageId();
             result = messageId;
 
+            pModeProvider.getLegConfiguration(pmodeKey);
+            result = legConfiguration;
+
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, backendName);
             result = new CompressionException();
         }};
+
+        pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
             userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {});
@@ -662,10 +679,10 @@ public class UserMessageHandlerServiceImplTest {
         }
 
         new FullVerifications() {{
-            payloadProfileValidator.validate(userMessage, null, pmodeKey);
+            payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
             times = 1;
 
-            propertyProfileValidator.validate(userMessage, pmodeKey);
+            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
             times = 1;
         }};
 
@@ -680,6 +697,9 @@ public class UserMessageHandlerServiceImplTest {
             userMessage.getMessageId();
             result = messageId;
 
+            pModeProvider.getLegConfiguration(pmodeKey);
+            result = legConfiguration;
+
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, backendName);
             result = new InvalidPayloadSizeException("ERROR");
 
@@ -693,6 +713,8 @@ public class UserMessageHandlerServiceImplTest {
             result = "payloadProfileName";
         }};
 
+        pModeProvider.getLegConfiguration(pmodeKey);
+
         try {
             userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {});
             fail();
@@ -701,10 +723,10 @@ public class UserMessageHandlerServiceImplTest {
         }
 
         new FullVerifications() {{
-            payloadProfileValidator.validate(userMessage, null, pmodeKey);
+            payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
             times = 1;
 
-            propertyProfileValidator.validate(userMessage, pmodeKey);
+            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
             times = 1;
 
             partInfoService.clearFileSystemPayloads(null);
@@ -729,6 +751,9 @@ public class UserMessageHandlerServiceImplTest {
             storageProvider.isPayloadsPersistenceFileSystemConfigured();
             result = false;
 
+            pModeProvider.getLegConfiguration(pmodeKey);
+            result = legConfiguration;
+
             legConfiguration.getPayloadProfile().getMaxSize();
             result = 10L;
 
@@ -736,6 +761,8 @@ public class UserMessageHandlerServiceImplTest {
             result = "payloadProfileName";
 
         }};
+
+        pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
             userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {});
@@ -745,10 +772,10 @@ public class UserMessageHandlerServiceImplTest {
         }
 
         new FullVerifications() {{
-            payloadProfileValidator.validate(userMessage, null, pmodeKey);
+            payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
             times = 1;
 
-            propertyProfileValidator.validate(userMessage, pmodeKey);
+            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
             times = 1;
         }};
 

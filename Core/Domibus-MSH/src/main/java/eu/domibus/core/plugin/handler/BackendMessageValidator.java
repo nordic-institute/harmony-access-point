@@ -3,6 +3,7 @@ package eu.domibus.core.plugin.handler;
 import eu.domibus.api.model.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.ErrorCode;
+import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Role;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -522,12 +523,12 @@ public class BackendMessageValidator {
         validateSubmissionPayload(submission, MSHRole.SENDING);
     }
 
-    public void validatePayloadProfile(UserMessage userMessage, List<PartInfo> partInfos, String pModeKey) throws EbMS3Exception {
-        payloadProfileValidator.validate(userMessage, partInfos, pModeKey);
+    public void validatePayloadProfile(UserMessage userMessage, List<PartInfo> partInfos, LegConfiguration legConfiguration) throws EbMS3Exception {
+        payloadProfileValidator.validate(userMessage, partInfos, legConfiguration);
     }
 
-    public void validatePropertyProfile(UserMessage userMessage, String pModeKey) throws EbMS3Exception {
-        propertyProfileValidator.validate(userMessage, pModeKey);
+    public void validatePropertyProfile(UserMessage userMessage, LegConfiguration legConfiguration) throws EbMS3Exception {
+        propertyProfileValidator.validate(userMessage, legConfiguration);
     }
 
     public void validateMessageIsUnique(String messageId, MSHRole mshRole) throws DuplicateMessageException {

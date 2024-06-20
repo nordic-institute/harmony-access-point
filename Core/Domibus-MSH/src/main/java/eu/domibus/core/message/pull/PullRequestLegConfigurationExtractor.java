@@ -4,6 +4,7 @@ import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3PullRequest;
 import eu.domibus.api.model.MessageType;
 import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -16,6 +17,9 @@ import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.binding.soap.SoapMessage;
+
+import java.util.NoSuchElementException;
+import java.util.Set;
 
 /**
  * @author Thomas Dussart
@@ -38,13 +42,15 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
     }
 
     @Override
-    public LegConfiguration process() throws EbMS3Exception {
+    public LegConfiguration process(SecurityProfile securityProfile) throws EbMS3Exception {
         message.put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.SIGNAL_MESSAGE);
         Ebms3PullRequest pullRequest = ebms3Messaging.getSignalMessage().getPullRequest();
         try {
             String mpc = pullRequest.getMpc();
             PullContext pullContext = messageExchangeService.extractProcessOnMpc(mpc);
-            LegConfiguration legConfiguration = pullContext.getProcess().getLegs().iterator().next();
+
+            LegConfiguration legConfiguration = getLegConfiguration(securityProfile, pullContext);
+
             String initiatorPartyName = null;
             if (pullContext.getInitiator() != null) {
                 LOG.debug("Get initiator from pull context");
@@ -73,6 +79,24 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
             LOG.warn("Could not extract pull request leg configuration from pMode", ebMS3Exception);
             throw ebMS3Exception;
         }
+    }
+
+    private LegConfiguration getLegConfiguration(SecurityProfile securityProfile, PullContext pullContext) {
+        Set<LegConfiguration> legConfigurations = pullContext.getProcess().getLegs();
+
+        if (securityProfile == null) {
+            return legConfigurations.stream()
+                    .findFirst()
+                    .orElseThrow(NoSuchElementException::new);
+        }
+        return legConfigurations.stream()
+                .filter(legConf -> isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
+                .findFirst()
+                .orElseThrow(NoSuchElementException::new);
+    }
+
+    private Boolean isSecurityProfileProfileEqualInsideTheLegConfiguration(SecurityProfile securityProfile, LegConfiguration legConfiguration) {
+        return legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(securityProfile);
     }
 
     @Override

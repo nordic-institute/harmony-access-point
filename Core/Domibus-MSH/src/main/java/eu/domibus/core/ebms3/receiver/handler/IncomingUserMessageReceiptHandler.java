@@ -1,6 +1,6 @@
 package eu.domibus.core.ebms3.receiver.handler;
 
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
 import eu.domibus.common.ErrorCode;
@@ -87,9 +87,9 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
     @Override
     @Timer(clazz = IncomingUserMessageReceiptHandler.class, value = "incoming_user_message_receipt")
     @Counter(clazz = IncomingUserMessageReceiptHandler.class, value = "incoming_user_message_receipt")
-    public SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging ebms3Messaging) {
+    public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         LOG.debug("Processing UserMessage receipt");
-        SignalMessageResult signalMessageResult = ebms3Converter.convertFromEbms3(ebms3Messaging);
+        SignalMessageResult signalMessageResult = ebms3Converter.convertFromEbms3(ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging());
         return handleUserMessageReceipt(request, signalMessageResult.getSignalMessage());
     }
 

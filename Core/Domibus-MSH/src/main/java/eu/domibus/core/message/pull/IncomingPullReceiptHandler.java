@@ -1,6 +1,7 @@
 package eu.domibus.core.message.pull;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
 import eu.domibus.api.reliability.ReliabilityException;
@@ -90,8 +91,10 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
     @Override
     @Timer(clazz = IncomingPullReceiptHandler.class, value = "incoming_pull_request_receipt")
     @Counter(clazz = IncomingPullReceiptHandler.class, value = "incoming_pull_request_receipt")
-    public SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging ebms3Messaging) {
+    public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         LOG.trace("before pull receipt.");
+
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
 
         String messageId = ebms3Messaging.getSignalMessage().getMessageInfo().getRefToMessageId();
         final SOAPMessage soapMessage = handlePullRequestReceipt(request, messageId);
