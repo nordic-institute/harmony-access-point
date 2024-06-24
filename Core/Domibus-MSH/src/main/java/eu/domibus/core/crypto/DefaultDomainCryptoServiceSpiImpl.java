@@ -6,7 +6,6 @@ import eu.domibus.api.crypto.DomibusCryptoType;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.*;
@@ -48,7 +47,6 @@ import java.security.PublicKey;
 import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.concurrent.Callable;
-import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -477,7 +475,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         executeWithLock(() ->
                 replaceStore(storeContent, storeFileName, storePassword, false, DOMIBUS_TRUSTSTORE_NAME,
                         keystorePersistenceService::getTrustStorePersistenceInfo, this::reloadTrustStore,
-                        this::validateTrustStoreCertificateTypes, this::getTrustStore)
+                        null, this::getTrustStore)
         );
     }
 
@@ -487,7 +485,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                 replaceStore(storeContentInfoDTO.getContent(), storeContentInfoDTO.getFileName(), storeContentInfoDTO.getPassword(),
                         storeContentInfoDTO.isAllowChangingDiskStoreProps(), DOMIBUS_TRUSTSTORE_NAME,
                         keystorePersistenceService::getTrustStorePersistenceInfo, this::reloadTrustStore,
-                        this::validateTrustStoreCertificateTypes, this::getTrustStore)
+                        null, this::getTrustStore)
         );
 
     }
@@ -614,9 +612,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         if (!identical) {
             LOG.info("Current store [{}] is different from the persisted one.", storeName);
 
-            LOG.debug("Validating store [{}] after changing.", storeName);
-            validateTrustStoreCertificateTypes(newStore);
-
             LOG.debug("Saving store [{}] to disk.", storeName);
             keystorePersistenceService.saveStore(newStore, persistenceInfo);
 
@@ -653,7 +648,9 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
 
         try {
-            certificateTypeValidator.accept(newStore);
+            if (certificateTypeValidator != null ) {
+                certificateTypeValidator.accept(newStore);
+            }
 
             KeystorePersistenceInfo persistenceInfo = persistenceInfoGetter.get();
             certificateService.replaceStore(storeContentInfo, persistenceInfo, false);
@@ -665,13 +662,10 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         storeReloader.run();
         return true;
     }
-    protected void validateTrustStoreCertificateTypes(KeyStore trustStore) {
-        securityProfileValidatorService.validateStoreCertificateTypes(securityProfileAliasConfigurations, trustStore, StoreType.TRUSTSTORE);
-    }
 
     protected void initTrustStore() {
         initStore(DOMIBUS_TRUSTSTORE_NAME, this::loadTrustStoreProperties, keystorePersistenceService::getTrustStorePersistenceInfo,
-                (keyStore, profileConfiguration) -> profileConfiguration.getMerlin().setTrustStore(keyStore), this::validateTrustStoreCertificateTypes);
+                (keyStore, profileConfiguration) -> profileConfiguration.getMerlin().setTrustStore(keyStore), null);
     }
 
     protected void loadTrustStoreProperties() {
@@ -713,7 +707,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     protected void validateKeyStoreCertificateTypes(KeyStore keystore) {
-        securityProfileValidatorService.validateStoreCertificateTypes(securityProfileAliasConfigurations, keystore, StoreType.KEYSTORE);
+        securityProfileValidatorService.validateConfiguredCertificates(securityProfileAliasConfigurations, keystore, StoreType.KEYSTORE);
     }
 
     protected void initKeyStore() {
@@ -731,7 +725,9 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             KeyStore store = certificateService.getStore(persistenceInfoGetter.get());
 
             try {
-                certificateTypeValidator.accept(store);
+                if (certificateTypeValidator != null) {
+                    certificateTypeValidator.accept(store);
+                }
             } catch (CertificateException e) {
                 LOG.error("Error validating store [{}]: {}", storeName, e.getMessage());
             }
@@ -873,7 +869,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     private boolean reloadTrustStore() throws CryptoSpiException {
         return reloadStore(keystorePersistenceService::getTrustStorePersistenceInfo, this::getTrustStore, this::loadTrustStoreProperties,
                 (keyStore, securityProfileConfiguration) -> securityProfileConfiguration.getMerlin().setTrustStore(keyStore),
-                signalService::signalTrustStoreUpdate, this::validateTrustStoreCertificateTypes);
+                signalService::signalTrustStoreUpdate, null);
     }
 
     private boolean reloadStore(Supplier<KeystorePersistenceInfo> persistenceGetter,
@@ -887,7 +883,9 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         try {
             final KeyStore newStore = certificateService.getStore(persistenceInfo);
             String storeName = persistenceInfo.getName();
-            certificateTypeValidator.accept(newStore);
+            if (certificateTypeValidator != null) {
+                certificateTypeValidator.accept(newStore);
+            }
 
             try {
                 KeyStore currentStore = storeGetter.get();
