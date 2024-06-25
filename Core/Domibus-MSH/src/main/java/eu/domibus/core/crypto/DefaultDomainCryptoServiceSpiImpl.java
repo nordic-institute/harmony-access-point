@@ -665,7 +665,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     protected void initTrustStore() {
         initStore(DOMIBUS_TRUSTSTORE_NAME, this::loadTrustStoreProperties, keystorePersistenceService::getTrustStorePersistenceInfo,
-                (keyStore, profileConfiguration) -> profileConfiguration.getMerlin().setTrustStore(keyStore), null);
+                (trustStore, profileConfiguration) -> profileConfiguration.getMerlin().setTrustStore(trustStore), null);
     }
 
     protected void loadTrustStoreProperties() {
