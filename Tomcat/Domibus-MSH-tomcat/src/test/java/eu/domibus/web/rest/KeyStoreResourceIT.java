@@ -59,7 +59,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
     public void replaceKeyStore() throws IOException {
         List<TrustStoreRO> entries = storeResource.listEntries();
 
-        String fileName = "gateway_keystore1.jks";
+        String fileName = "gateway_keystore2.jks";
         Path path = getPath(fileName);
         byte[] content = Files.readAllBytes(path);
         MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
@@ -80,7 +80,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
         boolean isChangedOnDisk = storeResource.isChangedOnDisk();
         Assertions.assertFalse(isChangedOnDisk);
 
-        Path path = getPath("gateway_keystore1.jks");
+        Path path = getPath("gateway_keystore2.jks");
         byte[] content = Files.readAllBytes(path);
         Path currentPath = getPath("gateway_keystore.jks");
         Files.write(currentPath, content, StandardOpenOption.WRITE);
