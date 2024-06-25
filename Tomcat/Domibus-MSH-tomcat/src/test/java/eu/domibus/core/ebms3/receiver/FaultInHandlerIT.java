@@ -4,7 +4,10 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.ext.exceptions.DomibusErrorCode;
+import eu.domibus.ext.exceptions.UserMessageExceptionTypeEnum;
 import eu.domibus.ext.exceptions.UserMessageExtException;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,9 +15,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.MissingResourceException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 
 public class FaultInHandlerIT extends AbstractTomcatTestIT {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FaultInHandlerIT.class);
+
     public static final String MESSAGE_ID = "123";
 
     @Autowired
@@ -54,6 +61,21 @@ public class FaultInHandlerIT extends AbstractTomcatTestIT {
         assertEquals(mySeverity, ebms3Exception.getSeverity());
         assertEquals(myOrigin, ebms3Exception.getOrigin());
         assertEquals(myShortDescription, ebms3Exception.getShortDescription());
+    }
+
+    @Test
+    public void getEBMS3ExceptionWithUserMessageExtExceptionThrowingSoapFaultException() {
+        UserMessageExtException userMessageExtException = new UserMessageExtException(DomibusErrorCode.DOM_001, "my UserMessageExtException detail");
+        userMessageExtException.setExceptionTypeEnum(UserMessageExceptionTypeEnum.SOAP_FAULT);
+        Exception myException = new Exception(userMessageExtException);
+        String messageId = null;
+
+        try {
+            faultInHandler.getEBMS3Exception(myException, messageId);
+            fail("Should have thrown UserMessageExtException");
+        } catch (UserMessageExtException e) {
+            LOG.debug("Expected UserMessageExtException", e);
+        }
     }
 
 }
