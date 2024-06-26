@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SuppressWarnings({"ResultOfMethodCallIgnored", "JUnitMalformedDeclaration"})
 public class UserSecurityPolicyManagerTest {
 
-    private static final String PASSWORD_COMPLEXITY_PATTERN = "^.*(?=..*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[~`!@#$%^&+=\\-_<>.,?:;*/()|\\[\\]{}'\"\\\\]).{8,32}$";
+    private static final String PASSWORD_COMPLEXITY_PATTERN = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[~`!@#$%^&+=\\-_<>.,?:;*/()|\\[\\]{}'\"\\\\]).{16,32}$";
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
@@ -97,7 +97,7 @@ public class UserSecurityPolicyManagerTest {
 
         String userName = "user1";
 
-        String testPassword1 = "Lalala-5";
+        String testPassword1 = "Sixteencharsss-5";
         securityPolicyManager.validateComplexity(userName, testPassword1);
         new FullVerifications() {
         };
@@ -145,7 +145,7 @@ public class UserSecurityPolicyManagerTest {
         char[] specialCharacters = new char[]{'~', '`', '!', '@', '#', '$', '%', '^', '&', '*', '+', '=', '-', '_',
                 '|', '(', ')', '[', ']', '{', '}', '?', '/', ';', ':', ',', '.', '<', '>', '\'', '\"', '\\'};
         for (char c : specialCharacters) {
-            String testPassword4 = "AlphaNum3ric " + c;
+            String testPassword4 = "AlphaNum3riccc " + c;
             securityPolicyManager.validateComplexity(userName, testPassword4);
         }
         new FullVerifications() {
@@ -153,7 +153,7 @@ public class UserSecurityPolicyManagerTest {
     }
 
     @Test
-    public void checkPasswordComplexity_nok_min8() {
+    public void checkPasswordComplexity_nok_min16() {
         new Expectations(securityPolicyManager) {{
             domibusPropertyProvider.getProperty(securityPolicyManager.getPasswordComplexityPatternProperty());
             result = PASSWORD_COMPLEXITY_PATTERN;
@@ -161,9 +161,9 @@ public class UserSecurityPolicyManagerTest {
 
         String userName = "user1";
 
-        // Minimum length: 8 characters
+        // Minimum length: 16 characters
         try {
-            String invalidPassword1 = "Lala-5";
+            String invalidPassword1 = "Lalalalala-5";
             securityPolicyManager.validateComplexity(userName, invalidPassword1);
             Assertions.fail("Expected exception was not raised!");
         } catch (DomibusCoreException e2) {
@@ -184,7 +184,7 @@ public class UserSecurityPolicyManagerTest {
 
         // Maximum length: 32 characters
         try {
-            String invalidPassword1 = "UPPER lower 12345 /`~!@#$%^&*()- 12345";
+            String invalidPassword1 = "UPPER lower 12345 /`~!@#$%^&*()- 12345"; // this is 38 chars long
             securityPolicyManager.validateComplexity(userName, invalidPassword1);
             Assertions.fail("Expected exception was not raised!");
         } catch (DomibusCoreException e2) {
@@ -205,7 +205,7 @@ public class UserSecurityPolicyManagerTest {
 
         // At least one letter in lowercase
         try {
-            String invalidPassword1 = "LALALA-5";
+            String invalidPassword1 = "LALALALALALALALA-5";
             securityPolicyManager.validateComplexity(userName, invalidPassword1);
             Assertions.fail("Expected exception was not raised!");
         } catch (DomibusCoreException e2) {
@@ -226,7 +226,7 @@ public class UserSecurityPolicyManagerTest {
 
         // At least one letter in uppercase
         try {
-            String invalidPassword1 = "lalala-5";
+            String invalidPassword1 = "lalalalalalalala-5";
             securityPolicyManager.validateComplexity(userName, invalidPassword1);
             Assertions.fail("Expected exception was not raised!");
         } catch (DomibusCoreException e2) {
@@ -247,7 +247,7 @@ public class UserSecurityPolicyManagerTest {
 
         // At least one digit
         try {
-            String invalidPassword1 = "lalala-LA";
+            String invalidPassword1 = "lalalalalalalala-LA";
             securityPolicyManager.validateComplexity(userName, invalidPassword1);
             Assertions.fail("Expected exception was not raised!");
         } catch (DomibusCoreException e2) {
@@ -268,7 +268,7 @@ public class UserSecurityPolicyManagerTest {
 
         // At least one special character
         try {
-            String invalidPassword1 = "Lalala55";
+            String invalidPassword1 = "Lalalalalalala55";
             securityPolicyManager.validateComplexity(userName, invalidPassword1);
             Assertions.fail("Expected exception was not raised!");
         } catch (DomibusCoreException e2) {
