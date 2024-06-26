@@ -70,12 +70,7 @@ public class FaultInHandlerIT extends AbstractTomcatTestIT {
         Exception myException = new Exception(userMessageExtException);
         String messageId = null;
 
-        try {
-            Assertions.assertThrows(UserMessageExtException.class, () -> faultInHandler.getEBMS3Exception(myException, messageId));
-            fail("Should have thrown UserMessageExtException");
-        } catch (UserMessageExtException e) {
-            LOG.debug("Expected UserMessageExtException", e);
-        }
-    }
+        Assertions.assertThrows(UserMessageExtException.class, () -> faultInHandler.getEBMS3Exception(myException, messageId));
 
+    }
 }
