@@ -4,12 +4,12 @@ import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.core.cxf.CxfCurrentMessageService;
 import eu.domibus.core.crypto.spi.model.AuthenticationException;
+import eu.domibus.core.cxf.CxfCurrentMessageService;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -21,6 +21,7 @@ import eu.domibus.core.message.UserMessageErrorCreator;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.NoMatchingPModeFoundException;
 import eu.domibus.core.util.SoapUtil;
+import eu.domibus.ext.exceptions.UserMessageExceptionTypeEnum;
 import eu.domibus.ext.exceptions.UserMessageExtException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -29,7 +30,6 @@ import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.binding.soap.SoapFault;
 import org.apache.cxf.message.Message;
-import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.apache.cxf.ws.policy.PolicyException;
 import org.apache.neethi.builders.converters.ConverterException;
 import org.apache.wss4j.common.ext.WSSecurityException;
@@ -175,21 +175,42 @@ public class FaultInHandler extends AbstractFaultHandler {
                             .cause(cause)
                             .mshRole(MSHRole.RECEIVING)
                             .build();
-                } else if (cause instanceof UserMessageExtException && ((UserMessageExtException) cause).getEbmsError() != null) {
-                    final UserMessageExtException userMessageExtException = (UserMessageExtException) cause;
-                    final Ebms3ErrorExt ebmsError = userMessageExtException.getEbmsError();
+                } else if (cause instanceof UserMessageExtException) {
+                    final UserMessageExtException messageExtException = (UserMessageExtException) cause;
+                    if (UserMessageExceptionTypeEnum.SOAP_FAULT == messageExtException.getExceptionTypeEnum()) {
+                        LOG.debug("Rethrowing exception [{}]", messageExtException);
 
-                    ebMS3Exception = EbMS3ExceptionBuilder.getInstance()
-                            .origin(ebmsError.getOrigin())
-                            .errorCode(ebmsError.getErrorCode())
-                            .message(ebmsError.getErrorDetail())
-                            .severity(ebmsError.getSeverity())
-                            .category(ebmsError.getCategory())
-                            .shortDescription(ebmsError.getShortDescription())
-                            .refToMessageId(messageId)
-                            .cause(cause)
-                            .mshRole(MSHRole.RECEIVING)
-                            .build();
+                        //this will generate a Soap Fault
+                        throw messageExtException;
+                    }
+
+
+                    final UserMessageExtException userMessageExtException = messageExtException;
+                    Ebms3ErrorExt ebmsError = userMessageExtException.getEbmsError();
+                    if (ebmsError == null) {
+                        LOG.debug("Creating ebms3 exception with EBMS_0004 code");
+                        ebMS3Exception = EbMS3ExceptionBuilder.getInstance()
+                                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
+                                .message(UNKNOWN_ERROR_OCCURRED)
+                                .refToMessageId(messageId)
+                                .cause(cause)
+                                .mshRole(MSHRole.RECEIVING)
+                                .build();
+                    } else {
+                        LOG.debug("Creating ebms3 exception with [{}] specific code", ebmsError.getErrorCode());
+
+                        ebMS3Exception = EbMS3ExceptionBuilder.getInstance()
+                                .origin(ebmsError.getOrigin())
+                                .errorCode(ebmsError.getErrorCode())
+                                .message(ebmsError.getErrorDetail())
+                                .severity(ebmsError.getSeverity())
+                                .category(ebmsError.getCategory())
+                                .shortDescription(ebmsError.getShortDescription())
+                                .refToMessageId(messageId)
+                                .cause(cause)
+                                .mshRole(MSHRole.RECEIVING)
+                                .build();
+                    }
                 } else if (cause instanceof WSSecurityException) {
                     WSSecurityException wsSecurityException = (WSSecurityException) cause;
                     ErrorCode.EbMS3ErrorCode ebMS3ErrorCode;
@@ -303,13 +324,13 @@ public class FaultInHandler extends AbstractFaultHandler {
         LOG.debug("Preparing message details for plugin notification about the receive failure");
         final Message currentMessage = cxfCurrentMessageService.getCurrentMessage();
         Ebms3Messaging ebms3Messaging = (Ebms3Messaging) currentMessage.getExchange().get(MessageConstants.EMBS3_MESSAGING_OBJECT);
-        if(ebms3Messaging == null) {
+        if (ebms3Messaging == null) {
             LOG.warn("Could not notify plugins for receive failure: ebms3Messaging is null");
             return;
         }
 
         UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
-        if(userMessage == null) {
+        if (userMessage == null) {
             LOG.warn("Could not notify plugins for receive failure: UserMessage is null");
             return;
         }
