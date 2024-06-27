@@ -19,6 +19,9 @@ export class DomibusInfoService {
   getDomibusInfo(): Promise<DomibusInfo> {
     if (!this.domibusInfo) {
       this.domibusInfo = this.http.get<DomibusInfo>(this.privateAppUrl + '/info').toPromise();
+      this.domibusInfo.catch(() => {
+        this.domibusInfo = null; // if there is an error, reset the promise so that it can be fetched again
+      });
     }
     return this.domibusInfo;
   }
