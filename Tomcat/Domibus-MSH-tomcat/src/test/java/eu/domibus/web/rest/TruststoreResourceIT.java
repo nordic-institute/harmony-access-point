@@ -269,7 +269,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
         try {
             domibusPropertyProvider.setProperty(defaultDomain, DOMIBUS_FILE_UPLOAD_MAX_SIZE, "100", false);
-            String fileName = "gateway_keystore2.jks";
+            String fileName = "gateway_truststore2.jks";
             Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, fileName);
             byte[] content = Files.readAllBytes(path);
             MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
