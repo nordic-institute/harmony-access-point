@@ -12,7 +12,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.MockitoAnnotations;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.mockito.Mockito.*;
@@ -52,7 +51,7 @@ public class DomainCryptoServiceImplTest {
         when(domain.getCode()).thenReturn("DEF");
         when(domain.getName()).thenReturn("DEFAULT");
         domainCryptoService.setDomainCryptoServiceSpiList(Lists.newArrayList(defaultSpi, dssSpi));
-        when(domainCryptoService.getSpiIdentifier()).thenReturn(dss);
+        when(domainCryptoService.getIamAuthenticationIdentifier()).thenReturn(dss);
 
         domainCryptoService.init();
 
@@ -69,7 +68,7 @@ public class DomainCryptoServiceImplTest {
         when(defaultSpi.getIdentifier()).thenReturn(dss);
         when(dssSpi.getIdentifier()).thenReturn(dss);
         domainCryptoService.setDomainCryptoServiceSpiList(Lists.newArrayList(defaultSpi, dssSpi));
-        when(domainCryptoService.getSpiIdentifier()).thenReturn(dss);
+        when(domainCryptoService.getIamAuthenticationIdentifier()).thenReturn(dss);
 
         Assertions.assertThrows(IllegalStateException.class, () -> domainCryptoService.init());
     }
@@ -82,7 +81,7 @@ public class DomainCryptoServiceImplTest {
         lenient().when(defaultSpi.getIdentifier()).thenReturn(dss);
         lenient().when(dssSpi.getIdentifier()).thenReturn(dss);
         domainCryptoService.setDomainCryptoServiceSpiList(Lists.newArrayList());
-        when(domainCryptoService.getSpiIdentifier()).thenReturn(dss);
+        when(domainCryptoService.getIamAuthenticationIdentifier()).thenReturn(dss);
 
         Assertions.assertThrows(IllegalStateException.class, () -> domainCryptoService.init());
     }
@@ -97,7 +96,7 @@ public class DomainCryptoServiceImplTest {
         when(domain.getCode()).thenReturn("DEF");
         when(domain.getName()).thenReturn("DEFAULT");
         domainCryptoService.setDomainCryptoServiceSpiList(Lists.newArrayList(defaultSpi, dssSpi));
-        when(domainCryptoService.getSpiIdentifier()).thenReturn(dss);
+        when(domainCryptoService.getIamAuthenticationIdentifier()).thenReturn(dss);
 
         domainCryptoService.init();
 

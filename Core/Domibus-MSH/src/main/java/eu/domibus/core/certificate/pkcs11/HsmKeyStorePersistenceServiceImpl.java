@@ -52,10 +52,16 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
         String providerName = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
         provider = Security.getProvider(providerName);
         if (provider == null) {
+            String pkcs11Enabled = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED);
+            if (!Boolean.parseBoolean(pkcs11Enabled)) {
+                LOG.error("The PKCS11 security provider is not enabled. See property [{}]", DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED);
+                throw new DomibusPropertyException(String.format("The PKCS11 security provider is not enabled. See property [%s]", DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED));
+            }
+
             String providerNames = Arrays.stream(Security.getProviders()).map(Provider::getName).collect(Collectors.joining(","));
             LOG.error("Security provider named [{}] defined by the property [{}] for PKCS11 was not found among the providers present [{}]",
                     providerName, DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME, providerNames);
-            throw new DomibusPropertyException(String.format("Security provider defined by the property [%s] for PKCS11, see the logs for details", DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME));
+            throw new DomibusPropertyException(String.format("Security provider defined by the property [%s] for PKCS11 was not found, see the logs for details", DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME));
         }
         pin = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEYSTORE_PASSWORD);
         if (StringUtils.isEmpty(pin)) {

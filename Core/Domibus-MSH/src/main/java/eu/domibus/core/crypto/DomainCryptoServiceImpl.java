@@ -311,7 +311,7 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     protected void getIAMProvider() {
-        String spiIdentifier = getSpiIdentifier();
+        String spiIdentifier = getIamAuthenticationIdentifier();
         if (DEFAULT_AUTHENTICATION_SPI.equals(spiIdentifier) && domainCryptoServiceSpiList.size() > 1) {
             LOG.warn("A custom authentication implementation has been provided but property:[{}}] is configured with default value:[{}]",
                     DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER, spiIdentifier);
@@ -338,7 +338,7 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
         LOG.info("Active IAM provider identifier:[{}] for domain:[{}]", iamProvider.getIdentifier(), domain.getName());
     }
 
-    protected String getSpiIdentifier() {
+    protected String getIamAuthenticationIdentifier() {
         return domibusPropertyProvider.getProperty(domain, DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER);
     }
 
