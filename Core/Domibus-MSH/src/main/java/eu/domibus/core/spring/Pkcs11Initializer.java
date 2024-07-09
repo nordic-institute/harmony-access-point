@@ -1,6 +1,5 @@
 package eu.domibus.core.spring;
 
-import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.core.env.PropertySource;
@@ -18,7 +17,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  */
 public class Pkcs11Initializer {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(Pkcs11Initializer.class);
-    private static final String SUN_PKCS_11 = "SunPKCS11";
+    static final String SUN_PKCS_11 = "SunPKCS11";
     private static final int PROVIDER_WAS_ALREADY_CONFIGURED = -1;
     private final String pkcs11ConfigPath;
 
