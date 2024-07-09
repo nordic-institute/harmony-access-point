@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * @author G. Maier
- * @since 7/1/24
+ * @since 5.2
  */
 @Component
 public class MultiDomainKeystorePersistenceServiceImpl implements KeystorePersistenceService {
@@ -35,7 +35,7 @@ public class MultiDomainKeystorePersistenceServiceImpl implements KeystorePersis
     protected KeystorePersistenceService getKeystorePersistenceService() {
         Domain domain = domainProvider.getCurrentDomainSafely();
         if (domain == null) {
-            domain = new Domain();       //fixme
+            domain = new Domain();
             LOG.warn("Using empty current domain");
         }
         LOG.debug("Get domain KeystorePersistenceService for domain [{}]", domain);
