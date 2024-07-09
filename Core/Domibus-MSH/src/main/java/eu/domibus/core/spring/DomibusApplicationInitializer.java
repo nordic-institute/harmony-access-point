@@ -64,6 +64,7 @@ public class DomibusApplicationInitializer implements WebApplicationInitializer 
         try {
             DomibusPropertiesPropertySource propertySource = createDomibusPropertiesPropertySource(normalizedDomibusConfigLocation);
             if (BooleanUtils.toBoolean((String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED))) {
+                LOG.debug("The Pkcs11 Authentication extension is enabled - initializing security provider");
                 Pkcs11Initializer pkcs11Initializer = new Pkcs11Initializer(propertySource);
                 pkcs11Initializer.register();
             }
