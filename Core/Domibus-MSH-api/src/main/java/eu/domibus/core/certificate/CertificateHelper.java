@@ -10,8 +10,11 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
+import java.security.NoSuchAlgorithmException;
+import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.List;
@@ -31,6 +34,12 @@ public class CertificateHelper {
     public static final String P_12 = "p12";
     public static final String PFX = "pfx";
     public static final String JKS = "jks";
+
+    public KeyStore getNewKeystore(String type) throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException {
+        KeyStore instance = KeyStore.getInstance(type);
+        instance.load(null, null);
+        return instance;
+    }
 
     /**
      * Validates the truststore type with the file extension

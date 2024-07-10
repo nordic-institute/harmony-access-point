@@ -1,6 +1,7 @@
 package eu.domibus.api.pki;
 
 import eu.domibus.api.crypto.CryptoException;
+import eu.domibus.core.certificate.CertificateHelper;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 
@@ -9,6 +10,7 @@ import java.io.InputStream;
 import java.security.KeyStore;
 
 public class KeyStoreContentInfo {
+    private CertificateHelper certificateHelper = new CertificateHelper();
     private String name;
 
     private String type;
@@ -107,12 +109,16 @@ public class KeyStoreContentInfo {
     }
 
     public KeyStore loadKeyStore() {
-        try (InputStream contentStream = new ByteArrayInputStream(content)) {
-            KeyStore keystore = KeyStoreUtils.getNewKeystore(type);
+        try (InputStream contentStream = new ByteArrayInputStream(getContent())) {
+            KeyStore keystore = certificateHelper.getNewKeystore(getType());
             keystore.load(contentStream, getPassword().toCharArray());
             return keystore;
         } catch (Exception ex) {
             throw new CryptoException("Could not load store named " + getName(), ex);
         }
+    }
+
+    public void setCertificateHelper(CertificateHelper certificateHelper) {
+        this.certificateHelper = certificateHelper;
     }
 }

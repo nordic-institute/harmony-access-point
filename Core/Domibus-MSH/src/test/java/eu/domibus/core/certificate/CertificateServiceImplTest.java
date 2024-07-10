@@ -937,17 +937,13 @@ public class CertificateServiceImplTest {
 
 
     @Test
-    public void loadTrustStoreFromContent(@Injectable KeyStoreContentInfo storeInfo, @Injectable KeyStore keystore)
+    public void loadTrustStoreFromContent(@Injectable KeyStore keystore)
             throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException {
-
+        KeyStoreContentInfo storeInfo = new KeyStoreContentInfo();
+        storeInfo.setCertificateHelper(certificateHelper);
+        storeInfo.setContent("content".getBytes());
         new Expectations(certificateService) {{
-            storeInfo.getType();
-            result = "jks";
-            KeyStoreUtils.getNewKeystore(anyString);
-            result = keystore;
-            storeInfo.getPassword();
-            result = "test123";
-            keystore.load((InputStream) any, "test123".toCharArray());
+            certificateHelper.getNewKeystore(anyString);
             result = new IOException();
         }};
 
