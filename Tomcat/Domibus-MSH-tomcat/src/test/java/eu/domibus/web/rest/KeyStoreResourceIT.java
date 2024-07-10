@@ -27,12 +27,12 @@ import java.nio.file.StandardOpenOption;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_FILE_UPLOAD_MAX_SIZE;
-import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
+import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTORE_NAME;
 
 public class KeyStoreResourceIT extends BaseResourceIT {
     public static final String KEYSTORES = "keystores";
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TruststoreResourceIT.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(KeyStoreResourceIT.class);
 
     @Autowired
     private KeystoreResource storeResource;
@@ -56,7 +56,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void replaceTrustStore() throws IOException {
+    public void replaceKeyStore() throws IOException {
         List<TrustStoreRO> entries = storeResource.listEntries().getTrustStoreList();
 
         String fileName = "gateway_keystore2.jks";
@@ -73,7 +73,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void isChangedObDisk() throws IOException {
+    public void isChangedOnDisk() throws IOException {
         List<TrustStoreRO> trustStore = storeResource.listEntries().getTrustStoreList();
         Assertions.assertEquals(2, trustStore.size());
 
@@ -154,7 +154,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
             Domain domain = DomainService.DEFAULT_DOMAIN;
             Path path = getPath("gateway_keystore_original.jks");
             byte[] content = Files.readAllBytes(path);
-            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, "gateway_keystore.jks", content, storePassword);
+            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_KEYSTORE_NAME, "gateway_keystore.jks", content, storePassword);
             multiDomainCryptoService.replaceKeyStore(domain, storeInfo);
         } catch (Exception e) {
             LOG.info("Error restoring initial keystore", e);

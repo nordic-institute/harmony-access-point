@@ -181,7 +181,7 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     @Override
-    public void replaceKeyStore(eu.domibus.api.pki.KeyStoreContentInfo storeInfo) {
+    public void replaceKeyStore(KeyStoreContentInfo storeInfo) {
         if (storeInfo.isReadOnly()) {
             LOG.debug("Will skip replacing the KeyStore because it is read-only");
             return;
