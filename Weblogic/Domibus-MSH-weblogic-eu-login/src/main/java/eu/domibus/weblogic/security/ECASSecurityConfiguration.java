@@ -46,14 +46,18 @@ public class ECASSecurityConfiguration extends AbstractWebSecurityConfigurerAdap
     }
 
     @Override
+    protected void configureHttpAuthorization(HttpSecurity httpSecurity) throws Exception {
+        httpSecurity
+                .authorizeRequests()
+                .antMatchers( "/rest/internal/super/security/user/domain").authenticated();
+    }
+
+    @Override
     public void configureHttpSecurity(HttpSecurity http) throws Exception {
         http
                 .jee().authenticatedUserDetailsService(ecasUserDetailsService)
                 .and()
-                .sessionManagement().sessionFixation().none()
-                .and()
-                .authorizeRequests()
-                .antMatchers( "/rest/internal/user/security/user/domain").authenticated();
+                .sessionManagement().sessionFixation().none();
 
     }
 

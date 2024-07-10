@@ -62,7 +62,6 @@ export class AppComponent implements OnInit {
 
     this.securityEventService.onLogoutSuccessEvent().subscribe(
       data => {
-        // console.log('logged out')
         this.router.navigate([this.isExtAuthProviderEnabled() ? '/logout' : '/login']);
       });
 
@@ -74,6 +73,12 @@ export class AppComponent implements OnInit {
       }
     }
 
+    this.securityEventService.onLoginSuccessEvent().subscribe(
+      async () => {
+        console.log('logged in');
+        await this.initializeLocal();
+      });
+
     const authenticated = await this.securityService.isAuthenticated();
     if (!authenticated) {
       console.log('not authenticated; exit app init')
@@ -83,7 +88,12 @@ export class AppComponent implements OnInit {
     const getUserFn = () => this.securityService.getCurrentUserFromServer();
     await this.securityService.initialiseApp(getUserFn);
 
+    await this.initializeLocal();
+  }
+
+  private async initializeLocal() {
     this.isMultiDomain = await this.domainService.isMultiDomain().toPromise();
+    console.log('initializeLocal')
   }
 
   isAdmin(): boolean {

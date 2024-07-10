@@ -39,7 +39,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Base class for TrustStore resources common functionality
+ * Base class for Store(Keystore/TrustStore) resources common functionality
  *
  * @author Ion Perpegel
  * @since 5.0
@@ -91,15 +91,15 @@ public abstract class TruststoreResourceBase extends BaseResource {
         return errorHandlerService.createResponse(ex, HttpStatus.BAD_REQUEST);
     }
 
-    protected void uploadStore(MultipartFile truststoreFile, String password, Boolean allowChangingDiskStoreProps) {
-        byte[] truststoreFileContent = multiPartFileUtil.validateAndGetFileContent(truststoreFile);
+    protected void uploadStore(MultipartFile storeFile, String password, Boolean allowChangingDiskStoreProps) {
+        byte[] storeFileContent = multiPartFileUtil.validateAndGetFileContent(storeFile);
 
         if (StringUtils.isBlank(password)) {
             throw new RequestValidationException(ERROR_MESSAGE_EMPTY_TRUSTSTORE_PASSWORD);
         }
 
         KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(
-                getStoreName(), truststoreFile.getOriginalFilename(), truststoreFileContent, password, allowChangingDiskStoreProps);
+                getStoreName(), storeFile.getOriginalFilename(), storeFileContent, password, allowChangingDiskStoreProps);
         doUploadStore(storeInfo);
     }
 

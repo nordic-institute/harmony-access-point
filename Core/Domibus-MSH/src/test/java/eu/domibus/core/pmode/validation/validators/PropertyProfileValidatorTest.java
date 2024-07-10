@@ -75,7 +75,7 @@ public class PropertyProfileValidatorTest {
             result = messageProperties;
         }};
 
-        propertyProfileValidator.validate(userMessage, "anyKey");
+        propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration("anyKey"));
     }
 
     @Test
@@ -99,7 +99,7 @@ public class PropertyProfileValidatorTest {
             result = null;
         }};
 
-        propertyProfileValidator.validate(userMessage, "anyKey");
+        propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration("anyKey"));
     }
 
 
@@ -117,7 +117,7 @@ public class PropertyProfileValidatorTest {
             result = propertySet;
         }};
 
-        propertyProfileValidator.validate(userMessage, pmodeKey);
+        propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
     }
 
 

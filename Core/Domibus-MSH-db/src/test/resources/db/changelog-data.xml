@@ -22,6 +22,10 @@
             <column name="ID_PK" value="${default_id_pk}0000000002" type="INT"/>
             <column name="ROLE_NAME" value="ROLE_USER"/>
         </insert>
+        <insert tableName="TB_USER_ROLE">
+            <column name="ID_PK" value="${default_id_pk}0000000003" type="INT"/>
+            <column name="ROLE_NAME" value="ROLE_AP_ADMIN"/>
+        </insert>
     </changeSet>
 
     <changeSet author="ionperpegel" id="EDELIVERY-7368">
@@ -109,6 +113,14 @@
             <column name="USER_DELETED" valueBoolean="false"/>
             <column name="DEFAULT_PASSWORD" valueBoolean="true"/>
         </insert>
+        <insert tableName="TB_USER">
+            <column name="ID_PK" value="${default_id_pk}0000000003" type="INT"/>
+            <column name="USER_NAME" value="super"/>
+            <column name="USER_PASSWORD" value="$2a$10$5uKS72xK2ArGDgb2CwjYnOzQcOmB7CPxK6fz2MGcDBM9vJ4rUql36"/>
+            <column name="USER_ENABLED" valueBoolean="true"/>
+            <column name="USER_DELETED" valueBoolean="false"/>
+            <column name="DEFAULT_PASSWORD" valueBoolean="true"/>
+        </insert>
         <insert tableName="TB_USER_ROLES">
             <column name="USER_ID" value="${default_id_pk}0000000001" type="INT"/>
             <column name="ROLE_ID" value="${default_id_pk}0000000001" type="INT"/>
@@ -116,6 +128,10 @@
         <insert tableName="TB_USER_ROLES">
             <column name="USER_ID" value="${default_id_pk}0000000002" type="INT"/>
             <column name="ROLE_ID" value="${default_id_pk}0000000002" type="INT"/>
+        </insert>
+        <insert tableName="TB_USER_ROLES">
+            <column name="USER_ID" value="${default_id_pk}0000000003" type="INT"/>
+            <column name="ROLE_ID" value="${default_id_pk}0000000003" type="INT"/>
         </insert>
     </changeSet>
 

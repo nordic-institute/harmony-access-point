@@ -1,6 +1,6 @@
 package eu.domibus.test;
 
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.util.MessageUtil;
@@ -15,7 +15,7 @@ import javax.xml.ws.WebServiceException;
 @Service
 public class MSHWebserviceOverride extends MSHWebservice {
 
-    protected Ebms3Messaging ebms3Messaging;
+    protected Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata;
 
     @Autowired
     MessageUtil messageUtil;
@@ -24,14 +24,14 @@ public class MSHWebserviceOverride extends MSHWebservice {
     Ebms3Converter ebms3Converter;
 
     @Override
-    protected Ebms3Messaging getMessaging() {
-        return ebms3Messaging;
+    protected Ebms3MessagingWithSecurityProfileMetadata getMessagingWithSecurityProfileMetadata() {
+        return ebms3MessagingWithSecurityProfileMetadata;
     }
 
     @Override
     public SOAPMessage invoke(SOAPMessage request) {
         try {
-            ebms3Messaging = messageUtil.getMessaging(request);
+            ebms3MessagingWithSecurityProfileMetadata = messageUtil.getMessagingWithSecurityProfileMetadata(request);
         } catch (Exception e) {
             throw new WebServiceException("Error getting Messaging", e);
         }

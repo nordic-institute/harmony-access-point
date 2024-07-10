@@ -2,21 +2,20 @@ package eu.domibus.core.pmode.multitenancy;
 
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.model.*;
-import eu.domibus.api.model.ServiceEntity;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeArchiveInfo;
-import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.pmode.PModeValidationException;
+import eu.domibus.api.pmode.ValidationIssue;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.xml.UnmarshallerResult;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.pmode.provider.LegConfigurationPerMpc;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
-import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
@@ -96,8 +95,10 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, Role initiatorRole, Role responderRole, ProcessingType processingType, String mpc) throws EbMS3Exception {
-        return getCurrentPModeProvider().findLegName(agreementRef, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc);
+    public String findLegName(String agreementRef, String senderParty, String receiverParty, String service, String action,
+                              Role initiatorRole, Role responderRole, ProcessingType processingType, String mpc, SecurityProfile securityProfile)
+            throws EbMS3Exception {
+        return getCurrentPModeProvider().findLegName(agreementRef, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc, securityProfile);
     }
 
     @Override
@@ -188,6 +189,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public LegConfiguration getLegConfiguration(String pModeKey) {
         return getCurrentPModeProvider().getLegConfiguration(pModeKey);
+    }
+
+    @Override
+    public LegConfiguration getLegConfiguration(String pModeKey, SecurityProfile securityProfile) {
+        return getCurrentPModeProvider().getLegConfiguration(pModeKey, securityProfile);
     }
 
     @Override

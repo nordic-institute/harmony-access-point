@@ -1,6 +1,7 @@
 package eu.domibus.core.message.splitandjoin;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageHeaderType;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
@@ -57,7 +58,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
-import javax.xml.transform.TransformerException;
 import java.io.*;
 import java.math.BigInteger;
 import java.nio.file.Files;
@@ -241,22 +241,22 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         LOG.debug("Rejoining SourceMessage for group [{}]", groupId);
 
         final SOAPMessage sourceRequest = rejoinSourceMessage(groupId, new File(sourceMessageFile));
-        Ebms3Messaging ebms3Messaging = messageUtil.getMessage(sourceRequest);
+        Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = messageUtil.getMessagingWithSecurityProfileMetadata(sourceRequest);
+
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
         userMessage.setSourceMessage(true);
 
         MessageExchangeConfiguration userMessageExchangeContext;
-        LegConfiguration legConfiguration;
         try {
             userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING);
             String sourcePmodeKey = userMessageExchangeContext.getPmodeKey();
-            legConfiguration = pModeProvider.getLegConfiguration(sourcePmodeKey);
             sourceRequest.setProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, sourcePmodeKey);
         } catch (EbMS3Exception | SOAPException e) {
             throw new SplitAndJoinException("Error getting the pmodeKey", e);
         }
 
-        incomingSourceMessageHandler.processMessage(sourceRequest, ebms3Messaging);
+        incomingSourceMessageHandler.processMessage(sourceRequest, ebms3MessagingWithSecurityProfileMetadata);
 
         final String sourceMessageId = userMessage.getMessageId();
         messageGroupService.setSourceMessageId(sourceMessageId, groupId);

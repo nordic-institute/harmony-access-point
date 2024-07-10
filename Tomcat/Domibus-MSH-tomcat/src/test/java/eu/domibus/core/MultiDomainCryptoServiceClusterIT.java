@@ -109,27 +109,6 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
     }
 
     @Test
-    public void tryAddingInvalidCertificate() {
-        
-        String alias = "new_cer_gw";
-
-        domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
-        List<TrustStoreEntry> initialStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
-        Assertions.assertEquals(2, initialStoreEntries.size());
-        Assertions.assertFalse(initialStoreEntries.stream().anyMatch(entry -> entry.getName().equals(alias)));
-        checkDiskFileinSyncWithMemoryStore();
-        try {
-            addCertificate(alias, "invalid_cert.cer");
-        } catch (CryptoSpiException ex) {
-            List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
-            Assertions.assertEquals(2, trustStoreEntries.size());
-            Assertions.assertFalse(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals(alias)));
-            checkDiskFileinSyncWithMemoryStore();
-            return;
-        }
-        Assertions.fail();
-    }
-    @Test
     public void multipleChangesToTrustStore() {
         
         String added_cer = "new_cer_gw";

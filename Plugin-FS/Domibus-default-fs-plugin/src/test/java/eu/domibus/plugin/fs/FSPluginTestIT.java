@@ -22,7 +22,6 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.apache.commons.net.util.Base64;
-import org.apache.wss4j.policy.model.Attachments;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -207,6 +206,30 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
         final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
         assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
         assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
+    }
+
+
+    @Test
+    public void receiveMessageSanitizeFileName() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
+        String filename = "SOAPMessage1.xml";
+        String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+        mshWebserviceTest.invoke(soapMessage);
+
+        final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
+        final File receivedMessageFolder = new File(inFolder, "urn_oasis_names_tc_ebcore_partyid-type_unregistered_C4/" + messageId);
+        assertTrue(receivedMessageFolder.exists());
+        final File metadataFile = new File(receivedMessageFolder, "metadata.xml");
+        assertTrue(metadataFile.exists());
+        final File messageFile = new File(receivedMessageFolder, ".._2F.._2FxmlName3.xml");
+        assertTrue(messageFile.exists());
+
+        final byte[] metadataBytes = FileUtils.readFileToByteArray(metadataFile);
+        final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
+        assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
+        assertEquals("PayloadName", userMessage.getPayloadInfo().getPartInfo().get(0).getPartProperties().getProperty().get(1).getName());
+        assertEquals("..%2F..%2FxmlName3.xml", userMessage.getPayloadInfo().getPartInfo().get(0).getPartProperties().getProperty().get(1).getValue());
+        assertEquals(".._2F.._2FxmlName3.xml", fsPlugin.sanitizeFileName("..%2F..%2FxmlName3.xml"));
     }
 
     @Test

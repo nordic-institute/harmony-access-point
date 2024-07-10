@@ -63,6 +63,7 @@ export class SecurityService {
       await this.initialiseApp(getUserFn);
       this.sessionService.clearSessionStorage();
       this.handleDefaultPassword(password, returnUrl);
+      this.securityEventService.notifyLoginSuccessEvent();
     } catch (error) {
       console.log('Login error:', error);
       this.securityEventService.notifyLoginErrorEvent(error);

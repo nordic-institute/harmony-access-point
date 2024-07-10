@@ -66,7 +66,7 @@
         <wiremock.version>3.0.0-beta-10</wiremock.version>
         <handlebars.version>4.3.1</handlebars.version>
         <dropwizard.metrics.version>4.2.25</dropwizard.metrics.version>
-        <owasp.dependency.check.version>9.1.0</owasp.dependency.check.version>
+        <owasp.dependency.check.version>10.0.1</owasp.dependency.check.version>
         <maven-dependency-plugin.version>3.6.1</maven-dependency-plugin.version>
         <hikaricp.version>4.0.3</hikaricp.version>
         <wlthint3client.version>12.1.1</wlthint3client.version>
@@ -74,6 +74,10 @@
         <tomcat-embed.version>9.0.86</tomcat-embed.version>
         <json-smart.version>2.5.0</json-smart.version>
         <xbean-spring.version>4.24</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
+
+        <maven-jar-plugin.version>2.6</maven-jar-plugin.version>
+        <maven-shade-plugin.version>2.4.3</maven-shade-plugin.version>
+        <maven-source-plugin.version>2.3</maven-source-plugin.version>
 
         <!-- Sonar properties -->
         <sonar.binaries>target/classes</sonar.binaries>
@@ -1325,7 +1329,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
-                    <version>2.6</version>
+                    <version>${maven-jar-plugin.version}</version>
                     <configuration>
                         <archive>
                             <index>false</index>
@@ -1398,12 +1402,12 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-shade-plugin</artifactId>
-                    <version>2.4.3</version>
+                    <version>${maven-shade-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-source-plugin</artifactId>
-                    <version>2.3</version>
+                    <version>${maven-source-plugin.version}</version>
                     <executions>
                         <execution>
                             <id>attach-sources</id>
@@ -1667,7 +1671,7 @@
                         <version>${owasp.dependency.check.version}</version>
                         <inherited>false</inherited>
                         <configuration>
-                            <nvdApiKey>${nvdApiKey}</nvdApiKey>
+                            <nvdApiServerId>edelivery-owasp</nvdApiServerId>
                             <skipProvidedScope>true</skipProvidedScope>
                             <skipRuntimeScope>true</skipRuntimeScope>
                             <!-- Disable .Net Assembly Analyzer -->

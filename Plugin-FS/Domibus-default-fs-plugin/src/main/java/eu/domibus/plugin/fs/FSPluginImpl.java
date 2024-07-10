@@ -211,6 +211,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
                 LOG.debug("FSMessage payloads for message [{}] will be scheduled for saving", messageId);
 
                 final DomainDTO domainDTO = fsDomainService.fsDomainToDomibusDomain(fsPluginDomain);
+                //TODO: replace with a submitLongRunningTaskWithSecurityContext variant(like submit methods have)
                 final Authentication currentAuthentication = SecurityContextHolder.getContext().getAuthentication();
                 domibusTaskExtExecutor.submitLongRunningTask(() -> {
                     SecurityContextHolder.getContext().setAuthentication(currentAuthentication);
@@ -238,7 +239,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
             String contentId = entry.getKey();
             String fileName = getFileName(contentId, fsPayload, incomingFolderByMessageId);
 
-            try (FileObject fileObject = incomingFolderByMessageId.resolveFile(fileName);
+            try (FileObject fileObject = incomingFolderByMessageId.resolveFile(sanitizeFileName(fileName));
                  FileContent fileContent = fileObject.getContent();
                  OutputStream outputStream = fileContent.getOutputStream()) {
                 dataHandler.writeTo(outputStream);

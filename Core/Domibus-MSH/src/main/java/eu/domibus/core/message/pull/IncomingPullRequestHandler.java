@@ -1,6 +1,7 @@
 package eu.domibus.core.message.pull;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.receiver.handler.IncomingMessageHandler;
@@ -38,7 +39,9 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
     @Override
     @Timer(clazz = IncomingPullRequestHandler.class, value = "incoming_pull_request")
     @Counter(clazz = IncomingPullRequestHandler.class, value = "incoming_pull_request")
-    public SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging messaging) throws EbMS3Exception {
+    public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) throws EbMS3Exception {
+        Ebms3Messaging messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
+
         authorizationService.authorizePullRequest(request, messaging.getSignalMessage().getPullRequest().getMpc());
         LOG.trace("before pull request.");
 

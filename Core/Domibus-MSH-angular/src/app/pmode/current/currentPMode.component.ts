@@ -1,7 +1,7 @@
-﻿import {Component, OnInit} from '@angular/core';
+﻿import {AfterViewInit, Component, OnInit} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {AlertService} from 'app/common/alert/alert.service';
-import { MatDialog} from '@angular/material/dialog';
+import {MatDialog} from '@angular/material/dialog';
 import {PmodeUploadComponent} from '../upload/pmode-upload.component';
 import * as FileSaver from 'file-saver';
 import {DirtyOperations} from 'app/common/dirty-operations';
@@ -10,6 +10,9 @@ import {DialogsService} from '../../common/dialogs/dialogs.service';
 import {ApplicationContextService} from '../../common/application-context.service';
 import {DomainService} from '../../security/domain.service';
 import {Domain} from '../../security/domain';
+import 'brace';
+import 'brace/mode/xml';
+import 'brace/theme/chrome';
 
 @Component({
   templateUrl: 'currentPMode.component.html',
@@ -20,7 +23,7 @@ import {Domain} from '../../security/domain';
 /**
  * PMode Component Typescript
  */
-export class CurrentPModeComponent implements OnInit, DirtyOperations {
+export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperations {
   static readonly PMODE_URL: string = 'rest/internal/admin/pmode';
   static readonly PMODE_CSV_URL: string = CurrentPModeComponent.PMODE_URL + '/csv';
 
@@ -29,6 +32,7 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
   public pModeExists = false;
   private pModeContents = '';
   private pModeContentsDirty = false;
+  private isLoaded = false;
 
   current: any;
 
@@ -47,8 +51,8 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
     const blob = new Blob([data], {type: 'text/xml'});
     let filename = 'PMode';
     if (domain) {
-          filename += '-' + domain;
-        }
+      filename += '-' + domain;
+    }
     if (date !== '') {
       filename += '-' + date;
     }
@@ -72,6 +76,10 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
   ngOnInit() {
     this.getCurrentEntry();
     this.domainService.getCurrentDomain().subscribe((domain: Domain) => this.currentDomain = domain);
+  }
+
+  ngAfterViewInit() {
+    setTimeout(() => this.isLoaded = true, 200);
   }
 
   /**
@@ -100,6 +108,7 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
         observe: 'response',
         responseType: 'text'
       }).subscribe(res => {
+        setTimeout(() => this.isLoaded = true, 200);
         const HTTP_OK = 200;
         if (res.status === HTTP_OK) {
           this.pModeExists = true;
@@ -168,6 +177,7 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
   async cancel() {
     const cancel = await this.dialogsService.openCancelDialog();
     if (cancel) {
+      this.isLoaded = false;
       this.getCurrentEntry();
     }
   }
@@ -209,6 +219,10 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
    * Method called when the pmode text is changed by the user
    */
   textChanged() {
+    console.log('textChanged')
+    if (!this.isLoaded) {
+      return;
+    }
     this.pModeContentsDirty = true;
   }
 

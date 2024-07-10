@@ -15,9 +15,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
-import javax.ws.rs.HttpMethod;
-
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_UI_SESSION_SECURE;
 
 /**
  * Abstract class for Domibus security configuration
@@ -53,6 +51,7 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
 
     @Override
     protected void configure(HttpSecurity http) throws Exception {
+        configureHttpAuthorization(http);
         configureHttpSecurityCommon(http);
         configureHttpSecurity(http);
     }
@@ -76,6 +75,15 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
      * @throws Exception
      */
     protected abstract void configureHttpSecurity(HttpSecurity http) throws Exception;
+
+
+    /**
+     * configure Http Authorization: needs to be called before common security configuration for the auth rules to be effective
+     *
+     * @param http
+     */
+    protected void configureHttpAuthorization(HttpSecurity http) throws Exception {
+    }
 
     /**
      * configure {@link WebSecurity} - to be implemented
@@ -130,7 +138,7 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
                 .exceptionHandling().and()
                 .headers().addHeaderWriter(serverHeaderWriter).frameOptions().deny().contentTypeOptions()
                 .and().xssProtection().xssProtectionEnabled(true)
-                .and().contentSecurityPolicy("default-src 'self'; script-src 'self'; child-src 'none'; connect-src 'self'; img-src * 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self';").and()
+                .and().contentSecurityPolicy("default-src 'self'; script-src 'self'; child-src 'none'; connect-src 'self'; img-src * 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self'; font-src 'self' data:").and()
                 .and()
                 .httpBasic().authenticationEntryPoint(http403ForbiddenEntryPoint)
                 .and()

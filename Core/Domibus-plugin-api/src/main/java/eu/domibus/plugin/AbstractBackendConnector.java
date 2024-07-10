@@ -76,7 +76,7 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
             final Submission messageData = getMessageSubmissionTransformer().transformToSubmission(message);
             final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(messageData, this.getName());
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageSubmitResult.getAs4MessageId());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SUBMITTED);
+            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SUBMITTED, messageData.getFirstFromPartyId(), messageData.getFirstToPartyId());
             return messageSubmitResult;
         } catch (IllegalArgumentException iaEx) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, iaEx);

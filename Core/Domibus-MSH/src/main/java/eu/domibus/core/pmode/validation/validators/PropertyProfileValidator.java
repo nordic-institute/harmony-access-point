@@ -41,8 +41,7 @@ public class PropertyProfileValidator {
     @Autowired
     DomibusConfigurationService domibusConfigurationService;
 
-    public void validate(final UserMessage userMessage, final String pmodeKey) throws EbMS3Exception {
-        final LegConfiguration legConfiguration = this.pModeProvider.getLegConfiguration(pmodeKey);
+    public void validate(final UserMessage userMessage, final LegConfiguration legConfiguration) throws EbMS3Exception {
         final PropertySet propSet = legConfiguration.getPropertySet();
         if (propSet == null || CollectionUtils.isEmpty(propSet.getProperties())) {
             LOG.businessInfo(DomibusMessageCode.BUS_PROPERTY_PROFILE_VALIDATION_SKIP, legConfiguration.getName());

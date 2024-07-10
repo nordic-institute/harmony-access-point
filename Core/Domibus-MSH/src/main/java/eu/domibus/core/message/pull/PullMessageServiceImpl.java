@@ -25,7 +25,6 @@ import eu.domibus.core.scheduler.ReprogrammableService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -146,9 +145,6 @@ public class PullMessageServiceImpl implements PullMessageService {
             UserMessage userMessage) {
         final String messageId = userMessage.getMessageId();
         LOG.debug("[releaseLockAfterReceipt]:Message:[{}] release lock]", messageId);
-
-        //TODO: Fix within EDELIVERY-13107
-//        securityProfileService.checkIfAcknowledgmentSigningCertificateIsInTheTrustStore(legConfiguration.getSecurity().getProfile(), userMessage);
 
         switch (reliabilityCheckSuccessful) {
             case OK:

@@ -1,6 +1,7 @@
 package eu.domibus.core.ebms3.receiver;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.SoapMessageMetadata;
 import eu.domibus.api.model.MSHRole;
@@ -68,11 +69,13 @@ public class MSHWebservice implements Provider<SOAPMessage> {
     public SOAPMessage invoke(final SOAPMessage request) {
         LOG.trace("Message received");
         setCurrentDomain(request);
-        Ebms3Messaging ebms3Messaging = getMessaging();
-        if (ebms3Messaging == null) {
+
+        Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = getMessagingWithSecurityProfileMetadata();
+        if (ebms3MessagingWithSecurityProfileMetadata == null) {
             LOG.error("Error getting Messaging");
             throw new WebServiceException("Error getting Messaging");
         }
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
 
         final IncomingMessageHandler messageHandler = incomingMessageHandlerFactory.getMessageHandler(request, ebms3Messaging);
         if (messageHandler == null) {
@@ -85,7 +88,7 @@ public class MSHWebservice implements Provider<SOAPMessage> {
         }
         SOAPMessage soapMessage;
         try {
-            soapMessage = messageHandler.processMessage(request, ebms3Messaging);
+            soapMessage = messageHandler.processMessage(request, ebms3MessagingWithSecurityProfileMetadata);
         } catch (EbMS3Exception e) {
             LOG.warn("Error processing message!");
             throw new WebServiceException(e);
@@ -114,8 +117,8 @@ public class MSHWebservice implements Provider<SOAPMessage> {
         PhaseInterceptorChain.getCurrentMessage().getExchange().put(UserMessage.USER_MESSAGE_ID_KEY_CONTEXT_PROPERTY, userMessageEntityId);
     }
 
-    protected Ebms3Messaging getMessaging() {
-        return (Ebms3Messaging) PhaseInterceptorChain.getCurrentMessage().get(DispatchClientDefaultProvider.MESSAGING_KEY_CONTEXT_PROPERTY);
+    protected Ebms3MessagingWithSecurityProfileMetadata getMessagingWithSecurityProfileMetadata() {
+        return (Ebms3MessagingWithSecurityProfileMetadata) PhaseInterceptorChain.getCurrentMessage().get(DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA);
     }
 
     protected SoapMessageMetadata getSoapMessageMetadata(SOAPMessage request) {
