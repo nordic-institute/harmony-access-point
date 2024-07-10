@@ -14,12 +14,15 @@ Release checklist:
 
 
 # Domibus upgrade information
-## Domibus 5.2 (from 5.1.5)
+## Domibus 5.2 (from 5.1.6)
                 - Run the appropriate DB migration script(mysql-5.1-to-5.2-upgrade.ddl for MySQL or oracle-5.1-to-5.2-upgrade.ddl for Oracle)
                 - For multi-tenancy, run the appropriate DB migration script(mysql-5.1-to-5.2-multi-tenancy-upgrade.ddl for MySQL or oracle-5.1-to-5.2-multi-tenancy-upgrade.ddl for Oracle)
                 - In all eDeliveryAS4Policy xml files, the hardcoded algorithm suite name defined in AsymmetricBinding/Policy/AlgorithSuite/ (e.g Basic128GCMSha256MgfSha256) was replaced with the placeholder: ${algorithmSuitePlaceholder} which will be automatically replaced in code according to the security setup
                 - Replace/update all policy files that have the AsymmetricBinding/Policy/AlgorithSuite tag defined(e.g. eDeliveryAS4Policy.xml, eDeliveryAS4Policy_BST.xml, eDeliveryAS4Policy_BST_PKIP.xml,eDeliveryAS4Policy_IS.xml, signOnly.xml etc.) to accomodate this change
                 The policy xml config files can be found in the Domibus distribution inside the file domibus-msh-distribution-5.1.1-application_server_name-configuration.zip under the folder /policies or inside the file domibus-msh-distribution-5.1.1-application_server_name-full.zip under the folder domibus/conf/domibus/policies
+                - Added property domibus.sender.trust.validation.signal.sync.onreceiving. If activated Domibus will verify before receiving syncronously a signal message following a push or pull request, that the sender certificate is valid and not revoked
+                - Updated the description of default.domibus.sender.trust.validation.onreceiving. If activated Domibus will verify before receiving a User Message when using Push/Pull or a Signal Acknowledgement (NRR) when using Pull, that the sender certificate is valid and not revoked. When disabled, none of the other checks are performed on the sender's certificate.
+
 ## Domibus 5.1.5 (from 5.1.4)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
