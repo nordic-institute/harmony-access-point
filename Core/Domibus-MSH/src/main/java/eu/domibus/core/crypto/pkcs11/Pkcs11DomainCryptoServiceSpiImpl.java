@@ -29,9 +29,8 @@ import static eu.domibus.core.crypto.spi.AbstractCryptoServiceSpi.PKCS11_AUTHENT
  * @since 5.2
  */
 
-@Component
+@Component(PKCS11_AUTHENTICATION_SPI)
 @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-@Qualifier(PKCS11_AUTHENTICATION_SPI)
 public class Pkcs11DomainCryptoServiceSpiImpl extends DefaultDomainCryptoServiceSpiImpl {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(Pkcs11DomainCryptoServiceSpiImpl.class);
 

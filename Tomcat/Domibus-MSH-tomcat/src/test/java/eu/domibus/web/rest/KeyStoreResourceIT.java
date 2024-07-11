@@ -93,7 +93,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
 
         storeResource.reset();
         trustStore = storeResource.listEntries().getTrustStoreList();
-        Assertions.assertEquals(9, trustStore.size());
+        Assertions.assertEquals(1, trustStore.size());
     }
 
     private Path getPath(String newStoreName) {

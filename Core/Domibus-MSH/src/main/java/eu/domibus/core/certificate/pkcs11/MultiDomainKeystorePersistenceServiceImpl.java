@@ -15,9 +15,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
+ * This component selects the KeystorePersistenceService implementation specific to the current domain and delegates the execution to that service
+ *
  * @author G. Maier
  * @since 5.2
  */
+
 @Component
 public class MultiDomainKeystorePersistenceServiceImpl implements KeystorePersistenceService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MultiDomainKeystorePersistenceServiceImpl.class);
@@ -30,7 +33,6 @@ public class MultiDomainKeystorePersistenceServiceImpl implements KeystorePersis
         this.keystorePersistenceServiceFactory = keystorePersistenceServiceFactory;
         this.domainProvider = domainProvider;
     }
-
 
     protected KeystorePersistenceService getKeystorePersistenceService() {
         Domain domain = domainProvider.getCurrentDomainSafely();
@@ -51,7 +53,6 @@ public class MultiDomainKeystorePersistenceServiceImpl implements KeystorePersis
         }
         return domainKeystorePersistenceServiceMap.get(domain);
     }
-
 
     @Override
     public KeystorePersistenceInfo getTrustStorePersistenceInfo() {
