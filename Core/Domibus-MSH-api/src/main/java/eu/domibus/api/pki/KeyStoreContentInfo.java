@@ -10,7 +10,7 @@ import java.io.InputStream;
 import java.security.KeyStore;
 
 public class KeyStoreContentInfo {
-    private CertificateHelper certificateHelper = new CertificateHelper();
+    private final CertificateHelper certificateHelper;
     private String name;
 
     private String type;
@@ -22,6 +22,14 @@ public class KeyStoreContentInfo {
     private String fileName;
 
     private boolean allowChangingDiskStoreProps;
+
+    public KeyStoreContentInfo() {
+        certificateHelper = new CertificateHelper();
+    }
+
+    public KeyStoreContentInfo(CertificateHelper certificateHelper) {
+        this.certificateHelper = certificateHelper;
+    }
 
     public String getName() {
         return name;
@@ -116,9 +124,5 @@ public class KeyStoreContentInfo {
         } catch (Exception ex) {
             throw new CryptoException("Could not load store named " + getName(), ex);
         }
-    }
-
-    public void setCertificateHelper(CertificateHelper certificateHelper) {
-        this.certificateHelper = certificateHelper;
     }
 }

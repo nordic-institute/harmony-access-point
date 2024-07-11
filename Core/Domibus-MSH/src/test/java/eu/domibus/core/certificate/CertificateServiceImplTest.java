@@ -27,8 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import java.time.LocalDate;
-import java.time.ZoneId;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -42,6 +41,8 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.*;
@@ -939,8 +940,7 @@ public class CertificateServiceImplTest {
     @Test
     public void loadTrustStoreFromContent(@Injectable KeyStore keystore)
             throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException {
-        KeyStoreContentInfo storeInfo = new KeyStoreContentInfo();
-        storeInfo.setCertificateHelper(certificateHelper);
+        KeyStoreContentInfo storeInfo = new KeyStoreContentInfo(certificateHelper);
         storeInfo.setContent("content".getBytes());
         new Expectations(certificateService) {{
             certificateHelper.getNewKeystore(anyString);
