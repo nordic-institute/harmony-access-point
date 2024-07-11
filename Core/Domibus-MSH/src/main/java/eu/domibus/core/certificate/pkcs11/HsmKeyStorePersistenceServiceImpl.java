@@ -64,7 +64,7 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
             throw new DomibusPropertyException(String.format("Security provider defined by the property [%s] for PKCS11 was not found, see the logs for details", DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME));
         }
         pin = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEYSTORE_PASSWORD);
-        if (StringUtils.isEmpty(pin)) {
+        if (StringUtils.isBlank(pin)) {
             throw new DomibusPropertyException(String.format("The property [%s] cannot be empty", DOMIBUS_SECURITY_KEYSTORE_PASSWORD));
         }
         userPin = pin.toCharArray();

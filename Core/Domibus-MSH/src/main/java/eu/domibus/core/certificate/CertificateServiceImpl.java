@@ -366,7 +366,7 @@ public class CertificateServiceImpl implements CertificateService {
 
     public boolean replaceStore(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo, boolean checkEqual) {
         if (storeInfo.isReadOnly()) {
-            LOG.debug("Will skip replacing the KeyStore because it is read-only");
+            LOG.warn("Will skip replacing the KeyStore because it is read-only");
             return false;
         }
 

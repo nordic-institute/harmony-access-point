@@ -80,6 +80,9 @@ public class KeyStoreContentInfo {
     }
 
     /**
+     * KeyStoreContentInfo can be associated to a truststore or to a keystore.
+     * While truststores would normally support all access operations, keystores can have limited support (e.g. HSM keystores)
+     * This flag indicates the keystore doesn't support write operations.
      * @return true if the keystore is read only
      */
     public boolean isReadOnly(){
