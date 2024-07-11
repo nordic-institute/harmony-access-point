@@ -146,8 +146,8 @@ public class CertificateHelper {
         return createStoreContentInfo(storeName, storeFileName, storeContent, storePassword, storeType, allowChangingDiskStoreProps);
     }
 
-    public KeyStoreContentInfo createStoreContentInfo(String storeName, String storeFileName, KeyStore keyStore,
-                                                      String storePassword, String storeType, boolean allowChangingDiskStoreProps) {
+    public KeyStoreContentInfo createPkcs11KeyStoreContentInfo(String storeName, String storeFileName, KeyStore keyStore,
+                                                               String storePassword, String storeType, boolean allowChangingDiskStoreProps) {
         Pkcs11KeyStoreContentInfo storeInfo = new Pkcs11KeyStoreContentInfo();
         storeInfo.setName(storeName);
         storeInfo.setFileName(storeFileName);

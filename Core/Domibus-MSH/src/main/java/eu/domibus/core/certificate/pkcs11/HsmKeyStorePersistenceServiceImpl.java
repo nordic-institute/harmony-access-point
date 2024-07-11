@@ -117,7 +117,7 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
             try {
                 KeyStore ks = KeyStore.getInstance("PKCS11", provider);
                 ks.load(null, userPin);
-                return certificateHelper.createStoreContentInfo(provider.getName(), provider.getName(), ks, pin, ks.getType(), false);
+                return certificateHelper.createPkcs11KeyStoreContentInfo(provider.getName(), provider.getName(), ks, pin, ks.getType(), false);
             } catch (KeyStoreException | IOException | NoSuchAlgorithmException | CertificateException e) {
                 LOG.error("Couldn't load PKCS11 keyStore", e);
                 throw new DomibusCertificateException("Couldn't load PKCS11 keyStore", e);
