@@ -19,6 +19,7 @@ import {ComponentName} from '../common/component-name-decorator';
 import {HttpClient, HttpErrorResponse, HttpParams} from '@angular/common/http';
 import {PartyResponseRo} from '../party/support/party';
 import {MatSelectChange} from '@angular/material/select';
+import {DialogsService} from '../common/dialogs/dialogs.service';
 
 /**
  * @author Ion Perpegel
@@ -51,7 +52,8 @@ export class ConnectionsComponent extends mix(BaseListComponent).with(ClientPage
   sender: PartyResponseRo;
 
   constructor(private applicationService: ApplicationContextService, private connectionsMonitorService: ConnectionsMonitorService,
-              private alertService: AlertService, private changeDetector: ChangeDetectorRef, private http: HttpClient) {
+              private alertService: AlertService, private changeDetector: ChangeDetectorRef,
+              private http: HttpClient, private dialogsService: DialogsService) {
     super();
   }
 
