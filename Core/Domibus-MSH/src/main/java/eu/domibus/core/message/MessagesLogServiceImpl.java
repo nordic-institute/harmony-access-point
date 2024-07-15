@@ -101,7 +101,7 @@ public class MessagesLogServiceImpl implements MessagesLogService {
             resultList = dao.findAllInfoPaged(from, max, column, asc, filters, fields);
 
             resultList.forEach(msgInfo -> {
-                messageLogDictionaryDataService.addDictionaryData(fields, msgInfo);
+                messageLogDictionaryDataService.addDictionaryData(msgInfo);
             });
         }
 
