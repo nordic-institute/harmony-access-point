@@ -245,6 +245,16 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         }
 
         @Override
+        public boolean isDownloadable() {
+            return true;
+        }
+
+        @Override
+        public boolean isReadOnly() {
+            return false;
+        }
+
+        @Override
         public String toString() {
             return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
         }

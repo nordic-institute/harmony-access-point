@@ -57,7 +57,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
 
     @Test
     public void replaceKeyStore() throws IOException {
-        List<TrustStoreRO> entries = storeResource.listEntries();
+        List<TrustStoreRO> entries = storeResource.listEntries().getTrustStoreList();
 
         String fileName = "gateway_keystore2.jks";
         Path path = getPath(fileName);
@@ -66,7 +66,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
 
         storeResource.uploadKeystoreFile(multiPartFile, "test123", false);
 
-        List<TrustStoreRO> newEntries = storeResource.listEntries();
+        List<TrustStoreRO> newEntries = storeResource.listEntries().getTrustStoreList();
 
         Assertions.assertNotEquals(entries.size(), newEntries.size());
 
@@ -74,7 +74,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
 
     @Test
     public void isChangedOnDisk() throws IOException {
-        List<TrustStoreRO> trustStore = storeResource.listEntries();
+        List<TrustStoreRO> trustStore = storeResource.listEntries().getTrustStoreList();
         Assertions.assertEquals(2, trustStore.size());
 
         boolean isChangedOnDisk = storeResource.isChangedOnDisk();
@@ -88,11 +88,11 @@ public class KeyStoreResourceIT extends BaseResourceIT {
         isChangedOnDisk = storeResource.isChangedOnDisk();
         Assertions.assertTrue(isChangedOnDisk);
 
-        trustStore = storeResource.listEntries();
+        trustStore = storeResource.listEntries().getTrustStoreList();
         Assertions.assertEquals(2, trustStore.size());
 
         storeResource.reset();
-        trustStore = storeResource.listEntries();
+        trustStore = storeResource.listEntries().getTrustStoreList();
         Assertions.assertEquals(1, trustStore.size());
     }
 

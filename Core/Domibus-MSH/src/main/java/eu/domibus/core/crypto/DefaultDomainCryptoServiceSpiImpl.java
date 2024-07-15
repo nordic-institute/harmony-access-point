@@ -64,9 +64,8 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTS
  * <p>
  * Default authentication implementation of the SPI. Cxf-Merlin.
  */
-@Component
+@Component(AbstractCryptoServiceSpi.DEFAULT_AUTHENTICATION_SPI)
 @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-@Qualifier(AbstractCryptoServiceSpi.DEFAULT_AUTHENTICATION_SPI)
 public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DefaultDomainCryptoServiceSpiImpl.class);

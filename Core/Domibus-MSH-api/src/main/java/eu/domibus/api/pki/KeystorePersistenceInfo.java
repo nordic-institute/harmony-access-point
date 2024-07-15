@@ -48,4 +48,20 @@ public interface KeystorePersistenceInfo {
     void updateType(String type);
 
     void updateFileLocation(String fileLocation);
+
+    /**
+     * KeyStoreContentInfo can be associated to a truststore or to a keystore.
+     * While truststores would normally support all access operations, keystores can have limited support (e.g. HSM keystores)
+     * This flag indicates the keystore supports download operations.
+     * @return true if the keystore is downloadable
+     */
+    boolean isDownloadable();
+
+    /**
+     * KeyStoreContentInfo can be associated to a truststore or to a keystore.
+     * While truststores would normally support all access operations, keystores can have limited support (e.g. HSM keystores)
+     * This flag indicates the keystore doesn't support write operations.
+     * @return true if the keystore is read only
+     */
+    boolean isReadOnly();
 }

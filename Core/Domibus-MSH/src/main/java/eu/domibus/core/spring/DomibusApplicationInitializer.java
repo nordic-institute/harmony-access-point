@@ -15,6 +15,7 @@ import eu.domibus.core.property.DomibusPropertyConfiguration;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.spring.DomibusWebConfiguration;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.transport.servlet.CXFServlet;
 import org.springframework.beans.factory.config.PropertiesFactoryBean;
@@ -38,6 +39,7 @@ import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED;
 import static eu.domibus.core.spring.DomibusSessionInitializer.SESSION_INITIALIZER_ORDER;
 
 /**
@@ -61,6 +63,12 @@ public class DomibusApplicationInitializer implements WebApplicationInitializer 
 
         try {
             DomibusPropertiesPropertySource propertySource = createDomibusPropertiesPropertySource(normalizedDomibusConfigLocation);
+            if (BooleanUtils.toBoolean((String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED))) {
+                LOG.debug("The Pkcs11 Authentication extension is enabled - initializing security provider");
+                Pkcs11Initializer pkcs11Initializer = new Pkcs11Initializer(propertySource);
+                pkcs11Initializer.register();
+            }
+
             BouncyCastleInitializer bouncyCastleInitializer = new BouncyCastleInitializer(propertySource);
             bouncyCastleInitializer.registerBouncyCastle();
             bouncyCastleInitializer.checkStrengthJurisdictionPolicyLevel();

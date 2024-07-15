@@ -67,7 +67,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
     @Test
     public void testTruststoreEntries_ok() {
-        List<TrustStoreRO> trustStoreROS = truststoreResource.trustStoreEntries();
+        List<TrustStoreRO> trustStoreROS = truststoreResource.trustStoreEntries().getTrustStoreList();
         for (TrustStoreRO trustStoreRO : trustStoreROS) {
             Assertions.assertNotNull(trustStoreRO.getName(), "Certificate name should be populated in TrustStoreRO:");
             Assertions.assertNotNull(trustStoreRO.getSubject(), "Certificate subject should be populated in TrustStoreRO:");
@@ -82,7 +82,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
     @Test
     public void replaceStore() throws IOException {
-        List<TrustStoreRO> entries = truststoreResource.trustStoreEntries();
+        List<TrustStoreRO> entries = truststoreResource.trustStoreEntries().getTrustStoreList();
 
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore2.jks")) {
             MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore2.jks", "gateway_truststore2.jks",
@@ -90,7 +90,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
             truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
 
-            List<TrustStoreRO> newEntries = truststoreResource.trustStoreEntries();
+            List<TrustStoreRO> newEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
 
             Assertions.assertNotEquals(entries.size(), newEntries.size());
         }
@@ -98,7 +98,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
     @Test
     public void replaceStoreWithDifferentTypeLocationAndPassword() throws IOException {
-        List<TrustStoreRO> entries = truststoreResource.trustStoreEntries();
+        List<TrustStoreRO> entries = truststoreResource.trustStoreEntries().getTrustStoreList();
         Assertions.assertEquals(2, entries.size());
 
         String fileName = "gateway_truststore_p12.p12";
@@ -108,7 +108,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
         String uploadedTrustPass = "test1234";
         truststoreResource.uploadTruststoreFile(multiPartFile, uploadedTrustPass, true);
 
-        List<TrustStoreRO> newEntries = truststoreResource.trustStoreEntries();
+        List<TrustStoreRO> newEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
 
         Assertions.assertEquals(1, newEntries.size());
         Assertions.assertEquals("blue_gw", newEntries.get(0).getName());
@@ -130,7 +130,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
         truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
 
-        List<TrustStoreRO> newEntries = truststoreResource.trustStoreEntries();
+        List<TrustStoreRO> newEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
         Assertions.assertEquals(9, newEntries.size());
 
         try {
@@ -182,7 +182,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     public void addSameCertificate(boolean areSecurityProfilesUsed) throws IOException {
-        List<TrustStoreRO> initialStoreEntries = truststoreResource.trustStoreEntries();
+        List<TrustStoreRO> initialStoreEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
         Assertions.assertEquals(2, initialStoreEntries.size());
         String alias = areSecurityProfilesUsed ? "green_gw_rsa_encrypt" : "green_gw";
 
@@ -193,7 +193,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
             truststoreResource.addDomibusCertificate(multiPartFile, alias);
         }
 
-        List<TrustStoreRO> trustStoreEntries = truststoreResource.trustStoreEntries();
+        List<TrustStoreRO> trustStoreEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
         Assertions.assertEquals(3, trustStoreEntries.size());
         Assertions.assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals(alias)));
 
@@ -205,7 +205,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
             }
         } catch (DomibusCertificateException ex) {
             Assertions.assertTrue(ex.getMessage().contains("Certificate [" + alias + "] was not added to the [domibus.truststore] most probably because it already contains the same certificate."));
-            trustStoreEntries = truststoreResource.trustStoreEntries();
+            trustStoreEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
             Assertions.assertEquals(3, trustStoreEntries.size());
         }
     }
@@ -221,7 +221,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     public void removeSameCertificate(boolean areSecurityProfilesUsed) throws IOException {
-        List<TrustStoreRO> trustStoreEntries = truststoreResource.trustStoreEntries();
+        List<TrustStoreRO> trustStoreEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
         Assertions.assertEquals(2, trustStoreEntries.size());
 
         String alias = areSecurityProfilesUsed ? "red_gw_rsa_encrypt" : "red_gw";
@@ -234,7 +234,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
         String res = truststoreResource.removeDomibusCertificate(alias);
 
         Assertions.assertTrue(res.contains("Certificate [" + alias + "] has been successfully removed from the [domibus.truststore]."));
-        trustStoreEntries = truststoreResource.trustStoreEntries();
+        trustStoreEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
         int expectedCertificatesNumber = areSecurityProfilesUsed ? 2 : 1;
         Assertions.assertEquals(expectedCertificatesNumber, trustStoreEntries.size());
         Assertions.assertTrue(trustStoreEntries.stream().noneMatch(entry -> entry.getName().equals(alias)));
@@ -243,7 +243,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
             truststoreResource.removeDomibusCertificate(alias);
         } catch (DomibusCertificateException ex) {
             Assertions.assertTrue(ex.getMessage().contains("Certificate [" + alias + "] was not removed from the [domibus.truststore] because it does not exist."));
-            trustStoreEntries = truststoreResource.trustStoreEntries();
+            trustStoreEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
             Assertions.assertEquals(expectedCertificatesNumber, trustStoreEntries.size());
         }
     }
