@@ -16,8 +16,8 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Service;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER;
-import static eu.domibus.core.crypto.spi.AbstractCryptoServiceSpi.PKCS11_AUTHENTICATION_SPI;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_KEYSTORE_PERSISTENCE_TYPE;
+import static eu.domibus.core.crypto.spi.AbstractCryptoServiceSpi.KEYSTORE_PERSISTENCE_TYPE_PKCS11;
 
 /**
  * @author G. Maier
@@ -56,7 +56,7 @@ public class KeystorePersistenceServiceFactory {
 
     public KeystorePersistenceService getKeystorePersistenceService (Domain domain) {
         LOG.debug("Instantiating the KeystorePersistenceService for domain [{}]", domain);
-        if (PKCS11_AUTHENTICATION_SPI.equals(domibusPropertyProvider.getProperty(domain, DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER))) {
+        if (KEYSTORE_PERSISTENCE_TYPE_PKCS11.equals(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEYSTORE_PERSISTENCE_TYPE))) {
             HsmKeyStorePersistenceServiceImpl pkcs11KeyStorePersistenceService = new HsmKeyStorePersistenceServiceImpl(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService, fileServiceUtil);
             pkcs11KeyStorePersistenceService.init();
             return pkcs11KeyStorePersistenceService;
