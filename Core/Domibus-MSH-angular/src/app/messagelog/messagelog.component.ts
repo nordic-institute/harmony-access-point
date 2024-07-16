@@ -613,7 +613,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
         .replace('${mshRole}', mshRole);
       DownloadService.downloadNative(downloadUrl);
     }, err => {
-      if (err.error.message.includes('Message content is no longer available for message id')) {
+      if (err.error?.message?.includes('Message content is no longer available for message id')) {
         row.deleted = true;
       }
       this.alertService.exception(`Could not download message.`, err);
