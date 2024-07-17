@@ -166,7 +166,7 @@ public class JMSMessageTransformerTest {
         assertEquals(TEST_VALUE, messageMap.getStringProperty(PAYLOAD_2_PROPERTY_VALUE + TEST_PROPERTY));
         assertEquals(TEST_TYPE, messageMap.getStringProperty(PAYLOAD_2_PROPERTY_TYPE + TEST_PROPERTY));
         assertEquals(TEST_VALUE, messageMap.getStringProperty(PAYLOAD_2_PROPERTY_VALUE + TEST_PROPERTY1));
-        assertNull(messageMap.getStringProperty(PAYLOAD_2_PROPERTY_TYPE + TEST_PROPERTY1));
+        Assertions.assertNull(messageMap.getStringProperty(PAYLOAD_2_PROPERTY_TYPE + TEST_PROPERTY1));
     }
 
     /*
@@ -267,14 +267,14 @@ public class JMSMessageTransformerTest {
         assertEquals(7, typedProperties.size());
 
         Submission.TypedProperty testProperty = typedProperties.stream().filter(el -> el.getKey().equals(TEST_PROPERTY)).findFirst().orElse(null);
-        assertNotNull(testProperty);
+        Assertions.assertNotNull(testProperty);
         assertEquals(TEST_VALUE, testProperty.getValue());
         assertEquals(TEST_TYPE, testProperty.getType());
 
         Submission.TypedProperty testProperty1 = typedProperties.stream().filter(el -> el.getKey().equals(TEST_PROPERTY1)).findFirst().orElse(null);
-        assertNotNull(testProperty1);
+        Assertions.assertNotNull(testProperty1);
         assertEquals(TEST_VALUE, testProperty1.getValue());
-        assertNull(testProperty1.getType());
+        Assertions.assertNull(testProperty1.getType());
 
         assertTrue(!typedProperties.stream().anyMatch(el -> el.getKey().equals(PAYLOAD_1_EMPTY_PROPERTY)));
 
