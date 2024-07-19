@@ -130,13 +130,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         } catch (TransformerException | SOAPException | JAXBException | IOException e) {
             throw new UserMessageException(e);
         } catch (final EbMS3Exception e) {
-            try {
-                if (legConfiguration.getErrorHandling().isBusinessErrorNotifyConsumer()) {
-                    backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(e));
-                }
-            } catch (Exception ex) {
-                LOG.businessError(DomibusMessageCode.BUS_BACKEND_NOTIFICATION_FAILED, ex, ebms3Messaging.getUserMessage().getMessageInfo().getMessageId());
-            }
+            LOG.debug("Caught an exception when receiving the message (to be handled in the FaultInHandler)", e);
             throw new WebServiceException(e);
         }
         return responseMessage;
