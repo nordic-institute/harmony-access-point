@@ -174,7 +174,7 @@ public class UserMessageDao extends BasicDao<UserMessage> {
     @Counter(clazz = UserMessageDao.class, value = "dropPartition")
     @Transactional
     public void dropPartition(String partitionName) {
-        StoredProcedureQuery query = em.createStoredProcedureQuery("DROP_PARTITION")
+        StoredProcedureQuery query = em.createStoredProcedureQuery("PARTITIONS_TSID.DROP_PARTITION")
                 .registerStoredProcedureParameter(
                         "partition_name",
                         String.class,
