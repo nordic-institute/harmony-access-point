@@ -146,9 +146,11 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
         boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
         if (areMultipleLegsSupported) {
             SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
-            //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
-            securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
-                                                                                                securityProfileMetadata.getEncryptionMethod());
+            if (securityProfileMetadata != null) {
+                //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
+                securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
+                        securityProfileMetadata.getEncryptionMethod());
+            }
         }
         return securityProfile;
     }

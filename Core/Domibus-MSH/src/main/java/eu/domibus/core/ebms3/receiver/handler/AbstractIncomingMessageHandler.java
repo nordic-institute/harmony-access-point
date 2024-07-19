@@ -147,10 +147,13 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
 
         final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
         if (areMultipleLegsSupported) {
+            SecurityProfile securityProfile = null;
             SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
-            //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
-            SecurityProfile securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
-                                                                                                                securityProfileMetadata.getEncryptionMethod());
+            if (securityProfileMetadata != null) {
+                //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
+                securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
+                        securityProfileMetadata.getEncryptionMethod());
+            }
             legConfiguration = pModeProvider.getLegConfiguration(pmodeKey, securityProfile);
         } else {
             legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);

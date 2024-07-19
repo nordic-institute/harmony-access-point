@@ -163,16 +163,15 @@ public class MessageUtil {
         SecurityProfileMetadata securityProfileMetadata = null;
 
         final Node securityHeaderNode = messagingNode.getNextSibling();
-        if (securityHeaderNode == null) {
-            LOG.debug("No security header found in the messaging node");
-            return null;
-        }
-
-        //add security profile attribute only if the message is not a signal message. If the security header contains only the signature it is a Signal Message
-        boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-        if (areMultipleLegsSupported && securityHeaderNode.getFirstChild() != null &&
-                securityHeaderNode.getFirstChild().getLocalName() != null && !securityHeaderNode.getFirstChild().getLocalName().equalsIgnoreCase(SIGNATURE)) {
-            securityProfileMetadata = securityProfileService.getSecurityProfileMetadata(securityHeaderNode);
+        if (securityHeaderNode != null) {
+            //add security profile attribute only if the message is not a signal message. If the security header contains only the signature it is a Signal Message
+            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+            if (areMultipleLegsSupported && securityHeaderNode.getFirstChild() != null &&
+                    securityHeaderNode.getFirstChild().getLocalName() != null && !securityHeaderNode.getFirstChild().getLocalName().equalsIgnoreCase(SIGNATURE)) {
+                securityProfileMetadata = securityProfileService.getSecurityProfileMetadata(securityHeaderNode);
+            }
+        } else {
+            LOG.warn("No security header found in the messaging node");
         }
 
         return new Ebms3MessagingWithSecurityProfileMetadata(getMessagingWithDom(messagingNode), securityProfileMetadata);
