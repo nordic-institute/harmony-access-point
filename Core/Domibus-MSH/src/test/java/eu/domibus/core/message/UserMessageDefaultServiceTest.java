@@ -41,10 +41,8 @@ import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.time.DateUtils;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import javax.jms.Queue;
@@ -602,7 +600,7 @@ public class UserMessageDefaultServiceTest {
         }};
     }
 
-    @Test(expected = UserMessageException.class)
+    @Test
     public void test_sendEnqueued_nextAttemptAfterNowException(final @Injectable UserMessageLog userMessageLog,
                                                                final @Injectable UserMessage userMessage) {
         final String messageId = UUID.randomUUID().toString();
@@ -628,7 +626,7 @@ public class UserMessageDefaultServiceTest {
         }};
 
         //tested method
-        userMessageDefaultService.sendEnqueuedMessage(messageId);
+        Assertions.assertThrows(UserMessageException.class, () -> userMessageDefaultService.sendEnqueuedMessage(messageId));
 
         new FullVerifications() {};
     }
