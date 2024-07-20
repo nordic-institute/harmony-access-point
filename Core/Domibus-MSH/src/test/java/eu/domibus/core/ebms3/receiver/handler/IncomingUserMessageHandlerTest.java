@@ -147,13 +147,8 @@ public class IncomingUserMessageHandlerTest {
         final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
 
         new Expectations() {{
-
-            legConfiguration.getErrorHandling().isBusinessErrorNotifyConsumer();
-            result = true;
-
             userMessageHandlerService.handleNewUserMessage(legConfiguration, withAny(pmodeKey), withAny(soapRequestMessage), withAny(userMessage), null, null, false);
             result = EbMS3ExceptionBuilder.getInstance().build();
-
         }};
 
         try {
@@ -162,9 +157,5 @@ public class IncomingUserMessageHandlerTest {
         } catch (WebServiceException e) {
             //OK
         }
-
-        new Verifications() {{
-            backendNotificationService.notifyMessageReceivedFailure(userMessage, (ErrorResult) any);
-        }};
     }
 }

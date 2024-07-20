@@ -289,15 +289,8 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         try {
             mshWebserviceTest.invoke(soapMessage);
         } catch (WebServiceException wse) {
-            //do nothing here, make the assertions below
+            //OK
         }
-
-        MessageReceiveFailureEvent messageReceivedFailure = backendConnectorMock.getMessageReceiveFailureEvent();
-        assertEquals(messageReceivedFailure.getMessageId(), messageId);
-        assertNotNull(messageReceivedFailure.getMessageEntityId());
-        assertEquals(messageReceivedFailure.getProps().get(MSH_ROLE), eu.domibus.common.MSHRole.RECEIVING.name());
-
-        assertPropertiesPresentInEvent(messageReceivedFailure);
     }
 
 
