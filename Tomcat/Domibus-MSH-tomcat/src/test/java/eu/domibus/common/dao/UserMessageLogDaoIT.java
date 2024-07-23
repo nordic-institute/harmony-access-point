@@ -13,8 +13,11 @@ import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.hamcrest.CoreMatchers;
+import org.hamcrest.MatcherAssert;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.AbstractTomcatTestIT;
+import org.junit.Assert;
 import org.junit.jupiter.api.*;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
@@ -32,7 +35,7 @@ import static eu.domibus.api.model.MessageStatus.*;
 import static eu.domibus.test.common.BackendConnectorMock.BACKEND_CONNECTOR_NAME;
 import static java.util.UUID.randomUUID;
 import static org.apache.commons.lang3.StringUtils.equalsAnyIgnoreCase;
-import static org.hamcrest.CoreMatchers.hasItems;
+import static org.hamcrest.CoreMatchers.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -739,5 +742,37 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
     public void deleteMessageLogs() {
         int nrOfDeletedRows = userMessageLogDao.deleteMessageLogs(Collections.singletonList(msg1.getEntityId()));
         assertEquals(1, nrOfDeletedRows);
+    }
+
+    @Test
+    @Transactional
+    public void findUnsentMessageIds() {
+        messageDaoTestUtil.clear();
+
+        String originalUser = "pluginUser1";
+        String originalSender = originalUser;
+        String finalRecipient = "pluginUser2";
+        String originalSender2 = finalRecipient;
+
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found1", dateUtil.getDateMinutesAgo(5), MSHRole.SENDING, MessageStatus.SEND_ENQUEUED, finalRecipient, originalSender);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found2", dateUtil.getDateMinutesAgo(5), MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, finalRecipient, originalSender);
+
+
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg1", dateUtil.getDateMinutesAgo(10), MSHRole.SENDING, MessageStatus.SEND_ENQUEUED, finalRecipient, originalSender);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg2", dateUtil.getDateMinutesAgo(10), MSHRole.SENDING, WAITING_FOR_RETRY, finalRecipient, originalSender);
+        UserMessageLog notFound3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found3", dateUtil.getDateMinutesAgo(10), MSHRole.SENDING, WAITING_FOR_RETRY, finalRecipient, originalSender);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found4", dateUtil.getDateMinutesAgo(10), MSHRole.SENDING, SEND_ENQUEUED, finalRecipient, originalSender);
+
+
+        List<String> unsentMessageIds = userMessageLogDao.findUnsentMessageIds(dateUtil.getDateMinutesAgo(10), notFound3.getEntityId());
+
+        Assert.assertEquals(2, unsentMessageIds.size());
+        MatcherAssert.assertThat(unsentMessageIds, CoreMatchers.allOf(
+                hasItem("msg1"),
+                hasItem("msg2"),
+                not(hasItem("not_found1")),
+                not(hasItem("not_found2")),
+                not(hasItem("not_found3")),
+                not(hasItem("not_found4"))));
     }
 }
