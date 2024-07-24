@@ -2,7 +2,10 @@ package eu.domibus.core.alert;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.alerts.AlertLevel;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.common.ErrorCode;
 import eu.domibus.core.alerts.dao.AlertDao;
 import eu.domibus.core.alerts.dao.EventDao;
 import eu.domibus.core.alerts.model.common.AlertCriteria;
@@ -19,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Collections;

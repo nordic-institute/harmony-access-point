@@ -93,7 +93,7 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
                                                   Long timeout,
                                                   TimeUnit timeUnit,
                                                   ExecutorExceptionHandler errorHandler) {
-        final CompositeCallable compositeRunnable = getCompositeCallable(task, domain, currentAuthentication);
+        final CompositeCallable compositeRunnable = getCompositeCallable(task, domain, currentAuthentication, errorHandler);
 
         final Future<T> utrFuture = schedulingTaskExecutor.submit(compositeRunnable);
 
@@ -116,7 +116,8 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
 
     protected CompositeCallable getCompositeCallable(Callable task,
                                                      Domain domain,
-                                                     Authentication currentAuthentication) {
+                                                     Authentication currentAuthentication,
+                                                     ExecutorExceptionHandler errorHandler) {
         CompositeCallable compositeRunnable = new CompositeCallable();
 
         //copy the MDC context
@@ -144,6 +145,7 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
 
         //finally we add the main task
         compositeRunnable.setMainTask(task);
+        compositeRunnable.setErrorHandler(errorHandler);
         return compositeRunnable;
     }
 
