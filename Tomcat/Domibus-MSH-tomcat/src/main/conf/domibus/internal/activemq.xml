@@ -70,8 +70,8 @@
             <queue id="filesystemBackendNotificationQueue"
                    physicalName="domibus.notification.filesystem"/>
 
-            <queue id="notifyAdapterKerkoviQueue"
-                   physicalName="domibus.notification.kerkovi"/>
+            <queue id="notifyAdapterSutControllerQueue"
+                   physicalName="domibus.notification.sutController"/>
 
             <!-- FSPlugin queues -->
             <queue id="fsPluginSendQueue"
