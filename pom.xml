@@ -62,7 +62,8 @@
         <h2.version>2.3.230</h2.version>
         <liquibase.version>4.28.0</liquibase.version>
         <mysql.connector.java.version>8.0.33</mysql.connector.java.version>
-        <wiremock.version>3.0.1</wiremock.version>
+        <!-- wiremock 3.x is needed for junit5 to be updated in final version asap        -->
+        <wiremock.version>3.0.0-beta-10</wiremock.version>
         <handlebars.version>4.4.0</handlebars.version>
         <dropwizard.metrics.version>4.2.26</dropwizard.metrics.version>
         <owasp.dependency.check.version>10.0.3</owasp.dependency.check.version>
@@ -173,7 +174,7 @@
         <!-- For increased readability, please leave these Java properties at the very end -->
         <jdk.version>11</jdk.version>
         <enforcer-api.version>3.5.0</enforcer-api.version>
-        <maven-core.version>3.9.8</maven-core.version>
+        <maven-core.version>3.9.7</maven-core.version>
         <javassist.version>3.30.2-GA</javassist.version>
         <project.scm.id>edelivery-scm</project.scm.id>
         <maven-install-plugin.version>3.1.2</maven-install-plugin.version>
@@ -183,7 +184,7 @@
         <mockito.version>5.12.0</mockito.version>
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.2</hypersistence-tsid.version>
-        <maven-enforcer-plugin.version>3.4.1</maven-enforcer-plugin.version>
+        <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
     </properties>
 
     <scm>
@@ -248,9 +249,6 @@
             <id>KEEPS-Artifacts</id>
             <name>KEEP Artifacts-releases</name>
             <url>https://artifactory.keep.pt/artifactory/keep</url>
-<!--            <releases>-->
-<!--                <updatePolicy>never</updatePolicy>-->
-<!--            </releases>-->
         </repository>
     </repositories>
 
