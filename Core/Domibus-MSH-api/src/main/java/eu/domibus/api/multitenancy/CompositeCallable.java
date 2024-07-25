@@ -43,8 +43,14 @@ public class CompositeCallable implements Callable {
         try {
             return mainTask.call();
         } catch (Exception ex) {
-            handleRunnableError(ex, errorHandler);
-            return null;
+            if (errorHandler != null) {
+                LOG.debug("Running the error handler", ex);
+                errorHandler.handleException(ex);
+                return null;
+            } else {
+                LOG.error("Error executing task", ex);
+                throw new DomainTaskException("Could not execute task", ex);
+            }
         }
     }
 
@@ -58,16 +64,5 @@ public class CompositeCallable implements Callable {
 
     public void setErrorHandler(ExecutorExceptionHandler errorHandler) {
         this.errorHandler = errorHandler;
-    }
-
-    // this is duplicated, move
-    protected void handleRunnableError(Throwable exception, ExecutorExceptionHandler errorHandler) {
-        if (errorHandler != null) {
-            LOG.debug("Running the error handler", exception);
-            errorHandler.handleException(exception);
-            return;
-        }
-        LOG.error("Error executing task", exception);
-        throw new DomainTaskException("Could not execute task", exception);
     }
 }

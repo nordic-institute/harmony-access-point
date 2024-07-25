@@ -145,6 +145,7 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
 
         //finally we add the main task
         compositeRunnable.setMainTask(task);
+        //and the error handler
         compositeRunnable.setErrorHandler(errorHandler);
         return compositeRunnable;
     }
