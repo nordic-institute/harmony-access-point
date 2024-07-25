@@ -27,7 +27,7 @@ public class JMSDestinationHelperImplTest {
     JMSDestinationHelperImpl jmsDestinationHelper;
 
     @Test
-    public void testIsInternalWithNoInternalExpressionDefined() throws Exception {
+    public void testIsInternalWithNoInternalExpressionDefined() {
         String queueName = "myQueue";
         new Expectations() {{
             domibusPropertyProvider.getProperty(anyString);
@@ -39,7 +39,7 @@ public class JMSDestinationHelperImplTest {
     }
 
     @Test
-    public void testIsInternal() throws Exception {
+    public void testIsInternal() {
         final String queueName = "myQueue";
         new Expectations() {{
             domibusPropertyProvider.getProperty(anyString);
@@ -57,12 +57,12 @@ public class JMSDestinationHelperImplTest {
     @Test
     public void testWildflyQueueNameIsInternal() {
         final String queueName = "jms.queue.DomibusAlertMessageQueue";
-        final String INTERNALQUEUE_EXPRESSION = ".*jms.queue.(Domibus[a-zA-Z]|DLQ|ExpiryQueue|internal|backend.jms|notification.jms|notification.webservice|notification.kerkovi|notification.filesystem).*";
+        final String internalQueueExpression = ".*jms.queue.(Domibus[a-zA-Z]|DLQ|ExpiryQueue|internal|backend.jms|notification.jms|notification.webservice|notification.sutController|notification.filesystem).*";
         new Expectations() {{
             domibusPropertyProvider.getProperty(anyString);
-            result = INTERNALQUEUE_EXPRESSION;
+            result = internalQueueExpression;
 
-            regexUtil.matches(INTERNALQUEUE_EXPRESSION, queueName);
+            regexUtil.matches(internalQueueExpression, queueName);
             result = true;
         }};
 
@@ -73,12 +73,12 @@ public class JMSDestinationHelperImplTest {
     @Test
     public void testWeblogicQueueNameIsInternal() {
         final String queueName = "domibus.backend.jms.inQueue ";
-        final String INTERNALQUEUE_EXPRESSION = ".*domibus.(internal|DLQ|backend|.jms|notification|.jms|notification|.webservice|notification|.kerkovi|notification|.filesystem).*";
+        final String internalQueueExpression = ".*domibus.(internal|DLQ|backend|.jms|notification|.jms|notification|.webservice|notification|.sutController|notification|.filesystem).*";
         new Expectations() {{
             domibusPropertyProvider.getProperty(anyString);
-            result = INTERNALQUEUE_EXPRESSION;
+            result = internalQueueExpression;
 
-            regexUtil.matches(INTERNALQUEUE_EXPRESSION, queueName);
+            regexUtil.matches(internalQueueExpression, queueName);
             result = true;
         }};
 
@@ -89,12 +89,12 @@ public class JMSDestinationHelperImplTest {
     @Test
     public void testTomcatQueueNameIsInternal() {
         final String queueName = "domibus.backend.jms.outQueue";
-        final String INTERNALQUEUE_EXPRESSION = ".*domibus.(internal|DLQ|backend|.jms|notification|.jms|notification|.webservice|notification|.kerkovi|notification|.filesystem).*";
+        final String internalQueueExpression = ".*domibus.(internal|DLQ|backend|.jms|notification|.jms|notification|.webservice|notification|.sutController|notification|.filesystem).*";
         new Expectations() {{
             domibusPropertyProvider.getProperty(anyString);
-            result = INTERNALQUEUE_EXPRESSION;
+            result = internalQueueExpression;
 
-            regexUtil.matches(INTERNALQUEUE_EXPRESSION, queueName);
+            regexUtil.matches(internalQueueExpression, queueName);
             result = true;
         }};
 
