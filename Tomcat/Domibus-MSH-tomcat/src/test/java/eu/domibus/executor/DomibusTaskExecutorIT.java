@@ -36,7 +36,7 @@ public class DomibusTaskExecutorIT extends AbstractTomcatTestIT {
                 (exception) -> {
                     outcome.put("outcome", false);
                 });
-
+        // need this sleep so that the exception handler can finish executing on the other thread and set the outcome
         Thread.sleep(500);
         Assert.assertFalse(outcome.get("outcome"));
     }
