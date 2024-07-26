@@ -64,7 +64,7 @@
         <mysql.connector.java.version>8.0.33</mysql.connector.java.version>
         <!-- wiremock 3.x is needed for junit5 to be updated in final version asap        -->
         <wiremock.version>3.0.0-beta-10</wiremock.version>
-        <handlebars.version>4.4.0</handlebars.version>
+        <handlebars.version>4.3.1</handlebars.version>
         <dropwizard.metrics.version>4.2.26</dropwizard.metrics.version>
         <owasp.dependency.check.version>10.0.3</owasp.dependency.check.version>
         <maven-dependency-plugin.version>3.7.1</maven-dependency-plugin.version>
