@@ -8,6 +8,8 @@ package eu.domibus.property;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.multitenancy.DomainTaskException;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import eu.domibus.logging.DomibusLogger;
@@ -35,8 +37,10 @@ public class DomibusPropertyValidatorServiceIT extends AbstractTomcatTestIT {
     public void testDomibusPropertyExceptionIsRaised() {
         DomainTaskException exception = Assertions.assertThrows(DomainTaskException.class,
                 () -> callPasswordPropertiesValidation(true));
-        Assertions.assertTrue(exception.getCause().getMessage().contains("all password properties must match"),
-                "Actual exception message was: " + exception.getCause().getMessage());
+
+        String underlyingExceptionMessage = ExceptionUtils.getRootCauseMessage(exception.getCause());
+        Assertions.assertTrue(StringUtils.contains(underlyingExceptionMessage, "all password properties must match"),
+                "Actual exception message was: [" + underlyingExceptionMessage + "]");
     }
 
     @Test
