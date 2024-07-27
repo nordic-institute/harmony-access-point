@@ -35,7 +35,8 @@ public class DomibusPropertyValidatorServiceIT extends AbstractTomcatTestIT {
     public void testDomibusPropertyExceptionIsRaised() {
         DomainTaskException exception = Assertions.assertThrows(DomainTaskException.class,
                 () -> callPasswordPropertiesValidation(true));
-        Assertions.assertTrue(exception.getCause().getMessage().contains("all password properties must match"));
+        Assertions.assertTrue(exception.getCause().getMessage().contains("all password properties must match"),
+                "Actual exception message was: " + exception.getCause().getMessage());
     }
 
     @Test
