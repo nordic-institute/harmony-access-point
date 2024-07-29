@@ -29,6 +29,11 @@
         <!-- Domibus modules -->
         <dependency>
             <groupId>eu.domibus</groupId>
+            <artifactId>domibus-configuration-spi</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>eu.domibus</groupId>
             <artifactId>domibus-plugin-api</artifactId>
             <version>${project.version}</version>
         </dependency>

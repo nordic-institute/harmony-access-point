@@ -2,7 +2,8 @@ package eu.domibus.test;
 
 import eu.domibus.core.logging.LogbackLoggingConfigurator;
 import eu.domibus.core.property.DomibusPropertiesPropertySource;
-import eu.domibus.core.spring.DomibusApplicationInitializer;
+import eu.domibus.core.spring.DomibusApplicationInitializerHelper;
+import eu.domibus.core.spring.DomibusConfigurationProviderFileSystem;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.context.ApplicationContextInitializer;
@@ -26,13 +27,17 @@ public class PropertyOverrideContextInitializer implements ApplicationContextIni
 
         String domibusConfigLocation = System.getProperty("domibus.config.location");
 
+        DomibusConfigurationProviderFileSystem domibusConfigurationProvider = new DomibusConfigurationProviderFileSystem();
+        domibusConfigurationProvider.initialize();
+
         configureLogging(domibusConfigLocation);
+
 
         DomibusPropertiesPropertySource domibusPropertiesPropertySource = null;
         DomibusPropertiesPropertySource updatedPropertiesPropertySource = null;
         try {
-            domibusPropertiesPropertySource = new DomibusApplicationInitializer().createDomibusPropertiesPropertySource(domibusConfigLocation);
-            updatedPropertiesPropertySource = new DomibusApplicationInitializer().createUpdatedDomibusPropertiesSource();
+            domibusPropertiesPropertySource = new DomibusApplicationInitializerHelper().createDomibusPropertiesPropertySource(domibusConfigurationProvider);
+            updatedPropertiesPropertySource = new DomibusApplicationInitializerHelper().createUpdatedDomibusPropertiesSource();
         } catch (IOException e) {
             LOG.error("Error occurred while initializing property source", e);
         }
@@ -44,7 +49,7 @@ public class PropertyOverrideContextInitializer implements ApplicationContextIni
     protected void configureLogging(String domibusConfigLocation) {
         try {
             //we need to initialize the logging before Spring is being initialized
-            LogbackLoggingConfigurator logbackLoggingConfigurator = new LogbackLoggingConfigurator(domibusConfigLocation);
+            LogbackLoggingConfigurator logbackLoggingConfigurator = new LogbackLoggingConfigurator(domibusConfigLocation, false);
             logbackLoggingConfigurator.configureLogging();
         } catch (RuntimeException e) {
             //logging configuration problems should not prevent the application to startup

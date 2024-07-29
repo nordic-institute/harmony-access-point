@@ -178,7 +178,7 @@ public class LoggingServiceImplTest {
             domibusConfigurationService.getConfigLocation();
             result = domibusConfigLocation;
 
-            LogbackLoggingConfigurator log = new LogbackLoggingConfigurator(domibusConfigLocation);
+            LogbackLoggingConfigurator log = new LogbackLoggingConfigurator(domibusConfigLocation, false);
 
             log.getLoggingConfigurationFile();
             result = Objects.requireNonNull(this.getClass().getResource("/logback-test.xml")).getPath();

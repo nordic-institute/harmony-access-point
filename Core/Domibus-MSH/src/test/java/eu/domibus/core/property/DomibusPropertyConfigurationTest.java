@@ -1,5 +1,6 @@
 package eu.domibus.core.property;
 
+import mockit.Injectable;
 import mockit.Mocked;
 import mockit.Tested;
 import mockit.Verifications;
@@ -39,22 +40,6 @@ public class DomibusPropertyConfigurationTest {
             Assertions.assertEquals(DOMIBUS_PROPERTY_FILE, locations[1].getFilename());
         }};
 
-    }
-
-    @Test
-    public void domibusProperties(@Mocked PropertiesFactoryBean propertiesFactoryBean) throws IOException {
-        String domibusConfigLocation = "configLocation";
-
-        domibusPropertyConfiguration.domibusProperties(domibusConfigLocation);
-
-        new Verifications() {{
-            Resource[] locations = null;
-            propertiesFactoryBean.setLocations(locations = withCapture());
-
-            Assertions.assertEquals("domibus-default.properties", locations[0].getFilename());
-            Assertions.assertEquals(DOMIBUS_PROPERTY_FILE, locations[1].getFilename());
-            Assertions.assertEquals(File.separator + domibusConfigLocation + File.separator + DOMIBUS_PROPERTY_FILE, locations[2].getFile().getPath());
-        }};
     }
 
     @Test

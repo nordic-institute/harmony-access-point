@@ -15,13 +15,7 @@ public class DomibusConfigLocationProvider {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusConfigLocationProvider.class);
 
-    public String getDomibusConfigLocation(ServletContext servletContext) {
-        String domibusConfigLocationInitParameter = servletContext.getInitParameter(DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION);
-        if (StringUtils.isNotBlank(domibusConfigLocationInitParameter)) {
-            LOG.info("Property [{}] is configured as a servlet init parameter with [{}]", DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION, domibusConfigLocationInitParameter);
-            return domibusConfigLocationInitParameter;
-        }
-
+    public String getDomibusConfigLocation() {
         String domibusConfigLocation = System.getProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION);
         if (StringUtils.isNotBlank(domibusConfigLocation)) {
             LOG.info("Property [{}] is configured as a system property with [{}]", DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION, domibusConfigLocation);

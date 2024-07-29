@@ -26,16 +26,19 @@ import static eu.domibus.api.property.DomibusPropertyProvider.DOMIBUS_PROPERTY_F
  */
 public class LogbackLoggingConfigurator implements LoggingConfigurator {
 
-    private static final String DEFAULT_LOGBACK_FILE_NAME = "logback.xml";
+    public static final String DEFAULT_LOGBACK_FILE_NAME = "logback.xml";
 
     private static final String LOGBACK_CONFIGURATION_FILE_PARAM = "logback.configurationFile";
 
     private static final Logger LOG = LoggerFactory.getLogger(LogbackLoggingConfigurator.class);
 
     protected String domibusConfigLocation;
+    protected boolean singleTenancy;
 
-    public LogbackLoggingConfigurator(String domibusConfigLocation) {
+    public LogbackLoggingConfigurator(String domibusConfigLocation,
+                                      boolean singleTenancy) {
         this.domibusConfigLocation = domibusConfigLocation;
+        this.singleTenancy = singleTenancy;
     }
 
     @Override
@@ -58,9 +61,7 @@ public class LogbackLoggingConfigurator implements LoggingConfigurator {
             return;
         }
 
-        String propertyValue = PropertyUtils.getPropertyValue(DomainService.GENERAL_SCHEMA_PROPERTY, getDomibusPropertiesFilePath());
-        LOG.info("Preparing the logging system for single tenancy or multitenancy by inspecting the general schema property: [{}]", propertyValue);
-        DomibusLoggersCache.setSingleTenancyMode(StringUtils.isBlank(propertyValue));
+        DomibusLoggersCache.setSingleTenancyMode(singleTenancy);
 
         configureLogback(logbackConfigurationFile);
     }
@@ -109,7 +110,4 @@ public class LogbackLoggingConfigurator implements LoggingConfigurator {
         return domibusConfigLocation + File.separator + logFileName;
     }
 
-    private Optional<Path> getDomibusPropertiesFilePath() {
-        return Optional.of(Paths.get(domibusConfigLocation, DOMIBUS_PROPERTY_FILE));
-    }
 }

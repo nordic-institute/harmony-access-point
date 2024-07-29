@@ -27,7 +27,7 @@ public class DomibusConfigLocationProviderTest {
             result = domibusConfigLocationInitParameter;
         }};
 
-        Assertions.assertEquals(domibusConfigLocationInitParameter, domibusConfigLocationProvider.getDomibusConfigLocation(servletContext));
+        Assertions.assertEquals(domibusConfigLocationInitParameter, domibusConfigLocationProvider.getDomibusConfigLocation());
     }
 
     @Test
@@ -46,6 +46,6 @@ public class DomibusConfigLocationProviderTest {
             result = null;
         }};
 
-        Assertions.assertEquals(systemConfigLocation, domibusConfigLocationProvider.getDomibusConfigLocation(servletContext));
+        Assertions.assertEquals(systemConfigLocation, domibusConfigLocationProvider.getDomibusConfigLocation());
     }
 }
