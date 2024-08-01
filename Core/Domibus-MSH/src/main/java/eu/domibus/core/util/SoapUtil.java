@@ -16,6 +16,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.xml.sax.SAXException;
 
+import javax.activation.DataHandler;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -86,10 +87,12 @@ public class SoapUtil {
         final Collection<Attachment> attachments = messageImpl.getAttachments();
         for (Attachment attachment : attachments) {
             LOG.debug("Creating attachmentPart [{}]", attachment.getId());
-            final AttachmentPart attachmentPart = message.createAttachmentPart(attachment.getDataHandler());
+            final DataHandler dataHandler = attachment.getDataHandler();
 
+            final  AttachmentPart attachmentPart = message.createAttachmentPart();
+            attachmentPart.setRawContent(dataHandler.getInputStream(), dataHandler.getContentType());
             attachmentPart.setContentId(attachment.getId());
-            attachmentPart.setContentType(attachment.getDataHandler().getContentType());
+
             message.addAttachmentPart(attachmentPart);
             LOG.debug("Finished creating attachmentPart [{}]", attachment.getId());
         }
