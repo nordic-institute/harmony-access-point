@@ -167,7 +167,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         final Long messageEntityId = event.getMessageEntityId();
         final String conversationId = event.getProps().get(MessageConstants.CONVERSATION_ID);
         LOG.businessInfo(DomibusMessageCode.BUS_MSG_DELIVERED_TO_JMS_OUT_QUEUE, messageId, messageEntityId, conversationId);
-        LOG.debug("Delivering message [{}] for final recipient [{}]", messageId, event.getProps().get(MessageConstants.FINAL_RECIPIENT));
+        LOG.debug("Delivering message with id [{}], message entity id [{}] for final recipient [{}]", messageId, messageEntityId, event.getProps().get(MessageConstants.FINAL_RECIPIENT));
 
         QueueContext queueContext = createQueueContext(event);
         final String queueValue = jmsPluginQueueService.getJMSQueue(queueContext, JMSPLUGIN_QUEUE_OUT, JMSPLUGIN_QUEUE_OUT_ROUTING);
