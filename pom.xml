@@ -1718,6 +1718,7 @@
                     <plugin>
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>license-maven-plugin</artifactId>
+                        <version>${license-maven-plugin.version}</version>
                         <inherited>false</inherited>
                         <executions>
                             <execution>
@@ -1834,7 +1835,7 @@
                             </includedLicenses>
                             <useMissingFile>false</useMissingFile>
                             <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
-                            <excludedArtifacts>spring-test|h2|wiremock|mockito|junit-jupiter-api</excludedArtifacts>
+                            <excludedArtifacts>spring-test|h2|wiremock|mockito|junit-jupiter-api|domibus-msh-test-common</excludedArtifacts>
                             <excludedLicenses>
                                 <excludedLicense>Unknown license</excludedLicense>
                             </excludedLicenses>
