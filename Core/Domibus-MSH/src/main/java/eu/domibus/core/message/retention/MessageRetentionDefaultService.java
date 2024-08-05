@@ -285,7 +285,6 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
               deleteMessageMetadataAndPayload(mpc, messagesToClean);
               return;
           }
-
           List<UserMessageLogDto> messagesToClean = userMessageLogDao.getSentUserMessagesOlderThan(messageRetentionDate,
                   mpc, deleteMessagesLimit, eArchiveIsActive);
           deleteMessagePayload(messagesToClean);
