@@ -74,18 +74,21 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
    * NgOnInit method
    */
   ngOnInit() {
+    this.pModeExists = false;
+
     this.getCurrentEntry();
     this.domainService.getCurrentDomain().subscribe((domain: Domain) => this.currentDomain = domain);
   }
 
   ngAfterViewInit() {
-    setTimeout(() => this.isLoaded = true, 200);
+
   }
 
   /**
    * Gets the current PMode entry
    */
   getCurrentEntry() {
+    this.isLoaded = false;
     this.pModeContentsDirty = false;
     this.http.get(CurrentPModeComponent.PMODE_URL + '/current').subscribe(res => {
       if (res) {
@@ -108,11 +111,14 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
         observe: 'response',
         responseType: 'text'
       }).subscribe(res => {
-        setTimeout(() => this.isLoaded = true, 200);
         const HTTP_OK = 200;
         if (res.status === HTTP_OK) {
           this.pModeExists = true;
           this.pModeContents = res.body;
+
+          setTimeout(() => this.isLoaded = true, 200);
+        } else {
+          this.pModeExists = false;
         }
       }, () => {
         this.pModeExists = false;
@@ -177,7 +183,6 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
   async cancel() {
     const cancel = await this.dialogsService.openCancelDialog();
     if (cancel) {
-      this.isLoaded = false;
       this.getCurrentEntry();
     }
   }
@@ -218,11 +223,12 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
   /**
    * Method called when the pmode text is changed by the user
    */
-  textChanged() {
-    console.log('textChanged')
+  textChanged($event) {
     if (!this.isLoaded) {
       return;
     }
+
+    console.debug('textChanged ' + $event?.length);
     this.pModeContentsDirty = true;
   }
 
