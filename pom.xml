@@ -1739,7 +1739,7 @@
                             <extendedInfo>true</extendedInfo>
                             <cleanLicensesOutputDirectory>false</cleanLicensesOutputDirectory>
                             <removeOrphanLicenseFiles>true</removeOrphanLicenseFiles>
-                            <excludedGroups>com.smartbear.*|eu.europa.ec.*</excludedGroups>
+                            <excludedGroups>^(eu.domibus.*)|(eu.europa.ec.digit.commons.*)|(com.smartbear.*)</excludedGroups>
                             <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
                             <excludedScopes>system,test,provided,runtime</excludedScopes>
                             <includeTransitiveDependencies>false</includeTransitiveDependencies>
@@ -1833,14 +1833,11 @@
                                 WTFPL|
                             </includedLicenses>
                             <useMissingFile>false</useMissingFile>
-                            <excludedGroups>^(eu.domibus.*)|(eu.europa.ec.digit.commons.*)</excludedGroups>
-
                             <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
-                            <excludedArtifacts>spring-test|h2|wiremock|mockito</excludedArtifacts>
+                            <excludedArtifacts>spring-test|h2|wiremock|mockito|junit-jupiter-api</excludedArtifacts>
                             <excludedLicenses>
                                 <excludedLicense>Unknown license</excludedLicense>
                             </excludedLicenses>
-                            <excludedScopes>system,test,provided,runtime</excludedScopes>
                         </configuration>
                     </plugin>
                     <plugin>

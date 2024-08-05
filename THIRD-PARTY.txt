@@ -1,5 +1,5 @@
 
-Lists of 102 third-party dependencies.
+Lists of 101 third-party dependencies.
      (Apache-2.0) ActiveMQ :: Broker (org.apache.activemq:activemq-broker:5.18.4 - http://activemq.apache.org/activemq-broker)
      (Apache-2.0) ActiveMQ :: Client (org.apache.activemq:activemq-client:5.18.4 - http://activemq.apache.org/activemq-client)
      (Apache-2.0) ActiveMQ :: JAAS (org.apache.activemq:activemq-jaas:5.18.4 - http://activemq.apache.org/activemq-jaas)
@@ -70,7 +70,6 @@ Lists of 102 third-party dependencies.
      (Apache-2.0) JSON Small and Fast Parser (net.minidev:json-smart:2.5.1 - https://urielch.github.io/)
      (Apache-2.0) JSR107 API and SPI (javax.cache:cache-api:1.1.1 - https://github.com/jsr107/jsr107spec)
      (Apache-2.0) JTA 1.1 (org.apache.geronimo.specs:geronimo-jta_1.1_spec:1.1.1 - http://geronimo.apache.org/specs/geronimo-jta_1.1_spec)
-     (EPL-2.0) JUnit Jupiter API (org.junit.jupiter:junit-jupiter-api:5.10.3 - https://junit.org/junit5/)
      (Apache-2.0) Log4j Implemented Over SLF4J (org.slf4j:log4j-over-slf4j:2.0.13 - http://www.slf4j.org)
      (EPL-1.0) (LGPL-2.1+) Logback Classic Module (ch.qos.logback:logback-classic:1.5.6 - http://logback.qos.ch/logback-classic)
      (EPL-1.0) (LGPL-2.1+) Logback Core Module (ch.qos.logback:logback-core:1.5.6 - http://logback.qos.ch/logback-core)

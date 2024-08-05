@@ -587,13 +587,6 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2006 - 2024, Rogério Liesenfeld
 
-***org.junit.jupiter:junit-jupiter-api:5.10.3*** 
-- License: EPL-2.0
-- Url: https://www.eclipse.org/legal/epl-v20.html
-- File: license/third-party-licenses/EPL-2.0.txt
-- Copyright:
-  - Copyright (c) 2024, Stefan Bechtold, Johannes Link, Marc Philipp, Matthias Merdes, Sam Brannen, Christian Stein, Juliette de Rancourt
-
 ***org.mapstruct:mapstruct:1.5.5.Final*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
