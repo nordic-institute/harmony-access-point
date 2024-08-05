@@ -4,7 +4,6 @@ import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
-import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.property.DomibusConfigurationService;
@@ -211,7 +210,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         }
 
         int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
-        ;
+
         LOG.debug("Deleting expired sent success messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
                 mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
         Date messageRetentionDate = getMessageRetentionDate(messageRetentionMinutes);
