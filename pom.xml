@@ -1884,7 +1884,7 @@
                                             -->
                                             <name>IncludeLicenses</name>
                                             <value>
-                                                Apache-2.0,EPL-1.0,EDL-1.0,EPL-2.0,GPL-2.0-or-later,LGPL-2.1+,LGPL-3.0,MIT,MPL-1.1,MPL-2.0,BCL,WTFPL,Plexus
+                                                Apache-2.0,BCL,CDDL+GPLv2,CDDL+GPLv2-with-classpath-exception,CDDL-1.0,EDL-1.0,EPL-1.0,EPL-2.0,GPL-2.0-or-later,LGPL-2.1+,LGPL-3.0,MIT,MPL-1.1,MPL-2.0,Plexus,WTFPL
                                             </value>
                                         </parameter>
                                     </parameters>
