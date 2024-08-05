@@ -389,7 +389,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
   }
 
   public beforeDomainChange() {
-    if (this.list.isHorScroll) {
+    if (this.list?.isHorScroll) {
       this.scrollLeft();
     }
   }
