@@ -24,11 +24,17 @@ public class DomibusConfigurationProviderManager {
     public DomibusConfigurationProvider getConfigurationProvider() {
         if (configurationProvider == null) {
             configurationProvider = doGetConfigurationProvider();
+
+            LOG.info("Initializing the DomibusConfigurationProvider");
+            configurationProvider.initialize();
+            LOG.info("Finished initializing the DomibusConfigurationProvider");
         }
         return configurationProvider;
     }
 
     protected DomibusConfigurationProvider doGetConfigurationProvider() {
+        LOG.info("Getting the DomibusConfigurationProvider");
+
         String configurationProviderJarLocation = System.getProperty(DomibusConfigurationProvider.DOMIBUS_CONFIGURATION_PROVIDER_LOCATION);
         if (StringUtils.isNotBlank(configurationProviderJarLocation)) {
             return getCustomConfigurationProvider(configurationProviderJarLocation);

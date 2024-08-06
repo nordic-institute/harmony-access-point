@@ -11,16 +11,50 @@ public interface DomibusConfigurationProvider {
     //the configuration provider class which will be loaded from the configuration provider jar
     String DOMIBUS_CONFIGURATION_PROVIDER_CLASS = "domibus.configuration.provider.class";
 
+    /**
+     * The name of the configuration provider
+     */
     String getName();
 
+    /**
+     * It is called by Domibus to initialize the configuration provider
+     */
     void initialize();
 
-    //get a Domibus configuration resource or a jar file: domibus.properties, domains/super-domibus.properties, domains/tenant1-domibus.properties, plugins/config/ws-plugin.properties, etc
-    DomibusResource getFile(String name);//relative to the domibus/config directory
+    /**
+     * Retrieve a Domibus configuration resource or a jar file: eg domibus.properties, domains/super-domibus.properties, domains/tenant1-domibus.properties, plugins/config/ws-plugin.properties, etc
+     * @param location The location of the resource
+     * @param description The description of the resource, it can contain the name or the type of the resource eg domibus.properties, pluginJar, extensionJar, etc
+     * @return The retrieved resource
+     */
+    DomibusResource getResource(String location, String description);//relative to the domibus/config directory
 
-    //get the list of available domains so that we can get the resources via the getConfigurationFile
+    /**
+     * Stores the Domibus resource into the provided location
+     * @param domibusResource The Domibus resource to store
+     */
+    void storeResource(DomibusResource domibusResource);
+
+    /**
+     * Backup the provided Domibus resource into the provided location.
+     * @param domibusResource The Domibus resource to backup
+     * @param location The location can be relative to the original resource
+     */
+    void backupResource(DomibusResource domibusResource, String location);
+
+    /**
+     * Get the list of available domains in case of multitenant deployment. It is used by Domibus to get the domain configuration resources
+     * @return The list of available domains
+     */
     List<String> getDomains();
 
-    //find configuration files for the plugins, plugins/domains, extension, extension/domains
-    List<DomibusResource> findConfigurationFiles(String parent, String pattern);//relative to the domibus/config directory
+    /**
+     * Find the Domibus configuration resources in the specified parent location based on a pattern eg files for the plugins, plugins/domains, extension, extension/domains
+     *
+     * @param parent The parent location where to look for resources
+     * @param pattern The pattern to use for matching the resources
+     * @param description The description of the resource normally it is a value from DomibusResourceType class. It can contain the name or the type of the resource eg domibus.properties, pluginJar, extensionJar, etc
+     * @return The found resources
+     */
+    List<DomibusResource> findFiles(String parent, String pattern, String description);
 }

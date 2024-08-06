@@ -1,6 +1,11 @@
 package eu.domibus.tomcat.activemq;
 
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.configuration.api.DomibusConfigurationProvider;
+import eu.domibus.configuration.api.DomibusResource;
+import eu.domibus.configuration.api.DomibusResourceType;
+import eu.domibus.core.spring.DomibusConfigurationProviderManager;
+import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.jms.activemq.EmbeddedDomibusBrokerFactoryBean;
 import eu.domibus.jms.activemq.DomibusJMSActiveMQConfiguration;
 import eu.domibus.logging.DomibusLogger;
@@ -15,7 +20,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.Resource;
+import org.springframework.core.io.ByteArrayResource;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
@@ -29,7 +34,7 @@ public class DomibusActiveMQConfiguration {
     private static final DomibusLogger LOGGER = DomibusLoggerFactory.getLogger(DomibusActiveMQConfiguration.class);
 
     @Value("${activeMQ.embedded.configurationFile}")
-    Resource activeMQConfiguration;
+    String activeMQConfigurationLocation;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -44,8 +49,17 @@ public class DomibusActiveMQConfiguration {
     @Bean(name = "brokerFactory")
     @Conditional(EmbeddedActiveMQCondition.class)
     public BrokerFactoryBean activeMQBroker() {
-        LOGGER.debug("Creating the embedded Active MQ broker from [{}]", activeMQConfiguration);
-        return new EmbeddedDomibusBrokerFactoryBean(activeMQConfiguration);
+        LOGGER.debug("Creating the embedded Active MQ broker from [{}]", activeMQConfigurationLocation);
+
+        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
+        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusResource activeMQFileContentResource = domibusConfigurationProvider.getResource(activeMQConfigurationLocation, DomibusResourceType.DOMIBUS_EMBEDDED_ACTIVEMQ_FILE);
+        DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
+        final byte[] activeMQFileContent = domibusResourceUtil.domibusResourceToByteArray(activeMQFileContentResource);
+
+        ByteArrayResource byteArrayResource = new ByteArrayResource(activeMQFileContent);
+
+        return new EmbeddedDomibusBrokerFactoryBean(byteArrayResource);
     }
 
     @Bean(name = DomibusJMSActiveMQConfiguration.MQ_CONNECTION_FACTORY)

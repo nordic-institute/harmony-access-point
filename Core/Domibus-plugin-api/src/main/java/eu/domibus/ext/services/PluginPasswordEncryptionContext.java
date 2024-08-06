@@ -35,6 +35,13 @@ public interface PluginPasswordEncryptionContext {
     File getConfigurationFile();
 
     /**
+     * Gets the configuration location containing the properties to be encrypted
+     *
+     * @return The property file
+     */
+    String getConfigurationLocation();
+
+    /**
      * Gets the list of property names to be encrypted
      *
      * @return The property list

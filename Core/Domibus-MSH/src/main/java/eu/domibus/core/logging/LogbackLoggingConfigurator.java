@@ -99,7 +99,7 @@ public class LogbackLoggingConfigurator implements LoggingConfigurator {
 
     protected String getDefaultLogbackConfigurationFile() {
         if(StringUtils.isEmpty(domibusConfigLocation)) {
-            LOG.error("The property [" + DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION + "] is not configured" );
+            LOG.error("Domibus config location is not configured" );
             return null;
         }
 

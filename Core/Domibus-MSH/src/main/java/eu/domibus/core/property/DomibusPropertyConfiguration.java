@@ -3,12 +3,11 @@ package eu.domibus.core.property;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.configuration.api.DomibusConfigurationProvider;
 import eu.domibus.configuration.api.DomibusResource;
+import eu.domibus.configuration.api.DomibusResourceType;
 import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.environment.DomibusEnvironmentConstants;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.config.PropertiesFactoryBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -73,11 +72,11 @@ public class DomibusPropertyConfiguration {
         resources.add(new ClassPathResource("config/domibus-default.properties"));
         resources.add(new ClassPathResource("config/" + DOMIBUS_PROPERTY_FILE));
 
-        final DomibusResource domibusPropertyFileResource = domibusConfigurationProvider.getFile(DOMIBUS_PROPERTY_FILE);
+        final DomibusResource domibusPropertyFileResource = domibusConfigurationProvider.getResource(DOMIBUS_PROPERTY_FILE, DomibusResourceType.DOMIBUS_PROPERTIES_FILE);
         resources.add(domibusResourceUtil.inputStreamToResource(domibusPropertyFileResource));
 
         try {
-            final DomibusResource superPropertiesFileResource = domibusConfigurationProvider.getFile(DOMAINS_HOME + File.separator + SUPER_DOMIBUS_PROPERTIES);
+            final DomibusResource superPropertiesFileResource = domibusConfigurationProvider.getResource(DOMAINS_HOME + File.separator + SUPER_DOMIBUS_PROPERTIES, DomibusResourceType.DOMIBUS_SUPER_PROPERTIES_FILE);
             LOG.info("Adding the super properties file [{}]", superPropertiesFileResource.getName());
             resources.add(domibusResourceUtil.inputStreamToResource(superPropertiesFileResource));
         } catch (DomibusCoreException e) {
@@ -85,7 +84,7 @@ public class DomibusPropertyConfiguration {
             LOG.info("Super properties file not found [{}]", SUPER_DOMIBUS_PROPERTIES);
         }
 
-        List<DomibusResource> tenantConfigurationResources = domibusConfigurationProvider.findConfigurationFiles(DOMAINS_HOME, MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX);
+        List<DomibusResource> tenantConfigurationResources = domibusConfigurationProvider.findFiles(DOMAINS_HOME, MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX, DomibusResourceType.DOMIBUS_TENANT_PROPERTIES_FILE);
         tenantConfigurationResources = tenantConfigurationResources.stream()
                 .filter(domibusResource -> !domibusResource.getName().equalsIgnoreCase("super-domibus.properties"))
                         .collect(Collectors.toList());
@@ -131,7 +130,7 @@ public class DomibusPropertyConfiguration {
 
 
 
-        final List<DomibusResource> pluginResourceList = domibusConfigurationProvider.findConfigurationFiles(PLUGINS_CONFIG_HOME, "-plugin.properties");
+        final List<DomibusResource> pluginResourceList = domibusConfigurationProvider.findFiles(PLUGINS_CONFIG_HOME, "-plugin.properties", DomibusResourceType.DOMIBUS_PLUGIN_PROPERTIES_FILE);
         LOG.debug("Adding the following plugin configuration files [{}]", pluginResourceList);
 
         for (DomibusResource pluginJarResource : pluginResourceList) {
@@ -140,7 +139,7 @@ public class DomibusPropertyConfiguration {
             resources.add(pluginConfiguration);
         }
 
-        final List<DomibusResource> domainPluginResourceList = domibusConfigurationProvider.findConfigurationFiles(PLUGINS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-plugin.properties");
+        final List<DomibusResource> domainPluginResourceList = domibusConfigurationProvider.findFiles(PLUGINS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-plugin.properties", DomibusResourceType.DOMIBUS_TENANT_PLUGIN_PROPERTIES_FILE);
         LOG.debug("Adding the following domain plugin configuration files [{}]", domainPluginResourceList);
         for (DomibusResource pluginJarResource : domainPluginResourceList) {
             LOG.info("Adding domain plugin configuration file [{}]", pluginJarResource.getLocation());
@@ -149,7 +148,7 @@ public class DomibusPropertyConfiguration {
         }
 
 
-        final List<DomibusResource> extensionResourceList = domibusConfigurationProvider.findConfigurationFiles(EXTENSIONS_CONFIG_HOME, "-extension.properties");
+        final List<DomibusResource> extensionResourceList = domibusConfigurationProvider.findFiles(EXTENSIONS_CONFIG_HOME, "-extension.properties", DomibusResourceType.DOMIBUS_EXTENSION_PROPERTIES_FILE);
         LOG.debug("Adding the following extension configuration files [{}]", extensionResourceList);
         for (DomibusResource extensionJarResource : extensionResourceList) {
             LOG.info("Adding extension configuration file [{}]", extensionJarResource.getLocation());
@@ -157,7 +156,7 @@ public class DomibusPropertyConfiguration {
             resources.add(extensionConfiguration);
         }
 
-        final List<DomibusResource> domainExtensionResourceList = domibusConfigurationProvider.findConfigurationFiles(EXTENSIONS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-extension.properties");
+        final List<DomibusResource> domainExtensionResourceList = domibusConfigurationProvider.findFiles(EXTENSIONS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-extension.properties", DomibusResourceType.DOMIBUS_TENANT_EXTENSION_PROPERTIES_FILE);
         LOG.debug("Adding the following domain extension configuration files [{}]", domainExtensionResourceList);
         for (DomibusResource domainExtensionJarResource : domainExtensionResourceList) {
             LOG.info("Adding domain extension configuration file [{}]", domainExtensionJarResource.getLocation());

@@ -2,6 +2,7 @@ package eu.domibus.core.util.backup;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 /**
  * @author Ion Perpegel
@@ -20,7 +21,13 @@ public interface BackupService {
      */
     void backupFile(File originalFile) throws IOException;
 
+    void backupFile(String originalFile) throws IOException;
+
+    byte[] writeLinesAsBytes(List<String> lines) throws IOException;
+
     void backupFile(File originalFile, String subFolder) throws IOException;
+
+    void backupFile(String originalFile, String subFolder) throws IOException;
 
     /**
      * Creates a copy of the originalFile, in the backup folder.

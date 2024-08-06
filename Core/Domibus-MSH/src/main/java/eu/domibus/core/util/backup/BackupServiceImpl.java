@@ -1,6 +1,9 @@
 package eu.domibus.core.util.backup;
 
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.configuration.api.DomibusConfigurationProvider;
+import eu.domibus.configuration.api.DomibusResource;
+import eu.domibus.core.spring.DomibusConfigurationProviderManager;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FileUtils;
@@ -8,8 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
-import java.io.File;
-import java.io.IOException;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Duration;
@@ -45,6 +48,27 @@ public class BackupServiceImpl implements BackupService {
     }
 
     @Override
+    public void backupFile(String originalFile) throws IOException {
+        final String backupFile = getBackupFile(originalFile);
+        backupFile(backupFile, null);
+    }
+
+    @Override
+    public byte[] writeLinesAsBytes(List<String> lines) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        try (final OutputStreamWriter outputStreamWriter = new OutputStreamWriter(out, StandardCharsets.UTF_8);
+             BufferedWriter writer = new BufferedWriter(outputStreamWriter)) {
+            for (String line : lines) {
+                writer.append(line);
+                writer.newLine();
+            }
+            return out.toByteArray();
+        }
+    }
+
+
+    @Override
     public void backupFile(File originalFile, String subFolder) throws IOException {
         File parentFile = originalFile.getParentFile();
         if (parentFile == null) {
@@ -56,13 +80,23 @@ public class BackupServiceImpl implements BackupService {
     }
 
     @Override
+    public void backupFile(String originalFile, String subFolder) throws IOException {
+        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
+        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+
+        DomibusResource domibusResource = new DomibusResource(originalFile, originalFile, originalFile, null);
+        domibusConfigurationProvider.backupResource(domibusResource, subFolder);
+    }
+
+    @Override
     public void backupFileInLocation(File originalFile, String location) throws IOException {
         final File backupFile = createBackupFileInLocation(originalFile, location);
         copyBackUpFile(originalFile, backupFile);
     }
 
     @Override
-    public void backupFileIfOlderThan(File originalFile, String subFolder, Integer periodInHours) throws IOException {
+    public void backupFileIfOlderThan(File originalFile, String subFolder, Integer periodInHours) throws
+            IOException {
         String backupLocation = Paths.get(originalFile.getParentFile().getPath(), subFolder).toString();
 
         if (periodInHours == 0) {
@@ -143,6 +177,11 @@ public class BackupServiceImpl implements BackupService {
     protected File getBackupFile(File originalFile) {
         String backupFileName = originalFile.getName() + BACKUP_EXT + dateUtil.getCurrentTime(BACKUP_FILE_FORMATTER);
         return new File(originalFile.getParent(), backupFileName);
+    }
+
+    protected String getBackupFile(String originalFile) {
+        String backupFileName = originalFile + BACKUP_EXT + dateUtil.getCurrentTime(BACKUP_FILE_FORMATTER);
+        return backupFileName;
     }
 
     protected File createBackupFileInLocation(File originalFile, String backupLocation) throws IOException {

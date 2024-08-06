@@ -11,6 +11,10 @@ import org.springframework.core.io.Resource;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
 
 public class DomibusResourceUtil {
 
@@ -31,7 +35,22 @@ public class DomibusResourceUtil {
         return new ByteArrayResource(bytes);
     }
 
-    protected byte[] domibusResourceToByteArray(DomibusResource domibusResource) {
+    public List<String> getAsLines(DomibusResource domibusResource) {
+        List<String> lines = new ArrayList<>();
+
+        final byte[] fileContentBytes = domibusResourceToByteArray(domibusResource);
+        final String fileContent = new String(fileContentBytes, StandardCharsets.UTF_8);
+
+        try (Scanner scanner = new Scanner(fileContent)) {
+            while (scanner.hasNextLine()) {
+                String line = scanner.nextLine();
+                lines.add(line);
+            }
+        }
+        return lines;
+    }
+
+    public byte[] domibusResourceToByteArray(DomibusResource domibusResource) {
         InputStream inputStream = domibusResource.getInputStream();
         try {
             return IOUtils.toByteArray(inputStream);

@@ -26,7 +26,7 @@ public interface FileServiceUtil {
      */
     String getExtension(String mime);
 
-    byte[] getContentFromFile(String location) throws IOException;
+    byte[] getContentFromFile(String location, String name) throws IOException;
 
     /**
      * Translates a string into application/x-www-form-urlencoded format using a specific encoding scheme.

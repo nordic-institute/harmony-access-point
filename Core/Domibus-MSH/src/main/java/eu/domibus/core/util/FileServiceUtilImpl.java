@@ -2,6 +2,10 @@ package eu.domibus.core.util;
 
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.util.FileServiceUtil;
+import eu.domibus.configuration.api.DomibusConfigurationProvider;
+import eu.domibus.configuration.api.DomibusResource;
+import eu.domibus.core.spring.DomibusConfigurationProviderManager;
+import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FileUtils;
@@ -15,9 +19,6 @@ import org.springframework.stereotype.Service;
 import java.io.*;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 
 import static eu.domibus.api.exceptions.DomibusCoreErrorCode.DOM_001;
 
@@ -60,13 +61,12 @@ public class FileServiceUtilImpl implements FileServiceUtil {
         }
     }
 
-    public byte[] getContentFromFile(String location) throws IOException {
-        File file = new File(location);
-        if (!file.exists()) {
-            throw new IOException(String.format("File with the path [%s] does not exist", location));
-        }
-        Path path = Paths.get(file.getAbsolutePath());
-        return Files.readAllBytes(path);
+    public byte[] getContentFromFile(String location, String name) throws IOException {
+        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
+        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusResource domibusResource = domibusConfigurationProvider.getResource(location, name);
+        DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
+        return domibusResourceUtil.domibusResourceToByteArray(domibusResource);
     }
 
     @Override
@@ -81,6 +81,7 @@ public class FileServiceUtilImpl implements FileServiceUtil {
     /**
      * Based on org.apache.commons.io.FileUtils#copyToFile(java.io.InputStream, java.io.File)
      * Remove the checks performed by the copyToFile method because under heavy load the method blocks on java.io.UnixFileSystem.getBooleanAttributes(UnixFileSystem.java:247)
+     *
      * @throws IOException
      */
     @Override

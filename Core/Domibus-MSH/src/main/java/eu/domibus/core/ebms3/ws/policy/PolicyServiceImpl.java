@@ -5,9 +5,13 @@ import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.configuration.api.DomibusConfigurationProvider;
+import eu.domibus.configuration.api.DomibusResource;
+import eu.domibus.configuration.api.DomibusResourceType;
 import eu.domibus.core.cxf.DomibusBus;
 import eu.domibus.core.ebms3.ws.algorithm.DomibusAlgorithmSuite;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.spring.DomibusConfigurationProviderManager;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -24,7 +28,6 @@ import org.xml.sax.SAXException;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.*;
 import java.nio.charset.Charset;
-import java.nio.file.Files;
 import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -64,12 +67,19 @@ public class PolicyServiceImpl implements PolicyService {
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "policyCache", key = "#location + #securityProfile", sync = true)
     public Policy parsePolicy(final String location, final SecurityProfile securityProfile) throws ConfigurationException {
         final PolicyBuilder pb = domibusBus.getExtension(PolicyBuilder.class);
-        try (InputStream inputStream = Files.newInputStream(new File(domibusConfigurationService.getConfigLocation(), location).toPath());
-             InputStream inputStreamWithUpdatedPolicy = getAlgorithmSuiteInPolicy(inputStream, securityProfile)) {
+
+        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
+        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusResource policyResource = domibusConfigurationProvider.getResource(location, DomibusResourceType.DOMIBUS_SECURITY_POLICY);
+        final InputStream policyResourceInputStream = policyResource.getInputStream();
+
+        try (InputStream inputStreamWithUpdatedPolicy = getAlgorithmSuiteInPolicy(policyResourceInputStream, securityProfile)) {
+            IOUtils.close(policyResourceInputStream);
             return pb.getPolicy(inputStreamWithUpdatedPolicy);
         } catch (IOException | ParserConfigurationException | SAXException e) {
             throw new ConfigurationException(e);
         }
+
     }
 
     private InputStream getAlgorithmSuiteInPolicy(InputStream inputStream, final SecurityProfile securityProfile) {
