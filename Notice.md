@@ -70,6 +70,13 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024 FasterXML.com (http://fasterxml.com), Tatu Saloranta
 
+***com.google.guava:guava:33.2.1-jre*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2010 - 2024, Kevin Bourrillion
+
 ***com.hazelcast:hazelcast:5.3.8*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
@@ -112,6 +119,13 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2017 - 2024 Oracle Corporation (http://www.oracle.com/), Roman Grigoriadi, Lukas Jungmann
 
+***com.sun.xml.ws:jaxws-rt:2.3.7*** 
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Lukas Jungmann, Roman Grigoriadi, Zheng Jun Li
+
 ***com.zaxxer:HikariCP:5.1.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
@@ -139,6 +153,13 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2002 - 2024 The Apache Software Foundation (https://www.apache.org/), Scott Sanders, dIon Gillard, Nicola Ken Barozzi, Henri Yandell, Stephen Colebourne, Jeremias Maerki, Matthew Hawthorne, Martin Cooper, Rob Oxspring, Jochen Wiedmann, Niall Pemberton, Jukka Zitting, Gary Gregory, Kristian Rosenvold
+
+***commons-lang:commons-lang:2.6*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2001 - 2024 The Apache Software Foundation (http://www.apache.org/), Daniel Rall, Stephen Colebourne, Henri Yandell, Steven Caswell, Robert Burrell Donkin, Gary D. Gregory, Phil Steitz, Fredrik Westermarck, James Carman, Niall Pemberton, Matt Benson, Joerg Schaible, Oliver Heger, Paul Benedict
 
 ***commons-net:commons-net:3.11.1*** 
 - License: Apache-2.0
@@ -195,6 +216,13 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024, Francesco Tumanischvili, Tony Tam, Ron Ratovsky
+
+***javax:javaee-api:8.0.1*** 
+- License: CDDL+GPLv2-with-classpath-exception
+- Url: https://javaee.github.io/glassfish/LICENSE
+- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
+- Copyright:
+  - Copyright (c) 2024, Bill Shannon, Linda De Michiel
 
 ***javax.activation:activation:1.1.1*** 
 - License: CDDL-1.0
@@ -299,6 +327,13 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2005 - 2024 Oracle (http://www.oracle.com), Lukas Jungmann, Martin Grebac, Jitendra Kotamraju
 
+***jcifs:jcifs:1.3.17*** 
+- License: LGPL-2.1+
+- Url: http://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+- File: license/third-party-licenses/LGPL-2.1+.txt
+- Copyright:
+  - Copyright (c) 2024, Michael B. Allen
+
 ***net.minidev:json-smart:2.5.1*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
@@ -354,6 +389,13 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Matt Benson, James Carman, Stephen Colebourne, Robert Burrell Donkin, Morgan Delagrange, Gary Gregory, Matthew Hawthorne, Dipanjan Laha, Geir Magnusson, Luc Maisonobe, Craig McClanahan, Thomas Neidhart, Adrian Nistor, Arun M. Thomas, Rodney Waldhoff, Henri Yandell, Rob Tompkins
+
+***org.apache.commons:commons-configuration2:2.11.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Daniel Rall, Jason van Zyl, Martin Poeschl, dIon Gillard, Henning P. Schmiedehausen, Eric Pugh, Brian E. Dunbar, Emmanuel Bourg, Oliver Heger, Jörg Schaible, Ralph Goers, Gary Gregory, Claude Warren, Rob Tompkins
 
 ***org.apache.commons:commons-lang3:3.15.0*** 
 - License: Apache-2.0
@@ -432,6 +474,13 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
+***org.apache.cxf:cxf-spring-boot-starter-jaxws:3.5.9*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
+
 ***org.apache.geronimo.javamail:geronimo-javamail_1.4_mail:1.8.4*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
@@ -473,6 +522,27 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2007 - 2024 The Apache Software Foundation (http://www.apache.org), Rida Benjelloun, Mark Harwood, Ken Krugler, Chris A. Mattmann, Michael McCandless, Dave Meikle, Sami Siren, Nick Burch, Maxim Valyanskiy, Oleg Tikhonov, Ray Gauss II, Tyler Palsulich, Tim Allison, Konstantin Gribov, Tilman Hausherr, Jukka Zitting, Julien Nioche, Keith Bennett, Niall Pemberton
+
+***org.apache.tomcat.embed:tomcat-embed-core:9.0.91*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024
+
+***org.apache.tomcat.embed:tomcat-embed-websocket:9.0.91*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024
+
+***org.apache.xbean:xbean-spring:4.25*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2005 - 2024 The Apache Software Foundation (http://www.apache.org), Hiram Chirino, Dain Sundstrom, David Blevins, James Strachan, Jason van Zyl, Alan D. Cabrera, Guillaume Nodet, Jacek Laskowski, David Jencks
 
 ***org.aspectj:aspectjrt:1.9.22.1*** 
 - License: EPL-2.0
@@ -529,6 +599,13 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
 - Copyright:
   - Copyright (c) 2024 GlassFish Community (http://glassfish.org), Kin-man Chung
+
+***org.glassfish.main.javaee-api:javax.jws:3.1.2.2*** 
+- License: CDDL+GPLv2-with-classpath-exception
+- Url: http://glassfish.java.net/nonav/public/CDDL+GPL.html
+- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
+- Copyright:
+  - Copyright (c) 2024 GlassFish Community (http://glassfish.java.net)
 
 ***org.hibernate:hibernate-core:5.6.15.Final*** 
 - License: LGPL-2.1+
