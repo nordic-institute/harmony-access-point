@@ -48,8 +48,7 @@ public class DomibusApplicationInitializerHelper {
     public static final String INTERNAL_EHCACHE_XML = "internal/ehcache.xml";
 
     public AnnotationConfigWebApplicationContext onStartup() {
-        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
-        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
 
         boolean singleTenancy;
         try {
@@ -148,20 +147,20 @@ public class DomibusApplicationInitializerHelper {
         String extensionsLocation = "extensions/lib";
         final File localExtensionLocationDirectory = new File(domibusTempConfigDirectory, extensionsLocation);
 
-        DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
+        DomibusResourceUtil domibusFileResourceUtil = new DomibusResourceUtil();
 
         final List<DomibusResource> pluginJars = domibusConfigurationProvider.findFiles(pluginsLocation, ".jar", DomibusResourceType.DOMIBUS_PLUGIN_JAR_FILE);
         for (DomibusResource pluginJar : pluginJars) {
             final File localPluginJarFile = new File(localPluginsLocationDirectory, pluginJar.getName());
             LOG.info("Copying plugin jar to local file [{}]", localPluginJarFile);
-            domibusResourceUtil.copyToFile(pluginJar, localPluginJarFile);
+            domibusFileResourceUtil.copyToFile(pluginJar, localPluginJarFile);
         }
 
         final List<DomibusResource> extensionJars = domibusConfigurationProvider.findFiles(extensionsLocation, ".jar", DomibusResourceType.DOMIBUS_EXTENSION_JAR_FILE);
         for (DomibusResource extensionJar : extensionJars) {
             final File localExtensionJarFile = new File(localExtensionLocationDirectory, extensionJar.getName());
             LOG.info("Copying extension jar to local file [{}]", localExtensionJarFile);
-            domibusResourceUtil.copyToFile(extensionJar, localExtensionJarFile);
+            domibusFileResourceUtil.copyToFile(extensionJar, localExtensionJarFile);
         }
     }
 

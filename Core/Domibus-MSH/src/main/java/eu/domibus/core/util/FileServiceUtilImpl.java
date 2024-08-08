@@ -62,8 +62,7 @@ public class FileServiceUtilImpl implements FileServiceUtil {
     }
 
     public byte[] getContentFromFile(String location, String name) throws IOException {
-        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
-        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
         final DomibusResource domibusResource = domibusConfigurationProvider.getResource(location, name);
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
         return domibusResourceUtil.domibusResourceToByteArray(domibusResource);

@@ -81,8 +81,7 @@ public class BackupServiceImpl implements BackupService {
 
     @Override
     public void backupFile(String originalFile, String subFolder) throws IOException {
-        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
-        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
 
         DomibusResource domibusResource = new DomibusResource(originalFile, originalFile, originalFile, null);
         domibusConfigurationProvider.backupResource(domibusResource, subFolder);

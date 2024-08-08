@@ -68,8 +68,7 @@ public class PolicyServiceImpl implements PolicyService {
     public Policy parsePolicy(final String location, final SecurityProfile securityProfile) throws ConfigurationException {
         final PolicyBuilder pb = domibusBus.getExtension(PolicyBuilder.class);
 
-        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
-        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
         final DomibusResource policyResource = domibusConfigurationProvider.getResource(location, DomibusResourceType.DOMIBUS_SECURITY_POLICY);
         final InputStream policyResourceInputStream = policyResource.getInputStream();
 

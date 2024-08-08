@@ -19,9 +19,9 @@ public class DomibusConfigurationProviderManager {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusConfigurationProviderManager.class);
 
-    private DomibusConfigurationProvider configurationProvider;
+    private static DomibusConfigurationProvider configurationProvider;
 
-    public DomibusConfigurationProvider getConfigurationProvider() {
+    public static DomibusConfigurationProvider getConfigurationProvider() {
         if (configurationProvider == null) {
             configurationProvider = doGetConfigurationProvider();
 
@@ -32,7 +32,7 @@ public class DomibusConfigurationProviderManager {
         return configurationProvider;
     }
 
-    protected DomibusConfigurationProvider doGetConfigurationProvider() {
+    protected static DomibusConfigurationProvider doGetConfigurationProvider() {
         LOG.info("Getting the DomibusConfigurationProvider");
 
         String configurationProviderJarLocation = System.getProperty(DomibusConfigurationProvider.DOMIBUS_CONFIGURATION_PROVIDER_LOCATION);
@@ -46,7 +46,7 @@ public class DomibusConfigurationProviderManager {
         return domibusConfigurationProvider;
     }
 
-    protected DomibusConfigurationProvider getCustomConfigurationProvider(String configurationProviderJarLocation) {
+    protected static DomibusConfigurationProvider getCustomConfigurationProvider(String configurationProviderJarLocation) {
         LOG.info("Using Domibus configuration provider jar [{}]", configurationProviderJarLocation);
 
         final File file = new File(configurationProviderJarLocation);

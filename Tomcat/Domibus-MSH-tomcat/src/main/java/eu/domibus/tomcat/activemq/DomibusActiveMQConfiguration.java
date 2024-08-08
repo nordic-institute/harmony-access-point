@@ -51,8 +51,7 @@ public class DomibusActiveMQConfiguration {
     public BrokerFactoryBean activeMQBroker() {
         LOGGER.debug("Creating the embedded Active MQ broker from [{}]", activeMQConfigurationLocation);
 
-        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
-        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
         final DomibusResource activeMQFileContentResource = domibusConfigurationProvider.getResource(activeMQConfigurationLocation, DomibusResourceType.DOMIBUS_EMBEDDED_ACTIVEMQ_FILE);
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
         final byte[] activeMQFileContent = domibusResourceUtil.domibusResourceToByteArray(activeMQFileContentResource);

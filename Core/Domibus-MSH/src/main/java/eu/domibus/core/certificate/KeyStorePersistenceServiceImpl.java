@@ -205,8 +205,7 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
             throw new CryptoException("Could not backup store:", e);
         }
 
-        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
-        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
 
         DomibusResource domibusResource = new DomibusResource(persistenceInfo.getName(), persistenceInfo.getName(), storeFileLocation, new ByteArrayInputStream(storeContent));
         domibusConfigurationProvider.storeResource(domibusResource);

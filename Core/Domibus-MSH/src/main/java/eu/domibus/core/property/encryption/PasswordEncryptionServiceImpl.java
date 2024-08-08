@@ -241,8 +241,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
     protected void replacePropertiesInFile(PasswordEncryptionContext passwordEncryptionContext, List<PasswordEncryptionResult> encryptedProperties) {
         final String configurationFile = passwordEncryptionContext.getConfigurationLocation();
 
-        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
-        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
         final DomibusResource domibusResource = domibusConfigurationProvider.getResource(configurationFile, configurationFile);
 
         LOG.debug("Replacing configured properties in resource [{}] with encrypted values", domibusResource.getLocation());
@@ -280,8 +279,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
         }
 
         try {
-            DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
-            final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+            final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
             final DomibusResource domibusResource = domibusConfigurationProvider.getResource(configurationFile, configurationFile);
             DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
             List<String> originalLines = domibusResourceUtil.getAsLines(domibusResource);

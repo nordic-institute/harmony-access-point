@@ -30,7 +30,7 @@ public class DomibusResourceUtil {
         }
     }
 
-    public Resource inputStreamToResource(DomibusResource domibusResource) {
+    public Resource domibusResourceToResource(DomibusResource domibusResource) {
         final byte[] bytes = domibusResourceToByteArray(domibusResource);
         return new ByteArrayResource(bytes);
     }

@@ -46,4 +46,6 @@ public class FSPluginGlobalPasswordEncryptionContext extends PluginPasswordEncry
         // even if there are no domain password properties for now, this is used in ST mode anyway
         return propertyProvider.getKnownBooleanPropertyValue(PASSWORD_ENCRYPTION_ACTIVE);
     }
+
+
 }

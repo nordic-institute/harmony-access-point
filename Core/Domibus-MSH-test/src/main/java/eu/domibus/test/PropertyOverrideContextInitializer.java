@@ -32,7 +32,6 @@ public class PropertyOverrideContextInitializer implements ApplicationContextIni
 
         configureLogging(domibusConfigLocation);
 
-
         DomibusPropertiesPropertySource domibusPropertiesPropertySource = null;
         DomibusPropertiesPropertySource updatedPropertiesPropertySource = null;
         try {

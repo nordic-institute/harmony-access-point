@@ -1,6 +1,8 @@
 package eu.domibus.core.property;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
+import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.configuration.api.DomibusConfigurationProvider;
 import eu.domibus.configuration.api.DomibusResource;
 import eu.domibus.configuration.api.DomibusResourceType;
@@ -8,6 +10,7 @@ import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.environment.DomibusEnvironmentConstants;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.config.PropertiesFactoryBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -73,29 +76,40 @@ public class DomibusPropertyConfiguration {
         resources.add(new ClassPathResource("config/" + DOMIBUS_PROPERTY_FILE));
 
         final DomibusResource domibusPropertyFileResource = domibusConfigurationProvider.getResource(DOMIBUS_PROPERTY_FILE, DomibusResourceType.DOMIBUS_PROPERTIES_FILE);
-        resources.add(domibusResourceUtil.inputStreamToResource(domibusPropertyFileResource));
+        final Resource domibusPropertiesResource = domibusResourceUtil.domibusResourceToResource(domibusPropertyFileResource);
 
-        try {
-            final DomibusResource superPropertiesFileResource = domibusConfigurationProvider.getResource(DOMAINS_HOME + File.separator + SUPER_DOMIBUS_PROPERTIES, DomibusResourceType.DOMIBUS_SUPER_PROPERTIES_FILE);
-            LOG.info("Adding the super properties file [{}]", superPropertiesFileResource.getName());
-            resources.add(domibusResourceUtil.inputStreamToResource(superPropertiesFileResource));
-        } catch (DomibusCoreException e) {
-            LOG.trace("Super properties file not found [{}]", SUPER_DOMIBUS_PROPERTIES, e);
-            LOG.info("Super properties file not found [{}]", SUPER_DOMIBUS_PROPERTIES);
+        final boolean isMultitenancy = isMultitenancy(domibusPropertiesResource);
+
+        resources.add(domibusPropertiesResource);
+
+        if (isMultitenancy) {
+            LOG.info("Adding [{}] property file", SUPER_DOMIBUS_PROPERTIES);
+            try {
+                final DomibusResource superPropertiesFileResource = domibusConfigurationProvider.getResource(DOMAINS_HOME + File.separator + SUPER_DOMIBUS_PROPERTIES, DomibusResourceType.DOMIBUS_SUPER_PROPERTIES_FILE);
+                LOG.info("Adding the super properties file [{}]", superPropertiesFileResource.getName());
+                resources.add(domibusResourceUtil.domibusResourceToResource(superPropertiesFileResource));
+            } catch (Exception e) {
+                throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Super properties file not found [" + SUPER_DOMIBUS_PROPERTIES + "]", e);
+            }
         }
 
-        List<DomibusResource> tenantConfigurationResources = domibusConfigurationProvider.findFiles(DOMAINS_HOME, MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX, DomibusResourceType.DOMIBUS_TENANT_PROPERTIES_FILE);
-        tenantConfigurationResources = tenantConfigurationResources.stream()
-                .filter(domibusResource -> !domibusResource.getName().equalsIgnoreCase("super-domibus.properties"))
-                        .collect(Collectors.toList());
+        if (isMultitenancy) {
+            LOG.info("Adding domain property files with pattern", MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX);
 
-        LOG.debug("Adding the following domain properties files [{}]", tenantConfigurationResources);
+            List<DomibusResource> tenantConfigurationResources = domibusConfigurationProvider.findFiles(DOMAINS_HOME, MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX, DomibusResourceType.DOMIBUS_TENANT_PROPERTIES_FILE);
+            tenantConfigurationResources = tenantConfigurationResources.stream()
+                    .filter(domibusResource -> !domibusResource.getName().equalsIgnoreCase("super-domibus.properties"))
+                    .collect(Collectors.toList());
 
-        for (DomibusResource tenantConfigurationResource : tenantConfigurationResources) {
-            LOG.info("Adding tenant configuration file [{}]", tenantConfigurationResource.getLocation());
-            final Resource tenantConfiguration = domibusResourceUtil.inputStreamToResource(tenantConfigurationResource);
-            resources.add(tenantConfiguration);
+            LOG.debug("Adding the following domain properties files [{}]", tenantConfigurationResources);
+
+            for (DomibusResource tenantConfigurationResource : tenantConfigurationResources) {
+                LOG.info("Adding tenant configuration file [{}]", tenantConfigurationResource.getLocation());
+                final Resource tenantConfiguration = domibusResourceUtil.domibusResourceToResource(tenantConfigurationResource);
+                resources.add(tenantConfiguration);
+            }
         }
+
 
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
         Resource[] pluginDefaultResourceList = resolver.getResources("classpath*:config/*-plugin-default.properties");
@@ -129,22 +143,23 @@ public class DomibusPropertyConfiguration {
         }
 
 
-
         final List<DomibusResource> pluginResourceList = domibusConfigurationProvider.findFiles(PLUGINS_CONFIG_HOME, "-plugin.properties", DomibusResourceType.DOMIBUS_PLUGIN_PROPERTIES_FILE);
         LOG.debug("Adding the following plugin configuration files [{}]", pluginResourceList);
 
         for (DomibusResource pluginJarResource : pluginResourceList) {
             LOG.info("Adding plugin configuration file [{}]", pluginJarResource.getName());
-            final Resource pluginConfiguration = domibusResourceUtil.inputStreamToResource(pluginJarResource);
+            final Resource pluginConfiguration = domibusResourceUtil.domibusResourceToResource(pluginJarResource);
             resources.add(pluginConfiguration);
         }
 
-        final List<DomibusResource> domainPluginResourceList = domibusConfigurationProvider.findFiles(PLUGINS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-plugin.properties", DomibusResourceType.DOMIBUS_TENANT_PLUGIN_PROPERTIES_FILE);
-        LOG.debug("Adding the following domain plugin configuration files [{}]", domainPluginResourceList);
-        for (DomibusResource pluginJarResource : domainPluginResourceList) {
-            LOG.info("Adding domain plugin configuration file [{}]", pluginJarResource.getLocation());
-            final Resource pluginConfiguration = domibusResourceUtil.inputStreamToResource(pluginJarResource);
-            resources.add(pluginConfiguration);
+        if (isMultitenancy) {
+            final List<DomibusResource> domainPluginResourceList = domibusConfigurationProvider.findFiles(PLUGINS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-plugin.properties", DomibusResourceType.DOMIBUS_TENANT_PLUGIN_PROPERTIES_FILE);
+            LOG.debug("Adding the following domain plugin configuration files [{}]", domainPluginResourceList);
+            for (DomibusResource pluginJarResource : domainPluginResourceList) {
+                LOG.info("Adding domain plugin configuration file [{}]", pluginJarResource.getLocation());
+                final Resource pluginConfiguration = domibusResourceUtil.domibusResourceToResource(pluginJarResource);
+                resources.add(pluginConfiguration);
+            }
         }
 
 
@@ -152,16 +167,18 @@ public class DomibusPropertyConfiguration {
         LOG.debug("Adding the following extension configuration files [{}]", extensionResourceList);
         for (DomibusResource extensionJarResource : extensionResourceList) {
             LOG.info("Adding extension configuration file [{}]", extensionJarResource.getLocation());
-            final Resource extensionConfiguration = domibusResourceUtil.inputStreamToResource(extensionJarResource);
+            final Resource extensionConfiguration = domibusResourceUtil.domibusResourceToResource(extensionJarResource);
             resources.add(extensionConfiguration);
         }
 
-        final List<DomibusResource> domainExtensionResourceList = domibusConfigurationProvider.findFiles(EXTENSIONS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-extension.properties", DomibusResourceType.DOMIBUS_TENANT_EXTENSION_PROPERTIES_FILE);
-        LOG.debug("Adding the following domain extension configuration files [{}]", domainExtensionResourceList);
-        for (DomibusResource domainExtensionJarResource : domainExtensionResourceList) {
-            LOG.info("Adding domain extension configuration file [{}]", domainExtensionJarResource.getLocation());
-            final Resource domainExtensionConfiguration = domibusResourceUtil.inputStreamToResource(domainExtensionJarResource);
-            resources.add(domainExtensionConfiguration);
+        if (isMultitenancy) {
+            final List<DomibusResource> domainExtensionResourceList = domibusConfigurationProvider.findFiles(EXTENSIONS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-extension.properties", DomibusResourceType.DOMIBUS_TENANT_EXTENSION_PROPERTIES_FILE);
+            LOG.debug("Adding the following domain extension configuration files [{}]", domainExtensionResourceList);
+            for (DomibusResource domainExtensionJarResource : domainExtensionResourceList) {
+                LOG.info("Adding domain extension configuration file [{}]", domainExtensionJarResource.getLocation());
+                final Resource domainExtensionConfiguration = domibusResourceUtil.domibusResourceToResource(domainExtensionJarResource);
+                resources.add(domainExtensionConfiguration);
+            }
         }
 
         result.setLocations(resources.toArray(new Resource[0]));
@@ -175,6 +192,27 @@ public class DomibusPropertyConfiguration {
         result.setIgnoreResourceNotFound(true);
         result.setIgnoreUnresolvablePlaceholders(true);
         return result;
+    }
+
+    protected Properties getDomibusProperties(Resource domibusPropertiesResource) {
+        PropertiesFactoryBean propertiesFactoryBean = new PropertiesFactoryBean();
+        propertiesFactoryBean.setFileEncoding(StandardCharsets.UTF_8.name());
+        propertiesFactoryBean.setSingleton(false);
+        propertiesFactoryBean.setLocation(domibusPropertiesResource);
+        Properties properties = null;
+        try {
+            properties = propertiesFactoryBean.getObject();
+        } catch (IOException e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Domibus properties file not found [" + DOMIBUS_PROPERTY_FILE + "]", e);
+        }
+        return properties;
+    }
+
+    protected boolean isMultitenancy(Resource domibusPropertiesResource) {
+        final Properties domibusProperties = getDomibusProperties(domibusPropertiesResource);
+        final String generalSchema = domibusProperties.getProperty(DomainService.GENERAL_SCHEMA_PROPERTY);
+        //if general schema has a non null value, we are in multi tenancy
+        return StringUtils.isNotBlank(generalSchema);
     }
 
 

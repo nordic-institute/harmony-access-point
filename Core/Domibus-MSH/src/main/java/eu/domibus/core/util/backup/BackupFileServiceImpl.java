@@ -32,9 +32,9 @@ public class BackupFileServiceImpl {
     protected static final DateTimeFormatter BACKUP_FILE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH_mm_ss.SSS");
     protected static final String BACKUP_FOLDER_NAME = "backups";
 
-    /**
+   /* *//**
      * {@inheritDoc}
-     */
+     *//*
     public void backupFile(File originalFile) throws IOException {
         final File backupFile = getBackupFile(originalFile);
         copyBackUpFile(originalFile, backupFile);
@@ -48,11 +48,10 @@ public class BackupFileServiceImpl {
         }
         String backupLocation = Paths.get(parentFile.getPath(), subFolder).toString();
         backupFileInLocation(originalFile, backupLocation);
-    }
+    }*/
 
     public void backupFile(String originalFile, String subFolder) throws IOException {
-        DomibusConfigurationProviderManager domibusConfigurationProviderManager = new DomibusConfigurationProviderManager();
-        final DomibusConfigurationProvider domibusConfigurationProvider = domibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
 
         DomibusResource domibusResource = new DomibusResource(originalFile, originalFile, originalFile, null);
         domibusConfigurationProvider.backupResource(domibusResource, subFolder);
@@ -63,7 +62,7 @@ public class BackupFileServiceImpl {
         copyBackUpFile(originalFile, backupFile);
     }
 
-    public void backupFileIfOlderThan(File originalFile, String subFolder, Integer periodInHours) throws IOException {
+    /*public void backupFileIfOlderThan(File originalFile, String subFolder, Integer periodInHours) throws IOException {
         String backupLocation = Paths.get(originalFile.getParentFile().getPath(), subFolder).toString();
 
         if (periodInHours == 0) {
@@ -117,9 +116,9 @@ public class BackupFileServiceImpl {
         if (!CollectionUtils.isEmpty(exceptions)) {
             throw new IOException(String.join("\n", exceptions));
         }
-    }
+    }*/
 
-    private List<File> getBackupFilesOf(File backupFile) {
+    /*private List<File> getBackupFilesOf(File backupFile) {
         File[] files = backupFile.getParentFile().listFiles();
         if (files == null) {
             LOG.info("File [{}] does not exist.", backupFile.getParentFile());
@@ -129,7 +128,7 @@ public class BackupFileServiceImpl {
                 .filter(file -> file.getName().startsWith(backupFile.getName()))
                 .sorted(Comparator.comparing(File::lastModified).reversed())
                 .collect(Collectors.toList());
-    }
+    }*/
 
     protected void copyBackUpFile(File originalFile, File backupFile) throws IOException {
         LOG.debug("Backing up file [{}] to file [{}]", originalFile, backupFile);
