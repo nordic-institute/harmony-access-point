@@ -606,7 +606,6 @@
                 <groupId>org.glassfish</groupId>
                 <artifactId>javax.el</artifactId>
                 <version>${glassfish.javax.el.version}</version>
-                <!--                <scope>provided</scope>-->
             </dependency>
             <dependency>
                 <groupId>javax.validation</groupId>
@@ -648,7 +647,6 @@
                 <groupId>javax.jws</groupId>
                 <artifactId>jsr181-api</artifactId>
                 <version>${jsr181-api.version}</version>
-                <!--                <scope>provided</scope>-->
             </dependency>
 
             <!-- ActiveMQ -->
@@ -1244,6 +1242,9 @@
                     <include>LICENSE.txt</include>
                 </includes>
                 <targetPath>META-INF</targetPath>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/src/main/resources</directory>
             </resource>
         </resources>
         <pluginManagement>
@@ -1959,11 +1960,7 @@
     </profiles>
     <licenses>
         <license>
-            <name>EUROPEAN UNION PUBLIC LICENCE v. 1.2 (old)</name>
-            <url>https://ec.europa.eu/digital-building-blocks/code/projects/EDELIVERY/repos/domibus/raw/EUPL.txt?at=refs%2Fheads%2Fdevelopment</url>
-        </license>
-        <license>
-            <name>EUROPEAN UNION PUBLIC LICENCE v. 1.2 (new)</name>
+            <name>EUROPEAN UNION PUBLIC LICENCE v. 1.2</name>
             <url>https://ec.europa.eu/digital-building-blocks/code/projects/EDELIVERY/repos/domibus/raw/LICENSE.txt?at=refs%2Fheads%2Fdevelopment</url>
         </license>
     </licenses>
