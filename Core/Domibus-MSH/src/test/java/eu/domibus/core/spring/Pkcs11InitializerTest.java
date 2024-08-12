@@ -2,7 +2,7 @@ package eu.domibus.core.spring;
 
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.core.env.PropertySource;
 
@@ -40,7 +40,7 @@ public class Pkcs11InitializerTest {
         public boolean isConfigured() {
             return configured;
         }
-    };
+    }
 
     @Test
     public void registerShouldAddAndConfigureANewProvider(@Mocked Security security) {

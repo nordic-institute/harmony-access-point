@@ -14,7 +14,6 @@ import eu.domibus.core.pmode.provider.PModeProvider;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -28,8 +27,7 @@ import static eu.domibus.core.message.retention.PartitionService.PARTITION_NAME_
 import static eu.domibus.core.message.retention.PartitionServiceTest.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.empty;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * @author idragusa
@@ -82,8 +80,8 @@ public static final Long NOW_AS_NUMBER = 230702090000000000L;
         String partitionNameOld = "P23032207";
         String partitionNameNew = "SYS_P12345";
 
-        Assertions.assertTrue(partitionNameOld.matches(MessageRetentionPartitionsService.PARTITION_NAME_REGEXP));
-        Assertions.assertTrue(partitionNameNew.matches(MessageRetentionPartitionsService.PARTITION_NAME_REGEXP));
+        Assertions.assertTrue(partitionNameOld.matches(PARTITION_NAME_REGEXP));
+        Assertions.assertTrue(partitionNameNew.matches(PARTITION_NAME_REGEXP));
     }
 
     @Test
@@ -145,12 +143,6 @@ public static final Long NOW_AS_NUMBER = 230702090000000000L;
                 DB_PARTITION_MESSAGES_BEFORE_PARTIONING
         );
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
-            result = false;
-
-            userMessageDao.findAllPartitions();
-            result = partitions;
-
             partitionService.getNewestNonDefaultPartition(partitions);
             result = DB_PARTITION_MESSAGES_BEFORE_PARTIONING;
 
@@ -170,25 +162,18 @@ public static final Long NOW_AS_NUMBER = 230702090000000000L;
                 DB_PARTITION_DEFAULT
         );
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
-            result = false;
-
-            userMessageDao.findAllPartitions();
-            result = partitions;
-
             partitionService.getNewestNonDefaultPartition(partitions);
             result = null;
 
         }};
 
-        List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(120);
+        List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(partitions);
 
         assertThat(expiredPartitions, empty());
     }
 
     @Test
     public void testGetExpiredPartitionsWithOneExpiredPartition() {
-
         List<DatabasePartition> partitions = Arrays.asList(
                 DB_PARTITION_DEFAULT,
                 DB_PARTITION_MESSAGES_BEFORE_PARTIONING,
@@ -201,7 +186,7 @@ public static final Long NOW_AS_NUMBER = 230702090000000000L;
             result = NOW_AS_NUMBER;
         }};
 
-        List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(120);
+        List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(partitions);
         assertFalse(expiredPartitions.isEmpty());
     }
 }

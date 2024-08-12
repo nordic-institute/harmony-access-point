@@ -3,6 +3,7 @@ package eu.domibus.core.plugin.handler;
 import eu.domibus.api.message.UserMessageSecurityService;
 import eu.domibus.api.messaging.DuplicateMessageFoundException;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.pmode.PModeConstants;
@@ -20,9 +21,8 @@ import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
-import org.junit.Assert;
-import org.junit.Test;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.ApplicationEventPublisher;
 
@@ -82,6 +82,8 @@ public class MessageRetrieverImplTest {
             result = userMessage;
             userMessageLogService.findById(anyLong);
             result = userMessageLog;
+            userMessageLog.getMessageStatus();
+            result = MessageStatus.RECEIVED;
         }};
 
         messageRetriever.downloadMessage(MESS_ID);
@@ -101,6 +103,9 @@ public class MessageRetrieverImplTest {
 
             userMessageLogService.findById(anyLong);
             result = messageLog;
+
+            messageLog.getMessageStatus();
+            result = MessageStatus.RECEIVED;
 
         }};
 
@@ -132,32 +137,34 @@ public class MessageRetrieverImplTest {
 //    }
 
     @Test
-    public void testGetErrorsForMessageOk(@Injectable ErrorLogEntry errorLogEntry, @Injectable UserMessageLog userMessageLog) throws MessageNotFoundException, DuplicateMessageException {
+    public void testGetErrorsForMessageOk(@Injectable ErrorLogEntry errorLogEntry, @Injectable UserMessage userMessage) throws MessageNotFoundException, DuplicateMessageException {
         List<ErrorLogEntry> list = new ArrayList<>();
         list.add(errorLogEntry);
         new Expectations() {{
-            userMessageLogService.findByMessageId(MESS_ID, MSHRole.RECEIVING);
-            result = userMessageLog;
             errorLogService.getErrorsForMessage(MESS_ID);
             result = list;
+
         }};
 
         final List<? extends ErrorResult> results = messageRetriever.getErrorsForMessage(MESS_ID);
 
         new Verifications() {{
+            userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(MESS_ID);
+            times = 1;
+
             errorLogService.convert(errorLogEntry);
             times = 1;
-            Assert.assertNotNull(results);
+            Assertions.assertNotNull(results);
         }};
 
     }
 
     @Test
-    public void testGetErrorsForMessageOk_Exception(@Injectable ErrorLogEntry errorLogEntry, @Injectable UserMessageLog userMessageLog) {
+    public void testGetErrorsForMessageOk_Exception(@Injectable ErrorLogEntry errorLogEntry, @Injectable UserMessage userMessage) {
         List<ErrorLogEntry> list = new ArrayList<>();
         list.add(errorLogEntry);
         new Expectations() {{
-            userMessageLogService.findByMessageId(MESS_ID, MSHRole.RECEIVING);
+            userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(MESS_ID);
             result = new DuplicateMessageFoundException(MESS_ID);
         }};
 
