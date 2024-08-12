@@ -13,6 +13,7 @@ import eu.domibus.api.util.RegexUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.converter.DomibusCoreMapper;
+import eu.domibus.core.crypto.SecurityProfileService;
 import eu.domibus.core.crypto.spi.model.AuthorizationError;
 import eu.domibus.core.crypto.spi.model.AuthorizationException;
 import eu.domibus.core.crypto.spi.model.UserMessagePmodeData;

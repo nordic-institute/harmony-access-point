@@ -108,7 +108,7 @@ public class EArchiveListenerTest {
             result = new DomibusEArchiveException("eArchive batch not found for batchId: [" + entityId + "]");
         }};
 
-        Assertions.assertThrows(DomibusEArchiveException. class,() -> eArchiveListener.onMessage(message));
+        Assertions.assertThrows(EArchiveException.class,() -> eArchiveListener.onMessage(message));
     }
 
     @Test

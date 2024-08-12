@@ -1,4 +1,4 @@
-package eu.domibus.core.earchive.job;
+package eu.domibus.core.earchive;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.EArchiveRequestType;

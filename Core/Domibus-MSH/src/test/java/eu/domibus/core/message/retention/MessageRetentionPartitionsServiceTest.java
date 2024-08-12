@@ -2,7 +2,6 @@ package eu.domibus.core.message.retention;
 
 import eu.domibus.api.model.DatabasePartition;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
@@ -25,8 +24,8 @@ import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_ACTIVE;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PARTITIONS_DROP_CHECK_MESSAGES_EARCHIVED;
-import static eu.domibus.core.message.retention.MessageRetentionPartitionsService.DEFAULT_PARTITION;
-import static eu.domibus.core.message.retention.MessageRetentionPartitionsService.PARTITION_NAME_REGEXP;
+import static eu.domibus.core.message.retention.PartitionService.PARTITION_NAME_REGEXP;
+import static eu.domibus.core.message.retention.PartitionServiceTest.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.empty;
 import static org.junit.Assert.assertEquals;
@@ -39,12 +38,7 @@ import static org.junit.Assert.assertTrue;
 @ExtendWith(JMockitExtension.class)
 public class MessageRetentionPartitionsServiceTest {
 
-    public static final DatabasePartition DB_PARTITION_DEFAULT = new DatabasePartition(DEFAULT_PARTITION, 220000000000000000L);
-    public static final DatabasePartition DB_PARTITION_MESSAGES_BEFORE_PARTIONING = new DatabasePartition("P123", 230701090000000000L);
-    public static final DatabasePartition DB_PARTITION_UNTIL_NOW_MINUS_1H = new DatabasePartition("SYS_P111", 230702080000000000L);
-    public static final DatabasePartition DB_PARTITION_UNTIL_NOW = new DatabasePartition("SYS_P222", 230702090000000000L);
-    public static final DatabasePartition DB_PARTITION_UNTIL_NOW_PLUS_1H = new DatabasePartition("SYS_P333", 230702100000000000L);
-    public static final Long NOW_AS_NUMBER = 230702090000000000L;
+public static final Long NOW_AS_NUMBER = 230702090000000000L;
     public static final long TWO_HOURS = 20000000000L;
 
     @Tested
@@ -146,18 +140,48 @@ public class MessageRetentionPartitionsServiceTest {
 
     @Test
     public void testGetExpiredPartitionsWithNothingExpired() {
-
         List<DatabasePartition> partitions = Arrays.asList(
                 DB_PARTITION_DEFAULT,
                 DB_PARTITION_MESSAGES_BEFORE_PARTIONING
         );
         new Expectations() {{
+            domibusConfigurationService.isMultiTenantAware();
+            result = false;
+
+            userMessageDao.findAllPartitions();
+            result = partitions;
+
+            partitionService.getNewestNonDefaultPartition(partitions);
+            result = DB_PARTITION_MESSAGES_BEFORE_PARTIONING;
+
             partitionService.getPartitionHighValueFromDate(withAny(new Date()));
             result = NOW_AS_NUMBER - TWO_HOURS;
 
         }};
 
         List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(partitions);
+
+        assertThat(expiredPartitions, empty());
+    }
+
+    @Test
+    public void testGetExpiredPartitionsWithNoPartitions() {
+        List<DatabasePartition> partitions = Collections.singletonList(
+                DB_PARTITION_DEFAULT
+        );
+        new Expectations() {{
+            domibusConfigurationService.isMultiTenantAware();
+            result = false;
+
+            userMessageDao.findAllPartitions();
+            result = partitions;
+
+            partitionService.getNewestNonDefaultPartition(partitions);
+            result = null;
+
+        }};
+
+        List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(120);
 
         assertThat(expiredPartitions, empty());
     }
@@ -177,18 +201,7 @@ public class MessageRetentionPartitionsServiceTest {
             result = NOW_AS_NUMBER;
         }};
 
-        List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(partitions);
-        assertTrue(expiredPartitions.size() > 0);
-    }
-
-    @Test
-    public void testGetNewestNonDefaultPartition(){
-        DatabasePartition newestNonDefaultPartition = MessageRetentionPartitionsService.getNewestNonDefaultPartition(Arrays.asList(
-                DB_PARTITION_DEFAULT,
-                DB_PARTITION_MESSAGES_BEFORE_PARTIONING,
-                DB_PARTITION_UNTIL_NOW_MINUS_1H,
-                DB_PARTITION_UNTIL_NOW_PLUS_1H
-        ));
-        assertEquals(DB_PARTITION_UNTIL_NOW_PLUS_1H, newestNonDefaultPartition);
+        List<String> expiredPartitions = messageRetentionPartitionsService.getExpiredPartitionNames(120);
+        assertFalse(expiredPartitions.isEmpty());
     }
 }

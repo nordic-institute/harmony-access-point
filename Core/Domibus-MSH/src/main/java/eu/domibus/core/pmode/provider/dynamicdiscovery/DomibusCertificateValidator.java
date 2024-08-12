@@ -45,10 +45,7 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
     }
 
     /**
-     * Method used by OASIS Dynamic discovery client for certificate verification
-     *
-     * @param certificate
-     * @throws CertificateException
+     * {@inheritDoc}
      */
     @Override
     public void validateSMPCertificate(X509Certificate certificate) throws CertificateException {
