@@ -101,8 +101,4 @@ public class WSPluginPropertyManager extends DomibusPropertyExtServiceDelegateAb
         return "ws-plugin.properties";
     }
 
-    public boolean isDomainEnabled(String domain) {
-        String value = getKnownPropertyValue(domain, DOMAIN_ENABLED);
-        return BooleanUtils.toBoolean(value);
-    }
 }

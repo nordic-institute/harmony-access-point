@@ -91,8 +91,4 @@ public class JmsPluginPropertyManager extends DomibusPropertyExtServiceDelegateA
         return "jms-plugin.properties";
     }
 
-    public boolean isDomainEnabled(String domain) {
-        String value = getKnownPropertyValue(domain, JMSPLUGIN_DOMAIN_ENABLED);
-        return BooleanUtils.toBoolean(value);
-    }
 }

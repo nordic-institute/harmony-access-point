@@ -29,8 +29,8 @@ public class OutQueueConcurrencyChangeListener implements PluginPropertyChangeLi
     @Autowired
     protected DomainExtService domainExtService;
 
-    @Autowired
-    protected FSPluginProperties fsPluginProperties;
+//    @Autowired
+//    protected FSPluginProperties fsPluginProperties;
 
     @Override
     public boolean handlesProperty(String propertyName) {
@@ -41,10 +41,10 @@ public class OutQueueConcurrencyChangeListener implements PluginPropertyChangeLi
     public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
         DomainDTO domain = domainExtService.getDomain(domainCode);
 
-        if (!fsPluginProperties.getDomainEnabled(domainCode)) {
-            LOG.debug("Domain [{}] is disabled for FSPlugin exiting...", domainCode);
-            return;
-        }
+//        if (!fsPluginProperties.getDomainEnabled(domainCode)) {
+//            LOG.debug("Domain [{}] is disabled for FSPlugin exiting...", domainCode);
+//            return;
+//        }
 
         messageListenerContainer.updateMessageListenerContainerConcurrency(domain, propertyValue);
     }

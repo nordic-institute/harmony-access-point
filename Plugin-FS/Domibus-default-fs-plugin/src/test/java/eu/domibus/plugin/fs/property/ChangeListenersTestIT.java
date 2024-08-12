@@ -132,13 +132,14 @@ public class ChangeListenersTestIT extends AbstractFSPluginTestIT {
         boolean handlesProperty = enabledChangeListener.handlesProperty(DOMAIN_ENABLED);
         Assertions.assertTrue(handlesProperty);
 
-        if (!fsPluginProperties.getDomainEnabled(domainCode)) {
+        //inject fsplugin instead??
+//        if (!fsPluginProperties.getDomainEnabled(domainCode)) {
             Mockito.verify(domibusScheduler, Mockito.times(1)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
             fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "true");
             Mockito.verify(domibusScheduler, Mockito.times(0)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
-        } else {
-            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "true");
-            Mockito.verify(domibusScheduler, Mockito.times(0)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
-        }
+//        } else {
+//            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "true");
+//            Mockito.verify(domibusScheduler, Mockito.times(0)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
+//        }
     }
 }

@@ -36,10 +36,10 @@ public abstract class FSAbstractPurgeService {
     }
 
     protected void purgeMessages(String domain) {
-        if (!fsPluginProperties.getDomainEnabled(domain)) {
-            LOG.debug("Domain [{}] is disabled for FSPlugin", domain);
-            return;
-        }
+//        if (!fsPluginProperties.getDomainEnabled(domain)) {
+//            LOG.debug("Domain [{}] is disabled for FSPlugin", domain);
+//            return;
+//        }
 
         FileObject[] contentFiles = null;
         try (FileObject rootDir = fsFilesManager.setUpFileSystem(domain);

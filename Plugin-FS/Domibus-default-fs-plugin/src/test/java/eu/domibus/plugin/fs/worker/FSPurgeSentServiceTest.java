@@ -77,8 +77,8 @@ public void tearDown() throws FileSystemException {
             fsMultiTenancyService.getFSPluginDomain();
             result = domain;
 
-            fsPluginProperties.getDomainEnabled(domain);
-            result = true;
+//            fsPluginProperties.getDomainEnabled(domain);
+//            result = true;
 
             fsFilesManager.setUpFileSystem(FSSendMessagesService.DEFAULT_DOMAIN);
             result = rootDir;
@@ -113,8 +113,8 @@ public void tearDown() throws FileSystemException {
             fsMultiTenancyService.getFSPluginDomain();
             result = "DOMAIN1";
 
-            fsPluginProperties.getDomainEnabled("DOMAIN1");
-            result = true;
+//            fsPluginProperties.getDomainEnabled("DOMAIN1");
+//            result = true;
 
             fsFilesManager.setUpFileSystem("DOMAIN1");
             result = new FSSetUpException("Test-forced exception");
