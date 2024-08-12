@@ -337,7 +337,6 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         return JMSPLUGIN_DOMAINS_DISABLED;
     }
 
-    @ov
     @Override
     public DomibusPropertyManagerExt getPropertyManager() {
         return jmsPluginPropertyManager;
