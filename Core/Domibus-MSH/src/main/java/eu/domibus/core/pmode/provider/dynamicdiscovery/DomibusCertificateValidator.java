@@ -51,9 +51,13 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
     public void validateSMPCertificate(X509Certificate certificate) throws CertificateException {
         validateSMPCertificate(certificate, null);
     }
+
     /**
-    * {@inheritDoc}
-    */
+     * Method used by OASIS Dynamic discovery client for certificate verification
+     *
+     * @param certificate
+     * @throws CertificateException
+     */
     @Override
     public void validateSMPCertificate(X509Certificate certificate, SignatureValidationContext context) throws CertificateException {
         String subjectName = getSubjectDN(certificate);
