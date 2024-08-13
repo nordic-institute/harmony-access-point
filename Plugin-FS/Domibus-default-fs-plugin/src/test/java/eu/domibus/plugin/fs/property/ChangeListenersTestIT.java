@@ -58,6 +58,9 @@ public class ChangeListenersTestIT extends AbstractFSPluginTestIT {
     @Autowired
     DomibusScheduler domibusScheduler;
 
+    @Autowired
+    FSPluginImpl fsPlugin;
+
     @Configuration
     static class ContextConfiguration {
 
@@ -132,14 +135,13 @@ public class ChangeListenersTestIT extends AbstractFSPluginTestIT {
         boolean handlesProperty = enabledChangeListener.handlesProperty(DOMAIN_ENABLED);
         Assertions.assertTrue(handlesProperty);
 
-        //inject fsplugin instead??
-//        if (!fsPluginProperties.getDomainEnabled(domainCode)) {
+        if (!fsPlugin.isEnabled(domainCode)) {
             Mockito.verify(domibusScheduler, Mockito.times(1)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
             fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "true");
             Mockito.verify(domibusScheduler, Mockito.times(0)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
-//        } else {
-//            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "true");
-//            Mockito.verify(domibusScheduler, Mockito.times(0)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
-//        }
+        } else {
+            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "true");
+            Mockito.verify(domibusScheduler, Mockito.times(0)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
+        }
     }
 }
