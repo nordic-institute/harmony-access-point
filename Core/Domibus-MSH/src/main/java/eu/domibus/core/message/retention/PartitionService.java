@@ -23,6 +23,10 @@ public class PartitionService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PartitionService.class);
 
+    public static final String PARTITION_NAME_REGEXP = "SYS_P[0-9]+|P[0-9]+";
+
+    public static final String DEFAULT_PARTITION = "P1970"; // default partition that we never delete
+
     protected DateUtil dateUtil;
 
     protected TsidUtil tsidUtil;
@@ -32,21 +36,16 @@ public class PartitionService {
         this.tsidUtil = tsidUtil;
     }
 
-
-    public Long getExpiredPartitionsHighValue(List<DatabasePartition> partitions, Date expireDate) {
-
-        Long highValue = partitions.stream()
-                .map(DatabasePartition::getHighValue)
-                .max(Comparator.naturalOrder())
-                .orElse(0L);
-        Long expiredHighValue = getPartitionHighValueFromDate(expireDate);
-
-        return java.lang.Math.min(highValue, expiredHighValue);
-    }
-
     public Long getPartitionHighValueFromDate(Date partitionDate) {
         Long highValue = tsidUtil.dateToTsid(partitionDate);
         LOG.debug("Get partition highValue from date [{}], highValue [{}]", partitionDate, highValue);
         return highValue;
+    }
+
+    public DatabasePartition getNewestNonDefaultPartition(List<DatabasePartition> partitions) {
+        return partitions.stream()
+                .filter(p -> !DEFAULT_PARTITION.equalsIgnoreCase(p.getPartitionName()))
+                .max(Comparator.comparing(DatabasePartition::getHighValue))
+                .orElse(null);
     }
 }

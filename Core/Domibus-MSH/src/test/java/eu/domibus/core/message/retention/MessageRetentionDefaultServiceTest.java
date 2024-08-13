@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static eu.domibus.core.message.retention.MessageRetentionPartitionsService.DEFAULT_PARTITION;
+import static eu.domibus.core.message.retention.PartitionService.DEFAULT_PARTITION;
 import static eu.domibus.jms.spi.InternalJMSConstants.RETENTION_MESSAGE_QUEUE;
 
 /**
