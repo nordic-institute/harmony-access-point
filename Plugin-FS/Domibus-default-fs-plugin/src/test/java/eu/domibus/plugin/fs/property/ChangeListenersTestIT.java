@@ -3,8 +3,8 @@ package eu.domibus.plugin.fs.property;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.scheduler.DomibusScheduler;
+import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.ext.domain.DomainDTO;
-import eu.domibus.ext.services.BackendConnectorProviderExtService;
 import eu.domibus.ext.services.DomainExtService;
 import eu.domibus.ext.services.DomibusSchedulerExtService;
 import eu.domibus.plugin.fs.AbstractFSPluginTestIT;
@@ -135,5 +135,14 @@ public class ChangeListenersTestIT extends AbstractFSPluginTestIT {
         fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "true");
         Assertions.assertTrue(fsPlugin.isEnabled(domainCode));
         Mockito.verify(domibusScheduler, Mockito.times(1)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
+
+        try {
+            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "false");
+            Assertions.fail();
+        } catch (Exception ex) {
+            Assertions.assertTrue(ex instanceof DomibusPropertyException);
+            ex.getCause().getMessage().contains("Cannot disable the plugin [backendFSPlugin] on domain [default] because there won't remain any enabled");
+        }
+        Assertions.assertTrue(fsPlugin.isEnabled(domainCode));
     }
 }

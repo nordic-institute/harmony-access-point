@@ -74,9 +74,6 @@ public void tearDown() throws FileSystemException {
         final String domain = FSSendMessagesService.DEFAULT_DOMAIN;
 
         new Expectations( instance) {{
-//            fsPluginProperties.getDomainEnabled(domain);
-//            result = true;
-
             fsMultiTenancyService.getFSPluginDomain();
             result = domain;
 
@@ -109,9 +106,6 @@ public void tearDown() throws FileSystemException {
     @Test
     public void testPurgeMessages_Domain1_BadConfiguration() throws FileSystemException, FSSetUpException {
         new Expectations( instance) {{
-//            fsPluginProperties.getDomainEnabled("DOMAIN1");
-//            result = true;
-
             fsMultiTenancyService.getFSPluginDomain();
             result = "DOMAIN1";
 

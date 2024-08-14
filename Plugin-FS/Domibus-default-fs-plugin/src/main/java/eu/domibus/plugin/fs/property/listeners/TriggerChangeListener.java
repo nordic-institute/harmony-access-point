@@ -48,11 +48,6 @@ public class TriggerChangeListener implements PluginPropertyChangeListener {
 
     @Override
     public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
-//        if (!fsPluginProperties.getDomainEnabled(domainCode)) {
-//            LOG.debug("Domain [{}] is disabled for FSPlugin exiting...", domainCode);
-//            return;
-//        }
-
         String jobName = CRON_PROPERTY_NAMES_TO_JOB_MAP.get(propertyName);
         if (StringUtils.endsWithIgnoreCase(propertyName, SEND_WORKER_INTERVAL)) {
             rescheduleWithRepeatInterval(domainCode, jobName, propertyValue);
