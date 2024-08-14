@@ -27,6 +27,7 @@ public class AbstractFSPluginTestIT extends AbstractIT {
     @BeforeEach
     public void before() throws XmlProcessingException, IOException {
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn((BackendConnector) fsPlugin);
+        Mockito.when(backendConnectorProvider.getEnableAware(Mockito.any(String.class))).thenReturn(fsPlugin);
         //activate sync notifications
         itTestsService.clearConnectorFromAsyncNotification();
     }
