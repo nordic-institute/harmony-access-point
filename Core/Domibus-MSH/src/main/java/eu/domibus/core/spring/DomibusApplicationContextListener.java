@@ -28,6 +28,7 @@ import eu.domibus.core.user.ui.UserManagementServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.initialize.PluginInitializer;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
@@ -36,6 +37,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import javax.xml.ws.Endpoint;
+import java.io.File;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
@@ -147,6 +149,10 @@ public class DomibusApplicationContextListener {
         }
 
         initialize();
+
+        final File domibusTempConfigDirectory = new DomibusApplicationInitializerHelper().getTempDomibusConfigDirectory();
+        LOG.info("Deleting temporary directory [{}]", domibusTempConfigDirectory);
+        FileUtils.deleteQuietly(domibusTempConfigDirectory);
 
         LOG.info("Finished processing ContextRefreshedEvent");
     }
