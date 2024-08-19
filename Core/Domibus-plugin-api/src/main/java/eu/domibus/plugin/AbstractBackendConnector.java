@@ -339,7 +339,7 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
         //first check the domain property
         String domainEnabled = getDomainEnabledPropertyValue(domainCode);
         if (StringUtils.isNotBlank(domainEnabled)) {
-            LOG.info("Enabled property on domain [{}] is set; returning [{}]", domainCode, domainEnabled);
+            LOG.info("Plugin [{}] enabled property on domain [{}] is set to [{}]", getName(), domainCode, domainEnabled);
             return BooleanUtils.toBoolean(domainEnabled);
         }
 
@@ -347,20 +347,20 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
         String disabledDomains = getDomainsDisabledPropertyValue();
         if (StringUtils.isBlank(disabledDomains)) {
             //by default, if not explicitly disabled, it is enabled
-            LOG.info("Disabled domains global property is not set; returning true");
+            LOG.info("Plugin [{}] enabled on domain [{}] (disabled domains global property is not set)", getName(), domainCode);
             return true;
         }
 
         String[] domainsExp = disabledDomains.split(",");
         for (String domainExp : domainsExp) {
             if (domainCode.matches(domainExp.trim())) {
-                LOG.info("Disabled domains global property value expression [{}] matches domain [{}]; returning false", domainExp, domainCode);
+                LOG.info("Plugin [{}] disabled on domain [{}] (disabled domains global property value expression [{}] matches domain code)", getName(), domainCode, domainExp);
                 return false;
             }
         }
 
         //by default, if not explicitly disabled, it is enabled
-        LOG.info("Disabled domains global property value [{}] does not match domain [{}]; returning true", disabledDomains, domainCode);
+        LOG.info("Plugin [{}] enabled on domain [{}] (disabled domains global property value [{}] does not matche domain code)", getName(), domainCode, disabledDomains);
         return true;
     }
 
