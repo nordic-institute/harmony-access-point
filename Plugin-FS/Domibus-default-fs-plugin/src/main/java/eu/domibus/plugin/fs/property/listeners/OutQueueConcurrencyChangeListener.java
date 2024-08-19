@@ -29,9 +29,6 @@ public class OutQueueConcurrencyChangeListener implements PluginPropertyChangeLi
     @Autowired
     protected DomainExtService domainExtService;
 
-//    @Autowired
-//    protected FSPluginProperties fsPluginProperties;
-
     @Override
     public boolean handlesProperty(String propertyName) {
         return StringUtils.endsWithIgnoreCase(propertyName, OUT_QUEUE_CONCURRENCY);

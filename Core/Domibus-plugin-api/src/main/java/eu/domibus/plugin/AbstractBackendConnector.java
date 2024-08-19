@@ -353,7 +353,7 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
 
         String[] domainsExp = disabledDomains.split(",");
         for (String domainExp : domainsExp) {
-            if (domainCode.matches(domainExp)) {
+            if (domainCode.matches(domainExp.trim())) {
                 LOG.info("Disabled domains global property value expression [{}] matches domain [{}]; returning false", domainExp, domainCode);
                 return false;
             }
@@ -397,14 +397,7 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
     }
 
     private String getDomainEnabledPropertyValue(String domainCode) {
-        DomibusPropertyManagerExt propertyManager = getPropertyManager();
         String propertyName = getDomainEnabledPropertyName();
-        if (propertyManager != null) {
-            String value = propertyManager.getKnownPropertyValue(domainCode, propertyName);
-            LOG.debug("Checking plugin property manager: reading domain property [{}]=[{}] to see if the plugin is enabled.", propertyName, value);
-            return value;
-        }
-        // fallback to the domibus property provider delegate
         DomainDTO domain = domainExtService.getDomain(domainCode);
         String value = domibusPropertyExtService.getProperty(domain, propertyName);
         LOG.info("Checking domibus property manager: reading domain property [{}]=[{}] to see if the plugin is enabled.", propertyName, value);
@@ -412,14 +405,7 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
     }
 
     private String getDomainsDisabledPropertyValue() {
-        DomibusPropertyManagerExt propertyManager = getPropertyManager();
         String propertyName = getDomainsDisabledPropertyName();
-        if (propertyManager != null) {
-            String value = propertyManager.getKnownPropertyValue(propertyName);
-            LOG.debug("Checking plugin property manager: reading global property [{}]=[{}] to see if the plugin is disabled.", propertyName, value);
-            return value;
-        }
-        // fallback to the domibus property provider delegate
         String value = domibusPropertyExtService.getProperty(propertyName);
         LOG.info("Checking domibus property manager: reading global property [{}]=[{}] to see if the plugin is disabled.", propertyName, value);
         return value;
