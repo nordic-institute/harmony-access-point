@@ -96,11 +96,6 @@ public class FSSendMessagesService {
     public void sendMessages() {
         final String domain = fsDomainService.getFSPluginDomain();
 
-        if (!fsPluginProperties.getDomainEnabled(domain)) {
-            LOG.debug("Domain [{}] is disabled for FSPlugin", domain);
-            return;
-        }
-
         LOG.debug("Sending file system messages...");
 
         sendMessagesSafely(domain);
@@ -121,11 +116,6 @@ public class FSSendMessagesService {
     }
 
     protected void sendMessages(final String domain) {
-        if (!fsPluginProperties.getDomainEnabled(domain)) {
-            LOG.debug("Domain [{}] is disabled for FSPlugin", domain);
-            return;
-        }
-
         LOG.debug("Sending messages for domain [{}]", domain);
 
         authenticateForDomain(domain);

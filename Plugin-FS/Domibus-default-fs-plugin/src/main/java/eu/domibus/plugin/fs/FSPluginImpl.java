@@ -45,8 +45,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static eu.domibus.common.MessageStatus.*;
-import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.DOMAIN_ENABLED;
-import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.MESSAGE_NOTIFICATIONS;
+import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.*;
 
 /**
  * File system backend integration plugin.
@@ -577,6 +576,11 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
     @Override
     public String getDomainEnabledPropertyName() {
         return DOMAIN_ENABLED;
+    }
+
+    @Override
+    public String getDomainsDisabledPropertyName() {
+        return DOMAINS_DISABLED;
     }
 
     @Override
