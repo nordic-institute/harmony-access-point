@@ -7,19 +7,8 @@
 .mat-mdc-form-field, mat-select {
   width: 80% !important;
 }
-.connection-status mat-icon {
-  font-size: 36px;
-}
-.connection-status > span {
-  float:left;
-  display:inline-block;
-  vertical-align: middle;
-  margin-right: 12px;
-  margin-top: 6px;
-  height: 50px;
-  width: 40px;
-}
-.connection-monitor-status {
+
+.status-toggle {
   display: inline-block;
   height: 58px;
   line-height: 50px;
