@@ -232,6 +232,7 @@ public class WebServiceImpl implements WebServicePluginInterface {
                 throw new SubmitMessageFault("Invalid filepath property", generateDefaultFaultDetail(ErrorCode.WS_PLUGIN_0005, filepath), e);
             }
             extendedPartInfo.setPayloadDatahandler(dataHandler);
+            extendedPartInfo.getPartProperties().getProperty().remove(filepathProperty.get());
         }
 
         if (!foundPayload && !filepathProperty.isPresent()) {
