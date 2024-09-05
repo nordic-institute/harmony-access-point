@@ -38,6 +38,7 @@ public class DatabaseUtilImpl implements DatabaseUtil {
     @PostConstruct
     public void init() {
         try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
             DatabaseMetaData metaData = connection.getMetaData();
             databaseUserName = metaData.getUserName();
             databaseType = metaData.getDatabaseProductName().toUpperCase();
