@@ -76,7 +76,7 @@ public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
     }
 
     @AfterEach
-public void clean() {
+    public void clean() {
         try {
             Files.write(propertyFile.toPath(), originalContent);
         } catch (IOException e) {
@@ -273,13 +273,71 @@ public void clean() {
 
     @Test
     void testCallInvalidTypeMethod() {
-        Assertions.assertThrows(DomibusPropertyException. class,
-        () -> domibusPropertyProvider.getBooleanProperty(DOMIBUS_MESSAGE_DOWNLOAD_MAX_SIZE));
+        Assertions.assertThrows(DomibusPropertyException.class,
+                () -> domibusPropertyProvider.getBooleanProperty(DOMIBUS_MESSAGE_DOWNLOAD_MAX_SIZE));
     }
 
     @Test
     void testCallInvalidTypeMethod2() {
-        Assertions.assertThrows(DomibusPropertyException. class,() -> domibusPropertyProvider.getIntegerProperty(DOMIBUS_UI_SUPPORT_TEAM_NAME));
+        Assertions.assertThrows(DomibusPropertyException.class, () -> domibusPropertyProvider.getIntegerProperty(DOMIBUS_UI_SUPPORT_TEAM_NAME));
+    }
+
+    @Test
+    void testGetBooleanWithNullValidAndInvalidValues() {
+        String propertyName = "domibus.boolean.test.property.name";
+        DomibusPropertyMetadata propertyMetadata = DomibusPropertyMetadata.getOnTheFlyProperty(propertyName);
+        propertyMetadata.setType(DomibusPropertyMetadata.Type.BOOLEAN.name());
+        globalPropertyMetadataManager.getAllProperties().put(propertyName, propertyMetadata);
+
+        //property added dynamically, no value set
+        String res = domibusPropertyProvider.getProperty(propertyName);
+        Assertions.assertNull(res);
+        Assertions.assertThrows(IllegalStateException.class, () -> domibusPropertyProvider.getBooleanProperty(propertyName));
+
+        //setting an invalid value
+        String invalidPropertyValue = "testValue";
+        domibusPropertyProvider.setProperty(propertyName, invalidPropertyValue);
+        res = domibusPropertyProvider.getProperty(propertyName);
+        Assertions.assertEquals(invalidPropertyValue, res);
+        Assertions.assertThrows(IllegalStateException.class, () -> domibusPropertyProvider.getBooleanProperty(propertyName));
+
+        //setting a valid value, both return the same thing
+        String goodPropertyValue = "true";
+        domibusPropertyProvider.setProperty(propertyName, goodPropertyValue);
+        res = domibusPropertyProvider.getProperty(propertyName);
+        Boolean typedRes = domibusPropertyProvider.getBooleanProperty(propertyName);
+        Assertions.assertEquals(res, typedRes.toString());
+
+        globalPropertyMetadataManager.getAllProperties().remove(propertyName);
+    }
+
+    @Test
+    void testGetIntegerWithNullValidAndInvalidValue() {
+        String propertyName = "domibus.boolean.test.property.name";
+        DomibusPropertyMetadata propertyMetadata = DomibusPropertyMetadata.getOnTheFlyProperty(propertyName);
+        propertyMetadata.setType(DomibusPropertyMetadata.Type.POSITIVE_INTEGER.name());
+        globalPropertyMetadataManager.getAllProperties().put(propertyName, propertyMetadata);
+
+        //property added dynamically, no value set
+        String res = domibusPropertyProvider.getProperty(propertyName);
+        Assertions.assertNull(res);
+        Assertions.assertThrows(IllegalStateException.class, () -> domibusPropertyProvider.getIntegerProperty(propertyName));
+
+        //setting an invalid value
+        String invalidPropertyValue = "testValue";
+        domibusPropertyProvider.setProperty(propertyName, invalidPropertyValue);
+        res = domibusPropertyProvider.getProperty(propertyName);
+        Assertions.assertEquals(invalidPropertyValue, res);
+        Assertions.assertThrows(IllegalStateException.class, () -> domibusPropertyProvider.getIntegerProperty(propertyName));
+
+        //setting a valid value, both return the same thing
+        String goodPropertyValue = "23";
+        domibusPropertyProvider.setProperty(propertyName, goodPropertyValue);
+        res = domibusPropertyProvider.getProperty(propertyName);
+        Integer typedRes = domibusPropertyProvider.getIntegerProperty(propertyName);
+        Assertions.assertEquals(res, typedRes.toString());
+
+        globalPropertyMetadataManager.getAllProperties().remove(propertyName);
     }
 
     private void testSetPropertyWithName(String propertyName) throws IOException {
