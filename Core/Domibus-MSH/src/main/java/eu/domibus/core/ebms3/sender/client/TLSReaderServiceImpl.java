@@ -52,6 +52,7 @@ public class TLSReaderServiceImpl implements TLSReaderService {
     public static final String REGEX_DOMIBUS_CONFIG_LOCATION = "\\Q${domibus.config.location}\\E";
 
     private static final String TLS_CACHE = "tlsCache";
+    public static final String TLS_TRUSTSTORE_FILE_NAME = "keystores/tls_truststore.jks";
 
     private Set<Class<?>> classes;
 
@@ -122,33 +123,38 @@ public class TLSReaderServiceImpl implements TLSReaderService {
         }
     }
 
-    public TLSClientParametersType createTlsTrustStoreConfiguration(String domainCode) {
-        try (InputStream seeedFile = ResourceLoader.class.getClassLoader().getResourceAsStream("clientauthentication.xml")) {
+    @Override
+    public TLSClientParametersType createDefaultTlsTrustStoreConfiguration(String domainCode, String password) {
+        try (InputStream clientAuthFile = ResourceLoader.class.getClassLoader().getResourceAsStream(CLIENT_AUTHENTICATION_XML)) {
+            Path clientAuthFilePath;
+            InputStream resultClientAuthFile;
+            String storeFilePath;
+            String fileContent = IOUtils.toString(clientAuthFile);
+            fileContent = fileContent.replace("{passwordPlaceholder}", password);
             if (domainCode == null) {
-                Path filePath = Paths.get(domibusConfigurationService.getConfigLocation(), CLIENT_AUTHENTICATION_XML);
-
-                Files.copy(seeedFile, filePath);
-
-                Path tlsTruststoreFilePath = Paths.get(domibusConfigurationService.getConfigLocation(), "keystores/tls_truststore.jks");
-                Files.createFile(tlsTruststoreFilePath);
+                storeFilePath = TLS_TRUSTSTORE_FILE_NAME;
+                clientAuthFilePath = Paths.get(domibusConfigurationService.getConfigLocation(), CLIENT_AUTHENTICATION_XML);
             } else {
-                String fileContent = IOUtils.toString(seeedFile);
-                String finalContent = fileContent.replace("keystores/tls_truststore.jks", DOMAINS_HOME + "/" + domainCode + "/keystores/tls_truststore.jks");
-                InputStream resultFile = new ByteArrayInputStream(finalContent.getBytes(StandardCharsets.UTF_8));
-
+                storeFilePath = DOMAINS_HOME + "/" + domainCode + "/" + TLS_TRUSTSTORE_FILE_NAME;
                 String domainSpecificFileName = StringUtils.stripToEmpty(domainCode) + "_" + CLIENT_AUTHENTICATION_XML;
-                Path domainSpecificPath = Paths.get(domibusConfigurationService.getConfigLocation(), DOMAINS_HOME, domainCode, domainSpecificFileName);
-
-                Files.copy(resultFile, domainSpecificPath);
-
-                Path tlsTruststoreFilePath = Paths.get(domibusConfigurationService.getConfigLocation(), DOMAINS_HOME, domainCode, "keystores/tls_truststore.jks");
-                Files.createFile(tlsTruststoreFilePath);
+                clientAuthFilePath = Paths.get(domibusConfigurationService.getConfigLocation(), DOMAINS_HOME, domainCode, domainSpecificFileName);
             }
+            fileContent = fileContent.replace("{tlsKeystoreFileNamePlaceholder}", storeFilePath);
+            resultClientAuthFile = new ByteArrayInputStream(fileContent.getBytes(StandardCharsets.UTF_8));
+            Files.copy(resultClientAuthFile, clientAuthFilePath);
+
+            Path tlsTruststoreFilePath;
+            if (domainCode == null) {
+                tlsTruststoreFilePath = Paths.get(domibusConfigurationService.getConfigLocation(), TLS_TRUSTSTORE_FILE_NAME);
+            } else {
+                tlsTruststoreFilePath = Paths.get(domibusConfigurationService.getConfigLocation(), DOMAINS_HOME, domainCode, TLS_TRUSTSTORE_FILE_NAME);
+            }
+            Files.createFile(tlsTruststoreFilePath);
+
             return getTlsTrustStoreConfiguration(domainCode).get();
         } catch (IOException e) {
             throw new DomibusCertificateException("Could not create a default client authentication file for domain [" + domainCode + "]", e);
         }
-
     }
 
     protected void updateTlsTrustStoreConfiguration(String domainCode, TruststoreProperty property, String value) {

@@ -1,6 +1,6 @@
 <http-conf:tlsClientParameters disableCNCheck="true" secureSocketProtocol="TLSv1.2" xmlns:http-conf="http://cxf.apache.org/transports/http/configuration" xmlns:security="http://cxf.apache.org/configuration/security">
     <security:trustManagers>
-        <security:keyStore type="JKS" password="test123" file="${domibus.config.location}/keystores/tls_truststore.jks"/>
+        <security:keyStore type="JKS" password="{passwordPlaceholder}" file="${domibus.config.location}/{tlsKeystoreFileNamePlaceholder}"/>
     </security:trustManagers>
     <security:keyManagers keyPassword="test123">
 		<security:keyStore type="JKS" password="test123" file="${domibus.config.location}/keystores/tls_keystore.jks"/>
