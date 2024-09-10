@@ -8,6 +8,7 @@ import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.common.jaxb.JAXBContextCache;
 import org.apache.cxf.common.jaxb.JAXBUtils;
@@ -19,6 +20,7 @@ import org.apache.cxf.configuration.security.TLSClientParametersType;
 import org.apache.cxf.staxutils.StaxUtils;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Service;
 
 import javax.xml.bind.JAXBContext;
@@ -28,10 +30,7 @@ import javax.xml.bind.Marshaller;
 import javax.xml.namespace.QName;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.StringReader;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -121,6 +120,35 @@ public class TLSReaderServiceImpl implements TLSReaderService {
         } catch (Exception e) {
             throw new DomibusCertificateException("Could not process client authentication file for domain [" + domainCode + "]", e);
         }
+    }
+
+    public TLSClientParametersType createTlsTrustStoreConfiguration(String domainCode) {
+        try (InputStream seeedFile = ResourceLoader.class.getClassLoader().getResourceAsStream("clientauthentication.xml")) {
+            if (domainCode == null) {
+                Path filePath = Paths.get(domibusConfigurationService.getConfigLocation(), CLIENT_AUTHENTICATION_XML);
+
+                Files.copy(seeedFile, filePath);
+
+                Path tlsTruststoreFilePath = Paths.get(domibusConfigurationService.getConfigLocation(), "keystores/tls_truststore.jks");
+                Files.createFile(tlsTruststoreFilePath);
+            } else {
+                String fileContent = IOUtils.toString(seeedFile);
+                String finalContent = fileContent.replace("keystores/tls_truststore.jks", DOMAINS_HOME + "/" + domainCode + "/keystores/tls_truststore.jks");
+                InputStream resultFile = new ByteArrayInputStream(finalContent.getBytes(StandardCharsets.UTF_8));
+
+                String domainSpecificFileName = StringUtils.stripToEmpty(domainCode) + "_" + CLIENT_AUTHENTICATION_XML;
+                Path domainSpecificPath = Paths.get(domibusConfigurationService.getConfigLocation(), DOMAINS_HOME, domainCode, domainSpecificFileName);
+
+                Files.copy(resultFile, domainSpecificPath);
+
+                Path tlsTruststoreFilePath = Paths.get(domibusConfigurationService.getConfigLocation(), DOMAINS_HOME, domainCode, "keystores/tls_truststore.jks");
+                Files.createFile(tlsTruststoreFilePath);
+            }
+            return getTlsTrustStoreConfiguration(domainCode).get();
+        } catch (IOException e) {
+            throw new DomibusCertificateException("Could not create a default client authentication file for domain [" + domainCode + "]", e);
+        }
+
     }
 
     protected void updateTlsTrustStoreConfiguration(String domainCode, TruststoreProperty property, String value) {

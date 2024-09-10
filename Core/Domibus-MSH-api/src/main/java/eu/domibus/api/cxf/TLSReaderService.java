@@ -1,5 +1,6 @@
 package eu.domibus.api.cxf;
 
+import eu.domibus.api.pki.KeystorePersistenceInfo;
 import org.apache.cxf.configuration.jsse.TLSClientParameters;
 import org.apache.cxf.configuration.security.TLSClientParametersType;
 
@@ -41,4 +42,6 @@ public interface TLSReaderService {
     void updateLocation(String domainCode, String fileLocation);
 
     void updatePassword(String domainCode, String password);
+
+    TLSClientParametersType createTlsTrustStoreConfiguration(String domainCode);
 }
