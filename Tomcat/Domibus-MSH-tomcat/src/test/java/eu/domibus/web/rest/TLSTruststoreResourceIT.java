@@ -87,7 +87,7 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
 
     @Test
     public void testTruststoreEntries_ok() throws IOException {
-        List<TrustStoreRO> trustStoreROS = tlsTruststoreResource.getTLSTruststoreEntries();
+        List<TrustStoreRO> trustStoreROS = tlsTruststoreResource.getTLSTruststoreEntries().getTrustStoreList();
 
         for (TrustStoreRO trustStoreRO : trustStoreROS) {
             Assertions.assertNotNull(trustStoreRO.getName(), "Certificate name should be populated in TrustStoreRO:");
@@ -129,14 +129,14 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
 
     @Test
     public void replaceExisting() throws IOException {
-        List<TrustStoreRO> entries = tlsTruststoreResource.getTLSTruststoreEntries();
+        List<TrustStoreRO> entries = tlsTruststoreResource.getTLSTruststoreEntries().getTrustStoreList();
 
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore2.jks")) {
             MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore2.jks", "gateway_truststore2.jks",
                     "octetstream", IOUtils.toByteArray(resourceAsStream));
             tlsTruststoreResource.uploadTLSTruststoreFile(multiPartFile, "test123", false);
 
-            List<TrustStoreRO> newEntries = tlsTruststoreResource.getTLSTruststoreEntries();
+            List<TrustStoreRO> newEntries = tlsTruststoreResource.getTLSTruststoreEntries().getTrustStoreList();
 
             Assertions.assertNotEquals(entries.size(), newEntries.size());
         }
