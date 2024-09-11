@@ -64,7 +64,7 @@ public class PModeDefaultServiceTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, anyBoolean);
             result = messageExchangeConfiguration;
 
-            pModeProvider.getLegConfiguration(messageExchangeConfiguration.getPmodeKey());
+            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(messageExchangeConfiguration.getPmodeKey());
             result = legConfigurationEntity;
 
         }};

@@ -321,7 +321,7 @@ public class MessageSubmitterImplTest {
             pModeProvider.getGatewayParty();
             result = confParty;
 
-            LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+            LegConfiguration legConfiguration = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
 
             messagingService.storeMessagePayloads(new UserMessage(), null, MSHRole.SENDING, legConfiguration, anyString);
             result = new CompressionException("Could not store binary data for message due to IO exception", new IOException("test compression"));
@@ -339,7 +339,7 @@ public class MessageSubmitterImplTest {
         new Verifications() {{
             messageIdGenerator.generateMessageId();
             pModeProvider.findUserMessageExchangeContext(withAny(new UserMessage()), MSHRole.SENDING, false, ProcessingType.PUSH);
-            pModeProvider.getLegConfiguration(anyString);
+            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(anyString);
             messagingService.storeMessagePayloads(withAny(new UserMessage()), null, MSHRole.SENDING, legConfiguration, anyString);
         }};
     }
@@ -466,7 +466,7 @@ public class MessageSubmitterImplTest {
             userMessageExchangeConfiguration.getPmodeKey();
             result = pModeKey;
 
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
             result = legConfiguration;
 
             messageExchangeService.getMessageStatusForPush();
@@ -690,7 +690,7 @@ public class MessageSubmitterImplTest {
             legConfiguration.setDefaultMpc(mpc);
             legConfiguration.setErrorHandling(new ErrorHandling());
 
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
             result = legConfiguration;
         }};
 
@@ -699,7 +699,7 @@ public class MessageSubmitterImplTest {
 
         new Verifications() {{
             messageIdGenerator.generateMessageId();
-            pModeProvider.getLegConfiguration(anyString);
+            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(anyString);
             messagingService.storeMessagePayloads(withAny(new UserMessage()), null, MSHRole.SENDING, withAny(new LegConfiguration()), anyString);
             userMessageService.scheduleSending((UserMessage) any, (UserMessageLog) any);
             times = 0;
