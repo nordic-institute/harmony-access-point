@@ -143,6 +143,22 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
+    public void uploadStoreWhenNoClientAuthFileExists() throws IOException {
+        renameClientAuthFile();
+
+        try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore2.jks")) {
+            MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore2.jks", "gateway_truststore2.jks",
+                    "octetstream", IOUtils.toByteArray(resourceAsStream));
+            tlsTruststoreResource.uploadTLSTruststoreFile(multiPartFile, "test123", false);
+
+            List<TrustStoreRO> newEntries = tlsTruststoreResource.getTLSTruststoreEntries().getTrustStoreList();
+
+            Assertions.assertEquals(9, newEntries.size());
+        } finally {
+            restoreClientAuthFile();
+        }
+    }
+    @Test
     public void setAnew() throws IOException {
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore.jks")) {
             MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore.jks", "gateway_truststore.jks",
@@ -293,6 +309,28 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
             tlsTruststoreResource.removeTLSCertificate("tlscert", SecurityProfile.RSA, CertificatePurpose.ENCRYPT);
         } else {
             tlsTruststoreResource.removeTLSCertificate("tlscert");
+        }
+    }
+
+    private void renameClientAuthFile() {
+        Path source = Paths.get(domibusConfigurationService.getConfigLocation(), "clientauthentication.xml");
+        Path trustFile = Paths.get(domibusConfigurationService.getConfigLocation(), "keystores/tls_truststore.jks");
+        try {
+            Files.move(source, source.resolveSibling("clientauthentication_back.xml"));
+            Files.move(trustFile, source.resolveSibling("tls_truststore_back.jks"));
+        } catch (IOException e) {
+            int i = 1;
+        }
+    }
+
+    private void restoreClientAuthFile() {
+        Path source = Paths.get(domibusConfigurationService.getConfigLocation(), "clientauthentication_back.xml");
+        Path trustFile = Paths.get(domibusConfigurationService.getConfigLocation(), "keystores/tls_truststore_back.jks");
+        try {
+            Files.move(source, source.resolveSibling("clientauthentication.xml"));
+            Files.move(trustFile, source.resolveSibling("tls_truststore.jks"));
+        } catch (IOException e) {
+            int i = 1;
         }
     }
 
