@@ -313,7 +313,7 @@ public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
 
     @Test
     void testGetIntegerWithNullValidAndInvalidValue() {
-        String propertyName = "domibus.boolean.test.property.name";
+        String propertyName = "domibus.integer.test.property.name";
         DomibusPropertyMetadata propertyMetadata = DomibusPropertyMetadata.getOnTheFlyProperty(propertyName);
         propertyMetadata.setType(DomibusPropertyMetadata.Type.POSITIVE_INTEGER.name());
         globalPropertyMetadataManager.getAllProperties().put(propertyName, propertyMetadata);
