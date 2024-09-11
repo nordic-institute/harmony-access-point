@@ -163,8 +163,7 @@ public class UpdateRetryLoggingService {
         LOG.debug("PMode key found: [{}]", pModeKey);
 
         try {
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-            LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+            legConfiguration = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
         } catch (ConfigurationException e) {
             LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
         }

@@ -208,7 +208,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                 to = messageValidations(userMessage, partInfos, pModeKey, backendName);
             }
 
-            LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+            LegConfiguration legConfiguration = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
             if (userMessage.getMpc() == null) {
                 fillMpc(userMessage, legConfiguration, to);
             }
@@ -310,7 +310,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             partInfos.add(partInfo);
 
             Party to = messageValidations(userMessage, partInfos, pModeKey, backendName);
-            LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+            LegConfiguration legConfiguration = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
             fillMpc(userMessage, legConfiguration, to);
 
             saveMessageFragment(userMessage, messageFragmentEntity, backendName, messageId, partInfos, legConfiguration);

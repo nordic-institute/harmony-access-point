@@ -560,6 +560,16 @@ public abstract class PModeProvider {
 
     public abstract LegConfiguration getLegConfiguration(String pModeKey, SecurityProfile securityProfile);
 
+    /**
+     * Retrieves the LegConfiguration for a PModeKey when in the PMode multiple Legs that have the same configuration but different Security Profiles
+     * are defined and in domibus.properties there are multiple Security Profiles defined as well
+     *
+     * @param pModeKey the PModeKey used to identify the process
+     *
+     * @return the determined Leg configuration when multiple legs support with same configuration but different Security Profiles is enabled
+     */
+    public abstract LegConfiguration getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(String pModeKey);
+
     public abstract boolean isMpcExistant(String mpc);
 
     public abstract int getRetentionDownloadedByMpcName(String mpcName);

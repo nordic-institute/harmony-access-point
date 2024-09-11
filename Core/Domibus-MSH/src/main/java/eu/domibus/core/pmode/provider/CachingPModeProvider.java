@@ -6,10 +6,12 @@ import eu.domibus.api.model.AgreementRefEntity;
 import eu.domibus.api.model.PartyId;
 import eu.domibus.api.model.ServiceEntity;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
@@ -68,6 +70,9 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Autowired
     protected List<PModeEventListener> pModeEventListeners;
+
+    @Autowired
+    protected SecurityProfileService securityProfileService;
 
     //pull processes cache.
     private final Map<Party, List<Process>> pullProcessesByInitiatorCache = new HashMap<>();
@@ -848,7 +853,65 @@ public class CachingPModeProvider extends PModeProvider {
         return this.getConfiguration().getBusinessProcesses().getLegConfigurations().stream()
                 .filter(legConf -> equalsIgnoreCase(legConf.getName(), legKey) && isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
                 .findFirst()
-                .orElseThrow(() -> new ConfigurationException("no matching legConfiguration found with name: " + legKey + " and with security profile: " + securityProfile));
+                .orElseThrow(() -> new ConfigurationException("No matching legConfiguration found with name: " + legKey + " and with security profile: " + securityProfile));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public  LegConfiguration getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(String pModeKey) throws SecurityProfileException {
+        LegConfiguration legConfiguration;
+        final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (areMultipleLegsSupported) {
+            legConfiguration = getLegConfigurationForMultipleLegsSupport(pModeKey);
+        } else {
+            legConfiguration = getLegConfiguration(pModeKey);
+            LOG.info("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+        }
+        return legConfiguration;
+    }
+
+    /**
+     * Returns the LegConfiguration for the case when multiple legs support is enabled(in PMode there are multiple legs defined
+     * with the same configuration but with different Security Profiles) and also in domibus.properties there are multiple
+     * Security Profiles defined
+     *
+     * @param pModeKey the PModeKey used to identify the process
+     *
+     * @throws SecurityProfileException thrown if no Security Profile can be determined based on the current configuration from domibus.properties
+     *
+     * @return the determined LegConfiguration when multiple legs support with same configuration but different Security Profile is enabled
+     */
+    private LegConfiguration getLegConfigurationForMultipleLegsSupport(String pModeKey) throws SecurityProfileException {
+        boolean legacySingleAliasKeystore = securityProfileService.isLegacySingleAliasKeystoreDefined();
+        SecurityProfile determinedSecurityProfile;
+        LegConfiguration legConfiguration;
+
+        if (legacySingleAliasKeystore) {
+            throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
+                    "No Security profile is defined in domibus.properties. Instead, a legacy certificate alias is present.");
+        }
+
+        //get the list of defined SecurityProfiles from domibus.properties
+        List<SecurityProfile> definedSecurityProfiles = securityProfileService.getDefinedSecurityProfiles();
+        if (definedSecurityProfiles.size() == 0) {
+            throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
+                    "No Security profile is defined in domibus.properties");
+        } else if (definedSecurityProfiles.size() == 1) {
+            determinedSecurityProfile = definedSecurityProfiles.get(0);
+            legConfiguration = getLegConfiguration(pModeKey, determinedSecurityProfile);
+            LOG.info("Found leg [{}] for PMode key [{}] and Security Profile: [{}]", legConfiguration.getName(), pModeKey, determinedSecurityProfile.getProfile());
+
+            return legConfiguration;
+        }
+
+        List<SecurityProfile> securityProfilesOrderList = securityProfileService.getSecurityProfilesPriorityList();
+        determinedSecurityProfile = securityProfileService.getTheHighestRankingDefinedSecurityProfile(definedSecurityProfiles, securityProfilesOrderList);
+        legConfiguration = getLegConfiguration(pModeKey, determinedSecurityProfile);
+        LOG.info("Found leg [{}] for PMode key [{}] and Security Profile: [{}]", legConfiguration.getName(), pModeKey, determinedSecurityProfile.getProfile());
+
+        return legConfiguration;
     }
 
     @Override

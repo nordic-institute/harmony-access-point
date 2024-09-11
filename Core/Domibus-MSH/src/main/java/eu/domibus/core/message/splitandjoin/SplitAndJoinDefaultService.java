@@ -169,7 +169,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     protected UserMessageDao userMessageDao;
 
     @Autowired
-    SplitAndJoinHelper splitAndJoinHelper;
+    protected SplitAndJoinHelper splitAndJoinHelper;
 
     @Override
     public void createUserFragmentsFromSourceFile(String sourceMessageFileName, SOAPMessage sourceMessageRequest, UserMessage userMessage, String contentTypeString, boolean compression) {
@@ -203,7 +203,8 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         try {
             userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
             String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+            LOG.debug("PMode key found : [{}]", pModeKey);
+            legConfiguration = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException("Could not get LegConfiguration", e);
         }
@@ -299,7 +300,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     }
 
     protected void sendSignalMessage(SOAPMessage soapMessage, String pModeKey) {
-        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+        final LegConfiguration legConfiguration = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
         final Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
         final Policy policy = policyService.getPolicy(legConfiguration);
 
@@ -495,7 +496,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         try {
             MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
             String sourcePmodeKey = userMessageExchangeContext.getPmodeKey();
-            legConfiguration = pModeProvider.getLegConfiguration(sourcePmodeKey);
+            legConfiguration = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(sourcePmodeKey);
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException("Error getting the pmodeKey", e);
         }

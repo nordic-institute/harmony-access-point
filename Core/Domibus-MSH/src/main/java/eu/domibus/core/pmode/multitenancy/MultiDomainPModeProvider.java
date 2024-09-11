@@ -197,6 +197,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
+    public  LegConfiguration getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(String pModeKey) {
+        return getCurrentPModeProvider().getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+    }
+
+    @Override
     public boolean isMpcExistant(String mpc) {
         return getCurrentPModeProvider().isMpcExistant(mpc);
     }
