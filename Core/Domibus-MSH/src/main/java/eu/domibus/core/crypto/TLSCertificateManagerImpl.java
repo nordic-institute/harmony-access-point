@@ -71,7 +71,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         String storeFileName = contentInfo.getFileName();
         boolean replaced;
         try {
-            replaced = certificateService.replaceStore(contentInfo, persistenceInfo.initIfEmpty(contentInfo.getPassword()), true);
+            replaced = certificateService.replaceStore(contentInfo, persistenceInfo.createDefaultIfEmpty(contentInfo.getPassword()), true);
         } catch (CryptoException ex) {
             throw new CryptoException(String.format("Error while replacing the store [%s] with content of the file named [%s].", storeName, storeFileName), ex);
         }
@@ -201,7 +201,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     class KeystorePersistenceInfoImpl implements KeystorePersistenceInfo {
 
-        public KeystorePersistenceInfo initIfEmpty(String password) {
+        public KeystorePersistenceInfo createDefaultIfEmpty(String password) {
             if (!getTruststoreParams().isPresent()) {
                  tlsReaderService.createDefaultTlsTrustStoreConfiguration(getDomainCode(), password);
             }

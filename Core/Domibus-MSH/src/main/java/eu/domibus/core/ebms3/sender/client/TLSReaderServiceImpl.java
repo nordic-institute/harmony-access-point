@@ -143,12 +143,7 @@ public class TLSReaderServiceImpl implements TLSReaderService {
             resultClientAuthFile = new ByteArrayInputStream(fileContent.getBytes(StandardCharsets.UTF_8));
             Files.copy(resultClientAuthFile, clientAuthFilePath);
 
-            Path tlsTruststoreFilePath;
-            if (domainCode == null) {
-                tlsTruststoreFilePath = Paths.get(domibusConfigurationService.getConfigLocation(), TLS_TRUSTSTORE_FILE_NAME);
-            } else {
-                tlsTruststoreFilePath = Paths.get(domibusConfigurationService.getConfigLocation(), DOMAINS_HOME, domainCode, TLS_TRUSTSTORE_FILE_NAME);
-            }
+            Path tlsTruststoreFilePath = Paths.get(domibusConfigurationService.getConfigLocation(), storeFilePath);
             Files.createFile(tlsTruststoreFilePath);
 
             return getTlsTrustStoreConfiguration(domainCode).get();
