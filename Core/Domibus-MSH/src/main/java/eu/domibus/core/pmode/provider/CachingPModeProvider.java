@@ -895,10 +895,12 @@ public class CachingPModeProvider extends PModeProvider {
 
         //get the list of defined SecurityProfiles from domibus.properties
         List<SecurityProfile> definedSecurityProfiles = securityProfileService.getDefinedSecurityProfiles();
-        if (definedSecurityProfiles.size() == 0) {
+        int noOfDefinedSecurityProfiles = definedSecurityProfiles.size();
+        if (noOfDefinedSecurityProfiles == 0) {
             throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
                     "No Security profile is defined in domibus.properties");
-        } else if (definedSecurityProfiles.size() == 1) {
+        }
+        if (noOfDefinedSecurityProfiles == 1) {
             determinedSecurityProfile = definedSecurityProfiles.get(0);
             legConfiguration = getLegConfiguration(pModeKey, determinedSecurityProfile);
             LOG.info("Found leg [{}] for PMode key [{}] and Security Profile: [{}]", legConfiguration.getName(), pModeKey, determinedSecurityProfile.getProfile());
@@ -906,6 +908,7 @@ public class CachingPModeProvider extends PModeProvider {
             return legConfiguration;
         }
 
+        LOG.info("Handling the case of Multiple Legs with the same configuration but different Security Profiles");
         List<SecurityProfile> securityProfilesOrderList = securityProfileService.getSecurityProfilesPriorityList();
         determinedSecurityProfile = securityProfileService.getTheHighestRankingDefinedSecurityProfile(definedSecurityProfiles, securityProfilesOrderList);
         legConfiguration = getLegConfiguration(pModeKey, determinedSecurityProfile);
