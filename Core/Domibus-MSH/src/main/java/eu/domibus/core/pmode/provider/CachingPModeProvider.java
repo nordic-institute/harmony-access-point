@@ -371,8 +371,18 @@ public class CachingPModeProvider extends PModeProvider {
 
     private Optional<LegConfiguration> getLegConfiguration(SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) {
         if (securityProfile == null) {
-            return matchingLegs.stream().findFirst();
+            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+            if (!areMultipleLegsSupported) {
+                return matchingLegs.stream().findFirst();
+            }
+            securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+            return getLegConfigurationFromBusinessProcesses(securityProfile, matchingLegs);
         }
+
+        return getLegConfigurationFromBusinessProcesses(securityProfile, matchingLegs);
+    }
+
+    private Optional<LegConfiguration> getLegConfigurationFromBusinessProcesses(SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) {
         return Optional.ofNullable(matchingLegs.stream()
                 .filter(legConf -> isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
                 .findFirst()

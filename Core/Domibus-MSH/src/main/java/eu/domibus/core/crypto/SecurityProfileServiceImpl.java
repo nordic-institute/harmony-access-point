@@ -236,6 +236,38 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
      * {@inheritDoc}
      */
     @Override
+    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() throws SecurityProfileException {
+        boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        boolean legacySingleAliasKeystore = isLegacySingleAliasKeystoreDefined();
+        SecurityProfile determinedSecurityProfile;
+
+        if (areMultipleLegsSupported) {
+            if (legacySingleAliasKeystore) {
+                throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
+                        "No Security Profile is defined in domibus.properties. Instead, a legacy certificate alias is present.");
+            }
+
+            //get the list of defined SecurityProfiles from domibus.properties
+            List<SecurityProfile> definedSecurityProfiles = getDefinedSecurityProfiles();
+            if (definedSecurityProfiles.size() == 0) {
+                throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
+                        "No Security Profile is defined in domibus.properties");
+            } else if (definedSecurityProfiles.size() == 1) {
+                determinedSecurityProfile = definedSecurityProfiles.get(0);
+                return determinedSecurityProfile;
+            }
+
+            List<SecurityProfile> securityProfilesOrderList = getSecurityProfilesPriorityList();
+            determinedSecurityProfile = getTheHighestRankingDefinedSecurityProfile(definedSecurityProfiles, securityProfilesOrderList);
+            return determinedSecurityProfile;
+        }
+        throw new SecurityProfileException("No Security Profile can be determined based on the current configuration(PMode and domibus.properties)");
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public List<SecurityProfile> getDefinedSecurityProfiles() {
         List<SecurityProfile> configuredSecurityProfiles = new ArrayList<>();
         String rsaAlias = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_ALIAS);
