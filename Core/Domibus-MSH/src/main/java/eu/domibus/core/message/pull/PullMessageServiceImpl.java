@@ -13,7 +13,6 @@ import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.message.MessageStatusDao;
-import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageLogDefaultService;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
@@ -82,9 +81,6 @@ public class PullMessageServiceImpl implements PullMessageService {
 
     @Autowired
     protected MessageStatusDao messageStatusDao;
-
-    @Autowired
-    protected UserMessageDao userMessageDao;
 
     @Autowired
     protected SecurityProfileService securityProfileService;
@@ -206,7 +202,7 @@ public class PullMessageServiceImpl implements PullMessageService {
                         return messageId;
                     case RETRY:
                         LOG.debug("[PULL_REQUEST]:message:[{}] retry pull attempt.", pullMessageId.getMessageId());
-                        final UserMessage userMessage = userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
+                        final UserMessage userMessage = userMessageService.getByMessageId(messageId, MSHRole.SENDING);
                         rawEnvelopeLogDao.deleteUserMessageRawEnvelope(userMessage.getEntityId());
                         return messageId;
                 }
@@ -335,7 +331,7 @@ public class PullMessageServiceImpl implements PullMessageService {
     }
 
 
-    protected boolean attemptNumberLeftIsStricltyLowerThenMaxAttemps(final UserMessageLog userMessageLog, final LegConfiguration legConfiguration) {
+    protected boolean attemptNumberLeftIsStrictlyLowerThenMaxAttempts(final UserMessageLog userMessageLog, final LegConfiguration legConfiguration) {
         // retries start after the first send attempt
         if (legConfiguration.getReceptionAwareness() != null && userMessageLog.getSendAttempts() < userMessageLog.getSendAttemptsMax()
                 && !updateRetryLoggingService.isExpired(legConfiguration, userMessageLog)) {
@@ -348,7 +344,7 @@ public class PullMessageServiceImpl implements PullMessageService {
             userMessageLog) {
         LOG.debug("[PULL_REQUEST]:Message:[{}] failed on pull message retrieval", userMessage.getMessageId());
         final MessagingLock lock = messagingLockDao.findMessagingLockForMessageId(userMessage.getMessageId());
-        if (attemptNumberLeftIsStricltyLowerThenMaxAttemps(userMessageLog, legConfiguration)) {
+        if (attemptNumberLeftIsStrictlyLowerThenMaxAttempts(userMessageLog, legConfiguration)) {
             LOG.debug("[PULL_REQUEST]:Message:[{}] has been pulled [{}] times", userMessage.getMessageId(), userMessageLog.getSendAttempts() + 1);
             updateRetryLoggingService.updateMessageLogNextAttemptDate(legConfiguration, userMessageLog);
             updateRetryLoggingService.saveAndNotify(userMessage, MessageStatus.READY_TO_PULL, userMessageLog);
@@ -369,7 +365,7 @@ public class PullMessageServiceImpl implements PullMessageService {
     protected PullRequestResult pullFailedOnReceipt(UserMessage userMessage, LegConfiguration legConfiguration, UserMessageLog
             userMessageLog) {
         LOG.debug("[PULL_RECEIPT]:Message:[{}] failed on pull message acknowledgement", userMessage.getMessageId());
-        if (attemptNumberLeftIsStricltyLowerThenMaxAttemps(userMessageLog, legConfiguration)) {
+        if (attemptNumberLeftIsStrictlyLowerThenMaxAttempts(userMessageLog, legConfiguration)) {
             LOG.debug("[PULL_RECEIPT]:Message:[{}] has been pulled [{}] times", userMessage.getMessageId(), userMessageLog.getSendAttempts() + 1);
             pullMessageStateService.reset(userMessageLog, userMessage.getMessageId());
             LOG.debug("[pullFailedOnReceipt]:Message:[{}] add lock", userMessage.getMessageId());

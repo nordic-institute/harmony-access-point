@@ -8,7 +8,7 @@ import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.MessageDaoTestUtil;
-import eu.domibus.core.message.UserMessageDefaultService;
+import eu.domibus.core.message.retention.DeletionService;
 import org.apache.commons.lang3.time.DateUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,7 +53,7 @@ public class EArchivingDefaultServiceIT extends AbstractTomcatTestIT {
     MessageDaoTestUtil messageDaoTestUtil;
 
     @Autowired
-    UserMessageDefaultService userMessageDefaultService;
+    DeletionService deletionService;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
@@ -320,7 +320,7 @@ public class EArchivingDefaultServiceIT extends AbstractTomcatTestIT {
         List<String> messageIds =  new ArrayList<>();
         messageList.stream().forEach(ml -> messageIds.add(ml.getMessageId()));
 
-        userMessageDefaultService.deleteMessagesWithIDs(entityIds);
+        deletionService.deleteMessagesWithIDs(entityIds);
 
     }
 

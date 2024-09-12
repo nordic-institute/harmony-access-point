@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.Timestamp;
 import java.util.Date;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static eu.domibus.logging.DomibusLogger.MDC_MESSAGE_ENTITY_ID;
 import static org.apache.commons.lang3.StringUtils.isBlank;
@@ -73,6 +74,12 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
 
         userMessageLog.setSendAttemptsMax(maxAttempts);
         userMessageLog.setBackend(backendName);
+
+        if (MessageStatus.READY_TO_PULL != messageStatusEntity.getMessageStatus()) {
+            userMessageLog.setProcessingType(ProcessingType.PULL);
+        } else {
+            userMessageLog.setProcessingType(ProcessingType.PUSH);
+        }
 
         return userMessageLog;
     }
@@ -180,5 +187,46 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
     @Transactional(propagation = Propagation.REQUIRED)
     public void updateStatusToExported(List<Long> entityIds) {
         userMessageLogDao.updateExported(entityIds);
+    }
+
+    public List<String> findFailedMessages(String finalRecipient, String originalUser) {
+        return userMessageLogDao.findFailedMessages(finalRecipient, originalUser);
+    }
+
+    public void update(UserMessageLog userMessageLog) {
+        userMessageLogDao.update(userMessageLog);
+    }
+
+    public void update(List<Long> entityIds, Consumer<List<Long>> updateArchivedBatched) {
+        userMessageLogDao.update(entityIds, updateArchivedBatched);
+    }
+
+    public List<UserMessageLogDto> findMessagesToDeleteNotInFinalStatus(String originalUser, Long start, Long end) {
+        return userMessageLogDao.findMessagesToDeleteNotInFinalStatus(originalUser, start, end);
+    }
+
+    public List<UserMessageLogDto> findMessagesToDeleteInFinalStatus(String originalUser, Long start, Long end) {
+        return userMessageLogDao.findMessagesToDeleteInFinalStatus(originalUser, start, end);
+    }
+
+    public UserMessageLog findByMessageIdSafely(String messageId, MSHRole mshRole) {
+        return userMessageLogDao.findByMessageIdSafely(messageId, mshRole);
+    }
+
+    public int deleteMessageLogs(List<Long> ids) {
+        return userMessageLogDao.deleteMessageLogs(ids);
+    }
+
+    public void updateDeletedBatched(List<Long> entityIds) {
+        userMessageLogDao.updateDeletedBatched(entityIds);
+    }
+
+    public boolean isPull(Long entityId) {
+        return userMessageLogDao.findByEntityId(entityId).getProcessingType() == ProcessingType.PULL;
+
+    }
+
+    public UserMessageLog findByEntityId(Long eid) {
+        return userMessageLogDao.findByEntityId(eid);
     }
 }

@@ -5,13 +5,13 @@ import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
 import eu.domibus.api.party.PartyService;
-import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.Agreement;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.error.ErrorLogEntry;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
+import eu.domibus.core.message.retention.DeletionService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.monitoring.ConnectionMonitoringHelper;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -69,7 +69,7 @@ public class TestService {
 
     private final ErrorLogService errorLogService;
 
-    private final UserMessageService userMessageService;
+    private final DeletionService deletionService;
 
     private final ConnectionMonitoringHelper connectionMonitoringHelper;
 
@@ -77,14 +77,14 @@ public class TestService {
 
     public TestService(PModeProvider pModeProvider, MessageSubmitter messageSubmitter, UserMessageLogDao userMessageLogDao,
                        UserMessageDao userMessageDao, SignalMessageDao signalMessageDao, ErrorLogService errorLogService,
-                       UserMessageService userMessageService, ConnectionMonitoringHelper connectionMonitoringHelper, PartyService partyService) {
+                       DeletionService deletionService, ConnectionMonitoringHelper connectionMonitoringHelper, PartyService partyService) {
         this.pModeProvider = pModeProvider;
         this.messageSubmitter = messageSubmitter;
         this.userMessageLogDao = userMessageLogDao;
         this.userMessageDao = userMessageDao;
         this.signalMessageDao = signalMessageDao;
         this.errorLogService = errorLogService;
-        this.userMessageService = userMessageService;
+        this.deletionService = deletionService;
         this.connectionMonitoringHelper = connectionMonitoringHelper;
         this.partyService = partyService;
     }
@@ -449,7 +449,7 @@ public class TestService {
                 .map(AbstractBaseEntity::getEntityId)
                 .collect(Collectors.toList());
         LOG.debug("Deleting messages with ids [{}]", toDelete);
-        userMessageService.deleteMessagesWithIDs(toDelete);
+        deletionService.deleteMessagesWithIDs(toDelete);
     }
 
 }

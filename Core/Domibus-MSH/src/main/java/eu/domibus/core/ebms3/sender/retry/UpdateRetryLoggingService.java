@@ -230,7 +230,7 @@ public class UpdateRetryLoggingService {
         final long userMessageEntityId = userMessage.getEntityId();
         LOG.debug("Setting the SourceMessage [{}] as failed", userMessageEntityId);
 
-        final UserMessageLog messageLog = userMessageLogDao.findByEntityIdSafely(userMessageEntityId);
+        final UserMessageLog messageLog = userMessageLogDao.findByEntityId(userMessageEntityId);
         if (messageLog == null) {
             LOG.error("UserMessageLogEntity not found for message with entity id [{}] and message id [{}]: could not mark the message as failed", userMessageEntityId, userMessage.getMessageId());
             return;

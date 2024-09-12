@@ -175,7 +175,7 @@ public class RetryDefaultServiceTest {
             updateRetryLoggingService.failIfExpired(userMessage, legConfiguration);
             result = false;
 
-            userMessageLogDao.findByEntityIdSafely(messageEntityId);
+            userMessageLogDao.findByEntityId(messageEntityId);
             result = userMessageLog;
 
             userMessage.isSourceMessage();

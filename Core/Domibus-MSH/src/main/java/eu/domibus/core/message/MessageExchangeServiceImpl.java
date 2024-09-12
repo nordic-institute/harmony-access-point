@@ -18,6 +18,7 @@ import eu.domibus.api.reliability.ReliabilityException;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
@@ -71,7 +72,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageExchangeServiceImpl.class);
 
     @Autowired
-    UserMessageDao userMessageDao;
+    UserMessageService userMessageService;
 
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     @Autowired
@@ -167,9 +168,9 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
     @Override
     @Transactional
     public MessageStatusEntity retrieveMessageRestoreStatus(final String messageId, MSHRole role) {
-        final UserMessage userMessage = userMessageDao.findByMessageId(messageId, role);
+        final UserMessage userMessage = userMessageService.getByMessageId(messageId, role);
         try {
-            if (forcePullOnMpc(userMessage)) {
+            if (forcePullOnMpc(userMessage) || userMessageService.isPull(userMessage.getEntityId())) {
                 return messageStatusDao.findOrCreate(MessageStatus.READY_TO_PULL);
             }
             MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
@@ -375,7 +376,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
 
         UserMessageRaw newRawEnvelopeLog = new UserMessageRaw();
         newRawEnvelopeLog.setRawXML(rawXml);
-        UserMessage userMessage = userMessageDao.findByMessageId(messageId, mshRole);
+        UserMessage userMessage = userMessageService.getByMessageId(messageId, mshRole);
         newRawEnvelopeLog.setUserMessage(userMessage);
         rawEnvelopeLogDao.create(newRawEnvelopeLog);
     }

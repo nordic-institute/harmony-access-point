@@ -404,7 +404,7 @@ public class PullMessageEbms3ServiceImplTest {
             messagingLockDao.findMessagingLockForMessageId(userMessage.getMessageId());
             result = lock;
 
-            pullMessageService.attemptNumberLeftIsStricltyLowerThenMaxAttemps(userMessageLog, legConfiguration);
+            pullMessageService.attemptNumberLeftIsStrictlyLowerThenMaxAttempts(userMessageLog, legConfiguration);
             result = false;
 
             userMessageLog.getSendAttempts();
@@ -436,7 +436,7 @@ public class PullMessageEbms3ServiceImplTest {
             messagingLockDao.findMessagingLockForMessageId(messageID);
             result = lock;
 
-            pullMessageService.attemptNumberLeftIsStricltyLowerThenMaxAttemps(userMessageLog, legConfiguration);
+            pullMessageService.attemptNumberLeftIsStrictlyLowerThenMaxAttempts(userMessageLog, legConfiguration);
             result = true;
 
             userMessageLog.getSendAttempts();
@@ -464,7 +464,7 @@ public class PullMessageEbms3ServiceImplTest {
         new Expectations(pullMessageService) {{
             userMessage.getMessageId();
             result = messageID;
-            pullMessageService.attemptNumberLeftIsStricltyLowerThenMaxAttemps(userMessageLog, legConfiguration);
+            pullMessageService.attemptNumberLeftIsStrictlyLowerThenMaxAttempts(userMessageLog, legConfiguration);
             result = true;
         }};
         pullMessageService.pullFailedOnReceipt(userMessage, legConfiguration, userMessageLog);
@@ -484,7 +484,7 @@ public class PullMessageEbms3ServiceImplTest {
             userMessage.getMessageId();
             result = messageID;
 
-            pullMessageService.attemptNumberLeftIsStricltyLowerThenMaxAttemps(userMessageLog, legConfiguration);
+            pullMessageService.attemptNumberLeftIsStrictlyLowerThenMaxAttempts(userMessageLog, legConfiguration);
             result = false;
         }};
         pullMessageService.pullFailedOnReceipt(userMessage, legConfiguration, userMessageLog);
