@@ -201,7 +201,7 @@ public class SplitAndJoinDefaultServiceTest {
             userMessageExchangeConfiguration.getPmodeKey();
             result = pModeKey;
 
-            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+            pModeProvider.getLegConfiguration(pModeKey);
             result = legConfiguration;
 
 
@@ -351,7 +351,7 @@ public class SplitAndJoinDefaultServiceTest {
         String endpoint = "http://localhost/msh";
 
         new Expectations() {{
-            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+            pModeProvider.getLegConfiguration(pModeKey);
             result = legConfiguration;
 
             pModeProvider.getReceiverParty(pModeKey);
@@ -695,7 +695,7 @@ public class SplitAndJoinDefaultServiceTest {
             userMessageExchangeContext.getPmodeKey();
             result = pmodeKey;
 
-            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pmodeKey);
+            pModeProvider.getLegConfiguration(pmodeKey);
             result = legConfiguration;
 
             legConfiguration.getSplitting().getJoinInterval();

@@ -64,7 +64,7 @@ public class PModeDefaultService implements PModeService {
         } catch (EbMS3Exception e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not get the PMode key for message [" + userMessage.getMessageId() + "]. Pull [" + isPull + "]", e);
         }
-        eu.domibus.common.model.configuration.LegConfiguration legConfigurationEntity = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+        eu.domibus.common.model.configuration.LegConfiguration legConfigurationEntity = pModeProvider.getLegConfiguration(pModeKey);
         return convert(legConfigurationEntity);
     }
 

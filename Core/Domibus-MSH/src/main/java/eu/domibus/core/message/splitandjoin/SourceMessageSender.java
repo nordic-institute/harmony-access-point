@@ -109,7 +109,7 @@ public class SourceMessageSender implements MessageSender {
         try {
             final String pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
             LOG.debug("PMode key found : [{}]", pModeKey);
-            LegConfiguration legConfiguration = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+            LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
 
             Party sendingParty = pModeProvider.getSenderParty(pModeKey);
             Validate.notNull(sendingParty, "Initiator party was not found");

@@ -60,7 +60,7 @@ public class MessageSenderErrorHandlerTest {
             pModeProvider.findUserMessageExchangeContext((UserMessage)any, MSHRole.SENDING).getPmodeKey();
             result = PMODE_KEY;
 
-            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(PMODE_KEY);
+            pModeProvider.getLegConfiguration(PMODE_KEY);
             result = legConfiguration;
 
             updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, (MessageAttempt)any);

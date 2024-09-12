@@ -117,7 +117,7 @@ public class SourceMessageSenderTest {
                 result = messageId;
                 pModeProvider.findUserMessageExchangeContext(userMessage, mshRole.SENDING).getPmodeKey();
                 result = pModeKey;
-                pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+                pModeProvider.getLegConfiguration(pModeKey);
                 result = legConfiguration;
                 times = 1;
                 party.getName();

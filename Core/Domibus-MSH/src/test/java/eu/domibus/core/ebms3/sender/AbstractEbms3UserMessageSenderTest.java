@@ -151,7 +151,7 @@ public class AbstractEbms3UserMessageSenderTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
             result = pModeKey;
 
-            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+            pModeProvider.getLegConfiguration(pModeKey);
             result = legConfiguration;
 
             legConfiguration.getSecurity().getPolicy();
@@ -238,7 +238,7 @@ public class AbstractEbms3UserMessageSenderTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
             result = pModeKey;
 
-            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+            pModeProvider.getLegConfiguration(pModeKey);
             result = legConfiguration;
 
             legConfiguration.getSecurity().getPolicy();
@@ -285,7 +285,7 @@ public class AbstractEbms3UserMessageSenderTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
             result = pModeKey;
 
-            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+            pModeProvider.getLegConfiguration(pModeKey);
             result = legConfiguration;
 
             legConfiguration.getSecurity().getPolicy();
@@ -343,7 +343,7 @@ public class AbstractEbms3UserMessageSenderTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
             result = pModeKey;
 
-            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+            pModeProvider.getLegConfiguration(pModeKey);
             result = legConfiguration;
 
             legConfiguration.getSecurity().getPolicy();
@@ -465,7 +465,7 @@ public class AbstractEbms3UserMessageSenderTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
             result = pModeKey;
 
-            pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+            pModeProvider.getLegConfiguration(pModeKey);
             result = legConfiguration;
 
             legConfiguration.getSecurity().getPolicy();

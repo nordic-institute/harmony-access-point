@@ -68,7 +68,7 @@ public class MessageSenderErrorHandler implements ErrorHandler {
             return;
         }
 
-        LegConfiguration legConfiguration = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+        LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
         LOG.warn("Updating the retry logging for message [{}]", messageId);
         try {
             updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, attempt);

@@ -832,8 +832,7 @@ public class CachingPModeProvider extends PModeProvider {
         throw new ConfigurationException("no matching agreement found with name: " + agreementKey);
     }
 
-    @Override
-    public LegConfiguration getLegConfiguration(final String pModeKey) {
+    private LegConfiguration getLegConfigurationWithoutMultipleLegsSupport(final String pModeKey) {
         final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
         for (final LegConfiguration legConfiguration : this.doGetConfiguration().getBusinessProcesses().getLegConfigurations()) {
             if (equalsIgnoreCase(legConfiguration.getName(), legKey)) {
@@ -846,7 +845,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public LegConfiguration getLegConfiguration(final String pModeKey, SecurityProfile securityProfile) {
         if (securityProfile == null) {
-            return getLegConfiguration(pModeKey);
+            return getLegConfigurationWithoutMultipleLegsSupport(pModeKey);
         }
 
         final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
@@ -860,13 +859,13 @@ public class CachingPModeProvider extends PModeProvider {
      * {@inheritDoc}
      */
     @Override
-    public  LegConfiguration getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(String pModeKey) throws SecurityProfileException {
+    public  LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
         LegConfiguration legConfiguration;
         final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
         if (areMultipleLegsSupported) {
             legConfiguration = getLegConfigurationForMultipleLegsSupport(pModeKey);
         } else {
-            legConfiguration = getLegConfiguration(pModeKey);
+            legConfiguration = getLegConfigurationWithoutMultipleLegsSupport(pModeKey);
             LOG.info("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
         }
         return legConfiguration;

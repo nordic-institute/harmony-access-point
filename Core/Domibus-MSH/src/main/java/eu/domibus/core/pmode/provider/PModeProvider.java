@@ -556,19 +556,26 @@ public abstract class PModeProvider {
 
     public abstract Agreement getAgreement(String pModeKey);
 
-    public abstract LegConfiguration getLegConfiguration(String pModeKey);
-
-    public abstract LegConfiguration getLegConfiguration(String pModeKey, SecurityProfile securityProfile);
-
     /**
-     * Retrieves the LegConfiguration for a PModeKey when in the PMode multiple Legs that have the same configuration but different Security Profiles
-     * are defined and in domibus.properties there are multiple Security Profiles defined as well
+     * Retrieves the LegConfiguration for a PModeKey. When in the PMode, multiple Legs that have the same configuration but different Security Profiles
+     * are defined, and the property domibus.pmode.legConfiguration.supportMultipleLegsWithDifferentSecurityProfiles is set to true, it will return
+     * the LegConfiguration containing the Security Profile with the highest priority set by the domibus.security.profile.order property
      *
      * @param pModeKey the PModeKey used to identify the process
      *
-     * @return the determined Leg configuration when multiple legs support with same configuration but different Security Profiles is enabled
+     * @return the determined Leg configuration
      */
-    public abstract LegConfiguration getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(String pModeKey);
+    public abstract LegConfiguration getLegConfiguration(String pModeKey);
+
+    /**
+     * Retrieves the LegConfiguration for a specific PModeKey and Security Profile defined in the business process
+     *
+     * @param pModeKey the PModeKey used to identify the process
+     * @param securityProfile the Security profile defined in the process
+     *
+     * @return the determined Leg configuration
+     */
+    public abstract LegConfiguration getLegConfiguration(String pModeKey, SecurityProfile securityProfile);
 
     public abstract boolean isMpcExistant(String mpc);
 

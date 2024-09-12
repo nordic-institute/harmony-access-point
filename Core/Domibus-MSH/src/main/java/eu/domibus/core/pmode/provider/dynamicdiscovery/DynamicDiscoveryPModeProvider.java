@@ -211,7 +211,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         final String partyToNameValue = userMessageExchangeContext.getReceiverParty();
 
         String pModeKey = userMessageExchangeContext.getPmodeKey();
-        LegConfiguration legConfiguration = getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+        LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
         //use parsePolicy method to use caching
         Policy policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
 

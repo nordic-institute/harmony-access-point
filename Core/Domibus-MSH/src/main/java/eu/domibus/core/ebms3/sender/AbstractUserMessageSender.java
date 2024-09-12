@@ -141,7 +141,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
 
             pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
             getLog().debug("PMode found [{}]", pModeKey);
-            legConfiguration = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
 
             try {
                 smartCheckDestinationParty(userMessage, userMessageLog);

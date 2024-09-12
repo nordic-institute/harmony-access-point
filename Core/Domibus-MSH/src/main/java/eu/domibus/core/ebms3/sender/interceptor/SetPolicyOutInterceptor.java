@@ -73,7 +73,7 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
         message.getExchange().put(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, pModeKey);
         message.getInterceptorChain().add(new PrepareAttachmentInterceptor());
 
-        final LegConfiguration legConfiguration = pModeProvider.getLegConfigurationWhenMultipleLegsHaveSameConfigButDiffSecProfiles(pModeKey);
+        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
 
         Security security = legConfiguration.getSecurity();
         SecurityProfile securityProfile = security.getProfile();
