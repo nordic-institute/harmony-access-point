@@ -22,19 +22,19 @@ public class WebLogicDatasourceConfigurationTest {
 
     @Test
     public void quartzDatasource(@Injectable  DomibusPropertyProvider domibusPropertyProvider,
-                                 @Mocked JndiObjectFactoryBean jndiObjectFactoryBean) {
+                                 @Mocked JndiObjectFactoryBean jndiObjectFactoryQuartzBean) {
         String jndiName = "jndi/datasource";
 
         new Expectations() {{
-            domibusPropertyProvider.getProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_JDBC_DATASOURCE_JNDI_NAME);
+            domibusPropertyProvider.getProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_JDBC_DATASOURCE_QUARTZ_JNDI_NAME);
             this.result = jndiName;
         }};
 
         webLogicDatasourceConfiguration.quartzDatasource(domibusPropertyProvider);
 
         new Verifications() {{
-            jndiObjectFactoryBean.setExpectedType(DataSource.class);
-            jndiObjectFactoryBean.setJndiName(jndiName);
+            jndiObjectFactoryQuartzBean.setExpectedType(DataSource.class);
+            jndiObjectFactoryQuartzBean.setJndiName(jndiName);
         }};
     }
 }
