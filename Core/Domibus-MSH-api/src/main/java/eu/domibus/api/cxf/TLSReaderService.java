@@ -41,4 +41,6 @@ public interface TLSReaderService {
     void updateLocation(String domainCode, String fileLocation);
 
     void updatePassword(String domainCode, String password);
+
+    TLSClientParametersType createDefaultTlsTrustStoreConfiguration(String domainCode, String password);
 }
