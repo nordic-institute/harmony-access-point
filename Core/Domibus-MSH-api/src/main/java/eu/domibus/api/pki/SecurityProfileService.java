@@ -76,39 +76,38 @@ public interface SecurityProfileService {
 
     /**
      * Returns a list of Security Profiles in the priority order specified by the domibus.security.profile.order property
-     * from the domibus.properties file
      *
      * @return a list of ordered Security Profiles
      */
     List<SecurityProfile> getSecurityProfilesPriorityList();
 
     /**
-     * Returns the Security Profiles defined in domibus.properties
+     * Returns the Security Profiles defined in the properties file
      *
-     * @return the list of configured Security Profiles
+     * @return the list of defined Security Profiles
      */
     List<SecurityProfile> getDefinedSecurityProfiles();
 
     /**
-     * Returns true if at least one Security Profile is defined in domibus.properties
+     * Returns true if at least one Security Profile is defined in the properties file
      *
-     * @return true if at least one Security Profile is defined
+     * @return true if at least one Security Profile is defined the properties file
      */
     Boolean areSecurityProfilesConfigured();
 
     /**
-     * Returns true if a keystore legacy alias is defined in domibus.properties
+     * Returns true if a keystore legacy alias is defined in the properties file
      *
-     * @return true if a keystore legacy alias is defined in domibus.properties
+     * @return true if a keystore legacy alias is defined in the properties file
      */
     Boolean isLegacySingleAliasKeystoreDefined();
 
     /**
-     * Returns the highest ranking Security Profile defined in the domibus.security.profile.order list from domibus.properties
+     * Returns the highest ranking Security Profile defined in the domibus.security.profile.order list property
      *
-     * @throws SecurityProfileException - if none of the Security Profile from the order list is defined in domibus.properties
+     * @throws SecurityProfileException - if none of the Security Profiles from the order list property is defined
      *
-     * @return the highest ranking Security Profile defined in the domibus.security.profile.order
+     * @return the highest ranking Security Profile defined in the domibus.security.profile.order list
      */
     SecurityProfile getTheHighestRankingDefinedSecurityProfile(List<SecurityProfile> definedSecurityProfilesList,
                                                                List<SecurityProfile> securityProfilesOrderList) throws SecurityProfileException;
