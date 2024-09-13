@@ -90,7 +90,7 @@ public class SecurityProfileValidatorService {
      * @return the CertificatePurpose name extracted from the alias definition
      */
     private CertificatePurpose getCertificatePurposeFromAlias(String alias) {
-        if (isLegacySingleAliasKeystoreDefined()) {
+        if (securityProfileService.isLegacySingleAliasKeystoreDefined()) {
             return null;
         }
         CertificatePurpose certificatePurpose = securityProfileService.extractCertificatePurpose(alias);
@@ -128,7 +128,7 @@ public class SecurityProfileValidatorService {
     }
 
     private void validateLegacyAliasCertificateType(String certificateAlgorithm, String alias, StoreType storeType) {
-        if (!isLegacySingleAliasKeystoreDefined()) {
+        if (!securityProfileService.isLegacySingleAliasKeystoreDefined()) {
             String exceptionMessage = String.format("Legacy keystore alias [%s] is not defined in [%s]", alias, storeType);
             throw new CertificateException(DomibusCoreErrorCode.DOM_005, exceptionMessage);
         }
@@ -174,10 +174,6 @@ public class SecurityProfileValidatorService {
                     certificatePurpose, storeType, alias, securityProfile);
             throw new CertificateException(DomibusCoreErrorCode.DOM_005, exceptionMessage);
         }
-    }
-
-    public boolean isLegacySingleAliasKeystoreDefined() {
-        return domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS) != null;
     }
 
     public boolean isLegacySingleAliasKeystoreDefined(Domain domain) {

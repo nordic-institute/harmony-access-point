@@ -169,7 +169,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     protected UserMessageDao userMessageDao;
 
     @Autowired
-    SplitAndJoinHelper splitAndJoinHelper;
+    protected SplitAndJoinHelper splitAndJoinHelper;
 
     @Override
     public void createUserFragmentsFromSourceFile(String sourceMessageFileName, SOAPMessage sourceMessageRequest, UserMessage userMessage, String contentTypeString, boolean compression) {
@@ -203,6 +203,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         try {
             userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
             String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
+            LOG.debug("PMode key found : [{}]", pModeKey);
             legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException("Could not get LegConfiguration", e);
