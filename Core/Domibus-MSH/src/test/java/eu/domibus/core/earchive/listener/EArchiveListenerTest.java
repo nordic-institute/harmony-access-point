@@ -26,7 +26,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @author François Gautier
  * @since 5.0
  */
-@SuppressWarnings({"ResultOfMethodCallIgnored", "unchecked"})
+@SuppressWarnings({"ResultOfMethodCallIgnored", "unchecked", "DataFlowIssue"})
 @ExtendWith(JMockitExtension.class)
 public class EArchiveListenerTest {
 
@@ -101,6 +101,9 @@ public class EArchiveListenerTest {
             jmsUtil.getStringPropertySafely(message, MessageConstants.BATCH_ID);
             result = batchId;
 
+            jmsUtil.getMessageTypeSafely(message);
+            result = "QUEUED";
+
             jmsUtil.getLongPropertySafely(message, MessageConstants.BATCH_ENTITY_ID);
             result = entityId;
 
@@ -109,6 +112,9 @@ public class EArchiveListenerTest {
         }};
 
         Assertions.assertThrows(EArchiveException.class,() -> eArchiveListener.onMessage(message));
+        new FullVerifications() {{
+            jmsUtil.setCurrentDomainFromMessage(message);
+        }};
     }
 
     @Test

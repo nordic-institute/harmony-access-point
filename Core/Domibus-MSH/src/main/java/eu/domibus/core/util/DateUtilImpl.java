@@ -18,7 +18,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Date;
 import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
-
+import static java.time.format.DateTimeFormatter.ofPattern;
 /**
  * @author Cosmin Baciu
  * @author Sebastian-Ion TINCU
@@ -36,8 +36,8 @@ public class DateUtilImpl implements DateUtil {
 
     @Override
     public ZonedDateTime getDateHour(String idPk) {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(DATETIME_FORMAT_DEFAULT).withZone(ZoneOffset.UTC);
-        String dateHour = StringUtils.substring(idPk, 0, DATETIME_FORMAT_DEFAULT.length());
+        DateTimeFormatter formatter = ofPattern(DATETIME_FORMAT_DEFAULT).withZone(ZoneOffset.UTC);
+        String dateHour = StringUtils.substring(StringUtils.leftPad(idPk, 18, "0"), 0, DATETIME_FORMAT_DEFAULT.length());
         return ZonedDateTime.parse(dateHour, formatter);
     }
 
@@ -118,8 +118,8 @@ public class DateUtilImpl implements DateUtil {
     }
 
     @Override
-    public LocalDateTime getUtcLocalDateTime(LocalDateTime localDateTime){
-      return localDateTime.atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+    public LocalDateTime getUtcLocalDateTime(LocalDateTime localDateTime) {
+        return localDateTime.atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
     }
 
     @Override
@@ -182,7 +182,7 @@ public class DateUtilImpl implements DateUtil {
 
     @Override
     public Date convertOffsetDateTimeToDate(OffsetDateTime offsetDateTime) {
-        if(offsetDateTime == null) {
+        if (offsetDateTime == null) {
             return null;
         }
         return new Date(offsetDateTime.toInstant().toEpochMilli());
@@ -190,7 +190,7 @@ public class DateUtilImpl implements DateUtil {
 
     @Override
     public OffsetDateTime convertDateToOffsetDateTime(Date date) {
-        if(date == null) {
+        if (date == null) {
             return null;
         }
         return date.toInstant().atOffset(ZoneOffset.UTC);

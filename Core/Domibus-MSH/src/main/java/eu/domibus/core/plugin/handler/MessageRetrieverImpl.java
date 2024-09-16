@@ -195,20 +195,24 @@ public class MessageRetrieverImpl implements MessageRetriever {
     @Transactional(rollbackFor = {MessageNotFoundException.class, DuplicateMessageException.class})
     // rollback transaction in case of exception: this avoids overriding our exception with a framework one
     public List<? extends ErrorResult> getErrorsForMessage(final String messageId) throws MessageNotFoundException, DuplicateMessageException {
+        UserMessageLog userMessageLog = null;
         boolean messageExists = false;
         try {
             userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(messageId);
-            messageExists = true;
-        } catch (DuplicateMessageFoundException exception) {
-            throw new DuplicateMessageException(exception.getMessage());
-        } catch (eu.domibus.api.messaging.MessageNotFoundException e) {
-            LOG.info("Message [" + messageId + "] does not exist");
+            userMessageLog = userMessageLogService.findByMessageId(messageId);
+        } catch (DuplicateMessageFoundException e) {
+            throw new DuplicateMessageException(e.getMessage(), e.getCause());
+        } catch (eu.domibus.api.messaging.MessageNotFoundException messageNotFoundException) {
+            LOG.debug("Message with id [{}] not found", messageId);
         }
         List<ErrorLogEntry> errorsForMessage = errorLogService.getErrorsForMessage(messageId);
         if (!messageExists && CollectionUtils.isEmpty(errorsForMessage)) {
             throw new MessageNotFoundException("Message [" + messageId + "] does not exist");
         }
 
+        if (userMessageLog == null && CollectionUtils.isEmpty(errorsForMessage)) {
+            throw new MessageNotFoundException("Message [" + messageId + "] does not exist");
+        }
         return errorsForMessage.stream().map(errorLogService::convert).collect(Collectors.toList());
     }
 

@@ -64,4 +64,8 @@ public interface KeystorePersistenceInfo {
      * @return true if the keystore is read only
      */
     boolean isReadOnly();
+
+    default String getKeyEntryPassword() {
+        return null;
+    }
 }
