@@ -1,19 +1,16 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.europa.ec.dynamicdiscovery.model.SMPEndpoint;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_PROFILE_ORDER;
 import static org.apache.commons.lang3.StringUtils.trim;
 
 /**
@@ -25,12 +22,13 @@ import static org.apache.commons.lang3.StringUtils.trim;
 @Service
 public class DynamicDiscoveryUtil {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryUtil.class);
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    private final DomibusPropertyProvider domibusPropertyProvider;
+    protected final SecurityProfileService securityProfileService;
 
-    public DynamicDiscoveryUtil(DomibusPropertyProvider domibusPropertyProvider) {
+    public DynamicDiscoveryUtil(DomibusPropertyProvider domibusPropertyProvider, SecurityProfileService securityProfileService) {
         this.domibusPropertyProvider = domibusPropertyProvider;
+        this.securityProfileService = securityProfileService;
     }
 
     /**
@@ -44,24 +42,6 @@ public class DynamicDiscoveryUtil {
     }
 
     /**
-     * Returns a list of Security Profile names in the priority order specified in the properties file
-     *
-     * @return a list of ordered Security Profile names
-     */
-    public List<SecurityProfile> getSecurityProfilesPriorityList() {
-        List<String> profilesList = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_SECURITY_PROFILE_ORDER);
-
-        if (profilesList.size() == 0) {
-            LOG.debug("The property {} was not specified in the properties file", DOMIBUS_SECURITY_PROFILE_ORDER);
-            return null;
-        }
-
-        return profilesList.stream()
-                .map(SecurityProfile::valueOf)
-                .collect(Collectors.toList());
-    }
-
-    /**
      * Returns the available Transport Profile matching the highest ranking priority Security Profile.
      * The Security Profiles priority list is defined in the properties file.
      * If the priority list is not defined the transport profile value defined in the property file will be read.
@@ -72,7 +52,7 @@ public class DynamicDiscoveryUtil {
      */
     public String getAvailableTransportProfileForHighestRankingSecurityProfile(List<String> transportProfiles,
                                                                                Map<SecurityProfile, String> securityProfileTransportProfileMap) {
-        List<SecurityProfile> securityProfilesPriorities = getSecurityProfilesPriorityList();
+        List<SecurityProfile> securityProfilesPriorities = securityProfileService.getSecurityProfilesPriorityList();
         if (securityProfilesPriorities == null) {
             return getTrimmedDomibusProperty(DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4);
         }

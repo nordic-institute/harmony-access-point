@@ -7,6 +7,7 @@ import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileException;
@@ -28,6 +29,11 @@ import org.w3c.dom.Node;
 
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
  * Provides services needed by the Security Profiles feature
@@ -49,18 +55,22 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
 
     protected final SoapElementsExtractorUtil soapElementsExtractorUtil;
 
+    protected final DomibusPropertyProvider domibusPropertyProvider;
+
     public SecurityProfileServiceImpl(DomibusAlgorithmSuiteLoader domibusAlgorithmSuiteLoader,
                                       PolicyService policyService,
                                       PModeProvider pModeProvider,
                                       MultiDomainCryptoService multiDomainCertificateProvider,
                                       DomainContextProvider domainContextProvider,
-                                      SoapElementsExtractorUtil soapElementsExtractorUtil) {
+                                      SoapElementsExtractorUtil soapElementsExtractorUtil,
+                                      DomibusPropertyProvider domibusPropertyProvider) {
         this.domibusAlgorithmSuiteLoader = domibusAlgorithmSuiteLoader;
         this.policyService = policyService;
         this.pModeProvider = pModeProvider;
         this.multiDomainCertificateProvider = multiDomainCertificateProvider;
         this.domainContextProvider = domainContextProvider;
         this.soapElementsExtractorUtil = soapElementsExtractorUtil;
+        this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
     @Override
@@ -157,6 +167,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
     /**
      * {@inheritDoc}
      */
+    @Override
     public SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(String signatureAlgorithm, String encryptionAlgorithm) throws SecurityProfileException {
         //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
         if (signatureAlgorithm.equalsIgnoreCase(WSS4JConstants.RSA_SHA256) &&
@@ -177,6 +188,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
     /**
      * {@inheritDoc}
      */
+    @Override
     public SecurityProfileMetadata getSecurityProfileMetadata(Node soapSecurityHeader) throws SecurityProfileException {
         //the Security Profile is determined at a later point based on the algorithms extracted from the Security Header
         return new SecurityProfileMetadata(null,
@@ -186,4 +198,105 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
                 soapElementsExtractorUtil.getSignatureAlgorithm(soapSecurityHeader)
         );
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<SecurityProfile> getSecurityProfilesPriorityList() {
+        List<String> profilesList = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_SECURITY_PROFILE_ORDER);
+
+        if (profilesList.size() == 0) {
+            LOG.debug("The property {} was not specified in the properties file", DOMIBUS_SECURITY_PROFILE_ORDER);
+            return null;
+        }
+
+        return profilesList.stream()
+                .map(SecurityProfile::valueOf)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Boolean areSecurityProfilesConfigured() {
+        return getDefinedSecurityProfiles().size() >= 1;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Boolean isLegacySingleAliasKeystoreDefined() {
+        return domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS) != null;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() throws SecurityProfileException {
+        boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        boolean legacySingleAliasKeystore = isLegacySingleAliasKeystoreDefined();
+        SecurityProfile determinedSecurityProfile;
+
+        if (areMultipleLegsSupported) {
+            if (legacySingleAliasKeystore) {
+                throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
+                        "No Security Profile is defined in domibus.properties. Instead, a legacy certificate alias is present.");
+            }
+
+            //get the list of defined SecurityProfiles from domibus.properties
+            List<SecurityProfile> definedSecurityProfiles = getDefinedSecurityProfiles();
+            if (definedSecurityProfiles.size() == 0) {
+                throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
+                        "No Security Profile is defined in domibus.properties");
+            } else if (definedSecurityProfiles.size() == 1) {
+                determinedSecurityProfile = definedSecurityProfiles.get(0);
+                return determinedSecurityProfile;
+            }
+
+            List<SecurityProfile> securityProfilesOrderList = getSecurityProfilesPriorityList();
+            determinedSecurityProfile = getTheHighestRankingDefinedSecurityProfile(definedSecurityProfiles, securityProfilesOrderList);
+            return determinedSecurityProfile;
+        }
+        throw new SecurityProfileException("No Security Profile can be determined based on the current configuration(PMode and domibus.properties)");
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<SecurityProfile> getDefinedSecurityProfiles() {
+        List<SecurityProfile> configuredSecurityProfiles = new ArrayList<>();
+        String rsaAlias = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_ALIAS);
+        if (StringUtils.isNotEmpty(rsaAlias)) {
+            configuredSecurityProfiles.add(SecurityProfile.RSA);
+        }
+        String eccAlias = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_ALIAS);
+        if (StringUtils.isNotEmpty(eccAlias)) {
+            configuredSecurityProfiles.add(SecurityProfile.ECC);
+        }
+
+        return configuredSecurityProfiles;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public SecurityProfile getTheHighestRankingDefinedSecurityProfile(List<SecurityProfile> definedSecurityProfilesList, List<SecurityProfile> securityProfilesOrderList)
+            throws SecurityProfileException {
+
+        if (securityProfilesOrderList == null) {
+            throw new SecurityProfileException("No Security Profiles order list can't be null");
+        }
+
+        return securityProfilesOrderList.stream()
+                .filter(definedSecurityProfilesList::contains)
+                .findFirst()
+                .orElseThrow(() -> new SecurityProfileException("No Security Profile from the Security Profiles priority list was defined in domibus.properties"));
+    }
+
 }

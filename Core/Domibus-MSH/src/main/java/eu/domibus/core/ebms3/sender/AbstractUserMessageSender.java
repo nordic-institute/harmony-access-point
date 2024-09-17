@@ -1,9 +1,9 @@
 package eu.domibus.core.ebms3.sender;
 
-import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
-import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
+import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
+import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
 import eu.domibus.api.model.MSHRole;
@@ -142,7 +142,6 @@ public abstract class AbstractUserMessageSender implements MessageSender {
             pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
             getLog().debug("PMode found [{}]", pModeKey);
             legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-            getLog().info("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
 
             try {
                 smartCheckDestinationParty(userMessage, userMessageLog);

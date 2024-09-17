@@ -9,7 +9,6 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.ErrorCode;
@@ -95,9 +94,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     @Autowired
     protected DomibusLocalCacheService domibusLocalCacheService;
-
-    @Autowired
-    protected SecurityProfileService securityProfileService;
 
     @Autowired
     protected UserMessageServiceHelper userMessageServiceHelper;
