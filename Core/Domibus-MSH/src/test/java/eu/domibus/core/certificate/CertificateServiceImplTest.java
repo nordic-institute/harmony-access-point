@@ -31,9 +31,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.*;
 import java.math.BigInteger;
-import java.net.URL;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
@@ -1072,32 +1070,17 @@ public class CertificateServiceImplTest {
     }
 
     @Test
-    @Disabled
-    public void testCopyStoreContent() throws Exception {
+    void testCopyStoreContent() throws Exception {
         String storePassword = "test123";
 
-        URL resourceUrl = this.getClass().getClassLoader().getResource("keystores/mixed.jks");
-        try (InputStream inputStream = resourceUrl.openStream()) {
-            byte[] contentBytes = readAllBytes(inputStream);
-            KeyStoreContentInfo storeInfo = realCertificateHelper.createStoreContentInfo("srcStore", "mixed.jks", contentBytes, storePassword);
+        try (InputStream inputStream = this.getClass().getClassLoader().getResourceAsStream("keystores/mixed.jks")) {
+            byte[] contentBytes = inputStream.readAllBytes();
+            KeyStoreContentInfo storeInfo = realCertificateHelper.createStoreContentInfo("srcStore", "mixed.jks", contentBytes, storePassword, false);
             KeyStore srcStore = certificateService.loadStore(storeInfo);
 
-            KeyStore destStore = certificateHelper.getNewKeystore("JKS");
+            KeyStore destStore = realCertificateHelper.getNewKeystore("JKS");
             certificateService.copyStoreContent(srcStore, destStore, storePassword, storePassword);
-            assertEquals(2, Collections.list(destStore.aliases()).size());
-        }
-    }
-
-    private static byte[] readAllBytes(InputStream inputStream) throws IOException {
-        try (ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
-            byte[] data = new byte[1024]; // Buffer size (can be adjusted)
-            int bytesRead;
-
-            while ((bytesRead = inputStream.read(data, 0, data.length)) != -1) {
-                buffer.write(data, 0, bytesRead);
-            }
-
-            return buffer.toByteArray();
+            Assertions.assertEquals(2, Collections.list(destStore.aliases()).size());
         }
     }
 }
