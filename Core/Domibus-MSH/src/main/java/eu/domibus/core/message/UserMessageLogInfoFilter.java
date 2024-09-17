@@ -22,7 +22,6 @@ public class UserMessageLogInfoFilter extends MessageLogInfoFilter {
                 LOG_MSH_ROLE + ".entityId," +
                 "log.deleted," +
                 "log.received," +
-                "log.downloaded," +
                 "log.sendAttempts," +
                 "log.sendAttemptsMax," +
                 "log.nextAttempt," +

@@ -18,7 +18,6 @@ import java.time.format.DateTimeParseException;
 import java.util.Date;
 import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
-import static java.time.format.DateTimeFormatter.ofPattern;
 /**
  * @author Cosmin Baciu
  * @author Sebastian-Ion TINCU
@@ -33,13 +32,6 @@ public class DateUtilImpl implements DateUtil {
      * see {@link DatePrefixedGenericSequenceIdGenerator}
      */
     public static final String YEAR_2020_PREFIX = "20";
-
-    @Override
-    public ZonedDateTime getDateHour(String idPk) {
-        DateTimeFormatter formatter = ofPattern(DATETIME_FORMAT_DEFAULT).withZone(ZoneOffset.UTC);
-        String dateHour = StringUtils.substring(StringUtils.leftPad(idPk, 18, "0"), 0, DATETIME_FORMAT_DEFAULT.length());
-        return ZonedDateTime.parse(dateHour, formatter);
-    }
 
     @Override
     public Date fromString(String value) {

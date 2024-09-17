@@ -135,7 +135,6 @@ public class MessageLogInfo {
                           final Long mshRoleId,
                           final Date deleted,
                           final Date received,
-                          final Date downloaded,
                           final int sendAttempts,
                           final int sendAttemptsMax,
                           final Date nextAttempt,
@@ -157,6 +156,7 @@ public class MessageLogInfo {
                           final Long partLength,
                           final Date archived,
                           final Date exported,
+                          final Date downloaded,
                           final Date acknowledged
     ) {
         this(messageId, messageStatusId, mshRoleId, deleted, received, conversationId, fromPartyIdPk, toPartyIdPk,
