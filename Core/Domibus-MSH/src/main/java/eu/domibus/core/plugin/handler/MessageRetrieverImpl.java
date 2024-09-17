@@ -199,7 +199,7 @@ public class MessageRetrieverImpl implements MessageRetriever {
         boolean messageExists = false;
         try {
             userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(messageId);
-            userMessageLog = userMessageLogService.findByMessageId(messageId);
+            userMessageLog = userMessageLogService.findByMessageId(messageId, null);
         } catch (DuplicateMessageFoundException e) {
             throw new DuplicateMessageException(e.getMessage(), e.getCause());
         } catch (eu.domibus.api.messaging.MessageNotFoundException messageNotFoundException) {

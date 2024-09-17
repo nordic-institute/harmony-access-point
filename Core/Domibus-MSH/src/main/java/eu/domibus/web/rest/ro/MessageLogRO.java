@@ -80,8 +80,6 @@ public class MessageLogRO implements Serializable {
 
     private Date exported;
 
-    private Date downloaded;
-
     private Date acknowledged;
 
     public String getMessageId() {
@@ -163,10 +161,6 @@ public class MessageLogRO implements Serializable {
     public void setReceived(Date received) {
         this.received = received;
     }
-
-    public Date getDownloaded() { return downloaded; }
-
-    public void setDownloaded(Date downloaded) { this.downloaded = downloaded; }
 
     public int getSendAttempts() {
         return sendAttempts;

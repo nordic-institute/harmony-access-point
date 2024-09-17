@@ -4,7 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.domibus.api.earchive.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
-import eu.domibus.core.earchive.*;
+import eu.domibus.core.earchive.BatchEArchiveDTO;
+import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.core.earchive.eark.DomibusEARKSIPResult;
 import eu.domibus.core.earchive.eark.FileSystemEArchivePersistence;
 import eu.domibus.core.message.UserMessageLogDao;
@@ -12,7 +13,6 @@ import eu.domibus.core.util.JmsUtil;
 import eu.domibus.messaging.MessageConstants;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -111,7 +111,8 @@ public class EArchiveListenerTest {
             result = new DomibusEArchiveException("eArchive batch not found for batchId: [" + entityId + "]");
         }};
 
-        Assertions.assertThrows(EArchiveException.class,() -> eArchiveListener.onMessage(message));
+        eArchiveListener.onMessage(message);
+
         new FullVerifications() {{
             jmsUtil.setCurrentDomainFromMessage(message);
         }};

@@ -126,7 +126,7 @@ public class MessageRetentionDefaultServiceTest {
         messageRetentionDefaultService.deleteExpiredMessages();
 
         new Verifications() {{
-            userMessageDao.dropPartition("P123");
+            userMessageDao.dropPartitions("P123");
             times = 1;
         }};
     }
@@ -163,7 +163,7 @@ public class MessageRetentionDefaultServiceTest {
         messageRetentionDefaultService.deleteExpiredMessages();
 
         new Verifications() {{
-            userMessageDao.dropPartition(anyString);
+            userMessageDao.dropPartitions(anyString);
             times = 0;
         }};
     }

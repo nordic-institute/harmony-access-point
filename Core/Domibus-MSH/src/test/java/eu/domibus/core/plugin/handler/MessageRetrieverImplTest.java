@@ -110,13 +110,13 @@ public class MessageRetrieverImplTest {
 
         try {
             messageRetriever.downloadMessage(MESS_ID);
-            Assert.fail("It should throw " + MessageNotFoundException.class.getCanonicalName());
+            Assertions.fail("It should throw " + MessageNotFoundException.class.getCanonicalName());
         } catch (eu.domibus.messaging.MessageNotFoundException mnfEx) {
             //OK
         }
 
         new Verifications() {{
-            userMessageLogService.findByMessageId(MESS_ID);
+            userMessageLogService.findById(anyLong);
             times = 0;
         }};
     }
@@ -178,7 +178,7 @@ public class MessageRetrieverImplTest {
             errorLogService.convert(errorLogEntry);
             times = 1;
         }};
-        Assert.assertNotNull(results);
+        Assertions.assertNotNull(results);
 
     }
 

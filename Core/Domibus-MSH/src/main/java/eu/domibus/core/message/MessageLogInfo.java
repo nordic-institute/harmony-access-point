@@ -92,8 +92,6 @@ public class MessageLogInfo {
 
     private Date exported;
 
-    private Date downloaded;
-
     private Date acknowledged;
 
     public MessageLogInfo() {
@@ -159,14 +157,12 @@ public class MessageLogInfo {
                           final Long partLength,
                           final Date archived,
                           final Date exported,
-                          final Date downloaded,
                           final Date acknowledged
     ) {
         this(messageId, messageStatusId, mshRoleId, deleted, received, conversationId, fromPartyIdPk, toPartyIdPk,
                 originalSender, finalRecipient, refToMessageId, testMessage);
 
         this.messageType = MessageType.USER_MESSAGE;
-        this.downloaded = downloaded;
         this.notificationStatusId = notificationStatusId;
         this.notificationStatus = notificationStatus;
         this.sendAttempts = sendAttempts;
@@ -201,10 +197,6 @@ public class MessageLogInfo {
 
     public void setReceived(Date received) {
         this.received = received;
-    }
-
-    public void setDownloaded(Date downloaded) {
-        this.downloaded = downloaded;
     }
 
     public void setMshRole(MSHRole mshRole) {
@@ -337,10 +329,6 @@ public class MessageLogInfo {
 
     public Date getReceived() {
         return received;
-    }
-
-    public Date getDownloaded() {
-        return downloaded;
     }
 
     public int getSendAttempts() {
