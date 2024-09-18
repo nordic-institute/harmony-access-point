@@ -12,7 +12,7 @@ import eu.domibus.core.csv.CsvServiceImpl;
 import eu.domibus.core.message.MessageLogInfo;
 import eu.domibus.core.message.MessagesLogService;
 import eu.domibus.core.message.testservice.TestService;
-import eu.domibus.core.party.PartyDao;
+//import eu.domibus.core.party.PartyDao;
 import eu.domibus.core.rest.validators.FieldBlacklistValidator;
 import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.web.rest.ro.MessageLogFilterRequestRO;
@@ -45,8 +45,8 @@ class MessageLogResourceParamTest {
     @Injectable
     TestService testService;
 
-    @Injectable
-    PartyDao partyDao;
+//    @Injectable
+//    PartyDao partyDao;
 
     @Injectable
     DateUtil dateUtil;

@@ -11,6 +11,7 @@ public class CommandProperty {
 
     public static final String PMODE_PARTY_NAMES = "PMODE_PARTY_NAMES";
     public static final String FINAL_RECIPIENTS = "FINAL_RECIPIENTS";
+    public static final String PMODE_PARTY_NAME = "PMODE_PARTY_NAME";
 
     private CommandProperty() {}
 }

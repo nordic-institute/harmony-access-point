@@ -87,4 +87,6 @@ public interface SignalService {
     void signalKeyStoreUpdate(Domain domain);
 
     void signalDomainsRemoved(String domainCode);
+
+    void signalPModePartyAdded(String name);
 }

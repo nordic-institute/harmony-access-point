@@ -209,6 +209,23 @@ public class SignalServiceImpl implements SignalService {
         signalDomainOperation(domainCode, Command.DOMAIN_REMOVED);
     }
 
+    @Override
+    public void signalPModePartyAdded(String partyName) {
+        if (StringUtils.isEmpty(partyName)) {
+            LOG.debug("Skip signaling of Pmode party added: party name parameter is empty");
+            return;
+        }
+
+        LOG.debug("Signaling adding of party [{}] to Pmode for [{}] domain", partyName, domainContextProvider.getCurrentDomain().getCode());
+
+        Map<String, String> commandProperties = new HashMap<>();
+        commandProperties.put(Command.COMMAND, Command.ADD_PMODE_PARTY);
+        commandProperties.put(CommandProperty.PMODE_PARTY_NAME, partyName);
+        commandProperties.put(MessageConstants.DOMAIN, domainContextProvider.getCurrentDomain().getCode());
+
+        sendMessage(commandProperties);
+    }
+
     private void signalOperation(String domainCode, String command) {
         LOG.debug("Signaling [{}] command on [{}] domain", command, domainCode);
 

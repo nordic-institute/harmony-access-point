@@ -251,7 +251,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             PartyId fromPartyId = getFromPartyId(userMessage);
             Party configurationParty = updateConfigurationParty(fromPartyId.getValue(), fromPartyId.getType(), null);
             updateInitiatorPartiesInPmode(candidates, configurationParty);
-
         } else {//MSHRole.SENDING
             final DynamicDiscoveryCheckResult dynamicDiscoveryCheckResult = checkIfDynamicDiscoveryShouldBePerformed(userMessage, candidates);
 
@@ -507,6 +506,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         doGetConfiguration().getBusinessProcesses().addParty(newConfigurationParty);
         //we persist the newly added party so that it can be retrieved on any node
         configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
+        //signal to the nodes in cluster
+        signalService.signalPModePartyAdded(name);
 
         return newConfigurationParty;
     }
