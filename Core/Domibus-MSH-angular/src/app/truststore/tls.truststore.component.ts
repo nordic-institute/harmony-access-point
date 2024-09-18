@@ -47,4 +47,8 @@ export class TLSTruststoreComponent extends BaseTruststoreComponent implements O
     }
   }
 
+  protected getUploadDialogParams() {
+    return {title: 'Upload TLS truststore', description: ''};
+  }
+
 }

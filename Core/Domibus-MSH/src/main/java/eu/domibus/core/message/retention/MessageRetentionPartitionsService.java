@@ -1,6 +1,5 @@
 package eu.domibus.core.message.retention;
 
-import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.DatabasePartition;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.multitenancy.Domain;
@@ -22,11 +21,12 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_ACTIVE;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PARTITIONS_DROP_CHECK_MESSAGES_EARCHIVED;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.message.retention.PartitionService.DEFAULT_PARTITION;
 import static eu.domibus.core.message.retention.PartitionService.PARTITION_NAME_REGEXP;
 
@@ -96,8 +96,22 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
     @Counter(clazz = MessageRetentionPartitionsService.class, value = "retention_deleteExpiredMessages")
     public void deleteExpiredMessages() {
         LOG.debug("Using MessageRetentionPartitionsService to deleteExpiredMessages");
+        // A partition may have messages with all statuses, received/sent on any MPC
+        // We only consider for deletion those partitions older than the maximum retention over all the MPCs defined in the pMode
+        int maxRetention = getMaxRetention();
+
+        List<String> toDeletePartitionNames = new ArrayList<>();
 
         List<DatabasePartition> allPartitionNames = getAllPartitionNames();
+        LOG.info("Verify if all messages expired for partitions older than [{}] days", maxRetention / 60 / 24);
+
+        int maxPartitionsDrop = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PARTITIONS_DROP_MAX_PARTITIONS);
+        if (maxPartitionsDrop <= 0) {
+            LOG.warn("Invalid value for [{}] setting limit to 1 partition.", DOMIBUS_PARTITIONS_DROP_MAX_PARTITIONS);
+            maxPartitionsDrop = 1;
+        }
+
+        LOG.info("Maximum number of partitions to delete at once is [{}]", maxPartitionsDrop);
         if (!allPartitionNames.isEmpty()) {
             List<String> expiredPartitionNames = getExpiredPartitionNames(allPartitionNames);
 
@@ -126,9 +140,22 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
                     continue;
                 }
 
-                LOG.info("Delete partition [{}]", partitionName);
-                userMessageDao.dropPartition(partitionName);
+                LOG.info("Partition to delete [{}]", partitionName);
+                toDeletePartitionNames.add(partitionName);
+                LOG.info("Found expired partition to delete [{}].", partitionName);
+                if(toDeletePartitionNames.size() >= maxPartitionsDrop) {
+                    LOG.info("Reached maximum number of partitions to delete in one round [{}].", toDeletePartitionNames.size());
+                    break;
+                }
             }
+        }
+
+        if (toDeletePartitionNames.size() > 0) {
+            String strPartitions = toDeletePartitionNames.stream().collect(Collectors.joining(","));
+            LOG.info("Deleting [{}] partitions [{}]", toDeletePartitionNames.size(), strPartitions);
+            userMessageDao.dropPartitions(strPartitions);
+        } else {
+            LOG.info("There was no partition to delete.");
         }
     }
 

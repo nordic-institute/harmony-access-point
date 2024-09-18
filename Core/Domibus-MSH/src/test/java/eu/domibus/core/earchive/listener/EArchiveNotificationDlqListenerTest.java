@@ -35,9 +35,6 @@ public class EArchiveNotificationDlqListenerTest {
     private EArchiveNotificationDlqListener eArchiveNotificationDlqListener;
 
     @Injectable
-    private EArchivingDefaultService eArchivingDefaultService;
-
-    @Injectable
     private DatabaseUtil databaseUtil;
 
     @Injectable
@@ -59,8 +56,7 @@ public class EArchiveNotificationDlqListenerTest {
     @Test
     public void onMessageExported_ok(final @Mocked Message message,
                                      @Injectable EArchiveBatchEntity eArchiveBatch,
-                                     @Injectable AlertModuleConfiguration alertConfiguration
-    ) {
+                                     @Injectable AlertModuleConfiguration alertConfiguration) {
 
         new Expectations() {{
             databaseUtil.getDatabaseUserName();
@@ -74,9 +70,6 @@ public class EArchiveNotificationDlqListenerTest {
 
             jmsUtil.getStringPropertySafely(message, MessageConstants.NOTIFICATION_TYPE);
             result = "EXPORTED";
-
-            eArchivingDefaultService.getEArchiveBatch(entityId, false);
-            result = eArchiveBatch;
 
             alertConfigurationService.getConfiguration(AlertType.ARCHIVING_NOTIFICATION_FAILED);
             result = alertConfiguration;
