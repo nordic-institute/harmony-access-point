@@ -520,6 +520,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         newConfigurationParty.setName(partyIdentifier.getPartyId());
         newConfigurationParty.getIdentifiers().add(partyIdentifier);
         newConfigurationParty.setEndpoint(endpoint);
+
+        newConfigurationParty.setDynamic(true);
+
         return newConfigurationParty;
     }
 

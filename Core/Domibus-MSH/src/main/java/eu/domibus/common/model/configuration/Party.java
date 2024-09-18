@@ -67,19 +67,27 @@ public class Party extends AbstractBaseEntity {
     @Audited(targetAuditMode = NOT_AUDITED)
     @AuditJoinTable(name = "TB_PM_PARTY_IDENTIFIER_AUD")
     protected List<Identifier> identifiers; //NOSONAR
+
     @XmlAttribute(name = "name", required = true)
     @Column(name = "NAME")
     protected String name;
+
     @XmlAttribute(name = "userName")
     @Column(name = "USERNAME")
     protected String userName;
+
     @XmlAttribute(name = "password")
     @Column(name = "PASSWORD")//TODO:HASH!
     protected String password;
+
     @XmlAttribute(name = "endpoint", required = true)
     @XmlSchemaType(name = "anyURI")
     @Column(name = "ENDPOINT")
     protected String endpoint;
+
+    @XmlTransient
+    @Column(name = "DYNAMIC")
+    protected boolean dynamic;
 
     /**
      * Gets the value of the identifier property.
@@ -194,6 +202,13 @@ public class Party extends AbstractBaseEntity {
         this.endpoint = value;
     }
 
+    public boolean isDynamic() {
+        return dynamic;
+    }
+
+    public void setDynamic(boolean dynamic) {
+        this.dynamic = dynamic;
+    }
 
     public void init(final Configuration configuration) {
         for (final Identifier identifier : this.identifiers) {
