@@ -501,11 +501,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
 
         //add the party in the Pmode
-
         LOG.debug("New endpoint is [{}]", newEndpoint);
         Party newConfigurationParty = buildNewConfigurationParty(name, partyIdType, newEndpoint);
         LOG.debug("Add new configuration party in Pmode [{}]", newConfigurationParty.getName());
         doGetConfiguration().getBusinessProcesses().addParty(newConfigurationParty);
+        //we persist the newly added party so that it can be retrieved on any node
+        configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
 
         return newConfigurationParty;
     }

@@ -101,4 +101,9 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
         }
         this.create(configuration);
     }
+
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void plainUpdateConfiguration(final Configuration configuration) {
+        this.update(configuration);
+    }
 }
