@@ -23,7 +23,7 @@ import eu.domibus.core.message.UserMessageDefaultServiceHelper;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.*;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
-import eu.domibus.core.message.retention.DeletionService;
+import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.multitenancy.dao.UserDomainDao;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
 import eu.domibus.core.user.UserPersistenceService;
@@ -90,7 +90,7 @@ public class ITTestsService {
     protected UserMessageDefaultService userMessageDefaultService;
 
     @Autowired
-    protected DeletionService deletionService;
+    protected UserMessageDeletionService deletionService;
     @Autowired
     protected UserMessageLogDao userMessageLogDao;
 

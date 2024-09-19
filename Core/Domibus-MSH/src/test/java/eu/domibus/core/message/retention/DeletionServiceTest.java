@@ -40,7 +40,7 @@ class DeletionServiceTest {
     public static final String MESSAGE_ID = "1000";
 
     @Tested
-    DeletionService deletionService;
+    UserMessageDeletionService deletionService;
 
     @Injectable
     private SignalMessageLogDao signalMessageLogDao;

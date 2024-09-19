@@ -36,9 +36,9 @@ import java.util.stream.Collectors;
  * @since 5.2
  */
 @Service
-public class DeletionService {
+public class UserMessageDeletionService {
 
-    public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DeletionService.class);
+    public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageDeletionService.class);
     public static final int BATCH_SIZE = 100;
 
     @Autowired

@@ -8,7 +8,7 @@ import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.ActionDictionaryService;
 import eu.domibus.core.message.dictionary.PartyIdDao;
-import eu.domibus.core.message.retention.DeletionService;
+import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.monitoring.ConnectionMonitoringHelper;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -58,7 +58,7 @@ public class TestServiceIT {
     MessageSubmitter messageSubmitter;
 
     @Injectable
-    DeletionService deletionService;
+    UserMessageDeletionService deletionService;
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;

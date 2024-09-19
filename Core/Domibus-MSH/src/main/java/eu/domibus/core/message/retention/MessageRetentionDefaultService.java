@@ -65,7 +65,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
     private Queue retentionMessageQueue;
 
     @Autowired
-    private DeletionService deletionService;
+    private UserMessageDeletionService deletionService;
 
     @Autowired
     private UserMessageServiceHelper userMessageServiceHelper;

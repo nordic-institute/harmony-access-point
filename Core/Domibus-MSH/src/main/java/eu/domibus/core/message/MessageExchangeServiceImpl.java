@@ -236,7 +236,8 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
             if (mpc != null && !mpc.equals(mpcQualifiedName)) {
                 continue;
             }
-            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(getAgreement(pullProcess),
+            String agreement = getAgreement(pullProcess);
+            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(agreement,
                     responder.getName(),
                     initiator.getName(),
                     legConfiguration.getService().getName(),

@@ -11,7 +11,7 @@ import eu.domibus.core.error.ErrorLogEntry;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.message.retention.DeletionService;
+import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.monitoring.ConnectionMonitoringHelper;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -69,7 +69,7 @@ public class TestService {
 
     private final ErrorLogService errorLogService;
 
-    private final DeletionService deletionService;
+    private final UserMessageDeletionService deletionService;
 
     private final ConnectionMonitoringHelper connectionMonitoringHelper;
 
@@ -77,7 +77,7 @@ public class TestService {
 
     public TestService(PModeProvider pModeProvider, MessageSubmitter messageSubmitter, UserMessageLogDao userMessageLogDao,
                        UserMessageDao userMessageDao, SignalMessageDao signalMessageDao, ErrorLogService errorLogService,
-                       DeletionService deletionService, ConnectionMonitoringHelper connectionMonitoringHelper, PartyService partyService) {
+                       UserMessageDeletionService deletionService, ConnectionMonitoringHelper connectionMonitoringHelper, PartyService partyService) {
         this.pModeProvider = pModeProvider;
         this.messageSubmitter = messageSubmitter;
         this.userMessageLogDao = userMessageLogDao;

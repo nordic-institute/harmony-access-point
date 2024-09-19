@@ -353,7 +353,7 @@ public class PullMessageServiceImpl implements PullMessageService {
     }
 
 
-    protected boolean attemptNumberLeftIsStrictlyLowerThenMaxAttempts(final UserMessageLog userMessageLog, final LegConfiguration legConfiguration) {
+    protected boolean attemptNumberLeftIsStrictlyLowerThanMaxAttempts(final UserMessageLog userMessageLog, final LegConfiguration legConfiguration) {
         // retries start after the first send attempt
         if (legConfiguration.getReceptionAwareness() != null && userMessageLog.getSendAttempts() < userMessageLog.getSendAttemptsMax()
                 && !updateRetryLoggingService.isExpired(legConfiguration, userMessageLog)) {
@@ -366,7 +366,7 @@ public class PullMessageServiceImpl implements PullMessageService {
             userMessageLog) {
         LOG.debug("[PULL_REQUEST]:Message:[{}] failed on pull message retrieval", userMessage.getMessageId());
         final MessagingLock lock = messagingLockDao.findMessagingLockForMessageId(userMessage.getMessageId());
-        if (attemptNumberLeftIsStrictlyLowerThenMaxAttempts(userMessageLog, legConfiguration)) {
+        if (attemptNumberLeftIsStrictlyLowerThanMaxAttempts(userMessageLog, legConfiguration)) {
             LOG.debug("[PULL_REQUEST]:Message:[{}] has been pulled [{}] times", userMessage.getMessageId(), userMessageLog.getSendAttempts() + 1);
             updateRetryLoggingService.updateMessageLogNextAttemptDate(legConfiguration, userMessageLog);
             updateRetryLoggingService.saveAndNotify(userMessage, MessageStatus.READY_TO_PULL, userMessageLog);
@@ -387,7 +387,7 @@ public class PullMessageServiceImpl implements PullMessageService {
     protected PullRequestResult pullFailedOnReceipt(UserMessage userMessage, LegConfiguration legConfiguration, UserMessageLog
             userMessageLog) {
         LOG.debug("[PULL_RECEIPT]:Message:[{}] failed on pull message acknowledgement", userMessage.getMessageId());
-        if (attemptNumberLeftIsStrictlyLowerThenMaxAttempts(userMessageLog, legConfiguration)) {
+        if (attemptNumberLeftIsStrictlyLowerThanMaxAttempts(userMessageLog, legConfiguration)) {
             LOG.debug("[PULL_RECEIPT]:Message:[{}] has been pulled [{}] times", userMessage.getMessageId(), userMessageLog.getSendAttempts() + 1);
             pullMessageStateService.reset(userMessageLog, userMessage.getMessageId());
             LOG.debug("[pullFailedOnReceipt]:Message:[{}] add lock", userMessage.getMessageId());
@@ -533,7 +533,7 @@ public class PullMessageServiceImpl implements PullMessageService {
         final boolean shouldPause = ongoingPullRequestNumber > maxPullRequestNumber;
 
         if (shouldPause) {
-            LOG.debug("[PULL]:Size of the pulling queue:[{}] is higher then the number of pull requests to send:[{}]. Pause adding to the queue so the system can consume the requests.", ongoingPullRequestNumber, maxPullRequestNumber);
+            LOG.debug("[PULL]:Size of the pulling queue:[{}] is higher than the number of pull requests to send:[{}]. Pause adding to the queue so the system can consume the requests.", ongoingPullRequestNumber, maxPullRequestNumber);
         } else {
             LOG.trace("[PULL]:Size of the pulling queue:[{}], the number of pull requests to send:[{}].", ongoingPullRequestNumber, maxPullRequestNumber);
         }

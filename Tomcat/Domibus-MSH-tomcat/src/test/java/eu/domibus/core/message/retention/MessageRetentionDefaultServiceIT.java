@@ -49,7 +49,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     private MessageStatusDao messageStatusDao;
 
     @Autowired
-    private DeletionService deletionService;
+    private UserMessageDeletionService deletionService;
 
     @Autowired
     MessageRetentionDefaultServiceTestHelper messageRetentionDefaultServiceTestHelper;
