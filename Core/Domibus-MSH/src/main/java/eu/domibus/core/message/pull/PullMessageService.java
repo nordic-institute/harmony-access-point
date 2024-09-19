@@ -1,14 +1,18 @@
 package eu.domibus.core.message.pull;
 
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.RawEnvelopeDto;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.ResponseResult;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 
+import javax.jms.Queue;
 import javax.xml.soap.SOAPMessage;
+import java.util.List;
 
 public interface PullMessageService {
 
@@ -119,4 +123,55 @@ public interface PullMessageService {
      */
     void releaseLockAfterReceipt(PullRequestResult requestResult);
 
+    /**
+     *
+     * @param userMessage
+     * @return {@code true} if the {@link eu.domibus.api.model.ProcessingType} of the message is PULL or if the MPC is forcePull.
+     */
+    boolean isPull(UserMessage userMessage);
+
+    /**
+     * Send message to {@link Queue}: {@code eu.domibus.jms.spi.InternalJMSConstants.PULL_MESSAGE_QUEUE}
+     * @param legConfiguration
+     * @param messageExchangeConfiguration
+     */
+    void sendPullMessage(LegConfiguration legConfiguration, MessageExchangeConfiguration messageExchangeConfiguration);
+
+    /**
+     * Check if ongoingPullRequestNumber > maxPullRequestNumber (Domain dependant)
+     * @return if the system should pause the pull process
+     */
+    boolean pausePullingSystem();
+
+    /**
+     *  Get the PullRequestNumber for an MPC (Domain dependant)
+     * @param mpcName name of the MPC
+     * @return Number of Pull request
+     */
+    Integer getPullRequestNumberForMpc(String mpcName);
+
+    /**
+     * Retrieve the unique raw message of UserMessage. Enforce that it is unique.
+     *
+     * @param messageId the id of the message.
+     * @param role
+     * @return the raw soap envelop.
+     */
+    RawEnvelopeDto findPulledMessageRawXmlByMessageId(String messageId, MSHRole role);
+
+    /**
+     * Add the processes to the {@link PullFrequencyHelper} (Domain dependant)
+     *
+     * @param processes valid processes
+     */
+    void addMpcToFrequencyHelper(List<eu.domibus.common.model.configuration.Process> processes);
+
+    /**
+     * In case of a pull message, the output soap envelope needs to be saved in order to be saved in order to check the
+     * non repudiation.
+     *  @param rawXml    the soap envelope
+     * @param messageId the user message
+     * @param mshRole
+     */
+    void saveRawXml(String rawXml, String messageId, MSHRole mshRole);
 }

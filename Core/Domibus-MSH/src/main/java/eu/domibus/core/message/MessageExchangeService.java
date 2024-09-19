@@ -2,12 +2,11 @@ package eu.domibus.core.message;
 
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatusEntity;
+import eu.domibus.api.model.UserMessage;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
-import eu.domibus.api.model.RawEnvelopeDto;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.message.pull.PullContext;
-import eu.domibus.api.model.UserMessage;
 import eu.domibus.plugin.ProcessingType;
 
 /**
@@ -82,25 +81,6 @@ public interface MessageExchangeService {
      * @return a pullcontext with all the information needed to continue with the pull process.
      */
     PullContext extractProcessOnMpc(String mpcQualifiedName);
-
-    /**
-     * In case of a pull message, the output soap envelope needs to be saved in order to be saved in order to check the
-     * non repudiation.
-     *  @param rawXml    the soap envelope
-     * @param messageId the user message
-     * @param mshRole
-     */
-
-    void saveRawXml(String rawXml, String messageId, MSHRole mshRole);
-
-    /**
-     * Retrieve the unique raw message of UserMessage. Enforce that it is unique.
-     *
-     * @param messageId the id of the message.
-     * @param role
-     * @return the raw soap envelop.
-     */
-    RawEnvelopeDto findPulledMessageRawXmlByMessageId(String messageId, MSHRole role);
 
     void verifyReceiverCertificate(final LegConfiguration legConfiguration, String receiverName);
 

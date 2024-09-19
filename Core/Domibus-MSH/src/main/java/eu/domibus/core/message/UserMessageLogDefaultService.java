@@ -76,9 +76,9 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
         userMessageLog.setBackend(backendName);
 
         if (MessageStatus.READY_TO_PULL != messageStatusEntity.getMessageStatus()) {
-            userMessageLog.setProcessingType(ProcessingType.PULL);
-        } else {
             userMessageLog.setProcessingType(ProcessingType.PUSH);
+        } else {
+            userMessageLog.setProcessingType(ProcessingType.PULL);
         }
 
         return userMessageLog;

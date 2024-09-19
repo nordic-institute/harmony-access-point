@@ -1,5 +1,6 @@
 package eu.domibus.core.message.pull;
 
+import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.model.*;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeException;
@@ -11,14 +12,15 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
+import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.MessageStatusDao;
-import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageLogDefaultService;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.pulling.PullRequestDao;
 import eu.domibus.core.scheduler.ReprogrammableService;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -26,16 +28,35 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
+import javax.jms.Queue;
 import java.sql.Timestamp;
 import java.util.Date;
 
+import static eu.domibus.jms.spi.InternalJMSConstants.PULL_MESSAGE_QUEUE;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
-public class PullMessageEbms3ServiceImplTest {
+public class PullMessageServiceImplTest {
+
+    @Injectable
+    @Qualifier(PULL_MESSAGE_QUEUE)
+    private Queue pullMessageQueue;
+
+    @Injectable
+    protected JMSManager jmsManager;
+
+    @Injectable
+    protected PullRequestDao pullRequestDao;
+
+    @Injectable
+    protected PullFrequencyHelper pullFrequencyHelper;
+
+    @Injectable
+    protected MessageIdGenerator messageIdGenerator;
 
     @Injectable
     private BackendNotificationService backendNotificationService;
@@ -83,9 +104,6 @@ public class PullMessageEbms3ServiceImplTest {
     private MessageStatusDao messageStatusDao;
 
     @Injectable
-    private UserMessageDao userMessageDao;
-
-    @Injectable
     private ReprogrammableService reprogrammableService;
 
     @Injectable
@@ -93,6 +111,7 @@ public class PullMessageEbms3ServiceImplTest {
 
     @Tested
     private PullMessageServiceImpl pullMessageService;
+
 
     @Test
     public void delete() {
@@ -185,7 +204,7 @@ public class PullMessageEbms3ServiceImplTest {
         assertEquals(messageId, returnedMessageId);
 
         new FullVerifications() {{
-            userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageService.getByMessageId(messageId, MSHRole.SENDING);
             rawEnvelopeLogDao.deleteUserMessageRawEnvelope(id);
         }};
 

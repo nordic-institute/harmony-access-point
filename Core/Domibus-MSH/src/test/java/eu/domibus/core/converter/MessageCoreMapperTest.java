@@ -35,7 +35,7 @@ public class MessageCoreMapperTest extends AbstractMapperTest {
         final MessageLogRO convertedBack = messageCoreMapper.messageLogInfoToMessageLogRO(converted);
         convertedBack.setCanDownloadMessage(toConvert.getCanDownloadMessage());
         convertedBack.setCanDownloadEnvelope(toConvert.getCanDownloadEnvelope());
-        objectService.assertObjects(convertedBack, toConvert);
+        objectService.assertObjects(convertedBack, toConvert); //todo
     }
 
     @Test
