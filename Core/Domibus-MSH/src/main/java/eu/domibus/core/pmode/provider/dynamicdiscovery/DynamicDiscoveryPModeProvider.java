@@ -251,6 +251,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             PartyId fromPartyId = getFromPartyId(userMessage);
             Party configurationParty = updateConfigurationParty(fromPartyId.getValue(), fromPartyId.getType(), null);
             updateInitiatorPartiesInPmode(candidates, configurationParty);
+            //we persist the newly added party so that it can be retrieved on any node
+            configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
             //signal to the nodes in cluster
             signalService.signalPModePartyAdded(configurationParty.getName(), MSHRole.RECEIVING, userMessage.getService().getValue(), userMessage.getActionValue());
         } else {//MSHRole.SENDING
@@ -339,7 +341,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      * Method lookups and updates pmode configuration and truststore
      *
      * @param cacheKey          cached key matches the key for lookup data
-     * @param userMessage    lookupAndUpdateConfigurationForToPartyId   - user message which triggered the dynamic discovery search
+     * @param userMessage       lookupAndUpdateConfigurationForToPartyId   - user message which triggered the dynamic discovery search
      * @param processCandidates for dynamic discovery
      * @throws EbMS3Exception
      */
@@ -369,6 +371,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         //party is added in the responder parties only if it doesn't exist; synchronized
         updateToPartyInPmodeResponderParties(processCandidates, configurationParty);
+
+        //we persist the newly added party so that it can be retrieved on any node
+        configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
 
         //signal to the nodes in cluster
         signalService.signalPModePartyAdded(configurationParty.getName(), MSHRole.SENDING, userMessage.getService().getValue(), userMessage.getActionValue());
@@ -418,10 +423,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      * Method adds certificate to the store. Currently, it is not possible to move this method to CertificateService since
      * MultiDomainCryptoService contains a bean of type CertificateService which would cause a circular dependency
      *
-     * @param cn - the certificate's common name
-     * @param securityProfile - the security profile, null if security profiles are not defined
+     * @param cn                 - the certificate's common name
+     * @param securityProfile    - the security profile, null if security profiles are not defined
      * @param certificatePurpose - purpose of the certificate sign/encrypt
-     * @param certificate - the certificate which is added to the store
+     * @param certificate        - the certificate which is added to the store
      */
     private void addCertificate(String cn, SecurityProfile securityProfile, CertificatePurpose certificatePurpose, final X509Certificate certificate) {
         Domain currentDomain = domainProvider.getCurrentDomain();
@@ -509,13 +514,64 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         Party newConfigurationParty = buildNewConfigurationParty(name, partyIdType, newEndpoint);
         LOG.debug("Add new configuration party in Pmode [{}]", newConfigurationParty.getName());
         doGetConfiguration().getBusinessProcesses().addParty(newConfigurationParty);
-        //we persist the newly added party so that it can be retrieved on any node
-        configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
-//        //signal to the nodes in cluster
-//        signalService.signalPModePartyAdded(name);
 
         return newConfigurationParty;
     }
+
+    Configuration currentConfiguration;
+
+    @Override
+    protected void onBeforePModeUpdate(Configuration newConfiguration) {
+        //get the pMode from the db so to preserve the dynamic parties before saving the uploaded one
+        try {
+            currentConfiguration = this.configurationDAO.readEager();
+            //verificat party dinamice si daca nu, setat pe null??
+            if (currentConfiguration.getBusinessProcesses().getParties().stream().noneMatch(Party::isDynamic)) {
+                currentConfiguration = null;
+            }
+        } catch (Exception ex) {
+            throw new ConfigurationException("Could not read the pMode. Please ensure there is a pMode uploaded.", ex);
+        }
+    }
+
+    @Override
+    protected void onAfterPModeUpdate() {
+        //luat toate party dinamice din 1 si adaugat la ce e in memorie acum(inclusiv party identif, links to procese, daca mai exista proc)
+        if (currentConfiguration == null) {
+            return;
+        }
+
+        currentConfiguration.getBusinessProcesses()
+                .getParties().stream()
+                .filter(Party::isDynamic)
+                .forEach(party -> {
+                    Party newParty = updateConfigurationParty(party.getName(), party.getIdentifiers().get(0).getPartyIdType().getValue(), party.getEndpoint());
+                    updateInitiatorsAndResponders(newParty);
+                });
+
+        configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
+    }
+
+    private void updateInitiatorsAndResponders(Party newParty) {
+        currentConfiguration.getBusinessProcesses().getProcesses().stream()
+                .filter(process -> process.getInitiatorParties().stream().anyMatch(p -> p.getName().equals(newParty.getName())))
+                .forEach(initProc -> {
+                    Optional<Process> destproc = doGetConfiguration().getBusinessProcesses().getProcesses().stream()
+                            .filter(process -> process.getName().equals(initProc.getName())).findFirst();
+                    //verificat ca exista deja party?
+                    destproc.ifPresent(process -> process.getInitiatorParties().add(newParty));
+                });
+
+        currentConfiguration.getBusinessProcesses().getProcesses().stream()
+                .filter(process -> process.getResponderParties().stream().anyMatch(p -> p.getName().equals(newParty.getName())))
+                .forEach(initProc -> {
+                    Optional<Process> destproc = doGetConfiguration().getBusinessProcesses().getProcesses().stream()
+                            .filter(process -> process.getName().equals(initProc.getName())).findFirst();
+                    //verificat ca exista deja party?
+                    destproc.ifPresent(process -> process.getResponderParties().add(newParty));
+                });
+    }
+
 
     protected Party buildNewConfigurationParty(String name, PartyIdType configurationType, String endpoint) {
         Party newConfigurationParty = new Party();

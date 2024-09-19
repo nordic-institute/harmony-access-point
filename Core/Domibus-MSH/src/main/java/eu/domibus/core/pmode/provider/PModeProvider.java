@@ -172,6 +172,9 @@ public abstract class PModeProvider {
 
         issues.addAll(pModeValidationService.validate(configuration));
 
+        //let dynamic disc do its job
+        onBeforePModeUpdate(configuration);
+
         configurationDAO.updateConfiguration(configuration);
 
         //save the raw configuration
@@ -187,10 +190,19 @@ public abstract class PModeProvider {
 
         this.refresh();
 
+        //let dynamic disc do its job
+        onAfterPModeUpdate();
+
         // Sends a message into the topic queue in order to refresh all the singleton instances of the PModeProvider.
         signalService.signalPModeUpdate();
 
         return issues;
+    }
+
+    protected void onBeforePModeUpdate(Configuration configuration) {
+    }
+
+    protected void onAfterPModeUpdate() {
     }
 
     private String validateDescriptionSize(final String description) {
