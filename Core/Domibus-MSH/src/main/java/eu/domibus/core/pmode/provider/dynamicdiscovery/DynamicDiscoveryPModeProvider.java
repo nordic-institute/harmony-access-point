@@ -541,15 +541,30 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             return;
         }
 
-        currentConfiguration.getBusinessProcesses()
-                .getParties().stream()
+        List<Party> dynamicParties = currentConfiguration.getBusinessProcesses().getParties().stream()
                 .filter(Party::isDynamic)
-                .forEach(party -> {
-                    Party newParty = updateConfigurationParty(party.getName(), party.getIdentifiers().get(0).getPartyIdType().getValue(), party.getEndpoint());
-                    updateInitiatorsAndResponders(newParty);
-                });
+                .collect(Collectors.toList());
+
+        dynamicParties.forEach(this::addToPmode);
 
         configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
+
+        currentConfiguration = null;
+    }
+
+    private void addToPmode(Party party) {
+        Party newParty = updateConfigurationParty(party.getName(), party.getIdentifiers().get(0).getPartyIdType().getValue(), party.getEndpoint());
+        updateInitiatorsAndResponders(newParty);
+    }
+
+    //method called to propagate adding party operation to cluster nodes
+    public void addDynamicParty(String pmodePartyName) {
+        Configuration persistedConfiguration = this.configurationDAO.readEager();
+        persistedConfiguration.getBusinessProcesses().getParties().stream()
+                .filter(party -> party.getName().equals(pmodePartyName))
+                .findFirst()
+                .ifPresent(this::addToPmode);
+        //or else??
     }
 
     private void updateInitiatorsAndResponders(Party newParty) {
@@ -782,8 +797,5 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    //method called to propagate adding party operation to cluster nodes
-    public void addDynamicParty(String pmodePartyName, MSHRole mshRole, String serviceValue, String actionValue) {
 
-    }
 }

@@ -222,9 +222,9 @@ public class SignalServiceImpl implements SignalService {
         Map<String, String> commandProperties = new HashMap<>();
         commandProperties.put(Command.COMMAND, Command.ADD_PMODE_PARTY);
         commandProperties.put(CommandProperty.PMODE_PARTY_NAME, partyName);
-        commandProperties.put(CommandProperty.MSH_ROLE, partyName);
-        commandProperties.put(CommandProperty.SERVICE_VALUE, partyName);
-        commandProperties.put(CommandProperty.ACTION_VALUE, partyName);
+//        commandProperties.put(CommandProperty.MSH_ROLE, partyName);
+//        commandProperties.put(CommandProperty.SERVICE_VALUE, partyName);
+//        commandProperties.put(CommandProperty.ACTION_VALUE, partyName);
         commandProperties.put(MessageConstants.DOMAIN, domainContextProvider.getCurrentDomain().getCode());
 
         sendMessage(commandProperties);
