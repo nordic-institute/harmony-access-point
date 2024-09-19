@@ -6,6 +6,7 @@ import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.jms.JmsMessage;
+import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusConfigurationService;
@@ -210,7 +211,7 @@ public class SignalServiceImpl implements SignalService {
     }
 
     @Override
-    public void signalPModePartyAdded(String partyName) {
+    public void signalPModePartyAdded(String partyName, MSHRole mshRole, String serviceValue, String actionValue) {
         if (StringUtils.isEmpty(partyName)) {
             LOG.debug("Skip signaling of Pmode party added: party name parameter is empty");
             return;
@@ -221,6 +222,9 @@ public class SignalServiceImpl implements SignalService {
         Map<String, String> commandProperties = new HashMap<>();
         commandProperties.put(Command.COMMAND, Command.ADD_PMODE_PARTY);
         commandProperties.put(CommandProperty.PMODE_PARTY_NAME, partyName);
+        commandProperties.put(CommandProperty.MSH_ROLE, partyName);
+        commandProperties.put(CommandProperty.SERVICE_VALUE, partyName);
+        commandProperties.put(CommandProperty.ACTION_VALUE, partyName);
         commandProperties.put(MessageConstants.DOMAIN, domainContextProvider.getCurrentDomain().getCode());
 
         sendMessage(commandProperties);

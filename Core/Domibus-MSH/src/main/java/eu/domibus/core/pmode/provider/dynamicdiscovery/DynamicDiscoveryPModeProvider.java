@@ -251,6 +251,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             PartyId fromPartyId = getFromPartyId(userMessage);
             Party configurationParty = updateConfigurationParty(fromPartyId.getValue(), fromPartyId.getType(), null);
             updateInitiatorPartiesInPmode(candidates, configurationParty);
+            //signal to the nodes in cluster
+            signalService.signalPModePartyAdded(configurationParty.getName(), MSHRole.RECEIVING, userMessage.getService().getValue(), userMessage.getActionValue());
         } else {//MSHRole.SENDING
             final DynamicDiscoveryCheckResult dynamicDiscoveryCheckResult = checkIfDynamicDiscoveryShouldBePerformed(userMessage, candidates);
 
@@ -367,6 +369,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         //party is added in the responder parties only if it doesn't exist; synchronized
         updateToPartyInPmodeResponderParties(processCandidates, configurationParty);
+
+        //signal to the nodes in cluster
+        signalService.signalPModePartyAdded(configurationParty.getName(), MSHRole.SENDING, userMessage.getService().getValue(), userMessage.getActionValue());
 
         //save the final recipient value and URL in the database
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
@@ -506,8 +511,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         doGetConfiguration().getBusinessProcesses().addParty(newConfigurationParty);
         //we persist the newly added party so that it can be retrieved on any node
         configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
-        //signal to the nodes in cluster
-        signalService.signalPModePartyAdded(name);
+//        //signal to the nodes in cluster
+//        signalService.signalPModePartyAdded(name);
 
         return newConfigurationParty;
     }
@@ -719,5 +724,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         } else { // MSHRole.SENDING
             return process.isDynamicResponder() || process.getResponderParties().contains(this.doGetConfiguration().getParty());
         }
+    }
+
+    //method called to propagate adding party operation to cluster nodes
+    public void addDynamicParty(String pmodePartyName, MSHRole mshRole, String serviceValue, String actionValue) {
+
     }
 }
