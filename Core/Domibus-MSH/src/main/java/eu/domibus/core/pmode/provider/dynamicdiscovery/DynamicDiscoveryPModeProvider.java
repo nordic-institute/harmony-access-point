@@ -109,6 +109,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     protected static final String DEFAULT_RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder";
     protected static final String MSH_ENDPOINT = "msh_endpoint";
 
+    protected Configuration persistedConfiguration;
+
     public DynamicDiscoveryPModeProvider(Domain domain) {
         super(domain);
     }
@@ -518,16 +520,26 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return newConfigurationParty;
     }
 
-    Configuration currentConfiguration;
+    //method called to propagate dynamically added party to cluster nodes
+    public void addDynamicParty(String pmodePartyName) {
+        Configuration persistedConfiguration = this.configurationDAO.readEager();
+        Optional<Party> theParty = persistedConfiguration.getBusinessProcesses().getParties().stream()
+                .filter(party -> party.getName().equals(pmodePartyName))
+                .findFirst();
+        if (theParty.isPresent()) {
+            addToPmode(theParty.get());
+        } else {
+            LOG.info("Could not add party with name [{}] in the persisted pMode", pmodePartyName);
+        }
+    }
 
     @Override
     protected void onBeforePModeUpdate(Configuration newConfiguration) {
         //get the pMode from the db so to preserve the dynamic parties before saving the uploaded one
         try {
-            currentConfiguration = this.configurationDAO.readEager();
-            //verificat party dinamice si daca nu, setat pe null??
-            if (currentConfiguration.getBusinessProcesses().getParties().stream().noneMatch(Party::isDynamic)) {
-                currentConfiguration = null;
+            persistedConfiguration = this.configurationDAO.readEager();
+            if (persistedConfiguration.getBusinessProcesses().getParties().stream().noneMatch(Party::isDynamic)) {
+                persistedConfiguration = null;
             }
         } catch (Exception ex) {
             throw new ConfigurationException("Could not read the pMode. Please ensure there is a pMode uploaded.", ex);
@@ -536,12 +548,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     @Override
     protected void onAfterPModeUpdate() {
-        //luat toate party dinamice din 1 si adaugat la ce e in memorie acum(inclusiv party identif, links to procese, daca mai exista proc)
-        if (currentConfiguration == null) {
+        if (persistedConfiguration == null) {
+            LOG.debug("No dynamic parties in the persisted pMode configuration; no action");
             return;
         }
 
-        List<Party> dynamicParties = currentConfiguration.getBusinessProcesses().getParties().stream()
+        //take all dynamic parties from persisted pMode and add them to in-memory pMode (including party identifs and links to processes)
+        List<Party> dynamicParties = persistedConfiguration.getBusinessProcesses().getParties().stream()
                 .filter(Party::isDynamic)
                 .collect(Collectors.toList());
 
@@ -549,7 +562,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
 
-        currentConfiguration = null;
+        persistedConfiguration = null;
     }
 
     private void addToPmode(Party party) {
@@ -557,36 +570,48 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         updateInitiatorsAndResponders(newParty);
     }
 
-    //method called to propagate adding party operation to cluster nodes
-    public void addDynamicParty(String pmodePartyName) {
-        Configuration persistedConfiguration = this.configurationDAO.readEager();
-        persistedConfiguration.getBusinessProcesses().getParties().stream()
-                .filter(party -> party.getName().equals(pmodePartyName))
-                .findFirst()
-                .ifPresent(this::addToPmode);
-        //or else??
-    }
-
     private void updateInitiatorsAndResponders(Party newParty) {
-        currentConfiguration.getBusinessProcesses().getProcesses().stream()
-                .filter(process -> process.getInitiatorParties().stream().anyMatch(p -> p.getName().equals(newParty.getName())))
-                .forEach(initProc -> {
-                    Optional<Process> destproc = doGetConfiguration().getBusinessProcesses().getProcesses().stream()
-                            .filter(process -> process.getName().equals(initProc.getName())).findFirst();
-                    //verificat ca exista deja party?
-                    destproc.ifPresent(process -> process.getInitiatorParties().add(newParty));
-                });
+        List<Process> processesWherePartyIsInitiator = persistedConfiguration.getBusinessProcesses().getProcesses().stream()
+                .filter(process -> partyIsInitiator(newParty, process))
+                .collect(Collectors.toList());
+        processesWherePartyIsInitiator.forEach(initProc -> {
+            Optional<Process> destProc = getProcessByName(doGetConfiguration().getBusinessProcesses(), initProc);
+            destProc.ifPresent(process -> {
+                if (partyIsInitiator(newParty, process)) {
+                    LOG.debug("Party [{}] is already an initiator for process [{}]: no action", newParty, process);
+                } else {
+                    process.getInitiatorParties().add(newParty);
+                }
+            });
+        });
 
-        currentConfiguration.getBusinessProcesses().getProcesses().stream()
-                .filter(process -> process.getResponderParties().stream().anyMatch(p -> p.getName().equals(newParty.getName())))
-                .forEach(initProc -> {
-                    Optional<Process> destproc = doGetConfiguration().getBusinessProcesses().getProcesses().stream()
-                            .filter(process -> process.getName().equals(initProc.getName())).findFirst();
-                    //verificat ca exista deja party?
-                    destproc.ifPresent(process -> process.getResponderParties().add(newParty));
-                });
+        List<Process> processesWherePartyIsResponder = persistedConfiguration.getBusinessProcesses().getProcesses().stream()
+                .filter(process -> partyIsResponder(newParty, process))
+                .collect(Collectors.toList());
+        processesWherePartyIsResponder.forEach(respProc -> {
+            Optional<Process> destProc = getProcessByName(doGetConfiguration().getBusinessProcesses(), respProc);
+            destProc.ifPresent(process -> {
+                if (partyIsResponder(newParty, process)) {
+                    LOG.debug("Party [{}] is already a responder for process [{}]: no action", newParty, process);
+                } else {
+                    process.getResponderParties().add(newParty);
+                }
+            });
+        });
     }
 
+    private Optional<Process> getProcessByName(BusinessProcesses processes, Process initProc) {
+        return processes.getProcesses().stream()
+                .filter(process -> process.getName().equals(initProc.getName())).findFirst();
+    }
+
+    private boolean partyIsInitiator(Party newParty, Process process) {
+        return process.getInitiatorParties().stream().anyMatch(p -> p.getName().equals(newParty.getName()));
+    }
+
+    private boolean partyIsResponder(Party newParty, Process process) {
+        return process.getInitiatorParties().stream().anyMatch(p -> p.getName().equals(newParty.getName()));
+    }
 
     protected Party buildNewConfigurationParty(String name, PartyIdType configurationType, String endpoint) {
         Party newConfigurationParty = new Party();

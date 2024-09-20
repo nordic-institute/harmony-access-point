@@ -39,15 +39,11 @@ public class DynamicDiscoveryAddPmodePartyCommandTask implements CommandTask {
             LOGGER.debug("PMode party is empty. Nothing to add");
             return;
         }
-//        final String mshRole = properties.get(CommandProperty.MSH_ROLE);
-//        final String serviceValue = properties.get(CommandProperty.SERVICE_VALUE);
-//        final String actionValue = properties.get(CommandProperty.ACTION_VALUE);
 
         PModeProvider pModeProvider = multiDomainPModeProvider.getCurrentPModeProvider();
         DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) pModeProvider;
 
         //add to the pMode
         dynamicDiscoveryPModeProvider.addDynamicParty(pmodePartyName);
-//        multiDomainPModeProvider.getCurrentPModeProvider().addDynamicParty(pmodePartyName, MSHRole.valueOf(mshRole), serviceValue, actionValue);
     }
 }
