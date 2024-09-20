@@ -54,8 +54,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.message.pull.PullContext.*;
 import static eu.domibus.jms.spi.InternalJMSConstants.PULL_MESSAGE_QUEUE;
 
@@ -219,10 +218,25 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
         if (pause(maxPullRequestNumber)) {
             return;
         }
+        SecurityProfile securityProfile = null;
+        boolean areMultipleLegsDifferentSecurityProfilesSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (areMultipleLegsDifferentSecurityProfilesSupported) {
+            securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+        }
+        SecurityProfile finalSecurityProfile = securityProfile;
         validPullProcesses.forEach(pullProcess ->
-                pullProcess.getLegs().stream().filter(distinctByKey(LegConfiguration::getDefaultMpc)).
+//                pullProcess.getLegs().stream().filter(distinctByKey(LegConfiguration::getDefaultMpc)). //TODO: see what mpc the testServiceCase Leg should have!!
+                pullProcess.getLegs().stream().
                         forEach(legConfiguration ->
-                                preparePullRequestForMpc(mpc, initiator, pullProcess, legConfiguration)));
+                                {
+                                    if (areMultipleLegsDifferentSecurityProfilesSupported) {
+                                        if (legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(finalSecurityProfile)) {
+                                            preparePullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
+                                        }
+                                    } else {
+                                        preparePullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
+                                    }
+                                }));
     }
 
     private List<Process> getValidProcesses(List<Process> pullProcesses) {

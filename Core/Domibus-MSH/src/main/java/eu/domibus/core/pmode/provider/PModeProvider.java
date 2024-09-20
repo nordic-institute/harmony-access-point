@@ -89,6 +89,8 @@ public abstract class PModeProvider {
 
     public abstract void refresh();
 
+    public abstract SecurityProfile determineSecurityProfileForMultipleLegsSupport();
+
     public abstract boolean isConfigurationLoaded();
 
     public abstract boolean hasLegWithSplittingConfiguration();
@@ -249,7 +251,7 @@ public abstract class PModeProvider {
     }
 
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType, boolean beforeDynamicDiscovery) throws EbMS3Exception {
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType, boolean beforeDynamicDiscovery) throws EbMS3Exception {
         final String agreementName;
         final String service;
         final String action;
@@ -299,10 +301,14 @@ public abstract class PModeProvider {
             }
             LOG.info("Found roles initiatorRole=[{}], responderRole=[{}]", initiatorRole, responderRole);
 
+            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+            if (areMultipleLegsSupported && securityProfile == null) {
+                securityProfile = determineSecurityProfileForMultipleLegsSupport();
+            }
             if (isPull && mpcService.forcePullOnMpc(userMessage.getMpcValue())) {
                 mpc = mpcService.extractBaseMpc(userMessage.getMpcValue());
                 LOG.debug("Extracted base mpc [{}] ", mpc);
-                leg = findPullLegName(agreementName, senderParty, receiverParty, service, action, mpc, initiatorRole, responderRole);
+                leg = findPullLegName(agreementName, senderParty, receiverParty, service, action, mpc, initiatorRole, responderRole, securityProfile);
             } else {
                 mpc = userMessage.getMpcValue();
                 LOG.debug("UserMessage mpc [{}] ", mpc);
@@ -495,7 +501,8 @@ public abstract class PModeProvider {
                                        String action, Role initiatorRole, Role responderRole, ProcessingType processingType,
                                        String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
 
-    public abstract String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, String mpc, Role initiatorRole, Role responderRole) throws EbMS3Exception;
+    public abstract String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service,
+                                           String action, String mpc, Role initiatorRole, Role responderRole, SecurityProfile securityProfile) throws EbMS3Exception;
 
     public abstract String findActionName(String action) throws EbMS3Exception;
 

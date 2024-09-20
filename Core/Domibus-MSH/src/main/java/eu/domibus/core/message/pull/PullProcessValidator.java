@@ -18,8 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_DYNAMIC_INITIATOR;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_MULTIPLE_LEGS;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.message.pull.PullProcessStatus.*;
 
 /**
@@ -109,7 +108,8 @@ public class PullProcessValidator {
     }
 
     protected PullProcessStatus checkMpcConfiguration(final Process process) {
-        if (allowMultipleLegsInPullProcess()) {
+        boolean areMultipleLegsDifferentSecurityProfilesSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (allowMultipleLegsInPullProcess() || areMultipleLegsDifferentSecurityProfilesSupported) {
             return checkMpcConfigurationSameSecurityPolicy(process);
         } else {
             return checkMpcConfigurationOneLegPerMpc(process);
@@ -127,11 +127,14 @@ public class PullProcessValidator {
         PullProcessStatus status = ONE_MATCHING_PROCESS;
         // when there are multiple legs with the same mpc in a pull process, all legs must have the same security policy
         HashMap<String, String> mpcsSecurityMapping = new HashMap<>();
+        boolean areMultipleLegsDifferentSecurityProfilesSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
         for (LegConfiguration legConfiguration : process.getLegs()) {
-            if(mpcExistsWithDifferentSecurityPolicy(legConfiguration, mpcsSecurityMapping)) {
-                LOG.warn("Different security policies configured in legs authorized with the same mpc in a oneway pull process [{}].", process.getName());
-                status = MULTIPLE_LEGS_DIFFERENT_SECURITY;
-                break;
+            if (mpcExistsWithDifferentSecurityPolicy(legConfiguration, mpcsSecurityMapping)) {
+                if (!areMultipleLegsDifferentSecurityProfilesSupported) {
+                    LOG.warn("Different security policies configured in legs authorized with the same mpc in a oneway pull process [{}].", process.getName());
+                    status = MULTIPLE_LEGS_DIFFERENT_SECURITY;
+                    break;
+                }
             }
             mpcsSecurityMapping.put(legConfiguration.getDefaultMpc().getQualifiedName(), legConfiguration.getSecurity().getName());
         }

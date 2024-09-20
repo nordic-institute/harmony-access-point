@@ -278,8 +278,9 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findPullLegName(final String agreementName, final String senderParty,
-                                  final String receiverParty, final String service, final String action, final String mpc, final Role initiatorRole, final Role responderRole) throws EbMS3Exception {
+    public String findPullLegName(final String agreementName, final String senderParty, final String receiverParty,
+                                  final String service, final String action, final String mpc,
+                                  final Role initiatorRole, final Role responderRole, final SecurityProfile securityProfile) throws EbMS3Exception {
         final List<LegConfiguration> candidates = new ArrayList<>();
         ProcessTypePartyExtractor processTypePartyExtractor = processPartyExtractorProvider.getProcessTypePartyExtractor(
                 ONE_WAY_PULL.getUri(), senderParty, receiverParty);
@@ -301,26 +302,35 @@ public class CachingPModeProvider extends PModeProvider {
                     .build();
         }
         Optional<LegConfiguration> optional = candidates.stream()
-                .filter(candidate -> candidateMatches(candidate, service, action, mpc))
+                .filter(candidate -> candidateMatches(candidate, service, action, mpc, securityProfile))
                 .findFirst();
         String pullLegName = optional.isPresent() ? optional.get().getName() : null;
         if (pullLegName != null) {
             return pullLegName;
         }
-        LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
+        LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, securityProfile, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
         throw EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
                 .message("No matching leg found")
                 .build();
     }
 
-    protected boolean candidateMatches(LegConfiguration candidate, String service, String action, String mpc) {
+    protected boolean candidateMatches(LegConfiguration candidate, String service, String action, String mpc, SecurityProfile securityProfile) {
         if (equalsIgnoreCase(candidate.getService().getName(), service)
                 && equalsIgnoreCase(candidate.getAction().getName(), action)
-                && equalsIgnoreCase(candidate.getDefaultMpc().getQualifiedName(), mpc)) {
+                && equalsIgnoreCase(candidate.getDefaultMpc().getQualifiedName(), mpc)
+                && isSecurityProfileEqualIfPresent(candidate, securityProfile)) {
             return true;
         }
         return false;
+    }
+
+    protected boolean isSecurityProfileEqualIfPresent(LegConfiguration candidate, SecurityProfile securityProfile) {
+       return candidate.getSecurity().getProfile() != null ? candidate.getSecurity().getProfile().equals(securityProfile) : true;
+    }
+
+    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() {
+        return securityProfileService.determineSecurityProfileForMultipleLegsSupport();
     }
 
     /**
