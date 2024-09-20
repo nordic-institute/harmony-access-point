@@ -553,12 +553,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             return;
         }
 
-        //take all dynamic parties from persisted pMode and add them to in-memory pMode (including party identifs and links to processes)
-        List<Party> dynamicParties = persistedConfiguration.getBusinessProcesses().getParties().stream()
+        //take all dynamic parties from persisted pMode and add them to the in-memory pMode (including party identifs and links to processes)
+        persistedConfiguration.getBusinessProcesses().getParties().stream()
                 .filter(Party::isDynamic)
-                .collect(Collectors.toList());
-
-        dynamicParties.forEach(this::addToPmode);
+                .forEach(this::addToPmode);
 
         configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
 

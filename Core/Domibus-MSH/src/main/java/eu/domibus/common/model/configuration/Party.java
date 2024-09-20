@@ -86,7 +86,7 @@ public class Party extends AbstractBaseEntity {
     protected String endpoint;
 
     @XmlTransient
-    @Column(name = "DYNAMIC")
+    @Column(name = "`DYNAMIC`")
     protected boolean dynamic;
 
     /**

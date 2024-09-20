@@ -2231,6 +2231,8 @@
             <column name="PASSWORD_MOD" type="BOOLEAN"/>
             <column name="USERNAME" type="VARCHAR(255)"/>
             <column name="USERNAME_MOD" type="BOOLEAN"/>
+            <column name="DYNAMIC" type="BOOLEAN"/>
+            <column name="DYNAMIC_MOD" type="BOOLEAN"/>
         </createTable>
         <addForeignKeyConstraint baseColumnNames="REV" baseTableName="TB_PM_PARTY_AUD" constraintName="FK_PARTY_AUD_REV"
                                  deferrable="false" initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"
