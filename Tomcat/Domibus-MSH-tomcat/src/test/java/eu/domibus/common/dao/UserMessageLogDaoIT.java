@@ -1,22 +1,22 @@
 package eu.domibus.common.dao;
 
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.message.MessageLogInfo;
-import eu.domibus.core.message.UserMessageLogDao;
+import eu.domibus.core.message.UserMessageLogDefaultService;
 import eu.domibus.core.message.dictionary.MpcDao;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
 import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.MessagingProcessingException;
 import org.hamcrest.CoreMatchers;
 import org.hamcrest.MatcherAssert;
-import eu.domibus.messaging.MessagingProcessingException;
-import eu.domibus.AbstractTomcatTestIT;
 import org.junit.Assert;
 import org.junit.jupiter.api.*;
 import org.mockito.ArgumentMatchers;
@@ -55,7 +55,7 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
     public static final String FINAL_RECIPIENT = "finalRecipient2";
 
     @Autowired
-    private UserMessageLogDao userMessageLogDao;
+    private UserMessageLogDefaultService userMessageLogService;
 
     @Autowired
     private DateUtil dateUtil;
@@ -571,14 +571,14 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
 
     @Test
     public void findByEntityIdSafely() {
-        UserMessageLog userMessageLog = userMessageLogDao.findByEntityIdSafely(msg1.getEntityId());
+        UserMessageLog userMessageLog = userMessageLogService.findByEntityId(msg1.getEntityId());
 
         Assertions.assertNotNull(userMessageLog);
     }
 
     @Test
     public void findByEntityIdSafely_notFound() {
-        UserMessageLog userMessageLog = userMessageLogDao.findByEntityIdSafely(12234567890L);
+        UserMessageLog userMessageLog = userMessageLogService.findByEntityId(12234567890L);
 
         assertNull(userMessageLog);
     }

@@ -65,7 +65,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
     private Queue retentionMessageQueue;
 
     @Autowired
-    private UserMessageDefaultService userMessageDefaultService;
+    private UserMessageDeletionService deletionService;
 
     @Autowired
     private UserMessageServiceHelper userMessageServiceHelper;
@@ -316,7 +316,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         List<Long> entityIds = messagesToClean.stream()
                 .map(UserMessageLogDto::getEntityId)
                 .collect(Collectors.toList());
-        userMessageDefaultService.clearPayloadData(entityIds);
+        deletionService.clearPayloadData(entityIds);
         backendNotificationService.notifyMessageDeleted(messagesToClean);
         LOG.debug("Deleted the payloads of [{}] messages ", deleted);
     }
@@ -440,7 +440,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
             List<UserMessageLogDto> userMessageLogsBatch = userMessageLogsToDelete.stream().limit(currentBatch).collect(Collectors.toList());
             userMessageLogsToDelete.removeAll(userMessageLogsBatch);
             LOG.debug("After removal messageIds size is [{}]", userMessageLogsToDelete.size());
-            userMessageDefaultService.deleteMessages(userMessageLogsBatch);
+            deletionService.deleteMessages(userMessageLogsBatch);
         }
     }
 

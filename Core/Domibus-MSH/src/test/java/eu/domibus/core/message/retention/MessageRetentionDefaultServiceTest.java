@@ -61,7 +61,7 @@ public class MessageRetentionDefaultServiceTest {
     @Qualifier(RETENTION_MESSAGE_QUEUE)
     Queue retentionMessageQueue;
     @Injectable
-    UserMessageDefaultService userMessageDefaultService;
+    UserMessageDeletionService deletionService;
     @Injectable
     UserMessageServiceHelper userMessageServiceHelper;
     @Injectable

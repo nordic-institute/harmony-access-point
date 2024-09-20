@@ -3,7 +3,6 @@ package eu.domibus.api.usermessage;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.messaging.MessagingException;
 import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.usermessage.domain.UserMessage;
 
 import java.io.IOException;
@@ -64,8 +63,6 @@ public interface UserMessageService {
     void deleteFailedMessage(String messageId);
 
     void deleteMessage(String messageId, MSHRole mshRole);
-
-    void deleteMessagesWithIDs(List<Long> ids);
 
     void deleteMessageNotInFinalStatus(String messageId, MSHRole mshRole) throws MessageNotFoundException, MessagingException;
 
@@ -214,5 +211,5 @@ public interface UserMessageService {
 
     eu.domibus.api.model.UserMessage getByMessageId(String messageId);
 
-    void clearPayloadData(List<Long> entityIds);
+    boolean isPull(Long entityId);
 }

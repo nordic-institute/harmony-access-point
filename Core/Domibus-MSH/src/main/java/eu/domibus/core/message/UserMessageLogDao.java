@@ -272,20 +272,6 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
         }
     }
 
-    @Transactional
-    public UserMessageLog findByEntityIdSafely(final Long entityId) {
-        try {
-            final UserMessageLog userMessageLog = findByEntityId(entityId);
-            if (userMessageLog != null) {
-                initializeChildren(userMessageLog);
-            }
-            return userMessageLog;
-        } catch (NoResultException nrEx) {
-            LOG.debug("Could not find any result for message with entityId [{}]", entityId);
-            return null;
-        }
-    }
-
     // keep this until we remove the deprecated ext methods
     public UserMessageLog findByMessageId(String messageId) {
         UserMessageLog userMessageLog;
