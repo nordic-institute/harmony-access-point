@@ -164,6 +164,8 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         LOG.info("Deleting [{}] from PMode the DDC parties not discovered more recently than [{}] with the following party names: [{}]", partyNamesToDelete.size(), dateLimit, partyNamesToDelete);
         deletePartiesFromPMode(partyNamesToDelete);
 
+        // persist pMode in db after the delete!!! how???
+
         //signal to delete pmode parties also from the other members from the cluster
         signalService.signalDeletePmodeParties(partyNamesToDelete);
     }
@@ -203,9 +205,6 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
 
             //Removes party from the list of available parties businessProcesses->parties
             pModeProvider.removeParty(partyName);
-
-            //Removes party from the list of responderParties from all processes->responderParties
-//            pModeProvider.removeReceiverParty(partyName);
         }
     }
 }

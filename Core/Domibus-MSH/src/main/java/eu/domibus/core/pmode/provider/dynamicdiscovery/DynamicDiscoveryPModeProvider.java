@@ -518,20 +518,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return newConfigurationParty;
     }
 
-//    //method called to propagate dynamically added party to cluster nodes
-//    public synchronized void addDynamicParty(String pmodePartyName) {
-//        //look in the db for it, should be persisted there
-//        Configuration persistedConfiguration = this.configurationDAO.readEager();
-//        Optional<Party> theParty = persistedConfiguration.getBusinessProcesses().getParties().stream()
-//                .filter(party -> party.getName().equals(pmodePartyName))
-//                .findFirst();
-//        if (theParty.isPresent()) {
-//            addToPmode(persistedConfiguration, theParty.get());
-//        } else {
-//            LOG.info("Could not find the party named [{}] in the persisted pMode, so no adding to the in-memory pMode.", pmodePartyName);
-//        }
-//    }
-
     @Override
     protected void onAfterPModeUpdate(final Configuration persistedConfiguration) {
         //take all dynamic parties from persisted pMode and add them to the in-memory pMode (including party identifs and links to processes)

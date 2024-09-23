@@ -50,6 +50,7 @@ public class DynamicDiscoveryPartiesCleanupJob extends DomibusQuartzJobBean {
 
         dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit);
 
+        //deletes the dynamic paties added on the receiving side/c3
         partyService.removeDynamicPartiesOlderThan(dateLimit);
     }
 }

@@ -691,10 +691,11 @@ public class PartyServiceImpl implements PartyService {
 
     @Override
     public void removeDynamicPartiesOlderThan(Date dateLimit) {
-        final List<eu.domibus.common.model.configuration.Party> partyList = pModeProvider.findAllParties().stream()
+        final List<String> partyNameList = pModeProvider.findAllParties().stream()
                 .filter(party -> party.isDynamic() && party.getModificationTime().before(dateLimit))
+                .map(eu.domibus.common.model.configuration.Party::getName)
                 .collect(Collectors.toList());
-        partyList.forEach(party -> pModeProvider.removeParty(party.getName()));
+        pModeProvider.removeParties(partyNameList);
     }
 
     /**

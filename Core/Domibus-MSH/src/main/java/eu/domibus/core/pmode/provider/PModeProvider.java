@@ -675,4 +675,5 @@ public abstract class PModeProvider {
 
     public abstract void addPersistedParty(Configuration persistedConfiguration, Party party);
 
+    public abstract void removeParties(List<String> partyNameList) ;
 }
