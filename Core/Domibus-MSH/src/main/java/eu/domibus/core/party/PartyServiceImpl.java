@@ -973,14 +973,13 @@ public class PartyServiceImpl implements PartyService {
     }
 
     protected void sanitizeParties(List<Party> parties) {
-        parties.stream().forEach(party -> {
-            sanitizeParty(party);
-        });
+        parties.removeIf(Party::isDynamic);
+        parties.forEach(this::sanitizeParty);
     }
 
     protected void sanitizeParty(Party party) {
         party.setName(StringUtils.trim(party.getName()));
-        party.getIdentifiers().stream().forEach(id -> {
+        party.getIdentifiers().forEach(id -> {
             id.setPartyId(StringUtils.trim(id.getPartyId()));
             eu.domibus.api.party.PartyIdType partyIdType = id.getPartyIdType();
             if (partyIdType != null) {
