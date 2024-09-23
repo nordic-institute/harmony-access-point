@@ -71,7 +71,7 @@ public class SecurityProfileValidatorService {
             throw new CertificateException(DomibusCoreErrorCode.DOM_005, exceptionMessage);
         }
         if (certificate == null) {
-            String exceptionMessage = String.format("Alias [%s] does not exist in the [%s]", alias, storeType);
+            String exceptionMessage = String.format("Alias [%s] which is defined in the properties file does not exist in the [%s]", alias, storeType);
             throw new CertificateException(DomibusCoreErrorCode.DOM_005, exceptionMessage);
         }
 

@@ -118,18 +118,21 @@ public class PullProcessValidator {
 
     /**
      * Verifies the mpc configured in the process's legs
-     * Multiple legs configured with the same mpc are allowed as long as they have the same security policy.
+     * Multiple legs configured with the same mpc are allowed as long as they have the same security policy in the case of
+     * legacy alias, when there are no Security Profiles defined. If Security Profiles are defined in the project and the
+     * supportMultipleLegsWithDifferentSecurityProfiles flag is set, this check is not done
      *
      * @param process the process to be checked.
      * @return the resulted status
      */
     protected PullProcessStatus checkMpcConfigurationSameSecurityPolicy(final Process process) {
         PullProcessStatus status = ONE_MATCHING_PROCESS;
-        // when there are multiple legs with the same mpc in a pull process, all legs must have the same security policy
         HashMap<String, String> mpcsSecurityMapping = new HashMap<>();
         boolean areMultipleLegsDifferentSecurityProfilesSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
         for (LegConfiguration legConfiguration : process.getLegs()) {
             if (mpcExistsWithDifferentSecurityPolicy(legConfiguration, mpcsSecurityMapping)) {
+                // when there are multiple legs with the same mpc in a pull process, all legs must have the same security policy
+                // backward compatibility for legacy alias when there are no Security Profiles defined
                 if (!areMultipleLegsDifferentSecurityProfilesSupported) {
                     LOG.warn("Different security policies configured in legs authorized with the same mpc in a oneway pull process [{}].", process.getName());
                     status = MULTIPLE_LEGS_DIFFERENT_SECURITY;

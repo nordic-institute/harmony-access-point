@@ -224,19 +224,21 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
             securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
         }
         SecurityProfile finalSecurityProfile = securityProfile;
-        validPullProcesses.forEach(pullProcess ->
-//                pullProcess.getLegs().stream().filter(distinctByKey(LegConfiguration::getDefaultMpc)). //TODO: see what mpc the testServiceCase Leg should have!!
-                pullProcess.getLegs().stream().
-                        forEach(legConfiguration ->
-                                {
-                                    if (areMultipleLegsDifferentSecurityProfilesSupported) {
-                                        if (legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(finalSecurityProfile)) {
-                                            preparePullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
-                                        }
-                                    } else {
-                                        preparePullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
-                                    }
-                                }));
+        if (areMultipleLegsDifferentSecurityProfilesSupported) {
+            validPullProcesses.forEach(pullProcess ->
+                    pullProcess.getLegs().stream().
+                            forEach(legConfiguration ->
+                            {
+                                if (legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(finalSecurityProfile)) {
+                                    preparePullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
+                                }
+                            }));
+        } else {
+            validPullProcesses.forEach(pullProcess ->
+                    pullProcess.getLegs().stream().filter(distinctByKey(LegConfiguration::getDefaultMpc)).
+                            forEach(legConfiguration ->
+                                    preparePullRequestForMpc(mpc, initiator, pullProcess, legConfiguration)));
+        }
     }
 
     private List<Process> getValidProcesses(List<Process> pullProcesses) {
