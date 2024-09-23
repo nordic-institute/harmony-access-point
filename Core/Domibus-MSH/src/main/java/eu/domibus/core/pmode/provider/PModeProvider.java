@@ -173,8 +173,8 @@ public abstract class PModeProvider {
 
         issues.addAll(pModeValidationService.validate(configuration));
 
-        //let dynamic disc do its job
-        onBeforePModeUpdate(configuration);
+        //retrieve the persisted configuration for use in dynamic disc
+        Configuration persistedConfiguration = this.configurationDAO.readEager();
 
         configurationDAO.updateConfiguration(configuration);
 
@@ -192,7 +192,7 @@ public abstract class PModeProvider {
         this.refresh();
 
         //let dynamic disc do its job
-        onAfterPModeUpdate();
+        onAfterPModeUpdate(persistedConfiguration);
 
         // Sends a message into the topic queue in order to refresh all the singleton instances of the PModeProvider.
         signalService.signalPModeUpdate();
@@ -200,10 +200,7 @@ public abstract class PModeProvider {
         return issues;
     }
 
-    protected void onBeforePModeUpdate(Configuration configuration) {
-    }
-
-    protected void onAfterPModeUpdate() {
+    protected void onAfterPModeUpdate(final Configuration persistedConfiguration) {
     }
 
     private String validateDescriptionSize(final String description) {
