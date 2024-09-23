@@ -116,5 +116,7 @@ public interface PartyService {
      */
     PartyId getPartyIdByValue(String value);
 
+    void addDynamicParty(String pmodePartyName);
+
     void removeDynamicPartiesOlderThan(Date dateLimit);
 }

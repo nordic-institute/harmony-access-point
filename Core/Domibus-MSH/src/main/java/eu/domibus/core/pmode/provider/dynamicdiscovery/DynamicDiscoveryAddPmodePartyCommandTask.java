@@ -2,6 +2,8 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.CommandProperty;
+import eu.domibus.api.party.PartyService;
+import eu.domibus.api.pmode.PModeService;
 import eu.domibus.core.clustering.CommandTask;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -23,7 +25,7 @@ public class DynamicDiscoveryAddPmodePartyCommandTask implements CommandTask {
     private static final DomibusLogger LOGGER = DomibusLoggerFactory.getLogger(DynamicDiscoveryAddPmodePartyCommandTask.class);
 
     @Autowired
-    MultiDomainPModeProvider multiDomainPModeProvider;
+    PartyService partyService;
 
     @Override
     public boolean canHandle(String command) {
@@ -40,10 +42,7 @@ public class DynamicDiscoveryAddPmodePartyCommandTask implements CommandTask {
             return;
         }
 
-        PModeProvider pModeProvider = multiDomainPModeProvider.getCurrentPModeProvider();
-        DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) pModeProvider;
-
         //add to the pMode
-        dynamicDiscoveryPModeProvider.addDynamicParty(pmodePartyName);
+        partyService.addDynamicParty(pmodePartyName);
     }
 }

@@ -46,7 +46,6 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_DIAGNOSTICS_ENABLED;
@@ -673,5 +672,7 @@ public abstract class PModeProvider {
     }
 
     public abstract void logCurrentPMode();
+
+    public abstract void addPersistedParty(Configuration persistedConfiguration, Party party);
 
 }

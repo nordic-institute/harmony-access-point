@@ -24,7 +24,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Primary;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -418,6 +417,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public void logCurrentPMode() {
         getCurrentPModeProvider().logCurrentPMode();
+    }
+
+    @Override
+    public void addPersistedParty(Configuration persistedConfiguration, Party party) {
+        getCurrentPModeProvider().addPersistedParty(persistedConfiguration, party);
     }
 
 }

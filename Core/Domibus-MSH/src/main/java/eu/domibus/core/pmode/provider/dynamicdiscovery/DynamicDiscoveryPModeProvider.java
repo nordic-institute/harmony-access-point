@@ -518,19 +518,19 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return newConfigurationParty;
     }
 
-    //method called to propagate dynamically added party to cluster nodes
-    public synchronized void addDynamicParty(String pmodePartyName) {
-        //look in the db for it, should be persisted there
-        Configuration persistedConfiguration = this.configurationDAO.readEager();
-        Optional<Party> theParty = persistedConfiguration.getBusinessProcesses().getParties().stream()
-                .filter(party -> party.getName().equals(pmodePartyName))
-                .findFirst();
-        if (theParty.isPresent()) {
-            addToPmode(persistedConfiguration, theParty.get());
-        } else {
-            LOG.info("Could not find the party named [{}] in the persisted pMode, so no adding to the in-memory pMode.", pmodePartyName);
-        }
-    }
+//    //method called to propagate dynamically added party to cluster nodes
+//    public synchronized void addDynamicParty(String pmodePartyName) {
+//        //look in the db for it, should be persisted there
+//        Configuration persistedConfiguration = this.configurationDAO.readEager();
+//        Optional<Party> theParty = persistedConfiguration.getBusinessProcesses().getParties().stream()
+//                .filter(party -> party.getName().equals(pmodePartyName))
+//                .findFirst();
+//        if (theParty.isPresent()) {
+//            addToPmode(persistedConfiguration, theParty.get());
+//        } else {
+//            LOG.info("Could not find the party named [{}] in the persisted pMode, so no adding to the in-memory pMode.", pmodePartyName);
+//        }
+//    }
 
     @Override
     protected void onAfterPModeUpdate(final Configuration persistedConfiguration) {
@@ -544,12 +544,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             return;
         }
 
-        dynamicParties.forEach(party -> addToPmode(persistedConfiguration, party));
+        dynamicParties.forEach(party -> this.addPersistedParty(persistedConfiguration, party));
 
         configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
     }
 
-    private void addToPmode(Configuration persistedConfiguration, Party party) {
+    @Override
+    public void addPersistedParty(Configuration persistedConfiguration, Party party) {
         Party newParty = updateConfigurationParty(party.getName(), party.getIdentifiers().get(0).getPartyIdType().getValue(), party.getEndpoint());
         updateInitiatorsAndResponders(persistedConfiguration, newParty);
     }

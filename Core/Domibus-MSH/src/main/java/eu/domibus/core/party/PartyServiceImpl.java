@@ -23,6 +23,7 @@ import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.message.dictionary.PartyIdDao;
+import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.logging.DomibusLogger;
@@ -87,6 +88,9 @@ public class PartyServiceImpl implements PartyService {
 
     @Autowired
     private PartyIdDao partyIdDao;
+
+    @Autowired
+    protected ConfigurationDAO configurationDAO;
 
     /**
      * {@inheritDoc}
@@ -166,6 +170,21 @@ public class PartyServiceImpl implements PartyService {
         }
 
         return partyId;
+    }
+
+    @Override
+    //method called to propagate dynamically added party to cluster nodes
+    public synchronized void addDynamicParty(String partyName) {
+        //look in the db for it, should be persisted there
+        Configuration persistedConfiguration = this.configurationDAO.readEager();
+        Optional<eu.domibus.common.model.configuration.Party> theParty = persistedConfiguration.getBusinessProcesses().getParties().stream()
+                .filter(party -> party.getName().equals(partyName))
+                .findFirst();
+        if (theParty.isPresent()) {
+            pModeProvider.addPersistedParty(persistedConfiguration, theParty.get());
+        } else {
+            LOG.info("Could not find the party named [{}] in the persisted pMode, so no adding to the in-memory pMode.", partyName);
+        }
     }
 
     /**

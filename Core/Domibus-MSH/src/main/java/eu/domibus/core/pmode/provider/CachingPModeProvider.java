@@ -1581,4 +1581,57 @@ public class CachingPModeProvider extends PModeProvider {
 
         LOG.info("Current PMode content: \n[{}]", sb);
     }
+
+    @Override
+    public void addPersistedParty(Configuration persistedConfiguration, Party party) {
+//        Party newParty = updateConfigurationParty(party.getName(), party.getIdentifiers().get(0).getPartyIdType().getValue(), party.getEndpoint());
+//        updateInitiatorsAndResponders(persistedConfiguration, newParty);
+    }
+
+//    protected Party updateConfigurationParty(String name, String partyType, String endpoint) {
+//        return null;
+//    }
+
+//    private void updateInitiatorsAndResponders(Configuration persistedConfiguration, Party newParty) {
+//        List<Process> processesWherePartyIsInitiator = persistedConfiguration.getBusinessProcesses().getProcesses().stream()
+//                .filter(process -> partyIsInitiator(newParty, process))
+//                .collect(Collectors.toList());
+//        processesWherePartyIsInitiator.forEach(initProc -> {
+//            Optional<Process> destProc = getProcessByName(doGetConfiguration().getBusinessProcesses(), initProc);
+//            destProc.ifPresent(process -> {
+//                if (partyIsInitiator(newParty, process)) {
+//                    LOG.debug("Party [{}] is already an initiator for process [{}]: no action", newParty, process);
+//                } else {
+//                    process.getInitiatorParties().add(newParty);
+//                }
+//            });
+//        });
+//
+//        List<Process> processesWherePartyIsResponder = persistedConfiguration.getBusinessProcesses().getProcesses().stream()
+//                .filter(process -> partyIsResponder(newParty, process))
+//                .collect(Collectors.toList());
+//        processesWherePartyIsResponder.forEach(respProc -> {
+//            Optional<Process> destProc = getProcessByName(doGetConfiguration().getBusinessProcesses(), respProc);
+//            destProc.ifPresent(process -> {
+//                if (partyIsResponder(newParty, process)) {
+//                    LOG.debug("Party [{}] is already a responder for process [{}]: no action", newParty, process);
+//                } else {
+//                    process.getResponderParties().add(newParty);
+//                }
+//            });
+//        });
+//    }
+//
+//    private Optional<Process> getProcessByName(BusinessProcesses processes, Process initProc) {
+//        return processes.getProcesses().stream()
+//                .filter(process -> process.getName().equals(initProc.getName())).findFirst();
+//    }
+//
+//    private boolean partyIsInitiator(Party newParty, Process process) {
+//        return process.getInitiatorParties().stream().anyMatch(p -> p.getName().equals(newParty.getName()));
+//    }
+//
+//    private boolean partyIsResponder(Party newParty, Process process) {
+//        return process.getInitiatorParties().stream().anyMatch(p -> p.getName().equals(newParty.getName()));
+//    }
 }
