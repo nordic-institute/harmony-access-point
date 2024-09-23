@@ -6,6 +6,7 @@ import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.process.Process;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -115,4 +116,5 @@ public interface PartyService {
      */
     PartyId getPartyIdByValue(String value);
 
+    void removeDynamicPartiesOlderThan(Date dateLimit);
 }

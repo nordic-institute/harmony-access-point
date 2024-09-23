@@ -420,8 +420,4 @@ public class MultiDomainPModeProvider extends PModeProvider {
         getCurrentPModeProvider().logCurrentPMode();
     }
 
-    @Override
-    public void removePartiesOlderThan(Date dateLimit) {
-        getCurrentPModeProvider().removePartiesOlderThan(dateLimit);
-    }
 }

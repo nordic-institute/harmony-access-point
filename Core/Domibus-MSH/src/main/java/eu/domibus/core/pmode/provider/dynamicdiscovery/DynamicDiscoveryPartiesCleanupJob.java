@@ -1,6 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.party.PartyService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.DomibusQuartzJobBean;
@@ -35,7 +36,7 @@ public class DynamicDiscoveryPartiesCleanupJob extends DomibusQuartzJobBean {
     private DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
-    private PModeProvider pModeProvider;
+    private PartyService partyService;
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
@@ -49,6 +50,6 @@ public class DynamicDiscoveryPartiesCleanupJob extends DomibusQuartzJobBean {
 
         dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit);
 
-        pModeProvider.removePartiesOlderThan(dateLimit);
+        partyService.removeDynamicPartiesOlderThan(dateLimit);
     }
 }

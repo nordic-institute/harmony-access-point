@@ -831,14 +831,6 @@ public class CachingPModeProvider extends PModeProvider {
         return null;
     }
 
-    @Override
-    public void removePartiesOlderThan(Date dateLimit) {
-        final List<Party> partyList = this.doGetConfiguration().getBusinessProcesses().getParties().stream()
-                .filter(party -> party.isDynamic() && party.getModificationTime().before(dateLimit))
-                .collect(Collectors.toList());
-        partyList.forEach(party -> removeParty(party.getName()));
-    }
-
     /**
      * Search for the party in the Pmode parties list
      */

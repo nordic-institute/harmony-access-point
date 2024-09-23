@@ -677,5 +677,4 @@ public abstract class PModeProvider {
 
     public abstract void logCurrentPMode();
 
-    public abstract void removePartiesOlderThan(Date dateLimit);
 }
