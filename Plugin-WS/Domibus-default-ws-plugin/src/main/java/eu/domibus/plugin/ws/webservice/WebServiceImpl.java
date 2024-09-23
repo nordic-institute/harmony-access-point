@@ -596,9 +596,11 @@ public class WebServiceImpl implements WebServicePluginInterface {
         UserMessage userMessage = downloadUserMessage(trimmedMessageId, messageEntityID, markAsDownloaded);
 
         // To avoid blocking errors during the Header's response validation
-        if (StringUtils.isEmpty(userMessage.getCollaborationInfo().getAgreementRef().getValue())) {
+        if (userMessage.getCollaborationInfo().getAgreementRef() != null && StringUtils.isEmpty(userMessage.getCollaborationInfo().getAgreementRef().getValue())) {
             userMessage.getCollaborationInfo().setAgreementRef(null);
         }
+
+
         Messaging messaging = new Messaging();
         messaging.setUserMessage(userMessage);
         ebMSHeaderInfo.value = messaging;

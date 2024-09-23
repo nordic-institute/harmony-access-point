@@ -263,7 +263,8 @@ export class MessageLogComponent extends mix(BaseListComponent)
       {
         cellTemplate: this.rowWithDateFormatTpl,
         name: 'Downloaded',
-        width: 155
+        width: 200,
+        minWidth: 190
       },
       {
         name: 'AP Role',
@@ -358,6 +359,12 @@ export class MessageLogComponent extends mix(BaseListComponent)
       },
       {
         cellTemplate: this.rowWithDateFormatTpl,
+        name: 'Acknowledged',
+        width: 200,
+        minWidth: 190
+      },
+      {
+        cellTemplate: this.rowWithDateFormatTpl,
         name: 'Failed',
         width: 200,
         minWidth: 190
@@ -365,6 +372,12 @@ export class MessageLogComponent extends mix(BaseListComponent)
       {
         cellTemplate: this.rowWithDateFormatTpl,
         name: 'Restored',
+        width: 200,
+        minWidth: 190
+      },
+      {
+        cellTemplate: this.rowWithDateFormatTpl,
+        name: 'Exported',
         width: 200,
         minWidth: 190
       },

@@ -57,7 +57,7 @@ public class DeleteSentSuccessMessageIT extends DeleteMessageAbstractIT {
         Assertions.assertNotNull(byMessageId);
 
         Assertions.assertNotNull(userMessageDao.findByEntityId(byMessageId.getEntityId()));
-        Assertions.assertNotNull(userMessageLogDao.findByEntityIdSafely(byMessageId.getEntityId()));
+        Assertions.assertNotNull(userMessageLogDao.findByEntityId(byMessageId.getEntityId()));
 
         deleteAllMessages(messageId);
 

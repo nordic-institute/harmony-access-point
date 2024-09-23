@@ -110,7 +110,7 @@ public class RetryDefaultService implements RetryService {
             LOG.debug("Message [{}] was marked as expired", userMessage.getMessageId());
             return;
         }
-        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityIdSafely(messageEntityId);
+        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(messageEntityId);
         userMessageService.scheduleSending(userMessage, userMessageLog);
     }
 

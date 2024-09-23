@@ -11,10 +11,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
 import java.time.*;
-import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.TimeZone;
-import java.util.concurrent.TimeUnit;
 
 /**
  * @author Sebastian-Ion TINCU
@@ -166,58 +164,4 @@ public class DateUtilImplTest {
 
         Assertions.assertTrue(partitionNameUTC - partitionNameEES > 0);
     }
-
-    @Test
-    public void getDateHour() {
-        ZonedDateTime dateHour = dateUtilImpl.getDateHour("230918200000000000");
-        Assertions.assertEquals(ZonedDateTime.of(LocalDateTime.of(2023, 9, 18, 20, 0), ZoneOffset.UTC), dateHour);
-    }
-//
-//    @Test
-//    public void getDateMinutesAgo() {
-//        // Ensure we return the same "now" both in this test ("current") and in the dateUtilImpl#getMinutesAgo(int) ("minutesAgo")
-//        new MockUp<ZonedDateTime>() {
-//            @Mock
-//            ZonedDateTime now(ZoneId zone) {
-//                return ZonedDateTime.of(2023, 12, 1, 20, 1 , 0, 0, zone);
-//            }
-//        };
-//
-//        ZonedDateTime current = ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(10);
-//
-//        Date pastInstant = dateUtilImpl.getDateMinutesAgo(10);
-//        ZonedDateTime minutesAgo = ZonedDateTime.ofInstant(pastInstant.toInstant(), ZoneOffset.UTC);
-//
-//        Assert.assertTrue("The resulting date should be 10 minutes ago when deducting 10 minutes from the current date",
-//                current.truncatedTo(ChronoUnit.MINUTES).isEqual(minutesAgo.truncatedTo(ChronoUnit.MINUTES)));
-//    }
-//
-//    @Test
-//    public void getDateMinutesAgo_DateTimeException() {
-//        try {
-//            dateUtilImpl.getDateMinutesAgo(-1);
-//            Assert.fail();
-//        } catch (DomibusDateTimeException e) {
-//            //OK
-//        }
-//    }
-//
-//    @Test
-//    public void getMinEntityId() {
-//        ZonedDateTime currentDateTime = ZonedDateTime.of(2023, 12, 1, 20, 1 , 0, 0, ZoneOffset.UTC);
-//
-//        long minEntityId = dateUtilImpl.getMinEntityId(currentDateTime, TimeUnit.HOURS.toSeconds(1));
-//
-//        Assert.assertEquals(231201190000000000l, minEntityId);
-//    }
-//
-//    @Test
-//    public void getMaxEntityId() {
-//        ZonedDateTime currentDateTime = ZonedDateTime.of(2023, 12, 1, 20, 1 , 0, 0, ZoneOffset.UTC);
-//
-//        long minEntityId = dateUtilImpl.getMaxEntityId(currentDateTime, TimeUnit.HOURS.toSeconds(1));
-//
-//        Assert.assertEquals(231201199999999999l, minEntityId);
-//    }
-
 }
