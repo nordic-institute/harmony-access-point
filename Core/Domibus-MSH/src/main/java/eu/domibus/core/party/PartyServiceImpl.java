@@ -92,7 +92,7 @@ public class PartyServiceImpl implements PartyService {
      * {@inheritDoc}
      */
     @Override
-    @Transactional(readOnly = true) 
+    @Transactional(readOnly = true)
     public List<Party> getParties(final String name,
                                   final String endPoint,
                                   final String partyId,
