@@ -13,7 +13,6 @@ import eu.domibus.core.message.dictionary.MpcDictionaryService;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinConfigurationService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinHelper;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
 import eu.domibus.core.pmode.PModeDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -51,9 +50,9 @@ public class MessageSubmitterImplTest {
 
     @Injectable
     private UserMessageLogDefaultService userMessageLogService;
-
+/*
     @Injectable
-    private PayloadFileStorageProvider storageProvider;
+    private PayloadFileStorageProvider storageProvider;*/
 
     @Injectable
     private ErrorLogService errorLogService;

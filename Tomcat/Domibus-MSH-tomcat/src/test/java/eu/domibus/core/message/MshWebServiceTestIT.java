@@ -20,7 +20,7 @@ import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
+//import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorHelper;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
@@ -116,8 +116,8 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
     @Autowired
     protected RoutingService routingService;
 
-    @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;
+ /*   @Autowired
+    protected PayloadFileStorageProvider payloadFileStorageProvider;*/
 
     @Autowired
     protected BackendConnectorHelper backendConnectorHelper;

@@ -5,13 +5,13 @@ import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.configuration.api.DomibusConfigurationProvider;
-import eu.domibus.configuration.api.DomibusResource;
-import eu.domibus.configuration.api.DomibusResourceType;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResourceType;
 import eu.domibus.core.cxf.DomibusBus;
 import eu.domibus.core.ebms3.ws.algorithm.DomibusAlgorithmSuite;
 import eu.domibus.core.exception.ConfigurationException;
-import eu.domibus.core.spring.DomibusConfigurationProviderManager;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -68,7 +68,7 @@ public class PolicyServiceImpl implements PolicyService {
     public Policy parsePolicy(final String location, final SecurityProfile securityProfile) throws ConfigurationException {
         final PolicyBuilder pb = domibusBus.getExtension(PolicyBuilder.class);
 
-        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         final DomibusResource policyResource = domibusConfigurationProvider.getResource(location, DomibusResourceType.DOMIBUS_SECURITY_POLICY);
         final InputStream policyResourceInputStream = policyResource.getInputStream();
 

@@ -30,7 +30,6 @@ import eu.domibus.core.message.splitandjoin.SplitAndJoinConfigurationService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinHelper;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
 import eu.domibus.core.payload.PayloadProfileValidator;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.handler.BackendMessageValidator;
 import eu.domibus.core.plugin.handler.MessageSubmitterHelper;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
@@ -111,8 +110,8 @@ public class MessageSubmitterImplTest {
     @Injectable
     private SplitAndJoinService splitAndJoinService;
 
-    @Injectable
-    private PayloadFileStorageProvider storageProvider;
+   /* @Injectable
+    private PayloadFileStorageProvider storageProvider;*/
 
     @Injectable
     private MessagePropertyValidator messagePropertyValidator;

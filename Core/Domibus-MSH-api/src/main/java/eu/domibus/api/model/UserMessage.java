@@ -18,7 +18,7 @@ import java.util.Set;
         @NamedQuery(name = "UserMessage.findByMessageIdAndRole", query = "select um from UserMessage um where um.messageId=:MESSAGE_ID and um.mshRole=:MSH_ROLE"),
         @NamedQuery(name = "UserMessage.deleteMessages", query = "delete from UserMessage mi where mi.entityId in :IDS"),
         @NamedQuery(name = "UserMessage.findUserMessageByGroupId",
-                query = "select mf.userMessage from MessageFragmentEntity mf where mf.group.groupId = :GROUP_ID order by mf.fragmentNumber asc"),
+                query = "select mf.userMessage from MessageFragmentEntity mf where mf.group.groupId = :GROUP_ID and mf.userMessage.mshRole = :MSH_ROLE order by mf.fragmentNumber asc"),
         @NamedQuery(name = "UserMessage.find",
                 query = "select userMessage from UserMessage userMessage where userMessage.messageId IN :MESSAGEIDS"),
         @NamedQuery(name = "UserMessage.findTestMessageFromPartyToPartyDesc",

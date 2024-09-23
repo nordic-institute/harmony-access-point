@@ -1,6 +1,7 @@
 package eu.domibus.api.payload;
 
 import eu.domibus.api.model.PartInfo;
+import eu.domibus.api.model.PartInfoFileNameSpiDto;
 import eu.domibus.api.model.UserMessage;
 
 import java.util.List;
@@ -25,9 +26,9 @@ public interface PartInfoService {
 
     void clearFileSystemPayloads(List<PartInfo> partInfos);
 
-    void deletePayloadFiles(List<String> filenames);
+    void deletePayloadFiles(List<PartInfoFileNameSpiDto> filenames);
 
-    List<String> findFileSystemPayloadFilenames(List<Long> userMessageEntityIds);
+    List<PartInfoFileNameSpiDto> findFileSystemPayloadFilenames(List<Long> userMessageEntityIds);
 
     boolean scheduleSourceMessagePayloads(List<PartInfo> partInfos);
 

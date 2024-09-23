@@ -2,9 +2,11 @@ package eu.domibus.core.property;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.*;
+import eu.domibus.api.property.DataBaseEngine;
+import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyException;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.DomibusCacheConstants;
-import eu.domibus.core.spring.DomibusApplicationInitializerHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
@@ -42,8 +44,7 @@ public class DefaultDomibusConfigurationService implements DomibusConfigurationS
 
     @Override
     public String getConfigLocation() {
-        DomibusApplicationInitializerHelper domibusApplicationInitializerHelper = new DomibusApplicationInitializerHelper();
-        return domibusApplicationInitializerHelper.getTempDomibusConfigDirectory().getAbsolutePath();
+        return DomibusConfigLocationProvider.getDomibusConfigLocation();
     }
 
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "multitenantCache")

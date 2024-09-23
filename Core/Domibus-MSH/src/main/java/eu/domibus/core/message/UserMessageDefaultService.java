@@ -652,7 +652,8 @@ public class UserMessageDefaultService implements UserMessageService {
         LOG.debug("Deleting [{}] user messages", ids.size());
         LOG.trace("Deleting user messages [{}]", ids);
 
-        List<String> filenames = partInfoService.findFileSystemPayloadFilenames(ids);
+        List<PartInfoFileNameSpiDto> filenames = partInfoService.findFileSystemPayloadFilenames(ids);
+
         partInfoService.deletePayloadFiles(filenames);
 
         em.flush();

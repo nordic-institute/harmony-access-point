@@ -1,4 +1,4 @@
-package eu.domibus.configuration.api;
+package eu.domibus.configuration.spi;
 
 public enum SearchStrategy {
 

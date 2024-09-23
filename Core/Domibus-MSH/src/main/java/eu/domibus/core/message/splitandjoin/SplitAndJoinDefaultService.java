@@ -3,13 +3,12 @@ package eu.domibus.core.message.splitandjoin;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageHeaderType;
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
 import eu.domibus.api.model.splitandjoin.MessageFragmentEntity;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
 import eu.domibus.api.model.splitandjoin.MessageHeaderEntity;
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -31,10 +30,10 @@ import eu.domibus.core.message.*;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.message.receipt.AS4ReceiptService;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.PayloadPersistence;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorage;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -55,9 +54,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.activation.DataHandler;
 import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
-import javax.xml.transform.TransformerException;
 import java.io.*;
 import java.math.BigInteger;
 import java.nio.file.Files;
@@ -69,6 +68,7 @@ import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ATTACHMENT_TEMP_STORAGE_LOCATION;
 import static org.apache.commons.lang3.BooleanUtils.isTrue;
 
 /**
@@ -106,7 +106,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     protected PModeProvider pModeProvider;
 
     @Autowired
-    protected PayloadFileStorageProvider storageProvider;
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Autowired
     protected MessageUtil messageUtil;
@@ -208,7 +208,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
             throw new SplitAndJoinException("Could not get LegConfiguration", e);
         }
 
-        List<String> fragmentFiles;
+        List<SplitAndJoinFragmentMetadata> fragmentFiles;
         try {
             fragmentFiles = splitSourceMessage(sourceMessageFile, legConfiguration.getSplitting().getFragmentSize());
         } catch (IOException e) {
@@ -325,7 +325,6 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
             throw new SplitAndJoinException("Could not rejoin fragments: could not find group [" + groupId + "]");
         }
 
-
         final List<UserMessage> userMessageFragments = userMessageDao.findUserMessageByGroupId(groupId);
 
         if (messageGroupEntity.getFragmentCount() != userMessageFragments.size()) {
@@ -333,15 +332,16 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         }
 
 
-        List<File> fragmentFilesInOrder = new ArrayList<>();
+        List<DataHandler> fragmentFilesInOrder = new ArrayList<>();
         for (UserMessage userMessage : userMessageFragments) {
             List<PartInfo> partInfos = partInfoDao.findPartInfoByUserMessageEntityId(userMessage.getEntityId());
             final PartInfo partInfo = partInfos.iterator().next();
             final String fileName = partInfo.getFileName();
+            final DataHandler payloadDatahandler = partInfo.getPayloadDatahandler();
             if (StringUtils.isBlank(fileName)) {
                 throw new SplitAndJoinException("Could not rejoin fragments: filename is null for part [" + partInfo.getHref() + "]");
             }
-            fragmentFilesInOrder.add(new File(fileName));
+            fragmentFilesInOrder.add(payloadDatahandler);
         }
 
         final File sourceMessageFile = mergeSourceFile(fragmentFilesInOrder, messageGroupEntity);
@@ -364,7 +364,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
 
         try (InputStream rawInputStream = new FileInputStream(sourceMessageFileName)) {
             MessageImpl messageImpl = new MessageImpl();
-            final String temporaryDirectoryLocation = domibusPropertyProvider.getProperty(PayloadFileStorage.TEMPORARY_ATTACHMENT_STORAGE_LOCATION);
+            final String temporaryDirectoryLocation = domibusPropertyProvider.getProperty(DOMIBUS_ATTACHMENT_TEMP_STORAGE_LOCATION);
             LOG.debug("Using temporaryDirectoryLocation for attachments [{}]", temporaryDirectoryLocation);
             messageImpl.put(AttachmentDeserializer.ATTACHMENT_DIRECTORY, temporaryDirectoryLocation);
             messageImpl.setContent(InputStream.class, rawInputStream);
@@ -662,7 +662,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     }
 
 
-    protected List<String> splitSourceMessage(File sourceMessageFile, int fragmentSizeInMB) throws IOException {
+    protected List<SplitAndJoinFragmentMetadata> splitSourceMessage(File sourceMessageFile, int fragmentSizeInMB) throws IOException {
         LOG.debug("Source file [{}] will be split into fragments", sourceMessageFile);
 
         final long sourceSize = sourceMessageFile.length();
@@ -681,35 +681,38 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         } else {
             bytesPerSplit = sourceSize;
         }
-        final File storageDirectory = getFragmentStorageDirectory();
-        return splitSourceFileIntoFragments(sourceMessageFile, storageDirectory, fragmentCount, bytesPerSplit, remainingBytes);
+//        final File storageDirectory = getFragmentStorageDirectory();
+        return splitSourceFileIntoFragments(sourceMessageFile, fragmentCount, bytesPerSplit, remainingBytes);
     }
 
-    protected File getFragmentStorageDirectory() {
+    /*protected File getFragmentStorageDirectory() {
         final PayloadFileStorage currentStorage = storageProvider.getCurrentStorage();
         if (currentStorage.getStorageDirectory() == null || currentStorage.getStorageDirectory().getName() == null) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not store fragment payload. Please configure " + PayloadFileStorage.ATTACHMENT_STORAGE_LOCATION + " when using SplitAndJoin");
         }
         return currentStorage.getStorageDirectory();
-    }
+    }*/
 
-    protected List<String> splitSourceFileIntoFragments(File sourceMessageFile, File storageDirectory, long fragmentCount, long bytesPerSplit, long remainingBytes) throws IOException {
-        List<String> result = new ArrayList<>();
+    protected List<SplitAndJoinFragmentMetadata> splitSourceFileIntoFragments(File sourceMessageFile, long fragmentCount, long bytesPerSplit, long remainingBytes) throws IOException {
+        List<SplitAndJoinFragmentMetadata> result = new ArrayList<>();
 
         LOG.debug("Splitting SourceMessage [{}] into [{}] fragments, bytesPerSplit [{}], remainingBytes [{}]", sourceMessageFile, fragmentCount, bytesPerSplit, remainingBytes);
 
         int maxReadBufferSize = PayloadPersistence.DEFAULT_BUFFER_SIZE;
         try (RandomAccessFile raf = new RandomAccessFile(sourceMessageFile, "r")) {
             for (int index = 1; index <= fragmentCount; index++) {
-                final String fragmentFileName = getFragmentFileName(storageDirectory, sourceMessageFile.getName(), index);
-                result.add(fragmentFileName);
+                final String fragmentFileName = getFragmentFileName(sourceMessageFile.getName(), index);
                 saveFragmentPayload(bytesPerSplit, maxReadBufferSize, raf, fragmentFileName);
+                result.add(new SplitAndJoinFragmentMetadata(fragmentFileName, bytesPerSplit));
             }
             if (remainingBytes > 0) {
-                final String remainingFragmentFileName = getFragmentFileName(storageDirectory, sourceMessageFile.getName(), (fragmentCount + 1));
-                result.add(remainingFragmentFileName);
+                final String remainingFragmentFileName = getFragmentFileName(sourceMessageFile.getName(), (fragmentCount + 1));
+                result.add(new SplitAndJoinFragmentMetadata(remainingFragmentFileName, remainingBytes));
 
-                try (final FileOutputStream outputStream = new FileOutputStream(remainingFragmentFileName);
+                final Domain currentDomain = domainContextProvider.getCurrentDomain();
+                final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+
+                try (final OutputStream outputStream = domibusPayloadManagerSpiForCurrentDomain.getStreamForStoringPayload(currentDomain.getCode(), remainingFragmentFileName);
                      final BufferedOutputStream bw = new BufferedOutputStream(outputStream)) {
                     copyToOutputStream(raf, bw, remainingBytes);
                 }
@@ -721,8 +724,11 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     protected void saveFragmentPayload(long bytesPerSplit, int maxReadBufferSize, RandomAccessFile raf, final String fragmentFileName) throws IOException {
         LOG.debug("Saving fragment file [{}]", fragmentFileName);
 
-        try (final FileOutputStream fileOutputStream = new FileOutputStream(fragmentFileName);
-             BufferedOutputStream bw = new BufferedOutputStream(fileOutputStream)) {
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+
+        try (final OutputStream outputStream = domibusPayloadManagerSpiForCurrentDomain.getStreamForStoringPayload(currentDomain.getCode(), fragmentFileName);
+             BufferedOutputStream bw = new BufferedOutputStream(outputStream)) {
             if (bytesPerSplit > maxReadBufferSize) {
                 long numReads = bytesPerSplit / maxReadBufferSize;
                 long numRemainingRead = bytesPerSplit % maxReadBufferSize;
@@ -746,8 +752,8 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         }
     }
 
-    protected String getFragmentFileName(File outputDirectory, String sourceFileName, long fragmentNumber) {
-        return outputDirectory.getAbsolutePath() + File.separator + sourceFileName + FRAGMENT_FILENAME_SEPARATOR + fragmentNumber;
+    protected String getFragmentFileName(String sourceFileName, long fragmentNumber) {
+        return /*outputDirectory.getAbsolutePath() + File.separator +*/ sourceFileName + FRAGMENT_FILENAME_SEPARATOR + fragmentNumber;
     }
 
     protected String createContentType(String boundary, String start) {
@@ -756,10 +762,10 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         return contentType;
     }
 
-    protected File mergeSourceFile(List<File> fragmentFilesInOrder, MessageGroupEntity messageGroupEntity) {
-        final String temporaryDirectoryLocation = domibusPropertyProvider.getProperty(PayloadFileStorage.TEMPORARY_ATTACHMENT_STORAGE_LOCATION);
+    protected File mergeSourceFile(List<DataHandler> fragmentFilesInOrder, MessageGroupEntity messageGroupEntity) {
+        final String temporaryDirectoryLocation = domibusPropertyProvider.getProperty(DOMIBUS_ATTACHMENT_TEMP_STORAGE_LOCATION);
         if (StringUtils.isEmpty(temporaryDirectoryLocation)) {
-            throw new SplitAndJoinException("Could not rejoin fragments: the property [" + PayloadFileStorage.TEMPORARY_ATTACHMENT_STORAGE_LOCATION + "] is not defined");
+            throw new SplitAndJoinException("Could not rejoin fragments: the property [" + DOMIBUS_ATTACHMENT_TEMP_STORAGE_LOCATION + "] is not defined");
         }
         String sourceFileName = generateSourceFileName(temporaryDirectoryLocation);
         String outputFileName = sourceFileName;
@@ -800,10 +806,12 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         return StringUtils.isNotBlank(messageGroupEntity.getCompressionAlgorithm());
     }
 
-    protected void mergeFiles(List<File> files, OutputStream mergingStream) throws IOException {
-        for (File f : files) {
-            Files.copy(f.toPath(), mergingStream);
+    protected void mergeFiles(List<DataHandler> dataHandlers, OutputStream mergingStream) throws IOException {
+        for (DataHandler dataHandler : dataHandlers) {
+            final InputStream inputStream = dataHandler.getInputStream();
+            IOUtils.copy(inputStream, mergingStream, PayloadPersistence.DEFAULT_BUFFER_SIZE);
             mergingStream.flush();
+            inputStream.close();
         }
     }
 
@@ -862,7 +870,9 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
                     .build();
         }
 
-        if (storageProvider.isPayloadsPersistenceInDatabaseConfigured()) {
+        final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+
+        if (domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
             LOG.error("SplitAndJoin feature works only with payload storage configured on the file system");
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0002)

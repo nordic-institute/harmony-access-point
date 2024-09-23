@@ -1,10 +1,10 @@
 package eu.domibus.tomcat.activemq;
 
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.configuration.api.DomibusConfigurationProvider;
-import eu.domibus.configuration.api.DomibusResource;
-import eu.domibus.configuration.api.DomibusResourceType;
-import eu.domibus.core.spring.DomibusConfigurationProviderManager;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResourceType;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.jms.activemq.EmbeddedDomibusBrokerFactoryBean;
 import eu.domibus.jms.activemq.DomibusJMSActiveMQConfiguration;
@@ -51,7 +51,7 @@ public class DomibusActiveMQConfiguration {
     public BrokerFactoryBean activeMQBroker() {
         LOGGER.debug("Creating the embedded Active MQ broker from [{}]", activeMQConfigurationLocation);
 
-        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         final DomibusResource activeMQFileContentResource = domibusConfigurationProvider.getResource(activeMQConfigurationLocation, DomibusResourceType.DOMIBUS_EMBEDDED_ACTIVEMQ_FILE);
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
         final byte[] activeMQFileContent = domibusResourceUtil.domibusResourceToByteArray(activeMQFileContentResource);

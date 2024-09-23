@@ -1,9 +1,9 @@
-package eu.domibus.configuration.api;
+package eu.domibus.configuration.spi;
 
 
 import java.util.List;
 
-public interface DomibusConfigurationProvider {
+public interface DomibusConfigurationManagerSpi {
 
     //the location of the jar file containing the custom configuration provider
     String DOMIBUS_CONFIGURATION_PROVIDER_LOCATION = "domibus.configuration.provider.location";
@@ -36,9 +36,15 @@ public interface DomibusConfigurationProvider {
     void storeResource(DomibusResource domibusResource);
 
     /**
+     * Deletes the resource
+     * @param domibusResource The resource to delete
+     */
+    void deleteResource(DomibusResource domibusResource);
+
+    /**
      * Backup the provided Domibus resource into the provided location.
      * @param domibusResource The Domibus resource to backup
-     * @param location The location can be relative to the original resource
+     * @param location The backup location is relative to the original resource location
      */
     void backupResource(DomibusResource domibusResource, String location);
 
@@ -56,5 +62,5 @@ public interface DomibusConfigurationProvider {
      * @param description The description of the resource normally it is a value from DomibusResourceType class. It can contain the name or the type of the resource eg domibus.properties, pluginJar, extensionJar, etc
      * @return The found resources
      */
-    List<DomibusResource> findFiles(String parent, String pattern, String description);
+    List<DomibusResource> findFiles(String parent, String pattern, List<String> excludeIfContaining, String description);
 }

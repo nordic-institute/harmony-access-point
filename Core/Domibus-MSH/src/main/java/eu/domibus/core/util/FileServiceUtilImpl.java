@@ -2,9 +2,9 @@ package eu.domibus.core.util;
 
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.util.FileServiceUtil;
-import eu.domibus.configuration.api.DomibusConfigurationProvider;
-import eu.domibus.configuration.api.DomibusResource;
-import eu.domibus.core.spring.DomibusConfigurationProviderManager;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -62,7 +62,7 @@ public class FileServiceUtilImpl implements FileServiceUtil {
     }
 
     public byte[] getContentFromFile(String location, String name) throws IOException {
-        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         final DomibusResource domibusResource = domibusConfigurationProvider.getResource(location, name);
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
         return domibusResourceUtil.domibusResourceToByteArray(domibusResource);

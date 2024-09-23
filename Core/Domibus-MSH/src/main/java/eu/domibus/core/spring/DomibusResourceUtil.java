@@ -2,7 +2,7 @@ package eu.domibus.core.spring;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
-import eu.domibus.configuration.api.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResource;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.springframework.core.io.ByteArrayResource;

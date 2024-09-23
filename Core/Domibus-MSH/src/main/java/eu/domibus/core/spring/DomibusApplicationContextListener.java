@@ -15,7 +15,7 @@ import eu.domibus.core.ebms3.receiver.MSHWebserviceConfiguration;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
 import eu.domibus.core.message.dictionary.StaticDictionaryService;
 import eu.domibus.core.metrics.JmsQueueCountSetScheduler;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
+import eu.domibus.core.payload.persistence.PayloadPersistence;
 import eu.domibus.core.plugin.initializer.PluginInitializerProvider;
 import eu.domibus.core.plugin.routing.BackendFilterInitializerService;
 import eu.domibus.core.plugin.routing.RoutingService;
@@ -84,7 +84,7 @@ public class DomibusApplicationContextListener {
 
     protected JmsQueueCountSetScheduler jmsQueueCountSetScheduler;
 
-    protected PayloadFileStorageProvider payloadFileStorageProvider;
+    protected PayloadPersistence payloadPersistence;
 
     protected RoutingService routingService;
 
@@ -110,7 +110,7 @@ public class DomibusApplicationContextListener {
                                              BackendConnectorService backendConnectorService,
                                              MessageListenerContainerInitializer messageListenerContainerInitializer,
                                              JmsQueueCountSetScheduler jmsQueueCountSetScheduler,
-                                             PayloadFileStorageProvider payloadFileStorageProvider,
+                                             PayloadPersistence payloadPersistence,
                                              RoutingService routingService,
                                              DomibusQuartzStarter domibusQuartzStarter,
                                              EArchiveFileStorageProvider eArchiveFileStorageProvider,
@@ -130,7 +130,7 @@ public class DomibusApplicationContextListener {
         this.backendConnectorService = backendConnectorService;
         this.messageListenerContainerInitializer = messageListenerContainerInitializer;
         this.jmsQueueCountSetScheduler = jmsQueueCountSetScheduler;
-        this.payloadFileStorageProvider = payloadFileStorageProvider;
+        this.payloadPersistence = payloadPersistence;
         this.routingService = routingService;
         this.domibusQuartzStarter = domibusQuartzStarter;
         this.eArchiveFileStorageProvider = eArchiveFileStorageProvider;
@@ -150,9 +150,9 @@ public class DomibusApplicationContextListener {
 
         initialize();
 
-        final File domibusTempConfigDirectory = new DomibusApplicationInitializerHelper().getTempDomibusConfigDirectory();
+     /*   final File domibusTempConfigDirectory = new DomibusApplicationInitializerHelper().getTempDomibusConfigDirectory();
         LOG.info("Deleting temporary directory [{}]", domibusTempConfigDirectory);
-        FileUtils.deleteQuietly(domibusTempConfigDirectory);
+        FileUtils.deleteQuietly(domibusTempConfigDirectory);*/
 
         LOG.info("Finished processing ContextRefreshedEvent");
     }
@@ -213,7 +213,7 @@ public class DomibusApplicationContextListener {
         backendConnectorService.ensureValidConfiguration();
 
         jmsQueueCountSetScheduler.initialize();
-        payloadFileStorageProvider.initialize();
+        payloadPersistence.initializePayloadPersistence();
 
         eArchiveFileStorageProvider.initialize();
 

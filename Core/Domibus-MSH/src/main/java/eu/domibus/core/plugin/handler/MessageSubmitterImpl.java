@@ -28,11 +28,12 @@ import eu.domibus.core.message.dictionary.MpcDictionaryService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinConfigurationService;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.InvalidPayloadSizeException;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
 import eu.domibus.core.pmode.PModeDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -86,7 +87,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     private final UserMessageLogDefaultService userMessageLogService;
 
-    private final PayloadFileStorageProvider storageProvider;
+
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     private final ErrorLogService errorLogService;
 
@@ -116,7 +118,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     public MessageSubmitterImpl(AuthUtils authUtils, SplitAndJoinConfigurationService splitAndJoinConfigurationService,
                                 PModeDefaultService pModeDefaultService, SubmissionAS4Transformer transformer, MessagingService messagingService,
-                                UserMessageLogDefaultService userMessageLogService, PayloadFileStorageProvider storageProvider, ErrorLogService errorLogService,
+                                UserMessageLogDefaultService userMessageLogService,
+                                DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider, ErrorLogService errorLogService,
                                 PModeProvider pModeProvider, MessageIdGenerator messageIdGenerator, BackendMessageValidator backendMessageValidator,
                                 MessageExchangeService messageExchangeService, MessageFragmentDao messageFragmentDao,
                                 MpcDictionaryService mpcDictionaryService, UserMessageValidatorSpiService userMessageValidatorSpiService,
@@ -128,7 +131,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         this.transformer = transformer;
         this.messagingService = messagingService;
         this.userMessageLogService = userMessageLogService;
-        this.storageProvider = storageProvider;
+        this.domibusPayloadManagerSpiProvider = domibusPayloadManagerSpiProvider;
         this.errorLogService = errorLogService;
         this.pModeProvider = pModeProvider;
         this.messageIdGenerator = messageIdGenerator;
@@ -219,7 +222,9 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             final boolean splitAndJoin = splitAndJoinConfigurationService.mayUseSplitAndJoin(legConfiguration);
             userMessage.setSourceMessage(splitAndJoin);
 
-            if (splitAndJoin && storageProvider.isPayloadsPersistenceInDatabaseConfigured()) {
+            final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+
+            if (splitAndJoin && domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
                 LOG.error("SplitAndJoin feature needs payload storage on the file system");
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0002)
@@ -368,7 +373,9 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                     .mshRole(MSHRole.SENDING)
                     .build();
         } catch (InvalidPayloadSizeException e) {
-            if (storageProvider.isPayloadsPersistenceFileSystemConfigured() && !e.isPayloadSavedAsync()) {
+            final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+
+            if (!domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase() && !e.isPayloadSavedAsync()) {
                 //in case of Split&Join async payloads saving - PartInfo.getFileName will not point
                 //to internal storage folder so we will not delete them
                 partInfoService.clearFileSystemPayloads(partInfos);
@@ -399,7 +406,9 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                     .mshRole(MSHRole.SENDING)
                     .build();
         } catch (InvalidPayloadSizeException e) {
-            if (storageProvider.isPayloadsPersistenceFileSystemConfigured() && !e.isPayloadSavedAsync()) {
+            final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+
+            if (!domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase() && !e.isPayloadSavedAsync()) {
                 //in case of Split&Join async payloads saving - PartInfo.getFileName will not point
                 //to internal storage folder so we will not delete them
                 partInfoService.clearFileSystemPayloads(partInfos);

@@ -3,9 +3,9 @@ package eu.domibus.core.property;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.configuration.api.DomibusConfigurationProvider;
-import eu.domibus.configuration.api.DomibusResource;
-import eu.domibus.configuration.api.DomibusResourceType;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResourceType;
 import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -64,7 +64,7 @@ public class DomibusPropertyConfiguration {
         return result;
     }
 
-    public PropertiesFactoryBean domibusProperties(DomibusConfigurationProvider domibusConfigurationProvider) throws IOException {
+    public PropertiesFactoryBean domibusProperties(DomibusConfigurationManagerSpi domibusConfigurationProvider) throws IOException {
         PropertiesFactoryBean result = new PropertiesFactoryBean();
         result.setIgnoreResourceNotFound(true);
         result.setFileEncoding(StandardCharsets.UTF_8.name());
@@ -96,7 +96,7 @@ public class DomibusPropertyConfiguration {
         if (isMultitenancy) {
             LOG.info("Adding domain property files with pattern", MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX);
 
-            List<DomibusResource> tenantConfigurationResources = domibusConfigurationProvider.findFiles(DOMAINS_HOME, MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX, DomibusResourceType.DOMIBUS_TENANT_PROPERTIES_FILE);
+            List<DomibusResource> tenantConfigurationResources = domibusConfigurationProvider.findFiles(DOMAINS_HOME, MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX, List.of("backup"), DomibusResourceType.DOMIBUS_TENANT_PROPERTIES_FILE);
             tenantConfigurationResources = tenantConfigurationResources.stream()
                     .filter(domibusResource -> !domibusResource.getName().equalsIgnoreCase("super-domibus.properties"))
                     .collect(Collectors.toList());
@@ -143,7 +143,7 @@ public class DomibusPropertyConfiguration {
         }
 
 
-        final List<DomibusResource> pluginResourceList = domibusConfigurationProvider.findFiles(PLUGINS_CONFIG_HOME, "-plugin.properties", DomibusResourceType.DOMIBUS_PLUGIN_PROPERTIES_FILE);
+        final List<DomibusResource> pluginResourceList = domibusConfigurationProvider.findFiles(PLUGINS_CONFIG_HOME, "-plugin.properties", new ArrayList<>(), DomibusResourceType.DOMIBUS_PLUGIN_PROPERTIES_FILE);
         LOG.debug("Adding the following plugin configuration files [{}]", pluginResourceList);
 
         for (DomibusResource pluginJarResource : pluginResourceList) {
@@ -153,7 +153,7 @@ public class DomibusPropertyConfiguration {
         }
 
         if (isMultitenancy) {
-            final List<DomibusResource> domainPluginResourceList = domibusConfigurationProvider.findFiles(PLUGINS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-plugin.properties", DomibusResourceType.DOMIBUS_TENANT_PLUGIN_PROPERTIES_FILE);
+            final List<DomibusResource> domainPluginResourceList = domibusConfigurationProvider.findFiles(PLUGINS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-plugin.properties", new ArrayList<>(), DomibusResourceType.DOMIBUS_TENANT_PLUGIN_PROPERTIES_FILE);
             LOG.debug("Adding the following domain plugin configuration files [{}]", domainPluginResourceList);
             for (DomibusResource pluginJarResource : domainPluginResourceList) {
                 LOG.info("Adding domain plugin configuration file [{}]", pluginJarResource.getLocation());
@@ -163,7 +163,7 @@ public class DomibusPropertyConfiguration {
         }
 
 
-        final List<DomibusResource> extensionResourceList = domibusConfigurationProvider.findFiles(EXTENSIONS_CONFIG_HOME, "-extension.properties", DomibusResourceType.DOMIBUS_EXTENSION_PROPERTIES_FILE);
+        final List<DomibusResource> extensionResourceList = domibusConfigurationProvider.findFiles(EXTENSIONS_CONFIG_HOME, "-extension.properties", new ArrayList<>(), DomibusResourceType.DOMIBUS_EXTENSION_PROPERTIES_FILE);
         LOG.debug("Adding the following extension configuration files [{}]", extensionResourceList);
         for (DomibusResource extensionJarResource : extensionResourceList) {
             LOG.info("Adding extension configuration file [{}]", extensionJarResource.getLocation());
@@ -172,7 +172,7 @@ public class DomibusPropertyConfiguration {
         }
 
         if (isMultitenancy) {
-            final List<DomibusResource> domainExtensionResourceList = domibusConfigurationProvider.findFiles(EXTENSIONS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-extension.properties", DomibusResourceType.DOMIBUS_TENANT_EXTENSION_PROPERTIES_FILE);
+            final List<DomibusResource> domainExtensionResourceList = domibusConfigurationProvider.findFiles(EXTENSIONS_CONFIG_HOME + File.separator + DOMAINS_HOME, "-extension.properties", new ArrayList<>(), DomibusResourceType.DOMIBUS_TENANT_EXTENSION_PROPERTIES_FILE);
             LOG.debug("Adding the following domain extension configuration files [{}]", domainExtensionResourceList);
             for (DomibusResource domainExtensionJarResource : domainExtensionResourceList) {
                 LOG.info("Adding domain extension configuration file [{}]", domainExtensionJarResource.getLocation());

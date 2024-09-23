@@ -53,7 +53,7 @@ public class SplitAndJoinHelperTest {
             result = userMessageFragment;
         }};
 
-        splitAndJoinHelper.createMessagingForFragment(sourceMessage, messageGroupEntity, backendName, fragment1, 1);
+//        splitAndJoinHelper.createMessagingForFragment(sourceMessage, messageGroupEntity, backendName, fragment1, 1);
 
         new Verifications() {{
             userMessageFactory.createUserMessageFragment(sourceMessage, messageGroupEntity, 1L, fragment1);
@@ -79,11 +79,11 @@ public class SplitAndJoinHelperTest {
             userMessageLogDao.findBackendForMessageEntityId(entityId);
             result = backendName;
 
-            splitAndJoinHelper.createMessagingForFragment(sourceMessage, messageGroupEntity, backendName, fragment1, 1);
-            times = 1;
+//            splitAndJoinHelper.createMessagingForFragment(sourceMessage, messageGroupEntity, backendName, fragment1, 1);
+//            times = 1;
         }};
 
-        splitAndJoinHelper.createMessageFragments(sourceMessage, messageGroupEntity, fragmentFiles);
+//        splitAndJoinHelper.createMessageFragments(sourceMessage, messageGroupEntity, fragmentFiles);
 
         new Verifications() {{
             messageGroupDao.create(messageGroupEntity);

@@ -7,16 +7,15 @@ import eu.domibus.api.multitenancy.DomainsAware;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.configuration.api.DomibusConfigurationProvider;
-import eu.domibus.configuration.api.DomibusResource;
-import eu.domibus.configuration.api.DomibusResourceType;
-import eu.domibus.core.spring.DomibusConfigurationProviderManager;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResourceType;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.codec.digest.DigestUtils;
-import org.apache.commons.io.FileUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -165,7 +164,7 @@ public class GatewayConfigurationValidator implements DomainsAware {
     }
 
     private void validateFileHash(String filename, String expectedHash) throws IOException {
-        final DomibusConfigurationProvider configurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationManagerSpi configurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         try {
             final DomibusResource resource = configurationProvider.getResource(filename, DomibusResourceType.DOMIBUS_PROPERTIES_FILE);
             final byte[] domibusPropertiesByteArray = new DomibusResourceUtil().domibusResourceToByteArray(resource);

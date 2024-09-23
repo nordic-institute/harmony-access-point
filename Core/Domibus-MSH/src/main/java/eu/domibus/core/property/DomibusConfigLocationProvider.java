@@ -1,11 +1,15 @@
 package eu.domibus.core.property;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.io.FileUtils;
 
-import javax.servlet.ServletContext;
+import java.io.File;
+import java.io.IOException;
 
 /**
  * @author Cosmin Baciu
@@ -15,12 +19,34 @@ public class DomibusConfigLocationProvider {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusConfigLocationProvider.class);
 
-    public String getDomibusConfigLocation() {
-        String domibusConfigLocation = System.getProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION);
-        if (StringUtils.isNotBlank(domibusConfigLocation)) {
-            LOG.info("Property [{}] is configured as a system property with [{}]", DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION, domibusConfigLocation);
-            return domibusConfigLocation;
+    public static String getDomibusConfigLocation() {
+        if (DomibusConfigurationManagerSpiProvider.isCustomConfigurationProviderUsed()) {
+            //plugins jars and logback will be copied into this temporary location so that they can be loaded
+            final File tempDomibusConfigDirectory = getTempDomibusConfigDirectory();
+            LOG.debug("Custom configuration provider is used: using Domibus config location [{}]", tempDomibusConfigDirectory);
+            return tempDomibusConfigDirectory.getAbsolutePath();
         }
-        return null;
+
+        return getDefaultDomibusConfigLocation();
+    }
+
+    protected static String getDefaultDomibusConfigLocation() {
+        return System.getProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION);
+    }
+
+    protected static File getTempDomibusConfigDirectory() {
+        final String javaTempDir = System.getProperty("java.io.tmpdir");
+        final File domibusTemporaryConfig = new File(javaTempDir, "domibusConfig");
+
+        if (!domibusTemporaryConfig.exists()) {
+            try {
+                LOG.info("Creating directory [{}]", domibusTemporaryConfig);
+                FileUtils.forceMkdir(domibusTemporaryConfig);
+            } catch (IOException e) {
+                throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not create directory [" + domibusTemporaryConfig + "]", e);
+            }
+        }
+
+        return domibusTemporaryConfig;
     }
 }

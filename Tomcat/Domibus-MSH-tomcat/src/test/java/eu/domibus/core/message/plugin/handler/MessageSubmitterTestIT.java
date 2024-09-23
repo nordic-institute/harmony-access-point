@@ -22,7 +22,7 @@ import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
+//import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorHelper;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryAssertionUtil;
@@ -93,8 +93,8 @@ public class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     @Autowired
     UserMessageDefaultService userMessageDefaultService;
 
-    @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;
+/*    @Autowired
+    protected PayloadFileStorageProvider payloadFileStorageProvider;*/
 
     @Autowired
     MessageSenderService messageSenderService;

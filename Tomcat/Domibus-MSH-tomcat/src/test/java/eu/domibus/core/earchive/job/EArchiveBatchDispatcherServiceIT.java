@@ -18,7 +18,6 @@ import eu.domibus.core.earchive.EArchiveBatchUserMessageDao;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -72,8 +71,8 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractTomcatTestIT {
     @Autowired
     private BackendConnectorProvider backendConnectorProvider;
 
-    @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;
+  /*  @Autowired
+    protected PayloadFileStorageProvider payloadFileStorageProvider;*/
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;

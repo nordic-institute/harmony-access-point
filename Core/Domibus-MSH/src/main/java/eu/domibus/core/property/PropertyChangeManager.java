@@ -1,12 +1,18 @@
 package eu.domibus.core.property;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyChangeNotifier;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
+import eu.domibus.api.util.DomibusIOUtil;
 import eu.domibus.api.util.RegexUtil;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.ext.domain.DomainDTO;
@@ -19,9 +25,10 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MutablePropertySources;
 import org.springframework.stereotype.Service;
 
-import java.io.File;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.nio.file.Files;
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_BACKUP_HISTORY_MAX;
@@ -63,6 +70,8 @@ public class PropertyChangeManager {
 
     private final RegexUtil regexUtil;
 
+    protected DomibusIOUtil domibusIoUtil;
+
     public PropertyChangeManager(GlobalPropertyMetadataManager globalPropertyMetadataManager,
                                  PropertyRetrieveManager propertyRetrieveManager,
                                  PropertyProviderHelper propertyProviderHelper,
@@ -70,7 +79,8 @@ public class PropertyChangeManager {
                                  // needs to be lazy because we do have a conceptual cyclic dependency:
                                  // BeanX->PropertyProvider->PropertyChangeManager->PropertyChangeNotifier->PropertyChangeListenerX->BeanX
                                  @Lazy DomibusPropertyChangeNotifier propertyChangeNotifier, DomibusLocalCacheService domibusLocalCacheService,
-                                 DomibusConfigurationService domibusConfigurationService, BackupService backupService, DomibusCoreMapper coreMapper, RegexUtil regexUtil) {
+                                 DomibusConfigurationService domibusConfigurationService, BackupService backupService, DomibusCoreMapper coreMapper, RegexUtil regexUtil,
+                                 DomibusIOUtil domibusIoUtil) {
         this.propertyRetrieveManager = propertyRetrieveManager;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
         this.propertyProviderHelper = propertyProviderHelper;
@@ -81,6 +91,7 @@ public class PropertyChangeManager {
         this.backupService = backupService;
         this.coreMapper = coreMapper;
         this.regexUtil = regexUtil;
+        this.domibusIoUtil = domibusIoUtil;
     }
 
     protected void setPropertyValue(Domain domain, String propertyName, String propertyValue, boolean broadcast) throws DomibusPropertyException {
@@ -115,7 +126,7 @@ public class PropertyChangeManager {
         try {
             saveInFile(domain, propertyName, propertyValue, propertyKey);
         } catch (Exception ex) {
-            LOG.warn("Could not persist the property [{}] value [{}] in the file; reverting to [{}]", propertyName, propertyValue, oldValue);
+            LOG.warn("Could not persist the property [{}] value [{}] in the file; reverting to [{}]", propertyName, propertyValue, oldValue, ex);
             setValueInDomibusPropertySource(propertyKey, oldValue);
             throw ex;
         }
@@ -203,20 +214,16 @@ public class PropertyChangeManager {
     }
 
     protected void saveInFile(Domain domain, String propertyName, String propertyValue, String propertyKey) {
-        File propertyFile = getConfigurationFile(domain, propertyName);
+        DomibusResource propertyFile = getConfigurationFile(domain, propertyName);
         replacePropertyInFile(propertyFile, propertyKey, propertyValue, domain);
     }
 
-    private File getConfigurationFile(Domain domain, String propertyName) {
+    private DomibusResource getConfigurationFile(Domain domain, String propertyName) {
         DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
         if (StringUtils.equalsAny(propMeta.getModule(), MSH, UNKNOWN)) {
             LOG.debug("Getting property file for MSH property [{}] on domain [{}].", propertyName, domain);
             String domibusPropertyFileName = getDomibusPropertyFileName(domain, propMeta);
-            File propertyFile = getFile(domibusPropertyFileName);
-            if (!Files.exists(propertyFile.toPath())) {
-                throw new DomibusPropertyException(String.format("MSH property file for domain [%s] could not be found at the location [%s]", domain, domibusPropertyFileName));
-            }
-            return propertyFile;
+            return getResource(domibusPropertyFileName);
         } else {
             DomibusPropertyManagerExt manager = globalPropertyMetadataManager.getManagerForProperty(propertyName);
             LOG.debug("Getting property file of external module [{}] property [{}] on domain [{}].", manager.getClass(), propertyName, domain);
@@ -259,11 +266,11 @@ public class PropertyChangeManager {
         throw new DomibusPropertyException(String.format("Property [%s] is not applicable for domain usage so it cannot be set.", propMeta.getName()));
     }
 
-    private File getExternalModulePropertyFile(Domain domain, DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
+    private DomibusResource getExternalModulePropertyFile(Domain domain, DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
         if (!propertyProviderHelper.isMultiTenantAware()) {
             String configurationFileName = manager.getConfigurationFileName();
             LOG.debug("Properties file name in single-tenancy mode for property [{}] is [{}].", propMeta.getName(), configurationFileName);
-            return getOrCreateFile(domain, propMeta, configurationFileName);
+            return getOrCreateDomibusResource(domain, propMeta, configurationFileName);
         }
 
         if (domain != null) {
@@ -272,86 +279,112 @@ public class PropertyChangeManager {
         return getGlobalExternalModulePropertyFile(manager, propMeta);
     }
 
-    private File getOrCreateFile(Domain domain, DomibusPropertyMetadata propMeta, String configurationFileName) {
-        File propertyFile = getFile(configurationFileName);
-        if (!Files.exists(propertyFile.toPath())) {
-            LOG.info("Domain properties file for module [{}] and domain [{}] could not be found at the location [{}]; creating it now.",
-                    propMeta.getName(), domain, configurationFileName);
-            try {
-                File parent = propertyFile.getParentFile();
-                if (parent != null && !parent.exists() && !parent.mkdirs()) {
-                    throw new DomibusPropertyException("Couldn't create path: " + propertyFile);
-                }
-                propertyFile = Files.createFile(propertyFile.toPath()).toFile();
-            } catch (IOException e) {
-                throw new DomibusPropertyException(String.format("Could not create the domain properties file for module [%s] and domain [%s] at the location [%s].",
-                        propMeta.getName(), domain, configurationFileName), e);
-            }
+    private DomibusResource getOrCreateDomibusResource(Domain domain, DomibusPropertyMetadata propMeta, String configurationFileName) {
+        DomibusResource resource = null;
+        try {
+            resource = getResource(configurationFileName);
+        } catch (DomibusCoreException e) {
+            LOG.info("Domain properties file for module [{}] and domain [{}] could not be found at the location [{}]", propMeta.getName(), domain, configurationFileName);
+            //we write the stacktrace in debug
+            LOG.debug("Domain properties file for module [{}] and domain [{}] could not be found at the location [{}]", propMeta.getName(), domain, configurationFileName, e);
         }
-        return propertyFile;
+
+
+        if (resource == null) {
+            //we create an empty resource so that the property will be written into later on
+            resource = new DomibusResource(configurationFileName, configurationFileName, configurationFileName, null, null, null);
+        }
+        return resource;
     }
 
-    private File getGlobalExternalModulePropertyFile(DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
+    private DomibusResource getGlobalExternalModulePropertyFile(DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
         if (propMeta.isGlobal()) {
             String configurationFileName = manager.getConfigurationFileName();
             LOG.debug("Properties file name in multi-tenancy mode for global property [{}] is [{}].", propMeta.getName(), configurationFileName);
-            File propertyFile = getFile(configurationFileName);
-            if (!Files.exists(propertyFile.toPath())) {
+
+            try {
+                return getResource(configurationFileName);
+            } catch (DomibusCoreException e) {
                 throw new DomibusPropertyException(String.format("Global properties file for module [%s] could not be found at the location [%s]",
                         propMeta.getName(), configurationFileName));
             }
-            return propertyFile;
         }
         throw new DomibusPropertyException(String.format("Property [%s] is not applicable for global usage so it cannot be set.", propMeta.getName()));
     }
 
-    private File getDomainExternalModulePropertyFile(Domain domain, DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
+    private DomibusResource getDomainExternalModulePropertyFile(Domain domain, DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
         if (propMeta.isDomain()) {
             DomainDTO extDomain = coreMapper.domainToDomainDTO(domain);
             String configurationFileName = manager.getConfigurationFileName(extDomain)
                     .orElseThrow(() -> new DomibusPropertyException(String.format("Could not find properties file name for external module [%s] on domain [%s].",
                             manager.getClass(), domain)));
             LOG.debug("Properties file name in multi-tenancy mode for property [{}] on domain [{}] is [{}].", propMeta.getName(), domain, configurationFileName);
-            return getOrCreateFile(domain, propMeta, configurationFileName);
+            return getOrCreateDomibusResource(domain, propMeta, configurationFileName);
         }
         throw new DomibusPropertyException(String.format("Property [%s] is not applicable for domain usage so it cannot be set.", propMeta.getName()));
     }
 
-    private File getFile(String domibusPropertyFileName) {
-        String fullName = domibusConfigurationService.getConfigLocation() + File.separator + domibusPropertyFileName;
-        return new File(fullName);
+    private DomibusResource getResource(String domibusPropertyFileName) {
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+
+        try {
+            return domibusConfigurationProvider.getResource(domibusPropertyFileName, domibusPropertyFileName);
+        } catch (DomibusCoreException e) {
+            throw new DomibusPropertyException(String.format("Could not get content for file [%s]", domibusPropertyFileName), e);
+        }
     }
 
-    protected void replacePropertyInFile(File configurationFile, String propertyName, String newPropertyValue, Domain domain) {
+    protected void replacePropertyInFile(DomibusResource configurationFile, String propertyName, String newPropertyValue, Domain domain) {
         final List<String> lines = replaceOrAddProperty(configurationFile, propertyName, newPropertyValue);
 
         manageBackups(configurationFile, domain);
 
-        try {
+        try (ByteArrayInputStream byteArrayInputStream = domibusIoUtil.linesToInputStream(lines)) {
+            //we set the new content on the resource
+            configurationFile.setInputStream(byteArrayInputStream);
+            final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+            domibusConfigurationProvider.storeResource(configurationFile);
+        } catch (DomibusCoreException | IOException e) {
+            throw new DomibusPropertyException(String.format("Could not write property [%s] to file [%s] ", propertyName, configurationFile), e);
+        }
+
+        /*try {
             Files.write(configurationFile.toPath(), lines);
         } catch (IOException e) {
             throw new DomibusPropertyException(String.format("Could not write property [%s] to file [%s] ", propertyName, configurationFile), e);
-        }
+        }*/
     }
 
-    protected List<String> replaceOrAddProperty(File configurationFile, String propertyName, String newPropertyValue) {
+    protected List<String> replaceOrAddProperty(DomibusResource configurationFileResource, String
+            propertyName, String newPropertyValue) {
         String propertyNameValueLine = propertyName + PROPERTY_VALUE_DELIMITER + newPropertyValue;
         try {
-            List<String> lines = Files.readAllLines(configurationFile.toPath());
+            List<String> lines = getDomibusResourceLines(configurationFileResource);
             // to make sure we do not replace a property that lists other props (like encryption.property)
             int i = findLineWithProperty(propertyName, lines);
             if (i >= 0) {
-                LOG.debug("Replacing property [{}] in file [{}] with value [{}].", propertyName, configurationFile.getName(), newPropertyValue);
+                LOG.debug("Replacing property [{}] with value [{}].", propertyName, newPropertyValue);
                 lines.set(i, propertyNameValueLine);
             } else {
                 // could not find, so just add at the end
-                LOG.debug("Could not find property [{}] in file [{}] (probably it had a fall-back value set in the global file); adding value [{}] at the end of the file.",
-                        propertyName, configurationFile.getName(), newPropertyValue);
+                LOG.debug("Could not find property [{}] (probably it had a fall-back value set in the global file); adding value [{}] at the end of the file.",
+                        propertyName, newPropertyValue);
                 lines.add(propertyNameValueLine);
             }
             return lines;
+        } catch (DomibusCoreException e) {
+            throw new DomibusPropertyException(String.format("Could not replace property [%s] with value [%s]", propertyName, newPropertyValue), e);
+        }
+    }
+
+    protected List<String> getDomibusResourceLines(DomibusResource configurationFileResource) {
+        try (final InputStream inputStream = configurationFileResource.getInputStream()) {
+            if (inputStream == null) {
+                return new ArrayList<>();
+            }
+            return domibusIoUtil.readLines(inputStream);
         } catch (IOException e) {
-            throw new DomibusPropertyException(String.format("Could not replace properties: could not read configuration file [%s]", configurationFile), e);
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not close input stream", e);
         }
     }
 
@@ -369,19 +402,19 @@ public class PropertyChangeManager {
         return -1;
     }
 
-    private void manageBackups(File configurationFile, Domain domain) {
+    private void manageBackups(DomibusResource configurationResource, Domain domain) {
         Integer period = getPropertyValueAsInteger(domain, DOMIBUS_PROPERTY_BACKUP_PERIOD_MIN, 24);
         try {
-            backupService.backupFileIfOlderThan(configurationFile, "backups", period);
+            backupService.backupFileIfOlderThan(configurationResource, "backups", period);
         } catch (IOException e) {
-            throw new DomibusPropertyException(String.format("Could not back up [%s]", configurationFile), e);
+            throw new DomibusPropertyException(String.format("Could not back up [%s]", configurationResource), e);
         }
 
         Integer maxFiles = getPropertyValueAsInteger(domain, DOMIBUS_PROPERTY_BACKUP_HISTORY_MAX, 10);
         try {
-            backupService.deleteBackupsIfMoreThan(configurationFile, maxFiles);
+            backupService.deleteBackupsIfMoreThan(configurationResource, maxFiles);
         } catch (IOException e) {
-            LOG.info("Could not delete back up history for [{}] due to [{}]", configurationFile, e);
+            LOG.info("Could not delete back up history for [{}] due to [{}]", configurationResource, e);
         }
     }
 

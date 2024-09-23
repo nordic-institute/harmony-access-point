@@ -1,19 +1,29 @@
-package eu.domibus.configuration.api;
+package eu.domibus.configuration.spi;
 
 import java.io.InputStream;
+import java.time.Instant;
 
 public class DomibusResource {
 
     protected String name;
     protected String description;
+    protected String parentLocation;
     protected String location;
+    protected Instant lastModified;
     protected InputStream inputStream;
 
-    public DomibusResource(String name, String description, String location, InputStream inputStream) {
+    public DomibusResource(String name,
+                           String description,
+                           String location,
+                           String parentLocation,
+                           InputStream inputStream,
+                           Instant lastModified) {
         this.name = name;
         this.description = description;
         this.location = location;
+        this.parentLocation  = parentLocation;
         this.inputStream = inputStream;
+        this.lastModified = lastModified;
     }
 
     public String getName() {
@@ -46,5 +56,21 @@ public class DomibusResource {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public Instant getLastModified() {
+        return lastModified;
+    }
+
+    public void setLastModified(Instant lastModified) {
+        this.lastModified = lastModified;
+    }
+
+    public String getParentLocation() {
+        return parentLocation;
+    }
+
+    public void setParentLocation(String parentLocation) {
+        this.parentLocation = parentLocation;
     }
 }

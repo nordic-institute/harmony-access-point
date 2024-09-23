@@ -16,7 +16,6 @@ import eu.domibus.core.message.compression.CompressionException;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.payload.persistence.PayloadPersistence;
-import eu.domibus.core.payload.persistence.PayloadPersistenceProvider;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -54,7 +53,7 @@ public class MessagingServiceImpl implements MessagingService {
     protected UserMessageDao userMessageDao;
 
     @Autowired
-    protected PayloadPersistenceProvider payloadPersistenceProvider;
+    protected PayloadPersistence payloadPersistence;
 
     @Autowired
     protected DomainContextProvider domainContextProvider;
@@ -178,7 +177,6 @@ public class MessagingServiceImpl implements MessagingService {
     }
 
     protected void storeIncomingPayload(PartInfo partInfo, UserMessage userMessage, LegConfiguration legConfiguration) throws IOException {
-        final PayloadPersistence payloadPersistence = payloadPersistenceProvider.getPayloadPersistence(partInfo, userMessage);
         payloadPersistence.storeIncomingPayload(partInfo, userMessage, legConfiguration);
 
         // Log Payload size
@@ -187,7 +185,6 @@ public class MessagingServiceImpl implements MessagingService {
     }
 
     protected void storeOutgoingPayload(PartInfo partInfo, UserMessage userMessage, final LegConfiguration legConfiguration, String backendName) throws IOException, EbMS3Exception {
-        final PayloadPersistence payloadPersistence = payloadPersistenceProvider.getPayloadPersistence(partInfo, userMessage);
         payloadPersistence.storeOutgoingPayload(partInfo, userMessage, legConfiguration, backendName);
 
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SENDING_PAYLOAD_SIZE, partInfo.getHref(), userMessage.getMessageId(), partInfo.getLength());

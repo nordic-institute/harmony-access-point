@@ -8,7 +8,6 @@ import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.MessageDaoTestUtil;
-import eu.domibus.core.payload.persistence.DatabasePayloadPersistence;
 import eu.domibus.core.spi.validation.UserMessageValidatorSpi;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,8 +50,8 @@ public class UserMessagePayloadExtResourceIT extends AbstractTomcatTestIT {
     @Autowired
     private WebApplicationContext webAppContext;
 
-    @Autowired
-    DatabasePayloadPersistence databasePayloadPersistence;
+   /* @Autowired
+    NotUsedDatabasePayloadPersistence databasePayloadPersistence;*/
 
     @Autowired
     UserMessageService userMessageService;

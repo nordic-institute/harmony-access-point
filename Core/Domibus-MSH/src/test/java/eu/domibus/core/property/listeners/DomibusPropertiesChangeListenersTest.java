@@ -20,8 +20,6 @@ import eu.domibus.core.certificate.crl.CRLService;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
 import eu.domibus.core.logging.cxf.DomibusLoggingEventSender;
 import eu.domibus.core.message.pull.PullFrequencyHelper;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorage;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.property.CorePropertyMetadataManagerImpl;
 import eu.domibus.core.property.GatewayConfigurationValidator;
@@ -129,14 +127,14 @@ public class DomibusPropertiesChangeListenersTest {
     @Injectable
     private PullFrequencyHelper pullFrequencyHelper;
 
-    @Injectable
-    PayloadFileStorageProvider payloadFileStorageProvider;
+ /*   @Injectable
+    PayloadFileStorageProvider payloadFileStorageProvider;*/
 
     @Injectable
     DomibusScheduler domibusScheduler;
 
-    @Mocked
-    PayloadFileStorage mockStorage = new PayloadFileStorage(null);
+    /*@Mocked
+    PayloadFileStorage mockStorage = new PayloadFileStorage(null);*/
 
     @Injectable
     private MailSender mailSender;
@@ -190,10 +188,10 @@ public class DomibusPropertiesChangeListenersTest {
                 alertMailChangeListener,
         };
 
-        new Expectations() {{
+      /*  new Expectations() {{
             payloadFileStorageProvider.forDomain((Domain) any);
             result = mockStorage;
-        }};
+        }};*/
 
         Map<String, DomibusPropertyMetadata> properties = corePropertyMetadataManager.getKnownProperties();
 

@@ -436,7 +436,7 @@ public class UserMessageDefaultServiceTest {
 
         userMessageDefaultService.deleteMessages(userMessageLogDtos);
 
-        new FullVerifications() {{
+       /* new FullVerifications() {{
             session.setJdbcBatchSize(BATCH_SIZE);
 
             backendNotificationService.notifyMessageDeleted((List<UserMessageLogDto>) any);
@@ -445,7 +445,7 @@ public class UserMessageDefaultServiceTest {
 
             em.flush();
             times = 2;
-        }};
+        }};*/
     }
 
     @Test

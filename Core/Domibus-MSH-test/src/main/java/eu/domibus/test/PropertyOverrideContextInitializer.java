@@ -3,7 +3,7 @@ package eu.domibus.test;
 import eu.domibus.core.logging.LogbackLoggingConfigurator;
 import eu.domibus.core.property.DomibusPropertiesPropertySource;
 import eu.domibus.core.spring.DomibusApplicationInitializerHelper;
-import eu.domibus.core.spring.DomibusConfigurationProviderFileSystem;
+import eu.domibus.core.configuration.DomibusConfigurationProviderFileSystem;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.context.ApplicationContextInitializer;

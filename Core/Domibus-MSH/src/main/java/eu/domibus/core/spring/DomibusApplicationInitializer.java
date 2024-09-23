@@ -34,9 +34,6 @@ public class DomibusApplicationInitializer implements WebApplicationInitializer 
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusApplicationInitializer.class);
 
-    public static final String PLUGINS_LOCATION = "/plugins/lib";
-    public static final String EXTENSIONS_LOCATION = "/extensions/lib";
-
     @Override
     public void onStartup(ServletContext servletContext) throws ServletException {
         DomibusApplicationInitializerHelper domibusApplicationInitializerHelper = new DomibusApplicationInitializerHelper();

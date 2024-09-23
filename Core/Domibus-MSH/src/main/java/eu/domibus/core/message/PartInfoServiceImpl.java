@@ -1,12 +1,11 @@
 package eu.domibus.core.message;
 
-import eu.domibus.api.datasource.AutoCloseFileDataSource;
+import eu.domibus.api.datasource.AutoCloseDataSource;
 import eu.domibus.api.encryption.DecryptDataSource;
 import eu.domibus.api.message.compression.DecompressionDataSource;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.PartInfo;
-import eu.domibus.api.model.Property;
-import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.*;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -15,7 +14,9 @@ import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.PayloadPersistenceHelper;
+import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -23,6 +24,8 @@ import eu.domibus.logging.MDCKey;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -32,10 +35,7 @@ import javax.activation.DataHandler;
 import javax.activation.DataSource;
 import javax.crypto.Cipher;
 import javax.mail.util.ByteArrayDataSource;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.io.InputStream;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -54,12 +54,19 @@ public class PartInfoServiceImpl implements PartInfoService {
     public static final String PROPERTY_PAYLOADS_SCHEDULE_THRESHOLD = DOMIBUS_DISPATCHER_SPLIT_AND_JOIN_PAYLOADS_SCHEDULE_THRESHOLD;
 
     protected static final Long BYTES_IN_MB = 1048576L;
+    private static final Logger log = LoggerFactory.getLogger(PartInfoServiceImpl.class);
 
     @Autowired
     private PartInfoDao partInfoDao;
 
     @Autowired
+    DomainContextProvider domainContextProvider;
+
+    @Autowired
     private DomibusPropertyProvider domibusPropertyProvider;
+
+    @Autowired
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Autowired
     protected PayloadPersistenceHelper payloadPersistenceHelper;
@@ -127,8 +134,14 @@ public class PartInfoServiceImpl implements PartInfoService {
             return;
         }
 
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        final String domainCode = currentDomain.getCode();
+
         for (PartInfo result : fileSystemPayloads) {
-            deletePayloadFile(result.getFileName());
+            LOG.debug("Getting the payload SPI manager with identifier [{}] for payload [{}]", result.getPayloadManagerSPI(), result.getFileName());
+            final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(result.getPayloadManagerSPI());
+            log.debug("Deleting payload [{}] using provider [{}]", result.getFileName(), domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
+            domibusPayloadManagerSpiForCurrentDomain.deletePayload(domainCode, result.getFileName());
         }
     }
 
@@ -145,35 +158,23 @@ public class PartInfoServiceImpl implements PartInfoService {
         return partInfo -> StringUtils.isBlank(partInfo.getFileName());
     }
 
-    protected void deletePayloadFile(String filename) {
-        if (StringUtils.isAllBlank(filename)) {
-            LOG.warn("Empty filename used to delete payload on filesystem!");
-            return;
-        }
-
-        try {
-            Path path = Paths.get(filename);
-            if (path == null) {
-                LOG.warn("Trying to delete an empty path, filename [{}]", filename);
-                return;
-            }
-            Files.delete(path);
-        } catch (IOException e) {
-            LOG.debug("Problem deleting payload data files", e);
-        }
-    }
-
     @Override
-    public void deletePayloadFiles(List<String> filenames) {
+    public void deletePayloadFiles(List<PartInfoFileNameSpiDto> filenames) {
         if (CollectionUtils.isEmpty(filenames)) {
             LOG.debug("No payload data file to delete from the filesystem");
             return;
         }
 
+
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        final String domainCode = currentDomain.getCode();
+
+
         LOG.debug("There are [{}] payloads on filesystem to delete: [{}] ", filenames.size(), filenames);
-        for (String filename : filenames) {
-            LOG.debug("Deleting payload data file: [{}]", filename);
-            deletePayloadFile(filename);
+        for (PartInfoFileNameSpiDto partInfoFileNameSpiDto : filenames) {
+            final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(partInfoFileNameSpiDto.getPayloadSpiIdentifier());
+            log.debug("Deleting payload [{}] using provider [{}]", partInfoFileNameSpiDto.getFileName(), domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
+            domibusPayloadManagerSpiForCurrentDomain.deletePayload(domainCode, partInfoFileNameSpiDto.getFileName());
         }
     }
 
@@ -194,7 +195,7 @@ public class PartInfoServiceImpl implements PartInfoService {
 
     @Override
     @Transactional
-    public List<String> findFileSystemPayloadFilenames(List<Long> userMessageEntityIds) {
+    public List<PartInfoFileNameSpiDto> findFileSystemPayloadFilenames(List<Long> userMessageEntityIds) {
         return partInfoDao.findFileSystemPayloadFilenames(userMessageEntityIds);
     }
 
@@ -228,23 +229,38 @@ public class PartInfoServiceImpl implements PartInfoService {
      */
     @Override
     public void loadBinaryData(PartInfo partInfo) {
-        String fileName = partInfo.getFileName();
-
-        if (fileName != null) { /* Create payload data handler from File */
-            LOG.debug("LoadBinary from file: [{}]", fileName);
-            DataSource fsDataSource = new AutoCloseFileDataSource(fileName);
-            createPayloadDataHandler(partInfo, fsDataSource);
+        final String payloadManagerSPI = partInfo.getPayloadManagerSPI();
+        if (StringUtils.isBlank(payloadManagerSPI)) {
+            LOG.debug("No payload SPI provider found for payload [" + partInfo.getHref() + "]. In case of Split and Join this is normal because the PartInfo instances are updated using a JPA merge and loadBinaryData is called before merge is executed");
             return;
         }
-        /* Create payload data handler from binaryData (byte[]) */
-        byte[] binaryData = partInfo.getBinaryData();
-        if (binaryData == null) {
-            LOG.debug("Payload is empty!");
-            partInfo.setPayloadDatahandler(null);
-        } else {
-            DataSource dataSource = new ByteArrayDataSource(binaryData, partInfo.getMime());
-            createPayloadDataHandler(partInfo, dataSource);
+
+        final DomibusPayloadManagerSpi domibusPayloadManagerSpi = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(payloadManagerSPI);
+
+        final boolean arePayloadsStoredInDomibusDatabase = domibusPayloadManagerSpi.arePayloadsStoredInDomibusDatabase();
+        if (arePayloadsStoredInDomibusDatabase) {
+            LOG.debug("Loading payload [{}] from Domibus database", partInfo.getHref());
+            /* Create payload data handler from binaryData (byte[]) */
+            byte[] binaryData = partInfo.getBinaryData();
+            if (binaryData == null) {
+                LOG.debug("Payload is empty!");
+                partInfo.setPayloadDatahandler(null);
+            } else {
+                DataSource dataSource = new ByteArrayDataSource(binaryData, partInfo.getMime());
+                createPayloadDataHandler(partInfo, dataSource);
+            }
+            return;
         }
+
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        String fileName = partInfo.getFileName();
+        LOG.debug("Loading payload [{}] using payload SPI manager [{}]", fileName, payloadManagerSPI);
+
+        //this stream wil lbe close by the AutoCloseDataSource
+        InputStream inputStream = domibusPayloadManagerSpi.readPayload(currentDomain.getCode(), fileName);
+
+        DataSource dataSource = new AutoCloseDataSource(partInfo.getFileName(), partInfo.getMime(), inputStream);
+        createPayloadDataHandler(partInfo, dataSource);
     }
 
     private void createPayloadDataHandler(PartInfo partInfo, DataSource fsDataSource) {

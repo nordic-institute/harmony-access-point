@@ -74,7 +74,7 @@ public class DomibusCacheConfiguration {
         }
 
         DomibusApplicationInitializerHelper domibusApplicationInitializerHelper = new DomibusApplicationInitializerHelper();
-        final String pluginsConfigLocation = domibusApplicationInitializerHelper.getTempPluginsConfigLocation();
+        final String pluginsConfigLocation = domibusApplicationInitializerHelper.getPluginsConfigLocation();
 
         //plugins
         addPluginsCacheConfiguration(provider, cacheManager, pluginsConfigLocation);
@@ -90,7 +90,7 @@ public class DomibusCacheConfiguration {
 
     private String getTempExternalEhCacheFileLocation() {
         DomibusApplicationInitializerHelper domibusApplicationInitializerHelper = new DomibusApplicationInitializerHelper();
-        return domibusApplicationInitializerHelper.getTempExternalEhCacheFileLocation();
+        return domibusApplicationInitializerHelper.getExternalEhCacheFileLocation();
     }
 
     /**

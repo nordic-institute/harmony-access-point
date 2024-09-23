@@ -9,9 +9,9 @@ import eu.domibus.api.property.encryption.PasswordEncryptionResult;
 import eu.domibus.api.property.encryption.PasswordEncryptionSecret;
 import eu.domibus.api.property.encryption.PasswordEncryptionService;
 import eu.domibus.api.util.EncryptionUtil;
-import eu.domibus.configuration.api.DomibusConfigurationProvider;
-import eu.domibus.configuration.api.DomibusResource;
-import eu.domibus.core.spring.DomibusConfigurationProviderManager;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.core.util.DomibusEncryptionException;
 import eu.domibus.core.util.backup.BackupService;
@@ -30,7 +30,6 @@ import javax.crypto.spec.GCMParameterSpec;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -241,7 +240,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
     protected void replacePropertiesInFile(PasswordEncryptionContext passwordEncryptionContext, List<PasswordEncryptionResult> encryptedProperties) {
         final String configurationFile = passwordEncryptionContext.getConfigurationLocation();
 
-        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         final DomibusResource domibusResource = domibusConfigurationProvider.getResource(configurationFile, configurationFile);
 
         LOG.debug("Replacing configured properties in resource [{}] with encrypted values", domibusResource.getLocation());
@@ -262,7 +261,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
 
         try {
             final byte[] bytes = backupService.writeLinesAsBytes(replacedLines);
-            final DomibusResource domibusResourceWithReplacedLines = new DomibusResource(configurationFile, configurationFile, configurationFile, new ByteArrayInputStream(bytes));
+            final DomibusResource domibusResourceWithReplacedLines = new DomibusResource(configurationFile, configurationFile, configurationFile, null,  new ByteArrayInputStream(bytes), null);
             domibusConfigurationProvider.storeResource(domibusResourceWithReplacedLines);
         } catch (IOException e) {
             throw new DomibusEncryptionException(String.format("Could not write encrypted values to file [%s] ", configurationFile), e);
@@ -279,7 +278,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
         }
 
         try {
-            final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
+            final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
             final DomibusResource domibusResource = domibusConfigurationProvider.getResource(configurationFile, configurationFile);
             DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
             List<String> originalLines = domibusResourceUtil.getAsLines(domibusResource);

@@ -33,7 +33,6 @@ import eu.domibus.core.message.splitandjoin.MessageGroupDao;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
 import eu.domibus.core.payload.PayloadProfileValidator;
 import eu.domibus.core.payload.persistence.InvalidPayloadSizeException;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.core.plugin.validation.SubmissionValidatorService;
@@ -168,9 +167,6 @@ public class UserMessageHandlerServiceImplTest {
 
     @Injectable
     SplitAndJoinService splitAndJoinService;
-
-    @Injectable
-    PayloadFileStorageProvider storageProvider;
 
     @Injectable
     MessagePropertyValidator messagePropertyValidator;
@@ -683,8 +679,8 @@ public class UserMessageHandlerServiceImplTest {
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, backendName);
             result = new InvalidPayloadSizeException("ERROR");
 
-            storageProvider.isPayloadsPersistenceFileSystemConfigured();
-            result = true;
+         /*   storageProvider.isPayloadsPersistenceFileSystemConfigured();
+            result = true;*/
 
             legConfiguration.getPayloadProfile().getMaxSize();
             result = 10L;
@@ -726,8 +722,8 @@ public class UserMessageHandlerServiceImplTest {
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, backendName);
             result = new InvalidPayloadSizeException("ERROR");
 
-            storageProvider.isPayloadsPersistenceFileSystemConfigured();
-            result = false;
+          /*  storageProvider.isPayloadsPersistenceFileSystemConfigured();
+            result = false;*/
 
             legConfiguration.getPayloadProfile().getMaxSize();
             result = 10L;
@@ -871,8 +867,8 @@ public class UserMessageHandlerServiceImplTest {
             legConfiguration.getSplitting();
             result = new Splitting();
 
-            storageProvider.isPayloadsPersistenceInDatabaseConfigured();
-            result = true;
+        /*    storageProvider.isPayloadsPersistenceInDatabaseConfigured();
+            result = true;*/
 
             userMessage.getMessageId();
             result = "messageId";
@@ -895,8 +891,8 @@ public class UserMessageHandlerServiceImplTest {
             legConfiguration.getSplitting();
             result = new Splitting();
 
-            storageProvider.isPayloadsPersistenceInDatabaseConfigured();
-            result = false;
+           /* storageProvider.isPayloadsPersistenceInDatabaseConfigured();
+            result = false;*/
 
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";
@@ -928,8 +924,8 @@ public class UserMessageHandlerServiceImplTest {
             legConfiguration.getSplitting();
             result = new Splitting();
 
-            storageProvider.isPayloadsPersistenceInDatabaseConfigured();
-            result = false;
+         /*   storageProvider.isPayloadsPersistenceInDatabaseConfigured();
+            result = false;*/
 
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";
@@ -958,8 +954,8 @@ public class UserMessageHandlerServiceImplTest {
             legConfiguration.getSplitting();
             result = new Splitting();
 
-            storageProvider.isPayloadsPersistenceInDatabaseConfigured();
-            result = false;
+           /* storageProvider.isPayloadsPersistenceInDatabaseConfigured();
+            result = false;*/
 
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";
@@ -982,9 +978,9 @@ public class UserMessageHandlerServiceImplTest {
         new Expectations() {{
             legConfiguration.getSplitting();
             result = new Splitting();
-
+/*
             storageProvider.isPayloadsPersistenceInDatabaseConfigured();
-            result = false;
+            result = false;*/
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";
 
@@ -1013,8 +1009,8 @@ public class UserMessageHandlerServiceImplTest {
             legConfiguration.getSplitting();
             result = new Splitting();
 
-            storageProvider.isPayloadsPersistenceInDatabaseConfigured();
-            result = false;
+        /*    storageProvider.isPayloadsPersistenceInDatabaseConfigured();
+            result = false;*/
 
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";

@@ -1,6 +1,7 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.model.PartInfo;
+import eu.domibus.api.model.PartInfoFileNameSpiDto;
 import eu.domibus.api.model.PartProperty;
 import eu.domibus.api.model.PartPropertyRef;
 import eu.domibus.core.dao.BasicDao;
@@ -52,8 +53,8 @@ public class PartInfoDao extends BasicDao<PartInfo> {
         return result;
     }
 
-    public List<String> findFileSystemPayloadFilenames(List<Long> userMessageEntityIds) {
-        TypedQuery<String> query = em.createNamedQuery("PartInfo.findFilenames", String.class);
+    public List<PartInfoFileNameSpiDto> findFileSystemPayloadFilenames(List<Long> userMessageEntityIds) {
+        TypedQuery<PartInfoFileNameSpiDto> query = em.createNamedQuery("PartInfo.findFilenames", PartInfoFileNameSpiDto.class);
         query.setParameter("MESSAGEIDS", userMessageEntityIds);
         return query.getResultList();
     }

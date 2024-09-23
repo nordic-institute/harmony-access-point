@@ -15,6 +15,8 @@ public interface PayloadPersistence {
 
     int DEFAULT_BUFFER_SIZE = 32 * 1024;
 
+    void initializePayloadPersistence();
+
     void storeIncomingPayload(PartInfo partInfo, UserMessage userMessage, LegConfiguration legConfiguration) throws IOException;
 
     void storeOutgoingPayload(PartInfo partInfo, UserMessage userMessage, final LegConfiguration legConfiguration, String backendName) throws IOException, EbMS3Exception;

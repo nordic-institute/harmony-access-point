@@ -5,11 +5,13 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.plugin.PluginException;
-import eu.domibus.configuration.api.DomibusConfigurationProvider;
-import eu.domibus.configuration.api.DomibusResource;
-import eu.domibus.configuration.api.DomibusResourceType;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResourceType;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.logging.LogbackLoggingConfigurator;
 import eu.domibus.core.plugin.classloader.PluginClassLoader;
+import eu.domibus.core.property.DomibusConfigLocationProvider;
 import eu.domibus.core.property.DomibusPropertiesPropertySource;
 import eu.domibus.core.property.DomibusPropertyConfiguration;
 import eu.domibus.logging.DomibusLogger;
@@ -27,6 +29,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
@@ -48,7 +51,7 @@ public class DomibusApplicationInitializerHelper {
     public static final String INTERNAL_EHCACHE_XML = "internal/ehcache.xml";
 
     public AnnotationConfigWebApplicationContext onStartup() {
-        final DomibusConfigurationProvider domibusConfigurationProvider = DomibusConfigurationProviderManager.getConfigurationProvider();
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
         boolean singleTenancy;
         try {
@@ -65,23 +68,25 @@ public class DomibusApplicationInitializerHelper {
         }
 
         //get the Domibus temporary config directory
-        final File domibusTempConfigDirectory = getTempDomibusConfigDirectory();
+        final String domibusConfigLocation = DomibusConfigLocationProvider.getDomibusConfigLocation();
+        LOG.info("Using domibus config location: [{}]", domibusConfigLocation);
+        final File domibusConfigDirectory = new File(domibusConfigLocation);
 
-        LOG.info("Deleting directory [{}]", domibusTempConfigDirectory);
-        FileUtils.deleteQuietly(domibusTempConfigDirectory);
+        if (DomibusConfigurationManagerSpiProvider.isCustomConfigurationProviderUsed()) {
+            LOG.info("Deleting temporary Domibus config directory [{}]", domibusConfigDirectory);
+            FileUtils.deleteQuietly(domibusConfigDirectory);
 
-        //copy the logging configuration files to the local temporary directory
-        copyLoggingConfigurationToLocalDirectory(domibusTempConfigDirectory, domibusConfigurationProvider, singleTenancy);
+            //copy the logging configuration files to the local temporary directory
+            copyLoggingConfigurationToLocalDirectory(domibusConfigDirectory, domibusConfigurationProvider, singleTenancy);
+            copyDomibusEhcacheToLocalDirectory(domibusConfigDirectory, domibusConfigurationProvider);
+            copyPluginsEhcacheToLocalDirectory(domibusConfigDirectory, domibusConfigurationProvider);
+            copyPluginsAndExtensionsToLocalDirectory(domibusConfigDirectory, domibusConfigurationProvider);
+        }
 
-        //configure logback from the local temporary directory
-        configureLogging(domibusTempConfigDirectory.getAbsolutePath(), singleTenancy);
+        //configure logback
+        configureLogging(domibusConfigDirectory.getAbsolutePath(), singleTenancy);
 
-        copyDomibusEhcacheToLocalDirectory(domibusTempConfigDirectory, domibusConfigurationProvider);
-        copyPluginsEhcacheToLocalDirectory(domibusTempConfigDirectory, domibusConfigurationProvider);
-
-        copyPluginsAndExtensionsToLocalDirectory(domibusTempConfigDirectory, domibusConfigurationProvider);
-
-        PluginClassLoader pluginClassLoader = createPluginClassLoader(domibusTempConfigDirectory.getAbsolutePath());
+        PluginClassLoader pluginClassLoader = createPluginClassLoader(domibusConfigDirectory.getAbsolutePath());
         Thread.currentThread().setContextClassLoader(pluginClassLoader);
 
         AnnotationConfigWebApplicationContext rootContext = new AnnotationConfigWebApplicationContext();
@@ -97,24 +102,8 @@ public class DomibusApplicationInitializerHelper {
         return rootContext;
     }
 
-    public File getTempDomibusConfigDirectory() {
-        final String javaTempDir = System.getProperty("java.io.tmpdir");
-        final File domibusTemporaryConfig = new File(javaTempDir, "domibusConfig");
-
-        if (!domibusTemporaryConfig.exists()) {
-            try {
-                LOG.info("Creating directory [{}]", domibusTemporaryConfig);
-                FileUtils.forceMkdir(domibusTemporaryConfig);
-            } catch (IOException e) {
-                throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not create directory [" + domibusTemporaryConfig + "]", e);
-            }
-        }
-
-        return domibusTemporaryConfig;
-    }
-
-    public String getTempPluginsConfigLocation() {
-        return getTempDomibusConfigDirectory().getAbsolutePath() + File.separator + PLUGINS_CONFIG_HOME;
+    public String getPluginsConfigLocation() {
+        return DomibusConfigLocationProvider.getDomibusConfigLocation() + File.separator + PLUGINS_CONFIG_HOME;
     }
 
     protected PluginClassLoader createPluginClassLoader(String domibusConfigLocation) {
@@ -140,7 +129,7 @@ public class DomibusApplicationInitializerHelper {
     }
 
     private void copyPluginsAndExtensionsToLocalDirectory(File domibusTempConfigDirectory,
-                                                          DomibusConfigurationProvider domibusConfigurationProvider) {
+                                                          DomibusConfigurationManagerSpi domibusConfigurationProvider) {
         String pluginsLocation = "plugins/lib";
         final File localPluginsLocationDirectory = new File(domibusTempConfigDirectory, pluginsLocation);
 
@@ -149,14 +138,14 @@ public class DomibusApplicationInitializerHelper {
 
         DomibusResourceUtil domibusFileResourceUtil = new DomibusResourceUtil();
 
-        final List<DomibusResource> pluginJars = domibusConfigurationProvider.findFiles(pluginsLocation, ".jar", DomibusResourceType.DOMIBUS_PLUGIN_JAR_FILE);
+        final List<DomibusResource> pluginJars = domibusConfigurationProvider.findFiles(pluginsLocation, ".jar", new ArrayList<>(), DomibusResourceType.DOMIBUS_PLUGIN_JAR_FILE);
         for (DomibusResource pluginJar : pluginJars) {
             final File localPluginJarFile = new File(localPluginsLocationDirectory, pluginJar.getName());
             LOG.info("Copying plugin jar to local file [{}]", localPluginJarFile);
             domibusFileResourceUtil.copyToFile(pluginJar, localPluginJarFile);
         }
 
-        final List<DomibusResource> extensionJars = domibusConfigurationProvider.findFiles(extensionsLocation, ".jar", DomibusResourceType.DOMIBUS_EXTENSION_JAR_FILE);
+        final List<DomibusResource> extensionJars = domibusConfigurationProvider.findFiles(extensionsLocation, ".jar", new ArrayList<>(), DomibusResourceType.DOMIBUS_EXTENSION_JAR_FILE);
         for (DomibusResource extensionJar : extensionJars) {
             final File localExtensionJarFile = new File(localExtensionLocationDirectory, extensionJar.getName());
             LOG.info("Copying extension jar to local file [{}]", localExtensionJarFile);
@@ -165,7 +154,7 @@ public class DomibusApplicationInitializerHelper {
     }
 
     protected void copyDomibusEhcacheToLocalDirectory(File targetDomibusConfigTempDirectory,
-                                                      DomibusConfigurationProvider domibusConfigurationProvider) {
+                                                      DomibusConfigurationManagerSpi domibusConfigurationProvider) {
         LOG.info("Copy ehcache.xml configuration file using the DomibusConfigurationProvider");
 
         final String ehcacheExternalFile = INTERNAL_EHCACHE_XML;
@@ -185,7 +174,7 @@ public class DomibusApplicationInitializerHelper {
     }
 
     protected void copyPluginsEhcacheToLocalDirectory(File domibusTempConfigDirectory,
-                                                      DomibusConfigurationProvider domibusConfigurationProvider) {
+                                                      DomibusConfigurationManagerSpi domibusConfigurationProvider) {
         String pluginsLocation = PLUGINS_CONFIG_HOME;
         LOG.info("Copy plugin ehcache configuration files using the DomibusConfigurationProvider");
 
@@ -193,7 +182,7 @@ public class DomibusApplicationInitializerHelper {
 
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
 
-        final List<DomibusResource> ehcacheFiles = domibusConfigurationProvider.findFiles(pluginsLocation, "-plugin-ehcache.xml", DomibusResourceType.DOMIBUS_PLUGIN_EH_CACHE_FILE);
+        final List<DomibusResource> ehcacheFiles = domibusConfigurationProvider.findFiles(pluginsLocation, "-plugin-ehcache.xml", new ArrayList<>(), DomibusResourceType.DOMIBUS_PLUGIN_EH_CACHE_FILE);
         for (DomibusResource pluginEhcacheFile : ehcacheFiles) {
             final File localPluginEhcacheFile = new File(localPluginsConfigLocationDirectory, pluginEhcacheFile.getName());
             LOG.info("Copying plugin ehcache configuration to local file [{}]", localPluginEhcacheFile);
@@ -207,7 +196,7 @@ public class DomibusApplicationInitializerHelper {
      * These temporary logback configuration files are used to initialize logback
      */
     protected void copyLoggingConfigurationToLocalDirectory(File targetDomibusConfigTempDirectory,
-                                                            DomibusConfigurationProvider domibusConfigurationProvider,
+                                                            DomibusConfigurationManagerSpi domibusConfigurationProvider,
                                                             boolean singleTenancy) {
         LOG.info("Copy logback configuration file using the DomibusConfigurationProvider");
         final DomibusResource logbackResource = getLogbackFile(domibusConfigurationProvider);
@@ -219,25 +208,38 @@ public class DomibusApplicationInitializerHelper {
         if (!singleTenancy) {
             final List<String> domains = domibusConfigurationProvider.getDomains();
             for (String domain : domains) {
-                final String domainLogbackFile = DOMAINS_HOME + "/" + domain + "/" + domain + "-logback.xml";
-                LOG.info("Copy [{}] from the DomibusConfigurationProvider", domainLogbackFile);
-
-                final DomibusResource domainLogbackFileResource = domibusConfigurationProvider.getResource(domainLogbackFile, DomibusResourceType.DOMIBUS_TENANT_LOGBACK_FILE);
-                if (domainLogbackFileResource != null) {
-                    final File domainTargetFile = new File(targetDomibusConfigTempDirectory + "/" + domainLogbackFile);
-                    domibusResourceUtil.copyToFile(logbackResource, domainTargetFile);
-                }
+                copyLoggingConfigurationToLocalDirectory(targetDomibusConfigTempDirectory, domain, domibusConfigurationProvider);
             }
         }
     }
 
-    public String getTempExternalEhCacheFileLocation() {
-        final File domibusTempConfigDirectory = getTempDomibusConfigDirectory();
-        String externalEhCacheFile = domibusTempConfigDirectory.getAbsolutePath() + File.separator + INTERNAL_EHCACHE_XML;
+    protected void copyLoggingConfigurationToLocalDirectory(File targetDomibusConfigTempDirectory,
+                                                            String domain,
+                                                            DomibusConfigurationManagerSpi domibusConfigurationProvider) {
+        final String domainLogbackFile = DOMAINS_HOME + "/" + domain + "/" + domain + "-logback.xml";
+        LOG.info("Copy [{}] from the DomibusConfigurationProvider", domainLogbackFile);
+
+        DomibusResource domainLogbackFileResource = null;
+        try {
+            domainLogbackFileResource = domibusConfigurationProvider.getResource(domainLogbackFile, DomibusResourceType.DOMIBUS_TENANT_LOGBACK_FILE);
+        } catch (Exception e) {
+            LOG.info("Couldn't get [{}] logback file", domainLogbackFile);
+            LOG.debug("Couldn't get [{}] logback file", domainLogbackFile, e);
+            return;
+        }
+
+        DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
+        final File domainTargetFile = new File(targetDomibusConfigTempDirectory + "/" + domainLogbackFile);
+        domibusResourceUtil.copyToFile(domainLogbackFileResource, domainTargetFile);
+    }
+
+    public String getExternalEhCacheFileLocation() {
+        final File domibusConfigDirectory = new File(DomibusConfigLocationProvider.getDomibusConfigLocation());
+        String externalEhCacheFile = domibusConfigDirectory.getAbsolutePath() + File.separator + INTERNAL_EHCACHE_XML;
         return externalEhCacheFile;
     }
 
-    protected DomibusResource getLogbackFile(DomibusConfigurationProvider domibusConfigurationProvider) {
+    protected DomibusResource getLogbackFile(DomibusConfigurationManagerSpi domibusConfigurationProvider) {
         final String logbackTestFile = "logback-test.xml";
         try {
             LOG.info("Getting [{}] file", logbackTestFile);
@@ -266,7 +268,7 @@ public class DomibusApplicationInitializerHelper {
     }
 
     protected void configurePropertySources(ConfigurableEnvironment configurableEnvironment,
-                                            DomibusConfigurationProvider domibusConfigurationProvider) throws IOException {
+                                            DomibusConfigurationManagerSpi domibusConfigurationProvider) throws IOException {
         MutablePropertySources propertySources = configurableEnvironment.getPropertySources();
 
         DomibusPropertiesPropertySource updatedDomibusProperties = createUpdatedDomibusPropertiesSource();
@@ -287,7 +289,8 @@ public class DomibusApplicationInitializerHelper {
         });
     }
 
-    public DomibusPropertiesPropertySource createDomibusPropertiesPropertySource(DomibusConfigurationProvider domibusConfigurationProvider) throws IOException {
+    public DomibusPropertiesPropertySource createDomibusPropertiesPropertySource(DomibusConfigurationManagerSpi
+                                                                                         domibusConfigurationProvider) throws IOException {
         PropertiesFactoryBean propertiesFactoryBean = new DomibusPropertyConfiguration().domibusProperties(domibusConfigurationProvider);
         propertiesFactoryBean.setSingleton(false);
         Properties properties = propertiesFactoryBean.getObject();

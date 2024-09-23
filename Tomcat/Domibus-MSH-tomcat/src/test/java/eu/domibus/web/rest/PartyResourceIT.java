@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import eu.domibus.common.CsvUtil;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.party.PartyResponseRo;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
+//import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.test.common.SoapSampleUtil;
@@ -45,8 +45,8 @@ class PartyResourceIT extends BaseResourceIT {
     @Autowired
     MSHWebservice mshWebservice;
 
-    @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;
+/*    @Autowired
+    protected PayloadFileStorageProvider payloadFileStorageProvider;*/
 
     @Autowired
     CsvUtil csvUtil;
@@ -57,7 +57,7 @@ class PartyResourceIT extends BaseResourceIT {
     void before() throws Exception {
         this.setUp();
         uploadPMode();
-        payloadFileStorageProvider.initialize();
+//        payloadFileStorageProvider.initialize();
         BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
 
