@@ -2,13 +2,17 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.DomibusQuartzJobBean;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.lang3.time.DateUtils;
 import org.quartz.DisallowConcurrentExecution;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.Date;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_HOURS;
 
@@ -21,8 +25,8 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @since 5.1.1
  */
 @DisallowConcurrentExecution
-public class DynamicDiscoveryLookupsJob extends DomibusQuartzJobBean {
-    public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryLookupsJob.class);
+public class DynamicDiscoveryPartiesCleanupJob extends DomibusQuartzJobBean {
+    public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryPartiesCleanupJob.class);
 
     @Autowired
     private DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
@@ -30,14 +34,21 @@ public class DynamicDiscoveryLookupsJob extends DomibusQuartzJobBean {
     @Autowired
     private DomibusPropertyProvider domibusPropertyProvider;
 
+    @Autowired
+    private PModeProvider pModeProvider;
+
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
         Integer numberOfHours = domibusPropertyProvider.getIntegerProperty(DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_HOURS);
         if (numberOfHours == null) {
-            LOG.debug("DynamicDiscoveryCertificateJob will not be executed because the value of the property [{}] is empty", DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_HOURS);
+            LOG.debug("DynamicDiscoveryPartiesCleanupJob will not be executed because the value of the property [{}] is empty", DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_HOURS);
             return;
         }
-        LOG.debug("Executing DynamicDiscoveryCertificateJob with retention in hours [{}]", numberOfHours);
-        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(numberOfHours);
+        LOG.debug("Executing DynamicDiscoveryPartiesCleanupJob with retention in hours [{}]", numberOfHours);
+        Date dateLimit = DateUtils.addHours(new Date(), numberOfHours * -1);
+
+        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit);
+
+        pModeProvider.removePartiesOlderThan(dateLimit);
     }
 }

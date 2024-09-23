@@ -256,7 +256,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             //we persist the newly added party so that it can be retrieved on any node
             configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
             //signal to the nodes in cluster
-            signalService.signalPModePartyAdded(configurationParty.getName(), MSHRole.RECEIVING, userMessage.getService().getValue(), userMessage.getActionValue());
+            signalService.signalPModePartyAdded(configurationParty.getName());
         } else {//MSHRole.SENDING
             final DynamicDiscoveryCheckResult dynamicDiscoveryCheckResult = checkIfDynamicDiscoveryShouldBePerformed(userMessage, candidates);
 
@@ -374,12 +374,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         //party is added in the responder parties only if it doesn't exist; synchronized
         updateToPartyInPmodeResponderParties(processCandidates, configurationParty);
 
-        //we persist the newly added party so that it can be retrieved on any node
-        configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
-
-        //signal to the nodes in cluster
-        signalService.signalPModePartyAdded(configurationParty.getName(), MSHRole.SENDING, userMessage.getService().getValue(), userMessage.getActionValue());
-
         //save the final recipient value and URL in the database
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
         final String receiverURL = endpointInfo.getAddress();
@@ -401,6 +395,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 }
             });
         }
+
+        //we persist the newly added party so that it can be retrieved on any node
+        configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
+
+        //signal to the nodes in cluster
+        signalService.signalPModePartyAdded(configurationParty.getName());
     }
 
     private void addCertificatesReceivedFromSmp(UserMessage userMessage, X509Certificate certificate, String certificateCn) throws EbMS3Exception {

@@ -211,7 +211,7 @@ public class SignalServiceImpl implements SignalService {
     }
 
     @Override
-    public void signalPModePartyAdded(String partyName, MSHRole mshRole, String serviceValue, String actionValue) {
+    public void signalPModePartyAdded(String partyName) {
         if (StringUtils.isEmpty(partyName)) {
             LOG.debug("Skip signaling of Pmode party added: party name parameter is empty");
             return;

@@ -89,5 +89,5 @@ public interface SignalService {
 
     void signalDomainsRemoved(String domainCode);
 
-    void signalPModePartyAdded(String name, MSHRole mshRole, String value, String actionValue);
+    void signalPModePartyAdded(String name);
 }

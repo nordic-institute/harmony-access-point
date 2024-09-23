@@ -46,6 +46,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_DIAGNOSTICS_ENABLED;
@@ -553,11 +554,6 @@ public abstract class PModeProvider {
 
     public abstract Party getReceiverParty(String pModeKey);
 
-    /**
-     * Removes party from the list of responderParties from all processes->responderParties
-     */
-    public abstract void removeReceiverParty(String partyName);
-
     public abstract Party getPartyByName(String partyName);
 
     /**
@@ -681,4 +677,5 @@ public abstract class PModeProvider {
 
     public abstract void logCurrentPMode();
 
+    public abstract void removePartiesOlderThan(Date dateLimit);
 }

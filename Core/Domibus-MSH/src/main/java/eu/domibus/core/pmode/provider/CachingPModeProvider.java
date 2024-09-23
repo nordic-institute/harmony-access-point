@@ -43,7 +43,8 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.ebms3.MessageExchangePattern.*;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static org.apache.commons.lang3.StringUtils.*;
+import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
+import static org.apache.commons.lang3.StringUtils.isEmpty;
 
 /**
  * @author Cosmin Baciu, Thomas Dussart, Ioana Dragusanu
@@ -98,9 +99,8 @@ public class CachingPModeProvider extends PModeProvider {
         return this.configuration;
     }
 
-    @Transactional(readOnly=true)
-    public Configuration getConfiguration()
-    {
+    @Transactional(readOnly = true)
+    public Configuration getConfiguration() {
         return this.doGetConfiguration();
     }
 
@@ -776,19 +776,46 @@ public class CachingPModeProvider extends PModeProvider {
         throw new ConfigurationException("No matching receiver party found with name: " + partyKey);
     }
 
-    @Override
+    /**
+     * Removes party from the list of responderParties from all processes->responderParties
+     */
     public synchronized void removeReceiverParty(String partyName) {
+        //Removes party from the list of responderParties from all processes->responderParties
         final List<Process> allProcesses = findAllProcesses();
         for (Process process : allProcesses) {
             final Party removedParty = process.removeResponder(partyName);
             if (removedParty != null) {
-                LOG.info("Removed party [{}] from process [{}] ->responderParties [{}]", partyName, process.getName());
+                LOG.info("Removed party [{}] from process [{}] ->responderParties", partyName, process.getName());
+            }
+        }
+    }
+
+    /**
+     * Removes party from the list of initiatorParties from all processes->initiatorParties
+     */
+    public synchronized void removeInitiatorParty(String partyName) {
+        //Removes party from the list of initiatorParties from all processes->initiatorParties
+        final List<Process> allProcesses = findAllProcesses();
+        for (Process process : allProcesses) {
+            final Party removedParty = process.removeInitiator(partyName);
+            if (removedParty != null) {
+                LOG.info("Removed party [{}] from process [{}] -> initiatorParties", partyName, process.getName());
             }
         }
     }
 
     @Override
     public synchronized Party removeParty(String partyName) {
+        Party party = doRemoveParty(partyName);
+        if (party == null) {
+            return null;
+        }
+        removeReceiverParty(partyName);
+        removeInitiatorParty(partyName);
+        return party;
+    }
+
+    private Party doRemoveParty(String partyName) {
         //remove from businessProcesses->parties
         final List<Party> partyList = this.doGetConfiguration().getBusinessProcesses().getParties();
         final Iterator<Party> partyIterator = partyList.iterator();
@@ -800,7 +827,16 @@ public class CachingPModeProvider extends PModeProvider {
                 return party;
             }
         }
+        LOG.debug("Could not find party [{}] to remove in the party list: businessProcesses->parties", partyName);
         return null;
+    }
+
+    @Override
+    public void removePartiesOlderThan(Date dateLimit) {
+        final List<Party> partyList = this.doGetConfiguration().getBusinessProcesses().getParties().stream()
+                .filter(party -> party.isDynamic() && party.getModificationTime().before(dateLimit))
+                .collect(Collectors.toList());
+        partyList.forEach(party -> removeParty(party.getName()));
     }
 
     /**
@@ -879,7 +915,7 @@ public class CachingPModeProvider extends PModeProvider {
      * {@inheritDoc}
      */
     @Override
-    public  LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
+    public LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
         LegConfiguration legConfiguration;
         final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
         if (areMultipleLegsSupported) {
@@ -897,10 +933,8 @@ public class CachingPModeProvider extends PModeProvider {
      * Security Profiles defined
      *
      * @param pModeKey the PModeKey used to identify the process
-     *
-     * @throws SecurityProfileException thrown if no Security Profile can be determined based on the current configuration from domibus.properties
-     *
      * @return the determined LegConfiguration when multiple legs support with same configuration but different Security Profile is enabled
+     * @throws SecurityProfileException thrown if no Security Profile can be determined based on the current configuration from domibus.properties
      */
     private LegConfiguration getLegConfigurationForMultipleLegsSupport(String pModeKey) throws SecurityProfileException {
         boolean legacySingleAliasKeystore = securityProfileService.isLegacySingleAliasKeystoreDefined();

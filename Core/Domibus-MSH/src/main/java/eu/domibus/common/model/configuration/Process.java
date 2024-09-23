@@ -300,6 +300,22 @@ public class Process extends AbstractBaseEntity {
         return null;
     }
 
+    public Party removeInitiator(String partyName) {
+        if (CollectionUtils.isEmpty(initiatorParties)) {
+            return null;
+        }
+        final Iterator<Party> iterator = initiatorParties.iterator();
+        while (iterator.hasNext()) {
+            Party party = iterator.next();
+            if (StringUtils.equalsIgnoreCase(partyName, party.getName())) {
+                LOG.debug("Removing initiator [{}] from process [{}]", partyName, name);
+                iterator.remove();
+                return party;
+            }
+        }
+        return null;
+    }
+
     public InitiatorParties getInitiatorPartiesXml() {
         return this.initiatorPartiesXml;
     }

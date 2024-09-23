@@ -205,7 +205,7 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
             pModeProvider.removeParty(partyName);
 
             //Removes party from the list of responderParties from all processes->responderParties
-            pModeProvider.removeReceiverParty(partyName);
+//            pModeProvider.removeReceiverParty(partyName);
         }
     }
 }
