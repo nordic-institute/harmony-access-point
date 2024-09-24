@@ -17,6 +17,7 @@ import eu.domibus.core.property.DomibusPropertyConfiguration;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.config.PropertiesFactoryBean;
 import org.springframework.core.env.ConfigurableEnvironment;
@@ -35,6 +36,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED;
 import static eu.domibus.ext.services.DomibusPropertyManagerExt.DOMAINS_HOME;
 import static eu.domibus.ext.services.DomibusPropertyManagerExt.PLUGINS_CONFIG_HOME;
 
@@ -54,11 +56,9 @@ public class DomibusApplicationInitializerHelper {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
         boolean singleTenancy;
+        DomibusPropertiesPropertySource propertySource = null;
         try {
-            DomibusPropertiesPropertySource propertySource = createDomibusPropertiesPropertySource(domibusConfigurationProvider);
-            BouncyCastleInitializer bouncyCastleInitializer = new BouncyCastleInitializer(propertySource);
-            bouncyCastleInitializer.registerBouncyCastle();
-            bouncyCastleInitializer.checkStrengthJurisdictionPolicyLevel();
+            propertySource = createDomibusPropertiesPropertySource(domibusConfigurationProvider);
 
             String generalSchemaValue = (String) propertySource.getProperty(DomainService.GENERAL_SCHEMA_PROPERTY);
             //if general schema has a non null value, we are in multi tenancy
@@ -66,6 +66,16 @@ public class DomibusApplicationInitializerHelper {
         } catch (IOException e) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Error creating property source using DomibusConfigurationProvider " + domibusConfigurationProvider, e);
         }
+
+        if (BooleanUtils.toBoolean((String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED))) {
+            LOG.debug("The Pkcs11 Authentication extension is enabled - initializing security provider");
+            Pkcs11Initializer pkcs11Initializer = new Pkcs11Initializer(propertySource);
+            pkcs11Initializer.register();
+        }
+
+        BouncyCastleInitializer bouncyCastleInitializer = new BouncyCastleInitializer(propertySource);
+        bouncyCastleInitializer.registerBouncyCastle();
+        bouncyCastleInitializer.checkStrengthJurisdictionPolicyLevel();
 
         //get the Domibus temporary config directory
         final String domibusConfigLocation = DomibusConfigLocationProvider.getDomibusConfigLocation();
