@@ -2,6 +2,7 @@ package eu.domibus.core.party;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
@@ -91,6 +92,9 @@ public class PartyServiceImpl implements PartyService {
 
     @Autowired
     protected ConfigurationDAO configurationDAO;
+
+    @Autowired
+    protected SignalService signalService;
 
     /**
      * {@inheritDoc}
@@ -691,11 +695,33 @@ public class PartyServiceImpl implements PartyService {
 
     @Override
     public void removeDynamicPartiesOlderThan(Date dateLimit) {
-        final List<String> partyNameList = pModeProvider.findAllParties().stream()
+        final List<String> partyNames = pModeProvider.findAllParties().stream()
                 .filter(party -> party.isDynamic() && party.getModificationTime().before(dateLimit))
                 .map(eu.domibus.common.model.configuration.Party::getName)
                 .collect(Collectors.toList());
-        pModeProvider.removeParties(partyNameList);
+
+        removePartiesAndPersist(partyNames);
+    }
+
+    @Override
+    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
+        removeParties(partyNamesToDelete);
+
+        pModeProvider.persist();
+
+        signalService.signalDeletePmodeParties(partyNamesToDelete);
+    }
+
+    /**
+     * Delete the provided parties from the PMode party list businessProcesses->parties and from each process initiator and responder parties
+     */
+    public void removeParties(List<String> partyNames) {
+        for (String partyName : partyNames) {
+            final Domain currentDomain = domainProvider.getCurrentDomain();
+            LOG.info("Deleting from the PMode the party with alias [{}] for domain [{}]", partyName, currentDomain);
+
+            pModeProvider.removeParty(partyName);
+        }
     }
 
     /**

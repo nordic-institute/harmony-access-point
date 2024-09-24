@@ -119,4 +119,8 @@ public interface PartyService {
     void addDynamicParty(String pmodePartyName);
 
     void removeDynamicPartiesOlderThan(Date dateLimit);
+
+    void removePartiesAndPersist(List<String> partyNamesToDelete);
+
+    void removeParties(List<String> partyNamesToDelete);
 }

@@ -424,4 +424,9 @@ public class MultiDomainPModeProvider extends PModeProvider {
         getCurrentPModeProvider().addPersistedParty(persistedConfiguration, party);
     }
 
+    @Override
+    public void persist() {
+        getCurrentPModeProvider().persist();
+    }
+
 }

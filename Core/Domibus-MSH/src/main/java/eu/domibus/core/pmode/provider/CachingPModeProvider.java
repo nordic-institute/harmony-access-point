@@ -87,7 +87,6 @@ public class CachingPModeProvider extends PModeProvider {
         configurationLock = ConfigurationLockContainer.getForDomain(domain);
     }
 
-
     public Configuration doGetConfiguration() {
         if (this.configuration == null) {
             synchronized (configurationLock) {
@@ -1587,12 +1586,8 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public void removeParties(List<String> partyNameList) {
-        partyNameList.forEach(this::removeParty);
-
-        configurationDAO.plainUpdateConfiguration(this.doGetConfiguration());
-
-        signalService.signalDeletePmodeParties(partyNameList);
+    public void persist() {
+        configurationDAO.persist(this.doGetConfiguration());
     }
 
 }

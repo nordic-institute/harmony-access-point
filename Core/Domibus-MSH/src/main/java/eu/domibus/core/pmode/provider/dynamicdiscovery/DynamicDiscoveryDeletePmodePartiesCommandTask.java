@@ -2,6 +2,7 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.CommandProperty;
+import eu.domibus.api.party.PartyService;
 import eu.domibus.core.clustering.CommandTask;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -22,11 +23,10 @@ public class DynamicDiscoveryDeletePmodePartiesCommandTask implements CommandTas
 
     private static final DomibusLogger LOGGER = DomibusLoggerFactory.getLogger(DynamicDiscoveryDeletePmodePartiesCommandTask.class);
 
+    protected final PartyService partyService;
 
-    protected DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
-
-    public DynamicDiscoveryDeletePmodePartiesCommandTask(DynamicDiscoveryLookupService dynamicDiscoveryLookupService) {
-        this.dynamicDiscoveryLookupService = dynamicDiscoveryLookupService;
+    public DynamicDiscoveryDeletePmodePartiesCommandTask(PartyService partyService) {
+        this.partyService = partyService;
     }
 
     @Override
@@ -45,6 +45,6 @@ public class DynamicDiscoveryDeletePmodePartiesCommandTask implements CommandTas
             return;
         }
         final List<String> pmodePartyNames = Arrays.asList(pmodePartyNamesArray);
-        dynamicDiscoveryLookupService.deletePartiesFromPMode(pmodePartyNames);
+        partyService.removeParties(pmodePartyNames);
     }
 }
