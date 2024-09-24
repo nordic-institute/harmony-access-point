@@ -12,28 +12,29 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
-import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.pull.*;
-import eu.domibus.core.message.splitandjoin.SplitAndJoinException;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pulling.PullRequestDao;
 import eu.domibus.plugin.ProcessingType;
 import eu.domibus.test.common.PojoInstaciatorUtil;
 import org.apache.commons.lang3.Validate;
-import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.*;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import javax.jms.Queue;
@@ -89,7 +90,7 @@ public class MessageExchangeServiceImplTest {
     private PullRequestDao pullRequestDao;
 
     @Mock
-    protected MessageIdGenerator messageIdGenerator;
+    protected UserMessageService userMessageService;
 
     @InjectMocks
     private MessageExchangeServiceImpl messageExchangeService;
@@ -206,7 +207,6 @@ public class MessageExchangeServiceImplTest {
         when(pullFrequencyHelper.getPullRequestNumberForMpc("test1")).thenReturn(10);
         when(pullFrequencyHelper.getPullRequestNumberForMpc("test2")).thenReturn(15);
         when(pullRequestDao.countPendingPullRequest()).thenReturn(20l);
-        when(messageIdGenerator.generatePullRequestId()).thenReturn("uuid");
 
         ArgumentCaptor<JmsMessage> mapArgumentCaptor = ArgumentCaptor.forClass(JmsMessage.class);
         messageExchangeService.initiatePullRequest();
@@ -388,7 +388,7 @@ public class MessageExchangeServiceImplTest {
         lenient().when(userMessageDao.findByMessageId("123")).thenReturn(userMessage);
         lenient().when(pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING)).thenReturn(messageExchangeConfiguration);
         lenient().when(pModeProvider.findPullProcessesByMessageContext(messageExchangeConfiguration)).thenReturn(Lists.newArrayList(process));
-        lenient().when(messageStatusDao.findOrCreate(MessageStatus.SEND_ENQUEUED)).thenReturn(getPullMessageStatusEntity(MessageStatus.READY_TO_PULL));
+        lenient().when(messageStatusDao.findOrCreate(MessageStatus.SEND_ENQUEUED)).thenReturn(getPullMessageStatusEntity(MessageStatus.READY_TO_PULL));//todo
         final MessageStatus messageStatus = messageExchangeService.retrieveMessageRestoreStatus("123", MSHRole.SENDING).getMessageStatus();
         assertEquals(MessageStatus.READY_TO_PULL, messageStatus);
 
@@ -406,10 +406,10 @@ public class MessageExchangeServiceImplTest {
         MpcEntity mpc = new MpcEntity();
         mpc.setValue("mpc123");
         userMessage.setMpc(mpc);
-        when(userMessageDao.findByMessageId("123", MSHRole.RECEIVING)).thenReturn(userMessage);
-        when(mpcService.forcePullOnMpc(userMessage)).thenReturn(true);
+        when(userMessageService.getByMessageId("123", MSHRole.RECEIVING)).thenReturn(userMessage);
+        when(pullMessageService.isPull(userMessage)).thenReturn(true);
         when(messageStatusDao.findOrCreate(MessageStatus.READY_TO_PULL)).thenReturn(getPullMessageStatusEntity(MessageStatus.READY_TO_PULL));
-        final MessageStatus messageStatus = messageExchangeService.retrieveMessageRestoreStatus("123", MSHRole.RECEIVING).getMessageStatus();
+        final MessageStatus messageStatus = messageExchangeService.retrieveMessageRestoreStatus("123", MSHRole.RECEIVING).getMessageStatus();//todo
         assertEquals(MessageStatus.READY_TO_PULL, messageStatus);
     }
 

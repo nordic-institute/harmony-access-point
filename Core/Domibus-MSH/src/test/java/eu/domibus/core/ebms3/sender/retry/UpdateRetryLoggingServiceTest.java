@@ -482,7 +482,7 @@ public class UpdateRetryLoggingServiceTest {
             userMessage.getMessageId();
             result = "some id";
 
-            userMessageLogDao.findByEntityIdSafely(entityId);
+            userMessageLogDao.findByEntityId(entityId);
             result = null;
         }};
 
@@ -501,7 +501,7 @@ public class UpdateRetryLoggingServiceTest {
             userMessage.getEntityId();
             result = entityId;
 
-            userMessageLogDao.findByEntityIdSafely(entityId);
+            userMessageLogDao.findByEntityId(entityId);
             result = messageLog;
         }};
 

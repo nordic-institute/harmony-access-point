@@ -5,17 +5,17 @@ import eu.domibus.api.model.*;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
+import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ProcessingType;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.Date;
 
 /**
@@ -35,6 +35,9 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
     MessageExchangeService messageExchangeService;
 
     @Autowired
+    PullMessageService pullMessageService;
+
+    @Autowired
     UserMessageRawEnvelopeDao userMessageRawEnvelopeDao;
 
     @BeforeEach
@@ -50,13 +53,13 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
         String testXMLEnvelope = "testXMLEnvelope";
 
         messageDaoTestUtil.createUserMessageAndUserMessageLog(messageId, new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED);
-        messageExchangeService.saveRawXml(testXMLEnvelope, messageId, MSHRole.RECEIVING);
+        pullMessageService.saveRawXml(testXMLEnvelope, messageId, MSHRole.RECEIVING);
         RawEnvelopeDto rawXmlByMessageId = userMessageRawEnvelopeDao.findRawXmlByMessageIdAndRole(messageId, MSHRole.RECEIVING);
         String rawXmlMessage = rawXmlByMessageId.getRawXmlMessage();
         Assertions.assertEquals(testXMLEnvelope, rawXmlMessage);
 
         UserMessageRaw byReference = userMessageRawEnvelopeDao.findByReference(rawXmlByMessageId.getId());
-        Assertions.assertTrue(Arrays.equals(byReference.getRawXML(), testXMLEnvelope.getBytes(StandardCharsets.UTF_8)));
+        Assertions.assertArrayEquals(byReference.getRawXML(), testXMLEnvelope.getBytes(StandardCharsets.UTF_8));
     }
 
     @Test

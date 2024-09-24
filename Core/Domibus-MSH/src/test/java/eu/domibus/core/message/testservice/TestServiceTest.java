@@ -5,12 +5,12 @@ import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.model.SignalMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.party.PartyService;
-import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.Agreement;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.PartyIdDao;
+import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.monitoring.ConnectionMonitoringHelper;
@@ -78,7 +78,7 @@ public class TestServiceTest {
     UserMessageDao userMessageDao;
 
     @Injectable
-    UserMessageService userMessageService;
+    UserMessageDeletionService deletionService;
 
     @Injectable
     PartyService partyService;

@@ -190,7 +190,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             MessageStatus messageStatus = null;
             if (messageExchangeService.forcePullOnMpc(userMessage)) {
                 submission.setProcessingType(ProcessingType.PULL);
-                // UserMesages submitted with the optional mpc attribute are
+                // UserMessages submitted with the optional mpc attribute are
                 // meant for pulling (if the configuration property is enabled)
                 userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, true, submission.getProcessingType());
                 to = createNewParty(userMessage.getMpcValue());
