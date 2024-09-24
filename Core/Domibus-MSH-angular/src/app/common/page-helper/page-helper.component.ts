@@ -18,7 +18,17 @@ export class PageHelperComponent implements OnInit {
   }
 
   async ngOnInit() {
-    await this.setHelpPages();
+    try {
+      await this.setHelpPages();
+    } catch (ex) {
+      // retrieving the domibus info may fail if the session is invalid (expired, logged out in a different tab, invalidated server-side, etc.)
+      if (ex.status == 403) {
+        console.log('Invalid session.');
+        return;
+      } else {
+        throw ex;
+      }
+    }
 
     this.router.events.subscribe(event => this.processRouteChange(event));
   }

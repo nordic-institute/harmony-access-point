@@ -26,6 +26,7 @@ public class CompositeCallable implements Callable {
      * The main task to run
      */
     protected Callable mainTask;
+    protected ExecutorExceptionHandler errorHandler;
 
     /**
      * Trigger the execution of the composite runnable.
@@ -39,7 +40,18 @@ public class CompositeCallable implements Callable {
         for (Runnable runnable : preRunnables) {
             runnable.run();
         }
-        return mainTask.call();
+        try {
+            return mainTask.call();
+        } catch (Exception ex) {
+            if (errorHandler != null) {
+                LOG.debug("Running the error handler", ex);
+                errorHandler.handleException(ex);
+                return null;
+            } else {
+                LOG.error("Error executing task", ex);
+                throw new DomainTaskException("Could not execute task", ex);
+            }
+        }
     }
 
     public void addRunnable(Runnable runnable) {
@@ -48,5 +60,9 @@ public class CompositeCallable implements Callable {
 
     public void setMainTask(Callable mainTask) {
         this.mainTask = mainTask;
+    }
+
+    public void setErrorHandler(ExecutorExceptionHandler errorHandler) {
+        this.errorHandler = errorHandler;
     }
 }

@@ -73,7 +73,7 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
         message.getExchange().put(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, pModeKey);
         message.getInterceptorChain().add(new PrepareAttachmentInterceptor());
 
-        final LegConfiguration legConfiguration = this.pModeProvider.getLegConfiguration(pModeKey);
+        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
 
         Security security = legConfiguration.getSecurity();
         SecurityProfile securityProfile = security.getProfile();
@@ -86,7 +86,7 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
             LOG.businessError(DomibusMessageCode.BUS_SECURITY_POLICY_OUTGOING_NOT_FOUND, e, policyFromSecurity);
             throw new Fault(EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
-                    .message("Could not find policy file " + domibusConfigurationService.getConfigLocation() + "/" + this.pModeProvider.getLegConfiguration(pModeKey).getSecurity())
+                    .message("Could not find policy file " + domibusConfigurationService.getConfigLocation() + "/" + legConfiguration.getSecurity())
                     .build());
         }
 

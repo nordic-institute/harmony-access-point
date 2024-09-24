@@ -90,7 +90,8 @@ class MessageLogResourceIT extends BaseResourceIT {
 
     @Test
     void getCsv_OK() throws Exception {
-        final List<String> list = Arrays.asList(PROPERTY_MESSAGE_STATUS, PROPERTY_MSH_ROLE, PROPERTY_NOTIFICATION_STATUS, MESSAGE_ACTION, MESSAGE_SERVICE_TYPE, PROPERTY_FROM_PARTY_ID, PROPERTY_TO_PARTY_ID);
+        final List<String> list = Arrays.asList(PROPERTY_MESSAGE_ID, PROPERTY_MESSAGE_STATUS, PROPERTY_MSH_ROLE, PROPERTY_NOTIFICATION_STATUS,
+                MESSAGE_ACTION, MESSAGE_SERVICE_TYPE, PROPERTY_FROM_PARTY_ID, PROPERTY_TO_PARTY_ID);
         MvcResult result = mockMvc.perform(get("/rest/internal/user/messagelog/csv")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
@@ -122,8 +123,8 @@ class MessageLogResourceIT extends BaseResourceIT {
         Assertions.assertEquals("domibus-red", row.get(2));
         Assertions.assertEquals("Message Status", header.get(3));
         Assertions.assertEquals("RECEIVED", row.get(3));
-        Assertions.assertEquals("AP Role", header.get(7));
-        Assertions.assertEquals("RECEIVING", row.get(7));
+        Assertions.assertEquals("AP Role", header.get(5));
+        Assertions.assertEquals("RECEIVING", row.get(5));
     }
 
     @Test

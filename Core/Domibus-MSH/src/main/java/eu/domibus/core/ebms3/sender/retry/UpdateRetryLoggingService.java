@@ -164,7 +164,6 @@ public class UpdateRetryLoggingService {
 
         try {
             legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-            LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
         } catch (ConfigurationException e) {
             LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
         }
@@ -230,7 +229,7 @@ public class UpdateRetryLoggingService {
         final long userMessageEntityId = userMessage.getEntityId();
         LOG.debug("Setting the SourceMessage [{}] as failed", userMessageEntityId);
 
-        final UserMessageLog messageLog = userMessageLogDao.findByEntityIdSafely(userMessageEntityId);
+        final UserMessageLog messageLog = userMessageLogDao.findByEntityId(userMessageEntityId);
         if (messageLog == null) {
             LOG.error("UserMessageLogEntity not found for message with entity id [{}] and message id [{}]: could not mark the message as failed", userMessageEntityId, userMessage.getMessageId());
             return;
@@ -276,7 +275,7 @@ public class UpdateRetryLoggingService {
         }
         LOG.debug("Send attempts [{}], max send attempts [{}], scheduled start time [{}], retry timeout [{}]",
                 userMessageLog.getSendAttempts(), userMessageLog.getSendAttemptsMax(),
-                getScheduledStartTime(userMessageLog), legConfiguration.getReceptionAwareness().getRetryTimeout());
+                getScheduledStartDate(userMessageLog), legConfiguration.getReceptionAwareness().getRetryTimeout());
         // retries start after the first send attempt
         Boolean hasMoreAttempts = userMessageLog.getSendAttempts() < userMessageLog.getSendAttemptsMax();
         long retryTimeout = legConfiguration.getReceptionAwareness().getRetryTimeout() * 60000L;
@@ -340,6 +339,10 @@ public class UpdateRetryLoggingService {
 
         Date newNextAttempt = algorithm.compute(nextAttempt, retryCount, retryTimeout, crtInterval, delayInMillis);
 
+        LOG.businessInfo(DomibusMessageCode.BUS_MSG_RETRY,
+                userMessageLog.getSendAttempts(),
+                userMessageLog.getSendAttemptsMax() - 1,
+                userMessageLog.getUserMessage().getMessageId());
         LOG.debug("Updating next attempt from [{}] to [{}]", nextAttempt, newNextAttempt);
         reprogrammableService.setRescheduleInfo(userMessageLog, newNextAttempt);
     }

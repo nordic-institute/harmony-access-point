@@ -4,7 +4,8 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
-  EventEmitter, OnDestroy,
+  EventEmitter,
+  OnDestroy,
   OnInit,
   TemplateRef,
   ViewChild
@@ -128,14 +129,12 @@ export class MessageLogComponent extends mix(BaseListComponent)
           }
         }
       });
-
   }
 
   async ngOnInit() {
     super.ngOnInit();
 
     this.detailedSearch = await this.isMessageLogPageAdvancedSearchEnabled();
-    // console.log('detailedSearch=', this.detailedSearch)
 
     this.timestampFromMaxDate = new Date();
     this.timestampToMinDate = null;
@@ -264,7 +263,8 @@ export class MessageLogComponent extends mix(BaseListComponent)
       {
         cellTemplate: this.rowWithDateFormatTpl,
         name: 'Downloaded',
-        width: 155
+        width: 200,
+        minWidth: 190
       },
       {
         name: 'AP Role',
@@ -359,6 +359,12 @@ export class MessageLogComponent extends mix(BaseListComponent)
       },
       {
         cellTemplate: this.rowWithDateFormatTpl,
+        name: 'Acknowledged',
+        width: 200,
+        minWidth: 190
+      },
+      {
+        cellTemplate: this.rowWithDateFormatTpl,
         name: 'Failed',
         width: 200,
         minWidth: 190
@@ -366,6 +372,12 @@ export class MessageLogComponent extends mix(BaseListComponent)
       {
         cellTemplate: this.rowWithDateFormatTpl,
         name: 'Restored',
+        width: 200,
+        minWidth: 190
+      },
+      {
+        cellTemplate: this.rowWithDateFormatTpl,
+        name: 'Exported',
         width: 200,
         minWidth: 190
       },
@@ -390,7 +402,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
   }
 
   public beforeDomainChange() {
-    if (this.list.isHorScroll) {
+    if (this.list?.isHorScroll) {
       this.scrollLeft();
     }
   }
@@ -614,7 +626,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
         .replace('${mshRole}', mshRole);
       DownloadService.downloadNative(downloadUrl);
     }, err => {
-      if (err.error.message.includes('Message content is no longer available for message id')) {
+      if (err.error?.message?.includes('Message content is no longer available for message id')) {
         row.deleted = true;
       }
       this.alertService.exception(`Could not download message.`, err);
@@ -666,7 +678,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
     const allFields = allColumns.map(col => col.prop);
     let fetchData = allColumns.some(col => !col.isSelected);
     this.dialogsService.open(MessagelogDetailsComponent, {
-      data: {message: selectedRow, fields: allFields, fetchData: fetchData}
+      data: {message: selectedRow, fields: allFields, fetchData}
     });
   }
 
@@ -778,7 +790,6 @@ export class MessageLogComponent extends mix(BaseListComponent)
   ngOnDestroy() {
     this.receivedToFieldSub.unsubscribe();
   }
-
 }
 
 interface DateInterval {

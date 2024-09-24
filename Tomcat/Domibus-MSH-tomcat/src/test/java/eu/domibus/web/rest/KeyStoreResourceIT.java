@@ -27,12 +27,12 @@ import java.nio.file.StandardOpenOption;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_FILE_UPLOAD_MAX_SIZE;
-import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
+import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTORE_NAME;
 
 public class KeyStoreResourceIT extends BaseResourceIT {
     public static final String KEYSTORES = "keystores";
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TruststoreResourceIT.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(KeyStoreResourceIT.class);
 
     @Autowired
     private KeystoreResource storeResource;
@@ -56,8 +56,8 @@ public class KeyStoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void replaceTrustStore() throws IOException {
-        List<TrustStoreRO> entries = storeResource.listEntries();
+    public void replaceKeyStore() throws IOException {
+        List<TrustStoreRO> entries = storeResource.listEntries().getTrustStoreList();
 
         String fileName = "gateway_keystore2.jks";
         Path path = getPath(fileName);
@@ -66,15 +66,15 @@ public class KeyStoreResourceIT extends BaseResourceIT {
 
         storeResource.uploadKeystoreFile(multiPartFile, "test123", false);
 
-        List<TrustStoreRO> newEntries = storeResource.listEntries();
+        List<TrustStoreRO> newEntries = storeResource.listEntries().getTrustStoreList();
 
         Assertions.assertNotEquals(entries.size(), newEntries.size());
 
     }
 
     @Test
-    public void isChangedObDisk() throws IOException {
-        List<TrustStoreRO> trustStore = storeResource.listEntries();
+    public void isChangedOnDisk() throws IOException {
+        List<TrustStoreRO> trustStore = storeResource.listEntries().getTrustStoreList();
         Assertions.assertEquals(2, trustStore.size());
 
         boolean isChangedOnDisk = storeResource.isChangedOnDisk();
@@ -88,12 +88,12 @@ public class KeyStoreResourceIT extends BaseResourceIT {
         isChangedOnDisk = storeResource.isChangedOnDisk();
         Assertions.assertTrue(isChangedOnDisk);
 
-        trustStore = storeResource.listEntries();
+        trustStore = storeResource.listEntries().getTrustStoreList();
         Assertions.assertEquals(2, trustStore.size());
 
         storeResource.reset();
-        trustStore = storeResource.listEntries();
-        Assertions.assertEquals(9, trustStore.size());
+        trustStore = storeResource.listEntries().getTrustStoreList();
+        Assertions.assertEquals(1, trustStore.size());
     }
 
     private Path getPath(String newStoreName) {
@@ -154,7 +154,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
             Domain domain = DomainService.DEFAULT_DOMAIN;
             Path path = getPath("gateway_keystore_original.jks");
             byte[] content = Files.readAllBytes(path);
-            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, "gateway_keystore.jks", content, storePassword);
+            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_KEYSTORE_NAME, "gateway_keystore.jks", content, storePassword);
             multiDomainCryptoService.replaceKeyStore(domain, storeInfo);
         } catch (Exception e) {
             LOG.info("Error restoring initial keystore", e);

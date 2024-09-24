@@ -2,10 +2,12 @@ package eu.domibus.ext.delegate.services.message;
 
 import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.core.spi.validation.Ebms3ErrorSpi;
+import eu.domibus.core.spi.validation.UserMessageValidatorExceptionTypeEnum;
 import eu.domibus.core.spi.validation.UserMessageValidatorSpiException;
 import eu.domibus.ext.delegate.services.interceptor.ServiceInterceptor;
 import eu.domibus.ext.exceptions.DomibusErrorCode;
 import eu.domibus.ext.exceptions.DomibusServiceExtException;
+import eu.domibus.ext.exceptions.UserMessageExceptionTypeEnum;
 import eu.domibus.ext.exceptions.UserMessageExtException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -32,9 +34,18 @@ public class UserMessageValidatorServiceInterceptor extends ServiceInterceptor {
             return exception;
         }
         if (exception instanceof UserMessageValidatorSpiException) {
+            final UserMessageValidatorExceptionTypeEnum exceptionType = ((UserMessageValidatorSpiException) exception).getExceptionType();
             final UserMessageExtException userMessageExtException = new UserMessageExtException(DomibusErrorCode.DOM_005, exception.getMessage(), exception);
             setEbms3ErrorCode((UserMessageValidatorSpiException) exception, userMessageExtException);
+
+            if (UserMessageValidatorExceptionTypeEnum.EBMS3 == exceptionType) {
+                userMessageExtException.setExceptionTypeEnum(UserMessageExceptionTypeEnum.EBMS3);
+            }
+            if (UserMessageValidatorExceptionTypeEnum.SOAP_FAULT == exceptionType) {
+                userMessageExtException.setExceptionTypeEnum(UserMessageExceptionTypeEnum.SOAP_FAULT);
+            }
             return userMessageExtException;
+
         }
         return new UserMessageExtException(exception);
     }

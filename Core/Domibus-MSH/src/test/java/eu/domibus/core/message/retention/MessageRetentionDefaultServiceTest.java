@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static eu.domibus.core.message.retention.MessageRetentionPartitionsService.DEFAULT_PARTITION;
+import static eu.domibus.core.message.retention.PartitionService.DEFAULT_PARTITION;
 import static eu.domibus.jms.spi.InternalJMSConstants.RETENTION_MESSAGE_QUEUE;
 
 /**
@@ -61,7 +61,7 @@ public class MessageRetentionDefaultServiceTest {
     @Qualifier(RETENTION_MESSAGE_QUEUE)
     Queue retentionMessageQueue;
     @Injectable
-    UserMessageDefaultService userMessageDefaultService;
+    UserMessageDeletionService deletionService;
     @Injectable
     UserMessageServiceHelper userMessageServiceHelper;
     @Injectable
@@ -126,7 +126,7 @@ public class MessageRetentionDefaultServiceTest {
         messageRetentionDefaultService.deleteExpiredMessages();
 
         new Verifications() {{
-            userMessageDao.dropPartition("P123");
+            userMessageDao.dropPartitions("P123");
             times = 1;
         }};
     }
@@ -163,7 +163,7 @@ public class MessageRetentionDefaultServiceTest {
         messageRetentionDefaultService.deleteExpiredMessages();
 
         new Verifications() {{
-            userMessageDao.dropPartition(anyString);
+            userMessageDao.dropPartitions(anyString);
             times = 0;
         }};
     }

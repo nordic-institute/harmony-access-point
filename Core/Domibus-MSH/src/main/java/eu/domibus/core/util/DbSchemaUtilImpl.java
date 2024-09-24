@@ -140,10 +140,10 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
     protected Boolean doIsDatabaseSchemaForDomainValid(Domain domain) {
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
-            String databaseSchema = getDatabaseSchema(domain);
 
+            String databaseSchema = getDatabaseSchema(domain);
             if (StringUtils.isBlank(databaseSchema)) {
-                LOG.warn("Database schema for domain [{}] is empty. Please configure property [{}]", domain.getCode(), domain.getCode() + "." + DOMIBUS_DATABASE_SCHEMA);
+                LOG.warn("Could not find database schema for domain [{}]. Please check the value of the [{}] property.", domain.getCode(), DOMIBUS_DATABASE_SCHEMA);
                 return false;
             }
 
@@ -229,7 +229,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
 
     @Override
     public boolean isDatabaseSchemaNameSane(final String schemaName) {
-        return schemaName.matches(ALPHANUMERIC_PATTERN_WITH_UNDERSCORE);
+        return StringUtils.isNotBlank(schemaName) && schemaName.matches(ALPHANUMERIC_PATTERN_WITH_UNDERSCORE);
     }
 
     private void checkTableExists(String databaseSchema, Connection connection) throws SQLException {
@@ -246,7 +246,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
 
         if (!isDatabaseSchemaNameSane(databaseSchemaName)) {
             LOG.error("Faulty database schema name: [{}]", databaseSchemaName);
-            throw new FaultyDatabaseSchemaNameException("Database schema name is invalid: " + databaseSchemaName);
+            throw new FaultyDatabaseSchemaNameException("Database schema name is invalid: [" + databaseSchemaName + "]");
         }
 
         switch (databaseEngine) {

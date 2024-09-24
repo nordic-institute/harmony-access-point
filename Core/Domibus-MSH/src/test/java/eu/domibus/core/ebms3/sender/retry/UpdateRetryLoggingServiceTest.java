@@ -85,6 +85,9 @@ public class UpdateRetryLoggingServiceTest {
     @Injectable
     MessageStatusDao messageStatusDao;
 
+    @Injectable
+    UserMessage userMessage;
+
 
     /**
      * Max retries limit reached
@@ -183,6 +186,10 @@ public class UpdateRetryLoggingServiceTest {
 
         new FullVerifications() {{
             reprogrammableService.setRescheduleInfo(userMessageLog, (Date) any);
+            userMessageLog.getSendAttempts();
+            userMessageLog.getSendAttemptsMax();
+            userMessageLog.getUserMessage();
+            userMessage.getMessageId();
         }};
     }
 
@@ -475,7 +482,7 @@ public class UpdateRetryLoggingServiceTest {
             userMessage.getMessageId();
             result = "some id";
 
-            userMessageLogDao.findByEntityIdSafely(entityId);
+            userMessageLogDao.findByEntityId(entityId);
             result = null;
         }};
 
@@ -494,7 +501,7 @@ public class UpdateRetryLoggingServiceTest {
             userMessage.getEntityId();
             result = entityId;
 
-            userMessageLogDao.findByEntityIdSafely(entityId);
+            userMessageLogDao.findByEntityId(entityId);
             result = messageLog;
         }};
 

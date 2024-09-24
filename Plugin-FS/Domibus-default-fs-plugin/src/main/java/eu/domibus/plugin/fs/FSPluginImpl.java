@@ -45,8 +45,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static eu.domibus.common.MessageStatus.*;
-import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.DOMAIN_ENABLED;
-import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.MESSAGE_NOTIFICATIONS;
+import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.*;
 
 /**
  * File system backend integration plugin.
@@ -418,7 +417,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
                 errorResult.getTimestamp() == null ? null : errorResult.getTimestamp().toString());
     }
 
-    protected void handleSentMessage(String domain, String messageId) {
+    protected void handleSentMessage(String domain, String messageId, boolean retryIfNotFound) {
         LOG.debug("Preparing to handle sent message using domain [{}] and messageId [{}]", domain, messageId);
 
         try (FileObject rootDir = fsFilesManager.setUpFileSystem(domain);
@@ -445,9 +444,15 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
                     }
                 }
             } else {
-                LOG.error("The successfully sent message file [{}] was not found in domain [{}]", messageId, domain);
+                if (retryIfNotFound) {
+                    LOG.debug("Successfully sent message file [{}] not found. It may not have been renamed yet", messageId);
+                    Thread.sleep(3000L);
+                    handleSentMessage(domain, messageId, false);
+                } else {
+                    LOG.error("The successfully sent message file [{}] was not found in domain [{}]", messageId, domain);
+                }
             }
-        } catch (FileSystemException e) {
+        } catch (FileSystemException | InterruptedException e) {
             LOG.error("Error handling the successfully sent message file [" + messageId + "]", e);
         }
     }
@@ -486,7 +491,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         if (isSendingEvent(event)) {
             renameMessageFile(domain, messageId, event.getToStatus());
         } else if (isSendSuccessEvent(event)) {
-            handleSentMessage(domain, messageId);
+            handleSentMessage(domain, messageId, true);
         } else if (isSendFailedEvent(event)) {
             handleSendFailedMessage(domain, messageId, messageEntityId);
         }
@@ -571,6 +576,11 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
     @Override
     public String getDomainEnabledPropertyName() {
         return DOMAIN_ENABLED;
+    }
+
+    @Override
+    public String getDomainsDisabledPropertyName() {
+        return DOMAINS_DISABLED;
     }
 
     @Override

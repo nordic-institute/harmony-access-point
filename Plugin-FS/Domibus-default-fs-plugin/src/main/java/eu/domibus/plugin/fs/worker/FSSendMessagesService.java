@@ -96,11 +96,6 @@ public class FSSendMessagesService {
     public void sendMessages() {
         final String domain = fsDomainService.getFSPluginDomain();
 
-        if (!fsPluginProperties.getDomainEnabled(domain)) {
-            LOG.debug("Domain [{}] is disabled for FSPlugin", domain);
-            return;
-        }
-
         LOG.debug("Sending file system messages...");
 
         sendMessagesSafely(domain);
@@ -121,11 +116,6 @@ public class FSSendMessagesService {
     }
 
     protected void sendMessages(final String domain) {
-        if (!fsPluginProperties.getDomainEnabled(domain)) {
-            LOG.debug("Domain [{}] is disabled for FSPlugin", domain);
-            return;
-        }
-
         LOG.debug("Sending messages for domain [{}]", domain);
 
         authenticateForDomain(domain);
@@ -324,11 +314,11 @@ public class FSSendMessagesService {
         LOG.trace("Starting clear of the observed files for domain [{}]; there are [{}] entries", domain, observedFilesInfo.size());
 
         int delta = 2 * fsPluginProperties.getSendWorkerInterval(domain) + fsPluginProperties.getSendDelay(domain);
-        long currentTime = new Date().getTime();
+        long thresholdTime = new Date().getTime() - delta;
         String[] keys = observedFilesInfo.keySet().toArray(new String[]{});
         for (String key : keys) {
             FileInfo fileInfo = observedFilesInfo.get(key);
-            if (fileInfo.getDomain().equals(domain) && ((currentTime - fileInfo.getModified()) > delta)) {
+            if (fileInfo != null && StringUtils.equalsIgnoreCase(fileInfo.getDomain(), domain) && fileInfo.getModified() < thresholdTime) {
                 LOG.debug("File [{}] is old and will not be observed anymore", key);
                 observedFilesInfo.remove(key);
             }

@@ -10,6 +10,8 @@ import eu.domibus.common.Ebms3ErrorExt;
  */
 public class UserMessageExtException extends DomibusServiceExtException {
 
+    protected UserMessageExceptionTypeEnum exceptionTypeEnum = UserMessageExceptionTypeEnum.EBMS3;
+
     /**
      * The details of the ebms3 error
      */
@@ -51,5 +53,13 @@ public class UserMessageExtException extends DomibusServiceExtException {
 
     public void setEbmsError(Ebms3ErrorExt ebmsError) {
         this.ebmsError = ebmsError;
+    }
+
+    public UserMessageExceptionTypeEnum getExceptionTypeEnum() {
+        return exceptionTypeEnum;
+    }
+
+    public void setExceptionTypeEnum(UserMessageExceptionTypeEnum exceptionTypeEnum) {
+        this.exceptionTypeEnum = exceptionTypeEnum;
     }
 }

@@ -22,6 +22,8 @@ public class FSPluginPropertiesMetadataManagerImpl implements DomibusPropertyMet
 
     public static final String DOMAIN_ENABLED = "fsplugin.domain.enabled";
 
+    public static final String DOMAINS_DISABLED = "fsplugin.domains.disabled";
+
     public static final String LOCATION = "fsplugin.messages.location";
 
     public static final String SENT_ACTION = "fsplugin.messages.sent.action";
@@ -117,9 +119,10 @@ public class FSPluginPropertiesMetadataManagerImpl implements DomibusPropertyMet
                         new DomibusPropertyMetadataDTO(PASSWORD, Type.PASSWORD, Module.FS_PLUGIN, true, Usage.DOMAIN, false, true, true, false),
                         // with fallback - domain like in ST and full domain in MT
                         new DomibusPropertyMetadataDTO(LOCATION, Type.URI, Module.FS_PLUGIN, Usage.DOMAIN, false),
-                        new DomibusPropertyMetadataDTO(DOMAIN_ENABLED, Type.BOOLEAN, Module.FS_PLUGIN, true, Usage.DOMAIN, true, true, false, false),
+                        new DomibusPropertyMetadataDTO(DOMAIN_ENABLED, Type.BOOLEAN, Module.FS_PLUGIN, true, Usage.DOMAIN, false, true, false, false),
+                        new DomibusPropertyMetadataDTO(DOMAINS_DISABLED, Type.BOOLEAN, Module.FS_PLUGIN, Usage.GLOBAL),
                         new DomibusPropertyMetadataDTO(SEND_DELAY, Type.NUMERIC, Module.FS_PLUGIN, Usage.DOMAIN, true),
-                        new DomibusPropertyMetadataDTO(PAYLOAD_SCHEDULE_THRESHOLD, Type.NUMERIC, Module.FS_PLUGIN, Usage.GLOBAL, true),
+                        new DomibusPropertyMetadataDTO(PAYLOAD_SCHEDULE_THRESHOLD, Type.NUMERIC, Module.FS_PLUGIN, Usage.GLOBAL),
                         new DomibusPropertyMetadataDTO(SENT_ACTION, Module.FS_PLUGIN, Usage.DOMAIN, true),
                         new DomibusPropertyMetadataDTO(FAILED_ACTION, Module.FS_PLUGIN, Usage.DOMAIN, true),
                         new DomibusPropertyMetadataDTO(SENT_PURGE_EXPIRED, Type.NUMERIC, Module.FS_PLUGIN, Usage.DOMAIN, true),

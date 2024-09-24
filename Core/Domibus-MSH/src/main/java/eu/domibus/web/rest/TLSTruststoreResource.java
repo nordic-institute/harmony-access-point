@@ -16,6 +16,7 @@ import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.web.rest.error.ErrorHandlerService;
+import eu.domibus.web.rest.ro.TrustStoreListRO;
 import eu.domibus.web.rest.ro.TrustStoreRO;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ResponseEntity;
@@ -67,8 +68,9 @@ public class TLSTruststoreResource extends TruststoreResourceBase {
     }
 
     @GetMapping(value = {"/entries"})
-    public List<TrustStoreRO> getTLSTruststoreEntries() {
-        return getTrustStoreEntries();
+    public TrustStoreListRO getTLSTruststoreEntries() {
+        return new TrustStoreListRO()
+                .setTrustStoreList(getTrustStoreEntries());
     }
 
     @GetMapping(path = "/entries/csv")

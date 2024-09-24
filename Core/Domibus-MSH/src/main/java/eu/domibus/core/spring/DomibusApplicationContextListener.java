@@ -148,12 +148,12 @@ public class DomibusApplicationContextListener {
             return;
         }
 
-        initialize();
-
-     /*   final File domibusTempConfigDirectory = new DomibusApplicationInitializerHelper().getTempDomibusConfigDirectory();
-        LOG.info("Deleting temporary directory [{}]", domibusTempConfigDirectory);
-        FileUtils.deleteQuietly(domibusTempConfigDirectory);*/
-
+        try {
+            initialize();
+        } catch (Exception ex) {
+            LOG.error("Error during initialization. Shutting down.", ex);
+            ShutdownUtils.shutdownDomibus(applicationContext);
+        }
         LOG.info("Finished processing ContextRefreshedEvent");
     }
 
@@ -178,7 +178,6 @@ public class DomibusApplicationContextListener {
      */
     protected void executeSynchronized(boolean completeInitialization) {
         messageDictionaryService.createStaticDictionaryEntries();
-        domibusPropertyValidatorService.enforceValidation();
         encryptionService.handleEncryption();
 
         backendFilterInitializerService.updateMessageFilters();
@@ -208,6 +207,7 @@ public class DomibusApplicationContextListener {
      * Add code that does not need to be executed with regard to other nodes in the cluster
      */
     protected void executeNonSynchronized(boolean completeInitialization) {
+        domibusPropertyValidatorService.enforceValidation();
         routingService.initialize();
         gatewayConfigurationValidator.validateConfiguration();
         backendConnectorService.ensureValidConfiguration();

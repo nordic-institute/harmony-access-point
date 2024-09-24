@@ -2,9 +2,8 @@ package eu.domibus.api.util;
 
 import eu.domibus.api.exceptions.DomibusDateTimeException;
 
-import java.time.OffsetDateTime;
-import java.time.ZonedDateTime;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.SignStyle;
@@ -65,8 +64,6 @@ public interface DateUtil {
             .toFormatter(Locale.ENGLISH);
 
 
-
-    ZonedDateTime getDateHour(String idPk);
 
     Date fromString(String value);
 

@@ -1,7 +1,6 @@
 package eu.domibus.core.ebms3.receiver.leg;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
-import eu.domibus.api.model.Messaging;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -33,7 +32,6 @@ public abstract class AbstractMessageLegConfigurationFactory implements MessageL
     }
 
     abstract protected LegConfigurationExtractor getConfiguration(final SoapMessage soapMessage, final Ebms3Messaging ebms3Messaging);
-
 
     private LegConfigurationExtractor executeNextFactory(SoapMessage soapMessage, Ebms3Messaging messaging) {
         if (next != null) {

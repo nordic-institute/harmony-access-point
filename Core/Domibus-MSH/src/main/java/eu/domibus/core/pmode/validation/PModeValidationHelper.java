@@ -5,7 +5,6 @@ import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
-import org.springframework.stereotype.Service;
 
 import java.util.List;
 
@@ -15,7 +14,6 @@ import java.util.List;
  * <p>
  * Interface with some helper methods for pMode validation
  */
-@Service
 public interface PModeValidationHelper {
 
     <T> T getAttributeValue(Object object, String attribute, Class<T> type);

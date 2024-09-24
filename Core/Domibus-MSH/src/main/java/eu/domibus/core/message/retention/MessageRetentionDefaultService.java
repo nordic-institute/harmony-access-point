@@ -4,7 +4,6 @@ import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
-import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.property.DomibusConfigurationService;
@@ -66,7 +65,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
     private Queue retentionMessageQueue;
 
     @Autowired
-    private UserMessageDefaultService userMessageDefaultService;
+    private UserMessageDeletionService deletionService;
 
     @Autowired
     private UserMessageServiceHelper userMessageServiceHelper;
@@ -137,7 +136,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
                     }
 
                     LOG.info("Delete empty partition [{}]", partitionName);
-                    userMessageDao.dropPartition(partitionName);
+                    userMessageDao.dropPartitions(partitionName);
                 }
             }
         }
@@ -211,7 +210,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         }
 
         int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
-        ;
+
         LOG.debug("Deleting expired sent success messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
                 mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
         Date messageRetentionDate = getMessageRetentionDate(messageRetentionMinutes);
@@ -317,7 +316,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         List<Long> entityIds = messagesToClean.stream()
                 .map(UserMessageLogDto::getEntityId)
                 .collect(Collectors.toList());
-        userMessageDefaultService.clearPayloadData(entityIds);
+        deletionService.clearPayloadData(entityIds);
         backendNotificationService.notifyMessageDeleted(messagesToClean);
         LOG.debug("Deleted the payloads of [{}] messages ", deleted);
     }
@@ -441,7 +440,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
             List<UserMessageLogDto> userMessageLogsBatch = userMessageLogsToDelete.stream().limit(currentBatch).collect(Collectors.toList());
             userMessageLogsToDelete.removeAll(userMessageLogsBatch);
             LOG.debug("After removal messageIds size is [{}]", userMessageLogsToDelete.size());
-            userMessageDefaultService.deleteMessages(userMessageLogsBatch);
+            deletionService.deleteMessages(userMessageLogsBatch);
         }
     }
 

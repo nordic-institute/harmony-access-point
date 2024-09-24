@@ -34,7 +34,7 @@ import java.util.Optional;
 public class TLSCertificateManagerImpl implements TLSCertificateManager {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSCertificateManagerImpl.class);
 
-    KeystorePersistenceInfo persistenceInfo = new KeystorePersistenceInfoImpl();
+    KeystorePersistenceInfoImpl persistenceInfo = new KeystorePersistenceInfoImpl();
 
     private final TLSReaderService tlsReaderService;
 
@@ -71,7 +71,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         String storeFileName = contentInfo.getFileName();
         boolean replaced;
         try {
-            replaced = certificateService.replaceStore(contentInfo, getPersistenceInfo(), true);
+            replaced = certificateService.replaceStore(contentInfo, persistenceInfo.createDefaultIfEmpty(contentInfo.getPassword()), true);
         } catch (CryptoException ex) {
             throw new CryptoException(String.format("Error while replacing the store [%s] with content of the file named [%s].", storeName, storeFileName), ex);
         }
@@ -201,6 +201,13 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     class KeystorePersistenceInfoImpl implements KeystorePersistenceInfo {
 
+        public KeystorePersistenceInfo createDefaultIfEmpty(String password) {
+            if (!getTruststoreParams().isPresent()) {
+                 tlsReaderService.createDefaultTlsTrustStoreConfiguration(getDomainCode(), password);
+            }
+            return this;
+        }
+
         @Override
         public String getName() {
             return TLS_TRUSTSTORE_NAME;
@@ -245,8 +252,19 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         }
 
         @Override
+        public boolean isDownloadable() {
+            return true;
+        }
+
+        @Override
+        public boolean isReadOnly() {
+            return false;
+        }
+
+        @Override
         public String toString() {
             return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
         }
+
     }
 }

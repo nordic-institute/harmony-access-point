@@ -7,16 +7,18 @@ import {
   TemplateRef,
   ViewChild
 } from '@angular/core';
-import {AlertService} from '../common/alert/alert.service';
+import { AlertService } from '../common/alert/alert.service';
 import mix from '../common/mixins/mixin.utils';
 import BaseListComponent from '../common/mixins/base-list.component';
-import {ClientPageableListMixin} from '../common/mixins/pageable-list.mixin';
-import {ComponentName} from '../common/component-name-decorator';
-import {ClientSortableListMixin} from '../common/mixins/sortable-list.mixin';
-import {DomainService} from '../security/domain.service';
-import {Domain} from '../security/domain';
-import {UserService} from 'app/user/support/user.service';
-import {SecurityService} from 'app/security/security.service';
+import { ClientPageableListMixin } from '../common/mixins/pageable-list.mixin';
+import { ComponentName } from '../common/component-name-decorator';
+import { ClientSortableListMixin } from '../common/mixins/sortable-list.mixin';
+import { DomainService } from '../security/domain.service';
+import { Domain } from '../security/domain';
+import { UserService } from 'app/user/support/user.service';
+import { SecurityService } from 'app/security/security.service';
+import { DomibusInfoService } from "../common/appinfo/domibusinfo.service";
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 
 /**
  * @author Ion Perpegel
@@ -34,10 +36,16 @@ export class DomainsComponent extends mix(BaseListComponent).with(ClientPageable
   implements OnInit, AfterViewInit, AfterViewChecked {
 
   @ViewChild('rowActions') rowActions: TemplateRef<any>;
-  @ViewChild('monitorStatus') statusTemplate: TemplateRef<any>;
+  @ViewChild('domainStatus') statusTemplate: TemplateRef<any>;
 
-  constructor(private alertService: AlertService, private domainService: DomainService, private changeDetector: ChangeDetectorRef,
-      private userService: UserService, private securityService: SecurityService) {
+  @ViewChild('confirmationDialog') confirmationDialog: TemplateRef<any>;
+  dialogRef: MatDialogRef<any>;
+
+  activeStateToConfirm: boolean;
+  domainToConfirm: Domain;
+
+  constructor(private alertService: AlertService, private domainService: DomainService, private changeDetector: ChangeDetectorRef, public dialog: MatDialog,
+    private userService: UserService, private securityService: SecurityService, private domibusInfoService: DomibusInfoService) {
     super();
   }
 
@@ -86,7 +94,18 @@ export class DomainsComponent extends mix(BaseListComponent).with(ClientPageable
     this.columnPicker.selectedColumns = this.columnPicker.allColumns;
   }
 
-  async toggleActiveState(domain: Domain) {
+  async toggleActiveState(domain: Domain, newActiveState: boolean) {
+    this.activeStateToConfirm = newActiveState;
+    this.domainToConfirm = domain;
+    this.dialogRef = this.dialog.open(this.confirmationDialog);
+
+    let confirmation = await this.dialogRef.afterClosed().toPromise();
+    if (!confirmation) { 
+      // the user didn't confirm the change of state: revert to previous state
+      domain.active = !newActiveState;
+      return;
+    }
+
     let active = domain.active;
     try {
       super.isLoading = true;
@@ -96,11 +115,18 @@ export class DomainsComponent extends mix(BaseListComponent).with(ClientPageable
         if (currentDomain && currentDomain.code == domain.code) {
           throw `Cannot disable the current domain`;
         }
-        let currentUserName: string = (await this.securityService.getCurrentUserFromServer()).username;
-        let users = await this.userService.getUsers();
-        let currentUser = users.find(u => u.userName == currentUserName);
-        if (currentUser.domain == domain.code) {
-          throw `Cannot disable the domain of the current user`;
+
+        const isUserFromExternalAuthProvider = await this.domibusInfoService.isExtAuthProviderEnabled();
+        if (isUserFromExternalAuthProvider) {
+          // don't check the domain of the current user if external auth provider is used,
+          // as the notion of 'preferred domain' is not the same in this case
+        } else {
+          let currentUserName: string = (await this.securityService.getCurrentUserFromServer()).username;
+          let users = await this.userService.getUsers();
+          let currentUser = users.find(u => u.userName == currentUserName);
+          if (currentUser.domain == domain.code) {
+            throw `Cannot disable the domain of the current user`;
+          }
         }
       }
 

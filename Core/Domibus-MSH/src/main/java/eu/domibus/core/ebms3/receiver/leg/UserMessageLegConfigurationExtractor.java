@@ -2,14 +2,14 @@ package eu.domibus.core.ebms3.receiver.leg;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.MessageType;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.api.model.MessageType;
-import eu.domibus.api.model.Messaging;
 import org.apache.cxf.binding.soap.SoapMessage;
 
 /**
@@ -34,12 +34,19 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
     }
 
     @Override
-    public LegConfiguration extractMessageConfiguration() throws EbMS3Exception {
+    public LegConfiguration extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
+        final String pModeKey = getPModeKey(securityProfile);
+        setUpMessage(pModeKey);
+        return this.pModeProvider.getLegConfiguration(pModeKey, securityProfile);
+    }
+
+    protected String getPModeKey(SecurityProfile securityProfile) throws EbMS3Exception {
         message.put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.USER_MESSAGE);
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
-        final String pmodeKey = this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING).getPmodeKey(); // FIXME: This does not work for signalmessages
-        setUpMessage(pmodeKey);
-        return this.pModeProvider.getLegConfiguration(pmodeKey);
+        //TODO: EDELIVERY-13848: update DynamicDiscoveryPModeProvider.findUserMessageExchangeContext() to implement the method containing the SecurityProfile parameter as well
+        //until then temporarily disable the support for multiple legs with same configuration but different security profiles
+        return this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING).getPmodeKey(); // FIXME: This does not work for signalmessages
+//        return this.pModeProvider.findUserMessageExchangeContext(userMessage, securityProfile, MSHRole.RECEIVING).getPmodeKey(); // FIXME: This does not work for signalmessages
     }
 
     @Override

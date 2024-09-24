@@ -3,7 +3,9 @@ package eu.domibus.core.ebms3.receiver.policy;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.Messaging;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -70,6 +72,12 @@ public class SetPolicyInServerInterceptorTest {
     SecurityProfileService securityProfileService;
     private SoapMessage message;
 
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
+
     @BeforeEach
     void setUp() throws IOException {
         message = new SoapSampleUtil().createSoapMessage("SOAPMessage2.xml", UUID.randomUUID().toString());
@@ -100,9 +108,9 @@ public class SetPolicyInServerInterceptorTest {
 
         new Expectations(setPolicyInServerInterceptor) {
             {
-                Ebms3Messaging ebms3Messaging = soapService.getMessage(message);
+                Ebms3Messaging ebms3Messaging = soapService.getMessageWithSecurityProfileMetadata(message).getEbms3Messaging();
                 LegConfigurationExtractor legConfigurationExtractor = serverInMessageLegConfigurationFactory.extractMessageConfiguration(message, ebms3Messaging);
-                LegConfiguration legConfiguration = legConfigurationExtractor.extractMessageConfiguration();
+                LegConfiguration legConfiguration = legConfigurationExtractor.extractMessageConfiguration(null);
                 legConfiguration.getSecurity().getProfile();
                 result = SecurityProfile.RSA;
                 setPolicyInServerInterceptor.saveRawMessageMessageContext(message);
@@ -112,7 +120,7 @@ public class SetPolicyInServerInterceptorTest {
         setPolicyInServerInterceptor.handleMessage(message);
 
         new Verifications() {{
-            soapService.getMessage(message);
+            soapService.getMessageWithSecurityProfileMetadata(message);
             times = 1;
             policyService.parsePolicy("policies" + File.separator + anyString, SecurityProfile.RSA);
             times = 1;
@@ -126,7 +134,7 @@ public class SetPolicyInServerInterceptorTest {
 
 
         new Expectations() {{
-            soapService.getMessage(message);
+            soapService.getMessageWithSecurityProfileMetadata(message);
             result = new IOException();
 
         }};
@@ -134,7 +142,7 @@ public class SetPolicyInServerInterceptorTest {
         Assertions.assertThrows(Fault.class, () -> setPolicyInServerInterceptor.handleMessage(message));
 
         new FullVerifications() {{
-            soapService.getMessage(message);
+            soapService.getMessageWithSecurityProfileMetadata(message);
             setPolicyInServerInterceptor.setBindingOperation(message);
         }};
     }
@@ -145,7 +153,7 @@ public class SetPolicyInServerInterceptorTest {
                                      final @Injectable TestMessageValidator testMessageValidator) throws JAXBException, IOException, EbMS3Exception {
 
         new Expectations() {{
-            soapService.getMessage(message);
+            soapService.getMessageWithSecurityProfileMetadata(message);
             result = EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("no valid security policy found")
@@ -154,7 +162,7 @@ public class SetPolicyInServerInterceptorTest {
         Assertions.assertThrows(Fault.class, () -> setPolicyInServerInterceptor.handleMessage(message));
 
         new Verifications() {{
-            soapService.getMessage(message);
+            soapService.getMessageWithSecurityProfileMetadata(message);
             times = 1;
             setPolicyInServerInterceptor.setBindingOperation(message);
             times = 1;

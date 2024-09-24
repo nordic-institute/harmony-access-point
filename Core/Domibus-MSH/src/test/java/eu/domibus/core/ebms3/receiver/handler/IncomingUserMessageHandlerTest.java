@@ -1,24 +1,29 @@
 package eu.domibus.core.ebms3.receiver.handler;
 
 import com.codahale.metrics.MetricRegistry;
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.util.SoapElementsExtractorUtil;
 import eu.domibus.common.ErrorResult;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
+import eu.domibus.core.message.TestMessageValidator;
 import eu.domibus.core.message.UserMessageErrorCreator;
 import eu.domibus.core.message.UserMessageHandlerService;
 import eu.domibus.core.message.UserMessagePayloadService;
-import eu.domibus.core.message.TestMessageValidator;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.security.AuthorizationServiceImpl;
 import eu.domibus.core.util.MessageUtil;
+import eu.domibus.core.util.SoapUtil;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -89,11 +94,26 @@ public class IncomingUserMessageHandlerTest {
     @Injectable
     MetricRegistry metricRegistry;
 
+    @Injectable
+    SoapUtil soapUtil;
+
+    @Injectable
+    SoapElementsExtractorUtil soapElementsExtractorUtil;
+
+    @Injectable
+    SecurityProfileService securityProfileService;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
+
     /**
      * Happy flow unit testing with actual data
      */
     @Test
-    public void testInvoke_tc1Process_HappyFlow(@Injectable Ebms3Messaging messaging,
+    public void testInvoke_tc1Process_HappyFlow(@Injectable Ebms3MessagingWithSecurityProfileMetadata messaging,
                                                 @Injectable LegConfiguration legConfiguration,
                                                 @Injectable final UserMessage userMessage) throws Exception {
 
@@ -121,19 +141,14 @@ public class IncomingUserMessageHandlerTest {
      */
     @Test
     public void testInvoke_ErrorInNotifyingIncomingMessage(@Injectable final LegConfiguration legConfiguration,
-                                                           @Injectable final Ebms3Messaging messaging,
+                                                           @Injectable final Ebms3MessagingWithSecurityProfileMetadata messaging,
                                                            @Injectable final UserMessage userMessage) throws Exception {
 
         final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
 
         new Expectations() {{
-
-            legConfiguration.getErrorHandling().isBusinessErrorNotifyConsumer();
-            result = true;
-
             userMessageHandlerService.handleNewUserMessage(legConfiguration, withAny(pmodeKey), withAny(soapRequestMessage), withAny(userMessage), null, null, false);
             result = EbMS3ExceptionBuilder.getInstance().build();
-
         }};
 
         try {
@@ -142,9 +157,5 @@ public class IncomingUserMessageHandlerTest {
         } catch (WebServiceException e) {
             //OK
         }
-
-        new Verifications() {{
-            backendNotificationService.notifyMessageReceivedFailure(userMessage, (ErrorResult) any);
-        }};
     }
 }

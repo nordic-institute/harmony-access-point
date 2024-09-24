@@ -231,14 +231,8 @@ public class WebServiceImpl implements WebServicePluginInterface {
             } catch (MalformedURLException e) {
                 throw new SubmitMessageFault("Invalid filepath property", generateDefaultFaultDetail(ErrorCode.WS_PLUGIN_0005, filepath), e);
             }
-            final PartProperties partProperties = extendedPartInfo.getPartProperties();
-
-            Property prop = new Property();
-            prop.setName(PAYLOAD_PROPERTY_FILE_PATH);
-            prop.setValue(filepath);
-            partProperties.getProperty().add(prop);
-            extendedPartInfo.setPartProperties(partProperties);
             extendedPartInfo.setPayloadDatahandler(dataHandler);
+            extendedPartInfo.getPartProperties().getProperty().remove(filepathProperty.get());
         }
 
         if (!foundPayload && !filepathProperty.isPresent()) {
@@ -602,10 +596,12 @@ public class WebServiceImpl implements WebServicePluginInterface {
         UserMessage userMessage = downloadUserMessage(trimmedMessageId, messageEntityID, markAsDownloaded);
 
         // To avoid blocking errors during the Header's response validation
-        if (StringUtils.isEmpty(userMessage.getCollaborationInfo().getAgreementRef().getValue())) {
+        if (userMessage.getCollaborationInfo().getAgreementRef() != null && StringUtils.isEmpty(userMessage.getCollaborationInfo().getAgreementRef().getValue())) {
             userMessage.getCollaborationInfo().setAgreementRef(null);
         }
-        Messaging messaging = EBMS_OBJECT_FACTORY.createMessaging();
+
+
+        Messaging messaging = new Messaging();
         messaging.setUserMessage(userMessage);
         ebMSHeaderInfo.value = messaging;
         retrieveMessageResponse.value = WEBSERVICE_OF.createRetrieveMessageResponse();

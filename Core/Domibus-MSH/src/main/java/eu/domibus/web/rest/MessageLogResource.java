@@ -6,7 +6,6 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.MessageType;
 import eu.domibus.api.model.NotificationStatus;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.message.MessageLogInfo;
 import eu.domibus.core.message.MessagesLogService;
@@ -22,9 +21,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.validation.Valid;
+import java.lang.reflect.Field;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static eu.domibus.core.message.MessageLogInfoFilter.*;
 
@@ -164,19 +165,9 @@ public class MessageLogResource extends BaseResource {
     }
 
     private List<String> getExcludedProperties(List<String> displayedFields) {
-        final List<String> excludedProperties = Lists.newArrayList(PROPERTY_SOURCE_MESSAGE, PROPERTY_MESSAGE_FRAGMENT,
-                PROPERTY_NEXT_ATTEMPT_TIMEZONEID, PROPERTY_NEXT_ATTEMPT_OFFSET, "testMessage", "pluginType", "partLength",
-                "messageStatusId","notificationStatusId", "mshRoleId", "nextAttemptTimezonePk", "fromPartyIdPk", "toPartyIdPk",
-                "actionId", "serviceId");
-        List<String> optionalFields = Lists.newArrayList(PROPERTY_ORIGINAL_SENDER, PROPERTY_FINAL_RECIPIENT, MESSAGE_ACTION,
-                MESSAGE_SERVICE_TYPE, MESSAGE_SERVICE_VALUE, PROPERTY_MESSAGE_STATUS, PROPERTY_MSH_ROLE, PROPERTY_NOTIFICATION_STATUS,
-                PROPERTY_NEXT_ATTEMPT_TIMEZONEID, PROPERTY_FROM_PARTY_ID, PROPERTY_TO_PARTY_ID);
-        optionalFields.forEach(field -> {
-            if (!displayedFields.contains(field)) {
-                excludedProperties.add(field);
-            }
-        });
-        LOG.debug("Found properties to exclude from the generated CSV file: {}", excludedProperties);
-        return excludedProperties;
+        return getCsvService().getAllFields(MessageLogInfo.class).stream()
+                .map(Field::getName)
+                .filter(field -> !displayedFields.contains(field))
+                .collect(Collectors.toList());
     }
 }

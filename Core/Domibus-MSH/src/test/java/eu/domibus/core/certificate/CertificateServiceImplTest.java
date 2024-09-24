@@ -27,8 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import java.time.LocalDate;
-import java.time.ZoneId;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -68,6 +67,9 @@ public class CertificateServiceImplTest {
 
     @Tested
     CertificateServiceImpl certificateService;
+
+    @Tested
+    CertificateHelper realCertificateHelper;
 
     @Injectable
     CRLService crlService;
@@ -939,17 +941,12 @@ public class CertificateServiceImplTest {
 
 
     @Test
-    public void loadTrustStoreFromContent(@Injectable KeyStoreContentInfo storeInfo, @Injectable KeyStore keystore)
+    public void loadTrustStoreFromContent(@Injectable KeyStore keystore)
             throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException {
-
+        KeyStoreContentInfo storeInfo = new KeyStoreContentInfo(certificateHelper);
+        storeInfo.setContent("content".getBytes());
         new Expectations(certificateService) {{
-            storeInfo.getType();
-            result = "jks";
-            certificateService.getNewKeystore(anyString);
-            result = keystore;
-            storeInfo.getPassword();
-            result = "test123";
-            keystore.load((InputStream) any, "test123".toCharArray());
+            certificateHelper.getNewKeystore(anyString);
             result = new IOException();
         }};
 
@@ -1072,4 +1069,18 @@ public class CertificateServiceImplTest {
         assertEquals(0, list.size());
     }
 
+    @Test
+    void testCopyStoreContent() throws Exception {
+        String storePassword = "test123";
+
+        try (InputStream inputStream = this.getClass().getClassLoader().getResourceAsStream("keystores/mixed.jks")) {
+            byte[] contentBytes = inputStream.readAllBytes();
+            KeyStoreContentInfo storeInfo = realCertificateHelper.createStoreContentInfo("srcStore", "mixed.jks", contentBytes, storePassword, false);
+            KeyStore srcStore = certificateService.loadStore(storeInfo);
+
+            KeyStore destStore = realCertificateHelper.getNewKeystore("JKS");
+            certificateService.copyStoreContent(srcStore, destStore, storePassword, storePassword);
+            Assertions.assertEquals(2, Collections.list(destStore.aliases()).size());
+        }
+    }
 }

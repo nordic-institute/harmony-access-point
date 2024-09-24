@@ -7,14 +7,13 @@ import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
-import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.*;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.xml.UnmarshallerResult;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -39,8 +38,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
 
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
 import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBException;
 import javax.xml.parsers.ParserConfigurationException;
@@ -50,6 +47,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_DIAGNOSTICS_ENABLED;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -182,7 +181,7 @@ public abstract class PModeProvider {
         configurationRaw.setDescription(description);
         configurationRawDAO.create(configurationRaw);
 
-        LOG.info("Configuration successfully updated");
+        LOG.info("PMode Configuration successfully updated");
 
         domibusLocalCacheService.clearCache(CacheConstants.DICTIONARY_QUERIES);
 
@@ -239,11 +238,20 @@ public abstract class PModeProvider {
 
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
+        return findUserMessageExchangeContext(userMessage, null, mshRole, isPull, processingType, false);
+    }
+    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+        return findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, false);
     }
 
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType, boolean beforeDynamicDiscovery) throws EbMS3Exception {
+        return findUserMessageExchangeContext(userMessage, null, mshRole, isPull, processingType, beforeDynamicDiscovery);
+    }
+
+    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType, boolean beforeDynamicDiscovery) throws EbMS3Exception {
         final String agreementName;
         final String service;
         final String action;
@@ -300,7 +308,7 @@ public abstract class PModeProvider {
             } else {
                 mpc = userMessage.getMpcValue();
                 LOG.debug("UserMessage mpc [{}] ", mpc);
-                leg = findLegName(agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc);
+                leg = findLegName(agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc, securityProfile);
             }
             LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, service, action, mpc);
 
@@ -320,6 +328,7 @@ public abstract class PModeProvider {
             if (!(isPull && mpcService.forcePullOnMpc(userMessage))) {
                 e.setMshRole(mshRole);
             }
+            logDiagnosticsData(userMessage, mshRole);
             throw e;
         } catch (IllegalStateException ise) {
             // It can happen if DB is clean and no pmodes are configured yet!
@@ -442,8 +451,17 @@ public abstract class PModeProvider {
     }
 
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole) throws EbMS3Exception {
+        return findUserMessageExchangeContext(userMessage, securityProfile, mshRole, false);
+    }
+    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
         return findUserMessageExchangeContext(userMessage, mshRole, false);
+    }
+
+    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, boolean isPull) throws EbMS3Exception {
+        return findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, null);
     }
 
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
@@ -476,7 +494,9 @@ public abstract class PModeProvider {
 
     public abstract String findMpcUri(final String mpcName) throws EbMS3Exception;
 
-    public abstract String findLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, Role initiatorRole, Role responderRole, ProcessingType processingType, String mpc) throws EbMS3Exception;
+    public abstract String findLegName(String agreementRef, String senderParty, String receiverParty, String service,
+                                       String action, Role initiatorRole, Role responderRole, ProcessingType processingType,
+                                       String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
 
     public abstract String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, String mpc, Role initiatorRole, Role responderRole) throws EbMS3Exception;
 
@@ -539,7 +559,26 @@ public abstract class PModeProvider {
 
     public abstract Agreement getAgreement(String pModeKey);
 
+    /**
+     * Retrieves the LegConfiguration for a PModeKey. When in the PMode, multiple Legs that have the same configuration but different Security Profiles
+     * are defined, and the property domibus.pmode.legConfiguration.supportMultipleLegsWithDifferentSecurityProfiles is set to true, it will return
+     * the LegConfiguration containing the Security Profile with the highest priority set by the domibus.security.profile.order property
+     *
+     * @param pModeKey the PModeKey used to identify the process
+     *
+     * @return the determined Leg configuration
+     */
     public abstract LegConfiguration getLegConfiguration(String pModeKey);
+
+    /**
+     * Retrieves the LegConfiguration for a specific PModeKey and Security Profile defined in the business process
+     *
+     * @param pModeKey the PModeKey used to identify the process
+     * @param securityProfile the Security profile defined in the process
+     *
+     * @return the determined Leg configuration
+     */
+    public abstract LegConfiguration getLegConfiguration(String pModeKey, SecurityProfile securityProfile);
 
     public abstract boolean isMpcExistant(String mpc);
 
@@ -614,5 +653,20 @@ public abstract class PModeProvider {
     public abstract LegConfigurationPerMpc getAllLegConfigurations();
 
     public abstract int getMaxRetryTimeout();
+
+
+    private void logDiagnosticsData(UserMessage userMessage, MSHRole mshRole) {
+        if (BooleanUtils.isNotTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
+            return;
+        }
+        try {
+            LOG.warn("UserMessage not matching the PMode for MSHRole [{}]:\n[{}]", mshRole, userMessage.format());
+            logCurrentPMode();
+        } catch (Exception ex) {
+            LOG.error("Error logging diagnostics data", ex);
+        }
+    }
+
+    public abstract void logCurrentPMode();
 
 }

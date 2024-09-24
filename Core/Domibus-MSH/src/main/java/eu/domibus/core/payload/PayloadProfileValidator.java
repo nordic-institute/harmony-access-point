@@ -10,7 +10,6 @@ import eu.domibus.common.model.configuration.Payload;
 import eu.domibus.common.model.configuration.PayloadProfile;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.message.compression.CompressionService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -37,11 +36,10 @@ public class PayloadProfileValidator {
     private PModeProvider pModeProvider;
 
 
-    public void validate(final UserMessage userMessage, List<PartInfo> partInfoList, final String pmodeKey) throws EbMS3Exception {
-        final LegConfiguration legConfiguration = this.pModeProvider.getLegConfiguration(pmodeKey);
-        final boolean isCompressEnabledInPmode = legConfiguration.isCompressPayloads();
+    public void validate(final UserMessage userMessage, List<PartInfo> partInfoList, final LegConfiguration legConfiguration) throws EbMS3Exception {
+        final boolean isCompressEnabledInPMode = legConfiguration.isCompressPayloads();
 
-        validateCompressPayloads(isCompressEnabledInPmode, userMessage, partInfoList);
+        validateCompressPayloads(isCompressEnabledInPMode, userMessage, partInfoList);
         validatePayloadProfile(legConfiguration, userMessage, partInfoList);
     }
 

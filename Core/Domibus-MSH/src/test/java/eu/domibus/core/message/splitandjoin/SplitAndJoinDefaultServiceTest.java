@@ -2,6 +2,7 @@ package eu.domibus.core.message.splitandjoin;
 
 import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.ebms3.model.Ebms3UserMessage;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageHeaderType;
@@ -220,25 +221,24 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     public void rejoinSourceMessage(@Injectable final SOAPMessage sourceRequest,
-                                    @Injectable final Ebms3Messaging ebms3Messaging,
+                                    @Injectable final Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata,
                                     @Injectable final Ebms3UserMessage ebms3UserMessage,
                                     @Injectable final UserMessage userMessage,
-                                    @Injectable final PartInfo partInfo,
-                                    @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration,
-                                    @Injectable LegConfiguration legConfiguration
-    ) throws EbMS3Exception {
+                                    @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration) throws EbMS3Exception {
         String sourceMessageId = "123";
         String sourceMessageFile = "invoice.pdf";
         String backendName = "mybackend";
         String pModeKey = "mykey";
         String reversePModeKey = "reversemykey";
 
+
+        Ebms3Messaging ebms3Messaging =  ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         new Expectations(splitAndJoinDefaultService) {{
             splitAndJoinDefaultService.rejoinSourceMessage(sourceMessageId, (File) any);
             result = sourceRequest;
 
-            messageUtil.getMessage(sourceRequest);
-            result = ebms3Messaging;
+            messageUtil.getMessagingWithSecurityProfileMetadata(sourceRequest);
+            result = ebms3MessagingWithSecurityProfileMetadata;
 
             ebms3Messaging.getUserMessage();
             result = ebms3UserMessage;
@@ -252,9 +252,6 @@ public class SplitAndJoinDefaultServiceTest {
             userMessageExchangeConfiguration.getPmodeKey();
             result = pModeKey;
 
-            pModeProvider.getLegConfiguration(pModeKey);
-            result = legConfiguration;
-
             userMessage.getMessageId();
             result = sourceMessageId;
 
@@ -266,7 +263,7 @@ public class SplitAndJoinDefaultServiceTest {
 
         new Verifications() {{
             messageGroupService.setSourceMessageId(sourceMessageId, sourceMessageId);
-            incomingSourceMessageHandler.processMessage(sourceRequest, ebms3Messaging);
+            incomingSourceMessageHandler.processMessage(sourceRequest, ebms3MessagingWithSecurityProfileMetadata);
             userMessageService.scheduleSourceMessageReceipt(sourceMessageId, reversePModeKey);
         }};
     }

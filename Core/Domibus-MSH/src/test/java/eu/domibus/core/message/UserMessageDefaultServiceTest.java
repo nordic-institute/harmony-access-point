@@ -39,23 +39,22 @@ import eu.domibus.messaging.MessageConstants;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.time.DateUtils;
-import org.hibernate.Session;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import javax.jms.Queue;
 import javax.persistence.EntityManager;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_DOWNLOAD_MAX_SIZE;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES;
-import static eu.domibus.core.message.UserMessageDefaultService.*;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.fail;
+import static eu.domibus.core.message.UserMessageDefaultService.MIME_TYPE;
+import static eu.domibus.core.message.UserMessageDefaultService.PAYLOAD_NAME;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Cosmin Baciu, Soumya
@@ -215,10 +214,6 @@ public class UserMessageDefaultServiceTest {
     public void testGetFinalRecipient(@Injectable final UserMessage userMessage) {
         final String messageId = "1";
 
-        new Expectations() {{
-
-        }};
-
         userMessageDefaultService.getFinalRecipient(messageId, MSHRole.SENDING);
 
         new Verifications() {{
@@ -245,7 +240,7 @@ public class UserMessageDefaultServiceTest {
         userMessageDefaultService.getFailedMessages(finalRecipient, null);
 
         new Verifications() {{
-            userMessageLogDao.findFailedMessages(finalRecipient, null);
+            userMessageLogService.findFailedMessages(finalRecipient, null);
         }};
     }
 
@@ -328,19 +323,16 @@ public class UserMessageDefaultServiceTest {
 
     }
 
+    @Test
     public void testFailedMessageWhenNoMessageIsFound() {
         final String messageId = "1";
 
         new Expectations() {{
-            userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
             result = null;
         }};
 
-        try {
-            userMessageDefaultService.getFailedMessage(messageId);
-        } catch (MessageNotFoundException e) {
-            //OK
-        }
+        assertThrows(MessageNotFoundException.class, () -> userMessageDefaultService.getFailedMessage(messageId));
     }
 
     @Test
@@ -348,7 +340,7 @@ public class UserMessageDefaultServiceTest {
         final String messageId = "1";
 
         new Expectations() {{
-            userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
             result = userMessageLog;
 
             userMessageLog.getMessageStatus();
@@ -364,7 +356,7 @@ public class UserMessageDefaultServiceTest {
         final String messageId = "1";
 
         new Expectations() {{
-            userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
             result = userMessageLog;
 
             userMessageLog.getMessageStatus();
@@ -392,70 +384,13 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void testDeleteMessages(@Injectable UserMessageLogDto uml1,
-                                   @Injectable UserMessageLogDto uml2,
-                                   @Injectable Session session) {
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
-        List<String> filenames = new ArrayList<>();
-        filenames.add("file1");
-        new Expectations() {{
-            uml1.getEntityId();
-            result = 1L;
-            uml2.getEntityId();
-            result = 2L;
-            em.unwrap(Session.class);
-            result = session;
-
-            partInfoService.findFileSystemPayloadFilenames((List<Long>) any);
-            result = filenames;
-
-            userMessageLogDao.deleteMessageLogs((List<Long>) any);
-            result = 1;
-            signalMessageLogDao.deleteMessageLogs((List<Long>) any);
-            result = 1;
-            signalMessageRawEnvelopeDao.deleteMessages((List<Long>) any);
-            result = 1;
-            receiptDao.deleteReceipts((List<Long>) any);
-            result = 1;
-            signalMessageDao.deleteMessages((List<Long>) any);
-            result = 1;
-            userMessageRawEnvelopeDao.deleteMessages((List<Long>) any);
-            result = 1;
-            messageAttemptDao.deleteAttemptsByMessageIds((List<Long>) any);
-            result = 1;
-
-            errorLogService.deleteErrorLogsByMessageIdInError((List<Long>) any);
-            result = 1;
-
-            messageAcknowledgementDao.deleteMessageAcknowledgementsByMessageIds((List<Long>) any);
-            result = 1;
-
-            userMessageDao.deleteMessages((List<Long>) any);
-            result = 1;
-        }};
-
-        userMessageDefaultService.deleteMessages(userMessageLogDtos);
-
-       /* new FullVerifications() {{
-            session.setJdbcBatchSize(BATCH_SIZE);
-
-            backendNotificationService.notifyMessageDeleted((List<UserMessageLogDto>) any);
-
-            partInfoService.deletePayloadFiles(filenames);
-
-            em.flush();
-            times = 2;
-        }};*/
-    }
-
-    @Test
     public void marksTheUserMessageAsDeleted(@Injectable UserMessage userMessage,
                                              @Injectable UserMessageLog userMessageLog,
                                              @Injectable SignalMessage signalMessage) {
         final String messageId = "1";
 
         new Expectations() {{
-            userMessageLogDao.findByMessageIdSafely(messageId, MSHRole.SENDING);
+            userMessageLogService.findByMessageIdSafely(messageId, MSHRole.SENDING);
             result = userMessageLog;
 
             signalMessageDao.findByUserMessageIdWithUserMessage(messageId, MSHRole.SENDING);
@@ -486,7 +421,7 @@ public class UserMessageDefaultServiceTest {
         final String messageId = "1";
 
         new Expectations() {{
-            userMessageLogDao.findByMessageIdSafely(messageId, MSHRole.SENDING);
+            userMessageLogService.findByMessageIdSafely(messageId, MSHRole.SENDING);
             result = userMessageLog;
 
             signalMessageDao.findByUserMessageIdWithUserMessage(messageId, MSHRole.SENDING);
@@ -527,7 +462,7 @@ public class UserMessageDefaultServiceTest {
         final String messageId = UUID.randomUUID().toString();
 
         new Expectations(userMessageDefaultService) {{
-            userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
             result = userMessageLog;
 
             userMessageLog.getMessageStatus();
@@ -555,8 +490,84 @@ public class UserMessageDefaultServiceTest {
 
         new FullVerifications() {{
             reprogrammableService.setRescheduleInfo(userMessageLog, withAny(new Date()));
-            userMessageLogDao.update(userMessageLog);
+            userMessageLogService.update(userMessageLog);
         }};
+    }
+
+    @Test
+    public void test_sendEnqueued_nextAttemptBeforeNow(final @Injectable UserMessageLog userMessageLog,
+                                                                final @Injectable UserMessage userMessage) {
+        final String messageId = UUID.randomUUID().toString();
+
+        new Expectations(userMessageDefaultService) {{
+            userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
+            result = userMessageLog;
+
+            userMessageLog.getMessageStatus();
+            result = MessageStatus.SEND_ENQUEUED;
+
+            userMessageLog.getEntityId();
+            result = 12L;
+
+            domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES);
+            result = 2;
+
+            userMessageLog.getReceived();
+            result = DateUtils.addMinutes(new Date(), -3);
+
+            userMessageLog.getNextAttempt();
+            result = Date.from(ZonedDateTime
+                    .now(ZoneOffset.UTC)
+                    .minusMinutes(10)
+                    .toInstant());
+
+            userMessageDao.findByEntityId(12L);
+            result = userMessage;
+
+            userMessageDefaultService.scheduleSending(userMessage, userMessageLog);
+            times = 1;
+
+        }};
+
+        //tested method
+        userMessageDefaultService.sendEnqueuedMessage(messageId);
+
+        new FullVerifications() {{
+            reprogrammableService.setRescheduleInfo(userMessageLog, withAny(new Date()));
+            userMessageLogService.update(userMessageLog);
+
+        }};
+    }
+
+    @Test
+    public void test_sendEnqueued_nextAttemptAfterNowException(final @Injectable UserMessageLog userMessageLog,
+                                                               final @Injectable UserMessage userMessage) {
+        final String messageId = UUID.randomUUID().toString();
+
+        new Expectations(userMessageDefaultService) {{
+            userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
+            result = userMessageLog;
+
+            userMessageLog.getMessageStatus();
+            result = MessageStatus.SEND_ENQUEUED;
+
+            domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES);
+            result = 2;
+
+            userMessageLog.getReceived();
+            result = DateUtils.addMinutes(new Date(), -3);
+
+            userMessageLog.getNextAttempt();
+            result = Date.from(ZonedDateTime
+                    .now(ZoneOffset.UTC)
+                    .plusMinutes(10)
+                    .toInstant());
+        }};
+
+        //tested method
+        Assertions.assertThrows(UserMessageException.class, () -> userMessageDefaultService.sendEnqueuedMessage(messageId));
+
+        new FullVerifications() {};
     }
 
     @Test
@@ -859,7 +870,7 @@ public class UserMessageDefaultServiceTest {
         final String messageId = "1";
 
         new Expectations() {{
-            userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
             result = null;
         }};
         try {
@@ -876,7 +887,7 @@ public class UserMessageDefaultServiceTest {
         final String messageId = "1";
 
         new Expectations(userMessageDefaultService) {{
-            userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
             result = userMessageLog;
 
             userMessageLog.getMessageStatus();
@@ -892,7 +903,7 @@ public class UserMessageDefaultServiceTest {
         final String messageId = "1";
 
         new Expectations() {{
-            userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
             result = userMessageLog;
 
             userMessageLog.getMessageStatus();
@@ -941,7 +952,7 @@ public class UserMessageDefaultServiceTest {
             result = messageId;
             userMessageLogDto.getMshRole();
             result = MSHRole.SENDING;
-            userMessageLogDao.findMessagesToDeleteNotInFinalStatus(originalUserFromSecurityContext, 1L, 2L);
+            userMessageLogService.findMessagesToDeleteNotInFinalStatus(originalUserFromSecurityContext, 1L, 2L);
             result = messagesToDelete;
             userMessageDefaultService.deleteMessage(messageId, MSHRole.SENDING);
             times = 1;
@@ -958,7 +969,7 @@ public class UserMessageDefaultServiceTest {
         String messageId = "messageId";
 
         new Expectations(userMessageDefaultService) {{
-            userMessageLogDao.findByMessageId(anyString, (MSHRole) any);
+            userMessageLogService.findByMessageId(anyString, (MSHRole) any);
             result = existingMessage;
             existingMessage.getDeleted();
             result = null;
@@ -979,7 +990,7 @@ public class UserMessageDefaultServiceTest {
     @Test
     public void test_checkCanDownloadWithDeletedMessage(@Injectable UserMessageLog deletedMessage) {
         new Expectations(userMessageDefaultService) {{
-            userMessageLogDao.findByMessageId(anyString, (MSHRole) any);
+            userMessageLogService.findByMessageId(anyString, (MSHRole) any);
             result = deletedMessage;
             deletedMessage.getDeleted();
             result = new Date();
@@ -996,7 +1007,7 @@ public class UserMessageDefaultServiceTest {
     @Test
     public void test_checkCanDownloadWithExistingMessage(@Injectable UserMessageLog existingMessage) {
         new Expectations(userMessageDefaultService) {{
-            userMessageLogDao.findByMessageId(anyString, (MSHRole) any);
+            userMessageLogService.findByMessageId(anyString, (MSHRole) any);
             result = existingMessage;
             existingMessage.getDeleted();
             result = null;
@@ -1008,7 +1019,7 @@ public class UserMessageDefaultServiceTest {
     @Test
     public void test_checkCanDownloadWhenNoMessage() {
         new Expectations() {{
-            userMessageLogDao.findByMessageId(anyString, (MSHRole) any);
+            userMessageLogService.findByMessageId(anyString, (MSHRole) any);
             result = null;
         }};
 

@@ -1,6 +1,6 @@
 package eu.domibus.core.ebms3.receiver;
 
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -50,7 +50,7 @@ public class MSHWebServiceTest {
 
     @Test
     public void testInvokeHappyFlow(@Injectable SOAPMessage request,
-                                    @Injectable Ebms3Messaging messaging,
+                                    @Injectable Ebms3MessagingWithSecurityProfileMetadata messaging,
                                     @Injectable IncomingMessageHandler messageHandler) throws EbMS3Exception {
         MessageImpl message = getMessage(messaging);
         new MockUp<PhaseInterceptorChain>() {
@@ -60,7 +60,7 @@ public class MSHWebServiceTest {
             }
         };
         new Expectations() {{
-            incomingMessageHandlerFactory.getMessageHandler(request, messaging);
+            incomingMessageHandlerFactory.getMessageHandler(request, messaging.getEbms3Messaging());
             result = messageHandler;
         }};
 
@@ -71,18 +71,18 @@ public class MSHWebServiceTest {
         }};
     }
 
-    public static MessageImpl getMessage(Ebms3Messaging messaging) {
+    public static MessageImpl getMessage(Ebms3MessagingWithSecurityProfileMetadata messaging) {
         MessageImpl message1 = new MessageImpl();
         ExchangeImpl e = new ExchangeImpl();
         message1.setExchange(e);
-        message1.put(DispatchClientDefaultProvider.MESSAGING_KEY_CONTEXT_PROPERTY, messaging);
-        e.put(DispatchClientDefaultProvider.MESSAGING_KEY_CONTEXT_PROPERTY, messaging);
+        message1.put(DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA, messaging);
+        e.put(DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA, messaging);
         return message1;
     }
 
     @Test
     void testInvokeNoHandlerFound(@Injectable SOAPMessage request,
-                                  @Injectable Ebms3Messaging messaging,
+                                  @Injectable Ebms3MessagingWithSecurityProfileMetadata messaging,
                                   @Injectable IncomingMessageHandler messageHandler) throws EbMS3Exception {
         MessageImpl message = getMessage(messaging);
         new MockUp<PhaseInterceptorChain>() {
@@ -92,7 +92,7 @@ public class MSHWebServiceTest {
             }
         };
         new Expectations() {{
-            incomingMessageHandlerFactory.getMessageHandler(request, messaging);
+            incomingMessageHandlerFactory.getMessageHandler(request, messaging.getEbms3Messaging());
             result = null;
         }};
 

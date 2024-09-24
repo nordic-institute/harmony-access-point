@@ -70,6 +70,8 @@ public interface MultiDomainCryptoService extends DomainsAware {
 
     KeyStoreContentInfo getKeyStoreContent(Domain domain);
 
+    KeystorePersistenceInfo getKeyStorePersistenceInfo(Domain domain);
+
     List<TrustStoreEntry> getTrustStoreEntries(Domain domain);
 
     KeyStoreContentInfo getTrustStoreContent(Domain domain);

@@ -3,14 +3,18 @@ package eu.domibus.core.certificate;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
+import eu.domibus.api.pki.Pkcs11KeyStoreContentInfo;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
+import java.security.NoSuchAlgorithmException;
+import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.List;
@@ -30,6 +34,12 @@ public class CertificateHelper {
     public static final String P_12 = "p12";
     public static final String PFX = "pfx";
     public static final String JKS = "jks";
+
+    public KeyStore getNewKeystore(String type) throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException {
+        KeyStore instance = KeyStore.getInstance(type);
+        instance.load(null, null);
+        return instance;
+    }
 
     /**
      * Validates the truststore type with the file extension
@@ -134,6 +144,19 @@ public class CertificateHelper {
         String storeType = getStoreType(storeFileName);
 
         return createStoreContentInfo(storeName, storeFileName, storeContent, storePassword, storeType, allowChangingDiskStoreProps);
+    }
+
+    public KeyStoreContentInfo createPkcs11KeyStoreContentInfo(String storeName, String storeFileName, KeyStore keyStore,
+                                                               String storePassword, String storeType, boolean allowChangingDiskStoreProps) {
+        Pkcs11KeyStoreContentInfo storeInfo = new Pkcs11KeyStoreContentInfo();
+        storeInfo.setName(storeName);
+        storeInfo.setFileName(storeFileName);
+        storeInfo.setKeyStore(keyStore);
+        storeInfo.setPassword(storePassword);
+        storeInfo.setType(storeType);
+        storeInfo.setAllowChangingDiskStoreProps(allowChangingDiskStoreProps);
+
+        return storeInfo;
     }
 
     public KeyStoreContentInfo createStoreContentInfo(String storeName, String storeFileName, byte[] storeContent,

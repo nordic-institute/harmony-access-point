@@ -2,6 +2,7 @@ package eu.domibus.core.csv;
 
 import eu.domibus.api.exceptions.RequestValidationException;
 
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
 import java.util.function.LongSupplier;
@@ -34,4 +35,6 @@ public interface CsvService {
      * @throws RequestValidationException in case there are more elements, the total count is calculated and error thrown
      */
     void validateMaxRows(long count, LongSupplier countMethod) throws RequestValidationException;
+
+    List<Field> getAllFields(Class<?> clazz);
 }

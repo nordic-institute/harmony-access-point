@@ -6,9 +6,12 @@ import eu.domibus.api.model.AgreementRefEntity;
 import eu.domibus.api.model.PartyId;
 import eu.domibus.api.model.ServiceEntity;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
@@ -26,6 +29,7 @@ import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
@@ -39,7 +43,6 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.ebms3.MessageExchangePattern.*;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
 import static org.apache.commons.lang3.StringUtils.*;
 
 /**
@@ -67,6 +70,9 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Autowired
     protected List<PModeEventListener> pModeEventListeners;
+
+    @Autowired
+    protected SecurityProfileService securityProfileService;
 
     //pull processes cache.
     private final Map<Party, List<Process>> pullProcessesByInitiatorCache = new HashMap<>();
@@ -115,7 +121,7 @@ public class CachingPModeProvider extends PModeProvider {
         LOG.debug("Initialising the configuration");
         try {
             this.configuration = this.configurationDAO.readEager();
-            LOG.debug("Configuration initialized: [{}]", this.configuration.getEntityId());
+            LOG.info("PMode Configuration initialized: [{}]", this.configuration.getEntityId());
 
             initPullProcessesCache();
         } catch (Exception ex) {
@@ -182,7 +188,6 @@ public class CachingPModeProvider extends PModeProvider {
         return legConfigurations.stream()
                 .anyMatch(legConfiguration -> StringUtils.equals(legConfiguration.getDefaultMpc().getQualifiedName(), mpcQualifiedName));
     }
-
 
     /**
      * The match means that either has an Agreement and its name matches the Agreement name found previously
@@ -295,9 +300,16 @@ public class CachingPModeProvider extends PModeProvider {
                     .message("No Candidates for Legs found")
                     .build();
         }
-        Optional<LegConfiguration> optional = candidates.stream()
+
+        List<LegConfiguration> matchingLegs = candidates.stream()
                 .filter(candidate -> candidateMatches(candidate, service, action, mpc))
-                .findFirst();
+                .collect(Collectors.toList());
+
+        if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
+            LOG.info("Multiple matching legs found: [{}]", matchingLegs.stream().map(leg -> leg.getName()).collect(Collectors.joining(",")));
+        }
+
+        Optional<LegConfiguration> optional = matchingLegs.stream().findFirst();
         String pullLegName = optional.isPresent() ? optional.get().getName() : null;
         if (pullLegName != null) {
             return pullLegName;
@@ -327,7 +339,9 @@ public class CachingPModeProvider extends PModeProvider {
      */
     @Override
     public String findLegName(final String agreementName, final String senderParty, final String receiverParty,
-                              final String service, final String action, final Role initiatorRole, final Role responderRole, ProcessingType processingType, String mpc) throws EbMS3Exception {
+                              final String service, final String action, final Role initiatorRole, final Role responderRole,
+                              ProcessingType processingType, String mpc, final SecurityProfile securityProfile)
+            throws EbMS3Exception {
 
         LegFilterCriteria legFilterCriteria = new LegFilterCriteria(agreementName, senderParty, receiverParty, initiatorRole, responderRole, service, action, processingType, mpc);
 
@@ -356,9 +370,37 @@ public class CachingPModeProvider extends PModeProvider {
                     .message(errorDetail)
                     .build();
         }
+        if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
+            LOG.info("Multiple matching legs found: [{}]", matchingLegs.stream().map(leg -> leg.getName()).collect(Collectors.joining(",")));
+        }
 
-        Optional<LegConfiguration> selectedLeg = matchingLegs.stream().findFirst();
+        Optional<LegConfiguration> selectedLeg = getLegConfiguration(securityProfile, matchingLegs);
+
         return selectedLeg.map(LegConfiguration::getName).orElse(null);
+    }
+
+    private Optional<LegConfiguration> getLegConfiguration(SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) {
+        if (securityProfile == null) {
+            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+            if (!areMultipleLegsSupported) {
+                return matchingLegs.stream().findFirst();
+            }
+            securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+            return getLegConfigurationFromBusinessProcesses(securityProfile, matchingLegs);
+        }
+
+        return getLegConfigurationFromBusinessProcesses(securityProfile, matchingLegs);
+    }
+
+    private Optional<LegConfiguration> getLegConfigurationFromBusinessProcesses(SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) {
+        return Optional.ofNullable(matchingLegs.stream()
+                .filter(legConf -> isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
+                .findFirst()
+                .orElseThrow(() -> new ConfigurationException("No matching legConfiguration with Security Profile " + securityProfile + " found")));
+    }
+
+    private Boolean isSecurityProfileProfileEqualInsideTheLegConfiguration(SecurityProfile securityProfile, LegConfiguration legConfiguration) {
+        return legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(securityProfile);
     }
 
     /**
@@ -810,8 +852,7 @@ public class CachingPModeProvider extends PModeProvider {
         throw new ConfigurationException("no matching agreement found with name: " + agreementKey);
     }
 
-    @Override
-    public LegConfiguration getLegConfiguration(final String pModeKey) {
+    private LegConfiguration getLegConfigurationWithoutMultipleLegsSupport(final String pModeKey) {
         final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
         for (final LegConfiguration legConfiguration : this.doGetConfiguration().getBusinessProcesses().getLegConfigurations()) {
             if (equalsIgnoreCase(legConfiguration.getName(), legKey)) {
@@ -819,6 +860,80 @@ public class CachingPModeProvider extends PModeProvider {
             }
         }
         throw new ConfigurationException("no matching legConfiguration found with name: " + legKey);
+    }
+
+    @Override
+    public LegConfiguration getLegConfiguration(final String pModeKey, SecurityProfile securityProfile) {
+        if (securityProfile == null) {
+            return getLegConfigurationWithoutMultipleLegsSupport(pModeKey);
+        }
+
+        final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
+        return this.getConfiguration().getBusinessProcesses().getLegConfigurations().stream()
+                .filter(legConf -> equalsIgnoreCase(legConf.getName(), legKey) && isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
+                .findFirst()
+                .orElseThrow(() -> new ConfigurationException("No matching legConfiguration found with name: " + legKey + " and with security profile: " + securityProfile));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public  LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
+        LegConfiguration legConfiguration;
+        final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (areMultipleLegsSupported) {
+            legConfiguration = getLegConfigurationForMultipleLegsSupport(pModeKey);
+        } else {
+            legConfiguration = getLegConfigurationWithoutMultipleLegsSupport(pModeKey);
+            LOG.info("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+        }
+        return legConfiguration;
+    }
+
+    /**
+     * Returns the LegConfiguration for the case when multiple legs support is enabled(in PMode there are multiple legs defined
+     * with the same configuration but with different Security Profiles) and also in domibus.properties there are multiple
+     * Security Profiles defined
+     *
+     * @param pModeKey the PModeKey used to identify the process
+     *
+     * @throws SecurityProfileException thrown if no Security Profile can be determined based on the current configuration from domibus.properties
+     *
+     * @return the determined LegConfiguration when multiple legs support with same configuration but different Security Profile is enabled
+     */
+    private LegConfiguration getLegConfigurationForMultipleLegsSupport(String pModeKey) throws SecurityProfileException {
+        boolean legacySingleAliasKeystore = securityProfileService.isLegacySingleAliasKeystoreDefined();
+        SecurityProfile determinedSecurityProfile;
+        LegConfiguration legConfiguration;
+
+        if (legacySingleAliasKeystore) {
+            throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
+                    "No Security profile is defined in domibus.properties. Instead, a legacy certificate alias is present.");
+        }
+
+        //get the list of defined SecurityProfiles from domibus.properties
+        List<SecurityProfile> definedSecurityProfiles = securityProfileService.getDefinedSecurityProfiles();
+        int noOfDefinedSecurityProfiles = definedSecurityProfiles.size();
+        if (noOfDefinedSecurityProfiles == 0) {
+            throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
+                    "No Security profile is defined in domibus.properties");
+        }
+        if (noOfDefinedSecurityProfiles == 1) {
+            determinedSecurityProfile = definedSecurityProfiles.get(0);
+            legConfiguration = getLegConfiguration(pModeKey, determinedSecurityProfile);
+            LOG.info("Found leg [{}] for PMode key [{}] and Security Profile: [{}]", legConfiguration.getName(), pModeKey, determinedSecurityProfile.getProfile());
+
+            return legConfiguration;
+        }
+
+        LOG.info("Handling the case of Multiple Legs with the same configuration but different Security Profiles");
+        List<SecurityProfile> securityProfilesOrderList = securityProfileService.getSecurityProfilesPriorityList();
+        determinedSecurityProfile = securityProfileService.getTheHighestRankingDefinedSecurityProfile(definedSecurityProfiles, securityProfilesOrderList);
+        legConfiguration = getLegConfiguration(pModeKey, determinedSecurityProfile);
+        LOG.info("Found leg [{}] for PMode key [{}] and Security Profile: [{}]", legConfiguration.getName(), pModeKey, determinedSecurityProfile.getProfile());
+
+        return legConfiguration;
     }
 
     @Override
@@ -1350,5 +1465,94 @@ public class CachingPModeProvider extends PModeProvider {
             }
         }
         return null;
+    }
+
+    @Override
+    public void logCurrentPMode() {
+        LOG.info("Current PMode: [{}]", this.configuration);
+        if (this.configuration == null) {
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder();
+
+        if (CollectionUtils.isEmpty(this.configuration.getMpcs())) {
+            sb.append("No Mpcs\n");
+        } else {
+            for (Mpc mpc : this.configuration.getMpcs()) {
+                sb.append("Mpc: [").append(mpc.getName()).append("]\n");
+                sb.append("     QualifiedName: [").append(mpc.getQualifiedName()).append("]\n");
+                sb.append("     RetentionDownloaded: [").append(mpc.getRetentionDownloaded()).append("]\n");
+                sb.append("     RetentionUndownloaded: [").append(mpc.getRetentionUndownloaded()).append("]\n");
+                sb.append("     RetentionSent: [").append(mpc.getRetentionSent()).append("]\n");
+                sb.append("     DeleteMessageMetadata: [").append(mpc.isDeleteMessageMetadata()).append("]\n");
+                sb.append("     MaxBatchDelete: [").append(mpc.getMaxBatchDelete()).append("]\n");
+                sb.append("     MetadataRetentionOffset: [").append(mpc.getMetadataRetentionOffset()).append("]\n");
+            }
+        }
+
+        if (this.configuration.getBusinessProcesses() == null || CollectionUtils.isEmpty(this.configuration.getBusinessProcesses().getProcesses())) {
+            sb.append("No Processes\n");
+        } else {
+            for (Process process : this.configuration.getBusinessProcesses().getProcesses()) {
+                sb.append("Process: [").append(process.getName()).append("]\n");
+                sb.append("     Initiator Role: [").append(process.getInitiatorRole()).append("]\n");
+                sb.append("     Responder Role: [").append(process.getResponderRole()).append("]\n");
+                sb.append("     Initiator Parties: [").append(CollectionUtils.isEmpty(process.getInitiatorParties()) ? "" : process.getInitiatorParties().stream().map(p -> p.getName()).collect(Collectors.joining(","))).append("]\n");
+                sb.append("     Responder Parties: [").append(CollectionUtils.isEmpty(process.getResponderParties()) ? "" : process.getResponderParties().stream().map(p -> p.getName()).collect(Collectors.joining(","))).append("]\n");
+                sb.append("     Mep: [").append(process.getMep() == null ? "null" : "value: " + process.getMep().getValue() + " name: " + process.getMep().getName()).append("]\n");
+                sb.append("     Mep Binding: [").append(process.getMepBinding() == null ? "null" : "value: " + process.getMepBinding().getValue() + " type: " + process.getMepBinding().getName()).append("]\n");
+                sb.append("     Agreement: [").append(process.getAgreement() == null ? "null" : "value: " + process.getAgreement().getValue() + " type: " + process.getAgreement().getType()).append("]\n");
+                sb.append("     Legs: [").append(CollectionUtils.isEmpty(process.getLegs()) ? "" : process.getLegs().stream().map(leg -> leg.getName()).collect(Collectors.joining(","))).append("]\n");
+            }
+        }
+
+        if (this.configuration.getBusinessProcesses() == null || CollectionUtils.isEmpty(this.configuration.getBusinessProcesses().getLegConfigurations())) {
+            sb.append("No Leg Configurations\n");
+        } else {
+            for (LegConfiguration legConfiguration : this.configuration.getBusinessProcesses().getLegConfigurations()) {
+                sb.append("Leg Configuration: [").append(legConfiguration.getName()).append("]\n");
+                sb.append("     Default Mpc: [").append(legConfiguration.getDefaultMpc() == null ? "null" : legConfiguration.getDefaultMpc().getName()).append("]\n");
+                sb.append("     ReceptionAwareness: [").append(legConfiguration.getReceptionAwareness() == null ? "null" : legConfiguration.getReceptionAwareness().getName()).append("]\n");
+                sb.append("     Service: [").append(legConfiguration.getService() == null ? "null" : legConfiguration.getService().getName()).append("]\n");
+                sb.append("     Action: [").append(legConfiguration.getAction() == null ? "null" : legConfiguration.getAction().getName()).append("]\n");
+                sb.append("     CompressPayloads: [").append(legConfiguration.isCompressPayloads()).append("]\n");
+                sb.append("     Splitting: [").append(legConfiguration.getSplitting() == null ? "null" : legConfiguration.getSplitting().getName()).append("]\n");
+                sb.append("     ErrorHandling: [").append(legConfiguration.getErrorHandling() == null ? "null" : legConfiguration.getErrorHandling().getName()).append("]\n");
+                sb.append("     Security: [").append(legConfiguration.getSecurity() == null ? "null" : legConfiguration.getSecurity().getName()).append("]\n");
+                sb.append("     PayloadProfile: [").append(legConfiguration.getPayloadProfile() == null ? "null" : legConfiguration.getPayloadProfile().getName()).append("]\n");
+                sb.append("     PropertySet: [").append(legConfiguration.getPropertySet() == null ? "null" : legConfiguration.getPropertySet().getName()).append("]\n");
+            }
+        }
+
+        if (this.configuration.getBusinessProcesses() == null || CollectionUtils.isEmpty(this.configuration.getBusinessProcesses().getParties())) {
+            sb.append("No Parties\n");
+        } else {
+            for (Party party : this.configuration.getBusinessProcesses().getParties()) {
+                sb.append("Party: [").append(party.getName()).append("]\n");
+                sb.append("     Identifiers: [").append(CollectionUtils.isEmpty(party.getIdentifiers()) ? "" : party.getIdentifiers().stream().map(id -> id.getPartyId()).collect(Collectors.joining(","))).append("]\n");
+                sb.append("     Endpoint: [").append(party.getEndpoint()).append("]\n");
+            }
+        }
+
+        if (pullProcessesByInitiatorCache == null || pullProcessesByInitiatorCache.isEmpty()) {
+            sb.append("No Pull Processes by Initiator cached\n");
+        } else {
+            for (Map.Entry<Party, List<Process>> entry : pullProcessesByInitiatorCache.entrySet()) {
+                sb.append("Pull Processes by Initiator: [").append(entry.getKey().getName()).append("]\n");
+                sb.append("     Processes: [").append(CollectionUtils.isEmpty(entry.getValue()) ? "" : entry.getValue().stream().map(p -> p.getName()).collect(Collectors.joining(","))).append("]\n");
+            }
+        }
+
+        if (pullProcessByMpcCache == null || pullProcessByMpcCache.isEmpty()) {
+            sb.append("No Pull Processes by Mpc cached\n");
+        } else {
+            for (Map.Entry<String, List<Process>> entry : pullProcessByMpcCache.entrySet()) {
+                sb.append("Pull Processes by Mpc: [").append(entry.getKey()).append("]\n");
+                sb.append("     Processes: [").append(CollectionUtils.isEmpty(entry.getValue()) ? "" : entry.getValue().stream().map(p -> p.getName()).collect(Collectors.joining(","))).append("]\n");
+            }
+        }
+
+        LOG.info("Current PMode content: \n[{}]", sb);
     }
 }

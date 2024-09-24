@@ -20,7 +20,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
@@ -44,12 +43,11 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTS
  * @author Ion Perpegel
  * @since 5.1
  */
-@Service
 public class KeyStorePersistenceServiceImpl implements KeystorePersistenceService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(KeyStorePersistenceServiceImpl.class);
 
-    private final CertificateHelper certificateHelper;
+    protected final CertificateHelper certificateHelper;
 
     protected final TruststoreDao truststoreDao;
 
@@ -57,9 +55,9 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
 
     private final DomainContextProvider domainContextProvider;
 
-    private final DomibusPropertyProvider domibusPropertyProvider;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    private final DomibusRawPropertyProvider domibusRawPropertyProvider;
+    protected final DomibusRawPropertyProvider domibusRawPropertyProvider;
 
     private final BackupService backupService;
 
@@ -282,6 +280,16 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         public void updateFileLocation(String fileLocation) {
             domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, fileLocation);
         }
+
+        @Override
+        public boolean isDownloadable() {
+            return true;
+        }
+
+        @Override
+        public boolean isReadOnly() {
+            return false;
+        }
     }
 
     class KeyStorePersistenceInfoImpl implements KeystorePersistenceInfo {
@@ -312,6 +320,11 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         }
 
         @Override
+        public String getKeyEntryPassword() {
+            return domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD);
+        }
+
+        @Override
         public String toString() {
             return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
         }
@@ -331,5 +344,14 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
             domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_KEYSTORE_LOCATION, fileLocation);
         }
 
+        @Override
+        public boolean isDownloadable() {
+            return true;
+        }
+
+        @Override
+        public boolean isReadOnly() {
+            return false;
+        }
     }
 }

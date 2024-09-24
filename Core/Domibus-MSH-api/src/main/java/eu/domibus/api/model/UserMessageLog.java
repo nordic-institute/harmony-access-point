@@ -204,9 +204,8 @@ import java.util.Date;
                         "FROM UserMessageLog uml " +
                         "INNER JOIN uml.userMessage um " +
                         "where uml.received <= :MINUTES_AGO_TIMESTAMP " +
-                        "and (uml.messageStatus.messageStatus = eu.domibus.api.model.MessageStatus.SEND_ENQUEUED " +
-                        "       or (uml.messageStatus.messageStatus = eu.domibus.api.model.MessageStatus.WAITING_FOR_RETRY " +
-                        "               and uml.entityId < :MAX_ENTITY_ID))"),
+                        "and (uml.messageStatus = :SEND_ENQUEUED or uml.messageStatus = :WAITING_FOR_RETRY)" +
+                        "and uml.entityId < :MAX_ENTITY_ID "),
 
 })
 public class UserMessageLog extends AbstractNoGeneratedPkEntity implements Reprogrammable {
@@ -459,5 +458,13 @@ public class UserMessageLog extends AbstractNoGeneratedPkEntity implements Repro
 
     public void setUserMessage(UserMessage userMessage) {
         this.userMessage = userMessage;
+    }
+
+    public ProcessingType getProcessingType() {
+        return processingType;
+    }
+
+    public void setProcessingType(ProcessingType processingType) {
+        this.processingType = processingType;
     }
 }

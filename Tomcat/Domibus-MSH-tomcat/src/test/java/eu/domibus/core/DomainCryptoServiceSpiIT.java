@@ -20,8 +20,8 @@ public class DomainCryptoServiceSpiIT extends AbstractTomcatTestIT {
 
     @Test
     public void domainCryptoServiceSpi_init() {
-        Assertions.assertThrows(DomibusCertificateException.class, () -> domainCryptoServiceSpi.getKeyStore());
-        Assertions.assertThrows(DomibusCertificateException.class, () -> domainCryptoServiceSpi.getTrustStore());
+        Assertions.assertThrows(DomibusCertificateException.class, domainCryptoServiceSpi::getKeyStore);
+        Assertions.assertThrows(DomibusCertificateException.class, domainCryptoServiceSpi::getTrustStore);
 
         domainCryptoServiceSpi.setDomain(new DomainSpi("default", "default"));
         domainCryptoServiceSpi.init();

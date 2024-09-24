@@ -119,7 +119,8 @@ public class CsvServiceImpl implements CsvService {
         return fields;
     }
 
-    private List<Field> getAllFields(Class<?> clazz) {
+    @Override
+    public List<Field> getAllFields(Class<?> clazz) {
         List<Field> fields = new ArrayList<>();
         return getAllFields(fields, clazz);
     }

@@ -4,7 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.domibus.api.earchive.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
-import eu.domibus.core.earchive.*;
+import eu.domibus.core.earchive.BatchEArchiveDTO;
+import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.core.earchive.eark.DomibusEARKSIPResult;
 import eu.domibus.core.earchive.eark.FileSystemEArchivePersistence;
 import eu.domibus.core.message.UserMessageLogDao;
@@ -12,7 +13,6 @@ import eu.domibus.core.util.JmsUtil;
 import eu.domibus.messaging.MessageConstants;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,7 +26,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @author François Gautier
  * @since 5.0
  */
-@SuppressWarnings({"ResultOfMethodCallIgnored", "unchecked"})
+@SuppressWarnings({"ResultOfMethodCallIgnored", "unchecked", "DataFlowIssue"})
 @ExtendWith(JMockitExtension.class)
 public class EArchiveListenerTest {
 
@@ -101,6 +101,9 @@ public class EArchiveListenerTest {
             jmsUtil.getStringPropertySafely(message, MessageConstants.BATCH_ID);
             result = batchId;
 
+            jmsUtil.getMessageTypeSafely(message);
+            result = "QUEUED";
+
             jmsUtil.getLongPropertySafely(message, MessageConstants.BATCH_ENTITY_ID);
             result = entityId;
 
@@ -108,7 +111,11 @@ public class EArchiveListenerTest {
             result = new DomibusEArchiveException("eArchive batch not found for batchId: [" + entityId + "]");
         }};
 
-        Assertions.assertThrows(DomibusEArchiveException. class,() -> eArchiveListener.onMessage(message));
+        eArchiveListener.onMessage(message);
+
+        new FullVerifications() {{
+            jmsUtil.setCurrentDomainFromMessage(message);
+        }};
     }
 
     @Test

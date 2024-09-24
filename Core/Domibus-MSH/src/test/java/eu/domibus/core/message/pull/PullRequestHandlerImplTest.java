@@ -1,7 +1,7 @@
 package eu.domibus.core.message.pull;
 
 import eu.domibus.api.ebms3.model.Ebms3Error;
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
@@ -124,7 +124,7 @@ public class PullRequestHandlerImplTest {
             @Injectable final LegConfiguration legConfiguration,
             @Injectable final UserMessage userMessage,
             @Injectable final PullContext pullContext,
-            @Injectable Ebms3Messaging messaging) throws EbMS3Exception {
+            @Injectable Ebms3MessagingWithSecurityProfileMetadata messaging) throws EbMS3Exception {
         final String messageId = "messageId";
         MessageImpl message = getMessage(messaging);
         new MockUp<PhaseInterceptorChain>() {
