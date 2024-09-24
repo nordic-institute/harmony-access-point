@@ -3,6 +3,7 @@ package eu.domibus.core.party;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
+import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -21,6 +22,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.message.dictionary.PartyIdDao;
+import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.messaging.XmlProcessingException;
@@ -100,6 +102,12 @@ public class PartyServiceImplTest {
 
     @Injectable
     private PartyIdDao partyIdDao;
+
+    @Injectable
+    ConfigurationDAO configurationDAO;
+
+    @Injectable
+    SignalService signalService;
 
     @Before
     public void setUp() {
@@ -1874,7 +1882,7 @@ public class PartyServiceImplTest {
         party.setName(" " + partyName + "  ");
         party.setIdentifiers(Collections.singletonList(partyId));
 
-        List<Party> parties = Collections.singletonList(party);
+        List<Party> parties = Arrays.asList(party);
 
         partyService.sanitizeParties(parties);
 

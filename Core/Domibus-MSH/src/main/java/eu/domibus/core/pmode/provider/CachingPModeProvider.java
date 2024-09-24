@@ -1587,7 +1587,8 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public void persist() {
-        configurationDAO.persist(this.doGetConfiguration());
+        Configuration configuration1 = this.doGetConfiguration();
+        configurationDAO.persist(configuration1);
     }
 
 }

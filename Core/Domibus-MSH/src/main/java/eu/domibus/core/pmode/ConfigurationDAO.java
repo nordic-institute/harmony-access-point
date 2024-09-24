@@ -103,7 +103,7 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
-    public void persist(final Configuration configuration) {
+    public void persist(Configuration configuration) {
         this.update(configuration);
     }
 }

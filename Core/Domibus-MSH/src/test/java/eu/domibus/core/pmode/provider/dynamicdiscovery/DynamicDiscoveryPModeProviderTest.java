@@ -1,6 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -117,6 +118,8 @@ public class DynamicDiscoveryPModeProviderTest {
 
     @Spy
     ConfigurationDAO configurationDAO;
+    @Spy
+    SignalService signalService;
     @Mock
     MultiDomainCryptoService multiDomainCertificateProvider;
     @Mock
@@ -253,6 +256,8 @@ public class DynamicDiscoveryPModeProviderTest {
         Configuration testData = initializeConfiguration(DYNAMIC_DISCOVERY_ENABLED);
         lenient().doReturn(true).when(configurationDAO).configurationExists();
         lenient().doReturn(testData).when(configurationDAO).readEager();
+        lenient().doNothing().when(configurationDAO).persist(any());
+        lenient().doNothing().when(signalService).signalPModePartyAdded(any());
         dynamicDiscoveryPModeProvider.init();
 
         UserMessage userMessage = buildUserMessageForDoDynamicThingsWithArguments(TEST_ACTION_VALUE, TEST_SERVICE_VALUE, TEST_SERVICE_TYPE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_VALUE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_TYPE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_VALUE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_TYPE, UUID.randomUUID().toString());
