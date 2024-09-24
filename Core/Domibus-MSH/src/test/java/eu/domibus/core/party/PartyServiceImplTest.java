@@ -57,9 +57,6 @@ public class PartyServiceImplTest {
     @Injectable
     private PModeProvider pModeProvider;
 
-//    @Injectable
-//    private PartyDao partyDao;
-
     @Injectable
     private MultiDomainCryptoService multiDomainCertificateProvider;
 
