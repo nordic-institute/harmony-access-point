@@ -28,6 +28,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 import static org.apache.commons.lang3.BooleanUtils.isTrue;
 
@@ -54,6 +55,9 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
 
     @Autowired
     protected DomibusConfigurationService domibusConfigurationService;
+
+   /* @Autowired
+    RegexpValidator regexpValidator;*/
 
     protected abstract String getPasswordComplexityPatternProperty();
 
@@ -87,7 +91,13 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
         if (StringUtils.isBlank(passwordPattern)) {
             return;
         }
+        try {
+            Pattern.compile(passwordPattern);
+        } catch (PatternSyntaxException exception) {
+            throw new PatternSyntaxException("Invalid regular expression syntax." + exception.getDescription(), exception.getPattern(), exception.getIndex());
 
+        }
+        //regexpValidator.isValid(passwordPattern);
         Pattern patternNoControlChar = Pattern.compile(passwordPattern);
         Matcher m = patternNoControlChar.matcher(password);
         if (!m.matches()) {
