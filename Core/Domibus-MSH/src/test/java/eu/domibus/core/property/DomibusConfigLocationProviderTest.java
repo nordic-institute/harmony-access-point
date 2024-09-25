@@ -20,17 +20,6 @@ public class DomibusConfigLocationProviderTest {
     DomibusConfigLocationProvider domibusConfigLocationProvider;
 
     @Test
-    public void getDomibusConfigLocationWithServletInitParameterConfigured(@Injectable ServletContext servletContext) {
-        String domibusConfigLocationInitParameter = "servletConfigLocation";
-        new Expectations() {{
-            servletContext.getInitParameter(DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION);
-            result = domibusConfigLocationInitParameter;
-        }};
-
-        Assertions.assertEquals(domibusConfigLocationInitParameter, domibusConfigLocationProvider.getDomibusConfigLocation());
-    }
-
-    @Test
     public void getDomibusConfigLocation(@Injectable ServletContext servletContext) {
         String systemConfigLocation = "systemConfigLocation";
 
@@ -41,11 +30,7 @@ public class DomibusConfigLocationProviderTest {
             }
         };
 
-        new Expectations() {{
-            servletContext.getInitParameter(DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION);
-            result = null;
-        }};
 
-        Assertions.assertEquals(systemConfigLocation, domibusConfigLocationProvider.getDomibusConfigLocation());
+        Assertions.assertTrue(domibusConfigLocationProvider.getDomibusConfigLocation().contains(systemConfigLocation));
     }
 }

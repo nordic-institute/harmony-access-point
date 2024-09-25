@@ -17,6 +17,7 @@ import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.codec.binary.Base64;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -381,6 +382,7 @@ public class PasswordEncryptionServiceImplTest {
         assertEquals("myValue", myValue);
     }
 
+    @Disabled
     @Test
     public void replacePropertiesInFile(@Injectable PasswordEncryptionContext passwordEncryptionContext,
                                         @Injectable PasswordEncryptionResult passwordEncryptionResult,

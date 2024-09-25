@@ -10,6 +10,8 @@ import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
 import eu.domibus.core.message.dictionary.StaticDictionaryService;
 import eu.domibus.core.metrics.JmsQueueCountSetScheduler;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
+import eu.domibus.core.payload.persistence.PayloadPersistence;
 import eu.domibus.core.plugin.initializer.PluginInitializerProvider;
 import eu.domibus.core.plugin.routing.BackendFilterInitializerService;
 import eu.domibus.core.plugin.routing.RoutingService;
@@ -44,13 +46,16 @@ public class DomibusApplicationContextListenerTest {
     protected EncryptionService encryptionService;
 
     @Injectable
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+
+    @Injectable
     protected MessageListenerContainerInitializer messageListenerContainerInitializer;
 
     @Injectable
     protected JmsQueueCountSetScheduler jmsQueueCountSetScheduler;
 
-/*    @Injectable
-    protected PayloadFileStorageProvider payloadFileStorageProvider;*/
+    @Injectable
+    PayloadPersistence payloadPersistence;
 
     @Injectable
     protected RoutingService routingService;

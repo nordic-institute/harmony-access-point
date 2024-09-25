@@ -20,6 +20,7 @@ import eu.domibus.core.certificate.crl.CRLService;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
 import eu.domibus.core.logging.cxf.DomibusLoggingEventSender;
 import eu.domibus.core.message.pull.PullFrequencyHelper;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.property.CorePropertyMetadataManagerImpl;
 import eu.domibus.core.property.GatewayConfigurationValidator;
@@ -162,6 +163,9 @@ public class DomibusPropertiesChangeListenersTest {
 
     @Injectable
     DomibusConfigurationService domibusConfigurationService;
+
+    @Injectable
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Test
     public void testPropertyChangeListeners() {

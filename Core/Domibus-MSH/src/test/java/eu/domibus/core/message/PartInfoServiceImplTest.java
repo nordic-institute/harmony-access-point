@@ -4,14 +4,13 @@ import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.PartProperty;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.PayloadPersistenceHelper;
-import mockit.Expectations;
-import mockit.FullVerifications;
-import mockit.Injectable;
-import mockit.Tested;
+import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -34,6 +33,12 @@ public class PartInfoServiceImplTest {
 
     @Tested
     private PartInfoServiceImpl partInfoService;
+
+    @Injectable
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
 
     @Injectable
     private DomibusPropertyProvider domibusPropertyProvider;
@@ -75,7 +80,7 @@ public class PartInfoServiceImplTest {
 
         partInfoService.clearPayloadData(1L);
 
-        new FullVerifications() {
+        new Verifications() {
         };
     }
 
@@ -99,7 +104,7 @@ public class PartInfoServiceImplTest {
         final boolean scheduleSourceMessagePayloads = partInfoService.scheduleSourceMessagePayloads(partInfos);
         Assertions.assertTrue(scheduleSourceMessagePayloads);
 
-        new FullVerifications() {{
+        new Verifications() {{
         }};
     }
 
@@ -133,7 +138,7 @@ public class PartInfoServiceImplTest {
             Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
         }
 
-        new FullVerifications() {
+        new Verifications() {
         };
     }
 

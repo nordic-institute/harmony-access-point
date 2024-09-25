@@ -207,6 +207,11 @@ public class DbSchemaUtilImplTest {
         Map<Domain, String> domainSchemas = new HashMap<>();
         domainSchemas.put(defaultDomain, "defaultSchema");
 
+        new Expectations(dbSchemaUtilImpl) {{
+            dbSchemaUtilImpl.getDBSchemaFromPropertyFile(defaultDomain);
+            result = "defaultSchema";
+        }};
+
         dbSchemaUtilImpl.getDatabaseSchema(defaultDomain);
 
         new Verifications() {{

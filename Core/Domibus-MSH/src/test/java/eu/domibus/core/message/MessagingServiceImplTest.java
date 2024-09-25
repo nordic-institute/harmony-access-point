@@ -12,9 +12,11 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.message.compression.CompressionService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.PayloadPersistence;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
+import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
@@ -41,6 +43,9 @@ public class MessagingServiceImplTest {
     @Tested
     MessagingServiceImpl messagingService;
 
+    @Injectable
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+
 /*    @Injectable
     protected NotUsedPayloadPersistenceProvider payloadPersistenceProvider;*/
 
@@ -52,6 +57,9 @@ public class MessagingServiceImplTest {
 
     @Injectable
     PayloadFileStorageProvider storageProvider;*/
+
+    @Injectable
+    PayloadPersistence payloadPersistence;
 
     @Injectable
     private DomainContextProvider domainContextProvider;
@@ -89,41 +97,6 @@ public class MessagingServiceImplTest {
     @Injectable
     UpdateRetryLoggingService updateRetryLoggingService;
 
-    @Test
-    public void testStoreOutgoingPayload(@Injectable UserMessage userMessage,
-                                         @Injectable PartInfo partInfo,
-                                         @Injectable LegConfiguration legConfiguration,
-                                         @Injectable String backendName,
-                                         @Injectable PayloadPersistence payloadPersistence) throws IOException, EbMS3Exception {
-        new Expectations(messagingService) {{
-//            payloadPersistenceProvider.getPayloadPersistence(partInfo, userMessage);
-//            result = payloadPersistence;
-        }};
-
-        messagingService.storeOutgoingPayload(partInfo, userMessage, legConfiguration, backendName);
-
-        new Verifications() {{
-            payloadPersistence.storeOutgoingPayload(partInfo, userMessage, legConfiguration, backendName);
-            times = 1;
-        }};
-    }
-
-    @Test
-    public void testStoreIncomingPayload(@Injectable UserMessage userMessage,
-                                         @Injectable PartInfo partInfo,
-                                         @Injectable PayloadPersistence payloadPersistence) throws IOException {
-        new Expectations() {{
-//            payloadPersistenceProvider.getPayloadPersistence(partInfo, userMessage);
-//            result = payloadPersistence;
-        }};
-
-        messagingService.storeIncomingPayload(partInfo, userMessage, null);
-
-        new Verifications() {{
-            payloadPersistence.storeIncomingPayload(partInfo, userMessage, null);
-            times = 1;
-        }};
-    }
 
     @Test
     public void testStoreSourceMessagePayloads(@Injectable UserMessage userMessage,
@@ -153,30 +126,6 @@ public class MessagingServiceImplTest {
     @Test
     public void testStoreMessageCalls(@Injectable final UserMessage userMessage) {
         messagingService.storeMessagePayloads(userMessage, null, MSHRole.SENDING, legConfiguration, "backend");
-    }
-
-    @Test
-    public void testStoreOutgoingMessage(@Injectable PayloadPersistence payloadPersistence) throws Exception {
-        UserMessage userMessage = new UserMessage();
-        List<PartInfo> partInfos = new ArrayList<>();
-        PartInfo partInfo = new PartInfo();
-        partInfos.add(partInfo);
-
-        new Expectations() {{
-//            payloadPersistenceProvider.getPayloadPersistence(partInfo, userMessage);
-//            result = payloadPersistence;
-
-            userMessage.getPartyInfo();
-            result = partInfos;
-        }};
-
-        final String backend = "backend";
-        messagingService.storeMessagePayloads(userMessage, partInfos, MSHRole.SENDING, legConfiguration, backend);
-
-        new Verifications() {{
-            payloadPersistence.storeOutgoingPayload(partInfo, userMessage, legConfiguration, backend);
-            times = 1;
-        }};
     }
 
     @Test

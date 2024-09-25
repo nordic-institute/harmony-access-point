@@ -45,7 +45,6 @@ public class DomibusCacheConfigurationTest {
 
     protected void prepareTestEhCacheFiles() {
         ReflectionTestUtils.setField(domibusCacheConfiguration, "defaultEhCacheFile", "config/ehcache/ehcache-default-test.xml");
-        ReflectionTestUtils.setField(domibusCacheConfiguration, "externalEhCacheFile", "target/test-classes/conf/domibus/internal/ehcache-test.xml");
         ReflectionTestUtils.setField(domibusCacheConfiguration, "cacheLocation", "target/cacheLocation");
 
     }
