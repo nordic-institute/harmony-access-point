@@ -172,7 +172,8 @@ public abstract class PModeProvider {
 
         issues.addAll(pModeValidationService.validate(configuration));
 
-        //retrieve the persisted configuration for use in dynamic disc
+        //retrieve the persisted configuration before saving (used in dynamic discovery),
+        // so not to lose the dynamically added parties that might have been added on other nodes
         Configuration persistedConfiguration = this.configurationDAO.readEager();
 
         configurationDAO.updateConfiguration(configuration);

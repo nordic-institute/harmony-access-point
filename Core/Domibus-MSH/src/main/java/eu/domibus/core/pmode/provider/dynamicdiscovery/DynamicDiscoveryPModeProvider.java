@@ -29,12 +29,12 @@ import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.neethi.Policy;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import javax.naming.InvalidNameException;
-import javax.persistence.PersistenceException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -278,14 +278,17 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    private void persistAndSignal(Party configurationParty) {
+    private synchronized void persistAndSignal(Party configurationParty) {
         try {
             persist();
             //signal to the nodes in cluster
             signalService.signalPModePartyAdded(configurationParty.getName());
-        } catch (PersistenceException | DataIntegrityViolationException e) {
-            LOG.info("Could not persist party [{}] because it is already saved.", configurationParty);
+        } catch (ConstraintViolationException | DataIntegrityViolationException e) {
+            LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), e);
         }
+//        catch (OptimisticLockException ex) {
+//            //retry
+//        }
     }
 
     private List<String> getProcessNames(Collection<Process> candidates) {
@@ -527,7 +530,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     @Override
     protected synchronized void onAfterPModeUpdate(final Configuration persistedConfiguration) {
-        //take all dynamic parties from persisted pMode and add them to the in-memory pMode (including party identifs and links to processes)
+        //take all dynamic parties from persisted pMode and add them to the in-memory pMode (including party identifiers and links to processes)
         List<Party> dynamicParties = persistedConfiguration.getBusinessProcesses().getParties().stream()
                 .filter(Party::isDynamic)
                 .collect(Collectors.toList());
@@ -541,7 +544,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         try {
             persist();
-        } catch (PersistenceException | DataIntegrityViolationException e) {
+        } catch (ConstraintViolationException | DataIntegrityViolationException e) {
             LOG.info("Could not persist parties [{}]", dynamicParties, e);
         }
     }
