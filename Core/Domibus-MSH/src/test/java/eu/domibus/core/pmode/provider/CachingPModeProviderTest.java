@@ -14,6 +14,7 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
@@ -691,7 +692,7 @@ public class CachingPModeProviderTest {
         }};
 
         try {
-            cachingPModeProvider.findPullLegName("agreementName", "senderParty", "receiverParty", "service", "action", "mpc", new Role("rn", "rv"), new Role("rn", "rv"));
+            cachingPModeProvider.findPullLegName("agreementName", "senderParty", "receiverParty", "service", "action", "mpc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
             fail();
         } catch (EbMS3Exception exc) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
@@ -711,11 +712,11 @@ public class CachingPModeProviderTest {
             result = true;
             cachingPModeProvider.matchResponder((Process) any, anyString);
             result = true;
-            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString);
+            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, SecurityProfile.RSA);
             result = true;
         }};
 
-        String legName = cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"));
+        String legName = cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
         Assertions.assertNotNull(legName);
     }
 
@@ -731,7 +732,7 @@ public class CachingPModeProviderTest {
         }};
 
         try {
-            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"));
+            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
             fail();
         } catch (EbMS3Exception exc) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
@@ -751,12 +752,12 @@ public class CachingPModeProviderTest {
             result = true;
             cachingPModeProvider.matchResponder((Process) any, anyString);
             result = true;
-            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString);
+            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, SecurityProfile.RSA);
             result = false;
         }};
 
         try {
-            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"));
+            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
             fail();
         } catch (EbMS3Exception exc) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
@@ -853,13 +854,13 @@ public class CachingPModeProviderTest {
     @Test
     public void testCandidateMatches() {
         LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-        Assertions.assertTrue(cachingPModeProvider.candidateMatches(candidate, "s1", "a1", "mpc_qn"));
+        Assertions.assertTrue(cachingPModeProvider.candidateMatches(candidate, "s1", "a1", "mpc_qn", SecurityProfile.RSA));
     }
 
     @Test
     public void testCandidateNotMatches() {
         LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-        Assertions.assertFalse(cachingPModeProvider.candidateMatches(candidate, "s2", "a2", "mpc_qn"));
+        Assertions.assertFalse(cachingPModeProvider.candidateMatches(candidate, "s2", "a2", "mpc_qn", SecurityProfile.RSA));
     }
 
     @Test

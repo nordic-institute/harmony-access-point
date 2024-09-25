@@ -53,8 +53,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
  * @author Thomas Dussart
@@ -211,10 +210,37 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
         if (pullMessageService.pausePullingSystem()) {
             return;
         }
+
+        initiateSendPullRequestForMpc(validPullProcesses,mpc, initiator);
+    }
+
+    private void initiateSendPullRequestForMpc(final List<Process> validPullProcesses, String mpc, Party initiator) {
+        SecurityProfile securityProfile = null;
+        boolean areMultipleLegsDifferentSecurityProfilesSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (areMultipleLegsDifferentSecurityProfilesSupported) {
+            securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+        }
+        SecurityProfile finalSecurityProfile = securityProfile;
+        if (areMultipleLegsDifferentSecurityProfilesSupported) {
+            validPullProcesses.forEach(pullProcess ->
+                    pullProcess.getLegs().stream().
+                            forEach(legConfiguration ->
+                            {
+                                if (legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(finalSecurityProfile)) {
+                                    LOG.debug("Pull request initiated with multiple legs support for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}], security [{}], and security profile [{}]  ",
+                                            mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName(), finalSecurityProfile);
+                                    sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
+                                }
+                            }));
+            return;
+        }
         validPullProcesses.forEach(pullProcess ->
                 pullProcess.getLegs().stream().filter(distinctByKey(LegConfiguration::getDefaultMpc)).
                         forEach(legConfiguration ->
-                                sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration)));
+                                {
+                                    LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
+                                            mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName());
+                                    sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);}));
     }
 
     private List<Process> getValidProcesses(List<Process> pullProcesses) {

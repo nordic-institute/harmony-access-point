@@ -278,8 +278,9 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findPullLegName(final String agreementName, final String senderParty,
-                                  final String receiverParty, final String service, final String action, final String mpc, final Role initiatorRole, final Role responderRole) throws EbMS3Exception {
+    public String findPullLegName(final String agreementName, final String senderParty, final String receiverParty,
+                                  final String service, final String action, final String mpc,
+                                  final Role initiatorRole, final Role responderRole, final SecurityProfile securityProfile) throws EbMS3Exception {
         final List<LegConfiguration> candidates = new ArrayList<>();
         ProcessTypePartyExtractor processTypePartyExtractor = processPartyExtractorProvider.getProcessTypePartyExtractor(
                 ONE_WAY_PULL.getUri(), senderParty, receiverParty);
@@ -302,7 +303,7 @@ public class CachingPModeProvider extends PModeProvider {
         }
 
         List<LegConfiguration> matchingLegs = candidates.stream()
-                .filter(candidate -> candidateMatches(candidate, service, action, mpc))
+                .filter(candidate -> candidateMatches(candidate, service, action, mpc, securityProfile))
                 .collect(Collectors.toList());
 
         if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
@@ -314,20 +315,45 @@ public class CachingPModeProvider extends PModeProvider {
         if (pullLegName != null) {
             return pullLegName;
         }
-        LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
+        LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, securityProfile, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
         throw EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
                 .message("No matching leg found")
                 .build();
     }
 
-    protected boolean candidateMatches(LegConfiguration candidate, String service, String action, String mpc) {
-        if (equalsIgnoreCase(candidate.getService().getName(), service)
-                && equalsIgnoreCase(candidate.getAction().getName(), action)
-                && equalsIgnoreCase(candidate.getDefaultMpc().getQualifiedName(), mpc)) {
+    protected boolean candidateMatches(LegConfiguration candidate, String service, String action, String mpc, SecurityProfile securityProfile) {
+        if (checkStringEqualityAndLog(candidate.getService().getName(), service, "service")
+                && checkStringEqualityAndLog(candidate.getAction().getName(), action, "action")
+                && checkStringEqualityAndLog(candidate.getDefaultMpc().getQualifiedName(), mpc, "mpc")
+                && isSecurityProfileEqualIfPresent(candidate, securityProfile)) {
             return true;
         }
         return false;
+    }
+
+    protected boolean checkStringEqualityAndLog(String leftString, String rightString, String stringType) {
+        if (!equalsIgnoreCase(leftString, rightString)) {
+            LOG.warn("[{}] [{}] is not equal to [{}]", stringType, leftString, rightString);
+            return false;
+        }
+        return true;
+    }
+
+    protected boolean isSecurityProfileEqualIfPresent(LegConfiguration candidate, SecurityProfile securityProfile) {
+        SecurityProfile candidateSecurityProfile = candidate.getSecurity().getProfile();
+        if (candidateSecurityProfile != null) {
+            if (!candidateSecurityProfile.equals(securityProfile)) {
+                LOG.warn("Security profile [{}] configured in Leg configuration [{}] is not equal to security profile [{}]", candidateSecurityProfile, candidate.getName(), securityProfile);
+                return false;
+            }
+            return true;
+        }
+        return true;
+    }
+
+    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() {
+        return securityProfileService.determineSecurityProfileForMultipleLegsSupport();
     }
 
     /**

@@ -56,6 +56,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
         getCurrentPModeProvider().refresh();
     }
 
+    @Override
+    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() {
+        return getCurrentPModeProvider().determineSecurityProfileForMultipleLegsSupport();
+    }
+
     public PModeProvider getCurrentPModeProvider() {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
         LOG.debug("Get domain PMode provider for domain [{}]", currentDomain);
@@ -102,8 +107,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, String mpc, Role initiatorRole, Role responderRole) throws EbMS3Exception {
-        return getCurrentPModeProvider().findPullLegName(agreementRef, senderParty, receiverParty, service, action, mpc, initiatorRole, responderRole);
+    public String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, String mpc, Role initiatorRole, Role responderRole, SecurityProfile securityProfile) throws EbMS3Exception {
+        return getCurrentPModeProvider().findPullLegName(agreementRef, senderParty, receiverParty, service, action, mpc, initiatorRole, responderRole, securityProfile);
     }
 
     @Override
