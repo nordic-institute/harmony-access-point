@@ -259,6 +259,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
 
             List<SecurityProfile> securityProfilesOrderList = getSecurityProfilesPriorityList();
             determinedSecurityProfile = getTheHighestRankingDefinedSecurityProfile(definedSecurityProfiles, securityProfilesOrderList);
+            LOG.info("Determined Security Profile for multiple legs support is [{}]", determinedSecurityProfile.getProfile());
             return determinedSecurityProfile;
         }
         throw new SecurityProfileException("No Security Profile can be determined based on the current configuration(PMode and domibus.properties)");

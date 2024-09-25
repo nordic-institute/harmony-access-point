@@ -227,15 +227,20 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
                             forEach(legConfiguration ->
                             {
                                 if (legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(finalSecurityProfile)) {
+                                    LOG.debug("Pull request initiated with multiple legs support for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}], security [{}], and security profile [{}]  ",
+                                            mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName(), finalSecurityProfile);
                                     sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
                                 }
                             }));
-        } else {
-            validPullProcesses.forEach(pullProcess ->
-                    pullProcess.getLegs().stream().filter(distinctByKey(LegConfiguration::getDefaultMpc)).
-                            forEach(legConfiguration ->
-                                    sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration)));
+            return;
         }
+        validPullProcesses.forEach(pullProcess ->
+                pullProcess.getLegs().stream().filter(distinctByKey(LegConfiguration::getDefaultMpc)).
+                        forEach(legConfiguration ->
+                                {
+                                    LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
+                                            mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName());
+                                    sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);}));
     }
 
     private List<Process> getValidProcesses(List<Process> pullProcesses) {

@@ -323,17 +323,33 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     protected boolean candidateMatches(LegConfiguration candidate, String service, String action, String mpc, SecurityProfile securityProfile) {
-        if (equalsIgnoreCase(candidate.getService().getName(), service)
-                && equalsIgnoreCase(candidate.getAction().getName(), action)
-                && equalsIgnoreCase(candidate.getDefaultMpc().getQualifiedName(), mpc)
+        if (checkStringEqualityAndLog(candidate.getService().getName(), service, "service")
+                && checkStringEqualityAndLog(candidate.getAction().getName(), action, "action")
+                && checkStringEqualityAndLog(candidate.getDefaultMpc().getQualifiedName(), mpc, "mpc")
                 && isSecurityProfileEqualIfPresent(candidate, securityProfile)) {
             return true;
         }
         return false;
     }
 
+    protected boolean checkStringEqualityAndLog(String leftString, String rightString, String stringType) {
+        if (!equalsIgnoreCase(leftString, rightString)) {
+            LOG.warn("[{}] [{}] is not equal to [{}]", stringType, leftString, rightString);
+            return false;
+        }
+        return true;
+    }
+
     protected boolean isSecurityProfileEqualIfPresent(LegConfiguration candidate, SecurityProfile securityProfile) {
-       return candidate.getSecurity().getProfile() != null ? candidate.getSecurity().getProfile().equals(securityProfile) : true;
+        SecurityProfile candidateSecurityProfile = candidate.getSecurity().getProfile();
+        if (candidateSecurityProfile != null) {
+            if (!candidateSecurityProfile.equals(securityProfile)) {
+                LOG.warn("Security profile [{}] configured in Leg configuration [{}] is not equal to security profile [{}]", candidateSecurityProfile, candidate.getName(), securityProfile);
+                return false;
+            }
+            return true;
+        }
+        return true;
     }
 
     public SecurityProfile determineSecurityProfileForMultipleLegsSupport() {
