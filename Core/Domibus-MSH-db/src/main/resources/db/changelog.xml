@@ -1398,6 +1398,9 @@
             </column>
             <column name="FK_BUSINESSPROCESSES" type="BIGINT"/>
             <column name="FK_PARTY" type="BIGINT"/>
+            <column name="VERSION" type="INT" defaultValueNumeric="0" remarks="Used for optimistic locking mechanism" >
+                <constraints nullable="false"/>
+            </column>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>

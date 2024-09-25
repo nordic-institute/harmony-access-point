@@ -7,6 +7,7 @@ import eu.domibus.api.model.PartyRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.security.CertificatePurpose;
@@ -35,6 +36,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import javax.naming.InvalidNameException;
+import javax.persistence.OptimisticLockException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -254,7 +256,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             Party configurationParty = updateConfigurationParty(fromPartyId.getValue(), fromPartyId.getType(), null);
             updateInitiatorPartiesInPmode(candidates, configurationParty);
             //we persist the newly added party so that it can be retrieved on any node
-            persistAndSignal(configurationParty);
+            syncPersistAndSignal(configurationParty);
         } else {//MSHRole.SENDING
             final DynamicDiscoveryCheckResult dynamicDiscoveryCheckResult = checkIfDynamicDiscoveryShouldBePerformed(userMessage, candidates);
 
@@ -278,21 +280,52 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    private synchronized void persistAndSignal(Party configurationParty) {
-        try {
-            persist();
-            //signal to the nodes in cluster
-            signalService.signalPModePartyAdded(configurationParty.getName());
-        } catch (ConstraintViolationException | DataIntegrityViolationException e) {
-            LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), e);
+    private final Object syncObj = new Object();
+
+    protected int syncPersistAndSignal(Party party) {
+        boolean sync = true;
+        if (sync) {
+            synchronized (syncObj) {
+                return versionLockPersistAndSignal(party);
+            }
+        } else {
+            return versionLockPersistAndSignal(party);
         }
-//        catch (OptimisticLockException ex) {
-//            //retry
-//        }
+    }
+
+    protected int versionLockPersistAndSignal(Party party) {
+        int maxRetrial = 5;
+        for (int retrial = 0; retrial < maxRetrial; retrial++) {
+            try {
+                duplicateSafePersistAndSignal(party);
+                return retrial;
+            } catch (OptimisticLockException ex) {
+                LOG.warn("Could not persist party [{}] due to conflict (optimistic locking failed)", party.getName(), ex);
+                try {
+                    Thread.sleep(100);
+                } catch (InterruptedException ignored) {
+                }
+            }
+        }
+        throw new DomibusSynchronizationException("Could not persist pMode after retrials");
+    }
+
+    private void duplicateSafePersistAndSignal(Party party) {
+        try {
+            persistAndSignal(party);
+        } catch (ConstraintViolationException | DataIntegrityViolationException ex) {
+            LOG.warn("Could not persist party [{}] because it is already saved.", party.getName(), ex);
+        }
+    }
+
+    private void persistAndSignal(Party party) {
+        persist();
+        //signal to the nodes in cluster
+        signalService.signalPModePartyAdded(party.getName());
     }
 
     private List<String> getProcessNames(Collection<Process> candidates) {
-        return candidates.stream().map(process -> process.getName()).collect(Collectors.toList());
+        return candidates.stream().map(Process::getName).collect(Collectors.toList());
     }
 
     protected DynamicDiscoveryCheckResult checkIfDynamicDiscoveryShouldBePerformed(final UserMessage userMessage, Collection<eu.domibus.common.model.configuration.Process> foundProcesses) throws EbMS3Exception {
@@ -408,7 +441,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
 
         //we persist the newly added party so that it can be retrieved on any node
-        persistAndSignal(configurationParty);
+        syncPersistAndSignal(configurationParty);
     }
 
     private void addCertificatesReceivedFromSmp(UserMessage userMessage, X509Certificate certificate, String certificateCn) throws EbMS3Exception {

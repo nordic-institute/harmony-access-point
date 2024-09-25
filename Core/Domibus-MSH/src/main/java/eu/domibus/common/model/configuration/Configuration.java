@@ -30,22 +30,30 @@ public class Configuration extends AbstractBaseEntity {
     @JoinColumn(name = "FK_BUSINESSPROCESSES")
     @NotAudited
     protected BusinessProcesses businessProcesses;
+
     @XmlElement(required = true, name = "mpcs")
     @Transient
     private Mpcs mpcsXml; //NOSONAR
+
     @XmlTransient
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     @JoinColumn(name = "FK_CONFIGURATION")
     @NotAudited
     private Set<Mpc> mpcs;
+
     @XmlAttribute(name = "party", required = true)
     @Transient
     private String partyXml;
+
     @XmlTransient
     @JoinColumn(name = "FK_PARTY")
     @OneToOne
     @NotAudited
     private Party party;
+
+    @Version
+    @Column(name = "VERSION")
+    protected int version;
 
     private void initMpcs() {
         if (this.mpcs == null) {
@@ -88,6 +96,14 @@ public class Configuration extends AbstractBaseEntity {
 
     public void setMpcs(final Set<Mpc> mpcs) {
         this.mpcs = mpcs;
+    }
+
+    public int getVersion() {
+        return version;
+    }
+
+    public void setVersion(int version) {
+        this.version = version;
     }
 
     @PrePersist
