@@ -284,7 +284,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             //signal to the nodes in cluster
             signalService.signalPModePartyAdded(configurationParty.getName());
         } catch (PersistenceException | DataIntegrityViolationException e) {
-//                if (e.getCause() instanceof ConstraintViolationException) {
             LOG.info("Could not persist party [{}] because it is already saved.", configurationParty);
         }
     }
@@ -543,7 +542,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         try {
             persist();
         } catch (PersistenceException | DataIntegrityViolationException e) {
-//                if (e.getCause() instanceof ConstraintViolationException) {
             LOG.info("Could not persist parties [{}]", dynamicParties, e);
         }
     }
