@@ -300,7 +300,7 @@ public class Process extends AbstractBaseEntity {
         return null;
     }
 
-    public Party removeInitiator(String partyName) {
+    public synchronized Party removeInitiator(String partyName) {
         if (CollectionUtils.isEmpty(initiatorParties)) {
             return null;
         }

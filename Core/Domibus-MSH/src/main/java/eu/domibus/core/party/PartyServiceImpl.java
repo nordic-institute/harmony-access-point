@@ -185,6 +185,7 @@ public class PartyServiceImpl implements PartyService {
                 .filter(party -> party.getName().equals(partyName))
                 .findFirst();
         if (theParty.isPresent()) {
+            LOG.debug("Find the party named [{}] in the persisted pMode; adding to the in-memory pMode.", partyName);
             pModeProvider.addPersistedParty(persistedConfiguration, theParty.get());
         } else {
             LOG.info("Could not find the party named [{}] in the persisted pMode, so no adding to the in-memory pMode.", partyName);
@@ -700,6 +701,7 @@ public class PartyServiceImpl implements PartyService {
                 .map(eu.domibus.common.model.configuration.Party::getName)
                 .collect(Collectors.toList());
 
+        LOG.debug("Removing dynamic parties [{}] that are older than [{}]", partyNames, dateLimit);
         removePartiesAndPersist(partyNames);
     }
 
@@ -709,6 +711,7 @@ public class PartyServiceImpl implements PartyService {
 
         pModeProvider.persist();
 
+        LOG.debug("Signaling deleted parties [{}] from pMode", partyNamesToDelete);
         signalService.signalDeletePmodeParties(partyNamesToDelete);
     }
 

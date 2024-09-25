@@ -807,6 +807,7 @@ public class CachingPModeProvider extends PModeProvider {
     public synchronized Party removeParty(String partyName) {
         Party party = doRemoveParty(partyName);
         if (party == null) {
+            LOG.info("Could not remove party [{}]", partyName);
             return null;
         }
         removeReceiverParty(partyName);
