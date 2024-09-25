@@ -31,8 +31,10 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.neethi.Policy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import javax.naming.InvalidNameException;
+import javax.persistence.PersistenceException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -252,9 +254,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             Party configurationParty = updateConfigurationParty(fromPartyId.getValue(), fromPartyId.getType(), null);
             updateInitiatorPartiesInPmode(candidates, configurationParty);
             //we persist the newly added party so that it can be retrieved on any node
-            persist();
-            //signal to the nodes in cluster
-            signalService.signalPModePartyAdded(configurationParty.getName());
+            persistAndSignal(configurationParty);
         } else {//MSHRole.SENDING
             final DynamicDiscoveryCheckResult dynamicDiscoveryCheckResult = checkIfDynamicDiscoveryShouldBePerformed(userMessage, candidates);
 
@@ -275,6 +275,17 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                     userMessage.getPartyInfo().getTo().setToRole(partyRole);
                 }
             }
+        }
+    }
+
+    private void persistAndSignal(Party configurationParty) {
+        try {
+            persist();
+            //signal to the nodes in cluster
+            signalService.signalPModePartyAdded(configurationParty.getName());
+        } catch (PersistenceException | DataIntegrityViolationException e) {
+//                if (e.getCause() instanceof ConstraintViolationException) {
+            LOG.info("Could not persist party [{}] because it is already saved.", configurationParty);
         }
     }
 
@@ -395,10 +406,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
 
         //we persist the newly added party so that it can be retrieved on any node
-        persist();
-
-        //signal to the nodes in cluster
-        signalService.signalPModePartyAdded(configurationParty.getName());
+        persistAndSignal(configurationParty);
     }
 
     private void addCertificatesReceivedFromSmp(UserMessage userMessage, X509Certificate certificate, String certificateCn) throws EbMS3Exception {
@@ -519,7 +527,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     @Override
-    protected void onAfterPModeUpdate(final Configuration persistedConfiguration) {
+    protected synchronized void onAfterPModeUpdate(final Configuration persistedConfiguration) {
         //take all dynamic parties from persisted pMode and add them to the in-memory pMode (including party identifs and links to processes)
         List<Party> dynamicParties = persistedConfiguration.getBusinessProcesses().getParties().stream()
                 .filter(Party::isDynamic)
@@ -532,7 +540,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         dynamicParties.forEach(party -> this.addPersistedParty(persistedConfiguration, party));
 
-        persist();
+        try {
+            persist();
+        } catch (PersistenceException | DataIntegrityViolationException e) {
+//                if (e.getCause() instanceof ConstraintViolationException) {
+            LOG.info("Could not persist parties [{}]", dynamicParties, e);
+        }
     }
 
     @Override
