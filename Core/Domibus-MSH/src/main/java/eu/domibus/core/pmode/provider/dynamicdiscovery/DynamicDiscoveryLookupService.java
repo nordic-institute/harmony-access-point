@@ -43,12 +43,11 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
     protected DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper;
     protected PModeProvider pModeProvider;
     protected SignalService signalService;
-    protected final PartyService partyService;
 
     public DynamicDiscoveryLookupService(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao, CertificateService certificateService,
                                          MultiDomainCryptoService multiDomainCryptoService, DomainContextProvider domainProvider,
                                          DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper, PModeProvider pModeProvider,
-                                         SignalService signalService, PartyService partyService) {
+                                         SignalService signalService) {
         this.dynamicDiscoveryLookupDao = dynamicDiscoveryLookupDao;
         this.certificateService = certificateService;
         this.multiDomainCryptoService = multiDomainCryptoService;
@@ -56,7 +55,6 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         this.dynamicDiscoveryLookupHelper = dynamicDiscoveryLookupHelper;
         this.pModeProvider = pModeProvider;
         this.signalService = signalService;
-        this.partyService = partyService;
     }
 
     @Override
@@ -163,7 +161,7 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         }
 
         LOG.info("Deleting [{}] from PMode the DDC parties not discovered more recently than [{}] with the following party names: [{}]", partyNamesToDelete.size(), dateLimit, partyNamesToDelete);
-        partyService.removePartiesAndPersist(partyNamesToDelete);
+        pModeProvider.removePartiesAndPersist(partyNamesToDelete);
     }
 
     public void deleteExpiredDdcFinalRecipients(Date dateLimit) {

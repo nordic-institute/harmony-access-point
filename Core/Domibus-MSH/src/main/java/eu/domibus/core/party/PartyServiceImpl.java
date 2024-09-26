@@ -702,29 +702,7 @@ public class PartyServiceImpl implements PartyService {
                 .collect(Collectors.toList());
 
         LOG.debug("Removing dynamic parties [{}] that are older than [{}]", partyNames, dateLimit);
-        removePartiesAndPersist(partyNames);
-    }
-
-    @Override
-    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
-        removeParties(partyNamesToDelete);
-
-        pModeProvider.persist();
-
-        LOG.debug("Signaling deleted parties [{}] from pMode", partyNamesToDelete);
-        signalService.signalDeletePmodeParties(partyNamesToDelete);
-    }
-
-    /**
-     * Delete the provided parties from the PMode party list businessProcesses->parties and from each process initiator and responder parties
-     */
-    public void removeParties(List<String> partyNames) {
-        for (String partyName : partyNames) {
-            final Domain currentDomain = domainProvider.getCurrentDomain();
-            LOG.info("Deleting from the PMode the party with alias [{}] for domain [{}]", partyName, currentDomain);
-
-            pModeProvider.removeParty(partyName);
-        }
+        pModeProvider.removePartiesAndPersist(partyNames);
     }
 
     /**

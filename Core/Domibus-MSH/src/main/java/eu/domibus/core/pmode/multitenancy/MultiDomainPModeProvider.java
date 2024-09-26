@@ -429,4 +429,14 @@ public class MultiDomainPModeProvider extends PModeProvider {
         getCurrentPModeProvider().persist();
     }
 
+    @Override
+    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
+        getCurrentPModeProvider().removeParties(partyNamesToDelete);
+    }
+
+    @Override
+    public void removeParties(List<String> partyNamesToDelete) {
+        getCurrentPModeProvider().removeParties(partyNamesToDelete);
+    }
+
 }

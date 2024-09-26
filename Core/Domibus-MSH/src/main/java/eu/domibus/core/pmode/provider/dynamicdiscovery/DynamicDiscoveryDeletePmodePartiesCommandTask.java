@@ -4,6 +4,7 @@ import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.CommandProperty;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.core.clustering.CommandTask;
+import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.ArrayUtils;
@@ -23,10 +24,10 @@ public class DynamicDiscoveryDeletePmodePartiesCommandTask implements CommandTas
 
     private static final DomibusLogger LOGGER = DomibusLoggerFactory.getLogger(DynamicDiscoveryDeletePmodePartiesCommandTask.class);
 
-    protected final PartyService partyService;
+    protected final PModeProvider pModeProvider;
 
-    public DynamicDiscoveryDeletePmodePartiesCommandTask(PartyService partyService) {
-        this.partyService = partyService;
+    public DynamicDiscoveryDeletePmodePartiesCommandTask(PModeProvider pModeProvider) {
+        this.pModeProvider = pModeProvider;
     }
 
     @Override
@@ -45,6 +46,6 @@ public class DynamicDiscoveryDeletePmodePartiesCommandTask implements CommandTas
             return;
         }
         final List<String> pmodePartyNames = Arrays.asList(pmodePartyNamesArray);
-        partyService.removeParties(pmodePartyNames);
+        pModeProvider.removeParties(pmodePartyNames);
     }
 }

@@ -7,7 +7,6 @@ import eu.domibus.api.model.PartyRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.security.CertificatePurpose;
@@ -36,7 +35,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import javax.naming.InvalidNameException;
-import javax.persistence.OptimisticLockException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -240,7 +238,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
         if (MSHRole.RECEIVING.equals(mshRole)) {
-            synchronizedCall(() -> addReceivingParty(userMessage));
+            synchronizedDomibusMethodCall(() -> addReceivingParty(userMessage));
         } else {//MSHRole.SENDING
             Collection<Process> candidates = getCandidateProcesses(userMessage, mshRole);
 
@@ -281,36 +279,16 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return candidates;
     }
 
-    private final Object syncObj = new Object();
+    protected void persistAndSignal(Party configurationParty) {
+        try {
+            //we persist the newly added party so that it can be retrieved on any node
+            persist();
 
-    protected int synchronizedCall(DomibusMethod method) throws EbMS3Exception {
-        boolean sync = !domibusPropertyProvider.getBooleanProperty(DOMIBUS_TEST_MODE);
-        if (sync) {
-            synchronized (syncObj) {
-                return optimisticLockCall(method);
-            }
-        } else {
-            return optimisticLockCall(method);
+            //signal to the nodes in cluster
+            signalService.signalPModePartyAdded(configurationParty.getName());
+        } catch (ConstraintViolationException | DataIntegrityViolationException ex) {
+            LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), ex);
         }
-    }
-
-    protected int optimisticLockCall(DomibusMethod method) throws EbMS3Exception {
-        int maxRetrial = domibusPropertyProvider.getIntegerProperty(DOMIBUS_DYNAMICDISCOVERY_OPTIMISTICK_LOCK_RETRIES_MAX);
-        for (int retrial = 0; retrial < maxRetrial; retrial++) {
-            try {
-                method.execute();
-                return retrial;
-            } catch (OptimisticLockException ex) {
-                LOG.warn("Could not execute [{}] due to conflict (optimistic locking failed); retrying [{}] time", method.getClass(), retrial, ex);
-                refresh();
-            }
-        }
-        throw new DomibusSynchronizationException("Could not persist pMode after retrials");
-    }
-
-    @FunctionalInterface
-    public interface DomibusMethod {
-        void execute() throws EbMS3Exception;
     }
 
     private void addReceivingParty(UserMessage userMessage) throws EbMS3Exception {
@@ -323,18 +301,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         updateInitiatorPartiesInPmode(candidates, configurationParty);
 
         persistAndSignal(configurationParty);
-    }
-
-    private void persistAndSignal(Party configurationParty) {
-        try {
-            //we persist the newly added party so that it can be retrieved on any node
-            persist();
-
-            //signal to the nodes in cluster
-            signalService.signalPModePartyAdded(configurationParty.getName());
-        } catch (ConstraintViolationException | DataIntegrityViolationException ex) {
-            LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), ex);
-        }
     }
 
     private List<String> getProcessNames(Collection<Process> candidates) {
@@ -425,7 +391,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         //update party in the Pmode with the latest discovered values; synchronized
         final String partyName = receiverParty.getValue();
         final String partyType = receiverParty.getType();
-        synchronizedCall(() -> addSendingParty(userMessage, partyEndpointInfo, receiverParty));
+        synchronizedDomibusMethodCall(() -> addSendingParty(userMessage, partyEndpointInfo, receiverParty));
 
         //save the final recipient value and URL in the database
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);

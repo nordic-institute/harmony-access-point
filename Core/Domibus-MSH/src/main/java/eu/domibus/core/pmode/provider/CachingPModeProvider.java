@@ -6,6 +6,7 @@ import eu.domibus.api.model.AgreementRefEntity;
 import eu.domibus.api.model.PartyId;
 import eu.domibus.api.model.ServiceEntity;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.pmode.PModeValidationException;
@@ -36,6 +37,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Nullable;
+import javax.persistence.OptimisticLockException;
 import java.net.URI;
 import java.util.*;
 import java.util.function.Function;
@@ -50,6 +52,11 @@ import static org.apache.commons.lang3.StringUtils.isEmpty;
  * @author Cosmin Baciu, Thomas Dussart, Ioana Dragusanu
  */
 public class CachingPModeProvider extends PModeProvider {
+
+    @FunctionalInterface
+    public interface DomibusMethod {
+        void execute() throws EbMS3Exception;
+    }
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CachingPModeProvider.class);
     private static final String DOES_NOT_MATCH_END_STRING = "] does not match";
@@ -81,6 +88,8 @@ public class CachingPModeProvider extends PModeProvider {
     private final Map<String, List<Process>> pullProcessByMpcCache = new HashMap<>();
 
     private final Object configurationLock;
+
+    private final Object updatePModeLock = new Object();
 
     public CachingPModeProvider(Domain domain) {
         this.domain = domain;
@@ -1227,6 +1236,61 @@ public class CachingPModeProvider extends PModeProvider {
         return result;
     }
 
+    @Override
+    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
+        try {
+            synchronizedDomibusMethodCall(() -> doRemovePartiesAndPersist(partyNamesToDelete));
+        } catch (EbMS3Exception ignored) {
+        }
+    }
+
+    /**
+     * Delete the provided parties from the PMode party list businessProcesses->parties and from each process initiator and responder parties
+     */
+    @Override
+    public void removeParties(List<String> partyNames) {
+        for (String partyName : partyNames) {
+            final Domain currentDomain = domainProvider.getCurrentDomain();
+            LOG.info("Deleting from the PMode the party with alias [{}] for domain [{}]", partyName, currentDomain);
+
+            removeParty(partyName);
+        }
+    }
+
+    private void doRemovePartiesAndPersist(List<String> partyNamesToDelete) {
+        removeParties(partyNamesToDelete);
+
+        persist();
+
+        LOG.debug("Signaling deleted parties [{}] from pMode", partyNamesToDelete);
+        signalService.signalDeletePmodeParties(partyNamesToDelete);
+    }
+
+    protected int synchronizedDomibusMethodCall(DomibusMethod method) throws EbMS3Exception {
+        boolean sync = !domibusPropertyProvider.getBooleanProperty(DOMIBUS_TEST_MODE);
+        if (sync) {
+            synchronized (updatePModeLock) {
+                return optimisticLockCall(method);
+            }
+        } else {
+            return optimisticLockCall(method);
+        }
+    }
+
+    protected int optimisticLockCall(DomibusMethod method) throws EbMS3Exception {
+        int maxRetrial = domibusPropertyProvider.getIntegerProperty(DOMIBUS_DYNAMICDISCOVERY_OPTIMISTICK_LOCK_RETRIES_MAX);
+        for (int retrial = 0; retrial < maxRetrial; retrial++) {
+            try {
+                method.execute();
+                return retrial;
+            } catch (OptimisticLockException ex) {
+                LOG.warn("Could not execute [{}] due to conflict (optimistic locking failed); retrying [{}] time", method.getClass(), retrial, ex);
+                refresh();
+            }
+        }
+        throw new DomibusSynchronizationException("Could not persist pMode after retrials");
+    }
+
     protected boolean hasLeg(Process process, String legName) {
         return process.getLegs().stream().anyMatch(leg -> StringUtils.equals(leg.getName(), legName));
     }
@@ -1588,8 +1652,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public void persist() {
-        Configuration configuration1 = this.configuration;
-        configurationDAO.persist(configuration1);
+        configurationDAO.persist(this.configuration);
     }
 
 }

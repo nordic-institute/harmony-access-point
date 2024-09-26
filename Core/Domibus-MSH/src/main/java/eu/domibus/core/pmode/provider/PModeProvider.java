@@ -7,6 +7,8 @@ import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.*;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -86,6 +88,9 @@ public abstract class PModeProvider {
 
     @Autowired
     private DomibusLocalCacheService domibusLocalCacheService;
+
+    @Autowired
+    protected DomainContextProvider domainProvider;
 
     protected abstract void init();
 
@@ -677,4 +682,9 @@ public abstract class PModeProvider {
     public abstract void addPersistedParty(Configuration persistedConfiguration, Party party);
 
     public abstract void persist();
+
+    public abstract void removePartiesAndPersist(List<String> partyNamesToDelete);
+
+    public abstract void removeParties(List<String> partyNamesToDelete);
+
 }
