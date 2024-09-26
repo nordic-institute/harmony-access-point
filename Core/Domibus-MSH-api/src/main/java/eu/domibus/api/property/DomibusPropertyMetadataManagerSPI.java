@@ -453,9 +453,10 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_ERRORLOG_CLEANER_OLDER_DAYS = "domibus.errorlog.cleaner.older.days";
     String DOMIBUS_ERRORLOG_CLEANER_BATCH_SIZE = "domibus.errorlog.cleaner.batch.size";
 
-    String DOMIBUS_DYNAMICDISCOVERY_LOOKUP_CACHE_TTL ="domibus.dynamicdiscovery.lookup.cache.ttl";
+    String DOMIBUS_DYNAMICDISCOVERY_LOOKUP_CACHE_TTL = "domibus.dynamicdiscovery.lookup.cache.ttl";
     String DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_CRON = "domibus.dynamicdiscovery.lookup.clean.retention.cron";
     String DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_HOURS = "domibus.dynamicdiscovery.lookup.clean.retention.hours";
+    String DOMIBUS_DYNAMICDISCOVERY_OPTIMISTICK_LOCK_RETRIES_MAX = "domibus.dynamicdiscovery.optimistick.lock.retries.max";
 
     String DOMIBUS_EARCHIVE_ACTIVE = "domibus.earchive.active";
     String DOMIBUS_EARCHIVE_EXPORT_EMPTY = "domibus.earchive.export.empty";
@@ -520,4 +521,5 @@ public interface DomibusPropertyMetadataManagerSPI {
 
     String DOMIBUS_MESSAGE_TEST_DELIVERY = "domibus.message.test.notification";
 
+    String DOMIBUS_TEST_MODE = "domibus.testMode";
 }

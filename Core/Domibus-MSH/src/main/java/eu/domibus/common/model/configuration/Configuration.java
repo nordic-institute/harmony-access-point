@@ -51,6 +51,7 @@ public class Configuration extends AbstractBaseEntity {
     @NotAudited
     private Party party;
 
+    @XmlTransient
     @Version
     @Column(name = "VERSION")
     protected int version;

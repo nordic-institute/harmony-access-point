@@ -709,7 +709,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final Collection<Process> pmodeProcesses = initialPModeConfiguration.getBusinessProcesses().getProcesses();
 
         //do the lookup based on final recipient
-        dynamicDiscoveryPModeProvider.lookupAndUpdateConfigurationForToPartyId(getFinalRecipientCacheKey(finalRecipient), userMessage, pmodeProcesses);
+        dynamicDiscoveryPModeProvider.lookupAndUpdateConfigurationForToPartyId(getFinalRecipientCacheKey(finalRecipient), userMessage);
     }
 
     private void doLookupForFinalRecipient(String finalRecipient,
@@ -724,7 +724,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final Collection<Process> pmodeProcesses = initialPModeConfiguration.getBusinessProcesses().getProcesses();
 
         //do the lookup based on final recipient
-        dynamicDiscoveryPModeProvider.lookupAndUpdateConfigurationForToPartyId(getFinalRecipientCacheKey(finalRecipient), userMessage, pmodeProcesses);
+        dynamicDiscoveryPModeProvider.lookupAndUpdateConfigurationForToPartyId(getFinalRecipientCacheKey(finalRecipient), userMessage);
 
         //verify that the party to was added in the UserMessage
         final String toParty = userMessage.getPartyInfo().getToParty();

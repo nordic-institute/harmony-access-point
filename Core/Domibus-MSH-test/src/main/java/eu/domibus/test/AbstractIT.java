@@ -361,6 +361,16 @@ public abstract class AbstractIT {
         pModeProvider.refresh();
     }
 
+    public void deleteCurrentPMode() {
+        try {
+            configurationDAO.delete(configurationDAO.readEager());
+            configurationRawDAO.deleteById(configurationRawDAO.getCurrentRawConfiguration().getEntityId());
+            int i=1;
+        } catch (Exception ex) {
+            int i =1;
+        }
+    }
+
     protected void uploadPMode() throws IOException, XmlProcessingException {
         uploadPMode(null);
     }
@@ -406,7 +416,7 @@ public abstract class AbstractIT {
             return writer.getBuffer().toString().replaceAll("\n|\r", "");
         } catch (Exception exc) {
             Assertions.fail(exc.getMessage());
-           LOG.error("Exception occurred: ", exc);
+            LOG.error("Exception occurred: ", exc);
         }
         return null;
     }

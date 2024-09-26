@@ -239,31 +239,17 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
-        Collection<eu.domibus.common.model.configuration.Process> candidates = findCandidateProcesses(userMessage, mshRole);
-
-        if (candidates == null || candidates.isEmpty()) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("No matching dynamic discovery processes found for message.")
-                    .refToMessageId(userMessage.getMessageId())
-                    .build();
-        }
-
-        LOG.info("Found [{}] dynamic discovery candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), mshRole);
-
         if (MSHRole.RECEIVING.equals(mshRole)) {
-            PartyId fromPartyId = getFromPartyId(userMessage);
-            Party configurationParty = updateConfigurationParty(fromPartyId.getValue(), fromPartyId.getType(), null);
-            updateInitiatorPartiesInPmode(candidates, configurationParty);
-            //we persist the newly added party so that it can be retrieved on any node
-            syncPersistAndSignal(configurationParty);
+            synchronizedCall(() -> addReceivingParty(userMessage));
         } else {//MSHRole.SENDING
+            Collection<Process> candidates = getCandidateProcesses(userMessage, mshRole);
+
             final DynamicDiscoveryCheckResult dynamicDiscoveryCheckResult = checkIfDynamicDiscoveryShouldBePerformed(userMessage, candidates);
 
             final String finalRecipientCacheKey = dynamicDiscoveryCheckResult.getFinalRecipientCacheKey();
             if (dynamicDiscoveryCheckResult.isPerformDynamicDiscovery()) {
                 // do the lookup
-                lookupAndUpdateConfigurationForToPartyId(finalRecipientCacheKey, userMessage, candidates);
+                lookupAndUpdateConfigurationForToPartyId(finalRecipientCacheKey, userMessage);
             } else {
                 LOG.debug("Skip DDC lookup and add 'To Party' to UserMessage retrieved from the cache using key [{}]", finalRecipientCacheKey);
 
@@ -280,48 +266,75 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
+    private Collection<Process> getCandidateProcesses(UserMessage userMessage, MSHRole mshRole) throws EbMS3Exception {
+        Collection<Process> candidates = findCandidateProcesses(userMessage, mshRole);
+
+        if (candidates == null || candidates.isEmpty()) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("No matching dynamic discovery processes found for message.")
+                    .refToMessageId(userMessage.getMessageId())
+                    .build();
+        }
+
+        LOG.info("Found [{}] dynamic discovery candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), mshRole);
+        return candidates;
+    }
+
     private final Object syncObj = new Object();
 
-    protected int syncPersistAndSignal(Party party) {
-        boolean sync = true;
+    protected int synchronizedCall(DomibusMethod method) throws EbMS3Exception {
+        boolean sync = !domibusPropertyProvider.getBooleanProperty(DOMIBUS_TEST_MODE);
         if (sync) {
             synchronized (syncObj) {
-                return versionLockPersistAndSignal(party);
+                return optimisticLockCall(method);
             }
         } else {
-            return versionLockPersistAndSignal(party);
+            return optimisticLockCall(method);
         }
     }
 
-    protected int versionLockPersistAndSignal(Party party) {
-        int maxRetrial = 5;
+    protected int optimisticLockCall(DomibusMethod method) throws EbMS3Exception {
+        int maxRetrial = domibusPropertyProvider.getIntegerProperty(DOMIBUS_DYNAMICDISCOVERY_OPTIMISTICK_LOCK_RETRIES_MAX);
         for (int retrial = 0; retrial < maxRetrial; retrial++) {
             try {
-                duplicateSafePersistAndSignal(party);
+                method.execute();
                 return retrial;
             } catch (OptimisticLockException ex) {
-                LOG.warn("Could not persist party [{}] due to conflict (optimistic locking failed)", party.getName(), ex);
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException ignored) {
-                }
+                LOG.warn("Could not execute [{}] due to conflict (optimistic locking failed); retrying [{}] time", method.getClass(), retrial, ex);
+                refresh();
             }
         }
         throw new DomibusSynchronizationException("Could not persist pMode after retrials");
     }
 
-    private void duplicateSafePersistAndSignal(Party party) {
-        try {
-            persistAndSignal(party);
-        } catch (ConstraintViolationException | DataIntegrityViolationException ex) {
-            LOG.warn("Could not persist party [{}] because it is already saved.", party.getName(), ex);
-        }
+    @FunctionalInterface
+    public interface DomibusMethod {
+        void execute() throws EbMS3Exception;
     }
 
-    private void persistAndSignal(Party party) {
-        persist();
-        //signal to the nodes in cluster
-        signalService.signalPModePartyAdded(party.getName());
+    private void addReceivingParty(UserMessage userMessage) throws EbMS3Exception {
+        Collection<Process> candidates = getCandidateProcesses(userMessage, MSHRole.RECEIVING);
+
+        LOG.info("Found [{}] dynamic discovery candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), MSHRole.RECEIVING);
+
+        PartyId fromPartyId = getFromPartyId(userMessage);
+        Party configurationParty = updateConfigurationParty(fromPartyId.getValue(), fromPartyId.getType(), null);
+        updateInitiatorPartiesInPmode(candidates, configurationParty);
+
+        persistAndSignal(configurationParty);
+    }
+
+    private void persistAndSignal(Party configurationParty) {
+        try {
+            //we persist the newly added party so that it can be retrieved on any node
+            persist();
+
+            //signal to the nodes in cluster
+            signalService.signalPModePartyAdded(configurationParty.getName());
+        } catch (ConstraintViolationException | DataIntegrityViolationException ex) {
+            LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), ex);
+        }
     }
 
     private List<String> getProcessNames(Collection<Process> candidates) {
@@ -386,13 +399,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     /**
      * Method lookups and updates pmode configuration and truststore
      *
-     * @param cacheKey          cached key matches the key for lookup data
-     * @param userMessage       lookupAndUpdateConfigurationForToPartyId   - user message which triggered the dynamic discovery search
-     * @param processCandidates for dynamic discovery
+     * @param cacheKey    cached key matches the key for lookup data
+     * @param userMessage lookupAndUpdateConfigurationForToPartyId   - user message which triggered the dynamic discovery search
      * @throws EbMS3Exception
      */
-    public void lookupAndUpdateConfigurationForToPartyId(String cacheKey, UserMessage userMessage, Collection<eu.domibus.common.model.configuration.Process> processCandidates) throws EbMS3Exception {
-        //we lookup in SMP based on the combination of (domain, participantId, participantIdScheme, action, serviceValue, serviceType)
+    public void lookupAndUpdateConfigurationForToPartyId(String cacheKey, UserMessage userMessage) throws EbMS3Exception {
+        //we look up in SMP based on the combination of (domain, participantId, participantIdScheme, action, serviceValue, serviceType)
         //if the lookup was previously done, it is retrieved from cache
         //cache is domain specific
         EndpointInfo endpointInfo = lookupByFinalRecipient(cacheKey, userMessage);
@@ -413,15 +425,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         //update party in the Pmode with the latest discovered values; synchronized
         final String partyName = receiverParty.getValue();
         final String partyType = receiverParty.getType();
-        Party configurationParty = updateConfigurationParty(partyName, partyType, partyEndpointInfo.getEndpointUrl());
-
-        //party is added in the responder parties only if it doesn't exist; synchronized
-        updateToPartyInPmodeResponderParties(processCandidates, configurationParty);
+        synchronizedCall(() -> addSendingParty(userMessage, partyEndpointInfo, receiverParty));
 
         //save the final recipient value and URL in the database
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
         final String receiverURL = endpointInfo.getAddress();
-
+        Collection<Process> processCandidates = getCandidateProcesses(userMessage, MSHRole.SENDING);
         final List<String> partyProcessNames = getProcessNames(processCandidates);
 
         //we add the certificate in the Domibus truststore, domain specific
@@ -439,9 +448,21 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 }
             });
         }
+    }
+
+    private void addSendingParty(UserMessage userMessage, PartyEndpointInfo partyEndpointInfo, PartyId receiverParty) throws EbMS3Exception {
+        Collection<Process> processCandidates = getCandidateProcesses(userMessage, MSHRole.SENDING);
+
+        final String partyName = receiverParty.getValue();
+        final String partyType = receiverParty.getType();
+
+        Party configurationParty = updateConfigurationParty(partyName, partyType, partyEndpointInfo.getEndpointUrl());
+
+        //party is added in the responder parties only if it doesn't exist; synchronized
+        updateToPartyInPmodeResponderParties(processCandidates, configurationParty);
 
         //we persist the newly added party so that it can be retrieved on any node
-        syncPersistAndSignal(configurationParty);
+        persistAndSignal(configurationParty);
     }
 
     private void addCertificatesReceivedFromSmp(UserMessage userMessage, X509Certificate certificate, String certificateCn) throws EbMS3Exception {
