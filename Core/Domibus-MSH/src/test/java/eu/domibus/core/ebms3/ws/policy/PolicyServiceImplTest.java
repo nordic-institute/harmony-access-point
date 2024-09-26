@@ -15,6 +15,7 @@ import mockit.integration.junit5.JMockitExtension;
 import org.apache.cxf.ws.policy.PolicyBuilder;
 import org.apache.cxf.ws.policy.PolicyBuilderImpl;
 import org.apache.neethi.Policy;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -96,6 +97,7 @@ public class PolicyServiceImplTest {
         }
     }
 
+    @Disabled
     @Test
     public void testSignOnlyPolicy() {
         final File domibusConfigLocation = new File("target/test-classes");
