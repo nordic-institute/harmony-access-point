@@ -77,22 +77,7 @@ public class DomibusPayloadManagerSpiProviderImpl {
 
         LOG.debug("Checking for the DomibusPayloadManagerSpi using identifier [{}] for domain [{}]", domainPayloadPersistenceIdentifier, domain);
 
-        final List<DomibusPayloadManagerSpi> domibusPayloadManagerSpiList = this.domibusPayloadManagerSpis.stream().
-                filter(domibusPayloadManagerSpi -> domainPayloadPersistenceIdentifier.equals(domibusPayloadManagerSpi.getIdentifier())).
-                collect(Collectors.toList());
-
-        if (LOG.isDebugEnabled()) {
-            LOG.debug("DomibusPayloadManagerSpi:");
-            domibusPayloadManagerSpiList.forEach(authorizationServiceSpi -> LOG.debug(" identifier:[{}] for class:[{}]", authorizationServiceSpi.getIdentifier(), authorizationServiceSpi.getClass()));
-        }
-
-        if (domibusPayloadManagerSpiList.size() > 1) {
-            throw new DomibusPayloadException(String.format("More than one payload SPI provider for identifier:[%s]", domainPayloadPersistenceIdentifier));
-        }
-        if (domibusPayloadManagerSpiList.isEmpty()) {
-            throw new DomibusPayloadException(String.format("No payload SPI provider found for given identifier:[%s]", domainPayloadPersistenceIdentifier));
-        }
-        final DomibusPayloadManagerSpi domibusPayloadManagerSpi = domibusPayloadManagerSpiList.get(0);
+        final DomibusPayloadManagerSpi domibusPayloadManagerSpi = getDomibusPayloadManagerSpi(domainPayloadPersistenceIdentifier);
         LOG.debug("Found payload SPI [{}] for domain [{}]", domainPayloadPersistenceIdentifier, domain);
 
         return domibusPayloadManagerSpi;

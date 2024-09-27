@@ -77,7 +77,7 @@ public class DomibusApplicationInitializerHelper {
         bouncyCastleInitializer.registerBouncyCastle();
         bouncyCastleInitializer.checkStrengthJurisdictionPolicyLevel();
 
-        //get the Domibus temporary config directory
+        //get the Domibus config directory
         final String domibusConfigLocation = DomibusConfigLocationProvider.getDomibusConfigLocation();
         LOG.info("Using Ddomibus config location: [{}]", domibusConfigLocation);
         final File domibusConfigDirectory = new File(domibusConfigLocation);

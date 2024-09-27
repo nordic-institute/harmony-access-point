@@ -91,7 +91,7 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         try (final InputStream inputStream = domibusResource.getInputStream()) {
             Files.write(Paths.get(absoluteLocation), IOUtils.toByteArray(inputStream));
         } catch (IOException e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not file to [" + absoluteLocation + "]", e);
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not write file to [" + absoluteLocation + "]", e);
         }
     }
 
