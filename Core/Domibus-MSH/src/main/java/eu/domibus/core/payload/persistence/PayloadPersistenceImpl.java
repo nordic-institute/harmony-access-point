@@ -77,20 +77,19 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
         final List<Domain> domains = domainService.getDomains();
         for (Domain domain : domains) {
             final DomibusPayloadManagerSpi domibusPayloadManagerSpi = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(domain);
-            domibusPayloadManagerSpi.initialize(domain.getCode());
+            try {
+                domibusPayloadManagerSpi.initialize(domain.getCode());
+            } catch (Exception e) {
+                LOG.error("Error initializing payload persistence for domain [" + domain + "]", e);
+            }
         }
     }
 
     @Override
     public void storeIncomingPayload(PartInfo partInfo, UserMessage userMessage, LegConfiguration legConfiguration) throws IOException {
-//        if (StringUtils.isBlank(partInfo.getFileName())) {
-//            PayloadFileStorage currentStorage = storageProvider.getCurrentStorage();
         final Boolean encryptionActive = payloadPersistenceHelper.isPayloadEncryptionActive(userMessage);
         saveIncomingPayload(partInfo, /*currentStorage,*/ encryptionActive);
         LOG.businessInfo(DomibusMessageCode.BUS_PAYLOAD_PERSISTED_ON_FILE_SYSTEM, partInfo.getHref());
-       /* } else {
-            LOG.debug("Incoming payload [{}] is already saved under location [{}]", partInfo.getHref(), partInfo.getFileName());
-        }*/
 
         payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfo.getLength());
     }
@@ -125,7 +124,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
             partInfo.loadBinary();
         }
 
-        LOG.debug("Finished saving incoming payload [{}] to file disk", partInfo.getHref());
+        LOG.debug("Finished saving incoming payload [{}]", partInfo.getHref());
     }
 
     protected String createPayloadRelativeLocation() {
@@ -174,8 +173,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
     public void storeOutgoingPayload(PartInfo partInfo, UserMessage userMessage, LegConfiguration legConfiguration, String backendName) throws IOException, EbMS3Exception {
         //message fragment files are already saved on the file system
         if (!userMessage.isMessageFragment()) {
-//            PayloadFileStorage currentStorage = storageProvider.getCurrentStorage();
-            saveOutgoingPayload(partInfo, userMessage, legConfiguration, /*currentStorage,*/ backendName);
+            saveOutgoingPayload(partInfo, userMessage, legConfiguration, backendName);
         }
     }
 

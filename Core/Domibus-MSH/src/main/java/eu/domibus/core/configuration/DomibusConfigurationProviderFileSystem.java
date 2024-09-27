@@ -88,7 +88,7 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
     public void storeResource(DomibusResource domibusResource) {
         final String location = domibusResource.getLocation();
         final String absoluteLocation = getFileLocation(location);
-        try(final InputStream inputStream = domibusResource.getInputStream())  {
+        try (final InputStream inputStream = domibusResource.getInputStream()) {
             Files.write(Paths.get(absoluteLocation), IOUtils.toByteArray(inputStream));
         } catch (IOException e) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not file to [" + absoluteLocation + "]", e);
@@ -101,14 +101,14 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         File originalFile = new File(originalFileLocation);
         File parentFile = originalFile.getParentFile();
         if (parentFile == null) {
-            LOG.warn("Could not get parent file of [{}]; no backing up.", originalFile);
-            return;
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not get parent file of [" + originalFileLocation + "]; no backing up.");
+
         }
         String backupLocation = Paths.get(parentFile.getPath(), backupLocationValue).toString();
         try {
             backupFileService.backupFileInLocation(originalFile, backupLocation);
         } catch (IOException e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not backup file [" + originalFile + "to [" + backupLocation + "]", e);
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not backup file [" + originalFile + "] to [" + backupLocation + "]", e);
         }
     }
 
@@ -142,8 +142,10 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
 
     protected String getAbsoluteLocation(String file) {
         String result = file;
-        if (!StringUtils.startsWith(file, File.separator)) {
+
+        if (!new File(file).isAbsolute()) {
             result = domibusConfigLocation + "/" + file;
+            LOG.trace("File [{}] is relative, using absolute location [{}]", file, result);
         }
         return result;
     }
@@ -189,6 +191,8 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
                 throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not get the configuration resource for [" + domainProperty + "]", e);
             }
         }
+        LOG.debug("Found files for parent [{}], pattern [{}], exclusions [{}]: [{}]", parent, pattern, excludeIfContaining, result);
+
         return result;
     }
 

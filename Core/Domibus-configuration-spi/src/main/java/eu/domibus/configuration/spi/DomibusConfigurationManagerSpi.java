@@ -3,6 +3,12 @@ package eu.domibus.configuration.spi;
 
 import java.util.List;
 
+/**
+ * This SPI may be implemented to retrieve the configuration from a custom location eg S3
+ *
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 public interface DomibusConfigurationManagerSpi {
 
     //the location of the jar file containing the custom configuration provider

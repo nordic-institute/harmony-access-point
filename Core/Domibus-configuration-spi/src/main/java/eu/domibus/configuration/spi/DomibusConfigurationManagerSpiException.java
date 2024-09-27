@@ -1,5 +1,9 @@
 package eu.domibus.configuration.spi;
 
+/**
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 public class DomibusConfigurationManagerSpiException extends RuntimeException {
 
 

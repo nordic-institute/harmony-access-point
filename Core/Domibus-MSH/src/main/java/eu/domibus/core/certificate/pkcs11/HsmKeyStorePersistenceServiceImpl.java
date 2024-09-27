@@ -76,12 +76,12 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
     }
 
     @Override
-    public void saveStoreFromDBToDisk(KeystorePersistenceInfo keystorePersistenceInfo) {
-        if (keystorePersistenceInfo.isReadOnly()) {
+    public void saveStoreFromDBToDisk(KeystorePersistenceInfo persistenceInfo) {
+        if (persistenceInfo.isReadOnly()) {
             LOG.warn(WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK);
             return;
         }
-        super.saveStoreFromDBToDisk(keystorePersistenceInfo);
+        super.saveStoreFromDBToDisk(persistenceInfo);
     }
 
     @Override

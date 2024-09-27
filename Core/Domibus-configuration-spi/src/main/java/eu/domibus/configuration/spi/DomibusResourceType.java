@@ -1,5 +1,11 @@
 package eu.domibus.configuration.spi;
 
+/**
+ * Contains the description of various resources used in Domibus
+ *
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 public class DomibusResourceType {
 
     public static final String DOMIBUS_EH_CACHE_FILE = "ehcache.xml";

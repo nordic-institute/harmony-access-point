@@ -13,6 +13,8 @@ import java.net.URL;
 import java.net.URLClassLoader;
 
 /**
+ * @author Cosmin Baciu
+ * @since 5.2
  * Responsible for getting the Domibus configuration provider: it first tries to locate the configuration provider from the jar provided by the user; if it fails, it loads the default file system configuration provider
  */
 public class DomibusConfigurationManagerSpiProvider {

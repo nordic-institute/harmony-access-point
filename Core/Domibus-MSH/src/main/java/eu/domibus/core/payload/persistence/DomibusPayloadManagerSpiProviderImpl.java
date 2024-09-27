@@ -78,7 +78,7 @@ public class DomibusPayloadManagerSpiProviderImpl {
         LOG.debug("Checking for the DomibusPayloadManagerSpi using identifier [{}] for domain [{}]", domainPayloadPersistenceIdentifier, domain);
 
         final List<DomibusPayloadManagerSpi> domibusPayloadManagerSpiList = this.domibusPayloadManagerSpis.stream().
-                filter(authorizationServiceSpi -> domainPayloadPersistenceIdentifier.equals(authorizationServiceSpi.getIdentifier())).
+                filter(domibusPayloadManagerSpi -> domainPayloadPersistenceIdentifier.equals(domibusPayloadManagerSpi.getIdentifier())).
                 collect(Collectors.toList());
 
         if (LOG.isDebugEnabled()) {

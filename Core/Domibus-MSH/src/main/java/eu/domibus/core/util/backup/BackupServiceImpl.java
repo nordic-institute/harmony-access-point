@@ -1,5 +1,7 @@
 package eu.domibus.core.util.backup;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
@@ -39,13 +41,13 @@ public class BackupServiceImpl implements BackupService {
     protected DateUtil dateUtil;
 
     @Override
-    public void backupFile(String originalFile) throws IOException {
+    public void backupFile(String originalFile) {
         final String backupFile = getBackupFile(originalFile);
         backupFile(backupFile, null);
     }
 
     @Override
-    public byte[] writeLinesAsBytes(List<String> lines) throws IOException {
+    public byte[] writeLinesAsBytes(List<String> lines) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
         try (final OutputStreamWriter outputStreamWriter = new OutputStreamWriter(out, StandardCharsets.UTF_8);
@@ -55,11 +57,13 @@ public class BackupServiceImpl implements BackupService {
                 writer.newLine();
             }
             return out.toByteArray();
+        } catch (IOException e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not write lines as bytes", e);
         }
     }
 
     @Override
-    public void backupFile(String originalFile, String subFolder) throws IOException {
+    public void backupFile(String originalFile, String subFolder) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
         DomibusResource domibusResource = new DomibusResource(originalFile, originalFile, originalFile, null, null, null);
@@ -67,15 +71,13 @@ public class BackupServiceImpl implements BackupService {
     }
 
     @Override
-    public void backupFileInLocation(DomibusResource configurationResource, String location) throws IOException {
+    public void backupFileInLocation(DomibusResource configurationResource, String location) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         domibusConfigurationProvider.backupResource(configurationResource, location);
     }
 
     @Override
-    public void backupFileIfOlderThan(DomibusResource configurationResource, String subFolder, Integer periodInHours) throws IOException {
-//        String backupLocation = Paths.get(originalFile.getParentFile().getPath(), subFolder).toString();
-
+    public void backupFileIfOlderThan(DomibusResource configurationResource, String subFolder, Integer periodInHours) {
         if (periodInHours == 0) {
             LOG.debug("Min backup period is 0 so backing up file [{}]", configurationResource.getName());
             backupFileInLocation(configurationResource, subFolder);
@@ -99,14 +101,14 @@ public class BackupServiceImpl implements BackupService {
     }
 
     @Override
-    public void deleteBackupsIfMoreThan(DomibusResource originalFile, Integer maxFilesToKeep) throws IOException {
+    public void deleteBackupsIfMoreThan(DomibusResource originalFile, Integer maxFilesToKeep) {
         if (maxFilesToKeep == 0) {
             LOG.debug("Maximum backup history is 0 so exiting");
             return;
         }
 
         List<DomibusResource> backupFilesAlreadyPresent = getBackupFilesOf(originalFile.getParentLocation() + "/" + BACKUP_FOLDER_NAME, originalFile.getName());
-        if(CollectionUtils.isEmpty(backupFilesAlreadyPresent)) {
+        if (CollectionUtils.isEmpty(backupFilesAlreadyPresent)) {
             LOG.debug("No backups to delete");
             return;
         }
@@ -128,7 +130,7 @@ public class BackupServiceImpl implements BackupService {
                     }
                 });
         if (!CollectionUtils.isEmpty(exceptions)) {
-            throw new IOException(String.join("\n", exceptions));
+            throw new DomibusCoreException("Could not delete backups:" + String.join("\n", exceptions));
         }
     }
 

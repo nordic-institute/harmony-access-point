@@ -406,14 +406,14 @@ public class PropertyChangeManager {
         Integer period = getPropertyValueAsInteger(domain, DOMIBUS_PROPERTY_BACKUP_PERIOD_MIN, 24);
         try {
             backupService.backupFileIfOlderThan(configurationResource, "backups", period);
-        } catch (IOException e) {
+        } catch (DomibusCoreException e) {
             throw new DomibusPropertyException(String.format("Could not back up [%s]", configurationResource), e);
         }
 
         Integer maxFiles = getPropertyValueAsInteger(domain, DOMIBUS_PROPERTY_BACKUP_HISTORY_MAX, 10);
         try {
             backupService.deleteBackupsIfMoreThan(configurationResource, maxFiles);
-        } catch (IOException e) {
+        } catch (DomibusCoreException e) {
             LOG.info("Could not delete back up history for [{}] due to [{}]", configurationResource, e);
         }
     }

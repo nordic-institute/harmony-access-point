@@ -2,7 +2,14 @@ package eu.domibus.configuration.spi;
 
 import java.io.InputStream;
 import java.time.Instant;
+import java.util.StringJoiner;
 
+/**
+ * This class contains the details of a resource eg input stream used by the Domibus configuration and payload mechanism
+ *
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 public class DomibusResource {
 
     protected String name;
@@ -72,5 +79,16 @@ public class DomibusResource {
 
     public void setParentLocation(String parentLocation) {
         this.parentLocation = parentLocation;
+    }
+
+    @Override
+    public String toString() {
+        return new StringJoiner(", ", DomibusResource.class.getSimpleName() + "[", "]")
+                .add("name='" + name + "'")
+                .add("description='" + description + "'")
+                .add("parentLocation='" + parentLocation + "'")
+                .add("location='" + location + "'")
+                .add("lastModified=" + lastModified)
+                .toString();
     }
 }

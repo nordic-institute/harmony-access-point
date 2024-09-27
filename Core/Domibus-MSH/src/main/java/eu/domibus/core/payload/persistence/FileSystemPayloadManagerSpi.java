@@ -109,13 +109,13 @@ public class FileSystemPayloadManagerSpi implements DomibusPayloadManagerSpi {
         }
 
         LOG.info("Initializing payload storage directory [" + location + "]");
-        Path path = createOrGetLocation(location).normalize();
+        Path path = createOrGetLocation(location);
         if (path == null) {
             throw new DomibusPayloadException("There was an error initializing the payload folder, so Domibus will be using the database");
         }
 
         LOG.info("Initialized payload folder on path [{}] for domain [{}]", path, domain);
-        return path.toFile();
+        return path.normalize().toFile();
     }
 
     /**

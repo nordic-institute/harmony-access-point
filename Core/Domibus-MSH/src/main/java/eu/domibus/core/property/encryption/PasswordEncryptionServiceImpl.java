@@ -1,5 +1,6 @@
 package eu.domibus.core.property.encryption;
 
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
@@ -253,7 +254,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
 
         try {
             backupService.backupFile(configurationFile);
-        } catch (IOException e) {
+        } catch (DomibusCoreException e) {
             throw new DomibusEncryptionException(String.format("Could not back up [%s]", configurationFile), e);
         }
 
@@ -263,7 +264,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
             final byte[] bytes = backupService.writeLinesAsBytes(replacedLines);
             final DomibusResource domibusResourceWithReplacedLines = new DomibusResource(configurationFile, configurationFile, configurationFile, null,  new ByteArrayInputStream(bytes), null);
             domibusConfigurationProvider.storeResource(domibusResourceWithReplacedLines);
-        } catch (IOException e) {
+        } catch (DomibusCoreException e) {
             throw new DomibusEncryptionException(String.format("Could not write encrypted values to file [%s] ", configurationFile), e);
         }
 

@@ -20,22 +20,22 @@ public interface BackupService {
      * @throws IOException when the backup file cannot be written.
      * @implNote The backup file is named using the following convention: original_filename.backup-yyyy-MM-dd_HH_mm_ss.SSS
      */
-    void backupFile(String originalFile) throws IOException;
+    void backupFile(String originalFile);
 
-    byte[] writeLinesAsBytes(List<String> lines) throws IOException;
+    byte[] writeLinesAsBytes(List<String> lines);
 
-    void backupFile(String originalFile, String subFolder) throws IOException;
+    void backupFile(String originalFile, String subFolder);
 
     /**
      * Creates a copy of the originalFile, in the backup folder.
      *
      * @param originalFile the file to be backed-up.
-     * @throws IOException when the backup file cannot be written.
+     * @throws eu.domibus.api.exceptions.DomibusCoreException when the backup file cannot be written.
      * @implNote The backup file is named using the following convention: original_filename.backup-yyyy-MM-dd_HH_mm_ss.SSS
      */
-    void backupFileInLocation(DomibusResource originalFile, String trustStoreBackupLocation) throws IOException;
+    void backupFileInLocation(DomibusResource originalFile, String trustStoreBackupLocation);
 
-    void backupFileIfOlderThan(DomibusResource configurationResource, String location, Integer timeout) throws IOException;
+    void backupFileIfOlderThan(DomibusResource configurationResource, String location, Integer timeout);
 
-    void deleteBackupsIfMoreThan(DomibusResource originalFile, Integer maxFilesToKeep) throws IOException;
+    void deleteBackupsIfMoreThan(DomibusResource originalFile, Integer maxFilesToKeep);
 }
