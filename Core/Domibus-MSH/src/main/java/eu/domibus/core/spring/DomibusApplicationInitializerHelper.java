@@ -83,6 +83,7 @@ public class DomibusApplicationInitializerHelper {
         final File domibusConfigDirectory = new File(domibusConfigLocation);
 
         if (DomibusConfigurationManagerSpiProvider.isCustomConfigurationProviderUsed()) {
+            LOG.info("Using the custom DomibusConfigurationProvider [{}]", domibusConfigurationProvider.getName());
             //copy the logging configuration files to the local temporary directory
             copyLoggingConfigurationToLocalDirectory(domibusConfigDirectory, domibusConfigurationProvider, singleTenancy);
             copyDomibusEhcacheToLocalDirectory(domibusConfigDirectory, domibusConfigurationProvider);
@@ -205,7 +206,7 @@ public class DomibusApplicationInitializerHelper {
     protected void copyLoggingConfigurationToLocalDirectory(File targetDomibusConfigTempDirectory,
                                                             DomibusConfigurationManagerSpi domibusConfigurationProvider,
                                                             boolean singleTenancy) {
-        LOG.info("Copy logback configuration file using the DomibusConfigurationProvider");
+        LOG.info("Copy logback configuration file using the DomibusConfigurationProvider [{}]", domibusConfigurationProvider.getName());
         final DomibusResource logbackResource = getLogbackFile(domibusConfigurationProvider);
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
         final File logbackTargetFile = new File(targetDomibusConfigTempDirectory + "/" + logbackResource.getName());

@@ -48,10 +48,11 @@ public class IncomingSourceMessageHandler extends AbstractIncomingMessageHandler
         final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
 
         if (domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
-            LOG.error("SplitAndJoin feature needs payload storage on the file system");
+            final String message = "SplitAndJoin does not work when payloads are stored in the database. Please provide a different storage.";
+            LOG.error(message);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0002)
-                    .message("SplitAndJoin feature needs payload storage on the file system")
+                    .message(message)
                     .refToMessageId(ebms3Messaging.getUserMessage().getMessageInfo().getMessageId())
                     .mshRole(MSHRole.RECEIVING)
                     .build();

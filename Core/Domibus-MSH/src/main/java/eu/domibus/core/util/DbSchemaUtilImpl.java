@@ -284,7 +284,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
             properties.load(inputStream);
             return properties.getProperty(domain.getCode() + "." + DOMIBUS_DATABASE_SCHEMA);
         } catch (IOException ex) {
-            LOG.warn("Could not properties from file [{}] to get the database schema name.", domainPropertyResource.getLocation());
+            LOG.warn("Could not load properties from file [{}] to get the database schema name.", domainPropertyResource.getLocation());
             return null;
         }
     }
