@@ -70,10 +70,6 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
     @Autowired
     MessageSubmitter messageSubmitter;
 
-/*
-    @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;*/
-
     @BeforeEach
     public void before() throws IOException, XmlProcessingException {
         BackendConnector backendConnector = Mockito.mock(BackendConnector.class);

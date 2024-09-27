@@ -71,9 +71,6 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractTomcatTestIT {
     @Autowired
     private BackendConnectorProvider backendConnectorProvider;
 
-  /*  @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;*/
-
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 

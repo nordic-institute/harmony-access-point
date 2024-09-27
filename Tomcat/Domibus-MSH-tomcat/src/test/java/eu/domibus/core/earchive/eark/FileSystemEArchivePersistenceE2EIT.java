@@ -83,8 +83,6 @@ public class FileSystemEArchivePersistenceE2EIT extends AbstractTomcatTestIT {
     @Autowired
     private BackendConnectorProvider backendConnectorProvider;
 
-   /* @Autowired
-    private PayloadFileStorageProvider payloadFileStorageProvider;*/
 
     @Autowired
     private EArchiveFileStorageProvider eArchiveFileStorageProvider;

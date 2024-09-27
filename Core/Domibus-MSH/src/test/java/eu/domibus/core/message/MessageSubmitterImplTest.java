@@ -114,9 +114,6 @@ public class MessageSubmitterImplTest {
     @Injectable
     private SplitAndJoinService splitAndJoinService;
 
-   /* @Injectable
-    private PayloadFileStorageProvider storageProvider;*/
-
     @Injectable
     private MessagePropertyValidator messagePropertyValidator;
 

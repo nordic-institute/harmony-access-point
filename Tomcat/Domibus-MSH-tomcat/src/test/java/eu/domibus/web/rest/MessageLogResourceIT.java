@@ -2,7 +2,6 @@ package eu.domibus.web.rest;
 
 import eu.domibus.common.CsvUtil;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
-//import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.test.common.SoapSampleUtil;
@@ -15,7 +14,6 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import javax.transaction.Transactional;
 import javax.xml.soap.SOAPMessage;
-import java.io.UnsupportedEncodingException;
 import java.util.Arrays;
 import java.util.List;
 
@@ -50,16 +48,12 @@ class MessageLogResourceIT extends BaseResourceIT {
     @Autowired
     MSHWebservice mshWebservice;
 
-  /*  @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;*/
-
     private final String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
     @BeforeEach
     protected void before() throws Exception {
         super.setUp();
         uploadPMode();
-//        payloadFileStorageProvider.initialize();
         BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
 

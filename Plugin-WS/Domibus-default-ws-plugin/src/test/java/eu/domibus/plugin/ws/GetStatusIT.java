@@ -7,7 +7,6 @@ import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.MessagingService;
-//import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ws.generated.StatusFault;
 import eu.domibus.plugin.ws.generated.body.MessageStatus;
@@ -46,9 +45,6 @@ public class GetStatusIT extends AbstractWSPluginTestIT {
 
     @Autowired
     DomibusConditionUtil domibusConditionUtil;
-
-/*    @Autowired
-    private PayloadFileStorageProvider payloadFileStorageProvider;*/
 
     @Autowired
     PModeUtil pModeUtil;

@@ -54,9 +54,6 @@ public class MessageSubmitterImplTest {
 
     @Injectable
     private UserMessageLogDefaultService userMessageLogService;
-/*
-    @Injectable
-    private PayloadFileStorageProvider storageProvider;*/
 
     @Injectable
     private ErrorLogService errorLogService;

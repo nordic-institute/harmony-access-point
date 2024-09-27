@@ -40,16 +40,12 @@ class MessageResourceIT extends BaseResourceIT {
     @Autowired
     MSHWebservice mshWebservice;
 
-   /* @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;*/
-
     private final String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
     @BeforeEach
     void before() throws Exception {
         super.setUp();
         uploadPMode();
-//        payloadFileStorageProvider.initialize();
         BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
 

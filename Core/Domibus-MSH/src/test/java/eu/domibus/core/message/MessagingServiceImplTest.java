@@ -52,11 +52,6 @@ public class MessagingServiceImplTest {
     @Injectable
     UserMessagePayloadService userMessagePayloadService;
 
-    /*@Injectable
-    PayloadFileStorage storage;
-
-    @Injectable
-    PayloadFileStorageProvider storageProvider;*/
 
     @Injectable
     PayloadPersistence payloadPersistence;

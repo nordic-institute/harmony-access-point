@@ -128,14 +128,10 @@ public class DomibusPropertiesChangeListenersTest {
     @Injectable
     private PullFrequencyHelper pullFrequencyHelper;
 
- /*   @Injectable
-    PayloadFileStorageProvider payloadFileStorageProvider;*/
 
     @Injectable
     DomibusScheduler domibusScheduler;
 
-    /*@Mocked
-    PayloadFileStorage mockStorage = new PayloadFileStorage(null);*/
 
     @Injectable
     private MailSender mailSender;
@@ -192,10 +188,6 @@ public class DomibusPropertiesChangeListenersTest {
                 alertMailChangeListener,
         };
 
-      /*  new Expectations() {{
-            payloadFileStorageProvider.forDomain((Domain) any);
-            result = mockStorage;
-        }};*/
 
         Map<String, DomibusPropertyMetadata> properties = corePropertyMetadataManager.getKnownProperties();
 

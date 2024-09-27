@@ -7,7 +7,6 @@ import eu.domibus.api.model.MessageStatus;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.*;
 import eu.domibus.core.message.UserMessageDefaultService;
-//import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -110,9 +109,6 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
 
     @Autowired
     protected WSPluginImpl wsPluginConnector;
-
-/*    @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;*/
 
     @BeforeEach
     public void initialize() {
