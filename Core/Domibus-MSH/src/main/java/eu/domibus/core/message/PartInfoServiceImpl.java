@@ -54,7 +54,6 @@ public class PartInfoServiceImpl implements PartInfoService {
     public static final String PROPERTY_PAYLOADS_SCHEDULE_THRESHOLD = DOMIBUS_DISPATCHER_SPLIT_AND_JOIN_PAYLOADS_SCHEDULE_THRESHOLD;
 
     protected static final Long BYTES_IN_MB = 1048576L;
-    private static final Logger log = LoggerFactory.getLogger(PartInfoServiceImpl.class);
 
     @Autowired
     private PartInfoDao partInfoDao;
@@ -158,7 +157,7 @@ public class PartInfoServiceImpl implements PartInfoService {
             return;
         }
 
-        log.debug("Deleting payload [{}] using provider [{}]", fileNameToBeDeleted, domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
+        LOG.debug("Deleting payload [{}] using provider [{}]", fileNameToBeDeleted, domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
 
         try {
             domibusPayloadManagerSpiForCurrentDomain.deletePayload(domainCode, fileNameToBeDeleted);
@@ -195,7 +194,7 @@ public class PartInfoServiceImpl implements PartInfoService {
         LOG.debug("There are [{}] payloads on filesystem to delete: [{}] ", filenames.size(), filenames);
         for (PartInfoFileNameSpiDto partInfoFileNameSpiDto : filenames) {
             final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(partInfoFileNameSpiDto.getPayloadSpiIdentifier());
-            log.debug("Deleting payload [{}] using provider [{}]", partInfoFileNameSpiDto.getFileName(), domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
+            LOG.debug("Deleting payload [{}] using provider [{}]", partInfoFileNameSpiDto.getFileName(), domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
             domibusPayloadManagerSpiForCurrentDomain.deletePayload(domainCode, partInfoFileNameSpiDto.getFileName());
         }
     }
