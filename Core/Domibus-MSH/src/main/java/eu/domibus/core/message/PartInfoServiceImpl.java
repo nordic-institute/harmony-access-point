@@ -138,15 +138,32 @@ public class PartInfoServiceImpl implements PartInfoService {
         final String domainCode = currentDomain.getCode();
 
         for (PartInfo result : fileSystemPayloads) {
-            LOG.debug("Getting the payload SPI manager with identifier [{}] for payload [{}]", result.getPayloadManagerSPI(), result.getFileName());
-            final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(result.getPayloadManagerSPI());
-            log.debug("Deleting payload [{}] using provider [{}]", result.getFileName(), domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
+            final String fileNameToBeDeleted = result.getFileName();
+            deletePayload(result.getPayloadManagerSPI(), fileNameToBeDeleted, domainCode);
+        }
+    }
 
-            try {
-                domibusPayloadManagerSpiForCurrentDomain.deletePayload(domainCode, result.getFileName());
-            } catch (Exception e) {
-                LOG.error("Could not delete payload [{}] using payload manager [{}]", result.getFileName(), domibusPayloadManagerSpiForCurrentDomain.getClass(), e);
-            }
+    private void deletePayload(String payloadManagerSPIIdentifier, String fileNameToBeDeleted, String domainCode) {
+        if (StringUtils.isBlank(payloadManagerSPIIdentifier)) {
+            LOG.error("Could not delete payload [{}]: using payload manager is null", fileNameToBeDeleted);
+            return;
+        }
+
+        LOG.debug("Getting the payload SPI manager with identifier [{}] for payload [{}]", payloadManagerSPIIdentifier, fileNameToBeDeleted);
+        DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = null;
+        try {
+            domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(payloadManagerSPIIdentifier);
+        } catch (Exception e) {
+            LOG.error("Could not delete payload [{}] using payload manager identifier [{}] and class [{}]", fileNameToBeDeleted, payloadManagerSPIIdentifier, domibusPayloadManagerSpiForCurrentDomain.getClass(), e);
+            return;
+        }
+
+        log.debug("Deleting payload [{}] using provider [{}]", fileNameToBeDeleted, domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
+
+        try {
+            domibusPayloadManagerSpiForCurrentDomain.deletePayload(domainCode, fileNameToBeDeleted);
+        } catch (Exception e) {
+            LOG.error("Could not delete payload [{}] using payload manager identifier [{}] and class [{}]", fileNameToBeDeleted, payloadManagerSPIIdentifier, domibusPayloadManagerSpiForCurrentDomain.getClass(), e);
         }
     }
 
