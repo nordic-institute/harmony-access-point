@@ -7,6 +7,7 @@ import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -27,6 +28,9 @@ public class DomibusConfigLocationProvider {
 
     public static String getDomibusConfigLocation() {
         final String domibusConfigLocationValue = doGetDomibusLocation();
+        if (StringUtils.isBlank(domibusConfigLocationValue)) {
+            throw new DomibusCoreException("Please provide the Domibus config location");
+        }
         return Paths.get(domibusConfigLocationValue).normalize().toString();
     }
 

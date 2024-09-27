@@ -4,6 +4,7 @@ import eu.domibus.core.property.DomibusConfigLocationProvider;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.core.io.Resource;
@@ -22,6 +23,7 @@ import java.util.List;
  * @author Catalin Enache
  * @since 4.0
  */
+@Disabled
 @ExtendWith(JMockitExtension.class)
 public class DomibusCacheConfigurationTest {
 

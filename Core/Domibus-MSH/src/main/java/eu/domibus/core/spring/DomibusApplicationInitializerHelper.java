@@ -79,7 +79,7 @@ public class DomibusApplicationInitializerHelper {
 
         //get the Domibus config directory
         final String domibusConfigLocation = DomibusConfigLocationProvider.getDomibusConfigLocation();
-        LOG.info("Using Ddomibus config location: [{}]", domibusConfigLocation);
+        LOG.info("Using Domibus config location: [{}]", domibusConfigLocation);
         final File domibusConfigDirectory = new File(domibusConfigLocation);
 
         if (DomibusConfigurationManagerSpiProvider.isCustomConfigurationProviderUsed()) {
