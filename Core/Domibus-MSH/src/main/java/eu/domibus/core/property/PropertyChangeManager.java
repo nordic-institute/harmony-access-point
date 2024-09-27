@@ -384,7 +384,7 @@ public class PropertyChangeManager {
             }
             return domibusIoUtil.readLines(inputStream);
         } catch (IOException e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not close input stream", e);
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not read lines from resource [" + configurationFileResource + "]", e);
         }
     }
 
@@ -414,7 +414,7 @@ public class PropertyChangeManager {
         try {
             backupService.deleteBackupsIfMoreThan(configurationResource, maxFiles);
         } catch (DomibusCoreException e) {
-            LOG.info("Could not delete back up history for [{}] due to [{}]", configurationResource, e);
+            LOG.info("Could not delete back up history for [{}]", configurationResource, e);
         }
     }
 

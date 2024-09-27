@@ -79,13 +79,10 @@ public class DomibusApplicationInitializerHelper {
 
         //get the Domibus temporary config directory
         final String domibusConfigLocation = DomibusConfigLocationProvider.getDomibusConfigLocation();
-        LOG.info("Using domibus config location: [{}]", domibusConfigLocation);
+        LOG.info("Using Ddomibus config location: [{}]", domibusConfigLocation);
         final File domibusConfigDirectory = new File(domibusConfigLocation);
 
         if (DomibusConfigurationManagerSpiProvider.isCustomConfigurationProviderUsed()) {
-            LOG.info("Deleting temporary Domibus config directory [{}]", domibusConfigDirectory);
-            FileUtils.deleteQuietly(domibusConfigDirectory);
-
             //copy the logging configuration files to the local temporary directory
             copyLoggingConfigurationToLocalDirectory(domibusConfigDirectory, domibusConfigurationProvider, singleTenancy);
             copyDomibusEhcacheToLocalDirectory(domibusConfigDirectory, domibusConfigurationProvider);

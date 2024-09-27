@@ -10,6 +10,9 @@ import org.apache.commons.io.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 
 /**
  * @author Cosmin Baciu
@@ -18,6 +21,8 @@ import java.io.IOException;
 public class DomibusConfigLocationProvider {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusConfigLocationProvider.class);
+
+    protected static final DateTimeFormatter TEMPORARY_DIRECTORY_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH_mm_ss.SSS");
 
     public static String getDomibusConfigLocation() {
         if (DomibusConfigurationManagerSpiProvider.isCustomConfigurationProviderUsed()) {
@@ -36,7 +41,10 @@ public class DomibusConfigLocationProvider {
 
     protected static File getTempDomibusConfigDirectory() {
         final String javaTempDir = System.getProperty("java.io.tmpdir");
-        final File domibusTemporaryConfig = new File(javaTempDir, "domibusConfig");
+
+        final String currentTime = LocalDateTime.now(ZoneOffset.UTC).format(TEMPORARY_DIRECTORY_FORMATTER);
+        String temporaryDirectory = "domibusConfig-" + currentTime;
+        final File domibusTemporaryConfig = new File(javaTempDir, temporaryDirectory);
 
         if (!domibusTemporaryConfig.exists()) {
             try {
