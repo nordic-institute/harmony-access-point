@@ -83,7 +83,7 @@ public class DomibusApplicationInitializerHelper {
         final File domibusConfigDirectory = new File(domibusConfigLocation);
 
         if (DomibusConfigurationManagerSpiProvider.isCustomConfigurationProviderUsed()) {
-            LOG.info("Using the custom DomibusConfigurationProvider [{}]", domibusConfigurationProvider.getName());
+            LOG.info("Using the custom DomibusConfigurationProvider with identifier [{}] and class [{}]", domibusConfigurationProvider.getName(), domibusConfigurationProvider.getClass());
             //copy the logging configuration files to the local temporary directory
             copyLoggingConfigurationToLocalDirectory(domibusConfigDirectory, domibusConfigurationProvider, singleTenancy);
             copyDomibusEhcacheToLocalDirectory(domibusConfigDirectory, domibusConfigurationProvider);

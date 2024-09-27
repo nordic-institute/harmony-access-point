@@ -78,7 +78,7 @@ public class DomibusPayloadManagerSpiProviderImpl {
         LOG.debug("Checking for the DomibusPayloadManagerSpi using identifier [{}] for domain [{}]", domainPayloadPersistenceIdentifier, domain);
 
         final DomibusPayloadManagerSpi domibusPayloadManagerSpi = getDomibusPayloadManagerSpi(domainPayloadPersistenceIdentifier);
-        LOG.debug("Found payload SPI [{}] for domain [{}]", domainPayloadPersistenceIdentifier, domain);
+        LOG.debug("Found payload manager SPI [{}] for domain [{}]", domainPayloadPersistenceIdentifier, domain);
 
         return domibusPayloadManagerSpi;
     }

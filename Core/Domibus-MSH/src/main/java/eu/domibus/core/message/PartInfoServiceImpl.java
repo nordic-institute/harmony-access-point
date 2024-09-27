@@ -141,7 +141,12 @@ public class PartInfoServiceImpl implements PartInfoService {
             LOG.debug("Getting the payload SPI manager with identifier [{}] for payload [{}]", result.getPayloadManagerSPI(), result.getFileName());
             final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(result.getPayloadManagerSPI());
             log.debug("Deleting payload [{}] using provider [{}]", result.getFileName(), domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
-            domibusPayloadManagerSpiForCurrentDomain.deletePayload(domainCode, result.getFileName());
+
+            try {
+                domibusPayloadManagerSpiForCurrentDomain.deletePayload(domainCode, result.getFileName());
+            } catch (Exception e) {
+                LOG.error("Could not delete payload [{}] using payload manager [{}]", result.getFileName(), domibusPayloadManagerSpiForCurrentDomain.getClass(), e);
+            }
         }
     }
 
