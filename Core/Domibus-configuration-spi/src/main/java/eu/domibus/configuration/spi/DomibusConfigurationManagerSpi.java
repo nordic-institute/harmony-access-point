@@ -29,11 +29,11 @@ public interface DomibusConfigurationManagerSpi {
 
     /**
      * Retrieve a Domibus configuration resource or a jar file: eg domibus.properties, domains/super-domibus.properties, domains/tenant1-domibus.properties, plugins/config/ws-plugin.properties, etc
-     * @param location The location of the resource
+     * @param location The location of the resource relative to the domibus/config directory
      * @param description The description of the resource, it can contain the name or the type of the resource eg domibus.properties, pluginJar, extensionJar, etc
      * @return The retrieved resource
      */
-    DomibusResource getResource(String location, String description);//relative to the domibus/config directory
+    DomibusResource getResource(String location, String description);
 
     /**
      * Stores the Domibus resource into the provided location

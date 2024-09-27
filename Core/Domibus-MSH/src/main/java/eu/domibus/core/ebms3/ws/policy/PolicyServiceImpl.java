@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 /**
  * @author Arun Raj
  * @since 3.3
- *
+ * <p>
  * JIRA: EDELIVERY-6671 showed the {@link PolicyServiceImpl} has a runtime dependency to the bean algorithmSuiteLoader
  * ({@link eu.domibus.core.ebms3.ws.algorithm.DomibusAlgorithmSuiteLoader}).
  */
@@ -58,7 +58,7 @@ public class PolicyServiceImpl implements PolicyService {
     /**
      * To retrieve the domibus security policy xml from the specified location and create the Security Policy object.
      *
-     * @param location the policy xml file location
+     * @param location        the policy xml file location
      * @param securityProfile the current security profile
      * @return the security policy
      * @throws ConfigurationException if the policy xml cannot be read or parsed from the file
@@ -70,10 +70,9 @@ public class PolicyServiceImpl implements PolicyService {
 
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         final DomibusResource policyResource = domibusConfigurationProvider.getResource(location, DomibusResourceType.DOMIBUS_SECURITY_POLICY);
-        final InputStream policyResourceInputStream = policyResource.getInputStream();
 
-        try (InputStream inputStreamWithUpdatedPolicy = getAlgorithmSuiteInPolicy(policyResourceInputStream, securityProfile)) {
-            IOUtils.close(policyResourceInputStream);
+        try (final InputStream policyResourceInputStream = policyResource.getInputStream();
+             InputStream inputStreamWithUpdatedPolicy = getAlgorithmSuiteInPolicy(policyResourceInputStream, securityProfile)) {
             return pb.getPolicy(inputStreamWithUpdatedPolicy);
         } catch (IOException | ParserConfigurationException | SAXException e) {
             throw new ConfigurationException(e);
