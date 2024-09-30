@@ -16,11 +16,11 @@ import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.core.certificate.CertificateTestUtils;
-import eu.domibus.core.crypto.MultiDomainCryptoServiceImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
+import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
 import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -36,6 +36,8 @@ import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
+import org.junit.Assert;
+import org.junit.Ignore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -92,9 +94,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
 
     @Autowired
-    private MultiDomainCryptoServiceImpl multiDomainCryptoService;
-
-    @Autowired
     SignalService signalService;
 
     @Autowired
@@ -116,6 +115,9 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     //real instance(no mock)
     @Autowired
     DynamicDiscoveryServiceRealInstance dynamicDiscoveryServiceRealInstance;
+
+    @Autowired
+    protected PModeProviderFactoryImpl pModeProviderFactory;
 
     @BeforeEach
     public void setUp() throws Exception {
@@ -987,4 +989,82 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         }
     }
 
+    @Test
+    public void triggerOptimisticLockExceptionAndVerifyAllpartiesAreAdded() throws EbMS3Exception, XmlProcessingException, IOException {
+        uploadPMode(SERVICE_PORT, DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION, null);
+
+        Domain domain = domainContextProvider.getCurrentDomainSafely();
+        int numberOfThreads = 4;
+
+        LOG.info("Starting [{}] threads", numberOfThreads);
+        List<Thread> threads = new ArrayList<>();
+        for (int index = 0; index < numberOfThreads; index++) {
+            final String partyName = String.format(PARTY_NAME_MULTIPLE_THREADS_FORMAT, index);
+            final Thread thread = new Thread(() -> {
+                try {
+                    domainContextProvider.setCurrentDomain(domain);
+                    pModeProvider = pModeProviderFactory.createDomainPModeProvider(domain);
+                    DynamicDiscoveryPModeProvider pMode = (DynamicDiscoveryPModeProvider) pModeProvider;
+                    pMode.getConfiguration();
+
+                    final long millisecondsToSleep = RandomUtils.nextLong(10, 20);
+                    LOG.info("Sleeping for [{}] milliseconds", millisecondsToSleep);
+                    try {
+                        Thread.sleep(millisecondsToSleep);
+                    } catch (InterruptedException e) {
+                        LOG.error("Error sleeping");
+                        throw new RuntimeException(e);
+                    }
+                    //perform logic
+                    int retries = pMode.synchronizedDomibusMethodCall(() -> addPartyAndUpdate(pMode, partyName));
+                    if (retries > 0) {
+                        LOG.info("Optimistic lock was detected, retires= [{}]", retries);
+                    } else {
+                        LOG.info("No optimistic lock was detected");
+                    }
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            thread.start();
+            threads.add(thread);
+        }
+
+        LOG.info("Waiting for threads to finish");
+        //we wait for all threads to finish
+        for (Thread thread : threads) {
+            try {
+                thread.join();
+            } catch (InterruptedException e) {
+                LOG.error("Error joining thread [{}]", thread);
+                throw new RuntimeException(e);
+            }
+        }
+
+        try {
+            Thread.sleep(500);
+        } catch (InterruptedException e) {
+            LOG.error("Error sleeping");
+            throw new RuntimeException(e);
+        }
+        pModeProvider.refresh();
+        List<Party> parties = pModeProvider.findAllParties();
+        // we check that all parties were added so no one was overwritten by other updates
+        Assert.assertEquals(numberOfThreads + 1, parties.size());
+    }
+
+    private void addPartyAndUpdate(DynamicDiscoveryPModeProvider pMode, String partyName) {
+        LOG.info("start addPartyAndUpdate [{}]", partyName);
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        List<Party> parties1 = pMode.findAllParties();
+        LOG.info("Number of parties before persisting=[{}]", parties1.size());
+        pMode.updateConfigurationParty(partyName, partyName + "IdType", partyName + "endpoint");
+        pMode.persist();
+        List<Party> parties2 = pMode.findAllParties();
+        LOG.info("end addPartyAndUpdate [{}] [{}] [{}]", partyName, pMode.getConfiguration().getVersion(), pMode.getConfiguration().getEntityId());
+    }
 }

@@ -33,6 +33,7 @@ import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -1266,13 +1267,13 @@ public class CachingPModeProvider extends PModeProvider {
         signalService.signalDeletePmodeParties(partyNamesToDelete);
     }
 
-    protected int synchronizedDomibusMethodCall(DomibusMethod method) throws EbMS3Exception {
-        boolean sync = !domibusPropertyProvider.getBooleanProperty(DOMIBUS_TEST_MODE);
-        if (sync) {
-            synchronized (updatePModeLock) {
-                return optimisticLockCall(method);
-            }
-        } else {
+    public int synchronizedDomibusMethodCall(DomibusMethod method) throws EbMS3Exception {
+        boolean dontSync = BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_TEST_MODE));
+        if (dontSync) {
+            return optimisticLockCall(method);
+        }
+
+        synchronized (updatePModeLock) {
             return optimisticLockCall(method);
         }
     }
@@ -1283,12 +1284,12 @@ public class CachingPModeProvider extends PModeProvider {
             try {
                 method.execute();
                 return retrial;
-            } catch (OptimisticLockException ex) {
+            } catch (OptimisticLockException | ObjectOptimisticLockingFailureException ex) {
                 LOG.warn("Could not execute [{}] due to conflict (optimistic locking failed); retrying [{}] time", method.getClass(), retrial, ex);
                 refresh();
             }
         }
-        throw new DomibusSynchronizationException("Could not persist pMode after retrials");
+        throw new DomibusSynchronizationException("Could not persist pMode after " + maxRetrial + " retrials");
     }
 
     protected boolean hasLeg(Process process, String legName) {
@@ -1652,7 +1653,11 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public void persist() {
+        LOG.info(">>>>>> persisting " + this.configuration.getEntityId() + " - " + this.configuration.getVersion());
+        this.configuration.setVersionSupport(new Random().nextDouble() + "random");
         configurationDAO.persist(this.configuration);
+        LOG.info(">>>>>> persisted " + this.configuration.getEntityId() + " - " + this.configuration.getVersion());
+
     }
 
 }

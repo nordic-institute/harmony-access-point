@@ -54,7 +54,13 @@ public class Configuration extends AbstractBaseEntity {
     @XmlTransient
     @Version
     @Column(name = "VERSION")
-    protected int version;
+    @NotAudited
+    protected int version = 0;
+
+    @XmlTransient
+    @Column(name = "VERSION_SUPPORT")
+    @NotAudited
+    protected String versionSupport = "";
 
     private void initMpcs() {
         if (this.mpcs == null) {
@@ -105,6 +111,14 @@ public class Configuration extends AbstractBaseEntity {
 
     public void setVersion(int version) {
         this.version = version;
+    }
+
+    public String getVersionSupport() {
+        return versionSupport;
+    }
+
+    public void setVersionSupport(String dummy) {
+        this.versionSupport = dummy;
     }
 
     @PrePersist

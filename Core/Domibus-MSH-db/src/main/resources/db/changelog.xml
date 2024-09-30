@@ -1401,6 +1401,7 @@
             <column name="VERSION" type="INT" defaultValueNumeric="0" remarks="Used for optimistic locking mechanism" >
                 <constraints nullable="false"/>
             </column>
+            <column name="VERSION_SUPPORT" type="VARCHAR(255)" remarks="Used for optimistic locking mechanism"/>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
