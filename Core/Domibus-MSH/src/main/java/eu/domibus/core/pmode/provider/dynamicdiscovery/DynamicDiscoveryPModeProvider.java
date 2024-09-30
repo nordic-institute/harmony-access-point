@@ -608,7 +608,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     private Optional<Process> getProcessByName(BusinessProcesses processes, Process initProc) {
         return processes.getProcesses().stream()
-                .filter(process -> process.getName().equals(initProc.getName())).findFirst();
+                .filter(process -> process.getName().equals(initProc.getName())).findAny();
     }
 
     private boolean partyIsInitiator(Party newParty, Process process) {

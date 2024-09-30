@@ -1264,7 +1264,8 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     /**
-     * Calls a method that tries to persist the pMode by using optimistic locking; used for synchronization between nodes in the cluster
+     * Calls a method that tries to persist the pMode by using optimistic locking; needed for synchronization between nodes in the cluster
+     * If more than one node tries to add some parties, the last one overrites the parties added by others
      * @param method a method that persists the pMode
      * @return number of attempts
      * @throws EbMS3Exception

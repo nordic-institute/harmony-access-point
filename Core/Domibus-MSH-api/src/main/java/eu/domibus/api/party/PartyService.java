@@ -116,7 +116,15 @@ public interface PartyService {
      */
     PartyId getPartyIdByValue(String value);
 
+    /**
+     * method called to propagate dynamically added party to cluster nodes
+     * @param pmodePartyName the name of the party
+     */
     void addDynamicParty(String pmodePartyName);
 
+    /**
+     * Removes dynamic parties older than a specified date
+     * @param dateLimit
+     */
     void removeDynamicPartiesOlderThan(Date dateLimit);
 }

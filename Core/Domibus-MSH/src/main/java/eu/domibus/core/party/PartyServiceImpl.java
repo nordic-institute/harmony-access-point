@@ -177,13 +177,12 @@ public class PartyServiceImpl implements PartyService {
     }
 
     @Override
-    //method called to propagate dynamically added party to cluster nodes
     public synchronized void addDynamicParty(String partyName) {
         //look in the db for it, should be persisted there
         Configuration persistedConfiguration = this.configurationDAO.readEager();
         Optional<eu.domibus.common.model.configuration.Party> theParty = persistedConfiguration.getBusinessProcesses().getParties().stream()
                 .filter(party -> party.getName().equals(partyName))
-                .findFirst();
+                .findAny();
         if (theParty.isPresent()) {
             LOG.debug("Find the party named [{}] in the persisted pMode; adding to the in-memory pMode.", partyName);
             pModeProvider.addPersistedParty(persistedConfiguration, theParty.get());
@@ -697,7 +696,7 @@ public class PartyServiceImpl implements PartyService {
     @Override
     public void removeDynamicPartiesOlderThan(Date dateLimit) {
         final List<String> partyNames = pModeProvider.findAllParties().stream()
-                .filter(party -> party.isDynamic() && party.getModificationTime().before(dateLimit))
+                .filter(party -> party.isDynamic() && party.getModificationTime() != null && party.getModificationTime().before(dateLimit))
                 .map(eu.domibus.common.model.configuration.Party::getName)
                 .collect(Collectors.toList());
 
