@@ -252,7 +252,7 @@ public class PartInfoServiceImpl implements PartInfoService {
     public void loadBinaryData(PartInfo partInfo) {
         final String payloadManagerSPI = partInfo.getPayloadManagerSPI();
         if (StringUtils.isBlank(payloadManagerSPI)) {
-            LOG.debug("No payload SPI provider found for payload [" + partInfo.getHref() + "]. In case of Split and Join this is normal because the PartInfo instances are updated using a JPA merge and loadBinaryData is called before merge is executed");
+            LOG.debug("No payload SPI provider found for payload [{}]. In case of Split and Join this is normal because the PartInfo instances are updated using a JPA merge and loadBinaryData is called before merge is executed", partInfo.getHref());
             return;
         }
 

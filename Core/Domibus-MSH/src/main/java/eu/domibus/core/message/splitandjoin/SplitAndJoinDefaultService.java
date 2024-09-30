@@ -60,7 +60,6 @@ import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import java.io.*;
 import java.math.BigInteger;
-import java.nio.file.Files;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -327,7 +326,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
             throw new SplitAndJoinException("Could not rejoin fragments: could not find group [" + groupId + "]");
         }
 
-        final List<UserMessage> userMessageFragments = userMessageDao.findUserMessageByGroupId(groupId);
+        final List<UserMessage> userMessageFragments = userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
 
         if (messageGroupEntity.getFragmentCount() != userMessageFragments.size()) {
             throw new SplitAndJoinException("Could not rejoin fragments: number of fragments found [" + userMessageFragments.size() + "] do not correspond with the total fragment count [" + messageGroupEntity.getFragmentCount() + "]");
@@ -535,7 +534,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
 
     protected boolean isReceivedGroupExpired(MessageGroupEntity messageGroupEntity) {
         final String groupId = messageGroupEntity.getGroupId();
-        final List<UserMessage> fragments = userMessageDao.findUserMessageByGroupId(groupId);
+        final List<UserMessage> fragments = userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
         if (CollectionUtils.isEmpty(fragments)) {
             LOG.debug("No fragments found for group [{}]", groupId);
             return false;
@@ -553,7 +552,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
 
         sendSplitAndJoinFailed(groupId);
 
-        final List<UserMessage> groupUserMessages = userMessageDao.findUserMessageByGroupId(groupId);
+        final List<UserMessage> groupUserMessages = userMessageDao.findUserMessageByGroupId(groupId, MSHRole.SENDING);
         groupUserMessages.forEach(userMessage ->
                 userMessageService.scheduleSetUserMessageFragmentAsFailed(userMessage.getMessageId(), userMessage.getMshRole().getRole()));
 
@@ -597,7 +596,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         messageGroupEntity.setRejected(true);
         messageGroupDao.update(messageGroupEntity);
 
-        final List<UserMessage> userMessageFragments = userMessageDao.findUserMessageByGroupId(groupId);
+        final List<UserMessage> userMessageFragments = userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
         if (userMessageFragments == null || userMessageFragments.isEmpty()) {
             throw new SplitAndJoinException(ERROR_GENERATING_THE_SIGNAL_SOAPMESSAGE_FOR_SOURCE_MESSAGE + sourceMessageId + "]: no message fragments found");
         }
@@ -683,17 +682,8 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         } else {
             bytesPerSplit = sourceSize;
         }
-//        final File storageDirectory = getFragmentStorageDirectory();
         return splitSourceFileIntoFragments(sourceMessageFile, fragmentCount, bytesPerSplit, remainingBytes);
     }
-
-    /*protected File getFragmentStorageDirectory() {
-        final PayloadFileStorage currentStorage = storageProvider.getCurrentStorage();
-        if (currentStorage.getStorageDirectory() == null || currentStorage.getStorageDirectory().getName() == null) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not store fragment payload. Please configure " + PayloadFileStorage.ATTACHMENT_STORAGE_LOCATION + " when using SplitAndJoin");
-        }
-        return currentStorage.getStorageDirectory();
-    }*/
 
     protected List<SplitAndJoinFragmentMetadata> splitSourceFileIntoFragments(File sourceMessageFile, long fragmentCount, long bytesPerSplit, long remainingBytes) throws IOException {
         List<SplitAndJoinFragmentMetadata> result = new ArrayList<>();
@@ -755,7 +745,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     }
 
     protected String getFragmentFileName(String sourceFileName, long fragmentNumber) {
-        return /*outputDirectory.getAbsolutePath() + File.separator +*/ sourceFileName + FRAGMENT_FILENAME_SEPARATOR + fragmentNumber;
+        return sourceFileName + FRAGMENT_FILENAME_SEPARATOR + fragmentNumber;
     }
 
     protected String createContentType(String boundary, String start) {
@@ -810,10 +800,10 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
 
     protected void mergeFiles(List<DataHandler> dataHandlers, OutputStream mergingStream) throws IOException {
         for (DataHandler dataHandler : dataHandlers) {
-            final InputStream inputStream = dataHandler.getInputStream();
-            IOUtils.copy(inputStream, mergingStream, PayloadPersistence.DEFAULT_BUFFER_SIZE);
-            mergingStream.flush();
-            inputStream.close();
+            try (InputStream inputStream = dataHandler.getInputStream()) {
+                IOUtils.copy(inputStream, mergingStream, PayloadPersistence.DEFAULT_BUFFER_SIZE);
+                mergingStream.flush();
+            }
         }
     }
 

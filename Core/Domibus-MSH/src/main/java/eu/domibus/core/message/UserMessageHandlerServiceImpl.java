@@ -136,7 +136,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
     protected SplitAndJoinService splitAndJoinService;
 
     @Autowired
-    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+    protected DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Autowired
     protected MessagePropertyValidator messagePropertyValidator;

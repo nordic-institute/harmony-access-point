@@ -404,7 +404,7 @@ public class SplitAndJoinDefaultServiceTest {
             partInfo.getFileName();
             result = fileName;
 
-            userMessageDao.findUserMessageByGroupId(groupId);
+            userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
             result = userMessageFragments;
 
             userMessage1.getEntityId();
@@ -635,7 +635,7 @@ public class SplitAndJoinDefaultServiceTest {
             group.getGroupId();
             result = groupId;
 
-            userMessageDao.findUserMessageByGroupId(groupId);
+            userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
             result = fragments;
 
             splitAndJoinDefaultService.isGroupExpired((UserMessage) any, anyString);
@@ -723,7 +723,7 @@ public class SplitAndJoinDefaultServiceTest {
         new Expectations(splitAndJoinDefaultService) {{
             splitAndJoinDefaultService.sendSplitAndJoinFailed(groupId);
 
-            userMessageDao.findUserMessageByGroupId(groupId);
+            userMessageDao.findUserMessageByGroupId(groupId, MSHRole.SENDING);
             result = fragments;
 
             userMessage.getMessageId();
@@ -791,7 +791,7 @@ public class SplitAndJoinDefaultServiceTest {
             messageGroupDao.findByGroupId(groupId);
             result = messageGroupEntity;
 
-            userMessageDao.findUserMessageByGroupId(groupId);
+            userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
             result = null;
         }};
 
@@ -825,7 +825,7 @@ public class SplitAndJoinDefaultServiceTest {
             messageGroupDao.findByGroupId(groupId);
             result = messageGroupEntity;
 
-            userMessageDao.findUserMessageByGroupId(groupId);
+            userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
             result = fragments;
 
             pModeProvider.findUserMessageExchangeContext(fragment, MSHRole.RECEIVING);
@@ -877,7 +877,7 @@ public class SplitAndJoinDefaultServiceTest {
             userMessageExchangeContext.getReversePmodeKey();
             result = reversePmodeKey;
 
-            userMessageDao.findUserMessageByGroupId(groupId);
+            userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
             result = fragments;
         }};
 

@@ -25,6 +25,9 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.OpenOption;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -413,14 +416,16 @@ public class PasswordEncryptionServiceImplTest {
         }};
     }
 
-    /*@Test
+
+    @Disabled
+    @Test
     public void replacePropertiesInFile_IOExceptionOnFileWrite(@Injectable PasswordEncryptionContext passwordEncryptionContext,
                                                                @Injectable PasswordEncryptionResult passwordEncryptionResult) throws IOException {
         List<PasswordEncryptionResult> encryptedProperties = new ArrayList<>();
         encryptedProperties.add(passwordEncryptionResult);
 
 
-        File configurationFile = new File("configurationFile");
+        final DomibusResource domibusResource = new DomibusResource("configurationFile", null, "configurationFile", null, null, null);
         List<String> list = new ArrayList<>();
 
         new MockUp<Files>() {
@@ -431,24 +436,25 @@ public class PasswordEncryptionServiceImplTest {
         };
         new Expectations(passwordEncryptionService) {{
             passwordEncryptionContext.getConfigurationFile();
-            result = configurationFile;
+//            result = configruationFile;
 
-            passwordEncryptionService.getReplacedLines(encryptedProperties, configurationFile);
-            result = list;
-
-            passwordEncryptionService.arePropertiesNewlyEncrypted(configurationFile, list);
-            result = true;
+//            passwordEncryptionService.getReplacedLines(encryptedProperties, configurationFile);
+//            result = list;
+//
+//            passwordEncryptionService.arePropertiesNewlyEncrypted(configurationFile, list);
+//            result = true;
         }};
 
         assertThrows(RuntimeException.class, () ->
                 passwordEncryptionService.replacePropertiesInFile(passwordEncryptionContext, encryptedProperties));
 
         new Verifications() {{
-            configurationFile.toString();
-            backupService.backupFile(configurationFile);
+//            configurationFile.toString();
+//            backupService.backupFile(configurationFile);
         }};
     }
 
+    @Disabled
     @Test
     public void replacePropertiesInFile_IOException(
             @Injectable PasswordEncryptionContext passwordEncryptionContext,
@@ -462,14 +468,14 @@ public class PasswordEncryptionServiceImplTest {
             passwordEncryptionContext.getConfigurationFile();
             result = configurationFile;
 
-            passwordEncryptionService.getReplacedLines(encryptedProperties, configurationFile);
-            result = new ArrayList<>();
-
-            passwordEncryptionService.arePropertiesNewlyEncrypted(configurationFile, (List<String>) any);
-            result = true;
-
-            backupService.backupFile(configurationFile);
-            result = new IOException("TEST");
+//            passwordEncryptionService.getReplacedLines(encryptedProperties, configurationFile);
+//            result = new ArrayList<>();
+//
+//            passwordEncryptionService.arePropertiesNewlyEncrypted(configurationFile, (List<String>) any);
+//            result = true;
+//
+//            backupService.backupFile(configurationFile);
+//            result = new IOException("TEST");
         }};
 
         try {
@@ -484,6 +490,7 @@ public class PasswordEncryptionServiceImplTest {
         }};
     }
 
+    @Disabled
     @Test
     public void replacePropertiesInFile_NoPropertiesEncrypted(@Injectable PasswordEncryptionContext passwordEncryptionContext,
                                                               @Injectable PasswordEncryptionResult passwordEncryptionResult) {
@@ -494,12 +501,12 @@ public class PasswordEncryptionServiceImplTest {
         new Expectations(passwordEncryptionService) {{
             passwordEncryptionContext.getConfigurationFile();
             result = configurationFile;
-
-            passwordEncryptionService.getReplacedLines(encryptedProperties, configurationFile);
-            result = list;
-
-            passwordEncryptionService.arePropertiesNewlyEncrypted(configurationFile, list);
-            result = false;
+//
+//            passwordEncryptionService.getReplacedLines(encryptedProperties, configurationFile);
+//            result = list;
+//
+//            passwordEncryptionService.arePropertiesNewlyEncrypted(configurationFile, list);
+//            result = false;
 
         }};
 
@@ -508,7 +515,7 @@ public class PasswordEncryptionServiceImplTest {
         new Verifications() {{
             configurationFile.toString();
         }};
-    }*/
+    }
 
     @Test
     public void replaceLine() {
