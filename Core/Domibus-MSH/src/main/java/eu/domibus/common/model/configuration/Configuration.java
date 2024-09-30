@@ -2,6 +2,7 @@ package eu.domibus.common.model.configuration;
 
 import eu.domibus.api.audit.envers.RevisionLogicalName;
 import eu.domibus.api.model.AbstractBaseEntity;
+import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.NotAudited;
 
@@ -117,8 +118,8 @@ public class Configuration extends AbstractBaseEntity {
         return versionSupport;
     }
 
-    public void setVersionSupport(String dummy) {
-        this.versionSupport = dummy;
+    public void setVersionSupport(String versionSupport) {
+        this.versionSupport = versionSupport;
     }
 
     @PrePersist
@@ -129,5 +130,11 @@ public class Configuration extends AbstractBaseEntity {
         this.initParty();
     }
 
-
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this)
+                .append("version", version)
+                .append(super.toString())
+                .toString();
+    }
 }

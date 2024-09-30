@@ -5,17 +5,22 @@ package eu.domibus.core.pmode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.dao.BasicDao;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.TypedQuery;
+import java.util.Random;
 
 /**
  * @author Christian Koch, Stefan Mueller
  */
 @Repository
 public class ConfigurationDAO extends BasicDao<Configuration> {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ConfigurationDAO.class);
 
     public ConfigurationDAO() {
         super(Configuration.class);
@@ -104,6 +109,16 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
 
     @Transactional(propagation = Propagation.REQUIRED)
     public void persist(Configuration configuration) {
-        this.update(configuration);
+        LOG.trace("Persisting configuration instance [{}]", configuration);
+
+        // make sure an UPDATE statement will be generated even when only adding children:
+        configuration.setVersionSupport("v" + new Random().nextDouble());
+
+        // we need to retrieve the updated 'version' value from the db:
+        Configuration updatedConfiguration = em.merge(configuration);
+        em.flush();
+        configuration.setVersion(updatedConfiguration.getVersion());
+
+        LOG.trace("Persisted configuration instance [{}]", configuration);
     }
 }

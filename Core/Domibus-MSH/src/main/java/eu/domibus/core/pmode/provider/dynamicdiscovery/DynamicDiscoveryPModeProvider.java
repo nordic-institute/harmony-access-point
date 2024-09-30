@@ -238,7 +238,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
         if (MSHRole.RECEIVING.equals(mshRole)) {
-            synchronizedDomibusMethodCall(() -> addReceivingParty(userMessage));
+            synchronizedCall(() -> addReceivingParty(userMessage));
         } else {//MSHRole.SENDING
             Collection<Process> candidates = getCandidateProcesses(userMessage, mshRole);
 
@@ -391,7 +391,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         //update party in the Pmode with the latest discovered values; synchronized
         final String partyName = receiverParty.getValue();
         final String partyType = receiverParty.getType();
-        synchronizedDomibusMethodCall(() -> addSendingParty(userMessage, partyEndpointInfo, receiverParty));
+        synchronizedCall(() -> addSendingParty(userMessage, partyEndpointInfo, receiverParty));
 
         //save the final recipient value and URL in the database
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);

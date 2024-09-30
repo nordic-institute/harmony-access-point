@@ -55,7 +55,7 @@ import static org.apache.commons.lang3.StringUtils.isEmpty;
 public class CachingPModeProvider extends PModeProvider {
 
     @FunctionalInterface
-    public interface DomibusMethod {
+    public interface CallableMethod {
         void execute() throws EbMS3Exception;
     }
 
@@ -89,8 +89,6 @@ public class CachingPModeProvider extends PModeProvider {
     private final Map<String, List<Process>> pullProcessByMpcCache = new HashMap<>();
 
     private final Object configurationLock;
-
-    private final Object updatePModeLock = new Object();
 
     public CachingPModeProvider(Domain domain) {
         this.domain = domain;
@@ -675,7 +673,8 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public String findPartyName(String partyId, String partyIdType) throws EbMS3Exception {
-        for (final Party party : this.doGetConfiguration().getBusinessProcesses().getParties()) {
+        List<Party> parties = new ArrayList<>(this.doGetConfiguration().getBusinessProcesses().getParties());
+        for (final Party party : parties) {
             if (identifiersMatching(partyId, partyIdType, party.getIdentifiers())) {
                 return party.getName();
             }
@@ -1240,7 +1239,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public void removePartiesAndPersist(List<String> partyNamesToDelete) {
         try {
-            synchronizedDomibusMethodCall(() -> doRemovePartiesAndPersist(partyNamesToDelete));
+            synchronizedCall(() -> doRemovePartiesAndPersist(partyNamesToDelete));
         } catch (EbMS3Exception ignored) {
         }
     }
@@ -1267,29 +1266,29 @@ public class CachingPModeProvider extends PModeProvider {
         signalService.signalDeletePmodeParties(partyNamesToDelete);
     }
 
-    public int synchronizedDomibusMethodCall(DomibusMethod method) throws EbMS3Exception {
-        boolean dontSync = BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_TEST_MODE));
-        if (dontSync) {
-            return optimisticLockCall(method);
-        }
+    public int synchronizedCall(CallableMethod method) throws EbMS3Exception {
+        synchronized (configurationLock) {
+            int maxAttempts = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PMODE_UPDATE_OPTIMISTIC_LOCK_RETRIES_MAX);
+            maxAttempts = maxAttempts <= 0 ? 1 : maxAttempts; // always try at least once
 
-        synchronized (updatePModeLock) {
-            return optimisticLockCall(method);
-        }
-    }
+            for (int attemptNo = 0; attemptNo < maxAttempts; attemptNo++) {
+                try {
+                    LOG.trace("Executing method [{}] at attempt no [{}]", method.getClass(), attemptNo);
 
-    protected int optimisticLockCall(DomibusMethod method) throws EbMS3Exception {
-        int maxRetrial = domibusPropertyProvider.getIntegerProperty(DOMIBUS_DYNAMICDISCOVERY_OPTIMISTICK_LOCK_RETRIES_MAX);
-        for (int retrial = 0; retrial < maxRetrial; retrial++) {
-            try {
-                method.execute();
-                return retrial;
-            } catch (OptimisticLockException | ObjectOptimisticLockingFailureException ex) {
-                LOG.warn("Could not execute [{}] due to conflict (optimistic locking failed); retrying [{}] time", method.getClass(), retrial, ex);
-                refresh();
+                    method.execute();
+
+                    LOG.trace("Executed method [{}] at attempt no [{}]", method.getClass(), attemptNo);
+                    return attemptNo;
+                } catch (OptimisticLockException | ObjectOptimisticLockingFailureException ex) {
+                    if (attemptNo == maxAttempts - 1) {
+                        throw new DomibusSynchronizationException("Could not persist pMode after " + maxAttempts + " retrials", ex);
+                    }
+                    LOG.warn("Could not execute [{}] due to conflict (optimistic locking failed); retrying [{}] time...", method.getClass(), attemptNo + 1, ex);
+                    refresh();
+                }
             }
+            throw new DomibusSynchronizationException("Could not persist pMode after " + maxAttempts + " attempts");
         }
-        throw new DomibusSynchronizationException("Could not persist pMode after " + maxRetrial + " retrials");
     }
 
     protected boolean hasLeg(Process process, String legName) {
@@ -1653,11 +1652,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public void persist() {
-        LOG.info(">>>>>> persisting " + this.configuration.getEntityId() + " - " + this.configuration.getVersion());
-        this.configuration.setVersionSupport(new Random().nextDouble() + "random");
         configurationDAO.persist(this.configuration);
-        LOG.info(">>>>>> persisted " + this.configuration.getEntityId() + " - " + this.configuration.getVersion());
-
     }
 
 }

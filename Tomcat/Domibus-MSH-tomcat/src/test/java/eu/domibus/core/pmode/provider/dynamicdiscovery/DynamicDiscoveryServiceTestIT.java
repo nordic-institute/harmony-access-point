@@ -37,7 +37,6 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.junit.Assert;
-import org.junit.Ignore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +53,7 @@ import java.security.cert.X509Certificate;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -323,7 +323,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //we wait for all threads to finish
         for (Thread thread : threads) {
             try {
-                thread.join();
+               thread.join();
             } catch (InterruptedException e) {
                 LOG.error("Error joining thread [{}]", thread);
                 throw new RuntimeException(e);
@@ -331,7 +331,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         }
 
         //we expect 12 certificates in the truststore: we have 2 initial certificates in the truststore(blue_gw and red_gw) + we do 10 unique lookups
-        dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(12);
+        dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(2 + numberOfThreads);
 
         for (int index = 0; index < numberOfThreads; index++) {
             final String finalRecipient = String.format(FINAL_RECIPIENT_MULTIPLE_THREADS_FORMAT, index);
@@ -994,7 +994,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         uploadPMode(SERVICE_PORT, DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION, null);
 
         Domain domain = domainContextProvider.getCurrentDomainSafely();
-        int numberOfThreads = 4;
+        final int numberOfThreads = 5;
+        final AtomicBoolean retriesDetected = new AtomicBoolean(false);
 
         LOG.info("Starting [{}] threads", numberOfThreads);
         List<Thread> threads = new ArrayList<>();
@@ -1003,6 +1004,11 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             final Thread thread = new Thread(() -> {
                 try {
                     domainContextProvider.setCurrentDomain(domain);
+
+                    // Note:
+                    // Each thread uses its own pModeProvider instance.
+                    // This is intended, so this test tests a scenario were multiple nodes in the cluster
+                    // are updating the pmode at the same time.
                     pModeProvider = pModeProviderFactory.createDomainPModeProvider(domain);
                     DynamicDiscoveryPModeProvider pMode = (DynamicDiscoveryPModeProvider) pModeProvider;
                     pMode.getConfiguration();
@@ -1016,9 +1022,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
                         throw new RuntimeException(e);
                     }
                     //perform logic
-                    int retries = pMode.synchronizedDomibusMethodCall(() -> addPartyAndUpdate(pMode, partyName));
+                    int retries = pMode.synchronizedCall(() -> addPartyAndUpdate(pMode, partyName));
                     if (retries > 0) {
-                        LOG.info("Optimistic lock was detected, retires= [{}]", retries);
+                        LOG.info("Optimistic lock was detected, retires = [{}]", retries);
+                        retriesDetected.set(true);
                     } else {
                         LOG.info("No optimistic lock was detected");
                     }
@@ -1041,16 +1048,11 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             }
         }
 
-        try {
-            Thread.sleep(500);
-        } catch (InterruptedException e) {
-            LOG.error("Error sleeping");
-            throw new RuntimeException(e);
-        }
         pModeProvider.refresh();
         List<Party> parties = pModeProvider.findAllParties();
         // we check that all parties were added so no one was overwritten by other updates
         Assert.assertEquals(numberOfThreads + 1, parties.size());
+        Assert.assertTrue("The optimistic lock mechanism should have been triggered at least once", retriesDetected.get());
     }
 
     private void addPartyAndUpdate(DynamicDiscoveryPModeProvider pMode, String partyName) {
