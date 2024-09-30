@@ -98,7 +98,7 @@ public class DomibusPropertyConfiguration {
 
             List<DomibusResource> tenantConfigurationResources = domibusConfigurationProvider.findFiles(DOMAINS_HOME, MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX, List.of("backup"), DomibusResourceType.DOMIBUS_TENANT_PROPERTIES_FILE);
             tenantConfigurationResources = tenantConfigurationResources.stream()
-                    .filter(domibusResource -> !domibusResource.getName().equalsIgnoreCase("super-domibus.properties"))
+                    .filter(domibusResource -> !"super-domibus.properties".equalsIgnoreCase(domibusResource.getName()))
                     .collect(Collectors.toList());
 
             LOG.debug("Adding the following domain properties files [{}]", tenantConfigurationResources);
