@@ -300,6 +300,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         Party configurationParty = updateConfigurationParty(fromPartyId.getValue(), fromPartyId.getType(), null);
         updateInitiatorPartiesInPmode(candidates, configurationParty);
 
+        //we persist the newly added party so that it can be retrieved on any node
         persistAndSignal(configurationParty);
     }
 

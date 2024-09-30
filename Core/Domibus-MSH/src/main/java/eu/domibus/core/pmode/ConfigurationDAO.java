@@ -111,10 +111,10 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
     public void persist(Configuration configuration) {
         LOG.trace("Persisting configuration instance [{}]", configuration);
 
-        // make sure an UPDATE statement will be generated even when only adding children:
+        // make sure an UPDATE statement will be generated even when only adding children(ex: party):
         configuration.setVersionSupport("v" + new Random().nextDouble());
 
-        // we need to retrieve the updated 'version' value from the db:
+        // we need to retrieve the updated 'version' value from the db, otherwise the optimistic locking will not triggerred:
         Configuration updatedConfiguration = em.merge(configuration);
         em.flush();
         configuration.setVersion(updatedConfiguration.getVersion());

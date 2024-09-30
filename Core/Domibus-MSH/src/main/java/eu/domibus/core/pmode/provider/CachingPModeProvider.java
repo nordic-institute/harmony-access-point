@@ -1266,10 +1266,17 @@ public class CachingPModeProvider extends PModeProvider {
         signalService.signalDeletePmodeParties(partyNamesToDelete);
     }
 
+    /**
+     * Calls a method that tries to persist the pMode by using optimistic locking; used for synchronization between nodes in the cluster
+     * @param method a method that persists the pMode
+     * @return number of attempts
+     * @throws EbMS3Exception
+     */
     public int synchronizedCall(CallableMethod method) throws EbMS3Exception {
         synchronized (configurationLock) {
             int maxAttempts = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PMODE_UPDATE_OPTIMISTIC_LOCK_RETRIES_MAX);
-            maxAttempts = maxAttempts <= 0 ? 1 : maxAttempts; // always try at least once
+            // always try at least once
+            maxAttempts = maxAttempts <= 0 ? 1 : maxAttempts;
 
             for (int attemptNo = 0; attemptNo < maxAttempts; attemptNo++) {
                 try {
@@ -1280,6 +1287,7 @@ public class CachingPModeProvider extends PModeProvider {
                     LOG.trace("Executed method [{}] at attempt no [{}]", method.getClass(), attemptNo);
                     return attemptNo;
                 } catch (OptimisticLockException | ObjectOptimisticLockingFailureException ex) {
+                    // checks here to avoind unnecessary refresh
                     if (attemptNo == maxAttempts - 1) {
                         throw new DomibusSynchronizationException("Could not persist pMode after " + maxAttempts + " retrials", ex);
                     }

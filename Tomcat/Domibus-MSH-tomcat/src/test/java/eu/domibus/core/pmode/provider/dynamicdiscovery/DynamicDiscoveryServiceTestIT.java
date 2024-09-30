@@ -124,6 +124,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     }
 
     private void initializePmodeAndProperties(String pmodeFilePath) throws XmlProcessingException, IOException {
+        deleteCurrentPMode();
+
         uploadPMode(SERVICE_PORT, pmodeFilePath, null);
 
         domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
@@ -990,7 +992,9 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void triggerOptimisticLockExceptionAndVerifyAllpartiesAreAdded() throws EbMS3Exception, XmlProcessingException, IOException {
+    public void triggerOptimisticLockExceptionAndVerifyAllPartiesAreAdded() throws XmlProcessingException, IOException {
+        deleteCurrentPMode();
+
         uploadPMode(SERVICE_PORT, DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION, null);
 
         Domain domain = domainContextProvider.getCurrentDomainSafely();
@@ -1014,7 +1018,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
                     pMode.getConfiguration();
 
                     final long millisecondsToSleep = RandomUtils.nextLong(10, 20);
-                    LOG.info("Sleeping for [{}] milliseconds", millisecondsToSleep);
                     try {
                         Thread.sleep(millisecondsToSleep);
                     } catch (InterruptedException e) {
@@ -1038,7 +1041,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         }
 
         LOG.info("Waiting for threads to finish");
-        //we wait for all threads to finish
         for (Thread thread : threads) {
             try {
                 thread.join();
@@ -1066,7 +1068,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         LOG.info("Number of parties before persisting=[{}]", parties1.size());
         pMode.updateConfigurationParty(partyName, partyName + "IdType", partyName + "endpoint");
         pMode.persist();
-        List<Party> parties2 = pMode.findAllParties();
         LOG.info("end addPartyAndUpdate [{}] [{}] [{}]", partyName, pMode.getConfiguration().getVersion(), pMode.getConfiguration().getEntityId());
     }
 }
