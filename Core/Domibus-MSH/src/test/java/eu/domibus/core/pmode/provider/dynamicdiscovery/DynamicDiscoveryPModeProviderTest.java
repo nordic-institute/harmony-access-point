@@ -257,7 +257,7 @@ public class DynamicDiscoveryPModeProviderTest {
         lenient().doReturn(testData).when(configurationDAO).readEager();
         lenient().doNothing().when(configurationDAO).persist(any());
         lenient().doNothing().when(signalService).signalPModePartyAdded(any());
-        lenient().doReturn(2).when(domibusPropertyProvider).getIntegerProperty(DOMIBUS_PMODE_UPDATE_OPTIMISTIC_LOCK_RETRIES_MAX);
+        lenient().doReturn(2).when(domibusPropertyProvider).getIntegerProperty(DOMIBUS_PMODE_UPDATE_LOCK_OPTIMISTIC_ATTEMPTS_MAX);
         dynamicDiscoveryPModeProvider.init();
 
         UserMessage userMessage = buildUserMessageForDoDynamicThingsWithArguments(TEST_ACTION_VALUE, TEST_SERVICE_VALUE, TEST_SERVICE_TYPE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_VALUE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_TYPE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_VALUE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_TYPE, UUID.randomUUID().toString());

@@ -21,6 +21,7 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.PullProcessValidator;
+import eu.domibus.core.pmode.CallableMethod;
 import eu.domibus.core.pmode.ProcessPartyExtractorProvider;
 import eu.domibus.core.pmode.ProcessTypePartyExtractor;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
@@ -53,11 +54,6 @@ import static org.apache.commons.lang3.StringUtils.isEmpty;
  * @author Cosmin Baciu, Thomas Dussart, Ioana Dragusanu
  */
 public class CachingPModeProvider extends PModeProvider {
-
-    @FunctionalInterface
-    public interface CallableMethod {
-        void execute() throws EbMS3Exception;
-    }
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CachingPModeProvider.class);
     private static final String DOES_NOT_MATCH_END_STRING = "] does not match";
@@ -1241,6 +1237,7 @@ public class CachingPModeProvider extends PModeProvider {
         try {
             synchronizedCall(() -> doRemovePartiesAndPersist(partyNamesToDelete));
         } catch (EbMS3Exception ignored) {
+            LOG.trace("Ignored exception ", ignored);
         }
     }
 
@@ -1274,7 +1271,7 @@ public class CachingPModeProvider extends PModeProvider {
      */
     public int synchronizedCall(CallableMethod method) throws EbMS3Exception {
         synchronized (configurationLock) {
-            int maxAttempts = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PMODE_UPDATE_OPTIMISTIC_LOCK_RETRIES_MAX);
+            int maxAttempts = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PMODE_UPDATE_LOCK_OPTIMISTIC_ATTEMPTS_MAX);
             // always try at least once
             maxAttempts = maxAttempts <= 0 ? 1 : maxAttempts;
 

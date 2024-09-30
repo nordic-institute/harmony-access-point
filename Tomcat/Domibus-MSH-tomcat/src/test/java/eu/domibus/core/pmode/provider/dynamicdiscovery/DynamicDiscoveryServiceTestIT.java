@@ -993,9 +993,11 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Test
     public void triggerOptimisticLockExceptionAndVerifyAllPartiesAreAdded() throws XmlProcessingException, IOException {
-        deleteCurrentPMode();
-
         uploadPMode(SERVICE_PORT, DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION, null);
+
+        List<Party> initialParties = pModeProvider.findAllParties();
+        int initialNumberOfParties = 1;
+        Assert.assertEquals(initialNumberOfParties, initialParties.size());
 
         Domain domain = domainContextProvider.getCurrentDomainSafely();
         final int numberOfThreads = 5;
@@ -1025,9 +1027,9 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
                         throw new RuntimeException(e);
                     }
                     //perform logic
-                    int retries = pMode.synchronizedCall(() -> addPartyAndUpdate(pMode, partyName));
-                    if (retries > 0) {
-                        LOG.info("Optimistic lock was detected, retires = [{}]", retries);
+                    int attempts = pMode.synchronizedCall(() -> addPartyAndUpdate(pMode, partyName));
+                    if (attempts > 0) {
+                        LOG.info("Optimistic lock was detected, attemots = [{}]", attempts);
                         retriesDetected.set(true);
                     } else {
                         LOG.info("No optimistic lock was detected");
@@ -1053,7 +1055,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         pModeProvider.refresh();
         List<Party> parties = pModeProvider.findAllParties();
         // we check that all parties were added so no one was overwritten by other updates
-        Assert.assertEquals(numberOfThreads + 1, parties.size());
+        Assert.assertEquals(numberOfThreads + initialNumberOfParties, parties.size());
         Assert.assertTrue("The optimistic lock mechanism should have been triggered at least once", retriesDetected.get());
     }
 
