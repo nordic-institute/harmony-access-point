@@ -9,7 +9,8 @@ import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.message.UserMessagePayloadService;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
+import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,8 +34,9 @@ public class IncomingSourceMessageHandler extends AbstractIncomingMessageHandler
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(IncomingSourceMessageHandler.class);
 
+
     @Autowired
-    protected PayloadFileStorageProvider storageProvider;
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Autowired
     protected UserMessagePayloadService userMessagePayloadService;
@@ -43,11 +45,14 @@ public class IncomingSourceMessageHandler extends AbstractIncomingMessageHandler
     protected SOAPMessage processMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging ebms3Messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException {
         LOG.debug("Processing SourceMessage");
 
-        if (storageProvider.isPayloadsPersistenceInDatabaseConfigured()) {
-            LOG.error("SplitAndJoin feature needs payload storage on the file system");
+        final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+
+        if (domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
+            final String message = "SplitAndJoin does not work when payloads are stored in the database. Please provide a different storage.";
+            LOG.error(message);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0002)
-                    .message("SplitAndJoin feature needs payload storage on the file system")
+                    .message(message)
                     .refToMessageId(ebms3Messaging.getUserMessage().getMessageInfo().getMessageId())
                     .mshRole(MSHRole.RECEIVING)
                     .build();

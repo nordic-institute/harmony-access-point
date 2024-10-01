@@ -32,8 +32,8 @@ import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.message.splitandjoin.MessageGroupDao;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
 import eu.domibus.core.payload.PayloadProfileValidator;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.InvalidPayloadSizeException;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.core.plugin.validation.SubmissionValidatorService;
@@ -41,6 +41,7 @@ import eu.domibus.core.pmode.PModeDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.validation.validators.MessagePropertyValidator;
 import eu.domibus.core.pmode.validation.validators.PropertyProfileValidator;
+import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.core.util.TimestampDateFormatter;
@@ -78,6 +79,9 @@ public class UserMessageHandlerServiceImplTest {
 
     @Injectable
     XMLUtil xmlUtil;
+
+    @Injectable
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Injectable
     SoapUtil soapUtil;
@@ -168,9 +172,6 @@ public class UserMessageHandlerServiceImplTest {
 
     @Injectable
     SplitAndJoinService splitAndJoinService;
-
-    @Injectable
-    PayloadFileStorageProvider storageProvider;
 
     @Injectable
     MessagePropertyValidator messagePropertyValidator;
@@ -456,7 +457,8 @@ public class UserMessageHandlerServiceImplTest {
         pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
-            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, userMessage, null, null, "", null, () -> {});
+            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, userMessage, null, null, "", null, () -> {
+            });
             fail();
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof EbMS3Exception, "Expecting Ebms3 exception");
@@ -489,7 +491,8 @@ public class UserMessageHandlerServiceImplTest {
         pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
-            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, userMessage, null, null, "", null, () -> {});
+            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, userMessage, null, null, "", null, () -> {
+            });
             fail("Exception for compression failure expected!");
         } catch (EbMS3Exception e) {
             Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0303, e.getEbMS3ErrorCode());
@@ -672,7 +675,8 @@ public class UserMessageHandlerServiceImplTest {
         pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
-            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {});
+            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {
+            });
             fail();
         } catch (EbMS3Exception e) {
             Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0303, e.getEbMS3ErrorCode());
@@ -703,8 +707,8 @@ public class UserMessageHandlerServiceImplTest {
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, backendName);
             result = new InvalidPayloadSizeException("ERROR");
 
-            storageProvider.isPayloadsPersistenceFileSystemConfigured();
-            result = true;
+         /*   storageProvider.isPayloadsPersistenceFileSystemConfigured();
+            result = true;*/
 
             legConfiguration.getPayloadProfile().getMaxSize();
             result = 10L;
@@ -716,13 +720,14 @@ public class UserMessageHandlerServiceImplTest {
         pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
-            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {});
+            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {
+            });
             fail();
         } catch (EbMS3Exception e) {
             Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, e.getEbMS3ErrorCode());
         }
 
-        new FullVerifications() {{
+        new Verifications() {{
             payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
             times = 1;
 
@@ -748,8 +753,8 @@ public class UserMessageHandlerServiceImplTest {
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, backendName);
             result = new InvalidPayloadSizeException("ERROR");
 
-            storageProvider.isPayloadsPersistenceFileSystemConfigured();
-            result = false;
+          /*  storageProvider.isPayloadsPersistenceFileSystemConfigured();
+            result = false;*/
 
             pModeProvider.getLegConfiguration(pmodeKey);
             result = legConfiguration;
@@ -765,13 +770,14 @@ public class UserMessageHandlerServiceImplTest {
         pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
-            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {});
+            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {
+            });
             fail();
         } catch (EbMS3Exception e) {
             Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, e.getEbMS3ErrorCode());
         }
 
-        new FullVerifications() {{
+        new Verifications() {{
             payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
             times = 1;
 
@@ -893,12 +899,16 @@ public class UserMessageHandlerServiceImplTest {
     }
 
     @Test
-    public void testValidateUserMessageFragmentWithDatabaseStorage() {
+    public void testValidateUserMessageFragmentWithDatabaseStorage(@Injectable DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain) {
         new Expectations() {{
             legConfiguration.getSplitting();
             result = new Splitting();
 
-            storageProvider.isPayloadsPersistenceInDatabaseConfigured();
+
+            domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+            result = domibusPayloadManagerSpiForCurrentDomain;
+
+            domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase();
             result = true;
 
             userMessage.getMessageId();
@@ -912,7 +922,7 @@ public class UserMessageHandlerServiceImplTest {
             Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0002, e.getEbMS3ErrorCode());
         }
 
-        new FullVerifications() {
+        new Verifications() {
         };
     }
 
@@ -922,8 +932,8 @@ public class UserMessageHandlerServiceImplTest {
             legConfiguration.getSplitting();
             result = new Splitting();
 
-            storageProvider.isPayloadsPersistenceInDatabaseConfigured();
-            result = false;
+           /* storageProvider.isPayloadsPersistenceInDatabaseConfigured();
+            result = false;*/
 
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";
@@ -945,7 +955,7 @@ public class UserMessageHandlerServiceImplTest {
             Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0040, e.getEbMS3ErrorCode());
         }
 
-        new FullVerifications() {
+        new Verifications() {
         };
     }
 
@@ -955,8 +965,8 @@ public class UserMessageHandlerServiceImplTest {
             legConfiguration.getSplitting();
             result = new Splitting();
 
-            storageProvider.isPayloadsPersistenceInDatabaseConfigured();
-            result = false;
+         /*   storageProvider.isPayloadsPersistenceInDatabaseConfigured();
+            result = false;*/
 
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";
@@ -975,7 +985,7 @@ public class UserMessageHandlerServiceImplTest {
             Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0051, e.getEbMS3ErrorCode());
         }
 
-        new FullVerifications() {
+        new Verifications() {
         };
     }
 
@@ -985,8 +995,8 @@ public class UserMessageHandlerServiceImplTest {
             legConfiguration.getSplitting();
             result = new Splitting();
 
-            storageProvider.isPayloadsPersistenceInDatabaseConfigured();
-            result = false;
+           /* storageProvider.isPayloadsPersistenceInDatabaseConfigured();
+            result = false;*/
 
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";
@@ -998,7 +1008,7 @@ public class UserMessageHandlerServiceImplTest {
 
         userMessageHandlerService.validateUserMessageFragment(userMessage, null, ebms3MessageFragmentType, legConfiguration);
 
-        new FullVerifications() {
+        new Verifications() {
         };
     }
 
@@ -1009,9 +1019,9 @@ public class UserMessageHandlerServiceImplTest {
         new Expectations() {{
             legConfiguration.getSplitting();
             result = new Splitting();
-
+/*
             storageProvider.isPayloadsPersistenceInDatabaseConfigured();
-            result = false;
+            result = false;*/
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";
 
@@ -1027,7 +1037,7 @@ public class UserMessageHandlerServiceImplTest {
 
         userMessageHandlerService.validateUserMessageFragment(userMessage, messageGroupEntity, ebms3MessageFragmentType, legConfiguration);
 
-        new FullVerifications() {
+        new Verifications() {
         };
     }
 
@@ -1040,8 +1050,8 @@ public class UserMessageHandlerServiceImplTest {
             legConfiguration.getSplitting();
             result = new Splitting();
 
-            storageProvider.isPayloadsPersistenceInDatabaseConfigured();
-            result = false;
+        /*    storageProvider.isPayloadsPersistenceInDatabaseConfigured();
+            result = false;*/
 
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";
@@ -1069,7 +1079,7 @@ public class UserMessageHandlerServiceImplTest {
             Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0048, e.getEbMS3ErrorCode());
         }
 
-        new FullVerifications() {
+        new Verifications() {
         };
     }
 

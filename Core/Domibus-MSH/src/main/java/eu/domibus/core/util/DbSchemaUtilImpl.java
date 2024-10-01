@@ -10,6 +10,9 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.api.util.DomibusDatabaseNotSupportedException;
 import eu.domibus.api.util.FaultyDatabaseSchemaNameException;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
@@ -19,9 +22,8 @@ import org.springframework.stereotype.Service;
 
 import javax.persistence.PersistenceException;
 import javax.sql.DataSource;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -148,7 +150,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
             try {
                 setSchema(connection, databaseSchema);
             } catch (PersistenceException | FaultyDatabaseSchemaNameException e) {
-                LOG.warn("Could not set database schema [{}] for domain [{}], so it is not a proper schema.", databaseSchema, domain.getCode());
+                LOG.warn("Could not set database schema [{}] for domain [{}], so it is not a proper schema.", databaseSchema, domain.getCode(), e);
                 return false;
             }
 
@@ -157,11 +159,11 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
                 LOG.trace("Found table TB_USER_MESSAGE for domain [{}], so it is a proper schema.", domain.getCode());
                 return true;
             } catch (final Exception e) {
-                LOG.warn("Could not find table TB_USER_MESSAGE for domain [{}], so it is not a proper schema.", domain.getCode());
+                LOG.warn("Could not find table TB_USER_MESSAGE for domain [{}], so it is not a proper schema.", domain.getCode(), e);
                 return false;
             }
         } catch (SQLException e) {
-            LOG.warn("Could not create a connection for domain [{}].", domain);
+            LOG.warn("Could not create a connection for domain [{}].", domain, e);
             return false;
         }
     }
@@ -220,7 +222,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
                 throw new DomibusDatabaseNotSupportedException("Unsupported database engine: [" + databaseEngine + "]");
         }
 
-        LOG.debug("Generated SQL string for changing the schema: {}", result);
+        LOG.trace("Generated SQL string for changing the schema: {}", result);
 
         return result;
     }
@@ -273,14 +275,16 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
             return null;
         }
 
-        String propertiesFilePath = domibusConfigurationService.getConfigLocation() + File.separator
-                + domibusConfigurationService.getConfigurationFileName(domain);
-        try (FileInputStream fis = new FileInputStream(propertiesFilePath)) {
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+        final String domainConfigurationPropertyFile = domibusConfigurationService.getConfigurationFileName(domain);
+        final DomibusResource domainPropertyResource = domibusConfigurationProvider.getResource(domainConfigurationPropertyFile, domainConfigurationPropertyFile);
+
+        try (InputStream inputStream = domainPropertyResource.getInputStream()) {
             Properties properties = new Properties();
-            properties.load(fis);
+            properties.load(inputStream);
             return properties.getProperty(domain.getCode() + "." + DOMIBUS_DATABASE_SCHEMA);
         } catch (IOException ex) {
-            LOG.warn("Could not properties from file [{}] to get the database schema name.", propertiesFilePath);
+            LOG.warn("Could not load properties from file [{}] to get the database schema name.", domainPropertyResource.getLocation());
             return null;
         }
     }

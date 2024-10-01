@@ -13,7 +13,6 @@ import eu.domibus.core.earchive.storage.EArchiveFileStorageFactory;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.UserMessageDao;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -84,8 +83,6 @@ public class FileSystemEArchivePersistenceE2EIT extends AbstractTomcatTestIT {
     @Autowired
     private BackendConnectorProvider backendConnectorProvider;
 
-    @Autowired
-    private PayloadFileStorageProvider payloadFileStorageProvider;
 
     @Autowired
     private EArchiveFileStorageProvider eArchiveFileStorageProvider;

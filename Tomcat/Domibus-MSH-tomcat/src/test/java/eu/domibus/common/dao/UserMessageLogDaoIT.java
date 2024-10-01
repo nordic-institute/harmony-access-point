@@ -10,7 +10,6 @@ import eu.domibus.core.message.MessageLogInfo;
 import eu.domibus.core.message.UserMessageLogDefaultService;
 import eu.domibus.core.message.dictionary.MpcDao;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -92,9 +91,6 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
 
     @Autowired
     private NotificationStatusDao notificationStatusDao;
-
-    @Autowired
-    PayloadFileStorageProvider payloadFileStorageProvider;
 
     @Autowired
     TsidUtil tsidUtil;

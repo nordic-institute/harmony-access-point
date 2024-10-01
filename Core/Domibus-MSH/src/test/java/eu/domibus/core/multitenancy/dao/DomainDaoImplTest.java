@@ -4,16 +4,16 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import mockit.Expectations;
-import mockit.Injectable;
-import mockit.Tested;
+import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -63,16 +63,24 @@ public class DomainDaoImplTest {
 
     @Test
     public void findAllDomainCodes() throws IOException {
-        new Expectations() {{
-            domibusConfigurationService.getConfigLocation();
-            result = "src/test/resources/config";
-        }};
+        final File domibusConfigLocation = new File("target/test-classes");
+        String absolutePath = domibusConfigLocation.getAbsolutePath();
 
-        Path emptyDomainDir = Files.createTempDirectory(Paths.get(domibusConfigurationService.getConfigLocation()), "emptyDomainDir");
+        new Expectations() {{
+            new MockUp<System>() {
+                @Mock
+                public String getProperty(String value) {
+                    if(value.contains("domibus.config.location")) {
+                        return absolutePath + "/config";
+                    }
+                    return null;
+                }
+            };
+        }};
 
         List<String> domainCodes = domainDao.findAllDomainCodes();
 
-        Files.deleteIfExists(emptyDomainDir);
+//        Files.deleteIfExists(emptyDomainDir);
 
         assertEquals(2, domainCodes.size());
         assertEquals("default", domainCodes.get(0));

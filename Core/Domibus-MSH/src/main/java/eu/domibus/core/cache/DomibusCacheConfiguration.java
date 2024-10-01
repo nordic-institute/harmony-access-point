@@ -3,6 +3,7 @@ package eu.domibus.core.cache;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.common.DomibusCacheConstants;
+import eu.domibus.core.spring.DomibusApplicationInitializerHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
@@ -31,7 +32,6 @@ import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CACHE_LOCATION;
-import static eu.domibus.ext.services.DomibusPropertyManagerExt.PLUGINS_CONFIG_HOME;
 
 
 /**
@@ -47,45 +47,50 @@ public class DomibusCacheConfiguration {
 
     public static final String CONFIG_EHCACHE_EHCACHE_DEFAULT_XML = "config/ehcache/ehcache-default.xml";
 
-    @Value("${domibus.config.location}/internal/ehcache.xml")
-    protected String externalEhCacheFile;
-
-    @Value("${domibus.config.location}/" + PLUGINS_CONFIG_HOME)
-    protected String pluginsConfigLocation;
-
     @Value("${" + DOMIBUS_CACHE_LOCATION + "}")
     private String cacheLocation;
 
     protected String defaultEhCacheFile = CONFIG_EHCACHE_EHCACHE_DEFAULT_XML;
 
-    @Primary//in a cluster deployment, we have two cache managers(EhCache and Hazelcast); EhCache is the default cache manager
+    @Primary
+//in a cluster deployment, we have two cache managers(EhCache and Hazelcast); EhCache is the default cache manager
     @Bean(name = DomibusCacheConstants.CACHE_MANAGER)
     public org.springframework.cache.CacheManager cacheManager() throws Exception {
         System.setProperty(DOMIBUS_CACHE_LOCATION, cacheLocation);
         EhcacheCachingProvider provider = new EhcacheCachingProvider(); //NOSONAR : if this would be closed here (with try-with-resources or in a finally block), it would crash with IllegalStateException everywhere it'll be used further
-            ClassLoader classLoader = getClass().getClassLoader();
-            DomibusCacheRegionFactory.setBeanClassLoader(classLoader); // this is needed when using Ehcache caching provider for second level cache
+        ClassLoader classLoader = getClass().getClassLoader();
+        DomibusCacheRegionFactory.setBeanClassLoader(classLoader); // this is needed when using Ehcache caching provider for second level cache
 
-            //default cache
-            final ClassPathResource classPathResource = new ClassPathResource(defaultEhCacheFile);
+        //default cache
+        final ClassPathResource classPathResource = new ClassPathResource(defaultEhCacheFile);
 
-            CacheManager cacheManager = provider.getCacheManager(
-                    classPathResource.getURL().toURI(),
-                    classLoader);
+        CacheManager cacheManager = provider.getCacheManager(
+                classPathResource.getURL().toURI(),
+                classLoader);
 
-            //external cache file
-            if (externalCacheFileExists()) {
-                mergeExternalCacheConfiguration(provider, cacheManager);
-            }
+        //external cache file
+        if (externalCacheFileExists()) {
+            mergeExternalCacheConfiguration(provider, cacheManager);
+        }
 
-            //plugins
-            addPluginsCacheConfiguration(provider, cacheManager, pluginsConfigLocation);
+        DomibusApplicationInitializerHelper domibusApplicationInitializerHelper = new DomibusApplicationInitializerHelper();
+        final String pluginsConfigLocation = domibusApplicationInitializerHelper.getPluginsConfigLocation();
 
-            return new JCacheCacheManager(cacheManager);
+        //plugins
+        addPluginsCacheConfiguration(provider, cacheManager, pluginsConfigLocation);
+
+        return new JCacheCacheManager(cacheManager);
     }
 
     protected boolean externalCacheFileExists() {
+        final String externalEhCacheFile = getTempExternalEhCacheFileLocation();
+
         return new File(externalEhCacheFile).exists();
+    }
+
+    private String getTempExternalEhCacheFileLocation() {
+        DomibusApplicationInitializerHelper domibusApplicationInitializerHelper = new DomibusApplicationInitializerHelper();
+        return domibusApplicationInitializerHelper.getExternalEhCacheFileLocation();
     }
 
     /**
@@ -95,6 +100,8 @@ public class DomibusCacheConfiguration {
      * @param cacheManager
      */
     protected void mergeExternalCacheConfiguration(CachingProvider provider, CacheManager cacheManager) {
+        String externalEhCacheFile = getTempExternalEhCacheFileLocation();
+
         LOG.debug("External ehCache file exists [{}]. Overriding the default ehCache configuration", externalEhCacheFile);
 
         //external cache file
@@ -108,7 +115,7 @@ public class DomibusCacheConfiguration {
     /**
      * Adds plugins ehcache config files (both default-ehcache.xml and ehcache.xml)
      *
-     * @param cacheManager Domibus core cache Manager
+     * @param cacheManager          Domibus core cache Manager
      * @param pluginsConfigLocation plugins config location
      */
     protected void addPluginsCacheConfiguration(CachingProvider cachingProvider, CacheManager cacheManager, final String pluginsConfigLocation) {
@@ -147,7 +154,6 @@ public class DomibusCacheConfiguration {
     }
 
 
-
     /**
      * Retrieves the location of default-ehcache.xml and ehcache.xml files
      *
@@ -172,7 +178,7 @@ public class DomibusCacheConfiguration {
      * @param cacheManager Domibus core cacheManager
      * @param resource     new Resource file
      */
-    protected void readPluginCacheConfig(CachingProvider cachingProvider , @NotNull CacheManager cacheManager, @NotNull Resource resource) {
+    protected void readPluginCacheConfig(CachingProvider cachingProvider, @NotNull CacheManager cacheManager, @NotNull Resource resource) {
         final String configurationFileName = resource.getFilename();
         if (configurationFileName == null) {
             LOG.info("unable to add plugin ehcache config from [{}]", resource);

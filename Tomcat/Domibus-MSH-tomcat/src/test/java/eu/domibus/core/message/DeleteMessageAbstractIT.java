@@ -4,15 +4,10 @@ package eu.domibus.core.message;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
-import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.test.common.MessageDBUtil;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
@@ -42,9 +37,6 @@ public abstract class DeleteMessageAbstractIT extends AbstractTomcatTestIT {
     protected SoapSampleUtil soapSampleUtil;
 
     protected static List<String> tablesToExclude;
-
-    @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;
 
     @BeforeAll
     public static void initTablesToExclude() {

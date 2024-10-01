@@ -29,6 +29,9 @@ public class LogbackLoggingConfiguratorTest {
     @Tested
     LogbackLoggingConfigurator logbackLoggingConfigurator;
 
+    @Injectable
+    boolean singleTenancy;
+
 
     @Test
     public void testConfigureLoggingWithCustomFile() {
@@ -109,8 +112,8 @@ public class LogbackLoggingConfiguratorTest {
     @Test
     public void testConfigureLoggingWithExistingLogFile(@Mocked File file, @Mocked PropertyUtils propertyUtils) {
         new Expectations(logbackLoggingConfigurator) {{
-            PropertyUtils.getPropertyValue(anyString, (Optional<Path>) any);
-            result = "";
+           /* PropertyUtils.getPropertyValue(anyString, (Optional<Path>) any);
+            result = "";*/
 
             new File(anyString).exists();
             result = true;

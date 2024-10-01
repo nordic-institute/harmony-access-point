@@ -62,6 +62,11 @@ public enum DomibusCoreErrorCode {
      * Security profile exception
      */
     DOM_013("013"),
+
+    /**
+     * Payload exception
+     */
+    DOM_014("014"),
     ;
 
     private final String errorCode;

@@ -125,9 +125,11 @@ public class UserMessageDao extends BasicDao<UserMessage> {
         return DataAccessUtils.singleResult(query.getResultList());
     }
 
-    public List<UserMessage> findUserMessageByGroupId(final String groupId) {
+    public List<UserMessage> findUserMessageByGroupId(final String groupId, MSHRole mshRole) {
         final TypedQuery<UserMessage> query = this.em.createNamedQuery("UserMessage.findUserMessageByGroupId", UserMessage.class);
         query.setParameter(GROUP_ID, groupId);
+        MSHRoleEntity roleEntity = mshRoleDao.findByValue(mshRole);
+        query.setParameter(MSH_ROLE, roleEntity);
         return query.getResultList();
     }
 

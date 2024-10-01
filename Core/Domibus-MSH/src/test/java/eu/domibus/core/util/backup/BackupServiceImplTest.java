@@ -2,8 +2,13 @@ package eu.domibus.core.util.backup;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
+import eu.domibus.core.property.DomibusConfigLocationProvider;
 import eu.domibus.core.util.DateUtilImpl;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -16,6 +21,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 import static eu.domibus.core.util.backup.BackupServiceImpl.BACKUP_EXT;
 import static eu.domibus.core.util.backup.BackupServiceImpl.BACKUP_FILE_FORMATTER;
@@ -44,23 +50,6 @@ public class BackupServiceImplTest {
     @Injectable
     DomainContextProvider domainProvider;
 
-    @Test
-    public void testBackupFile(@Mocked FileUtils fileUtils) throws IOException {
-        File originalFile = new File("testfile");
-        new Expectations() {{
-            FileUtils.copyFile((File) any, (File) any);
-        }};
-
-        backupService.backupFile(originalFile);
-
-        new Verifications() {{
-            File backupFile;
-            backupService.getBackupFile(originalFile);
-            FileUtils.copyFile(originalFile, backupFile = withCapture());
-            assertFalse(backupFile.getName().equalsIgnoreCase(originalFile.getName()));
-            assertTrue(backupFile.getName().contains(originalFile.getName()));
-        }};
-    }
 
     @Test
     public void testBackupFileName() {
@@ -95,23 +84,28 @@ public class BackupServiceImplTest {
     }
 
     @Test
-    public void backupFileInLocation(@Mocked FileUtils fileUtils, @Injectable Domain currentDomain) throws IOException {
+    public void backupFileInLocation(@Mocked FileUtils fileUtils,
+                                     @Injectable Domain currentDomain,
+                                     @Injectable DomibusConfigurationManagerSpi domibusConfigurationManagerSpi) throws IOException {
         File originalFile = new File("testfile");
         String backupLocation = "testfile_backup";
         File backupFile = new File(backupLocation);
 
+        DomibusResource configurationResource = new DomibusResource(backupLocation, backupLocation, backupLocation, null, null, null);
+
         new Expectations( backupService) {{
-            backupService.createBackupFileInLocation(originalFile, backupLocation);
-            result = backupFile;
-            FileUtils.copyFile((File) any, (File) any);
+            new MockUp<DomibusConfigurationManagerSpiProvider>() {
+                @Mock
+                public DomibusConfigurationManagerSpi getConfigurationProvider() {
+                    return domibusConfigurationManagerSpi;
+                }
+            };
         }};
 
-        backupService.backupFileInLocation(originalFile, backupLocation);
+        backupService.backupFileInLocation(configurationResource, backupLocation);
 
         new Verifications() {{
-            File backupFile;
-            FileUtils.copyFile(originalFile, backupFile = withCapture());
-            assertTrue(backupFile.getName().startsWith(originalFile.getName()));
+            domibusConfigurationManagerSpi.backupResource(configurationResource, backupLocation);
         }};
     }
 

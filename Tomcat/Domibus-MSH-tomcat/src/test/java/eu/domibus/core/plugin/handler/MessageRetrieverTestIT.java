@@ -8,7 +8,6 @@ import eu.domibus.common.ErrorResult;
 import eu.domibus.common.MSHRole;
 import eu.domibus.common.MessageStatus;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.MessageNotFoundException;
@@ -70,10 +69,6 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     MessageSubmitter messageSubmitter;
-
-
-    @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;
 
     @BeforeEach
     public void before() throws IOException, XmlProcessingException {

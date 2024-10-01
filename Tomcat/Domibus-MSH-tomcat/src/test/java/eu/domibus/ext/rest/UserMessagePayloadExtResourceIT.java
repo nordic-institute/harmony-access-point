@@ -8,7 +8,6 @@ import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.MessageDaoTestUtil;
-import eu.domibus.core.payload.persistence.DatabasePayloadPersistence;
 import eu.domibus.core.spi.validation.UserMessageValidatorSpi;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +24,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
+import static eu.domibus.core.spi.payload.DomibusPayloadManagerSpi.DOMIBUS_DATABASE_SPI;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -51,8 +51,8 @@ public class UserMessagePayloadExtResourceIT extends AbstractTomcatTestIT {
     @Autowired
     private WebApplicationContext webAppContext;
 
-    @Autowired
-    DatabasePayloadPersistence databasePayloadPersistence;
+   /* @Autowired
+    NotUsedDatabasePayloadPersistence databasePayloadPersistence;*/
 
     @Autowired
     UserMessageService userMessageService;
@@ -98,6 +98,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractTomcatTestIT {
         partInfo.setHref("cid:" + cid);
         partInfo.setBinaryData(content.getBytes(StandardCharsets.UTF_8));
         partInfo.setMime("application/text");
+        partInfo.setPayloadManagerSPI(DOMIBUS_DATABASE_SPI);
         partInfo.loadBinary();
         partInfoService.create(partInfo, userMessage);
 
@@ -139,6 +140,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractTomcatTestIT {
         partInfo.setHref("cid:" + cid);
         partInfo.setBinaryData(content.getBytes(StandardCharsets.UTF_8));
         partInfo.setMime("application/text");
+        partInfo.setPayloadManagerSPI(DOMIBUS_DATABASE_SPI);
         partInfo.loadBinary();
         partInfoService.create(partInfo, userMessage);
 

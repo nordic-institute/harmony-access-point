@@ -15,6 +15,8 @@ public interface PasswordEncryptionContext {
 
     File getConfigurationFile();
 
+    String getConfigurationLocation();
+
     List<String> getPropertiesToEncrypt();
 
     File getEncryptedKeyFile();

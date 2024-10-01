@@ -46,6 +46,13 @@ public class PluginPasswordEncryptionContextDelegate implements PasswordEncrypti
     }
 
     @Override
+    public String getConfigurationLocation() {
+        final String configurationLocation = pluginPasswordEncryptionContext.getConfigurationLocation();
+        LOG.debug("Getting configuration location [{}]", configurationLocation);
+        return configurationLocation;
+    }
+
+    @Override
     public List<String> getPropertiesToEncrypt() {
         final List<String> propertiesToEncrypt = pluginPasswordEncryptionContext.getPropertiesToEncrypt();
         LOG.debug("Getting properties to encrypt [{}]", propertiesToEncrypt);

@@ -41,6 +41,11 @@ public abstract class PasswordEncryptionContextAbstract implements PasswordEncry
         return new File(domibusConfigurationService.getConfigLocation() + File.separator + propertyFileName);
     }
 
+    @Override
+    public String getConfigurationLocation() {
+        return getConfigurationFileName();
+    }
+
     protected abstract String getConfigurationFileName();
 
     protected abstract Boolean handlesProperty(String propertyName);

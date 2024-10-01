@@ -766,6 +766,7 @@
             <column name="ID_PK" type="BIGINT" autoIncrement="true">
                 <constraints primaryKey="true" primaryKeyName="PK_PART_INFO"/>
             </column>
+            <column name="PAYLOAD_MANAGER_SPI" type="VARCHAR(255)"/>
             <column name="BINARY_DATA" type="LONGBLOB"/>
             <column name="DESCRIPTION_LANG" type="VARCHAR(255)"/>
             <column name="DESCRIPTION_VALUE" type="VARCHAR(255)"/>

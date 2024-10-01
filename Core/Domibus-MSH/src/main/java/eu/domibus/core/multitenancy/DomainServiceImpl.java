@@ -75,7 +75,7 @@ public class DomainServiceImpl implements DomainService {
                 .filter(domain -> {
                     boolean valid = dbSchemaUtil.isDatabaseSchemaForDomainValid(domain);
                     if (!valid) {
-                        LOG.info("Domain [{}] has invalid database schema so it will be filtered out.", domain);
+                        LOG.warn("Domain [{}] has invalid database schema so it will be filtered out.", domain);
                     }
                     return valid;
                 })

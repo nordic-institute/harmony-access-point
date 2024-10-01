@@ -13,6 +13,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificateException;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.FileServiceUtil;
+import eu.domibus.configuration.spi.DomibusResourceType;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.converter.DomibusCoreMapper;
@@ -512,7 +513,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     public void replaceTrustStore(String storeFileLocation, String storePassword) throws CryptoSpiException {
         Path path = Paths.get(storeFileLocation);
         String storeName = path.getFileName().toString();
-        byte[] storeContent = getContentFromFile(storeFileLocation);
+        byte[] storeContent = getContentFromFile(storeFileLocation, DomibusResourceType.DOMIBUS_TRUSTSTORE);
         replaceTrustStore(storeContent, storeName, storePassword);
     }
 
@@ -520,7 +521,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     public void replaceKeyStore(String storeFileLocation, String storePassword) {
         Path path = Paths.get(storeFileLocation);
         String storeName = path.getFileName().toString();
-        byte[] storeContent = getContentFromFile(storeFileLocation);
+        byte[] storeContent = getContentFromFile(storeFileLocation, DomibusResourceType.DOMIBUS_KEYSTORE);
         replaceKeyStore(storeContent, storeName, storePassword);
     }
 
@@ -687,9 +688,9 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                 profileConfiguration -> storePropertiesLoader.accept(persistenceInfo, profileConfiguration));
     }
 
-    private byte[] getContentFromFile(String location) {
+    private byte[] getContentFromFile(String location, String name) {
         try {
-            return fileServiceUtil.getContentFromFile(location);
+            return fileServiceUtil.getContentFromFile(location, name);
         } catch (IOException e) {
             throw new DomibusCertificateException("Could not read store from [" + location + "]:", e);
         }

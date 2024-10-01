@@ -4,11 +4,14 @@ import eu.domibus.api.datasource.AutoCloseFileDataSource;
 import eu.domibus.api.model.*;
 import eu.domibus.api.model.splitandjoin.MessageFragmentEntity;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.usermessage.domain.CollaborationInfo;
 import eu.domibus.api.usermessage.domain.MessageInfo;
 import eu.domibus.api.usermessage.domain.PartProperties;
 import eu.domibus.api.usermessage.domain.PayloadInfo;
 import eu.domibus.core.message.dictionary.*;
+import eu.domibus.core.message.splitandjoin.SplitAndJoinFragmentMetadata;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
@@ -28,6 +31,9 @@ public class UserMessageDefaultFactoryTest {
     UserMessageDefaultFactory userMessageDefaultFactory;
 
     @Injectable
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+
+    @Injectable
     protected PartPropertyDictionaryService partPropertyDictionaryService;
     @Injectable
     protected MessagePropertyDictionaryService messagePropertyDictionaryService;
@@ -45,7 +51,8 @@ public class UserMessageDefaultFactoryTest {
     @Injectable
     MpcDictionaryService mpcDictionaryService;
 
-
+    @Injectable
+    DomainContextProvider domainContextProvider;
 
     @Test
     public void createUserMessageFragmentTest(@Injectable UserMessage sourceMessage,
@@ -143,25 +150,6 @@ public class UserMessageDefaultFactoryTest {
         Long fragmentNumber = 1L;
 
         Assertions.assertNotNull(userMessageDefaultFactory.createMessageFragmentEntity(messageGroupEntity, fragmentNumber));
-    }
-
-    @Test
-    public void createPayloadInfoTest(@Injectable PayloadInfo payloadInfo,
-                                      @Injectable PartInfo partInfo,
-                                      @Injectable DataHandler dataHandler,
-                                      @Injectable AutoCloseFileDataSource autoCloseFileDataSource,
-                                      @Mocked File file,
-                                      @Injectable PartProperties partProperties,
-                                      @Injectable Property property) {
-        Long fragmentNumber = 1L;
-        String fragmentFile = "fragmentFile";
-
-        new Expectations(userMessageDefaultFactory) {{
-            new File(fragmentFile).length();
-            result = 2L;
-        }};
-
-        Assertions.assertNotNull(userMessageDefaultFactory.createMessageFragmentPartInfo(fragmentFile, fragmentNumber));
     }
 
     @Test

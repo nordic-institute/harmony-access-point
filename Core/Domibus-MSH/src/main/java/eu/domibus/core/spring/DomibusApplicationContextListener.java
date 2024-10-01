@@ -15,7 +15,7 @@ import eu.domibus.core.ebms3.receiver.MSHWebserviceConfiguration;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
 import eu.domibus.core.message.dictionary.StaticDictionaryService;
 import eu.domibus.core.metrics.JmsQueueCountSetScheduler;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
+import eu.domibus.core.payload.persistence.PayloadPersistence;
 import eu.domibus.core.plugin.initializer.PluginInitializerProvider;
 import eu.domibus.core.plugin.routing.BackendFilterInitializerService;
 import eu.domibus.core.plugin.routing.RoutingService;
@@ -28,6 +28,7 @@ import eu.domibus.core.user.ui.UserManagementServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.initialize.PluginInitializer;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
@@ -36,6 +37,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import javax.xml.ws.Endpoint;
+import java.io.File;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
@@ -82,7 +84,7 @@ public class DomibusApplicationContextListener {
 
     protected JmsQueueCountSetScheduler jmsQueueCountSetScheduler;
 
-    protected PayloadFileStorageProvider payloadFileStorageProvider;
+    protected PayloadPersistence payloadPersistence;
 
     protected RoutingService routingService;
 
@@ -108,7 +110,7 @@ public class DomibusApplicationContextListener {
                                              BackendConnectorService backendConnectorService,
                                              MessageListenerContainerInitializer messageListenerContainerInitializer,
                                              JmsQueueCountSetScheduler jmsQueueCountSetScheduler,
-                                             PayloadFileStorageProvider payloadFileStorageProvider,
+                                             PayloadPersistence payloadPersistence,
                                              RoutingService routingService,
                                              DomibusQuartzStarter domibusQuartzStarter,
                                              EArchiveFileStorageProvider eArchiveFileStorageProvider,
@@ -128,7 +130,7 @@ public class DomibusApplicationContextListener {
         this.backendConnectorService = backendConnectorService;
         this.messageListenerContainerInitializer = messageListenerContainerInitializer;
         this.jmsQueueCountSetScheduler = jmsQueueCountSetScheduler;
-        this.payloadFileStorageProvider = payloadFileStorageProvider;
+        this.payloadPersistence = payloadPersistence;
         this.routingService = routingService;
         this.domibusQuartzStarter = domibusQuartzStarter;
         this.eArchiveFileStorageProvider = eArchiveFileStorageProvider;
@@ -211,7 +213,7 @@ public class DomibusApplicationContextListener {
         backendConnectorService.ensureValidConfiguration();
 
         jmsQueueCountSetScheduler.initialize();
-        payloadFileStorageProvider.initialize();
+        payloadPersistence.initializePayloadPersistence();
 
         eArchiveFileStorageProvider.initialize();
 

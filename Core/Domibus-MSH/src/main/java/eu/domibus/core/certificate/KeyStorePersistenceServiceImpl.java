@@ -1,6 +1,7 @@
 package eu.domibus.core.certificate;
 
 import eu.domibus.api.crypto.CryptoException;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
@@ -9,9 +10,12 @@ import eu.domibus.api.pki.KeystorePersistenceService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.util.FileServiceUtil;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -19,6 +23,7 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -101,7 +106,7 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         }
         certificateHelper.validateStoreType(storeType, storePath);
 
-        byte[] contentOnDisk = getStoreContentFromFile(storePath);
+        byte[] contentOnDisk = getStoreContentFromFile(storePath, persistenceInfo.getName());
         String password = decrypt(storeName, persistenceInfo.getPassword());
 
         String fileName = FilenameUtils.getName(storePath);
@@ -144,19 +149,19 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
 
     @Override
     @Transactional
-    public void saveStoreFromDBToDisk(KeystorePersistenceInfo keystorePersistenceInfo) {
-        String storeName = keystorePersistenceInfo.getName();
-        String filePath = keystorePersistenceInfo.getFileLocation();
+    public void saveStoreFromDBToDisk(KeystorePersistenceInfo persistenceInfo) {
+        String storeName = persistenceInfo.getName();
+        String filePath = persistenceInfo.getFileLocation();
         try {
             if (filePath == null) {
-                if (keystorePersistenceInfo.isOptional()) {
+                if (persistenceInfo.isOptional()) {
                     LOG.debug("The store location of [{}] is missing (and optional) so exiting.", storeName);
                     return;
                 }
                 throw new DomibusCertificateException(String.format("Truststore with type [%s] is missing and is not optional.", storeName));
             }
 
-            certificateHelper.validateStoreType(keystorePersistenceInfo.getType(), filePath);
+            certificateHelper.validateStoreType(persistenceInfo.getType(), filePath);
 
             File storeFile = new File(filePath);
             TruststoreEntity persisted = truststoreDao.findByNameSafely(storeName);
@@ -171,7 +176,7 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
                 return;
             }
 
-            byte[] contentOnDisk = getStoreContentFromFile(filePath);
+            byte[] contentOnDisk = getStoreContentFromFile(filePath, persistenceInfo.getName());
             if (!Arrays.equals(persisted.getContent(), contentOnDisk)) {
                 LOG.info("Saving the store [{}] from db to the disc.", storeName);
                 Files.write(storeFile.toPath(), persisted.getContent());
@@ -186,25 +191,24 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
     }
 
     private void doSaveStore(byte[] content, KeystorePersistenceInfo persistenceInfo) {
-        doSaveStore(content, null, persistenceInfo);
+        doSaveStore(content, persistenceInfo.getFileLocation(), persistenceInfo);
     }
 
     protected void doSaveStore(byte[] storeContent, String storeFileLocation, KeystorePersistenceInfo persistenceInfo) {
         if (storeFileLocation == null) {
             storeFileLocation = persistenceInfo.getFileLocation();
         }
-        File storeFile = new File(storeFileLocation);
         try {
-            backupService.backupFile(storeFile, "backups");
-        } catch (IOException e) {
+            backupService.backupFile(storeFileLocation, "backups");
+        } catch (DomibusCoreException e) {
             throw new CryptoException("Could not backup store:", e);
         }
 
-        try {
-            Files.write(Paths.get(storeFileLocation), storeContent);
-        } catch (IOException e) {
-            throw new CryptoException("Could not persist store:", e);
-        }
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+
+        DomibusResource domibusResource = new DomibusResource(persistenceInfo.getName(), persistenceInfo.getName(), storeFileLocation, null, new ByteArrayInputStream(storeContent), null);
+        domibusConfigurationProvider.storeResource(domibusResource);
+
     }
 
     private byte[] getContent(KeyStore store, KeystorePersistenceInfo persistenceInfo) {
@@ -218,9 +222,9 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         }
     }
 
-    protected byte[] getStoreContentFromFile(String location) {
+    protected byte[] getStoreContentFromFile(String location, String name) {
         try {
-            return fileServiceUtil.getContentFromFile(location);
+            return fileServiceUtil.getContentFromFile(location, name);
         } catch (IOException e) {
             throw new DomibusCertificateException("Could not read store from [" + location + "]");
         }
