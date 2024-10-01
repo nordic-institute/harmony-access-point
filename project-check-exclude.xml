@@ -398,6 +398,22 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
+   file name: wiremock-3.0.0-beta-10.jar: swagger-ui-bundle.js
+   ]]></notes>
+        <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
+        <!--Used in testing environment-->
+        <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: wiremock-3.0.0-beta-10.jar: swagger-ui-es-bundle.js
+   ]]></notes>
+        <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
+        <!--Used in testing environment-->
+        <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
    file name: wiremock-2.27.2.jar: jquery-3.4.1.min.js
    ]]></notes>
         <packageUrl regex="true">^pkg:javascript/jquery@.*$</packageUrl>
