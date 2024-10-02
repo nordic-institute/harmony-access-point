@@ -91,7 +91,7 @@ public abstract class PModeProvider {
 
     public abstract void refresh();
 
-    public abstract SecurityProfile determineSecurityProfileForMultipleLegsSupport();
+    public abstract SecurityProfile getHighestRankingConfiguredSecurityProfile();
 
     public abstract boolean isConfigurationLoaded();
 
@@ -305,7 +305,7 @@ public abstract class PModeProvider {
 
             boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
             if (areMultipleLegsSupported && securityProfile == null) {
-                securityProfile = determineSecurityProfileForMultipleLegsSupport();
+                securityProfile = getHighestRankingConfiguredSecurityProfile();
             }
             if (isPull && mpcService.forcePullOnMpc(userMessage.getMpcValue())) {
                 mpc = mpcService.extractBaseMpc(userMessage.getMpcValue());

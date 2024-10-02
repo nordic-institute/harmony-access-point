@@ -43,7 +43,8 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.ebms3.MessageExchangePattern.*;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static org.apache.commons.lang3.StringUtils.*;
+import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
+import static org.apache.commons.lang3.StringUtils.isEmpty;
 
 /**
  * @author Cosmin Baciu, Thomas Dussart, Ioana Dragusanu
@@ -352,8 +353,8 @@ public class CachingPModeProvider extends PModeProvider {
         return true;
     }
 
-    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() {
-        return securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+    public SecurityProfile getHighestRankingConfiguredSecurityProfile() {
+        return securityProfileService.getHighestRankingConfiguredSecurityProfile();
     }
 
     /**
@@ -411,7 +412,7 @@ public class CachingPModeProvider extends PModeProvider {
             if (!areMultipleLegsSupported) {
                 return matchingLegs.stream().findFirst();
             }
-            securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+            securityProfile = securityProfileService.getHighestRankingConfiguredSecurityProfile();
             return getLegConfigurationFromBusinessProcesses(securityProfile, matchingLegs);
         }
 

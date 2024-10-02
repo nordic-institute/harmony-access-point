@@ -57,8 +57,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() {
-        return getCurrentPModeProvider().determineSecurityProfileForMultipleLegsSupport();
+    public SecurityProfile getHighestRankingConfiguredSecurityProfile() {
+        return getCurrentPModeProvider().getHighestRankingConfiguredSecurityProfile();
     }
 
     public PModeProvider getCurrentPModeProvider() {

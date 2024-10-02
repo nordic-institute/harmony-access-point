@@ -236,33 +236,32 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
      * {@inheritDoc}
      */
     @Override
-    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() throws SecurityProfileException {
-        boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-        boolean legacySingleAliasKeystore = isLegacySingleAliasKeystoreDefined();
-        SecurityProfile determinedSecurityProfile;
-
-        if (areMultipleLegsSupported) {
-            if (legacySingleAliasKeystore) {
-                throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
-                        "No Security Profile is defined in domibus.properties. Instead, a legacy certificate alias is present.");
-            }
-
-            //get the list of defined SecurityProfiles from domibus.properties
-            List<SecurityProfile> definedSecurityProfiles = getDefinedSecurityProfiles();
-            if (definedSecurityProfiles.size() == 0) {
-                throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
-                        "No Security Profile is defined in domibus.properties");
-            } else if (definedSecurityProfiles.size() == 1) {
-                determinedSecurityProfile = definedSecurityProfiles.get(0);
-                return determinedSecurityProfile;
-            }
-
-            List<SecurityProfile> securityProfilesOrderList = getSecurityProfilesPriorityList();
-            determinedSecurityProfile = getTheHighestRankingDefinedSecurityProfile(definedSecurityProfiles, securityProfilesOrderList);
-            LOG.info("Determined Security Profile for multiple legs support is [{}]", determinedSecurityProfile.getProfile());
-            return determinedSecurityProfile;
+    public SecurityProfile getHighestRankingConfiguredSecurityProfile() throws SecurityProfileException {
+        if (isLegacySingleAliasKeystoreDefined()) {
+            LOG.info("Legacy single keystore alias is defined");
+            return null;
         }
-        throw new SecurityProfileException("No Security Profile can be determined based on the current configuration(PMode and domibus.properties)");
+        return retrieveHighestRankingConfiguredSecurityProfile();
+    }
+
+    private SecurityProfile retrieveHighestRankingConfiguredSecurityProfile() {
+        SecurityProfile configuredSecurityProfile;
+
+        //get the list of defined SecurityProfiles from domibus.properties
+        List<SecurityProfile> definedSecurityProfiles = getDefinedSecurityProfiles();
+        if (definedSecurityProfiles.size() == 0) {
+            throw new SecurityProfileException("Unable to find a configured Security Profile. " +
+                    "No Security Profile is defined in domibus.properties");
+        } else if (definedSecurityProfiles.size() == 1) {
+            configuredSecurityProfile = definedSecurityProfiles.get(0);
+            return configuredSecurityProfile;
+        }
+
+        List<SecurityProfile> securityProfilesOrderList = getSecurityProfilesPriorityList();
+        configuredSecurityProfile = getTheHighestRankingDefinedSecurityProfile(definedSecurityProfiles, securityProfilesOrderList);
+        LOG.info("The configured Security Profile is [{}]", configuredSecurityProfile.getProfile());
+
+        return configuredSecurityProfile;
     }
 
     /**
@@ -291,13 +290,13 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
             throws SecurityProfileException {
 
         if (securityProfilesOrderList == null) {
-            throw new SecurityProfileException("No Security Profiles order list can't be null");
+            throw new SecurityProfileException("The Security Profiles order list (domibus.security.profile.order) from domibus.properties can't be null");
         }
 
         return securityProfilesOrderList.stream()
                 .filter(definedSecurityProfilesList::contains)
                 .findFirst()
-                .orElseThrow(() -> new SecurityProfileException("No Security Profile from the Security Profiles priority list was defined in domibus.properties"));
+                .orElseThrow(() -> new SecurityProfileException("No Security Profile specified in the Security Profiles priority list(domibus.security.profile.order) was defined in domibus.properties"));
     }
 
 }

@@ -218,7 +218,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
         SecurityProfile securityProfile = null;
         boolean areMultipleLegsDifferentSecurityProfilesSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
         if (areMultipleLegsDifferentSecurityProfilesSupported) {
-            securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+            securityProfile = securityProfileService.getHighestRankingConfiguredSecurityProfile();
         }
         SecurityProfile finalSecurityProfile = securityProfile;
         if (areMultipleLegsDifferentSecurityProfilesSupported) {
