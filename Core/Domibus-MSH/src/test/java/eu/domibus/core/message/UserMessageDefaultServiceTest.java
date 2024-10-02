@@ -610,46 +610,6 @@ public class UserMessageDefaultServiceTest {
         }};
     }
 
-
-    @Test
-    public void scheduleSendingWithRetryCountTest(@Injectable final JmsMessage jmsMessage,
-                                                  @Injectable UserMessageLog userMessageLog,
-                                                  @Injectable DispatchMessageCreator dispatchMessageCreator,
-                                                  @Injectable UserMessage userMessage) {
-        final String messageId = UUID.randomUUID().toString();
-        Long messageEntityId = 1L;
-
-        int retryCount = 3;
-
-        new Expectations(userMessageDefaultService) {{
-            userMessageLog.getEntityId();
-            result = 10L;
-
-            userMessage.getEntityId();
-            result = messageEntityId;
-
-            userMessageDao.read(10L);
-            result = userMessage;
-
-            userMessage.getMessageId();
-            result = messageId;
-
-            userMessageDefaultService.getDispatchMessageCreator(messageId, messageEntityId);
-            result = dispatchMessageCreator;
-
-            dispatchMessageCreator.createMessage(retryCount);
-            result = jmsMessage;
-
-            userMessageDefaultService.scheduleSending(userMessage, messageId, userMessageLog, jmsMessage);
-            times = 1;
-        }};
-
-        userMessageDefaultService.scheduleSending(userMessageLog, retryCount);
-
-        new FullVerifications() {
-        };
-    }
-
     @Test
     public void scheduleSendingPullReceiptWithRetryCountTest(@Injectable final JmsMessage jmsMessage,
                                                              @Injectable UserMessageService userMessageService) {

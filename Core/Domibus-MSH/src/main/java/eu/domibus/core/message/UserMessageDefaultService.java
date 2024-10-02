@@ -239,12 +239,6 @@ public class UserMessageDefaultService implements UserMessageService {
         return new DispatchMessageCreator(userMessageId, userMessageEntityId);
     }
 
-    @Transactional
-    public void scheduleSending(UserMessageLog userMessageLog, int retryCount) {
-        UserMessage userMessage = userMessageDao.read(userMessageLog.getEntityId());
-        scheduleSending(userMessage, userMessage.getMessageId(), userMessageLog, getDispatchMessageCreator(userMessage.getMessageId(), userMessage.getEntityId()).createMessage(retryCount));
-    }
-
     /**
      * It sends the JMS message to either {@code sendMessageQueue} or {@code sendLargeMessageQueue}
      */

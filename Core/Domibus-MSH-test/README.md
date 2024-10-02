@@ -70,7 +70,7 @@ Contains methods for creating/deleting/sending/receiving UserMessages:
  
 - receiveMessage: receive a UserMessage on the /msh endpoint
 - prepareMocksForSendingMessage: prepare tests for sending a UserMessage from C2 to C3. See an examples here for: 
-  - successful sending: eu.domibus.core.message.plugin.handler.MessageSubmitterTestIT.messageSendSuccessWithStaticDiscovery
+  - successful sending: eu.domibus.core.plugin.handler.MessageSubmitterTestIT.messageSendSuccessWithStaticDiscovery
   - failed sending: eu.domibus.plugin.ws.webservice.SubmitMessageIT.testSubmitMessageAndFailToSendMessage
 - deleteAllMessages: delete all UserMessages(and their associated entities eg UserMessageLog, SignalMessage) from the database
 - other useful methods

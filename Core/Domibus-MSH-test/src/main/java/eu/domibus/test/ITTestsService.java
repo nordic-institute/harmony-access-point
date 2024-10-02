@@ -13,7 +13,7 @@ import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Mpc;
 import eu.domibus.common.model.configuration.ReceptionAwareness;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
-import eu.domibus.core.ebms3.sender.MessageSenderService;
+import eu.domibus.core.ebms3.sender.MessageSenderListener;
 import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.jms.JMSManagerImpl;
@@ -26,12 +26,12 @@ import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.multitenancy.dao.UserDomainDao;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
+import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
+import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.core.user.UserPersistenceService;
 import eu.domibus.core.user.plugin.AuthenticationDAO;
 import eu.domibus.core.user.plugin.PluginUserServiceImpl;
 import eu.domibus.core.user.ui.UserRoleDaoImpl;
-import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
-import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
@@ -42,6 +42,7 @@ import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
+import org.apache.activemq.command.ActiveMQTextMessage;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.neethi.Policy;
 import org.mockito.Mockito;
@@ -51,6 +52,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.jms.JMSException;
 import javax.jms.Queue;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
@@ -155,7 +157,7 @@ public class ITTestsService {
     protected DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
-    protected MessageSenderService messageSenderService;
+    protected MessageSenderListener messageSenderListener;
 
     @Autowired
     protected UserDomainDao userDomainDao;
@@ -259,14 +261,31 @@ public class ITTestsService {
         Object savedJmsManager = ReflectionTestUtils.getField(userMessageDefaultService, "jmsManager");
         ReflectionTestUtils.setField(userMessageDefaultService, "jmsManager", new JMSManagerImpl() {
             public void sendMessageToQueue(JmsMessage message, Queue destination) {
-                //we simulate the dispatch of the JMS message
-                String domainCode = message.getStringProperty(MessageConstants.DOMAIN);
-                Long messageEntityId = Long.valueOf(message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID));
-                String messageId = message.getStringProperty(MessageConstants.MESSAGE_ID);
-                messageSenderService.sendUserMessage(messageId, messageEntityId, 0);
+                sendMessage("default", message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID), message.getStringProperty(MessageConstants.MESSAGE_ID));
             }
         });
         return savedJmsManager;
+    }
+
+    public void resetBackJmsManager(Object jmsManager) {
+        ReflectionTestUtils.setField(userMessageDefaultService, "jmsManager", jmsManager);
+    }
+
+    private void sendMessage(String domain, String messageEntityId, String messageId) {
+        messageSenderListener.onMessage(getActiveMQTextMessage(domain, messageEntityId, messageId));
+    }
+
+    public ActiveMQTextMessage getActiveMQTextMessage(String domain, String messageEntityId, String messageId) {
+        ActiveMQTextMessage activeMQTextMessage = new ActiveMQTextMessage();
+
+        try {
+            activeMQTextMessage.setStringProperty(MessageConstants.DOMAIN, domain);
+            activeMQTextMessage.setStringProperty(MessageConstants.MESSAGE_ENTITY_ID, messageEntityId);
+            activeMQTextMessage.setStringProperty(MessageConstants.MESSAGE_ID, messageId);
+        } catch (JMSException e) {
+            throw new RuntimeException(e);
+        }
+        return activeMQTextMessage;
     }
 
     public void setJmsManager(Object jmsManager) {
