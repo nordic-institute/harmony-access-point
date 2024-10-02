@@ -1,15 +1,13 @@
 package eu.domibus.core.earchive.listener;
 
+import eu.domibus.api.earchive.EArchiveBatchEntity;
+import eu.domibus.api.earchive.EArchiveBatchUtil;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.archive.client.api.ArchiveWebhookApi;
 import eu.domibus.archive.client.model.BatchNotification;
-import eu.domibus.api.earchive.EArchiveBatchEntity;
-import eu.domibus.api.earchive.EArchiveBatchUtil;
 import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.core.util.JmsUtil;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
 import mockit.Expectations;
 import mockit.Injectable;
@@ -29,8 +27,6 @@ import java.util.UUID;
  */
 @ExtendWith(JMockitExtension.class)
 class EArchiveNotificationListenerTest {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveNotificationListenerTest.class);
 
     @Tested
     private EArchiveNotificationListener eArchiveNotificationListener;

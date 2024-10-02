@@ -61,6 +61,7 @@ import static eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoverySe
 import static eu.domibus.test.common.SubmissionUtil.DOMIBUS_BLUE;
 import static eu.domibus.test.common.SubmissionUtil.DOMIBUS_RED;
 
+@SuppressWarnings("deprecation")
 @Transactional
 class MessageSubmitterTestIT extends AbstractTomcatTestIT {
 
@@ -122,20 +123,20 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     private Object savedJmsManagerField;
 
     @BeforeEach
-    public void before() throws XmlProcessingException, IOException {
+    void before() throws XmlProcessingException, IOException {
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
         Mockito.when(backendConnector.getRequiredNotifications()).thenReturn(NotificationType.DEFAULT_PUSH_NOTIFICATIONS);
         uploadPMode();
     }
 
     @AfterEach
-    public void clean() {
+    void clean() {
         itTestsService.deleteAllMessages(DOMIBUS_MESSAGE_ID);
         itTestsService.resetBackJmsManager(savedJmsManagerField);
     }
 
     @Test
-    public void testBrowseMessageForSentMessageWithEntityId() throws Exception {
+    void testBrowseMessageForSentMessageWithEntityId() throws Exception {
         Submission submissionToSend = submissionUtil.createSubmission();
         uploadPMode();
         savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", submissionToSend.getMessageId(), ReliabilityChecker.CheckResult.OK);
@@ -162,20 +163,13 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     @Test
     void messageSendSuccessWithStaticDiscovery() throws Exception {
         //we save the JMS manager to restore it later
-        Object savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
+        savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
 
         Submission submission = submissionUtil.createSubmission();
         uploadPMode();
         final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
-        //put the real manager back
-        itTestsService.setJmsManager(savedJmsManagerField);
-
         assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, DOMIBUS_BLUE, DOMIBUS_RED);
-
-        //reset the mocks so that they don't interfere with other tests
-//        Mockito.clearInvocations(mshDispatcher);
-//        Mockito.clearInvocations(reliabilityChecker);
     }
 
     private void assertUserMessageAndUserMessageLogAfterSubmission(String messageId, Submission submission, String expectedPartyFrom, String expectedPartyTo) {
@@ -276,11 +270,6 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v1p0");
 
         multiDomainCryptoService.removeCertificate(currentDomain, expectedDiscoveredPartyName);
-
-
-        //reset the mocks so that they don't interfere with other tests
-//        Mockito.reset(mshDispatcher);
-//        Mockito.reset(reliabilityChecker);
     }
 
     @Test
@@ -289,13 +278,10 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         submission.getFromParties().clear();
 
         uploadPMode();
-        try {
-            messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
-            Assertions.fail("Messaging exception should have been thrown");
-        } catch (Exception e) {
-            Assertions.assertTrue(e instanceof MessagingProcessingException);
-            Assertions.assertTrue(e.getMessage().contains("Mandatory field From PartyId is not provided"));
-        }
+
+        MessagingProcessingException messagingProcessingException = Assertions.assertThrows(MessagingProcessingException.class,
+                () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+        Assertions.assertTrue(messagingProcessingException.getMessage().contains("Mandatory field From PartyId is not provided"));
     }
 
     @Test
@@ -304,13 +290,10 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         submission.getToParties().clear();
 
         uploadPMode();
-        try {
-            messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
-            Assertions.fail("Messaging exception should have been thrown");
-        } catch (Exception e) {
-            Assertions.assertTrue(e instanceof MessagingProcessingException);
-            Assertions.assertTrue(e.getMessage().contains("ValueInconsistent detail: Mandatory field To PartyId is not provided"));
-        }
+
+        MessagingProcessingException messagingProcessingException = Assertions.assertThrows(MessagingProcessingException.class,
+                () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+        Assertions.assertTrue(messagingProcessingException.getMessage().contains("ValueInconsistent detail: Mandatory field To PartyId is not provided"));
     }
 
 
