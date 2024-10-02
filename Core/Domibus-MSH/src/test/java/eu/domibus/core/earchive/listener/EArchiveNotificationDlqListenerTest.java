@@ -1,13 +1,12 @@
 package eu.domibus.core.earchive.listener;
 
+import eu.domibus.api.earchive.EArchiveBatchEntity;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.common.AlertModuleConfiguration;
 import eu.domibus.core.alerts.model.common.AlertType;
 import eu.domibus.core.alerts.service.EventService;
-import eu.domibus.api.earchive.EArchiveBatchEntity;
-import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.core.util.JmsUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -27,7 +26,7 @@ import java.util.UUID;
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
-public class EArchiveNotificationDlqListenerTest {
+class EArchiveNotificationDlqListenerTest {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveNotificationDlqListenerTest.class);
 
@@ -54,7 +53,7 @@ public class EArchiveNotificationDlqListenerTest {
     private final String batchId = UUID.randomUUID().toString();
 
     @Test
-    public void onMessageExported_ok(final @Mocked Message message,
+    void onMessageExported_ok(final @Mocked Message message,
                                      @Injectable EArchiveBatchEntity eArchiveBatch,
                                      @Injectable AlertModuleConfiguration alertConfiguration) {
 

@@ -28,7 +28,7 @@ import java.util.UUID;
  * @since 5.0
  */
 @ExtendWith(JMockitExtension.class)
-public class EArchiveNotificationListenerTest {
+class EArchiveNotificationListenerTest {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveNotificationListenerTest.class);
 
@@ -55,7 +55,7 @@ public class EArchiveNotificationListenerTest {
     private final String batchId = UUID.randomUUID().toString();
 
     @Test
-    public void onMessageExported_ok(@Injectable Message message,
+    void onMessageExported_ok(@Injectable Message message,
                                      @Injectable EArchiveBatchEntity eArchiveBatch,
                                      @Injectable BatchNotification batchNotification) {
 
@@ -84,7 +84,7 @@ public class EArchiveNotificationListenerTest {
     }
 
     @Test
-    public void onMessageExported_ok_basicAuth(@Injectable Message message,
+    void onMessageExported_ok_basicAuth(@Injectable Message message,
                                                @Injectable EArchiveBatchEntity eArchiveBatch,
                                                @Injectable BatchNotification batchNotification,
                                                @Injectable ArchiveWebhookApi apiClient) {
