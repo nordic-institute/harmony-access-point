@@ -101,4 +101,21 @@ public class DomibusPropertyMetadataTypeTest {
         Assertions.assertFalse(validator.isValid("12.555"));
         Assertions.assertFalse(validator.isValid("-214"));
     }
+
+
+    @Test
+    public void testRegexValidator() {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.REGEXP.getValidator();
+
+        Assertions.assertTrue(validator.isValid("^[A-Za-z][A-Za-z0-9-_@.]*[A-Za-z0-9]$"));
+        Assertions.assertTrue(validator.isValid("^[\\x20-\\x7E]*$"));
+        Assertions.assertTrue(validator.isValid("]"));
+        Assertions.assertTrue(validator.isValid("/"));
+        Assertions.assertThrows(PatternSyntaxException.class,
+                () ->validator.isValid("\\"));
+        Assertions.assertThrows(PatternSyntaxException.class,
+                () ->validator.isValid("]["));
+        Assertions.assertThrows(PatternSyntaxException.class,
+                () ->validator.isValid("["));
+    }
 }
