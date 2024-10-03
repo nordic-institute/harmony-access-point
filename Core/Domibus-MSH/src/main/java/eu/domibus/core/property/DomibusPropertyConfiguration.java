@@ -65,7 +65,8 @@ public class DomibusPropertyConfiguration {
     }
 
     /**
-     * This method is called twice when Domibus starts up
+     * This method is called twice when Domibus starts up: once to get the schema to determine if we are in single tenancy or multitenancy
+     * and the second time for creating the PropertySources
      */
     public PropertiesFactoryBean domibusProperties(DomibusConfigurationManagerSpi domibusConfigurationProvider) throws IOException {
         PropertiesFactoryBean result = new PropertiesFactoryBean();
