@@ -26,11 +26,11 @@ public class RegexpValidator implements DomibusPropertyValidator {
             LOG.debug("Property value is null; exiting validation.");
             return true;
         }
+
         try {
             Pattern.compile(propValue);
         } catch (PatternSyntaxException exception) {
             throw new PatternSyntaxException("Invalid regular expression syntax." + exception.getDescription(), exception.getPattern(), exception.getIndex());
-
         }
 
         return propValue.matches(this.regexp);
