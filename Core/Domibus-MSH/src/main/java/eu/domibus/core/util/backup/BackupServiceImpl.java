@@ -5,6 +5,7 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.SearchStrategy;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -136,7 +137,12 @@ public class BackupServiceImpl implements BackupService {
 
     private List<DomibusResource> getBackupFilesOf(String backupFileLocation, String backupFileName) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
-        final List<DomibusResource> backupFilesAlreadyPresent = domibusConfigurationProvider.findFiles(backupFileLocation, backupFileName, new ArrayList<>(), "backup files");
+        final List<DomibusResource> backupFilesAlreadyPresent = domibusConfigurationProvider.findFiles(
+                backupFileLocation,
+                backupFileName,
+                SearchStrategy.CURRENT_LOCATION,
+                new ArrayList<>(),
+                "backup files");
         if (CollectionUtils.isEmpty(backupFilesAlreadyPresent)) {
             LOG.info("No backup files found in [{}]", backupFileLocation);
             return Collections.emptyList();
