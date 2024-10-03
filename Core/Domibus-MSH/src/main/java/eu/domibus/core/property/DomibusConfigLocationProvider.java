@@ -30,6 +30,7 @@ public class DomibusConfigLocationProvider {
     private static final Object domibusConfigLocationValueLock = new Object();
 
     public static String getDomibusConfigLocation() {
+        //use synchronization to avoid creating multiple locations
         if (domibusConfigLocationValue == null) {
             synchronized (domibusConfigLocationValueLock) {
                 if (domibusConfigLocationValue == null) {
@@ -39,6 +40,8 @@ public class DomibusConfigLocationProvider {
                         throw new DomibusCoreException("Please provide the Domibus config location");
                     }
                     domibusConfigLocationValue = Paths.get(domibusLocation).normalize().toString();
+
+                    //set domibus.config.location as system variable to be resolved when using ${domibus.config.location}
                     System.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION, domibusConfigLocationValue);
                     LOG.info("Setting [{}] as system property to [{}]", DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION, domibusConfigLocationValue);
                 }
