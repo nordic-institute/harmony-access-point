@@ -203,12 +203,12 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         return result;
     }
 
-    protected String getFilePattern(SearchStrategy searchStrategy, String pattern) {
+    protected String getFilePattern(SearchStrategy searchStrategy, String searchTerm) {
         if (SearchStrategy.CURRENT_LOCATION_AND_DESCENDANTS == searchStrategy) {
-            return "/**/*" + pattern + "*";
+            return "/**/*" + searchTerm + "*";
         }
         if (SearchStrategy.CURRENT_LOCATION == searchStrategy) {
-            return "/*" + pattern + "*";
+            return "/*" + searchTerm + "*";
         }
         throw new DomibusCoreException("Unrecognized search strategy " + searchStrategy);
     }
