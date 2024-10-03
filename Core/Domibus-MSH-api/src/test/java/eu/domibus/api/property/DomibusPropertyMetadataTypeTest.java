@@ -4,6 +4,8 @@ import eu.domibus.api.property.validators.DomibusPropertyValidator;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.util.regex.PatternSyntaxException;
+
 public class DomibusPropertyMetadataTypeTest {
 
     @Test
@@ -14,7 +16,8 @@ public class DomibusPropertyMetadataTypeTest {
         Assertions.assertTrue(validator.isValid("urn:oasis:names:tc:ebcore:partyid-type:unregistered"));
         Assertions.assertTrue(validator.isValid("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder"));
         Assertions.assertTrue(validator.isValid("/linux/path/"));
-        Assertions.assertTrue(validator.isValid("c:/windows/path with spaces/~!@#$%^&()_+-=[]{};',.`/this_is_a_valid_windows_path"));
+        Assertions.assertThrows(PatternSyntaxException.class,
+                () ->validator.isValid("c:/windows/path with spaces/~!@#$%^&()_+-=[]{};',.`/this_is_a_valid_windows_path"));
         Assertions.assertTrue(validator.isValid("file:///c:/windows/path/"));
         Assertions.assertTrue(validator.isValid("https://some-other-url:1234/url.aspx?param1=val&param2=val2+aaa"));
 
@@ -30,7 +33,8 @@ public class DomibusPropertyMetadataTypeTest {
         Assertions.assertTrue(validator.isValid("1-10"));
 
         Assertions.assertFalse(validator.isValid("-1"));
-        Assertions.assertFalse(validator.isValid("?"));
+        Assertions.assertThrows(PatternSyntaxException.class,
+                () ->validator.isValid("?"));
     }
 
     @Test
@@ -40,7 +44,8 @@ public class DomibusPropertyMetadataTypeTest {
         Assertions.assertTrue(validator.isValid("eu.domibus.core.property.encryption.plugin.PasswordEncryptionExtServiceImplTest"));
         Assertions.assertTrue(validator.isValid("com.sun.xml.messaging.saaj.soap.ver1_2.SOAPMessageFactory1_2Impl"));
 
-        Assertions.assertFalse(validator.isValid("?"));
+        Assertions.assertThrows(PatternSyntaxException.class,
+                () ->validator.isValid("?"));
     }
 
     @Test

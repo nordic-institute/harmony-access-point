@@ -1,7 +1,5 @@
 package eu.domibus.api.util;
 
-import java.util.regex.Pattern;
-
 /**
  * @author  Cosmin Baciu
  * @since 3.2
@@ -9,7 +7,5 @@ import java.util.regex.Pattern;
 public interface RegexUtil {
 
     boolean matches(String regex, String input);
-
-    Pattern isValid(String propValue);
 
 }

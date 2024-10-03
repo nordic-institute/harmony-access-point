@@ -8,9 +8,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.user.UserBase;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.api.user.UserManagementException;
-import eu.domibus.api.util.RegexUtil;
 import eu.domibus.core.alerts.service.UserAlertsService;
-import eu.domibus.core.util.RegexUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -30,7 +28,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 
 import static org.apache.commons.lang3.BooleanUtils.isTrue;
 
@@ -57,9 +54,6 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
 
     @Autowired
     protected DomibusConfigurationService domibusConfigurationService;
-
-    @Autowired
-    private RegexUtilImpl regexUtil;
 
     protected abstract String getPasswordComplexityPatternProperty();
 
@@ -94,7 +88,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
             return;
         }
 
-        Pattern patternNoControlChar =  regexUtil.isValid(passwordPattern);
+        Pattern patternNoControlChar = Pattern.compile(passwordPattern);
         Matcher m = patternNoControlChar.matcher(password);
         if (!m.matches()) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, errorMessage);
