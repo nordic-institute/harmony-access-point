@@ -8,7 +8,9 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.user.UserBase;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.api.user.UserManagementException;
+import eu.domibus.api.util.RegexUtil;
 import eu.domibus.core.alerts.service.UserAlertsService;
+import eu.domibus.core.util.RegexUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -56,8 +58,8 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
     @Autowired
     protected DomibusConfigurationService domibusConfigurationService;
 
-   /* @Autowired
-    RegexpValidator regexpValidator;*/
+    @Autowired
+    private RegexUtilImpl regexUtil;
 
     protected abstract String getPasswordComplexityPatternProperty();
 
@@ -91,14 +93,8 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
         if (StringUtils.isBlank(passwordPattern)) {
             return;
         }
-        try {
-            Pattern.compile(passwordPattern);
-        } catch (PatternSyntaxException exception) {
-            throw new PatternSyntaxException("Invalid regular expression syntax." + exception.getDescription(), exception.getPattern(), exception.getIndex());
 
-        }
-        //regexpValidator.isValid(passwordPattern);
-        Pattern patternNoControlChar = Pattern.compile(passwordPattern);
+        Pattern patternNoControlChar =  regexUtil.isValid(passwordPattern);
         Matcher m = patternNoControlChar.matcher(password);
         if (!m.matches()) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, errorMessage);

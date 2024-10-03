@@ -2,6 +2,7 @@ package eu.domibus.core.plugin.handler;
 
 import eu.domibus.api.model.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.util.RegexUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
@@ -13,6 +14,7 @@ import eu.domibus.core.payload.PayloadProfileValidator;
 import eu.domibus.core.pmode.validation.validators.MessagePropertyValidator;
 import eu.domibus.core.pmode.validation.validators.PropertyProfileValidator;
 import eu.domibus.core.util.DomibusStringUtilImpl;
+import eu.domibus.core.util.RegexUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.DuplicateMessageException;
@@ -84,6 +86,9 @@ public class BackendMessageValidator {
 
     @Autowired
     private DomibusStringUtilImpl domibusStringUtil;
+
+    @Autowired
+    private RegexUtilImpl regexUtil;
 
 
     /**
@@ -164,7 +169,7 @@ public class BackendMessageValidator {
         if (isBlank(messageIdPattern)) {
             return;
         }
-        Pattern patternNoControlChar = Pattern.compile(messageIdPattern);
+        Pattern patternNoControlChar = regexUtil.isValid(messageIdPattern);
         Matcher m = patternNoControlChar.matcher(messageId);
         if (!m.matches()) {
             LOG.businessError(VALUE_DO_NOT_CONFORM_TO_MESSAGEID_PATTERN, elementType, messageIdPattern, messageId);
