@@ -26,7 +26,7 @@ public class DomibusConfigLocationProvider {
 
     protected static final DateTimeFormatter TEMPORARY_DIRECTORY_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH_mm_ss.SSS");
 
-    private static String domibusConfigLocationValue;
+    private static volatile String domibusConfigLocationValue;
     private static final Object domibusConfigLocationValueLock = new Object();
 
     public static String getDomibusConfigLocation() {
