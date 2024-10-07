@@ -57,11 +57,11 @@
     <grid-header [parent]="this"></grid-header>
 
     <div class="domibus-grid-container">
-      <page-grid [parent]="this" [selectionType]="'single'"></page-grid>
+      <page-grid [parent]="this" [selectionType]="'single'" [sortedColumns]="[{prop: 'type', dir: 'desc'}]"></page-grid>
     </div>
 
     <ng-template #rowActions let-row="row" let-value="value" ngx-datatable-cell-template>
-      <button mat-icon-button (click)="edit(row)"
+      <button mat-icon-button (click)="edit(row)" [disabled]="!canEditRow(row)"
               color="primary" matTooltip="Edit" button-click-behaviour>
         <mat-icon>edit</mat-icon>
       </button>

@@ -172,7 +172,15 @@ export class PartyComponent extends mix(BaseListComponent)
   }
 
   canEdit() {
-    return !!this.pModeExists && super.canEdit();
+    return !!this.pModeExists && super.canEdit() && !this.selected[0].dynamic;
+  }
+
+  canEditRow(row: any) {
+    return !row.dynamic;
+  }
+
+  canDelete(): boolean {
+    return super.canEdit();
   }
 
   async doSave(): Promise<any> {
