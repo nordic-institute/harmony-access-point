@@ -136,18 +136,18 @@ public class PartyServiceImplTest {
         int pageSize = 10;
 
         new Expectations(partyService) {{
-            partyService.getSearchPredicate(anyString, anyString, anyString, anyString);
+            partyService.getSearchPredicate(anyString, false, anyString, anyString, anyString);
             result = (Predicate<Party>) condition -> true;
             partyService.linkPartyAndProcesses();
             result = Collections.singletonList(party);
         }};
 
-        List<Party> parties = partyService.getParties(name, endPoint, partyId, processName, pageStart, pageSize);
+        List<Party> parties = partyService.getParties(name, false, endPoint, partyId, processName, pageStart, pageSize);
 
         assertEquals(1, parties.size());
         assertEquals(party, parties.get(0));
         new Verifications() {{
-            partyService.getSearchPredicate(name, endPoint, partyId, processName);
+            partyService.getSearchPredicate(name, false, endPoint, partyId, processName);
             times = 1;
         }};
     }
@@ -271,7 +271,7 @@ public class PartyServiceImplTest {
         final String partyId = "partyId";
         final String processName = "processName";
 
-        partyService.getSearchPredicate(name, endPoint, partyId, processName);
+        partyService.getSearchPredicate(name, false, endPoint, partyId, processName);
 
         new Verifications() {{
             partyService.namePredicate(name);

@@ -7,6 +7,15 @@
         <form name="filterForm" #filterForm="ngForm" (submit)="tryFilter()">
           <div class="panel">
             <mat-form-field>
+              <mat-label>Type</mat-label>
+              <mat-select [(ngModel)]="filter.type" name="type" id="type_id">
+                <mat-option *ngFor="let type of types" [value]="type.value">
+                  {{type.title}}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
               <mat-label>Name</mat-label>
               <input matInput [(ngModel)]="filter.name" name="name" id="name_id">
             </mat-form-field>

@@ -31,6 +31,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -102,13 +103,14 @@ public class PartyServiceImpl implements PartyService {
     @Override
     @Transactional(readOnly = true)
     public List<Party> getParties(final String name,
+                                  final Boolean dynamic,
                                   final String endPoint,
                                   final String partyId,
                                   final String processName,
                                   final int pageStart,
                                   final int pageSize) {
 
-        final Predicate<Party> searchPredicate = getSearchPredicate(name, endPoint, partyId, processName);
+        final Predicate<Party> searchPredicate = getSearchPredicate(name, dynamic, endPoint, partyId, processName);
         return linkPartyAndProcesses().
                 stream().
                 filter(searchPredicate).
@@ -298,8 +300,9 @@ public class PartyServiceImpl implements PartyService {
         );
     }
 
-    protected Predicate<Party> getSearchPredicate(String name, String endPoint, String partyId, String processName) {
+    protected Predicate<Party> getSearchPredicate(String name, Boolean dynamic, String endPoint, String partyId, String processName) {
         return namePredicate(name).
+                and(dynamicPredicate(dynamic)).
                 and(endPointPredicate(endPoint)).
                 and(partyIdPredicate(partyId)).
                 and(processPredicate(processName));
@@ -308,20 +311,24 @@ public class PartyServiceImpl implements PartyService {
     protected Predicate<Party> namePredicate(final String name) {
 
         if (StringUtils.isNotEmpty(name)) {
-            if (LOG.isDebugEnabled()) {
-                LOG.debug("create name predicate for [{}]", name);
-            }
+            LOG.debug("create name predicate for [{}]", name);
             return party -> StringUtils.equalsIgnoreCase(party.getName(), name.toUpperCase());
         }
         return DEFAULT_PREDICATE;
 
     }
 
+    protected Predicate<Party> dynamicPredicate(final Boolean dynamic) {
+        if (dynamic == null) {
+            return DEFAULT_PREDICATE;
+        }
+        LOG.debug("create dynamic predicate for [{}]", dynamic);
+        return party -> party.isDynamic() == dynamic;
+    }
+
     protected Predicate<Party> endPointPredicate(final String endPoint) {
         if (StringUtils.isNotEmpty(endPoint)) {
-            if (LOG.isDebugEnabled()) {
-                LOG.debug("create endPoint predicate for [{}]", endPoint);
-            }
+            LOG.debug("create endPoint predicate for [{}]", endPoint);
             return party ->
                     StringUtils.equalsIgnoreCase(party.getEndpoint(), endPoint.toUpperCase());
         }
@@ -331,9 +338,7 @@ public class PartyServiceImpl implements PartyService {
     protected Predicate<Party> partyIdPredicate(final String partyId) {
         //Search in the list of partyId to find one that match the search criteria.
         if (StringUtils.isNotEmpty(partyId)) {
-            if (LOG.isDebugEnabled()) {
-                LOG.debug("create partyId predicate for [{}]", partyId);
-            }
+            LOG.debug("create partyId predicate for [{}]", partyId);
             return
                     party -> {
                         long count = party.getIdentifiers().stream().
@@ -347,9 +352,7 @@ public class PartyServiceImpl implements PartyService {
     protected Predicate<Party> processPredicate(final String processName) {
         //Search in the list of process for which this party is initiator and the one for which this party is a responder.
         if (StringUtils.isNotEmpty(processName)) {
-            if (LOG.isDebugEnabled()) {
-                LOG.debug("create process predicate for [{}]", processName);
-            }
+            LOG.debug("create process predicate for [{}]", processName);
             return
                     party -> {
                         long count = party.getProcessesWithPartyAsInitiator().stream().

@@ -28,6 +28,7 @@ public interface PartyService {
      * @return a list of party.
      */
     List<Party> getParties(String name,
+                           final Boolean dynamic,
                            String endPoint,
                            String partyId,
                            String processName,

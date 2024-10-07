@@ -68,13 +68,14 @@ public class PartyServiceDelegate implements PartyExtService {
      */
     @Override
     public List<PartyDTO> getParties(String name,
+                                     final Boolean dynamic,
                                      String endPoint,
                                      String partyId,
                                      String processName,
                                      int pageStart,
                                      int pageSize) {
 
-        List<Party> parties = partyService.getParties(name, endPoint, partyId, processName, pageStart, pageSize);
+        List<Party> parties = partyService.getParties(name, dynamic, endPoint, partyId, processName, pageStart, pageSize);
 
         LOG.debug("Returned [{}] parties", parties != null ? parties.size() : 0);
         return domibusExtMapper.partiesToPartiesDTO(parties);

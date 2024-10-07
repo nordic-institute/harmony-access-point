@@ -35,6 +35,7 @@ public interface PartyExtService {
      * @return List of {@link PartyDTO}
      */
     List<PartyDTO> getParties(String name,
+                              final Boolean dynamic,
                               String endPoint,
                               String partyId,
                               String processName,
