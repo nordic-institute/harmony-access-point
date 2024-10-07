@@ -35,6 +35,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import javax.naming.InvalidNameException;
+import javax.persistence.PersistenceException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -286,8 +287,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
             //signal to the nodes in cluster
             signalService.signalPModePartyAdded(configurationParty.getName());
-        } catch (ConstraintViolationException | DataIntegrityViolationException ex) {
-            LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), ex);
+        } catch (PersistenceException | DataIntegrityViolationException e) {
+            if (e.getCause() instanceof ConstraintViolationException) {
+                LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), e);
+            } else {
+                throw e;
+            }
         }
     }
 

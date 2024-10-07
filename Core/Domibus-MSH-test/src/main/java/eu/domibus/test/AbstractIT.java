@@ -365,9 +365,8 @@ public abstract class AbstractIT {
         try {
             configurationDAO.delete(configurationDAO.readEager());
             configurationRawDAO.deleteById(configurationRawDAO.getCurrentRawConfiguration().getEntityId());
-            int i=1;
         } catch (Exception ex) {
-            int i =1;
+            LOG.info("Could not delete current pmode", ex);
         }
     }
 

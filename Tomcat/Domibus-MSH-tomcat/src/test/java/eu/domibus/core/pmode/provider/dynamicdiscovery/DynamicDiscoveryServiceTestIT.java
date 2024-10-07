@@ -993,6 +993,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Test
     public void triggerOptimisticLockExceptionAndVerifyAllPartiesAreAdded() throws XmlProcessingException, IOException {
+        deleteCurrentPMode();
+
         uploadPMode(SERVICE_PORT, DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION, null);
 
         List<Party> initialParties = pModeProvider.findAllParties();
