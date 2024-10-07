@@ -67,6 +67,10 @@ public class DomibusPropertyConfiguration {
     /**
      * This method is called twice when Domibus starts up: once to get the schema to determine if we are in single tenancy or multitenancy
      * and the second time for creating the PropertySources
+     *
+     * @param domibusConfigurationProvider the Domibus configuration provider
+     * @throws IOException in case of IO exception
+     * @return the properties factory bean
      */
     public PropertiesFactoryBean domibusProperties(DomibusConfigurationManagerSpi domibusConfigurationProvider) throws IOException {
         PropertiesFactoryBean result = new PropertiesFactoryBean();
@@ -103,7 +107,7 @@ public class DomibusPropertyConfiguration {
             List<DomibusResource> tenantConfigurationResources = domibusConfigurationProvider.findFiles(
                     DOMAINS_HOME,
                     MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX,
-                    SearchStrategy.CURRENT_LOCATION_AND_DESCENDANTS,
+                    SearchStrategy.RECURSIVE,
                     List.of("backup"),
                     DomibusResourceType.DOMIBUS_TENANT_PROPERTIES_FILE);
             tenantConfigurationResources = tenantConfigurationResources.stream()
@@ -170,7 +174,7 @@ public class DomibusPropertyConfiguration {
             final List<DomibusResource> domainPluginResourceList = domibusConfigurationProvider.findFiles(
                     PLUGINS_CONFIG_HOME + "/" + DOMAINS_HOME,
                     "-plugin.properties",
-                    SearchStrategy.CURRENT_LOCATION_AND_DESCENDANTS,
+                    SearchStrategy.RECURSIVE,
                     new ArrayList<>(),
                     DomibusResourceType.DOMIBUS_TENANT_PLUGIN_PROPERTIES_FILE);
             LOG.debug("Adding the following domain plugin configuration files [{}]", domainPluginResourceList);
@@ -199,7 +203,7 @@ public class DomibusPropertyConfiguration {
             final List<DomibusResource> domainExtensionResourceList = domibusConfigurationProvider.findFiles(
                     EXTENSIONS_CONFIG_HOME + "/" + DOMAINS_HOME,
                     "-extension.properties",
-                    SearchStrategy.CURRENT_LOCATION_AND_DESCENDANTS,
+                    SearchStrategy.RECURSIVE,
                     new ArrayList<>(),
                     DomibusResourceType.DOMIBUS_TENANT_EXTENSION_PROPERTIES_FILE);
             LOG.debug("Adding the following domain extension configuration files [{}]", domainExtensionResourceList);

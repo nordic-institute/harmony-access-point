@@ -211,7 +211,7 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
     }
 
     protected String getFilePattern(SearchStrategy searchStrategy, String searchTerm) {
-        if (SearchStrategy.CURRENT_LOCATION_AND_DESCENDANTS == searchStrategy) {
+        if (SearchStrategy.RECURSIVE == searchStrategy) {
             return "/**/*" + searchTerm + "*";
         }
         if (SearchStrategy.CURRENT_LOCATION == searchStrategy) {

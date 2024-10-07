@@ -10,5 +10,5 @@ public enum SearchStrategy {
     /**
      * Search in the current location and all descendants(all levels)
      */
-    CURRENT_LOCATION_AND_DESCENDANTS;
+    RECURSIVE;
 }
