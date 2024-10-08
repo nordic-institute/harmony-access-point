@@ -31,7 +31,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -406,6 +405,7 @@ public class PartyServiceImpl implements PartyService {
     }
 
     protected ReplacementResult replaceParties(List<Party> partyList, Configuration configuration) {
+
         List<eu.domibus.common.model.configuration.Party> newParties = partyConverter.partyListToConfigurationPartyList(partyList);
 
         List<eu.domibus.common.model.configuration.Party> removedParties = updateConfigurationParties(newParties, configuration);
@@ -422,7 +422,7 @@ public class PartyServiceImpl implements PartyService {
         Parties parties = businessProcesses.getPartiesXml();
 
         List<eu.domibus.common.model.configuration.Party> removedParties = parties.getParty().stream()
-                .filter(existingP -> !newParties.stream().anyMatch(newP -> newP.getName().equals(existingP.getName())))
+                .filter(existingP -> newParties.stream().noneMatch(newP -> newP.getName().equals(existingP.getName())))
                 .collect(toList());
         preventGatewayPartyRemoval(removedParties);
 
@@ -525,7 +525,6 @@ public class PartyServiceImpl implements PartyService {
         }
 
         ConfigurationRaw rawConfiguration = pModeProvider.getRawConfiguration(currentPmode.getId());
-
         Configuration configuration;
         try {
             configuration = pModeProvider.getPModeConfiguration(rawConfiguration.getXml());
@@ -534,6 +533,9 @@ public class PartyServiceImpl implements PartyService {
             throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
         }
 
+//        removeDynamicParties(partyList);
+
+        partyList.removeIf(Party::isDynamic);
         ReplacementResult replacementResult = replaceParties(partyList, configuration);
 
         List<ValidationIssue> result = updateConfiguration(rawConfiguration.getConfigurationDate(), replacementResult.getUpdatedConfiguration());
@@ -541,6 +543,18 @@ public class PartyServiceImpl implements PartyService {
         updatePartyCertificate(partyToCertificateMap, replacementResult);
 
         return result;
+    }
+
+    private void removeDynamicParties(List<Party> partyList) {
+        List<Party> dynamicNewParties = partyList.stream().filter(Party::isDynamic).collect(toList());
+        Configuration configuration2 = this.configurationDAO.readEager();
+        List<eu.domibus.common.model.configuration.Party> dynamicExistingParties = configuration2.getBusinessProcesses().getParties().stream().filter(party->party.isDynamic()).collect(toList());
+        List<String> removedParties = dynamicExistingParties.stream()
+                .map(party -> party.getName())
+                .filter(name -> dynamicNewParties.stream().noneMatch(newP -> newP.getName().equals(name)))
+                .collect(toList());
+        pModeProvider.removeParties(removedParties);
+        pModeProvider.persist();
     }
 
     protected void validatePartyCertificates(Map<String, String> partyToCertificateMap) {
@@ -1010,7 +1024,7 @@ public class PartyServiceImpl implements PartyService {
     }
 
     protected void sanitizeParties(List<Party> parties) {
-        parties.removeIf(Party::isDynamic);
+//        parties.removeIf(Party::isDynamic);
         parties.forEach(this::sanitizeParty);
     }
 
