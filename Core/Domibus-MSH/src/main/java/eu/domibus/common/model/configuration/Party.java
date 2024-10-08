@@ -53,7 +53,8 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @Entity
 @Table(name = "TB_PM_PARTY")
 @NamedQueries({
-        @NamedQuery(name = "Party.deleteByName", query = "delete from Party p where p.name = :NAME")})
+        @NamedQuery(name = "Party.deleteByName", query = "delete from Party p where p.name = :NAME")
+})
 @Audited(withModifiedFlag = true)
 @RevisionLogicalName(value = "Party", auditOrder = 1)
 public class Party extends AbstractBaseEntity {

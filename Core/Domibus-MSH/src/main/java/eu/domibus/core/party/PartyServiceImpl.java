@@ -94,6 +94,9 @@ public class PartyServiceImpl implements PartyService {
     protected ConfigurationDAO configurationDAO;
 
     @Autowired
+    protected PartyDao partyDao;
+
+    @Autowired
     protected SignalService signalService;
 
     /**
@@ -556,7 +559,7 @@ public class PartyServiceImpl implements PartyService {
                 .map(party -> party.getName())
                 .filter(name -> dynamicNewParties.stream().noneMatch(newP -> newP.getName().equals(name)))
                 .collect(toList());
-        partiesToremove.forEach(partyName -> configurationDAO.deletePartyByName(partyName));
+        partiesToremove.forEach(partyName -> partyDao.deleteByName(partyName));
 
 //        pModeProvider.removeParties(partiesToremove);
 //        pModeProvider.persist();

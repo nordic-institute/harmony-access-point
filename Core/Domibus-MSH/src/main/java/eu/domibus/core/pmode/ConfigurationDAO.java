@@ -109,13 +109,6 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
-    public void deletePartyByName(String name) {
-        Query query = em.createNamedQuery("Party.deleteByName");
-        query.setParameter("NAME", name);
-        query.executeUpdate();
-    }
-
-    @Transactional(propagation = Propagation.REQUIRED)
     public void persist(Configuration configuration) {
         LOG.trace("Persisting configuration instance [{}]", configuration);
 
