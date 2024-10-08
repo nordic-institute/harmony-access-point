@@ -254,6 +254,10 @@ export class PartyComponent extends mix(BaseListComponent)
   async edit(row?): Promise<boolean> {
     row = row || this.selected[0];
 
+    if (row.dynamic) {
+      return;
+    }
+
     await this.manageCertificate(row);
 
     const edited = JSON.parse(JSON.stringify(row)); // clone
