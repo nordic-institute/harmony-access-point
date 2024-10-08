@@ -52,11 +52,8 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @XmlType(name = "", propOrder = "identifiers")
 @Entity
 @Table(name = "TB_PM_PARTY")
-@NamedQueries({@NamedQuery(name = "Party.findPartyByIdentifier", query = "select p.name from Party p where :PARTY_IDENTIFIER member of p.identifiers"),
-        @NamedQuery(name = "Party.findByName", query = "select p from Party p where p.name = :NAME"),
-        @NamedQuery(name = "Party.findAll", query = "select p from Party p"),
-        @NamedQuery(name = "Party.findPartyIdentifiersByEndpoint", query = "select p.identifiers from Party p where p.endpoint = :ENDPOINT"),
-        @NamedQuery(name = "Party.deleteAll", query = "delete from Party")})
+@NamedQueries({
+        @NamedQuery(name = "Party.deleteByName", query = "delete from Party p where p.name = :NAME")})
 @Audited(withModifiedFlag = true)
 @RevisionLogicalName(value = "Party", auditOrder = 1)
 public class Party extends AbstractBaseEntity {

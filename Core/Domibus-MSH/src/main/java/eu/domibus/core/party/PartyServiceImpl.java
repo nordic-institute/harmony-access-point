@@ -519,6 +519,8 @@ public class PartyServiceImpl implements PartyService {
 
         validatePartyCertificates(partyToCertificateMap);
 
+        removeDynamicParties(partyList);
+
         final PModeArchiveInfo currentPmode = pModeProvider.getCurrentPmode();
         if (currentPmode == null) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not update PMode parties: PMode not found!");
@@ -533,8 +535,6 @@ public class PartyServiceImpl implements PartyService {
             throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
         }
 
-//        removeDynamicParties(partyList);
-
         partyList.removeIf(Party::isDynamic);
         ReplacementResult replacementResult = replaceParties(partyList, configuration);
 
@@ -547,14 +547,19 @@ public class PartyServiceImpl implements PartyService {
 
     private void removeDynamicParties(List<Party> partyList) {
         List<Party> dynamicNewParties = partyList.stream().filter(Party::isDynamic).collect(toList());
-        Configuration configuration2 = this.configurationDAO.readEager();
-        List<eu.domibus.common.model.configuration.Party> dynamicExistingParties = configuration2.getBusinessProcesses().getParties().stream().filter(party->party.isDynamic()).collect(toList());
-        List<String> removedParties = dynamicExistingParties.stream()
+
+        List<eu.domibus.common.model.configuration.Party> dynamicExistingParties = pModeProvider.findAllParties().stream()
+                .filter(party -> party.isDynamic())
+                .collect(toList());
+
+        List<String> partiesToremove = dynamicExistingParties.stream()
                 .map(party -> party.getName())
                 .filter(name -> dynamicNewParties.stream().noneMatch(newP -> newP.getName().equals(name)))
                 .collect(toList());
-        pModeProvider.removeParties(removedParties);
-        pModeProvider.persist();
+        partiesToremove.forEach(partyName -> configurationDAO.deletePartyByName(partyName));
+
+//        pModeProvider.removeParties(partiesToremove);
+//        pModeProvider.persist();
     }
 
     protected void validatePartyCertificates(Map<String, String> partyToCertificateMap) {

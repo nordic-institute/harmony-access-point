@@ -829,6 +829,7 @@ public class CachingPModeProvider extends PModeProvider {
             if (StringUtils.equalsIgnoreCase(partyName, party.getName())) {
                 partyIterator.remove();
                 LOG.info("Removed party [{}] from the party list: businessProcesses->parties", partyName);
+                party.getIdentifiers().clear();
                 return party;
             }
         }
@@ -1660,6 +1661,7 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void persist() {
         configurationDAO.persist(this.configuration);
     }

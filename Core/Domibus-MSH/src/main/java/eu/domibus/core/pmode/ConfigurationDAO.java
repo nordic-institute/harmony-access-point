@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.Query;
 import javax.persistence.TypedQuery;
 import java.util.Random;
 
@@ -105,6 +106,13 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
             this.delete(this.read());
         }
         this.create(configuration);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void deletePartyByName(String name) {
+        Query query = em.createNamedQuery("Party.deleteByName");
+        query.setParameter("NAME", name);
+        query.executeUpdate();
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
