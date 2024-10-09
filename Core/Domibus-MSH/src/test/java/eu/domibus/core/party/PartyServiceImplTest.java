@@ -69,7 +69,6 @@ public class PartyServiceImplTest {
     @Tested
     private PartyServiceImpl partyService;
 
-
     @Injectable
     private eu.domibus.common.model.configuration.Party gatewayParty;
 
@@ -105,6 +104,9 @@ public class PartyServiceImplTest {
 
     @Injectable
     SignalService signalService;
+
+    @Injectable
+    PartyDao partyDao;
 
     @Before
     public void setUp() {

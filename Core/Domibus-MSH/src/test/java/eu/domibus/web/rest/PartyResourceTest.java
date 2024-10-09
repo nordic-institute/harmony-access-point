@@ -101,7 +101,7 @@ public class PartyResourceTest {
         }});
 
         new Verifications() {{
-            partyService.getParties(name,false, endPoint, partyId, processName, pageStart, pageSize);
+            partyService.getParties(name,null, endPoint, partyId, processName, pageStart, pageSize);
             times = 1;
 
             partyResource.flattenIdentifiers(partyResponseRos);

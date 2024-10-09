@@ -522,6 +522,7 @@ public class PartyServiceImpl implements PartyService {
 
         validatePartyCertificates(partyToCertificateMap);
 
+        // first of all deal with dynamic parties
         removeDynamicParties(partyList);
 
         final PModeArchiveInfo currentPmode = pModeProvider.getCurrentPmode();
@@ -538,6 +539,7 @@ public class PartyServiceImpl implements PartyService {
             throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
         }
 
+        //exclude dynamic parties because they are not in the raw pMode
         partyList.removeIf(Party::isDynamic);
         ReplacementResult replacementResult = replaceParties(partyList, configuration);
 
@@ -549,6 +551,7 @@ public class PartyServiceImpl implements PartyService {
     }
 
     private void removeDynamicParties(List<Party> partyList) {
+        //deal only with dynamic parties here
         List<Party> dynamicNewParties = partyList.stream().filter(Party::isDynamic).collect(toList());
 
         List<eu.domibus.common.model.configuration.Party> dynamicExistingParties = pModeProvider.findAllParties().stream()
@@ -559,10 +562,9 @@ public class PartyServiceImpl implements PartyService {
                 .map(party -> party.getName())
                 .filter(name -> dynamicNewParties.stream().noneMatch(newP -> newP.getName().equals(name)))
                 .collect(toList());
-        partiesToremove.forEach(partyName -> partyDao.deleteByName(partyName));
 
-//        pModeProvider.removeParties(partiesToremove);
-//        pModeProvider.persist();
+        //remove from db directly
+        partiesToremove.forEach(partyName -> partyDao.deleteByName(partyName));
     }
 
     protected void validatePartyCertificates(Map<String, String> partyToCertificateMap) {

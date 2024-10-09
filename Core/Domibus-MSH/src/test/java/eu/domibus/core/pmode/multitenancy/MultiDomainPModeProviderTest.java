@@ -68,6 +68,9 @@ public class MultiDomainPModeProviderTest {
     @Injectable
     private DomibusLocalCacheService domibusLocalCacheService;
 
+    @Injectable
+    DomainContextProvider domainProvider;
+
     @Tested
     MultiDomainPModeProvider multiDomainPModeProvider;
 
