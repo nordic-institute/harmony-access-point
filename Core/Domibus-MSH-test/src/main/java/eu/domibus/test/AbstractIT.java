@@ -339,6 +339,8 @@ public abstract class AbstractIT {
     }
 
     protected void uploadPMode(Integer redHttpPort, String pModeFilepath, Map<String, String> toReplace) throws IOException, XmlProcessingException {
+        deleteCurrentPMode();
+
         final InputStream inputStream = new ClassPathResource(pModeFilepath).getInputStream();
 
         String pmodeText = IOUtils.toString(inputStream, UTF_8);
@@ -366,7 +368,7 @@ public abstract class AbstractIT {
             configurationDAO.delete(configurationDAO.readEager());
             configurationRawDAO.deleteById(configurationRawDAO.getCurrentRawConfiguration().getEntityId());
         } catch (Exception ex) {
-            LOG.info("Could not delete current pmode", ex);
+            LOG.info("Could not delete current pmode");
         }
     }
 
