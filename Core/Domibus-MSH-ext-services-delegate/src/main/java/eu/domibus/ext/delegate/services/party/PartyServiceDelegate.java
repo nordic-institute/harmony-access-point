@@ -81,6 +81,11 @@ public class PartyServiceDelegate implements PartyExtService {
         return domibusExtMapper.partiesToPartiesDTO(parties);
     }
 
+    @Override
+    public List<PartyDTO> getParties(String name, String endPoint, String partyId, String processName, int pageStart, int pageSize) {
+        return getParties(name, null, endPoint, partyId, processName, pageStart, pageSize);
+    }
+
     /**
      * {@inheritDoc}
      */
