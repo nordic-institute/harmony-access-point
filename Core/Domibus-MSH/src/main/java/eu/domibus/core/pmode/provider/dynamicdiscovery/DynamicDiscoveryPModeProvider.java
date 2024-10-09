@@ -556,6 +556,11 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     @Override
     protected synchronized void onAfterPModeUpdate(final Configuration persistedConfiguration) {
+        if(persistedConfiguration == null){
+            LOG.info("There is no persisted pMode, exit;");
+            return;
+        }
+
         //take all dynamic parties from persisted pMode and add them to the in-memory pMode (including party identifiers and links to processes)
         List<Party> dynamicParties = persistedConfiguration.getBusinessProcesses().getParties().stream()
                 .filter(Party::isDynamic)
