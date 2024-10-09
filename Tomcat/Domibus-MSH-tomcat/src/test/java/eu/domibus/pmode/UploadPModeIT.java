@@ -87,6 +87,7 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
                         "domibus",
                         "domibus",
                         Collections.singleton(new SimpleGrantedAuthority(AuthRole.ROLE_ADMIN.name()))));
+        deleteCurrentPMode();
     }
 
     /**
@@ -94,8 +95,6 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
      */
     @Test
     public void testSavePModeOk() throws Exception {
-        deleteCurrentPMode();
-
         InputStream is = getClass().getClassLoader().getResourceAsStream("samplePModes/domibus-configuration-valid.xml");
         pModeProvider.updatePModes(IOUtils.toByteArray(is), "description");
     }
