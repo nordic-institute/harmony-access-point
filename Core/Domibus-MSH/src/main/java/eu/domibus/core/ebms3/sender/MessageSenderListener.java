@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 
 import javax.jms.Message;
 import javax.persistence.EntityExistsException;
-import javax.validation.ConstraintViolationException;
 
 
 /**
@@ -40,8 +39,8 @@ public class MessageSenderListener extends AbstractMessageSenderListener {
         LOG.debug("Processing message [{}]", message);
         try {
             super.onMessage(message);
-        } catch (EntityExistsException | ConstraintViolationException e) {
-            LOG.debug("Message already sent", e);
+        } catch (EntityExistsException e) {
+            LOG.warn("Message already sent", e);
         } catch (Throwable t) {
             messageSenderErrorHandler.handleError(t);
         }

@@ -23,6 +23,6 @@ public class MessageErrorHandler implements ErrorHandler {
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     public void handleError(Throwable t) {
         String messageId = LOG.getMDC(DomibusLogger.MDC_MESSAGE_ID);
-        LOG.warn("Handling dispatch error for message [{}] from application server", messageId, t);
+        LOG.warn("Error dispatching message [{}] from application server", messageId, t);
     }
 }
