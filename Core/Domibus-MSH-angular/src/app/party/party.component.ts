@@ -172,11 +172,11 @@ export class PartyComponent extends mix(BaseListComponent)
   }
 
   canEdit() {
-    return !!this.pModeExists && super.canEdit() && !this.selected[0].dynamic;
+    return !!this.pModeExists && super.canEdit();
   }
 
   canEditRow(row: any) {
-    return !row.dynamic;
+    return true;
   }
 
   canDelete(): boolean {
@@ -254,10 +254,6 @@ export class PartyComponent extends mix(BaseListComponent)
   async edit(row?): Promise<boolean> {
     row = row || this.selected[0];
 
-    if (row.dynamic) {
-      return;
-    }
-
     await this.manageCertificate(row);
 
     const edited = JSON.parse(JSON.stringify(row)); // clone
@@ -266,7 +262,8 @@ export class PartyComponent extends mix(BaseListComponent)
     const dialogRef = this.dialogsService.open(PartyDetailsComponent, {
       data: {
         edit: edited,
-        allProcesses: allProcessesCopy
+        allProcesses: allProcessesCopy,
+        readOnly: row.dynamic
       }
     });
 
@@ -321,4 +318,10 @@ export class PartyComponent extends mix(BaseListComponent)
     super.resetFilters();
   }
 
+  getEditText() {
+    if (!this.selected || this.selected.length == 0) {
+      return 'Edit';
+    }
+    return this.selected[0].dynamic ? 'View' : 'Edit';
+  }
 }
