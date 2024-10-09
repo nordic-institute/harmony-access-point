@@ -122,7 +122,7 @@ public class MessageResource {
                     .contentType(MediaType.parseMediaType("application/zip"))
                     .header("content-disposition", "attachment; filename=" + messageId + ".zip")
                     .body(new ByteArrayResource(zip));
-        } catch (MessagingException ex) {
+        } catch (Exception ex) {
             LOG.warn("Could not get content for user message [{}]; returning empty.", messageId, ex);
             return ResponseEntity.noContent().build();
         }

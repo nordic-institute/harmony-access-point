@@ -7,7 +7,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
-import java.lang.reflect.InvocationTargetException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -89,8 +88,7 @@ public class DomibusConfigurationManagerSpiProvider {
             final Class<?> configurationProviderImplementation = urlClassLoader.loadClass(configurationProviderClass);
             final DomibusConfigurationManagerSpi configurationProviderImplementationInstance = (DomibusConfigurationManagerSpi) configurationProviderImplementation.getDeclaredConstructor().newInstance();
             return configurationProviderImplementationInstance;
-        } catch (ClassNotFoundException | NoSuchMethodException | InstantiationException | IllegalAccessException |
-                 InvocationTargetException e) {
+        } catch (Exception e) {
             final String errorMessage = "Could not instantiate class [" + configurationProviderClass + "]";
             LOG.error(errorMessage);
             throw new DomibusCoreException(errorMessage);
