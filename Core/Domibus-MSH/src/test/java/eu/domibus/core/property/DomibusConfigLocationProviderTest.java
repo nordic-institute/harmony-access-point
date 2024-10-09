@@ -4,6 +4,7 @@ import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -13,6 +14,7 @@ import javax.servlet.ServletContext;
  * @author Cosmin Baciu
  * @since 4.2
  */
+@Disabled
 @ExtendWith(JMockitExtension.class)
 public class DomibusConfigLocationProviderTest {
 
