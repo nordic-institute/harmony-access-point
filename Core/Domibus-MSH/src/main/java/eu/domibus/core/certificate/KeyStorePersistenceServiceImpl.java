@@ -9,13 +9,13 @@ import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.pki.KeystorePersistenceService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
-import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
+import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -62,15 +62,13 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
 
     private final BackupService backupService;
 
-    private final FileServiceUtil fileServiceUtil;
-
     public KeyStorePersistenceServiceImpl(CertificateHelper certificateHelper,
                                           TruststoreDao truststoreDao,
                                           PasswordDecryptionService passwordDecryptionService,
                                           DomainContextProvider domainContextProvider,
                                           DomibusPropertyProvider domibusPropertyProvider,
                                           DomibusRawPropertyProvider domibusRawPropertyProvider,
-                                          BackupService backupService, FileServiceUtil fileServiceUtil) {
+                                          BackupService backupService) {
         this.certificateHelper = certificateHelper;
         this.truststoreDao = truststoreDao;
         this.passwordDecryptionService = passwordDecryptionService;
@@ -78,7 +76,6 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
         this.backupService = backupService;
-        this.fileServiceUtil = fileServiceUtil;
     }
 
     @Override
@@ -223,9 +220,12 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
     }
 
     protected byte[] getStoreContentFromFile(String location, String name) {
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         try {
-            return fileServiceUtil.getContentFromFile(location, name);
-        } catch (IOException e) {
+            final DomibusResource resource = domibusConfigurationProvider.getResource(location, name);
+            DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
+            return domibusResourceUtil.domibusResourceToByteArray(resource);
+        } catch (Exception e) {
             throw new DomibusCertificateException("Could not read store from [" + location + "]");
         }
     }
