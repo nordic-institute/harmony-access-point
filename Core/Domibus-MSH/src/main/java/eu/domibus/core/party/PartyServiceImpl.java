@@ -659,6 +659,10 @@ public class PartyServiceImpl implements PartyService {
         eu.domibus.common.model.configuration.Party configParty = partyConverter.partyToConfigurationParty(party);
         List<eu.domibus.common.model.configuration.Party> configParties = Collections.singletonList(configParty);
 
+        doAddParty(party, certificateContent, configuration, configParty, configParties);
+    }
+
+    private void doAddParty(Party party, String certificateContent, Configuration configuration, eu.domibus.common.model.configuration.Party configParty, List<eu.domibus.common.model.configuration.Party> configParties) {
         //add new party to configuration
         addPartyToConfiguration(configParty, configuration);
 
@@ -778,12 +782,18 @@ public class PartyServiceImpl implements PartyService {
      */
     @Override
     public void deleteParty(String partyName) throws PModeException {
+        Configuration configuration = getCurrentConfiguration();
 
+        doRemoveParty(configuration, partyName);
+
+        //update PMode configuration
+        updateConfiguration(new Date(System.currentTimeMillis()), configuration);
+    }
+
+    private void doRemoveParty(Configuration configuration, String partyName) {
         //check if party is not in use
         checkPartyInUse(partyName);
 
-        //read actual PMode configuration
-        Configuration configuration = getCurrentConfiguration();
         initConfigurationParties(configuration);
 
         //get all parties
@@ -800,9 +810,6 @@ public class PartyServiceImpl implements PartyService {
 
         //update processes
         removeProcessConfiguration(partyToBeDeleted, configuration);
-
-        //update PMode configuration
-        updateConfiguration(new Date(System.currentTimeMillis()), configuration);
 
         //remove certificate
         removePartyCertificate(Collections.singletonList(partyToBeDeleted.getName()));
@@ -896,51 +903,13 @@ public class PartyServiceImpl implements PartyService {
         sanitizeParty(party);
 
         final String partyName = party.getName();
-        checkPartyInUse(partyName);
-
-        //read actual PMode configuration
         Configuration configuration = getCurrentConfiguration();
-        initConfigurationParties(configuration);
 
-        //get all parties
-        List<eu.domibus.common.model.configuration.Party> allParties = configuration.getBusinessProcesses().getPartiesXml().getParty();
-
-        //find the party to be deleted
-        eu.domibus.common.model.configuration.Party configParty = getParty(partyName, allParties);
-
-        //remove party from configuration
-        removePartyFromConfiguration(configParty, configuration);
-
-        //remove party id types
-        removePartyIdTypes(configParty, configuration);
-
-        //remove processes
-        removeProcessConfiguration(configParty, configuration);
-
-        //remove certificate
-        removePartyCertificate(Collections.singletonList(configParty.getName()));
+        doRemoveParty(configuration, partyName);
 
         eu.domibus.common.model.configuration.Party newParty = partyConverter.partyToConfigurationParty(party);
-
-        //add new party to configuration
-        addPartyToConfiguration(newParty, configuration);
-
-        //update party id types
-        updatePartyIdTypes(allParties, configuration);
-
-        //update processes
-        addProcessConfiguration(party, configuration);
-
-        //update the PMode configuration
-        updateConfiguration(new Date(System.currentTimeMillis()), configuration);
-
-        //add certificate as well
-        if (StringUtils.isNotBlank(certificateContent)) {
-            Map<String, String> map = new HashMap<>();
-            map.put(party.getName(), certificateContent);
-            addPartyCertificate(map);
-        }
-
+        List<eu.domibus.common.model.configuration.Party> allParties = configuration.getBusinessProcesses().getPartiesXml().getParty();
+        doAddParty(party, certificateContent, configuration, newParty, allParties);
     }
 
     /**
