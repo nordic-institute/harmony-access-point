@@ -75,7 +75,6 @@ public class PartyExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-???")
     public void addAndRemoveParty() throws Exception {
         PartyDTO partyDTO = new PartyDTO();
         partyDTO.setName("newParty");
