@@ -1,5 +1,6 @@
 package eu.domibus.core.party;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import eu.domibus.api.validators.CustomWhiteListed;
 import eu.domibus.api.validators.SkipWhiteListed;
 
@@ -23,6 +24,7 @@ public class PartyResponseRo {
 
     protected boolean dynamic;
 
+    @JsonIgnore
     public String getType() {
         return dynamic ? "DYNAMIC" : "STATIC";
     }
