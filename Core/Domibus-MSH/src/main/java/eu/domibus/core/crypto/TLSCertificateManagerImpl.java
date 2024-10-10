@@ -13,9 +13,11 @@ import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.configuration.security.KeyStoreType;
@@ -25,6 +27,8 @@ import org.springframework.stereotype.Service;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
  * @author Ion Perpegel
@@ -50,12 +54,22 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     protected final CertificateHelper certificateHelper;
 
+    protected final DomibusPropertyProvider domibusPropertyProvider;
+
+    protected final DomibusRawPropertyProvider domibusRawPropertyProvider;
+
+    protected final DomainContextProvider domainContextProvider;
+
     public TLSCertificateManagerImpl(TLSReaderService tlsReaderService,
                                      CertificateService certificateService,
                                      DomainContextProvider domainProvider,
                                      SignalService signalService,
                                      DomibusConfigurationService domibusConfigurationService,
-                                     DomainService domainService, CertificateHelper certificateHelper) {
+                                     DomainService domainService,
+                                     CertificateHelper certificateHelper,
+                                     DomibusPropertyProvider domibusPropertyProvider,
+                                     DomibusRawPropertyProvider domibusRawPropertyProvider,
+                                     DomainContextProvider domainContextProvider) {
         this.tlsReaderService = tlsReaderService;
         this.certificateService = certificateService;
         this.domainProvider = domainProvider;
@@ -63,6 +77,9 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         this.domibusConfigurationService = domibusConfigurationService;
         this.domainService = domainService;
         this.certificateHelper = certificateHelper;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.domibusRawPropertyProvider = domibusRawPropertyProvider;
+        this.domainContextProvider = domainContextProvider;
     }
 
     @Override
@@ -71,7 +88,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         String storeFileName = contentInfo.getFileName();
         boolean replaced;
         try {
-            replaced = certificateService.replaceStore(contentInfo, persistenceInfo.createDefaultIfEmpty(contentInfo.getPassword()), true);
+            replaced = certificateService.replaceStore(contentInfo, persistenceInfo, true);
         } catch (CryptoException ex) {
             throw new CryptoException(String.format("Error while replacing the store [%s] with content of the file named [%s].", storeName, storeFileName), ex);
         }
@@ -201,13 +218,6 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     class KeystorePersistenceInfoImpl implements KeystorePersistenceInfo {
 
-        public KeystorePersistenceInfo createDefaultIfEmpty(String password) {
-            if (!getTruststoreParams().isPresent()) {
-                 tlsReaderService.createDefaultTlsTrustStoreConfiguration(getDomainCode(), password);
-            }
-            return this;
-        }
-
         @Override
         public String getName() {
             return TLS_TRUSTSTORE_NAME;
@@ -215,8 +225,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
         @Override
         public String getFileLocation() {
-            Optional<KeyStoreType> params = getTruststoreParams();
-            return params.map(KeyStoreType::getFile).orElse(null);
+            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION);
         }
 
         @Override
@@ -226,29 +235,27 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
         @Override
         public String getType() {
-            Optional<KeyStoreType> params = getTruststoreParams();
-            return params.map(KeyStoreType::getType).orElse(null);
+            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE);
         }
 
         @Override
         public String getPassword() {
-            Optional<KeyStoreType> params = getTruststoreParams();
-            return params.map(KeyStoreType::getPassword).orElse(null);
+            return domibusRawPropertyProvider.getRawPropertyValue(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD);
         }
 
         @Override
         public void updatePassword(String password) {
-            setTlsTrustStorePassword(password);
+            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, password);
         }
 
         @Override
         public void updateType(String type) {
-            setTlsTrustStoreType(type);
+            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE, type);
         }
 
         @Override
         public void updateFileLocation(String fileLocation) {
-            setTlsTrustStoreFileLocation(fileLocation);
+            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, fileLocation);
         }
 
         @Override
@@ -266,5 +273,9 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
             return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
         }
 
+        protected Domain getDomainCode() {
+            return domainContextProvider.getCurrentDomain();
+
+        }
     }
 }
