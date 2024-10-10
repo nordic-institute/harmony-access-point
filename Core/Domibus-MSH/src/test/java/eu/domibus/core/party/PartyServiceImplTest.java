@@ -1077,7 +1077,7 @@ public class PartyServiceImplTest {
 
         // When
         PModeException pModeException = assertThrows(PModeException.class, () -> partyService.updateParties(Lists.newArrayList(), Maps.newHashMap()));
-        assertThat(pModeException.getMessage(), containsString("[DOM_001]:Could not update PMode parties: PMode not found!"));
+        assertThat(pModeException.getMessage(), containsString("[DOM_001]:Could not find pMode"));
 
     }
 
@@ -1128,8 +1128,6 @@ public class PartyServiceImplTest {
 
             partyService.replaceParties((List<Party>) any, configuration);
             result = replacementResult;
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, anyString);
@@ -1169,8 +1167,6 @@ public class PartyServiceImplTest {
             pModeProvider.getPModeConfiguration((byte[]) any);
             result = configuration;
 
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
@@ -1218,8 +1214,6 @@ public class PartyServiceImplTest {
             pModeProvider.getPModeConfiguration((byte[]) any);
             result = configuration;
 
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
@@ -1315,8 +1309,6 @@ public class PartyServiceImplTest {
             pModeProvider.getPModeConfiguration((byte[]) any);
             result = configuration;
 
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
@@ -1367,8 +1359,6 @@ public class PartyServiceImplTest {
             pModeProvider.getPModeConfiguration((byte[]) any);
             result = configuration;
 
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
@@ -1415,7 +1405,7 @@ public class PartyServiceImplTest {
         final List<eu.domibus.common.model.configuration.Party> listParties = new ArrayList<>();
 
         new Expectations(partyService) {{
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1581,7 +1571,7 @@ public class PartyServiceImplTest {
 
             configuration.getBusinessProcesses();
             result = configurationBusinessProcesses;
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1689,7 +1679,7 @@ public class PartyServiceImplTest {
             party.getName();
             result = partyName;
 
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1766,43 +1756,7 @@ public class PartyServiceImplTest {
         }};
 
         //tested method
-        partyService.getConfiguration();
-
-        new FullVerifications() {
-        };
-    }
-
-    @Test
-    public void test_getConfiguration_Exception(final @Injectable PModeArchiveInfo pModeArchiveInfo,
-                                                final @Injectable ConfigurationRaw configurationRaw,
-                                                final @Injectable byte[] pmodeContent) throws Exception {
-        final long pModeId = 1;
-
-        new Expectations(partyService) {{
-            pModeProvider.getCurrentPmode();
-            result = pModeArchiveInfo;
-            times = 1;
-
-            pModeArchiveInfo.getId();
-            result = pModeId;
-
-            pModeProvider.getRawConfiguration(pModeId);
-            result = configurationRaw;
-
-            configurationRaw.getXml();
-            result = pmodeContent;
-
-            pModeProvider.getPModeConfiguration(pmodeContent);
-            result = new XmlProcessingException("test");
-        }};
-
-        try {
-            //tested method
-            partyService.getConfiguration();
-            Assertions.fail("exception expected");
-        } catch (Exception e) {
-            Assertions.assertTrue(e instanceof PModeException);
-        }
+        partyService.getCurrentConfiguration();
 
         new FullVerifications() {
         };

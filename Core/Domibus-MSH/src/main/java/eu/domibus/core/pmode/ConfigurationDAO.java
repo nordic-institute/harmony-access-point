@@ -34,7 +34,7 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
         return query.getSingleResult() != 0;
     }
 
-    protected Configuration read() {
+    public Configuration read() {
         final TypedQuery<Configuration> query = this.em.createNamedQuery("Configuration.getConfiguration", Configuration.class);
         return query.getSingleResult();
     }

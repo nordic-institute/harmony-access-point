@@ -360,12 +360,13 @@ public abstract class AbstractIT {
         configurationRaw.setXml(bytes);
         configurationRaw.setDescription("upload Pmode for testing on port: " + redHttpPort);
         configurationRawDAO.create(configurationRaw);
+
         pModeProvider.refresh();
     }
 
     public void deleteCurrentPMode() {
         try {
-            configurationDAO.delete(configurationDAO.readEager());
+            configurationDAO.delete(configurationDAO.read());
             configurationRawDAO.deleteById(configurationRawDAO.getCurrentRawConfiguration().getEntityId());
         } catch (Exception ex) {
             LOG.info("Could not delete current pmode");

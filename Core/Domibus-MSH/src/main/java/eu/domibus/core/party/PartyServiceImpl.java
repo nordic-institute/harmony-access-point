@@ -517,7 +517,6 @@ public class PartyServiceImpl implements PartyService {
 
     @Override
     public List<ValidationIssue> updateParties(List<Party> partyList, Map<String, String> partyToCertificateMap) throws PModeValidationException {
-
         sanitizeParties(partyList);
 
         validatePartyCertificates(partyToCertificateMap);
@@ -525,25 +524,13 @@ public class PartyServiceImpl implements PartyService {
         // first of all deal with dynamic parties
         removeDynamicParties(partyList);
 
-        final PModeArchiveInfo currentPmode = pModeProvider.getCurrentPmode();
-        if (currentPmode == null) {
-            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not update PMode parties: PMode not found!");
-        }
-
-        ConfigurationRaw rawConfiguration = pModeProvider.getRawConfiguration(currentPmode.getId());
-        Configuration configuration;
-        try {
-            configuration = pModeProvider.getPModeConfiguration(rawConfiguration.getXml());
-        } catch (XmlProcessingException e) {
-            LOG.error("Error reading current PMode", e);
-            throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
-        }
+        Configuration configuration = getCurrentConfiguration();
 
         //exclude dynamic parties because they are not in the raw pMode
         partyList.removeIf(Party::isDynamic);
         ReplacementResult replacementResult = replaceParties(partyList, configuration);
 
-        List<ValidationIssue> result = updateConfiguration(rawConfiguration.getConfigurationDate(), replacementResult.getUpdatedConfiguration());
+        List<ValidationIssue> result = updateConfiguration(configuration.getModificationTime(), replacementResult.getUpdatedConfiguration());
 
         updatePartyCertificate(partyToCertificateMap, replacementResult);
 
@@ -687,19 +674,23 @@ public class PartyServiceImpl implements PartyService {
     public void createParty(final Party party, final String certificateContent) throws PModeException {
 
         //read PMode configuration
-        Configuration configuration = getConfiguration();
+        Configuration configuration = getCurrentConfiguration();
 
         //check if party exists
         final String partyName = party.getName();
-        eu.domibus.common.model.configuration.Party partyFound =
-                configuration.getBusinessProcesses().getPartiesXml().getParty().stream().filter(p -> p.getName().equalsIgnoreCase(partyName)).findFirst().orElse(null);
-        if (partyFound != null) {
+        boolean partyExists = configuration.getBusinessProcesses().getPartiesXml().getParty().stream()
+                        .anyMatch(p -> p.getName().equalsIgnoreCase(partyName));
+        if (partyExists) {
             throw new PModeException(DomibusCoreErrorCode.DOM_003, "Party with partyName=[" + partyName + "] already exists!");
         }
 
         eu.domibus.common.model.configuration.Party configParty = partyConverter.partyToConfigurationParty(party);
         List<eu.domibus.common.model.configuration.Party> configParties = Collections.singletonList(configParty);
 
+        doAddParty(party, certificateContent, configuration, configParty, configParties);
+    }
+
+    private void doAddParty(Party party, String certificateContent, Configuration configuration, eu.domibus.common.model.configuration.Party configParty, List<eu.domibus.common.model.configuration.Party> configParties) {
         //add new party to configuration
         addPartyToConfiguration(configParty, configuration);
 
@@ -819,12 +810,18 @@ public class PartyServiceImpl implements PartyService {
      */
     @Override
     public void deleteParty(String partyName) throws PModeException {
+        Configuration configuration = getCurrentConfiguration();
 
+        doRemoveParty(configuration, partyName);
+
+        //update PMode configuration
+        updateConfiguration(new Date(System.currentTimeMillis()), configuration);
+    }
+
+    private void doRemoveParty(Configuration configuration, String partyName) {
         //check if party is not in use
         checkPartyInUse(partyName);
 
-        //read actual PMode configuration
-        Configuration configuration = getConfiguration();
         initConfigurationParties(configuration);
 
         //get all parties
@@ -841,9 +838,6 @@ public class PartyServiceImpl implements PartyService {
 
         //update processes
         removeProcessConfiguration(partyToBeDeleted, configuration);
-
-        //update PMode configuration
-        updateConfiguration(new Date(System.currentTimeMillis()), configuration);
 
         //remove certificate
         removePartyCertificate(Collections.singletonList(partyToBeDeleted.getName()));
@@ -937,51 +931,13 @@ public class PartyServiceImpl implements PartyService {
         sanitizeParty(party);
 
         final String partyName = party.getName();
-        checkPartyInUse(partyName);
+        Configuration configuration = getCurrentConfiguration();
 
-        //read actual PMode configuration
-        Configuration configuration = getConfiguration();
-        initConfigurationParties(configuration);
-
-        //get all parties
-        List<eu.domibus.common.model.configuration.Party> allParties = configuration.getBusinessProcesses().getPartiesXml().getParty();
-
-        //find the party to be deleted
-        eu.domibus.common.model.configuration.Party configParty = getParty(partyName, allParties);
-
-        //remove party from configuration
-        removePartyFromConfiguration(configParty, configuration);
-
-        //remove party id types
-        removePartyIdTypes(configParty, configuration);
-
-        //remove processes
-        removeProcessConfiguration(configParty, configuration);
-
-        //remove certificate
-        removePartyCertificate(Collections.singletonList(configParty.getName()));
+        doRemoveParty(configuration, partyName);
 
         eu.domibus.common.model.configuration.Party newParty = partyConverter.partyToConfigurationParty(party);
-
-        //add new party to configuration
-        addPartyToConfiguration(newParty, configuration);
-
-        //update party id types
-        updatePartyIdTypes(allParties, configuration);
-
-        //update processes
-        addProcessConfiguration(party, configuration);
-
-        //update the PMode configuration
-        updateConfiguration(new Date(System.currentTimeMillis()), configuration);
-
-        //add certificate as well
-        if (StringUtils.isNotBlank(certificateContent)) {
-            Map<String, String> map = new HashMap<>();
-            map.put(party.getName(), certificateContent);
-            addPartyCertificate(map);
-        }
-
+        List<eu.domibus.common.model.configuration.Party> allParties = configuration.getBusinessProcesses().getPartiesXml().getParty();
+        doAddParty(party, certificateContent, configuration, newParty, allParties);
     }
 
     /**
@@ -1002,20 +958,18 @@ public class PartyServiceImpl implements PartyService {
      *
      * @return Configuration object
      */
-    protected Configuration getConfiguration() throws PModeException {
-        //read current configuration
+    protected Configuration getCurrentConfiguration() throws PModeException {
         final PModeArchiveInfo pModeArchiveInfo = pModeProvider.getCurrentPmode();
         if (pModeArchiveInfo == null) {
-            throw new IllegalStateException("Could not create a Party: PMode not found!");
+            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find pMode");
         }
         ConfigurationRaw rawConfiguration = pModeProvider.getRawConfiguration(pModeArchiveInfo.getId());
         Configuration configuration;
         try {
             configuration = pModeProvider.getPModeConfiguration(rawConfiguration.getXml());
         } catch (XmlProcessingException e) {
-            String errorMsg = "Error reading current PMode";
-            LOG.error(errorMsg, e);
-            throw new PModeException(DomibusCoreErrorCode.DOM_003, errorMsg);
+            LOG.error("Error reading current PMode", e);
+            throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
         }
 
         return configuration;
