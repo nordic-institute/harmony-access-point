@@ -12,6 +12,7 @@ import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthenticationException;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
@@ -455,7 +456,29 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void c1SubmitsMessageOnServer1_messageSendingFromC2ToC3IsDoneOnServer2() throws EbMS3Exception, XmlProcessingException, IOException {
+    public void c1SubmitsMessageOnServer1_messageSendingFromC2ToC3IsDoneOnServer2WithSecurityProfile() throws EbMS3Exception, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+
+        //clean up
+        cleanBeforeLookup();
+
+        final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
+        //it triggers dynamic discovery lookup in SMP  because toParty is empty
+        //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, SecurityProfile.RSA, MSHRole.SENDING, false, ProcessingType.PUSH));
+
+        //we simulate the following scenario
+        //- message is submitted on server 1 and the dynamic discovery is triggered at submission time: Pmode and truststore are updated normally
+        //- message is sent from server 2 via JMS listener; in this case the receiver party is not in the Pmode memory
+        //we clean the Pmode memory
+        refreshPmode();
+
+        //it should trigger a lookup in SMP and the PMode context should be retrieved successfully
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, SecurityProfile.RSA, MSHRole.SENDING, false, ProcessingType.PUSH));
+    }
+
+    @Test
+    public void c1SubmitsMessageOnServer1_messageSendingFromC2ToC3IsDoneOnServer2NoSecurityProfile() throws EbMS3Exception, XmlProcessingException, IOException {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 
         //clean up

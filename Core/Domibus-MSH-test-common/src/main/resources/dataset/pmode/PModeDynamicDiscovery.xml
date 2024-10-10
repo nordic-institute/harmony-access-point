@@ -65,6 +65,7 @@
         </payloadProfiles>
         <securities>
             <security name="eDeliveryAS4Policy" policy="eDeliveryAS4Policy.xml" signatureMethod="RSA_SHA256"/>
+            <security name="eDeliveryAS4PolicyRSA" policy="eDeliveryAS4Policy.xml" profile="RSA" signatureMethod="RSA_SHA256"/>
         </securities>
         <errorHandlings>
             <errorHandling name="demoErrorHandling"
@@ -99,6 +100,15 @@
                               receptionAwareness="receptionAwareness"
                               errorHandling="demoErrorHandling"
                               compressPayloads="true"/>
+            <legConfiguration name="pushTestcase1tc1ActionRSA"
+                              service="testService1"
+                              action="tc1Action"
+                              defaultMpc="defaultMpc"
+                              reliability="AS4Reliability"
+                              security="eDeliveryAS4PolicyRSA"
+                              receptionAwareness="receptionAwareness"
+                              errorHandling="demoErrorHandling"
+                              compressPayloads="true"/>
             <legConfiguration name="testServiceCase" reliability="AS4Reliability" security="eDeliveryAS4Policy"
                               receptionAwareness="receptionAwareness" service="testService" action="testAction"
                               defaultMpc="defaultMpc" propertySet="eDeliveryPropertySet"
@@ -115,6 +125,19 @@
             </initiatorParties>
             <legs>
                 <leg name="pushTestcase1tc1Action"/>
+                <leg name="testServiceCase"/>
+            </legs>
+        </process>
+        <process name="tc1ProcessRSA"
+                 mep="oneway"
+                 binding="push"
+                 initiatorRole="defaultInitiatorRole"
+                 responderRole="defaultResponderRole">
+            <initiatorParties>
+                <initiatorParty name="blue_gw"/>
+            </initiatorParties>
+            <legs>
+                <leg name="pushTestcase1tc1ActionRSA"/>
                 <leg name="testServiceCase"/>
             </legs>
         </process>

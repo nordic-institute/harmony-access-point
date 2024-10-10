@@ -206,6 +206,32 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, false);
     }
 
+    /* Method finds MessageExchangeConfiguration for given user message and role. If property domibus.smlzone
+     * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
+     */
+    @Override
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+        try {
+            final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
+
+            if (useDynamicDiscovery()) {
+                //the party was discovered a while ago and is still cached in the PMode memory and found above; we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
+                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
+            }
+            return userMessageExchangeContext;
+        } catch (final EbMS3Exception e) {
+            if (useDynamicDiscovery()) {
+                LOG.info("PmodeKey/receiver public certificate not found, starting the dynamic discovery process: [{}]", e.getMessage());
+                doDynamicDiscovery(userMessage, mshRole);
+            } else {
+                LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
+                throw e;
+            }
+        }
+        LOG.debug("Recalling findUserMessageExchangeContext after the dynamic discovery");
+        return super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
+    }
+
     protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
         //get the party name eg blue_gw
         final String partyToNameValue = userMessageExchangeContext.getReceiverParty();
