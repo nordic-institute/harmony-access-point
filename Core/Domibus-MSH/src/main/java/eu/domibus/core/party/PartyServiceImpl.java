@@ -419,7 +419,7 @@ public class PartyServiceImpl implements PartyService {
         Parties parties = businessProcesses.getPartiesXml();
 
         List<eu.domibus.common.model.configuration.Party> removedParties = parties.getParty().stream()
-                .filter(existingP -> !newParties.stream().anyMatch(newP -> newP.getName().equals(existingP.getName())))
+                .filter(existingP -> newParties.stream().noneMatch(newP -> newP.getName().equals(existingP.getName())))
                 .collect(toList());
         preventGatewayPartyRemoval(removedParties);
 
@@ -511,29 +511,15 @@ public class PartyServiceImpl implements PartyService {
 
     @Override
     public List<ValidationIssue> updateParties(List<Party> partyList, Map<String, String> partyToCertificateMap) throws PModeValidationException {
-
         sanitizeParties(partyList);
 
         validatePartyCertificates(partyToCertificateMap);
 
-        final PModeArchiveInfo currentPmode = pModeProvider.getCurrentPmode();
-        if (currentPmode == null) {
-            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not update PMode parties: PMode not found!");
-        }
-
-        ConfigurationRaw rawConfiguration = pModeProvider.getRawConfiguration(currentPmode.getId());
-
-        Configuration configuration;
-        try {
-            configuration = pModeProvider.getPModeConfiguration(rawConfiguration.getXml());
-        } catch (XmlProcessingException e) {
-            LOG.error("Error reading current PMode", e);
-            throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
-        }
+        Configuration configuration = getCurrentConfiguration();
 
         ReplacementResult replacementResult = replaceParties(partyList, configuration);
 
-        List<ValidationIssue> result = updateConfiguration(rawConfiguration.getConfigurationDate(), replacementResult.getUpdatedConfiguration());
+        List<ValidationIssue> result = updateConfiguration(configuration.getModificationTime(), replacementResult.getUpdatedConfiguration());
 
         updatePartyCertificate(partyToCertificateMap, replacementResult);
 
@@ -660,13 +646,13 @@ public class PartyServiceImpl implements PartyService {
     public void createParty(final Party party, final String certificateContent) throws PModeException {
 
         //read PMode configuration
-        Configuration configuration = getConfiguration();
+        Configuration configuration = getCurrentConfiguration();
 
         //check if party exists
         final String partyName = party.getName();
-        eu.domibus.common.model.configuration.Party partyFound =
-                configuration.getBusinessProcesses().getPartiesXml().getParty().stream().filter(p -> p.getName().equalsIgnoreCase(partyName)).findFirst().orElse(null);
-        if (partyFound != null) {
+        boolean partyExists = configuration.getBusinessProcesses().getPartiesXml().getParty().stream()
+                        .anyMatch(p -> p.getName().equalsIgnoreCase(partyName));
+        if (partyExists) {
             throw new PModeException(DomibusCoreErrorCode.DOM_003, "Party with partyName=[" + partyName + "] already exists!");
         }
 
@@ -797,7 +783,7 @@ public class PartyServiceImpl implements PartyService {
         checkPartyInUse(partyName);
 
         //read actual PMode configuration
-        Configuration configuration = getConfiguration();
+        Configuration configuration = getCurrentConfiguration();
         initConfigurationParties(configuration);
 
         //get all parties
@@ -913,7 +899,7 @@ public class PartyServiceImpl implements PartyService {
         checkPartyInUse(partyName);
 
         //read actual PMode configuration
-        Configuration configuration = getConfiguration();
+        Configuration configuration = getCurrentConfiguration();
         initConfigurationParties(configuration);
 
         //get all parties
@@ -975,20 +961,18 @@ public class PartyServiceImpl implements PartyService {
      *
      * @return Configuration object
      */
-    protected Configuration getConfiguration() throws PModeException {
-        //read current configuration
+    protected Configuration getCurrentConfiguration() throws PModeException {
         final PModeArchiveInfo pModeArchiveInfo = pModeProvider.getCurrentPmode();
         if (pModeArchiveInfo == null) {
-            throw new IllegalStateException("Could not create a Party: PMode not found!");
+            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find pMode");
         }
         ConfigurationRaw rawConfiguration = pModeProvider.getRawConfiguration(pModeArchiveInfo.getId());
         Configuration configuration;
         try {
             configuration = pModeProvider.getPModeConfiguration(rawConfiguration.getXml());
         } catch (XmlProcessingException e) {
-            String errorMsg = "Error reading current PMode";
-            LOG.error(errorMsg, e);
-            throw new PModeException(DomibusCoreErrorCode.DOM_003, errorMsg);
+            LOG.error("Error reading current PMode", e);
+            throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
         }
 
         return configuration;

@@ -1413,7 +1413,7 @@ public class PartyServiceImplTest {
         final List<eu.domibus.common.model.configuration.Party> listParties = new ArrayList<>();
 
         new Expectations(partyService) {{
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1579,7 +1579,7 @@ public class PartyServiceImplTest {
 
             configuration.getBusinessProcesses();
             result = configurationBusinessProcesses;
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1687,7 +1687,7 @@ public class PartyServiceImplTest {
             party.getName();
             result = partyName;
 
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1764,7 +1764,7 @@ public class PartyServiceImplTest {
         }};
 
         //tested method
-        partyService.getConfiguration();
+        partyService.getCurrentConfiguration();
 
         new FullVerifications() {
         };
@@ -1796,7 +1796,7 @@ public class PartyServiceImplTest {
 
         try {
             //tested method
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             Assertions.fail("exception expected");
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof PModeException);
