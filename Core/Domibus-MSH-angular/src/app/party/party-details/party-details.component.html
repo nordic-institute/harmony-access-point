@@ -62,7 +62,7 @@
                 </fieldset>
                 <label [ngClass]="{'custom-file-upload': party.name, 'custom-file-upload-disabled': !party.name }" (click)="onImportClicked($event)">
                   <input #fileInput type="file" id="custom-file-upload" accept=".cer,.pem" (change)="uploadCertificate()">
-                  <span [ngClass]="{'custom-file-upload-inner': party.name, 'custom-file-upload-inner-disabled': !party.name }">Import</span>
+                  <span [ngClass]="{'custom-file-upload-inner': party.name, 'custom-file-upload-inner-disabled': !party.name || readOnly}">Import</span>
                 </label>
               </div>
             </mat-card-content>
@@ -95,16 +95,19 @@
                 </ngx-datatable>
 
                 <div class="edit-form-buttons">
-                  <button mat-raised-button (click)="addIdentifier()" color="primary" button-click-behaviour id="partydetails_addbutton_id" type="button">
+                  <button mat-raised-button (click)="addIdentifier()" [disabled]="readOnly"
+                          color="primary" button-click-behaviour id="partydetails_addbutton_id" type="button">
                     <mat-icon>add</mat-icon>
                     <span>New</span>
                   </button>
-                  <button mat-raised-button (click)="editIdentifier()" color="primary" id="partydetails_editbutton_id" type="button"
+                  <button mat-raised-button (click)="editIdentifier()" [disabled]="readOnly"
+                          color="primary" id="partydetails_editbutton_id" type="button"
                           [disabled]="selectedIdentifiers.length==0" button-click-behaviour>
                     <mat-icon>edit</mat-icon>
                     <span>Edit</span>
                   </button>
-                  <button mat-raised-button (click)="removeIdentifier()" color="primary" id="partydetails_removebutton_id" type="button"
+                  <button mat-raised-button (click)="removeIdentifier()" [disabled]="readOnly"
+                          color="primary" id="partydetails_removebutton_id" type="button"
                           [disabled]="selectedIdentifiers.length==0" button-click-behaviour>
                     <mat-icon>delete</mat-icon>
                     <span>Delete</span>
@@ -143,7 +146,7 @@
                       Initiator
                     </ng-template>
                     <ng-template ngx-datatable-cell-template let-row="row" let-value="row.isInitiator">
-                      <mat-checkbox [checked]="row.isInitiator" (change)="checkInitiator(row)"></mat-checkbox>
+                      <mat-checkbox [checked]="row.isInitiator" [disabled]="readOnly" (change)="checkInitiator(row)"></mat-checkbox>
                     </ng-template>
                   </ngx-datatable-column>
 
@@ -152,7 +155,7 @@
                       Responder
                     </ng-template>
                     <ng-template ngx-datatable-cell-template let-row="row" let-value="value">
-                      <mat-checkbox [checked]="row.isResponder" (change)="checkResponder(row)"></mat-checkbox>
+                      <mat-checkbox [checked]="row.isResponder" [disabled]="readOnly" (change)="checkResponder(row)"></mat-checkbox>
                     </ng-template>
                   </ngx-datatable-column>
                 </ngx-datatable>
@@ -163,7 +166,7 @@
       </div>
     </div>
 
-    <popup-edit-footer [parent]="this"></popup-edit-footer>
+    <popup-edit-footer [parent]="this" [disabled]="readOnly"></popup-edit-footer>
 
   </form>
 </mat-dialog-content>

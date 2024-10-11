@@ -80,7 +80,7 @@ public class PartyResource extends BaseResource {
         LOG.debug("Searching party with parameters name [{}], endPoint [{}], partyId [{}], processName [{}], pageStart [{}], pageSize [{}]",
                 request.getName(), request.getEndPoint(), request.getPartyId(), request.getProcess(), request.getPageStart(), request.getPageSize());
 
-        List<Party> parties = partyService.getParties(request.getName(), request.getEndPoint(), request.getPartyId(), request.getProcess(), request.getPageStart(), request.getPageSize());
+        List<Party> parties = partyService.getParties(request.getName(), request.getDynamic(), request.getEndPoint(), request.getPartyId(), request.getProcess(), request.getPageStart(), request.getPageSize());
         List<PartyResponseRo> partyResponseRos = partyCoreMapper.partyListToPartyResponseRoList(parties);
 
         flattenIdentifiers(partyResponseRos);

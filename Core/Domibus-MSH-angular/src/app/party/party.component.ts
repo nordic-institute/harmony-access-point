@@ -52,6 +52,8 @@ export class PartyComponent extends mix(BaseListComponent)
 
   pModeExists: boolean;
 
+  types = [{title: 'ALL', value: 'ALL'}, {title: 'STATIC', value: 'STATIC'}, {title: 'DYNAMIC', value: 'DYNAMIC'}];
+
   constructor(private applicationService: ApplicationContextService, private dialogsService: DialogsService,
               public partyService: PartyService, public alertService: AlertService, private http: HttpClient,
               private changeDetector: ChangeDetectorRef) {
@@ -66,6 +68,8 @@ export class PartyComponent extends mix(BaseListComponent)
     this.newParties = [];
     this.updatedParties = [];
     this.deletedParties = [];
+
+    super.filter = {type: 'ALL'};
 
     const res = await this.http.get<any>(CurrentPModeComponent.PMODE_URL + '/current').toPromise();
     if (res) {
@@ -95,6 +99,7 @@ export class PartyComponent extends mix(BaseListComponent)
   }
 
   async getDataAndSetResults(): Promise<any> {
+    // console.log('this.activeFilter=', this.activeFilter)
     return this.partyService.getData(this.activeFilter).then(data => {
       const partiesRes: PartyFilteredResult = data[0];
       const processes: ProcessRo[] = data[1];
@@ -116,6 +121,12 @@ export class PartyComponent extends mix(BaseListComponent)
         prop: 'name',
         width: 200,
         minWidth: 190,
+      },
+      {
+        name: 'Type',
+        prop: 'type',
+        width: 150,
+        minWidth: 140,
       },
       {
         name: 'End Point',
@@ -146,7 +157,7 @@ export class PartyComponent extends mix(BaseListComponent)
       }
     ];
     this.columnPicker.selectedColumns = this.columnPicker.allColumns.filter(col => {
-      return ['name', 'endpoint', 'joinedIdentifiers', 'joinedProcesses', 'actions']
+      return ['name', 'type', 'endpoint', 'joinedIdentifiers', 'joinedProcesses', 'actions']
         .indexOf(col.prop) !== -1
     })
   }
@@ -162,6 +173,14 @@ export class PartyComponent extends mix(BaseListComponent)
 
   canEdit() {
     return !!this.pModeExists && super.canEdit();
+  }
+
+  canEditRow(row: any) {
+    return true;
+  }
+
+  canDelete(): boolean {
+    return super.canEdit();
   }
 
   async doSave(): Promise<any> {
@@ -243,7 +262,8 @@ export class PartyComponent extends mix(BaseListComponent)
     const dialogRef = this.dialogsService.open(PartyDetailsComponent, {
       data: {
         edit: edited,
-        allProcesses: allProcessesCopy
+        allProcesses: allProcessesCopy,
+        readOnly: row.dynamic
       }
     });
 
@@ -298,4 +318,10 @@ export class PartyComponent extends mix(BaseListComponent)
     super.resetFilters();
   }
 
+  getEditText() {
+    if (!this.selected || this.selected.length == 0) {
+      return 'Edit';
+    }
+    return this.selected[0].dynamic ? 'View' : 'Edit';
+  }
 }

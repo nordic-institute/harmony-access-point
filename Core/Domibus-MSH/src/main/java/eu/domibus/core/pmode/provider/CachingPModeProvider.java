@@ -1292,6 +1292,7 @@ public class CachingPModeProvider extends PModeProvider {
     /**
      * Calls a method that tries to persist the pMode by using optimistic locking; needed for synchronization between nodes in the cluster
      * If more than one node tries to add some parties, the last one overrites the parties added by others
+     *
      * @param method a method that persists the pMode
      * @return number of attempts
      * @throws EbMS3Exception
@@ -1370,7 +1371,9 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public List<Party> findAllParties() {
         try {
-            return Lists.newArrayList(doGetConfiguration().getBusinessProcesses().getParties());
+            List<Party> parties = doGetConfiguration().getBusinessProcesses().getParties();
+            parties.sort(Comparator.comparing(Party::isDynamic));
+            return Lists.newArrayList(parties);
         } catch (IllegalArgumentException e) {
             return Lists.newArrayList();
         }
@@ -1683,6 +1686,7 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void persist() {
         configurationDAO.persist(this.configuration);
     }
