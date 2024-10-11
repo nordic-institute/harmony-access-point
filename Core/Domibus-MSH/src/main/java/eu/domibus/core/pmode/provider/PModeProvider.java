@@ -23,6 +23,7 @@ import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
+import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -91,6 +92,9 @@ public abstract class PModeProvider {
     @Autowired
     protected DomainContextProvider domainProvider;
 
+    @Autowired
+    PModeValidationHelper pModeValidationHelper;
+
     protected abstract void init();
 
     public abstract void refresh();
@@ -131,6 +135,29 @@ public abstract class PModeProvider {
                     currentRawConfiguration.getDescription());
         }
         return null;
+    }
+
+    /**
+     * Read latest configuration from PMode
+     *
+     * @return Configuration object
+     */
+    @Transactional
+    public Configuration getCurrentConfiguration() throws PModeException {
+        final PModeArchiveInfo pModeArchiveInfo = getCurrentPmode();
+        if (pModeArchiveInfo == null) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find pMode");
+        }
+        ConfigurationRaw rawConfiguration = getRawConfiguration(pModeArchiveInfo.getId());
+        Configuration configuration;
+        try {
+            configuration = getPModeConfiguration(rawConfiguration.getXml());
+        } catch (XmlProcessingException e) {
+            LOG.error("Error reading current PMode", e);
+            throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
+        }
+
+        return configuration;
     }
 
     @Transactional(propagation = Propagation.REQUIRED)

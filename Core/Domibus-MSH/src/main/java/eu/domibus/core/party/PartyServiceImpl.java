@@ -931,20 +931,22 @@ public class PartyServiceImpl implements PartyService {
      * @return Configuration object
      */
     protected Configuration getCurrentConfiguration() throws PModeException {
-        final PModeArchiveInfo pModeArchiveInfo = pModeProvider.getCurrentPmode();
-        if (pModeArchiveInfo == null) {
-            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find pMode");
-        }
-        ConfigurationRaw rawConfiguration = pModeProvider.getRawConfiguration(pModeArchiveInfo.getId());
-        Configuration configuration;
-        try {
-            configuration = pModeProvider.getPModeConfiguration(rawConfiguration.getXml());
-        } catch (XmlProcessingException e) {
-            LOG.error("Error reading current PMode", e);
-            throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
-        }
+        return pModeProvider.getCurrentConfiguration();
 
-        return configuration;
+//        final PModeArchiveInfo pModeArchiveInfo = pModeProvider.getCurrentPmode();
+//        if (pModeArchiveInfo == null) {
+//            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find pMode");
+//        }
+//        ConfigurationRaw rawConfiguration = pModeProvider.getRawConfiguration(pModeArchiveInfo.getId());
+//        Configuration configuration;
+//        try {
+//            configuration = pModeProvider.getPModeConfiguration(rawConfiguration.getXml());
+//        } catch (XmlProcessingException e) {
+//            LOG.error("Error reading current PMode", e);
+//            throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
+//        }
+//
+//        return configuration;
     }
 
     /**

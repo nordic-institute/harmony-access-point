@@ -5,6 +5,7 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeArchiveInfo;
+import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.SecurityProfile;
@@ -331,6 +332,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public PModeArchiveInfo getCurrentPmode() {
         return getCurrentPModeProvider().getCurrentPmode();
+    }
+
+    @Override
+    public Configuration getCurrentConfiguration() throws PModeException {
+        return getCurrentPModeProvider().getCurrentConfiguration();
     }
 
     @Override
