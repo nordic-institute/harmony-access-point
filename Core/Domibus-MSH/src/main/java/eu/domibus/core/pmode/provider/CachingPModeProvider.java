@@ -6,6 +6,7 @@ import eu.domibus.api.model.AgreementRefEntity;
 import eu.domibus.api.model.PartyId;
 import eu.domibus.api.model.ServiceEntity;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.pmode.PModeValidationException;
@@ -20,6 +21,7 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.PullProcessValidator;
+import eu.domibus.core.pmode.CallableMethod;
 import eu.domibus.core.pmode.ProcessPartyExtractorProvider;
 import eu.domibus.core.pmode.ProcessTypePartyExtractor;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
@@ -32,10 +34,12 @@ import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Nullable;
+import javax.persistence.OptimisticLockException;
 import java.net.URI;
 import java.util.*;
 import java.util.function.Function;
@@ -43,7 +47,8 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.ebms3.MessageExchangePattern.*;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static org.apache.commons.lang3.StringUtils.*;
+import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
+import static org.apache.commons.lang3.StringUtils.isEmpty;
 
 /**
  * @author Cosmin Baciu, Thomas Dussart, Ioana Dragusanu
@@ -86,7 +91,6 @@ public class CachingPModeProvider extends PModeProvider {
         configurationLock = ConfigurationLockContainer.getForDomain(domain);
     }
 
-
     public Configuration doGetConfiguration() {
         if (this.configuration == null) {
             synchronized (configurationLock) {
@@ -98,9 +102,8 @@ public class CachingPModeProvider extends PModeProvider {
         return this.configuration;
     }
 
-    @Transactional(readOnly=true)
-    public Configuration getConfiguration()
-    {
+    @Transactional(readOnly = true)
+    public Configuration getConfiguration() {
         return this.doGetConfiguration();
     }
 
@@ -692,7 +695,8 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public String findPartyName(String partyId, String partyIdType) throws EbMS3Exception {
-        for (final Party party : this.doGetConfiguration().getBusinessProcesses().getParties()) {
+        List<Party> parties = new ArrayList<>(this.doGetConfiguration().getBusinessProcesses().getParties());
+        for (final Party party : parties) {
             if (identifiersMatching(partyId, partyIdType, party.getIdentifiers())) {
                 return party.getName();
             }
@@ -802,19 +806,47 @@ public class CachingPModeProvider extends PModeProvider {
         throw new ConfigurationException("No matching receiver party found with name: " + partyKey);
     }
 
-    @Override
+    /**
+     * Removes party from the list of responderParties from all processes->responderParties
+     */
     public synchronized void removeReceiverParty(String partyName) {
+        //Removes party from the list of responderParties from all processes->responderParties
         final List<Process> allProcesses = findAllProcesses();
         for (Process process : allProcesses) {
             final Party removedParty = process.removeResponder(partyName);
             if (removedParty != null) {
-                LOG.info("Removed party [{}] from process [{}] ->responderParties [{}]", partyName, process.getName());
+                LOG.info("Removed party [{}] from process [{}] ->responderParties", partyName, process.getName());
+            }
+        }
+    }
+
+    /**
+     * Removes party from the list of initiatorParties from all processes->initiatorParties
+     */
+    public synchronized void removeInitiatorParty(String partyName) {
+        //Removes party from the list of initiatorParties from all processes->initiatorParties
+        final List<Process> allProcesses = findAllProcesses();
+        for (Process process : allProcesses) {
+            final Party removedParty = process.removeInitiator(partyName);
+            if (removedParty != null) {
+                LOG.info("Removed party [{}] from process [{}] -> initiatorParties", partyName, process.getName());
             }
         }
     }
 
     @Override
     public synchronized Party removeParty(String partyName) {
+        Party party = doRemoveParty(partyName);
+        if (party == null) {
+            LOG.info("Could not remove party [{}]", partyName);
+            return null;
+        }
+        removeReceiverParty(partyName);
+        removeInitiatorParty(partyName);
+        return party;
+    }
+
+    private Party doRemoveParty(String partyName) {
         //remove from businessProcesses->parties
         final List<Party> partyList = this.doGetConfiguration().getBusinessProcesses().getParties();
         final Iterator<Party> partyIterator = partyList.iterator();
@@ -826,6 +858,7 @@ public class CachingPModeProvider extends PModeProvider {
                 return party;
             }
         }
+        LOG.debug("Could not find party [{}] to remove in the party list: businessProcesses->parties", partyName);
         return null;
     }
 
@@ -905,7 +938,7 @@ public class CachingPModeProvider extends PModeProvider {
      * {@inheritDoc}
      */
     @Override
-    public  LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
+    public LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
         LegConfiguration legConfiguration;
         final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
         if (areMultipleLegsSupported) {
@@ -923,10 +956,8 @@ public class CachingPModeProvider extends PModeProvider {
      * Security Profiles defined
      *
      * @param pModeKey the PModeKey used to identify the process
-     *
-     * @throws SecurityProfileException thrown if no Security Profile can be determined based on the current configuration from domibus.properties
-     *
      * @return the determined LegConfiguration when multiple legs support with same configuration but different Security Profile is enabled
+     * @throws SecurityProfileException thrown if no Security Profile can be determined based on the current configuration from domibus.properties
      */
     private LegConfiguration getLegConfigurationForMultipleLegsSupport(String pModeKey) throws SecurityProfileException {
         boolean legacySingleAliasKeystore = securityProfileService.isLegacySingleAliasKeystoreDefined();
@@ -1225,6 +1256,71 @@ public class CachingPModeProvider extends PModeProvider {
             result.add(process);
         }
         return result;
+    }
+
+    @Override
+    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
+        try {
+            synchronizedCall(() -> doRemovePartiesAndPersist(partyNamesToDelete));
+        } catch (EbMS3Exception ignored) {
+            LOG.trace("Ignored exception ", ignored);
+        }
+    }
+
+    /**
+     * Delete the provided parties from the PMode party list businessProcesses->parties and from each process initiator and responder parties
+     */
+    @Override
+    public void removeParties(List<String> partyNames) {
+        for (String partyName : partyNames) {
+            final Domain currentDomain = domainProvider.getCurrentDomain();
+            LOG.info("Deleting from the PMode the party with alias [{}] for domain [{}]", partyName, currentDomain);
+
+            removeParty(partyName);
+        }
+    }
+
+    private void doRemovePartiesAndPersist(List<String> partyNamesToDelete) {
+        removeParties(partyNamesToDelete);
+
+        persist();
+
+        LOG.debug("Signaling deleted parties [{}] from pMode", partyNamesToDelete);
+        signalService.signalDeletePmodeParties(partyNamesToDelete);
+    }
+
+    /**
+     * Calls a method that tries to persist the pMode by using optimistic locking; needed for synchronization between nodes in the cluster
+     * If more than one node tries to add some parties, the last one overrites the parties added by others
+     * @param method a method that persists the pMode
+     * @return number of attempts
+     * @throws EbMS3Exception
+     */
+    public int synchronizedCall(CallableMethod method) throws EbMS3Exception {
+        synchronized (configurationLock) {
+            int maxAttempts = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PMODE_UPDATE_LOCK_OPTIMISTIC_ATTEMPTS_MAX);
+            // always try at least once
+            maxAttempts = maxAttempts <= 0 ? 1 : maxAttempts;
+
+            for (int attemptNo = 0; attemptNo < maxAttempts; attemptNo++) {
+                try {
+                    LOG.trace("Executing method [{}] at attempt no [{}]", method.getClass(), attemptNo);
+
+                    method.execute();
+
+                    LOG.trace("Executed method [{}] at attempt no [{}]", method.getClass(), attemptNo);
+                    return attemptNo;
+                } catch (OptimisticLockException | ObjectOptimisticLockingFailureException ex) {
+                    // checks here to avoind unnecessary refresh
+                    if (attemptNo == maxAttempts - 1) {
+                        throw new DomibusSynchronizationException("Could not persist pMode after " + maxAttempts + " retrials", ex);
+                    }
+                    LOG.warn("Could not execute [{}] due to conflict (optimistic locking failed); retrying [{}] time...", method.getClass(), attemptNo + 1, ex);
+                    refresh();
+                }
+            }
+            throw new DomibusSynchronizationException("Could not persist pMode after " + maxAttempts + " attempts");
+        }
     }
 
     protected boolean hasLeg(Process process, String legName) {
@@ -1581,4 +1677,14 @@ public class CachingPModeProvider extends PModeProvider {
 
         LOG.info("Current PMode content: \n[{}]", sb);
     }
+
+    @Override
+    public void addPersistedParty(Configuration persistedConfiguration, Party party) {
+    }
+
+    @Override
+    public void persist() {
+        configurationDAO.persist(this.configuration);
+    }
+
 }

@@ -76,7 +76,6 @@ public class PartyExtResourceIT extends AbstractTomcatTestIT {
 
     @Test
     public void addAndRemoveParty() throws Exception {
-
         PartyDTO partyDTO = new PartyDTO();
         partyDTO.setName("newParty");
         PartyIdentifierDTO partyIdentifierDTO = new PartyIdentifierDTO();

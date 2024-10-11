@@ -31,7 +31,7 @@ import eu.domibus.core.monitoring.ConnectionMonitoringJob;
 import eu.domibus.core.monitoring.ConnectionMonitoringSelfJob;
 import eu.domibus.core.monitoring.DeleteReceivedTestMessageHistoryJob;
 import eu.domibus.core.payload.temp.TemporaryPayloadCleanerJob;
-import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupsJob;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryPartiesCleanupJob;
 import eu.domibus.core.user.multitenancy.ActivateSuspendedSuperUsersJob;
 import eu.domibus.core.user.plugin.job.ActivateSuspendedPluginUsersJob;
 import eu.domibus.core.user.ui.job.ActivateSuspendedUsersJob;
@@ -696,7 +696,7 @@ public class DomainSchedulerFactoryConfiguration {
     @Bean
     public JobDetailFactoryBean dynamicDiscoveryCertificatesCleanupJob() {
         JobDetailFactoryBean obj = new JobDetailFactoryBean();
-        obj.setJobClass(DynamicDiscoveryLookupsJob.class);
+        obj.setJobClass(DynamicDiscoveryPartiesCleanupJob.class);
         obj.setDurability(true);
         return obj;
     }

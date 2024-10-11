@@ -1372,6 +1372,9 @@
             <column name="PASSWORD" type="VARCHAR(255)"/>
             <column name="USERNAME" type="VARCHAR(255)"/>
             <column name="FK_BUSINESSPROCESS" type="BIGINT"/>
+            <column name="DYNAMIC" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
@@ -1388,7 +1391,8 @@
         <createIndex indexName="IDX_FK_PARTY_BP" tableName="TB_PM_PARTY">
             <column name="FK_BUSINESSPROCESS"/>
         </createIndex>
-
+<!--        EDELIVERY-14122-->
+<!--        <addUniqueConstraint columnNames="NAME" constraintName="UK_PM_PARTY_NAME" tableName="TB_PM_PARTY"/>-->
 
         <createTable tableName="TB_PM_CONFIGURATION">
             <column name="ID_PK" type="BIGINT" autoIncrement="true">
@@ -1396,6 +1400,10 @@
             </column>
             <column name="FK_BUSINESSPROCESSES" type="BIGINT"/>
             <column name="FK_PARTY" type="BIGINT"/>
+            <column name="VERSION" type="INT" defaultValueNumeric="0" remarks="Used for optimistic locking mechanism" >
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSION_SUPPORT" type="VARCHAR(255)" remarks="Used for optimistic locking mechanism"/>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
@@ -2229,6 +2237,8 @@
             <column name="PASSWORD_MOD" type="BOOLEAN"/>
             <column name="USERNAME" type="VARCHAR(255)"/>
             <column name="USERNAME_MOD" type="BOOLEAN"/>
+            <column name="DYNAMIC" type="BOOLEAN"/>
+            <column name="DYNAMIC_MOD" type="BOOLEAN"/>
         </createTable>
         <addForeignKeyConstraint baseColumnNames="REV" baseTableName="TB_PM_PARTY_AUD" constraintName="FK_PARTY_AUD_REV"
                                  deferrable="false" initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"

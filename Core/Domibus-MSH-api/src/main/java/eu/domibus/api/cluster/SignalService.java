@@ -1,5 +1,6 @@
 package eu.domibus.api.cluster;
 
+import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 
 import java.util.List;
@@ -87,4 +88,6 @@ public interface SignalService {
     void signalKeyStoreUpdate(Domain domain);
 
     void signalDomainsRemoved(String domainCode);
+
+    void signalPModePartyAdded(String name);
 }

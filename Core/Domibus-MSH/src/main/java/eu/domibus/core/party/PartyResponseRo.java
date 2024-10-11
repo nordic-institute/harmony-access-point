@@ -21,6 +21,8 @@ public class PartyResponseRo {
 
     protected String userName;
 
+    protected boolean dynamic;
+
     /**
      * Custom annotation to add some additional characters to be permitted by black-list/white-list validation
      * The endpoint property can contain the specified characters so we must permit this
@@ -129,5 +131,13 @@ public class PartyResponseRo {
 
     public void setCertificateContent(String certificateContent) {
         this.certificateContent = certificateContent;
+    }
+
+    public boolean isDynamic() {
+        return dynamic;
+    }
+
+    public void setDynamic(boolean dynamic) {
+        this.dynamic = dynamic;
     }
 }
