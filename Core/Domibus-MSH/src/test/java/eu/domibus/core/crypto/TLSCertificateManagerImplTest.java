@@ -2,7 +2,6 @@ package eu.domibus.core.crypto;
 
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
-import eu.domibus.api.cxf.TLSReaderService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
@@ -19,14 +18,12 @@ import mockit.Tested;
 import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.cxf.configuration.security.KeyStoreType;
-import org.apache.cxf.configuration.security.TLSClientParametersType;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * @author Ion Perpegel
@@ -37,9 +34,6 @@ public class TLSCertificateManagerImplTest {
 
     @Tested
     TLSCertificateManagerImpl tlsCertificateManager;
-
-    @Injectable
-    private TLSReaderService tlsReaderService;
 
     @Injectable
     private CertificateService certificateService;
@@ -146,23 +140,6 @@ public class TLSCertificateManagerImplTest {
         }};
     }
 
-    @Test
-    public void getTruststoreParams(@Injectable TLSClientParametersType params, @Injectable KeyStoreType trustStore, @Injectable Domain domain) {
-        new Expectations(tlsCertificateManager) {{
-            domibusConfigurationService.isSingleTenantAware();
-            result = false;
-            domainProvider.getCurrentDomain();
-            result = domain;
-            tlsReaderService.getTlsTrustStoreConfiguration(domain.getCode());
-            result = Optional.of(params);
-            params.getTrustManagers().getKeyStore();
-            result = trustStore;
-        }};
-
-        Optional<KeyStoreType> result = tlsCertificateManager.getTruststoreParams();
-
-        Assertions.assertEquals(trustStore, result.get());
-    }
 
     @Test
     public void resetTLSTruststore(@Injectable Domain domain) {
@@ -174,7 +151,6 @@ public class TLSCertificateManagerImplTest {
         tlsCertificateManager.resetTLSTruststore();
 
         new Verifications() {{
-            tlsReaderService.reset(domain.getCode());
             signalService.signalTLSTrustStoreUpdate(domain);
         }};
     }

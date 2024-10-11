@@ -4,6 +4,7 @@ import eu.domibus.api.multitenancy.DomainsAware;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.security.TrustStoreEntry;
+import org.apache.cxf.configuration.jsse.TLSClientParameters;
 
 import java.util.List;
 
@@ -15,7 +16,8 @@ import java.util.List;
  */
 public interface TLSCertificateManager extends DomainsAware {
 
-    public final static String TLS_TRUSTSTORE_NAME = "TLS.truststore";
+    String TLS_TRUSTSTORE_NAME = "TLS.truststore";
+    String TLS_KEYSTORE_NAME = "TLS.keystore";
 
     /**
      * Replaces the truststore pointed by the store info with the one provided as parameters
@@ -63,4 +65,13 @@ public interface TLSCertificateManager extends DomainsAware {
     KeystorePersistenceInfo getPersistenceInfo();
 
     String getStoreFileExtension();
+
+    /**
+     * Resets the TLS truststore cache on the local machine and other nodes in the cluster
+     */
+    void resetTLSTruststore();
+
+    TLSClientParameters getTlsClientParameters(String domainCode);
+
+    void reset(String domainCode);
 }

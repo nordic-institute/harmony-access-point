@@ -1,11 +1,11 @@
 package eu.domibus.core.crypto;
 
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
 import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.crypto.TLSCertificateManager;
-import eu.domibus.api.cxf.TLSReaderService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
@@ -15,18 +15,28 @@ import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
+import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.cxf.configuration.security.KeyStoreType;
-import org.apache.cxf.configuration.security.TLSClientParametersType;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.cxf.configuration.jsse.TLSClientParameters;
+import org.apache.cxf.configuration.security.FiltersType;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
+import javax.net.ssl.KeyManager;
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import java.security.KeyStore;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
@@ -38,11 +48,14 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 public class TLSCertificateManagerImpl implements TLSCertificateManager {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSCertificateManagerImpl.class);
 
-    KeystorePersistenceInfoImpl persistenceInfo = new KeystorePersistenceInfoImpl();
+    private static final String TLS_CACHE = "tlsCache";
 
-    private final TLSReaderService tlsReaderService;
+    TlsTrustStorePersistenceInfoImpl tlsTruststorePersistenceInfo = new TlsTrustStorePersistenceInfoImpl();
+    TlsKeyStorePersistenceInfoImpl tlsKeystorePersistenceInfo = new TlsKeyStorePersistenceInfoImpl();
 
     private final CertificateService certificateService;
+
+    private final DomibusLocalCacheService domibusLocalCacheService;
 
     private final DomainContextProvider domainProvider;
 
@@ -60,8 +73,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     protected final DomainContextProvider domainContextProvider;
 
-    public TLSCertificateManagerImpl(TLSReaderService tlsReaderService,
-                                     CertificateService certificateService,
+    public TLSCertificateManagerImpl(CertificateService certificateService,
                                      DomainContextProvider domainProvider,
                                      SignalService signalService,
                                      DomibusConfigurationService domibusConfigurationService,
@@ -69,8 +81,8 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
                                      CertificateHelper certificateHelper,
                                      DomibusPropertyProvider domibusPropertyProvider,
                                      DomibusRawPropertyProvider domibusRawPropertyProvider,
-                                     DomainContextProvider domainContextProvider) {
-        this.tlsReaderService = tlsReaderService;
+                                     DomainContextProvider domainContextProvider,
+                                     DomibusLocalCacheService domibusLocalCacheService) {
         this.certificateService = certificateService;
         this.domainProvider = domainProvider;
         this.signalService = signalService;
@@ -80,6 +92,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
         this.domainContextProvider = domainContextProvider;
+        this.domibusLocalCacheService = domibusLocalCacheService;
     }
 
     @Override
@@ -88,7 +101,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         String storeFileName = contentInfo.getFileName();
         boolean replaced;
         try {
-            replaced = certificateService.replaceStore(contentInfo, persistenceInfo, true);
+            replaced = certificateService.replaceStore(contentInfo, tlsTruststorePersistenceInfo, true);
         } catch (CryptoException ex) {
             throw new CryptoException(String.format("Error while replacing the store [%s] with content of the file named [%s].", storeName, storeFileName), ex);
         }
@@ -149,7 +162,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     @Override
     public KeystorePersistenceInfo getPersistenceInfo() {
-        return persistenceInfo;
+        return tlsTruststorePersistenceInfo;
     }
 
     @Override
@@ -170,38 +183,11 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         certificateService.saveStoresFromDBToDisk(getPersistenceInfo(), domains);
     }
 
-    void setTlsTrustStoreType(String type) {
-        final String domainCode = getDomainCode();
-        tlsReaderService.updateType(domainCode, type);
-    }
-
-    void setTlsTrustStoreFileLocation(String fileLocation) {
-        final String domainCode = getDomainCode();
-        tlsReaderService.updateLocation(domainCode, fileLocation);
-    }
-
-    void setTlsTrustStorePassword(String password) {
-        final String domainCode = getDomainCode();
-        tlsReaderService.updatePassword(domainCode, password);
-    }
-
-    protected Optional<KeyStoreType> getTruststoreParams() {
-        final String domainCode = getDomainCode();
-        Optional<TLSClientParametersType> tlsParams = tlsReaderService.getTlsTrustStoreConfiguration(domainCode);
-        return tlsParams.map(params -> {
-            KeyStoreType result = params.getTrustManagers().getKeyStore();
-            LOG.debug("TLS parameters for domain [{}] are [{}]", domainCode, result);
-            return Optional.of(result);
-        }).orElseGet(() -> {
-            LOG.info("TLS parameters for domain [{}] could not be read.", domainCode);
-            return Optional.empty();
-        });
-    }
-
-    protected void resetTLSTruststore() {
+    @Override
+    public void resetTLSTruststore() {
         Domain domain = domainProvider.getCurrentDomain();
         String domainCode = domain != null ? domain.getCode() : null;
-        tlsReaderService.reset(domainCode);
+        reset(domainCode);
         signalService.signalTLSTrustStoreUpdate(domain);
     }
 
@@ -216,7 +202,116 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         return domainCode;
     }
 
-    class KeystorePersistenceInfoImpl implements KeystorePersistenceInfo {
+    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = TLS_CACHE, key = "#domainCode")
+    @Override
+    public TLSClientParameters getTlsClientParameters(String domainCode) {
+        final TLSClientParameters tlsClientParameters = new TLSClientParameters();
+
+        KeyManager keyManager = null;
+        final String tlsKeystoreFileLocation = tlsKeystorePersistenceInfo.getFileLocation();
+        if (StringUtils.isNotBlank(tlsKeystoreFileLocation)) {
+            LOG.debug("Getting the KeyManager from location [{}] for domain [{}].", tlsKeystoreFileLocation, domainCode);
+            keyManager = getKeyManager();
+            List<KeyManager> keyManagers = new ArrayList<>();
+            keyManagers.add(keyManager);
+            tlsClientParameters.setKeyManagers(keyManagers.toArray(new KeyManager[0]));
+        }
+
+        TrustManager trustManager = null;
+        final String tlsTruststoreFileLocation = tlsTruststorePersistenceInfo.getFileLocation();
+        if (StringUtils.isNotBlank(tlsTruststoreFileLocation)) {
+            LOG.debug("Getting the TrustManager from location [{}] for domain [{}].", tlsTruststoreFileLocation, domainCode);
+            trustManager = getTrustManager();
+            List<TrustManager> trustManagers = new ArrayList<>();
+            trustManagers.add(trustManager);
+            tlsClientParameters.setTrustManagers(trustManagers.toArray(new TrustManager[0]));
+        }
+
+        if (keyManager == null && trustManager == null) {
+            LOG.debug("No keyManager and trustManager found for domain [{}].", domainCode);
+            return null;
+        }
+
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        boolean disableCNCheck = domibusPropertyProvider.getBooleanProperty(currentDomain, DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK);
+        LOG.debug("Setting disableCNCheck to [{}] for domain [{}].", disableCNCheck, domainCode);
+        tlsClientParameters.setDisableCNCheck(disableCNCheck);
+
+        String secureSecureSocketProtocol = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_SECURITY_TLS_SECURE_SOCKET_PROTOCOL);
+        LOG.debug("Setting secureSocketProtocol to [{}] for domain [{}].", secureSecureSocketProtocol, domainCode);
+        tlsClientParameters.setSecureSocketProtocol(secureSecureSocketProtocol);
+
+        final List<String> includedCipherSuites = getIncludedCipherSuites();
+        final List<String> excludedCipherSuites = getExcludedCipherSuites();
+        if (CollectionUtils.isNotEmpty(includedCipherSuites) || CollectionUtils.isEmpty(excludedCipherSuites)) {
+            FiltersType cipherSuitesFilterType = new FiltersType();
+
+            if (CollectionUtils.isEmpty(excludedCipherSuites)) {
+                LOG.debug("Setting includedCipherSuites to [{}] for domain [{}].", includedCipherSuites, domainCode);
+
+                cipherSuitesFilterType.getExclude().addAll(excludedCipherSuites);
+            }
+            if (CollectionUtils.isNotEmpty(includedCipherSuites)) {
+                LOG.debug("Setting excludedCipherSuites to [{}] for domain [{}].", excludedCipherSuites, domainCode);
+                cipherSuitesFilterType.getInclude().addAll(includedCipherSuites);
+            }
+            tlsClientParameters.setCipherSuitesFilter(cipherSuitesFilterType);
+        }
+        return tlsClientParameters;
+    }
+
+    protected List<String> getIncludedCipherSuites() {
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        String cipherSuitesList = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_SECURITY_TLS_CIPHER_SUITES_INCLUDED);
+        return getChiperSuitesAsList(cipherSuitesList);
+    }
+
+    protected List<String> getExcludedCipherSuites() {
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        String cipherSuitesList = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_SECURITY_TLS_CIPHER_SUITES_EXCLUDED);
+        return getChiperSuitesAsList(cipherSuitesList);
+    }
+
+    protected List<String> getChiperSuitesAsList(String cipherSuitesList) {
+        if (StringUtils.isBlank(cipherSuitesList)) {
+            return null;
+        }
+        return Arrays.asList(cipherSuitesList.split("#"));
+    }
+
+
+    private KeyManager getKeyManager() {
+        try {
+            KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+            KeyStore keyStore = certificateService.getStore(tlsKeystorePersistenceInfo);
+            keyManagerFactory.init(keyStore, tlsKeystorePersistenceInfo.getPassword().toCharArray());
+            KeyManager[] keyManagers = keyManagerFactory.getKeyManagers();
+            return keyManagers.length > 0 ? keyManagers[0] : null;
+        } catch (Exception e) {
+            throw new ConfigurationException("Error getting the KeyManager", e);
+        }
+    }
+
+    protected TrustManager getTrustManager() {
+        try {
+            TrustManagerFactory trustManagerFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            KeyStore trustStore = certificateService.getStore(getPersistenceInfo());
+            trustManagerFactory.init(trustStore);
+            TrustManager[] trustManagers = trustManagerFactory.getTrustManagers();
+            return trustManagers[0];
+        } catch (Exception e) {
+            throw new ConfigurationException("Error getting the TrustManager", e);
+        }
+    }
+
+    @CacheEvict(value = TLS_CACHE, key = "#domainCode")
+    @Override
+    public void reset(String domainCode) {
+        LOG.trace("Evicting the TLS and dispatchClient caches.");
+        this.domibusLocalCacheService.clearCache(DomibusLocalCacheService.DISPATCH_CLIENT);
+    }
+
+    class TlsTrustStorePersistenceInfoImpl implements KeystorePersistenceInfo {
 
         @Override
         public String getName() {
@@ -275,7 +370,69 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
         protected Domain getDomainCode() {
             return domainContextProvider.getCurrentDomain();
+        }
+    }
 
+
+    class TlsKeyStorePersistenceInfoImpl implements KeystorePersistenceInfo {
+
+        @Override
+        public String getName() {
+            return TLS_KEYSTORE_NAME;
+        }
+
+        @Override
+        public String getFileLocation() {
+            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION);
+        }
+
+        @Override
+        public boolean isOptional() {
+            return true;
+        }
+
+        @Override
+        public String getType() {
+            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE);
+        }
+
+        @Override
+        public String getPassword() {
+            return domibusRawPropertyProvider.getRawPropertyValue(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD);
+        }
+
+        @Override
+        public void updatePassword(String password) {
+            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD, password);
+        }
+
+        @Override
+        public void updateType(String type) {
+            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE, type);
+        }
+
+        @Override
+        public void updateFileLocation(String fileLocation) {
+            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION, fileLocation);
+        }
+
+        @Override
+        public boolean isDownloadable() {
+            return true;
+        }
+
+        @Override
+        public boolean isReadOnly() {
+            return false;
+        }
+
+        @Override
+        public String toString() {
+            return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
+        }
+
+        protected Domain getDomainCode() {
+            return domainContextProvider.getCurrentDomain();
         }
     }
 }

@@ -1,5 +1,6 @@
 package eu.domibus.core.ebms3.sender.client;
 
+import eu.domibus.api.crypto.TLSCertificateManager;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
@@ -64,7 +65,7 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
     public static final String DOMIBUS_DISPATCHER_ALLOWCHUNKING = DOMIBUS_DISPATCHER_ALLOW_CHUNKING;
     public static final String DOMIBUS_DISPATCHER_CHUNKINGTHRESHOLD = DOMIBUS_DISPATCHER_CHUNKING_THRESHOLD;
 
-    private final TLSReaderServiceImpl tlsReader;
+    private final TLSCertificateManager tlsCertificateManager;
 
     private final Executor executor;
 
@@ -76,12 +77,12 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
 
     protected final DomibusHTTPConduitFactory domibusHTTPConduitFactory;
 
-    public DispatchClientDefaultProvider(TLSReaderServiceImpl tlsReader,
+    public DispatchClientDefaultProvider(TLSCertificateManager tlsCertificateManager,
                                          @Qualifier("taskExecutor") Executor executor,
                                          DomibusPropertyProvider domibusPropertyProvider,
                                          @Qualifier("domibusProxyService") DomibusProxyService domibusProxyService,
                                          ProxyCxfUtil proxyUtil, DomibusHTTPConduitFactory domibusHTTPConduitFactory) {
-        this.tlsReader = tlsReader;
+        this.tlsCertificateManager = tlsCertificateManager;
         this.executor = executor;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusProxyService = domibusProxyService;
@@ -120,7 +121,7 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
         setHttpClientPolicy(httpClientPolicy);
 
         if (endpoint.startsWith("https://")) {
-            final TLSClientParameters params = tlsReader.getTlsClientParameters(domain);
+            final TLSClientParameters params = tlsCertificateManager.getTlsClientParameters(domain);
             if (params != null) {
                 httpConduit.setTlsClientParameters(params);
             }

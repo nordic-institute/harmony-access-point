@@ -1,7 +1,7 @@
 package eu.domibus.core.crypto;
 
 import eu.domibus.api.cluster.Command;
-import eu.domibus.api.cxf.TLSReaderService;
+import eu.domibus.api.crypto.TLSCertificateManager;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import mockit.Expectations;
@@ -11,7 +11,6 @@ import mockit.Verifications;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,7 +20,7 @@ public class ReloadTLSTruststoreCommandTaskTest {
     ReloadTLSTruststoreCommandTask reloadTLSTruststoreCommandTask;
 
     @Injectable
-    TLSReaderService tlsReaderService;
+    TLSCertificateManager tlsCertificateManager;
 
     @Injectable
     DomainContextProvider domainContextProvider;
@@ -48,7 +47,7 @@ public class ReloadTLSTruststoreCommandTaskTest {
         reloadTLSTruststoreCommandTask.execute(new HashMap<>());
 
         new Verifications() {{
-            tlsReaderService.reset(domainCode);
+            tlsCertificateManager.reset(domainCode);
         }};
     }
 }
