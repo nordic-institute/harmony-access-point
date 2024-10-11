@@ -68,6 +68,15 @@ public class BackupServiceImpl implements BackupService {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
         DomibusResource domibusResource = new DomibusResource(originalFile, originalFile, originalFile, null, null, null);
+
+        try {
+            domibusConfigurationProvider.getResource(originalFile, originalFile);
+        } catch (Exception e) {
+            LOG.trace("Resource does not exists [{}]. Skip backing up resource", originalFile, e);
+            LOG.info("Resource does not exists [{}]. Skip backing up resource", originalFile);
+            return;
+        }
+
         domibusConfigurationProvider.backupResource(domibusResource, subFolder);
     }
 

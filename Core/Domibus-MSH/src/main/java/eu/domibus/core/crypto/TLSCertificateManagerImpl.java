@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static eu.domibus.api.multitenancy.DomainService.DOMAINS_HOME;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
@@ -101,7 +102,20 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         String storeFileName = contentInfo.getFileName();
         boolean replaced;
         try {
-            replaced = certificateService.replaceStore(contentInfo, tlsTruststorePersistenceInfo, true);
+            KeystorePersistenceInfo keystorePersistenceInfo = tlsKeystorePersistenceInfo;
+            final boolean truststoreExists = tlsTruststorePersistenceInfo.exists();
+            if (!truststoreExists) {
+                keystorePersistenceInfo = tlsTruststorePersistenceInfo.createDefault(storeFileName, contentInfo.getPassword());
+            }
+
+            replaced = certificateService.replaceStore(contentInfo, keystorePersistenceInfo, true);
+
+            if (!truststoreExists) {
+                tlsTruststorePersistenceInfo.updateFileLocation(keystorePersistenceInfo.getFileLocation());
+                tlsTruststorePersistenceInfo.updateType(contentInfo.getType());
+                tlsTruststorePersistenceInfo.updatePassword(contentInfo.getPassword());
+            }
+            //set Domibus properties
         } catch (CryptoException ex) {
             throw new CryptoException(String.format("Error while replacing the store [%s] with content of the file named [%s].", storeName, storeFileName), ex);
         }
@@ -115,11 +129,11 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     @Override
     public List<TrustStoreEntry> getTrustStoreEntries() {
-        String errorMessage = "TLS truststore is not available since client authentication is not enabled. Please refer to the Admin Guide for more details";
+        String errorMessage = "TLS truststore is not available. Please configure it in the domibus.properties file.";
         try {
             if (domibusConfigurationService.isMultiTenantAware()) {
                 final String domainName = domainProvider.getCurrentDomain().getName();
-                errorMessage = "TLS truststore is not available since client authentication is not enabled for domain [" + domainName + "]. Please refer to the Admin Guide for more details";
+                errorMessage = "TLS truststore is not available because it was not configured in [" + domainName + "-domibus.properties] file";
             }
             return certificateService.getStoreEntries(getPersistenceInfo());
         } catch (ConfigurationException | NoKeyStoreContentInformationException ex) {
@@ -312,6 +326,31 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
     }
 
     class TlsTrustStorePersistenceInfoImpl implements KeystorePersistenceInfo {
+
+        public boolean exists() {
+            return StringUtils.isNotBlank(getFileLocation());
+        }
+
+        public KeystorePersistenceInfo createDefault(String storeFileName, String password) {
+            LOG.debug("Creating a default TLS truststore with file name [{}].", storeFileName);
+
+            return new TlsTrustStorePersistenceInfoImpl() {
+                @Override
+                public String getFileLocation() {
+                    if (domibusConfigurationService.isMultiTenantAware()) {
+                        final Domain domainCode = getDomainCode();
+                        String storeFilePath = DOMAINS_HOME + "/" + domainCode + "/keystores/" + storeFileName;
+                        return storeFilePath;
+                    }
+                    return "keystores/" + storeFileName;
+                }
+
+                @Override
+                public String getPassword() {
+                    return password;
+                }
+            };
+        }
 
         @Override
         public String getName() {
