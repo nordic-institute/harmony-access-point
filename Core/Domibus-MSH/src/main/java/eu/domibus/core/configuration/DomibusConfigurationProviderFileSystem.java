@@ -6,6 +6,7 @@ import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.SearchStrategy;
 import eu.domibus.core.property.DomibusConfigLocationProvider;
 import eu.domibus.core.util.backup.BackupFileServiceImpl;
 import eu.domibus.logging.DomibusLogger;
@@ -160,25 +161,38 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         }
         LOG.debug("Domain directories identified:[{}]", Arrays.stream(domainHomes).map(File::getName).collect(Collectors.toList()));
         //filter the domain home directories that contain files with name '-domibus.properties' only
-        List<String> filteredDomainHomes = Arrays.stream(domainHomes).filter(domainDir -> domainDir.listFiles((FilenameFilter) FileFilterUtils.suffixFileFilter(MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX, IOCase.SENSITIVE)).length > 0).map(File::getName).sorted().collect(Collectors.toList());
+        List<String> filteredDomainHomes = Arrays.stream(domainHomes)
+                .filter(domainDir -> {
+                    File[] files = domainDir.listFiles((FilenameFilter) FileFilterUtils.suffixFileFilter(MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX, IOCase.INSENSITIVE));
+                    return files != null && files.length > 0;
+                })
+                .map(File::getName)
+                .sorted()
+                .collect(Collectors.toList());
         LOG.debug("Filtered Domain Homes with property files: [{}]", filteredDomainHomes);
         return filteredDomainHomes;
     }
 
     @Override
-    public List<DomibusResource> findFiles(String parent, String pattern, List<String> excludeIfContaining, String description) {
+    public List<DomibusResource> findFiles(String parent,
+                                           String pattern,
+                                           SearchStrategy searchStrategy,
+                                           List<String> excludeIfContaining,
+                                           String description) {
         List<DomibusResource> result = new ArrayList<>();
-        Resource[] domainProperties = null;
+        Resource[] resources = null;
 
         final String absoluteLocationWithProtocol = getAbsoluteLocationWithProtocol(parent);
 
         try {
-            domainProperties = resolver.getResources(absoluteLocationWithProtocol + "/**/*" + pattern + "*");
+            final String filePattern = getFilePattern(searchStrategy, pattern);
+            LOG.debug("Searching in [{}] using pattern [{}]", absoluteLocationWithProtocol, filePattern);
+            resources = resolver.getResources(absoluteLocationWithProtocol + filePattern);
         } catch (IOException e) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not find configuration files for parent [" + parent + "] and pattern [" + pattern + "]", e);
         }
 
-        for (Resource domainProperty : domainProperties) {
+        for (Resource domainProperty : resources) {
             try {
                 final File file = domainProperty.getFile();
                 final String absolutePath = file.getAbsolutePath();
@@ -194,6 +208,16 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         LOG.debug("Found files for parent [{}], pattern [{}], exclusions [{}]: [{}]", parent, pattern, excludeIfContaining, result);
 
         return result;
+    }
+
+    protected String getFilePattern(SearchStrategy searchStrategy, String searchTerm) {
+        if (SearchStrategy.RECURSIVE == searchStrategy) {
+            return "/**/*" + searchTerm + "*";
+        }
+        if (SearchStrategy.CURRENT_LOCATION == searchStrategy) {
+            return "/*" + searchTerm + "*";
+        }
+        throw new DomibusCoreException("Unrecognized search strategy " + searchStrategy);
     }
 
     protected boolean containsPattern(String absolutePath, List<String> patterns) {

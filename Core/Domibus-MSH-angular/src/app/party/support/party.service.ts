@@ -3,7 +3,6 @@ import {HttpClient} from '@angular/common/http';
 import {CertificateRo, PartyFilteredResult, PartyResponseRo, ProcessRo} from './party';
 import {Observable} from 'rxjs/Observable';
 import {FileUploadValidatorService} from '../../common/file-upload-validator.service';
-import {PasswordPolicyRO} from '../../security/passwordPolicyRO';
 import {PartyIdTypeValidation} from './partyIdTypeValidation';
 import {PropertiesService} from '../../properties/support/properties.service';
 
@@ -36,7 +35,7 @@ export class PartyService {
 
   async getData(activeFilter): Promise<any> {
     const serverCalls: [Promise<PartyFilteredResult>, Promise<ProcessRo[]>] = [
-      this.listParties(activeFilter.name, activeFilter.endPoint,
+      this.listParties(activeFilter.name, activeFilter.type, activeFilter.endPoint,
         activeFilter.partyID, activeFilter.process, activeFilter.process_role).toPromise(),
       this.listProcesses().toPromise()
     ];
@@ -48,7 +47,7 @@ export class PartyService {
       .catch(() => Observable.throw('No processes found'));
   }
 
-  listParties(name: string, endPoint: string, partyId: string, process: string, process_role: string)
+  listParties(name: string, type: string, endPoint: string, partyId: string, process: string, process_role: string)
     : Observable<PartyFilteredResult> {
 
     return this.http.get<PartyResponseRo[]>(PartyService.LIST_PARTIES).map(allRecords => {
@@ -56,6 +55,9 @@ export class PartyService {
 
       if (name) {
         records = records.filter(party => party.name === name);
+      }
+      if (type != 'ALL') {
+        records = records.filter(party => party.dynamic === (type == 'DYNAMIC'));
       }
       if (endPoint) {
         records = records.filter(party => party.endpoint === endPoint);

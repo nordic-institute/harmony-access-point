@@ -30,5 +30,6 @@ public class AbstractFSPluginTestIT extends AbstractIT {
         Mockito.when(backendConnectorProvider.getEnableAware(Mockito.any(String.class))).thenReturn(fsPlugin);
         //activate sync notifications
         itTestsService.clearConnectorFromAsyncNotification();
+        deleteCurrentPMode();
     }
 }

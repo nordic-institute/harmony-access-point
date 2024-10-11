@@ -34,6 +34,7 @@ class PModeResourceIT extends BaseResourceIT {
 
     @BeforeEach
     public void before() throws Exception {
+        deleteCurrentPMode();
         super.setUp();
     }
 

@@ -9,7 +9,9 @@
     <property name="statisticsPattern" value="%d{ISO8601} %5p %c{1}:%domibusLine - %m%n" scope="global"/>
 
     <!-- multitenancy: start include domains config files here -->
-    <!--<include optional="true" file="domains/domain_name/domain_name-logback.xml"/>-->
+    <!-- in case you use a custom configuration provider eg S3 you need to prefix the location with ${domibus.config.location} eg <include optional="true" file="${domibus.config.location}/domains/domain_name/domain_name-logback.xml"/> -->
+    <!-- when using file system configuration you need to replace ${catalina.home} with the actual location eg /home/tomcat -->
+    <!--<include optional="true" file="${catalina.home}/conf/domibus/domains/domain_name/domain_name-logback.xml"/>-->
     <!-- multitenancy: end include domains config files here -->
 
     <appender name="file" class="ch.qos.logback.core.rolling.RollingFileAppender">

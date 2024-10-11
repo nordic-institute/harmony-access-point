@@ -25,6 +25,8 @@ public class Party {
 
     protected String endpoint;
 
+    protected boolean dynamic;
+
     public Long getEntityId() {
         return entityId;
     }
@@ -87,6 +89,14 @@ public class Party {
 
     public void addprocessesWithPartyAsResponder(Process process) {
         this.processesWithPartyAsResponder.add(process);
+    }
+
+    public boolean isDynamic() {
+        return dynamic;
+    }
+
+    public void setDynamic(boolean dynamic) {
+        this.dynamic = dynamic;
     }
 
     @Override

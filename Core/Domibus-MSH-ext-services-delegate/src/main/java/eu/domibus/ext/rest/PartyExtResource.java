@@ -57,7 +57,7 @@ public class PartyExtResource {
                         " name [{}], endPoint [{}], partyId [{}], processName [{}], pageStart [{}], pageSize [{}]",
                 request.getName(), request.getEndPoint(), request.getPartyId(), request.getProcess(), request.getPageStart(), request.getPageSize());
 
-        return partyExtService.getParties(request.getName(),
+        return partyExtService.getParties(request.getName(), false,
                 request.getEndPoint(), request.getPartyId(),
                 request.getProcess(), request.getPageStart(), request.getPageSize());
     }

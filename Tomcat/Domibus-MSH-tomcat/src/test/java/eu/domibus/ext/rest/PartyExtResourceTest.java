@@ -50,7 +50,7 @@ public class PartyExtResourceTest {
         new FullVerifications(partyExtResource) {{
             String partyNameActual;
             int pageStartActual, pageSizeActual;
-            partyExtService.getParties(partyNameActual = withCapture(),
+            partyExtService.getParties(partyNameActual = withCapture(),false,
                     anyString, anyString,
                     anyString, pageStartActual = withCapture(), pageSizeActual = withCapture());
             Assertions.assertEquals(partyName, partyNameActual);
@@ -146,7 +146,7 @@ public class PartyExtResourceTest {
 
         new FullVerifications(partyExtService) {{
             String partyNameActual;
-            partyExtService.getParties(partyNameActual = withCapture(), anyString,
+            partyExtService.getParties(partyNameActual = withCapture(),false, anyString,
                     anyString, anyString, anyInt, anyInt);
             Assertions.assertEquals(partyName, partyNameActual);
         }};
