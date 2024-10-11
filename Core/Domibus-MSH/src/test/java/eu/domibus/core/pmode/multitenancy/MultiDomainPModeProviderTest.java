@@ -11,6 +11,7 @@ import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
+import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import mockit.Expectations;
 import mockit.Injectable;
@@ -70,6 +71,9 @@ public class MultiDomainPModeProviderTest {
 
     @Injectable
     DomainContextProvider domainProvider;
+
+    @Injectable
+    PModeValidationHelper pModeValidationHelper;
 
     @Tested
     MultiDomainPModeProvider multiDomainPModeProvider;

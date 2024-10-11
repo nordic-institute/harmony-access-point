@@ -12,6 +12,7 @@ import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
+import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import mockit.Expectations;
 import mockit.FullVerifications;
@@ -76,6 +77,9 @@ public class PModeProviderTest {
 
     @Injectable
     private DomibusLocalCacheService domibusLocalCacheService;
+
+    @Injectable
+    PModeValidationHelper pModeValidationHelper;
 
     @Test
     public void test_checkSelfSending_DifferentAPs_False() throws Exception {

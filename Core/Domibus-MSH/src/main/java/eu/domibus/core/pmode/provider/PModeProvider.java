@@ -149,15 +149,14 @@ public abstract class PModeProvider {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find pMode");
         }
         ConfigurationRaw rawConfiguration = getRawConfiguration(pModeArchiveInfo.getId());
-        Configuration configuration;
+        if(rawConfiguration == null) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find the current raw configuration with id " + pModeArchiveInfo.getId());
+        }
         try {
-            configuration = getPModeConfiguration(rawConfiguration.getXml());
+            return getPModeConfiguration(rawConfiguration.getXml());
         } catch (XmlProcessingException e) {
-            LOG.error("Error reading current PMode", e);
             throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
         }
-
-        return configuration;
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
