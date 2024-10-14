@@ -132,7 +132,9 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     @AfterEach
     void clean() {
         itTestsService.deleteAllMessages(DOMIBUS_MESSAGE_ID);
-        itTestsService.resetBackJmsManager(savedJmsManagerField);
+        if(savedJmsManagerField != null) {
+            itTestsService.resetBackJmsManager(savedJmsManagerField);
+        }
     }
 
     @Test
