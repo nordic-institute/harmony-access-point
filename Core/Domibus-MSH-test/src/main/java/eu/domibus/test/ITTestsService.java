@@ -268,6 +268,8 @@ public class ITTestsService {
         ReflectionTestUtils.setField(userMessageDefaultService, JMS_MANAGER, new JMSManagerImpl() {
             @Override
             public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
                 sendMessage("default", message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID), message.getStringProperty(MessageConstants.MESSAGE_ID));
             }
         });

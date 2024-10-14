@@ -36,7 +36,6 @@ import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.junit.Assert;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,7 +57,7 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryServicePEPPOLConfigurationMockup.*;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Cosmin Baciu
@@ -167,7 +166,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         doLookupForFinalRecipient(FINAL_RECIPIENT10, finalRecipient1PartyName, 2, 1, 1, 1);
 
         final List<DynamicDiscoveryLookupEntity> dynamicDiscoveryLookupEntries = dynamicDiscoveryLookupDao.findAll();
-        Assertions.assertEquals(1, dynamicDiscoveryLookupEntries.size());
+        assertEquals(1, dynamicDiscoveryLookupEntries.size());
         final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupEntries.get(0);
         assertEquals(expectedGatewayParty, dynamicDiscoveryLookupEntity.getPartyName());
 
@@ -325,7 +324,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //we wait for all threads to finish
         for (Thread thread : threads) {
             try {
-               thread.join();
+                thread.join();
             } catch (InterruptedException e) {
                 LOG.error("Error joining thread [{}]", thread);
                 throw new RuntimeException(e);
@@ -591,7 +590,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         //we expect that the entry for finalRecipient1 was deleted from the database; DDC time is old
         DynamicDiscoveryLookupEntity lookupEntryFinalRecipient1AfterJobRan = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1);
-        assertNull(lookupEntryFinalRecipient1AfterJobRan);
+        Assertions.assertNull(lookupEntryFinalRecipient1AfterJobRan);
         //we expect that the certificate1 is still present in the truststore; it's still used by finalRecipient2
         assertNotNull(multiDomainCertificateProvider.getCertificateFromTruststore(DOMAIN, partyName1));
         //we expect that the party1 is still present in the PMode responder parties; it's still used by finalRecipient2
@@ -605,13 +604,13 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         //we expect that the entry for finalRecipient3 was deleted from the database; DDC time is old
         DynamicDiscoveryLookupEntity lookupEntryFinalRecipient3AfterJobRan = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient3);
-        assertNull(lookupEntryFinalRecipient3AfterJobRan);
+        Assertions.assertNull(lookupEntryFinalRecipient3AfterJobRan);
         //we expect that the certificate2 was deleted from the truststore
-        assertNull(multiDomainCertificateProvider.getCertificateFromTruststore(DOMAIN, partyName2));
+        Assertions.assertNull(multiDomainCertificateProvider.getCertificateFromTruststore(DOMAIN, partyName2));
         //we expect that the party2 was deleted from the PMode responder parties
-        assertFalse(isPartyPresentInTheResponderParties(partyName2));
+        Assertions.assertFalse(isPartyPresentInTheResponderParties(partyName2));
         //we expect that the party2 was deleted from the PMode parties list
-        assertNull(pModeProvider.getPartyByName(partyName2));
+        Assertions.assertNull(pModeProvider.getPartyByName(partyName2));
 
         //we expect that the entry for finalRecipient5 is still present int the database; DDC time is new
         DynamicDiscoveryLookupEntity lookupEntryFinalRecipient5AfterJobRan = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient5);
@@ -624,6 +623,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Test
     public void testSignalForPartyAndFinalRecipientDeletion() throws EbMS3Exception, XmlProcessingException, IOException {
+        Object saveField = ReflectionTestUtils.getField(signalService, "jmsManager");
+
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 
         //clean up
@@ -650,6 +651,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             ReflectionTestUtils.setField(signalService, "jmsManager", new JMSManagerImpl() {
                 @Override
                 public void sendMessageToTopic(JmsMessage message, Topic destination, boolean excludeOrigin) {
+                    LOG.info("Jms override [{}] [{}]", message, destination);
+
                     final String commandName = message.getProperties().get(Command.COMMAND);
                     if (dynamicDiscoveryDeletePmodePartiesCommandTask.canHandle(commandName)) {
                         dynamicDiscoveryDeletePmodePartiesCommandTask.execute(message.getProperties());
@@ -672,6 +675,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             assertFalse(isPartyPresentInTheResponderParties(partyName1));
         } finally {
             setClusteredProperty(false);
+            ReflectionTestUtils.setField(signalService, "jmsManager", saveField);
         }
     }
 
@@ -881,7 +885,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     public void testIsValidEndpointForNullPeriod() {
         boolean result = dynamicDiscoveryService.isValidEndpoint(null, null);
 
-        assertTrue("If period is not given the endpoint must be considered as valid!", result);
+        assertTrue(result, "If period is not given the endpoint must be considered as valid!");
     }
 
     @Test
@@ -920,7 +924,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void testSmlZoneEmpty() throws EbMS3Exception {
+    public void testSmlZoneEmpty() {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
         final String initialValue = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_SMLZONE);
@@ -943,12 +947,12 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     public void createDynamicDiscoveryClientWithOneSmlZone() {
         final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
         final IMetadataLocator metadataLocator = dynamicDiscoveryClient.getService().getMetadataLocator();
-        Assertions.assertTrue(metadataLocator instanceof DefaultBDXRLocator);
+        assertInstanceOf(DefaultBDXRLocator.class, metadataLocator);
         final DefaultBDXRLocator defaultBDXRLocator = (DefaultBDXRLocator) metadataLocator;
         final List<String> topDnsDomains = defaultBDXRLocator.getTopDnsDomains();
-        Assertions.assertTrue(CollectionUtils.isNotEmpty(topDnsDomains));
-        Assertions.assertEquals(1, topDnsDomains.size());
-        Assertions.assertEquals("acc.edelivery.tech.ec.europa.eu", topDnsDomains.get(0));
+        assertTrue(CollectionUtils.isNotEmpty(topDnsDomains));
+        assertEquals(1, topDnsDomains.size());
+        assertEquals("acc.edelivery.tech.ec.europa.eu", topDnsDomains.get(0));
     }
 
     @Test
@@ -962,13 +966,13 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         try {
             final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
             final IMetadataLocator metadataLocator = dynamicDiscoveryClient.getService().getMetadataLocator();
-            Assertions.assertTrue(metadataLocator instanceof DefaultBDXRLocator);
+            assertInstanceOf(DefaultBDXRLocator.class, metadataLocator);
             final DefaultBDXRLocator defaultBDXRLocator = (DefaultBDXRLocator) metadataLocator;
             final List<String> topDnsDomains = defaultBDXRLocator.getTopDnsDomains();
-            Assertions.assertTrue(CollectionUtils.isNotEmpty(topDnsDomains));
-            Assertions.assertEquals(2, topDnsDomains.size());
-            Assertions.assertTrue(topDnsDomains.contains(smlZone1));
-            Assertions.assertTrue(topDnsDomains.contains(smlZone2));
+            assertTrue(CollectionUtils.isNotEmpty(topDnsDomains));
+            assertEquals(2, topDnsDomains.size());
+            assertTrue(topDnsDomains.contains(smlZone1));
+            assertTrue(topDnsDomains.contains(smlZone2));
         } finally {
             domibusPropertyProvider.setProperty(DOMIBUS_SMLZONE, initialSmlZoneValue);
         }
@@ -982,10 +986,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         try {
             final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
             final IMetadataLocator metadataLocator = dynamicDiscoveryClient.getService().getMetadataLocator();
-            Assertions.assertTrue(metadataLocator instanceof StaticMapMetadataLocator);
+            assertInstanceOf(StaticMapMetadataLocator.class, metadataLocator);
             final StaticMapMetadataLocator staticMapMetadataLocator = (StaticMapMetadataLocator) metadataLocator;
             final URI lookedUpSmpUrl = staticMapMetadataLocator.lookup("partId", "partScheme");
-            Assertions.assertEquals(staticSmpUrl, lookedUpSmpUrl.toString());
+            assertEquals(staticSmpUrl, lookedUpSmpUrl.toString());
         } finally {
             domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_URL, "");
         }
@@ -999,7 +1003,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         List<Party> initialParties = pModeProvider.findAllParties();
         int initialNumberOfParties = 1;
-        Assert.assertEquals(initialNumberOfParties, initialParties.size());
+        assertEquals(initialNumberOfParties, initialParties.size());
 
         Domain domain = domainContextProvider.getCurrentDomainSafely();
         final int numberOfThreads = 5;
@@ -1057,8 +1061,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         pModeProvider.refresh();
         List<Party> parties = pModeProvider.findAllParties();
         // we check that all parties were added so no one was overwritten by other updates
-        Assert.assertEquals(numberOfThreads + initialNumberOfParties, parties.size());
-        Assert.assertTrue("The optimistic lock mechanism should have been triggered at least once", retriesDetected.get());
+        assertEquals(numberOfThreads + initialNumberOfParties, parties.size());
+        assertTrue(retriesDetected.get(), "The optimistic lock mechanism should have been triggered at least once");
     }
 
     private void addPartyAndUpdate(DynamicDiscoveryPModeProvider pMode, String partyName) {

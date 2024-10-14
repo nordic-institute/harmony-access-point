@@ -183,6 +183,8 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
         ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", new JMSManagerImpl() {
             @Override
             public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
                 sendMessage(message.getStringProperty(MessageConstants.DOMAIN), message.getStringProperty(MessageConstants.BATCH_ENTITY_ID), message.getStringProperty(MessageConstants.BATCH_ID), message.getType());
             }
         });
