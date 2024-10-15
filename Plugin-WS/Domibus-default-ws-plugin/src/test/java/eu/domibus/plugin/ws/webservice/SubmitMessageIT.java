@@ -121,7 +121,7 @@ public class SubmitMessageIT extends AbstractWSPluginTestIT {
         SubmitResponse response = webServicePluginInterface.submitMessage(submitRequest, ebMSHeaderInfo);
 
         //put the real manager back
-        itTestsService.setJmsManager(savedJmsManagerField);
+        itTestsService.resetBackJmsManager(savedJmsManagerField);
 
         final List<String> messageID = response.getMessageID();
         assertNotNull(response);

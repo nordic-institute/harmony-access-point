@@ -67,6 +67,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
+import static org.infinispan.commons.jdkspecific.CallerId.getCallerClass;
+
 /**
  * @author François Gautier
  * @since 5.0
@@ -264,7 +266,8 @@ public class ITTestsService {
 
     public Object modifyJmsManagerToSubmitUserMessage() {
         //we save the JMS manager to restore it later
-        Object savedJmsManager = ReflectionTestUtils.getField(userMessageDefaultService, JMS_MANAGER);
+        Object savedJmsManager = getOriginalJmsManager();
+
         ReflectionTestUtils.setField(userMessageDefaultService, JMS_MANAGER, new JMSManagerImpl() {
             @Override
             public void sendMessageToQueue(JmsMessage message, Queue destination) {
@@ -274,6 +277,10 @@ public class ITTestsService {
             }
         });
         return savedJmsManager;
+    }
+
+    public Object getOriginalJmsManager() {
+        return ReflectionTestUtils.getField(userMessageDefaultService, JMS_MANAGER);
     }
 
     public void resetBackJmsManager(Object jmsManager) {
@@ -298,6 +305,7 @@ public class ITTestsService {
     }
 
     public void setJmsManager(Object jmsManager) {
+
         //put the real manager back
         ReflectionTestUtils.setField(userMessageDefaultService, JMS_MANAGER, jmsManager);
     }
@@ -305,6 +313,7 @@ public class ITTestsService {
     public Object prepareMocksForSendingMessage(String returnedAs4MessageFile,
                                                 String userMessageId,
                                                 ReliabilityChecker.CheckResult returnedCheckResult) throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
+        LOG.info("Set Jms manager from [{}] ", getCallerClass(1));
         Object savedJmsManagerField = modifyJmsManagerToSubmitUserMessage();
 
         final SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(returnedAs4MessageFile, userMessageId);

@@ -132,9 +132,6 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     @AfterEach
     void clean() {
         itTestsService.deleteAllMessages(DOMIBUS_MESSAGE_ID);
-        if(savedJmsManagerField != null) {
-            itTestsService.resetBackJmsManager(savedJmsManagerField);
-        }
     }
 
     @Test
@@ -148,6 +145,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         byEntityId.setMessageStatus(messageStatusDao.findOrCreate(MessageStatus.SEND_ENQUEUED));
         messageSenderListener.onMessage(itTestsService.getActiveMQTextMessage("default", messageSubmitResult.getMessageEntityId() + "", messageSubmitResult.getAs4MessageId()));
 
+        itTestsService.resetBackJmsManager(savedJmsManagerField);
     }
 
     @Test
@@ -172,6 +170,8 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
         assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, DOMIBUS_BLUE, DOMIBUS_RED);
+
+        itTestsService.resetBackJmsManager(savedJmsManagerField);
     }
 
     private void assertUserMessageAndUserMessageLogAfterSubmission(String messageId, Submission submission, String expectedPartyFrom, String expectedPartyTo) {
