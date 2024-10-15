@@ -7,12 +7,12 @@ import org.apache.commons.lang3.StringUtils;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
-public class RegexpValidator implements DomibusPropertyValidator {
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(RegexpValidator.class);
+public class RegexValidator implements DomibusPropertyValidator {
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(RegexValidator.class);
 
     String regexp;
 
-    public RegexpValidator(String regexp) {
+    public RegexValidator(String regexp) {
         this.regexp = regexp;
     }
 
@@ -32,7 +32,6 @@ public class RegexpValidator implements DomibusPropertyValidator {
         } catch (PatternSyntaxException exception) {
             throw new PatternSyntaxException("Invalid regular expression syntax." + exception.getDescription(), exception.getPattern(), exception.getIndex());
         }
-
         return propValue.matches(this.regexp);
     }
 }
