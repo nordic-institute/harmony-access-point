@@ -102,7 +102,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         String storeFileName = contentInfo.getFileName();
         boolean replaced;
         try {
-            KeystorePersistenceInfo keystorePersistenceInfo = tlsKeystorePersistenceInfo;
+            KeystorePersistenceInfo keystorePersistenceInfo = tlsTruststorePersistenceInfo;
             final boolean truststoreExists = tlsTruststorePersistenceInfo.exists();
             if (!truststoreExists) {
                 keystorePersistenceInfo = tlsTruststorePersistenceInfo.createDefault(storeFileName, contentInfo.getPassword());
@@ -347,6 +347,11 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
                 @Override
                 public String getPassword() {
                     return password;
+                }
+
+                @Override
+                public String getType() {
+                    return certificateHelper.getStoreType(storeFileName);
                 }
             };
         }

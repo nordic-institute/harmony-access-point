@@ -23,6 +23,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 
+import static eu.domibus.api.multitenancy.DomainService.DEFAULT_DOMAIN;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.TLSCertificateManagerImpl.TLS_TRUSTSTORE_NAME;
 
 /**
@@ -60,11 +62,12 @@ public class TLSCertificateManagerIT extends AbstractTomcatTestIT {
         List<TrustStoreEntry> storeEntries = tlsCertificateManager.getTrustStoreEntries();
         Assertions.assertEquals(2, storeEntries.size());
 
-        domainTaskExecutor.submit(() -> createStore(TLS_TRUSTSTORE_NAME, "keystores/gateway_truststore2.jks"),  DomainService.DEFAULT_DOMAIN);
+        domainTaskExecutor.submit(() -> createStore(TLS_TRUSTSTORE_NAME, "keystores/gateway_truststore2.jks"),  DEFAULT_DOMAIN);
 
         boolean exists = truststoreDao.existsWithName(TLS_TRUSTSTORE_NAME);
         Assertions.assertTrue(exists);
 
+        domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, KEYSTORES + "/gateway_truststore_original.jks");
         tlsCertificateManager.saveStoresFromDBToDisk();
 
         boolean isPersisted = truststoreDao.existsWithName(TLS_TRUSTSTORE_NAME);
@@ -83,7 +86,6 @@ public class TLSCertificateManagerIT extends AbstractTomcatTestIT {
 
     @Test
     public void addCertificate() throws IOException {
-
         List<TrustStoreEntry> trustStoreEntries = tlsCertificateManager.getTrustStoreEntries();
         Assertions.assertEquals(2, trustStoreEntries.size());
 
@@ -113,15 +115,15 @@ public class TLSCertificateManagerIT extends AbstractTomcatTestIT {
     @Test
     @Transactional
     public void replaceTrustStore() throws IOException {
-        tlsCertificateManager.saveStoresFromDBToDisk();
-
         List<TrustStoreEntry> trustStoreEntries = tlsCertificateManager.getTrustStoreEntries();
         Assertions.assertEquals(2, trustStoreEntries.size());
 
-        Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "cefsupportgwtruststore.jks");
+        String relativePath = KEYSTORES + "/cefsupportgwtruststore.jks";
+        Path path = Paths.get(domibusConfigurationService.getConfigLocation(), relativePath);
+
         byte[] content = Files.readAllBytes(path);
-        String file_name = "cefsupportgwtruststore.jks";
-        KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_TRUSTSTORE_NAME, file_name, content, "test123");
+        String fileName = relativePath;
+        KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_TRUSTSTORE_NAME, fileName, content, "test123");
 
         tlsCertificateManager.replaceTrustStore(storeInfo);
 
@@ -132,9 +134,16 @@ public class TLSCertificateManagerIT extends AbstractTomcatTestIT {
     private void resetInitialTruststore() {
         try {
             String storePassword = "test123";
-            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_original.jks");
+            String relativePath = KEYSTORES + "/gateway_truststore_original.jks";
+
+            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), relativePath);
             byte[] content = Files.readAllBytes(path);
-            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword);
+
+            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, KEYSTORES + "/mykeystore.jks");
+            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE, "jks");
+            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, "test123");
+
+            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_TRUSTSTORE_NAME, KEYSTORES + "/mykeystore.jks", content, storePassword);
             tlsCertificateManager.replaceTrustStore(storeInfo);
         } catch (Exception e) {
             LOG.info("Error restoring initial keystore", e);

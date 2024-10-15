@@ -11,6 +11,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResourceType;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
@@ -160,23 +161,27 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
 
             certificateHelper.validateStoreType(persistenceInfo.getType(), filePath);
 
-            File storeFile = new File(filePath);
+            final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+            final DomibusResource truststoreResource = domibusConfigurationProvider.getResource(filePath, DomibusResourceType.DOMIBUS_TRUSTSTORE);
+
             TruststoreEntity persisted = truststoreDao.findByNameSafely(storeName);
             if (persisted == null) {
                 LOG.info("Store [{}] is not found in the DB.", storeName);
                 return;
             }
 
-            if (persisted.getModificationTime().getTime() < storeFile.lastModified()) {
+            if (persisted.getModificationTime().getTime() < truststoreResource.getLastModified().toEpochMilli()) {
                 LOG.info("The store [{}] on disk [{}] is newer [{}] than the persisted one [{}], so no overwriting.",
-                        storeName, filePath, storeFile.lastModified(), persisted.getModificationTime().getTime());
+                        storeName, filePath, truststoreResource.getLastModified(), persisted.getModificationTime().getTime());
                 return;
             }
 
             byte[] contentOnDisk = getStoreContentFromFile(filePath, persistenceInfo.getName());
             if (!Arrays.equals(persisted.getContent(), contentOnDisk)) {
-                LOG.info("Saving the store [{}] from db to the disc.", storeName);
-                Files.write(storeFile.toPath(), persisted.getContent());
+                LOG.info("Saving the store [{}] from database to the configuration repository.", storeName);
+                DomibusResource domibusResource = new DomibusResource(persistenceInfo.getName(), persistenceInfo.getName(), filePath, null, new ByteArrayInputStream(persisted.getContent()), null);
+
+                domibusConfigurationProvider.storeResource(domibusResource);
             } else {
                 LOG.info("The store [{}] on disk has the same content.", storeName);
             }
