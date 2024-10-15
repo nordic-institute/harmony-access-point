@@ -151,7 +151,7 @@ public abstract class PModeProvider {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find pMode");
         }
         ConfigurationRaw rawConfiguration = getRawConfiguration(pModeArchiveInfo.getId());
-        if(rawConfiguration == null) {
+        if (rawConfiguration == null) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find the current raw configuration with id " + pModeArchiveInfo.getId());
         }
         try {
@@ -206,12 +206,8 @@ public abstract class PModeProvider {
 
         //retrieve the persisted configuration before saving (used in dynamic discovery),
         // so not to lose the dynamically added parties that might have been added on other nodes
-        Configuration persistedConfiguration = null;
-        try {
-            persistedConfiguration = this.configurationDAO.readEager();
-        } catch (Exception ex) {
-            LOG.info("Could not get current pMode");
-        }
+        Configuration persistedConfiguration = this.configurationDAO.readEager();
+       
         configurationDAO.updateConfiguration(configuration);
 
         //save the raw configuration
