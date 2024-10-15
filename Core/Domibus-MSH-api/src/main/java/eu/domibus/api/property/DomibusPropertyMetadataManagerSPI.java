@@ -78,17 +78,17 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SECURITY_KEY_PRIVATE_ECC_DECRYPT_TYPE = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "ecc.decrypt.type";
 
     //TLS
-    String DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION = "domibus.security.truststore.tls.location";
-    String DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE =  "domibus.security.truststore.tls.type";
-    String DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD = "domibus.security.truststore.tls.password";//NOSONAR
-    String DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION = "domibus.security.keystore.tls.location";
-    String DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE =  "domibus.security.keystore.tls.type";
-    String DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD = "domibus.security.keystore.tls.password";//NOSONAR
+    String DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION = "domibus.security.tls.truststore.location";
+    String DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE =  "domibus.security.tls.truststore.type";
+    String DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD = "domibus.security.tls.truststore.password";//NOSONAR
+    String DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION = "domibus.security.tls.keystore.location";
+    String DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE =  "domibus.security.tls.keystore.type";
+    String DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD = "domibus.security.tls.keystore.password";//NOSONAR
 
-    String DOMIBUS_SECURITY_TLS_CIPHER_SUITES_INCLUDED = "domibus.security.keystore.tls.cipherSuites.included";
-    String DOMIBUS_SECURITY_TLS_CIPHER_SUITES_EXCLUDED = "domibus.security.keystore.tls.cipherSuites.excluded";
-    String DOMIBUS_SECURITY_TLS_SECURE_SOCKET_PROTOCOL = "domibus.security.keystore.tls.secureSocketProtocol";
-    String DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK = "domibus.security.truststore.tls.cncheck.disable";
+    String DOMIBUS_SECURITY_TLS_CIPHER_SUITES_INCLUDED = "domibus.security.tls.cipherSuites.included";
+    String DOMIBUS_SECURITY_TLS_CIPHER_SUITES_EXCLUDED = "domibus.security.tls.cipherSuites.excluded";
+    String DOMIBUS_SECURITY_TLS_SECURE_SOCKET_PROTOCOL = "domibus.security.tls.secureSocketProtocol";
+    String DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK = "domibus.security.tls.cncheck.disable";
 
 
     String DOMIBUS_SECURITY_TRUSTSTORE_LOCATION = DOMIBUS_SECURITY_TRUSTSTORE_PREFIX + "location";

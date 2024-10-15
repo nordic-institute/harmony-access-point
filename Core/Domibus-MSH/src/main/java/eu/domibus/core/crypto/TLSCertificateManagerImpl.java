@@ -129,15 +129,14 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     @Override
     public List<TrustStoreEntry> getTrustStoreEntries() {
-        String errorMessage = "TLS truststore is not available. Please configure it in the domibus.properties file.";
         try {
-            if (domibusConfigurationService.isMultiTenantAware()) {
-                final String domainName = domainProvider.getCurrentDomain().getName();
-                errorMessage = "TLS truststore is not available because it was not configured in [" + domainName + "-domibus.properties] file";
-            }
-            return certificateService.getStoreEntries(getPersistenceInfo());
-        } catch (ConfigurationException | NoKeyStoreContentInformationException ex) {
-            throw new ConfigurationException(errorMessage, ex);
+            final KeystorePersistenceInfo persistenceInfo = getPersistenceInfo();
+            return certificateService.getStoreEntries(persistenceInfo);
+        } catch (NoKeyStoreContentInformationException ex) {
+            LOG.debug("The TLS truststore is not configured.", ex);
+            return new ArrayList<>();
+        } catch (CryptoException ex) {
+            throw new CryptoException("Error getting the TLS truststore entries", ex);
         }
     }
 
@@ -260,7 +259,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         if (CollectionUtils.isNotEmpty(includedCipherSuites) || CollectionUtils.isEmpty(excludedCipherSuites)) {
             FiltersType cipherSuitesFilterType = new FiltersType();
 
-            if (CollectionUtils.isEmpty(excludedCipherSuites)) {
+            if (CollectionUtils.isNotEmpty(excludedCipherSuites)) {
                 LOG.debug("Setting includedCipherSuites to [{}] for domain [{}].", includedCipherSuites, domainCode);
 
                 cipherSuitesFilterType.getExclude().addAll(excludedCipherSuites);
