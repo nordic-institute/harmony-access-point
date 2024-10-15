@@ -1,11 +1,13 @@
 package eu.domibus.ext.rest;
 
 import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.MessageDaoTestUtil;
+import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.ext.domain.FailedMessagesCriteriaRO;
@@ -26,6 +28,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import javax.jms.Queue;
 import java.io.IOException;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -62,7 +65,6 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
     public static final String TEST_ENDPOINT_ENQUEUED_SEND = TEST_ENDPOINT_RESOURCE + "/enqueued/{messageId}/send";
     public static final String TEST_ENDPOINT_RESTORE = TEST_ENDPOINT_RESOURCE + "/failed/restore";
     public static final String TEST_ENDPOINT_ATTEMPTS = TEST_ENDPOINT_RESOURCE + "/{messageId}/attempts";
-
 
 
     private MockMvc mockMvc;
@@ -225,7 +227,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         assertThat(resultList,
                 CoreMatchers.hasItems(
                         uml1_failed.getUserMessage().getMessageId(),
-                uml3_failed.getUserMessage().getMessageId()
+                        uml3_failed.getUserMessage().getMessageId()
                 ));
     }
 
@@ -309,7 +311,14 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
     @Test
     public void enqueued_send_ok() throws Exception {
         assertNull(uml2_enqueued.getNextAttempt());
+        Object originalJmsManager = itTestsService.getOriginalJmsManager();
+        itTestsService.setJmsManager(new JMSManagerImpl() {
+            @Override
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
 
+            }
+        });
         // when
         mockMvc.perform(put(TEST_ENDPOINT_ENQUEUED_SEND, uml2_enqueued.getUserMessage().getMessageId())
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
@@ -318,6 +327,8 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         assertNotNull(userMessageLogDao.findByMessageId(uml2_enqueued.getUserMessage().getMessageId()).getNextAttempt());
+
+        itTestsService.resetBackJmsManager(originalJmsManager);
     }
 
     @Test

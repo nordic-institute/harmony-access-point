@@ -40,7 +40,7 @@ public class MessageAttemptDaoTestIT extends AbstractTomcatTestIT {
 
     @Test
     @Transactional
-    public void testSaveMessageAcknowledge() {
+    void testSaveMessageAcknowledge() {
 
         MessageAttemptEntity entity = new MessageAttemptEntity();
         UserMessage userMessage = itTestsService.getUserMessage();
@@ -67,7 +67,7 @@ public class MessageAttemptDaoTestIT extends AbstractTomcatTestIT {
 
     @Test
     @Transactional
-    public void testSaveMessageAcknowledge_notFound() {
+    void testSaveMessageAcknowledge_notFound() {
         final List<MessageAttemptEntity> entities = messageAttemptDao.findByMessageId("not_found", MSHRole.SENDING);
         assertEquals(0, entities.size());
     }
