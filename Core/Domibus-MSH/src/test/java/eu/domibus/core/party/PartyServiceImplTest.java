@@ -3,6 +3,7 @@ package eu.domibus.core.party;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
+import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -21,6 +22,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.message.dictionary.PartyIdDao;
+import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.messaging.XmlProcessingException;
@@ -56,9 +58,6 @@ public class PartyServiceImplTest {
     private PModeProvider pModeProvider;
 
     @Injectable
-    private PartyDao partyDao;
-
-    @Injectable
     private MultiDomainCryptoService multiDomainCertificateProvider;
 
     @Injectable
@@ -69,7 +68,6 @@ public class PartyServiceImplTest {
 
     @Tested
     private PartyServiceImpl partyService;
-
 
     @Injectable
     private eu.domibus.common.model.configuration.Party gatewayParty;
@@ -101,6 +99,15 @@ public class PartyServiceImplTest {
     @Injectable
     private PartyIdDao partyIdDao;
 
+    @Injectable
+    ConfigurationDAO configurationDAO;
+
+    @Injectable
+    SignalService signalService;
+
+    @Injectable
+    PartyDao partyDao;
+
     @Before
     public void setUp() {
         new Expectations() {{
@@ -131,18 +138,18 @@ public class PartyServiceImplTest {
         int pageSize = 10;
 
         new Expectations(partyService) {{
-            partyService.getSearchPredicate(anyString, anyString, anyString, anyString);
+            partyService.getSearchPredicate(anyString, false, anyString, anyString, anyString);
             result = (Predicate<Party>) condition -> true;
             partyService.linkPartyAndProcesses();
             result = Collections.singletonList(party);
         }};
 
-        List<Party> parties = partyService.getParties(name, endPoint, partyId, processName, pageStart, pageSize);
+        List<Party> parties = partyService.getParties(name, false, endPoint, partyId, processName, pageStart, pageSize);
 
         assertEquals(1, parties.size());
         assertEquals(party, parties.get(0));
         new Verifications() {{
-            partyService.getSearchPredicate(name, endPoint, partyId, processName);
+            partyService.getSearchPredicate(name, false, endPoint, partyId, processName);
             times = 1;
         }};
     }
@@ -266,7 +273,7 @@ public class PartyServiceImplTest {
         final String partyId = "partyId";
         final String processName = "processName";
 
-        partyService.getSearchPredicate(name, endPoint, partyId, processName);
+        partyService.getSearchPredicate(name, false, endPoint, partyId, processName);
 
         new Verifications() {{
             partyService.namePredicate(name);
@@ -1061,39 +1068,15 @@ public class PartyServiceImplTest {
     }
 
     @Test
-    public void throwsExceptionIfItCannotRetrieveThePModeRawConfigurationsArchiveWhenUpdatingParties() {
-        // Given
-        new Expectations() {{
-            pModeProvider.getCurrentPmode();
-            result = null;
-        }};
-
-        // When
-        PModeException pModeException = assertThrows(PModeException.class, () -> partyService.updateParties(Lists.newArrayList(), Maps.newHashMap()));
-        assertThat(pModeException.getMessage(), containsString("[DOM_001]:Could not update PMode parties: PMode not found!"));
-
-    }
-
-    @Test
     public void throwsExceptionIfItCannotRetrieveThePModeConfigurationWhenUpdatingParties(@Injectable PModeArchiveInfo pModeArchiveInfo,
                                                                                           @Injectable ConfigurationRaw rawConfiguration) throws Exception {
         // Given
 
-        XmlProcessingException xmlProcessingException = new XmlProcessingException("");
+        PModeValidationException xmlProcessingException = new PModeValidationException("", null);
 
         new Expectations() {{
-            pModeArchiveInfo.getId();
-            result = anyInt;
-            rawConfiguration.getXml();
-            result = any;
-
-            pModeProvider.getRawConfiguration(anyInt);
-            result = rawConfiguration;
-            pModeProvider.getPModeConfiguration((byte[]) any);
+            pModeProvider.getCurrentConfiguration();
             result = xmlProcessingException;
-
-            pModeValidationHelper.getPModeValidationException(xmlProcessingException, anyString);
-            result = new PModeValidationException(Collections.singletonList(new ValidationIssue("TEST")));
         }};
 
         // When
@@ -1108,21 +1091,11 @@ public class PartyServiceImplTest {
         XmlProcessingException xmlProcessingException = new XmlProcessingException("");
 
         new Expectations(partyService) {{
-
-            pModeArchiveInfo.getId();
-            result = anyInt;
-            rawConfiguration.getXml();
-            result = any;
-
-            pModeProvider.getRawConfiguration(anyInt);
-            result = rawConfiguration;
-            pModeProvider.getPModeConfiguration((byte[]) any);
+            pModeProvider.getCurrentConfiguration();
             result = configuration;
 
             partyService.replaceParties((List<Party>) any, configuration);
             result = replacementResult;
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, anyString);
@@ -1148,22 +1121,13 @@ public class PartyServiceImplTest {
         }};
 
         new Expectations() {{
-            pModeArchiveInfo.getId();
-            result = anyInt;
-            rawConfiguration.getXml();
-            result = any;
             removedParty.getName();
             result = "removed";
 
-            pModeProvider.getCurrentPmode();
-            result = pModeArchiveInfo;
-            pModeProvider.getRawConfiguration(anyLong);
-            result = rawConfiguration;
-            pModeProvider.getPModeConfiguration((byte[]) any);
+
+            pModeProvider.getCurrentConfiguration();
             result = configuration;
 
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
@@ -1197,22 +1161,12 @@ public class PartyServiceImplTest {
         }};
 
         new Expectations() {{
-            pModeArchiveInfo.getId();
-            result = anyLong;
-            rawConfiguration.getXml();
-            result = any;
             removedParty.getName();
             result = "removed";
 
-            pModeProvider.getCurrentPmode();
-            result = pModeArchiveInfo;
-            pModeProvider.getRawConfiguration(anyLong);
-            result = rawConfiguration;
-            pModeProvider.getPModeConfiguration((byte[]) any);
+            pModeProvider.getCurrentConfiguration();
             result = configuration;
 
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
@@ -1294,22 +1248,12 @@ public class PartyServiceImplTest {
         }};
 
         new Expectations() {{
-            pModeArchiveInfo.getId();
-            result = anyLong;
-            rawConfiguration.getXml();
-            result = any;
             removedParty.getName();
             result = "removed";
 
-            pModeProvider.getCurrentPmode();
-            result = pModeArchiveInfo;
-            pModeProvider.getRawConfiguration(anyLong);
-            result = rawConfiguration;
-            pModeProvider.getPModeConfiguration((byte[]) any);
+            pModeProvider.getCurrentConfiguration();
             result = configuration;
 
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
@@ -1349,19 +1293,11 @@ public class PartyServiceImplTest {
         }};
 
         new Expectations() {{
-
-            pModeArchiveInfo.getId();
-            result = anyInt;
-            rawConfiguration.getXml();
-            result = any;
             removedParty.getName();
             result = "removed";
 
-            pModeProvider.getPModeConfiguration((byte[]) any);
+            pModeProvider.getCurrentConfiguration();
             result = configuration;
-
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
@@ -1408,7 +1344,7 @@ public class PartyServiceImplTest {
         final List<eu.domibus.common.model.configuration.Party> listParties = new ArrayList<>();
 
         new Expectations(partyService) {{
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1574,7 +1510,7 @@ public class PartyServiceImplTest {
 
             configuration.getBusinessProcesses();
             result = configurationBusinessProcesses;
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1682,7 +1618,7 @@ public class PartyServiceImplTest {
             party.getName();
             result = partyName;
 
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1730,75 +1666,6 @@ public class PartyServiceImplTest {
             partyService.addPartyCertificate((HashMap<String, String>) any);
 
         }};
-    }
-
-
-    @Test
-    public void test_getConfiguration(final @Injectable PModeArchiveInfo pModeArchiveInfo,
-                                      final @Injectable ConfigurationRaw configurationRaw,
-                                      final @Injectable byte[] pmodeContent,
-                                      final @Injectable Configuration configuration) throws Exception {
-        final long pModeId = 1;
-
-        new Expectations(partyService) {{
-            pModeProvider.getCurrentPmode();
-            result = pModeArchiveInfo;
-            times = 1;
-
-            pModeArchiveInfo.getId();
-            result = pModeId;
-
-            pModeProvider.getRawConfiguration(pModeId);
-            result = configurationRaw;
-
-            configurationRaw.getXml();
-            result = pmodeContent;
-
-            pModeProvider.getPModeConfiguration(pmodeContent);
-            result = configuration;
-        }};
-
-        //tested method
-        partyService.getConfiguration();
-
-        new FullVerifications() {
-        };
-    }
-
-    @Test
-    public void test_getConfiguration_Exception(final @Injectable PModeArchiveInfo pModeArchiveInfo,
-                                                final @Injectable ConfigurationRaw configurationRaw,
-                                                final @Injectable byte[] pmodeContent) throws Exception {
-        final long pModeId = 1;
-
-        new Expectations(partyService) {{
-            pModeProvider.getCurrentPmode();
-            result = pModeArchiveInfo;
-            times = 1;
-
-            pModeArchiveInfo.getId();
-            result = pModeId;
-
-            pModeProvider.getRawConfiguration(pModeId);
-            result = configurationRaw;
-
-            configurationRaw.getXml();
-            result = pmodeContent;
-
-            pModeProvider.getPModeConfiguration(pmodeContent);
-            result = new XmlProcessingException("test");
-        }};
-
-        try {
-            //tested method
-            partyService.getConfiguration();
-            Assertions.fail("exception expected");
-        } catch (Exception e) {
-            Assertions.assertTrue(e instanceof PModeException);
-        }
-
-        new FullVerifications() {
-        };
     }
 
     @Test
@@ -1874,7 +1741,7 @@ public class PartyServiceImplTest {
         party.setName(" " + partyName + "  ");
         party.setIdentifiers(Collections.singletonList(partyId));
 
-        List<Party> parties = Collections.singletonList(party);
+        List<Party> parties = Arrays.asList(party);
 
         partyService.sanitizeParties(parties);
 

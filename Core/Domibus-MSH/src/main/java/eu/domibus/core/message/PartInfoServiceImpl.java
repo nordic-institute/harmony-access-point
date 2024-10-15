@@ -277,7 +277,7 @@ public class PartInfoServiceImpl implements PartInfoService {
         String fileName = partInfo.getFileName();
         LOG.debug("Loading payload [{}] using payload SPI manager [{}]", fileName, payloadManagerSPI);
 
-        //this stream wil lbe close by the AutoCloseDataSource
+        //this stream will be closed by the AutoCloseDataSource
         InputStream inputStream = domibusPayloadManagerSpi.readPayload(currentDomain.getCode(), fileName);
 
         DataSource dataSource = new AutoCloseDataSource(partInfo.getFileName(), partInfo.getMime(), inputStream);

@@ -1,6 +1,5 @@
 package eu.domibus.core.earchive.listener;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.domibus.api.earchive.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
@@ -8,7 +7,6 @@ import eu.domibus.core.earchive.BatchEArchiveDTO;
 import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.core.earchive.eark.DomibusEARKSIPResult;
 import eu.domibus.core.earchive.eark.FileSystemEArchivePersistence;
-import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.util.JmsUtil;
 import eu.domibus.messaging.MessageConstants;
 import mockit.*;
@@ -28,10 +26,13 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  */
 @SuppressWarnings({"ResultOfMethodCallIgnored", "unchecked", "DataFlowIssue"})
 @ExtendWith(JMockitExtension.class)
-public class EArchiveListenerTest {
+class EArchiveListenerTest {
 
     @Tested
     private EArchiveListener eArchiveListener;
+
+    @Injectable
+    private EArchiveErrorHandler eArchiveErrorHandler;
 
     @Injectable
     private FileSystemEArchivePersistence fileSystemEArchivePersistence;
@@ -46,16 +47,11 @@ public class EArchiveListenerTest {
     private JmsUtil jmsUtil;
 
     @Injectable
-    private ObjectMapper jsonMapper;
-
-    @Injectable
     private EArchiveBatchUtil eArchiveBatchUtil;
 
     @Injectable
     private DomibusPropertyProvider domibusPropertyProvider;
 
-    @Injectable
-    private UserMessageLogDao userMessageLogDao;
 
     private String batchId;
 
@@ -74,7 +70,7 @@ public class EArchiveListenerTest {
     }
 
     @Test
-    public void onMessage_noBatchInfo(@Injectable Message message) {
+    void onMessage_noBatchInfo(@Injectable Message message) {
         new Expectations() {{
             databaseUtil.getDatabaseUserName();
             result = "unitTest";
@@ -119,7 +115,7 @@ public class EArchiveListenerTest {
     }
 
     @Test
-    public void onMessage_noMessages(@Injectable Message message,
+    void onMessage_noMessages(@Injectable Message message,
                                      @Injectable EArchiveBatchEntity eArchiveBatch,
                                      @Injectable DomibusEARKSIPResult domibusEARKSIPResult) {
         Long firstUserMessageEntityId = 220511070000001204L;
@@ -196,7 +192,7 @@ public class EArchiveListenerTest {
     }
 
     @Test
-    public void onMessage_ok(@Injectable Message message,
+    void onMessage_ok(@Injectable Message message,
                              @Injectable EArchiveBatchEntity eArchiveBatch,
                              @Injectable DomibusEARKSIPResult domibusEARKSIPResult) {
 
@@ -282,7 +278,7 @@ public class EArchiveListenerTest {
     }
 
     @Test
-    public void onMessage_ArchiveOK(@Injectable Message message,
+    void onMessage_ArchiveOK(@Injectable Message message,
                                     @Injectable EArchiveBatchEntity eArchiveBatch) {
         new Expectations() {{
             databaseUtil.getDatabaseUserName();

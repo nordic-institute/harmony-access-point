@@ -29,6 +29,7 @@ public class Command {
     public static final String RELOAD_TLS_TRUSTSTORE = "RELOAD_TLS_TRUSTSTORE";
     public static final String DOMAIN_ADDED = "DOMAIN_ADDED";
     public static final String DOMAIN_REMOVED = "DOMAIN_REMOVED";
+    public static final String ADD_PMODE_PARTY = "ADD_PMODE_PARTY";
 
     private long entityId;
     protected String commandName;

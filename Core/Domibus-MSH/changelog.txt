@@ -1,4 +1,5 @@
 Domibus 5.2
+- Added support for persisting dynamically added parties
 - Added global properties wsplugin.domains.disabled, fsplugin.domains.disabled, jmsplugin.domains.disabled (as a comma separated list of domains or regular exceptions) to be able to disable a plugin on more than one domain
 - Executing keystore operations in cluster mode with database sync and in non-cluster mode with java synchronization mechanism
 - Upgraded Tomcat 9 to the latest version 9.0.91

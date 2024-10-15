@@ -32,6 +32,8 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
 
   endpointPattern = '^(?:(?:(?:https?):)?\\/\\/)(?:\\S+)$';
 
+  readOnly: boolean;
+
   constructor(public dialogRef: MatDialogRef<PartyDetailsComponent>, @Inject(MAT_DIALOG_DATA) public data: any,
               private dialogsService: DialogsService, public partyService: PartyService, public alertService: AlertService,
               private cdr: ChangeDetectorRef) {
@@ -41,6 +43,7 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
     this.party = data.edit;
     this.identifiers = this.party.identifiers;
     this.allProcesses = data.allProcesses;
+    this.readOnly = data.readOnly;
 
     this.formatProcesses();
   }
@@ -97,6 +100,11 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
   uploadCertificate() {
     if (!this.party.name) {
       this.alertService.error('Please provide a party name in order to import a certificate.');
+      return;
+    }
+
+    if (this.readOnly) {
+      this.alertService.error('Cannot import a certificate, dialog is read only mode.');
       return;
     }
 

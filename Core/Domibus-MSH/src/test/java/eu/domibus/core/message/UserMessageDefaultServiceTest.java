@@ -211,7 +211,7 @@ public class UserMessageDefaultServiceTest {
     private DomibusStringUtil domibusStringUtil;
 
     @Test
-    public void testGetFinalRecipient(@Injectable final UserMessage userMessage) {
+    void testGetFinalRecipient(@Injectable final UserMessage userMessage) {
         final String messageId = "1";
 
         userMessageDefaultService.getFinalRecipient(messageId, MSHRole.SENDING);
@@ -222,7 +222,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void testGetFinalRecipientWhenNoMessageIsFound(@Injectable final UserMessage userMessage) {
+    void testGetFinalRecipientWhenNoMessageIsFound(@Injectable final UserMessage userMessage) {
         final String messageId = "1";
 
         new Expectations() {{
@@ -234,7 +234,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void testFailedMessages(@Injectable final UserMessage userMessage) {
+    void testFailedMessages(@Injectable final UserMessage userMessage) {
         final String finalRecipient = "C4";
 
         userMessageDefaultService.getFailedMessages(finalRecipient, null);
@@ -245,7 +245,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void testGetFailedMessageElapsedTime(@Injectable final UserMessageLog userMessageLog) {
+    void testGetFailedMessageElapsedTime(@Injectable final UserMessageLog userMessageLog) {
         final String messageId = "1";
         final Date failedDate = new Date();
 
@@ -277,7 +277,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void testScheduleSending(@Injectable final JmsMessage jmsMessage,
+    void testScheduleSending(@Injectable final JmsMessage jmsMessage,
                                     @Injectable DispatchMessageCreator dispatchMessageCreator,
                                     @Injectable UserMessageLog userMessageLog,
                                     @Injectable UserMessage userMessage) {
@@ -310,7 +310,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void testSchedulePullReceiptSending(@Injectable final JmsMessage jmsMessage) {
+    void testSchedulePullReceiptSending(@Injectable final JmsMessage jmsMessage) {
         final String messageId = "1";
         final String pModeKey = "pModeKey";
 
@@ -324,7 +324,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void testFailedMessageWhenNoMessageIsFound() {
+    void testFailedMessageWhenNoMessageIsFound() {
         final String messageId = "1";
 
         new Expectations() {{
@@ -352,7 +352,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void testGetFailedMessage(@Injectable final UserMessageLog userMessageLog) {
+    void testGetFailedMessage(@Injectable final UserMessageLog userMessageLog) {
         final String messageId = "1";
 
         new Expectations() {{
@@ -368,7 +368,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void testDeleteMessaged(@Injectable UserMessageLog userMessageLog,
+    void testDeleteMessaged(@Injectable UserMessageLog userMessageLog,
                                    @Injectable UserMessage userMessage) {
         final String messageId = "1";
 
@@ -384,7 +384,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void marksTheUserMessageAsDeleted(@Injectable UserMessage userMessage,
+    void marksTheUserMessageAsDeleted(@Injectable UserMessage userMessage,
                                              @Injectable UserMessageLog userMessageLog,
                                              @Injectable SignalMessage signalMessage) {
         final String messageId = "1";
@@ -416,7 +416,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void marksTheUserMessageAsDeleted_emptySignal(@Injectable UserMessage userMessage,
+    void marksTheUserMessageAsDeleted_emptySignal(@Injectable UserMessage userMessage,
                                                          @Injectable UserMessageLog userMessageLog) {
         final String messageId = "1";
 
@@ -457,7 +457,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void test_sendEnqueued(final @Injectable UserMessageLog userMessageLog,
+    void test_sendEnqueued(final @Injectable UserMessageLog userMessageLog,
                                   final @Injectable UserMessage userMessage) {
         final String messageId = UUID.randomUUID().toString();
 
@@ -495,7 +495,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void test_sendEnqueued_nextAttemptBeforeNow(final @Injectable UserMessageLog userMessageLog,
+    void test_sendEnqueued_nextAttemptBeforeNow(final @Injectable UserMessageLog userMessageLog,
                                                                 final @Injectable UserMessage userMessage) {
         final String messageId = UUID.randomUUID().toString();
 
@@ -540,7 +540,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void test_sendEnqueued_nextAttemptAfterNowException(final @Injectable UserMessageLog userMessageLog,
+    void test_sendEnqueued_nextAttemptAfterNowException(final @Injectable UserMessageLog userMessageLog,
                                                                final @Injectable UserMessage userMessage) {
         final String messageId = UUID.randomUUID().toString();
 
@@ -571,7 +571,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void getUserMessagePriority(@Injectable UserMessage userMessage) {
+    void getUserMessagePriority(@Injectable UserMessage userMessage) {
         String service = "my service";
         String action = "my action";
 
@@ -592,7 +592,7 @@ public class UserMessageDefaultServiceTest {
 
 
     @Test
-    public void deleteFailedMessageTest() {
+    void deleteFailedMessageTest() {
         final String messageId = UUID.randomUUID().toString();
 
         new Expectations(userMessageDefaultService) {{
@@ -610,48 +610,8 @@ public class UserMessageDefaultServiceTest {
         }};
     }
 
-
     @Test
-    public void scheduleSendingWithRetryCountTest(@Injectable final JmsMessage jmsMessage,
-                                                  @Injectable UserMessageLog userMessageLog,
-                                                  @Injectable DispatchMessageCreator dispatchMessageCreator,
-                                                  @Injectable UserMessage userMessage) {
-        final String messageId = UUID.randomUUID().toString();
-        Long messageEntityId = 1L;
-
-        int retryCount = 3;
-
-        new Expectations(userMessageDefaultService) {{
-            userMessageLog.getEntityId();
-            result = 10L;
-
-            userMessage.getEntityId();
-            result = messageEntityId;
-
-            userMessageDao.read(10L);
-            result = userMessage;
-
-            userMessage.getMessageId();
-            result = messageId;
-
-            userMessageDefaultService.getDispatchMessageCreator(messageId, messageEntityId);
-            result = dispatchMessageCreator;
-
-            dispatchMessageCreator.createMessage(retryCount);
-            result = jmsMessage;
-
-            userMessageDefaultService.scheduleSending(userMessage, messageId, userMessageLog, jmsMessage);
-            times = 1;
-        }};
-
-        userMessageDefaultService.scheduleSending(userMessageLog, retryCount);
-
-        new FullVerifications() {
-        };
-    }
-
-    @Test
-    public void scheduleSendingPullReceiptWithRetryCountTest(@Injectable final JmsMessage jmsMessage,
+    void scheduleSendingPullReceiptWithRetryCountTest(@Injectable final JmsMessage jmsMessage,
                                                              @Injectable UserMessageService userMessageService) {
         final String messageId = UUID.randomUUID().toString();
         final String pModeKey = "pModeKey";
@@ -665,7 +625,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void scheduleSplitAndJoinReceiveFailedTest(@Injectable final JmsMessage jmsMessage,
+    void scheduleSplitAndJoinReceiveFailedTest(@Injectable final JmsMessage jmsMessage,
                                                       @Injectable UserMessageService userMessageService) {
         final String sourceMessageId = UUID.randomUUID().toString();
         final String groupId = "groupId";
@@ -681,7 +641,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void scheduleSendingSignalErrorTest(@Injectable final JmsMessage jmsMessage,
+    void scheduleSendingSignalErrorTest(@Injectable final JmsMessage jmsMessage,
                                                @Injectable UserMessageService userMessageService) {
         final String messageId = UUID.randomUUID().toString();
         final String pmodeKey = "pmodeKey";
@@ -696,7 +656,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void scheduleSourceMessageReceiptTest(@Injectable final JmsMessage jmsMessage,
+    void scheduleSourceMessageReceiptTest(@Injectable final JmsMessage jmsMessage,
                                                  @Injectable UserMessageService userMessageService) {
         final String messageId = UUID.randomUUID().toString();
         final String pmodeKey = "pmodeKey";
@@ -709,7 +669,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void scheduleSourceMessageRejoinTest(@Injectable final JmsMessage jmsMessage,
+    void scheduleSourceMessageRejoinTest(@Injectable final JmsMessage jmsMessage,
                                                 @Injectable UserMessageService userMessageService) {
         final String groupId = "groupId";
         final String file = "SourceMessageFile";
@@ -723,7 +683,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void scheduleSourceMessageRejoinFileTest(@Injectable final JmsMessage jmsMessage,
+    void scheduleSourceMessageRejoinFileTest(@Injectable final JmsMessage jmsMessage,
                                                     @Injectable UserMessageService userMessageService) {
         final String groupId = "groupId";
         final String backendName = "backendName";
@@ -736,7 +696,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void scheduleSetUserMessageFragmentAsFailedTest(@Injectable final JmsMessage jmsMessage,
+    void scheduleSetUserMessageFragmentAsFailedTest(@Injectable final JmsMessage jmsMessage,
                                                            @Injectable UserMessageService userMessageService) {
         final String messageId = UUID.randomUUID().toString();
 
@@ -748,7 +708,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void scheduleSplitAndJoinSendFailedTest(@Injectable final JmsMessage jmsMessage,
+    void scheduleSplitAndJoinSendFailedTest(@Injectable final JmsMessage jmsMessage,
                                                    @Injectable UserMessageService userMessageService) {
         final String groupId = "groupId";
         final String errorDetail = "ebms3ErrorDetail";
@@ -761,7 +721,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void scheduleSourceMessageSendingTest(@Injectable final JmsMessage jmsMessage,
+    void scheduleSourceMessageSendingTest(@Injectable final JmsMessage jmsMessage,
                                                  @Injectable DispatchMessageCreator dispatchMessageCreator) {
         final String messageId = UUID.randomUUID().toString();
         Long messageEntityId = 1L;
@@ -783,7 +743,7 @@ public class UserMessageDefaultServiceTest {
 
 
     @Test
-    public void testPayloadExtension(@Injectable final PartInfo partInfoNotCompressed, @Injectable final PartInfo partInfoCompressed) {
+    void testPayloadExtension(@Injectable final PartInfo partInfoNotCompressed, @Injectable final PartInfo partInfoCompressed) {
         final String originalExtension = ".xml";
         final String originalMimeType = "text/xml";
         final PartProperty mimeTypeProperty = new PartProperty();
@@ -806,7 +766,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void testPayloadName(@Injectable final PartInfo partInfoWithBodyload, @Injectable final PartInfo partInfoWithPayload,
+    void testPayloadName(@Injectable final PartInfo partInfoWithBodyload, @Injectable final PartInfo partInfoWithPayload,
                                 @Injectable final PartInfo partInfoWithPartProperties, @Injectable PartProperty partProperty) {
 
         Set<PartProperty> partProperties = new HashSet<>();
@@ -835,7 +795,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void getUserMessageById() {
+    void getUserMessageById() {
         final String messageId = UUID.randomUUID().toString();
         UserMessage userMessage = new UserMessage();
 
@@ -866,24 +826,21 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void getMessageInFinalStatus() {
+    void getMessageInFinalStatus() {
         final String messageId = "1";
 
         new Expectations() {{
             userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
             result = null;
         }};
-        try {
-            userMessageDefaultService.getMessageNotInFinalStatus(messageId, MSHRole.SENDING);
-            Assertions.fail();
-        } catch (MessageNotFoundException ex) {
-            Assertions.assertTrue(ex.getMessage().contains("Message [1] does not exist"));
-        }
 
+        MessageNotFoundException ex = assertThrows(MessageNotFoundException.class,
+                () -> userMessageDefaultService.getMessageNotInFinalStatus(messageId, MSHRole.SENDING));
+        Assertions.assertTrue(ex.getMessage().contains("Message [1] does not exist"));
     }
 
     @Test
-    public void getMessageNotInFinalStatus(@Injectable final UserMessageLog userMessageLog) {
+    void getMessageNotInFinalStatus(@Injectable final UserMessageLog userMessageLog) {
         final String messageId = "1";
 
         new Expectations(userMessageDefaultService) {{
@@ -899,7 +856,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void getMessageNotInFinalStatus_FinalState(@Injectable final UserMessageLog userMessageLog) {
+    void getMessageNotInFinalStatus_FinalState(@Injectable final UserMessageLog userMessageLog) {
         final String messageId = "1";
 
         new Expectations() {{
@@ -919,7 +876,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void deleteMessageNotInFinalStatus(@Injectable UserMessageLog mes) {
+    void deleteMessageNotInFinalStatus(@Injectable UserMessageLog mes) {
         final String messageId = UUID.randomUUID().toString();
 
         new Expectations(userMessageDefaultService) {{
@@ -940,7 +897,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void deleteMessagesDuringPeriod(@Injectable UserMessageLogDto userMessageLogDto) {
+    void deleteMessagesDuringPeriod(@Injectable UserMessageLogDto userMessageLogDto) {
         final String messageId = "1";
         final List<UserMessageLogDto> messagesToDelete = new ArrayList<>();
         messagesToDelete.add(userMessageLogDto);
@@ -965,7 +922,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void test_checkCanDownloadWithMaxDownLoadSize(@Injectable UserMessageLog existingMessage, @Injectable UserMessage userMessage) {
+    void test_checkCanDownloadWithMaxDownLoadSize(@Injectable UserMessageLog existingMessage, @Injectable UserMessage userMessage) {
         String messageId = "messageId";
 
         new Expectations(userMessageDefaultService) {{
@@ -979,16 +936,13 @@ public class UserMessageDefaultServiceTest {
             result = 1000;
         }};
 
-        try {
-            userMessageDefaultService.checkCanGetMessageContent(messageId, MSHRole.RECEIVING);
-            Assertions.fail();
-        } catch (MessagingException ex) {
-            Assertions.assertEquals(ex.getMessage(), "[DOM_001]:The message size exceeds maximum download size limit: 1");
-        }
+        MessagingException ex = assertThrows(MessagingException.class,
+                () -> userMessageDefaultService.checkCanGetMessageContent(messageId, MSHRole.RECEIVING));
+        Assertions.assertEquals("[DOM_001]:The message size exceeds maximum download size limit: 1", ex.getMessage());
     }
 
     @Test
-    public void test_checkCanDownloadWithDeletedMessage(@Injectable UserMessageLog deletedMessage) {
+    void test_checkCanDownloadWithDeletedMessage(@Injectable UserMessageLog deletedMessage) {
         new Expectations(userMessageDefaultService) {{
             userMessageLogService.findByMessageId(anyString, (MSHRole) any);
             result = deletedMessage;
@@ -996,16 +950,14 @@ public class UserMessageDefaultServiceTest {
             result = new Date();
 
         }};
-        try {
-            userMessageDefaultService.checkCanGetMessageContent("messageId", MSHRole.RECEIVING);
-            Assertions.fail();
-        } catch (MessagingException ex) {
-            Assertions.assertTrue(ex.getMessage().contains("[DOM_001]:Message content is no longer available for message id:"));
-        }
+
+        MessagingException ex = assertThrows(MessagingException.class,
+                () -> userMessageDefaultService.checkCanGetMessageContent("messageId", MSHRole.RECEIVING));
+        Assertions.assertTrue(ex.getMessage().contains("[DOM_001]:Message content is no longer available for message id:"));
     }
 
     @Test
-    public void test_checkCanDownloadWithExistingMessage(@Injectable UserMessageLog existingMessage) {
+    void test_checkCanDownloadWithExistingMessage(@Injectable UserMessageLog existingMessage) {
         new Expectations(userMessageDefaultService) {{
             userMessageLogService.findByMessageId(anyString, (MSHRole) any);
             result = existingMessage;
@@ -1017,17 +969,14 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    public void test_checkCanDownloadWhenNoMessage() {
+    void test_checkCanDownloadWhenNoMessage() {
         new Expectations() {{
             userMessageLogService.findByMessageId(anyString, (MSHRole) any);
             result = null;
         }};
 
-        try {
-            userMessageDefaultService.checkCanGetMessageContent("messageId", MSHRole.RECEIVING);
-            Assertions.fail();
-        } catch (MessagingException ex) {
-            Assertions.assertEquals(ex.getMessage(), "[DOM_001]:No message found for message id: messageId");
-        }
+        MessagingException ex = assertThrows(MessagingException.class,
+                () -> userMessageDefaultService.checkCanGetMessageContent("messageId", MSHRole.RECEIVING));
+        Assertions.assertEquals("[DOM_001]:No message found for message id: messageId", ex.getMessage());
     }
 }

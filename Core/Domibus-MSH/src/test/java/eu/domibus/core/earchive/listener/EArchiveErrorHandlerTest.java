@@ -19,7 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
  * @since 5.0
  */
 @ExtendWith(JMockitExtension.class)
-public class EArchiveErrorHandlerTest {
+class EArchiveErrorHandlerTest {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveErrorHandlerTest.class);
 
@@ -32,7 +32,7 @@ public class EArchiveErrorHandlerTest {
     private final long entityId = 1L;
 
     @Test
-    public void handleError_ok(@Injectable EArchiveBatchEntity eArchiveBatch) {
+    void handleError_ok(@Injectable EArchiveBatchEntity eArchiveBatch) {
 
         new Expectations() {{
 

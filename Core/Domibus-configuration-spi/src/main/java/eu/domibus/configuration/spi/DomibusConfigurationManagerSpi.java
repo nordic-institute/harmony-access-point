@@ -65,8 +65,13 @@ public interface DomibusConfigurationManagerSpi {
      *
      * @param parent The parent location where to look for resources
      * @param pattern The pattern to use for matching the resources
+     * @param searchStrategy Which strategy to use for searching for files
      * @param description The description of the resource normally it is a value from DomibusResourceType class. It can contain the name or the type of the resource eg domibus.properties, pluginJar, extensionJar, etc
      * @return The found resources
      */
-    List<DomibusResource> findFiles(String parent, String pattern, List<String> excludeIfContaining, String description);
+    List<DomibusResource> findFiles(String parent,
+                                    String pattern,
+                                    SearchStrategy searchStrategy,
+                                    List<String> excludeIfContaining,
+                                    String description);
 }

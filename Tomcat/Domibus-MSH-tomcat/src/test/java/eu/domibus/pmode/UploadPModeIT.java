@@ -87,6 +87,7 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
                         "domibus",
                         "domibus",
                         Collections.singleton(new SimpleGrantedAuthority(AuthRole.ROLE_ADMIN.name()))));
+        deleteCurrentPMode();
     }
 
     /**

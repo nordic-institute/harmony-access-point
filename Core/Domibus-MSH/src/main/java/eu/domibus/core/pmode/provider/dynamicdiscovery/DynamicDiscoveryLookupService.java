@@ -2,10 +2,9 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.dynamicdyscovery.DynamicDiscoveryLookupEntity;
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pmode.PModeEventListener;
@@ -15,9 +14,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.security.cert.X509Certificate;
 import java.util.Date;
@@ -47,7 +44,10 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
     protected PModeProvider pModeProvider;
     protected SignalService signalService;
 
-    public DynamicDiscoveryLookupService(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao, CertificateService certificateService, MultiDomainCryptoService multiDomainCryptoService, DomainContextProvider domainProvider, DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper, PModeProvider pModeProvider, SignalService signalService) {
+    public DynamicDiscoveryLookupService(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao, CertificateService certificateService,
+                                         MultiDomainCryptoService multiDomainCryptoService, DomainContextProvider domainProvider,
+                                         DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper, PModeProvider pModeProvider,
+                                         SignalService signalService) {
         this.dynamicDiscoveryLookupDao = dynamicDiscoveryLookupDao;
         this.certificateService = certificateService;
         this.multiDomainCryptoService = multiDomainCryptoService;
@@ -115,7 +115,6 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
     }
 
 
-
     /**
      * Cleans the dynamically discovered entries which were not discovered more recently than the specified number of hours
      * It deletes the DCC entries from the truststore/PMode/database
@@ -162,10 +161,7 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         }
 
         LOG.info("Deleting [{}] from PMode the DDC parties not discovered more recently than [{}] with the following party names: [{}]", partyNamesToDelete.size(), dateLimit, partyNamesToDelete);
-        deletePartiesFromPMode(partyNamesToDelete);
-
-        //signal to delete pmode parties also from the other members from the cluster
-        signalService.signalDeletePmodeParties(partyNamesToDelete);
+        pModeProvider.removePartiesAndPersist(partyNamesToDelete);
     }
 
     public void deleteExpiredDdcFinalRecipients(Date dateLimit) {
@@ -193,19 +189,4 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         multiDomainCryptoService.removeCertificate(currentDomain, certificateCNs);
     }
 
-    /**
-     * Delete the provided parties from the PMode party list businessProcesses->parties and from each process responder parties process->responderParties
-     */
-    public void deletePartiesFromPMode(List<String> partyNames) {
-        for (String partyName : partyNames) {
-            final Domain currentDomain = domainProvider.getCurrentDomain();
-            LOG.info("Deleting from the PMode the DCC party with alias [{}] for domain [{}]", partyName, currentDomain);
-
-            //Removes party from the list of available parties businessProcesses->parties
-            pModeProvider.removeParty(partyName);
-
-            //Removes party from the list of responderParties from all processes->responderParties
-            pModeProvider.removeReceiverParty(partyName);
-        }
-    }
 }
