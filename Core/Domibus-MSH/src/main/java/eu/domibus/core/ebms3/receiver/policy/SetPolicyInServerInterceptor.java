@@ -6,6 +6,7 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileMetadata;
@@ -102,6 +103,10 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             if (legConfigurationExtractor == null) return;
 
             SecurityProfile securityProfile = getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
+            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+            if (areMultipleLegsSupported && securityProfile == null) {
+                securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+            }
             legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
 
             policyName = legConfiguration.getSecurity().getPolicy();

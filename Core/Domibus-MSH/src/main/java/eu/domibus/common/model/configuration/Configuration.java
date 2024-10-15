@@ -2,6 +2,7 @@ package eu.domibus.common.model.configuration;
 
 import eu.domibus.api.audit.envers.RevisionLogicalName;
 import eu.domibus.api.model.AbstractBaseEntity;
+import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.NotAudited;
 
@@ -30,22 +31,37 @@ public class Configuration extends AbstractBaseEntity {
     @JoinColumn(name = "FK_BUSINESSPROCESSES")
     @NotAudited
     protected BusinessProcesses businessProcesses;
+
     @XmlElement(required = true, name = "mpcs")
     @Transient
     private Mpcs mpcsXml; //NOSONAR
+
     @XmlTransient
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     @JoinColumn(name = "FK_CONFIGURATION")
     @NotAudited
     private Set<Mpc> mpcs;
+
     @XmlAttribute(name = "party", required = true)
     @Transient
     private String partyXml;
+
     @XmlTransient
     @JoinColumn(name = "FK_PARTY")
     @OneToOne
     @NotAudited
     private Party party;
+
+    @XmlTransient
+    @Version
+    @Column(name = "VERSION")
+    @NotAudited
+    protected int version = 0;
+
+    @XmlTransient
+    @Column(name = "VERSION_SUPPORT")
+    @NotAudited
+    protected String versionSupport = "";
 
     private void initMpcs() {
         if (this.mpcs == null) {
@@ -90,6 +106,22 @@ public class Configuration extends AbstractBaseEntity {
         this.mpcs = mpcs;
     }
 
+    public int getVersion() {
+        return version;
+    }
+
+    public void setVersion(int version) {
+        this.version = version;
+    }
+
+    public String getVersionSupport() {
+        return versionSupport;
+    }
+
+    public void setVersionSupport(String versionSupport) {
+        this.versionSupport = versionSupport;
+    }
+
     @PrePersist
     public void preparePersist() {
         this.initMpcs();
@@ -98,5 +130,11 @@ public class Configuration extends AbstractBaseEntity {
         this.initParty();
     }
 
-
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this)
+                .append("version", version)
+                .append(super.toString())
+                .toString();
+    }
 }

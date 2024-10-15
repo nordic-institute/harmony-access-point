@@ -2,6 +2,7 @@ package eu.domibus.core.party;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
@@ -23,6 +24,7 @@ import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.message.dictionary.PartyIdDao;
+import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.logging.DomibusLogger;
@@ -88,19 +90,29 @@ public class PartyServiceImpl implements PartyService {
     @Autowired
     private PartyIdDao partyIdDao;
 
+    @Autowired
+    protected ConfigurationDAO configurationDAO;
+
+    @Autowired
+    protected PartyDao partyDao;
+
+    @Autowired
+    protected SignalService signalService;
+
     /**
      * {@inheritDoc}
      */
     @Override
-    @Transactional(readOnly = true) 
+    @Transactional(readOnly = true)
     public List<Party> getParties(final String name,
+                                  final Boolean dynamic,
                                   final String endPoint,
                                   final String partyId,
                                   final String processName,
                                   final int pageStart,
                                   final int pageSize) {
 
-        final Predicate<Party> searchPredicate = getSearchPredicate(name, endPoint, partyId, processName);
+        final Predicate<Party> searchPredicate = getSearchPredicate(name, dynamic, endPoint, partyId, processName);
         return linkPartyAndProcesses().
                 stream().
                 filter(searchPredicate).
@@ -166,6 +178,21 @@ public class PartyServiceImpl implements PartyService {
         }
 
         return partyId;
+    }
+
+    @Override
+    public synchronized void addDynamicParty(String partyName) {
+        //look in the db for it, should be persisted there
+        Configuration persistedConfiguration = this.configurationDAO.readEager();
+        Optional<eu.domibus.common.model.configuration.Party> theParty = persistedConfiguration.getBusinessProcesses().getParties().stream()
+                .filter(party -> party.getName().equals(partyName))
+                .findAny();
+        if (theParty.isPresent()) {
+            LOG.debug("Find the party named [{}] in the persisted pMode; adding to the in-memory pMode.", partyName);
+            pModeProvider.addPersistedParty(persistedConfiguration, theParty.get());
+        } else {
+            LOG.info("Could not find the party named [{}] in the persisted pMode, so no adding to the in-memory pMode.", partyName);
+        }
     }
 
     /**
@@ -275,8 +302,9 @@ public class PartyServiceImpl implements PartyService {
         );
     }
 
-    protected Predicate<Party> getSearchPredicate(String name, String endPoint, String partyId, String processName) {
+    protected Predicate<Party> getSearchPredicate(String name, Boolean dynamic, String endPoint, String partyId, String processName) {
         return namePredicate(name).
+                and(dynamicPredicate(dynamic)).
                 and(endPointPredicate(endPoint)).
                 and(partyIdPredicate(partyId)).
                 and(processPredicate(processName));
@@ -285,20 +313,24 @@ public class PartyServiceImpl implements PartyService {
     protected Predicate<Party> namePredicate(final String name) {
 
         if (StringUtils.isNotEmpty(name)) {
-            if (LOG.isDebugEnabled()) {
-                LOG.debug("create name predicate for [{}]", name);
-            }
+            LOG.debug("create name predicate for [{}]", name);
             return party -> StringUtils.equalsIgnoreCase(party.getName(), name.toUpperCase());
         }
         return DEFAULT_PREDICATE;
 
     }
 
+    protected Predicate<Party> dynamicPredicate(final Boolean dynamic) {
+        if (dynamic == null) {
+            return DEFAULT_PREDICATE;
+        }
+        LOG.debug("create dynamic predicate for [{}]", dynamic);
+        return party -> party.isDynamic() == dynamic;
+    }
+
     protected Predicate<Party> endPointPredicate(final String endPoint) {
         if (StringUtils.isNotEmpty(endPoint)) {
-            if (LOG.isDebugEnabled()) {
-                LOG.debug("create endPoint predicate for [{}]", endPoint);
-            }
+            LOG.debug("create endPoint predicate for [{}]", endPoint);
             return party ->
                     StringUtils.equalsIgnoreCase(party.getEndpoint(), endPoint.toUpperCase());
         }
@@ -308,9 +340,7 @@ public class PartyServiceImpl implements PartyService {
     protected Predicate<Party> partyIdPredicate(final String partyId) {
         //Search in the list of partyId to find one that match the search criteria.
         if (StringUtils.isNotEmpty(partyId)) {
-            if (LOG.isDebugEnabled()) {
-                LOG.debug("create partyId predicate for [{}]", partyId);
-            }
+            LOG.debug("create partyId predicate for [{}]", partyId);
             return
                     party -> {
                         long count = party.getIdentifiers().stream().
@@ -324,9 +354,7 @@ public class PartyServiceImpl implements PartyService {
     protected Predicate<Party> processPredicate(final String processName) {
         //Search in the list of process for which this party is initiator and the one for which this party is a responder.
         if (StringUtils.isNotEmpty(processName)) {
-            if (LOG.isDebugEnabled()) {
-                LOG.debug("create process predicate for [{}]", processName);
-            }
+            LOG.debug("create process predicate for [{}]", processName);
             return
                     party -> {
                         long count = party.getProcessesWithPartyAsInitiator().stream().
@@ -380,6 +408,7 @@ public class PartyServiceImpl implements PartyService {
     }
 
     protected ReplacementResult replaceParties(List<Party> partyList, Configuration configuration) {
+
         List<eu.domibus.common.model.configuration.Party> newParties = partyConverter.partyListToConfigurationPartyList(partyList);
 
         List<eu.domibus.common.model.configuration.Party> removedParties = updateConfigurationParties(newParties, configuration);
@@ -396,7 +425,7 @@ public class PartyServiceImpl implements PartyService {
         Parties parties = businessProcesses.getPartiesXml();
 
         List<eu.domibus.common.model.configuration.Party> removedParties = parties.getParty().stream()
-                .filter(existingP -> !newParties.stream().anyMatch(newP -> newP.getName().equals(existingP.getName())))
+                .filter(existingP -> newParties.stream().noneMatch(newP -> newP.getName().equals(existingP.getName())))
                 .collect(toList());
         preventGatewayPartyRemoval(removedParties);
 
@@ -488,33 +517,41 @@ public class PartyServiceImpl implements PartyService {
 
     @Override
     public List<ValidationIssue> updateParties(List<Party> partyList, Map<String, String> partyToCertificateMap) throws PModeValidationException {
-
         sanitizeParties(partyList);
 
         validatePartyCertificates(partyToCertificateMap);
 
-        final PModeArchiveInfo currentPmode = pModeProvider.getCurrentPmode();
-        if (currentPmode == null) {
-            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not update PMode parties: PMode not found!");
-        }
+        // first of all deal with dynamic parties
+        removeDynamicParties(partyList);
 
-        ConfigurationRaw rawConfiguration = pModeProvider.getRawConfiguration(currentPmode.getId());
+        Configuration configuration = getCurrentConfiguration();
 
-        Configuration configuration;
-        try {
-            configuration = pModeProvider.getPModeConfiguration(rawConfiguration.getXml());
-        } catch (XmlProcessingException e) {
-            LOG.error("Error reading current PMode", e);
-            throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
-        }
-
+        //exclude dynamic parties because they are not in the raw pMode
+        partyList.removeIf(Party::isDynamic);
         ReplacementResult replacementResult = replaceParties(partyList, configuration);
 
-        List<ValidationIssue> result = updateConfiguration(rawConfiguration.getConfigurationDate(), replacementResult.getUpdatedConfiguration());
+        List<ValidationIssue> result = updateConfiguration(configuration.getModificationTime(), replacementResult.getUpdatedConfiguration());
 
         updatePartyCertificate(partyToCertificateMap, replacementResult);
 
         return result;
+    }
+
+    private void removeDynamicParties(List<Party> partyList) {
+        //deal only with dynamic parties here
+        List<Party> dynamicNewParties = partyList.stream().filter(Party::isDynamic).collect(toList());
+
+        List<eu.domibus.common.model.configuration.Party> dynamicExistingParties = pModeProvider.findAllParties().stream()
+                .filter(party -> party.isDynamic())
+                .collect(toList());
+
+        List<String> partiesToremove = dynamicExistingParties.stream()
+                .map(party -> party.getName())
+                .filter(name -> dynamicNewParties.stream().noneMatch(newP -> newP.getName().equals(name)))
+                .collect(toList());
+
+        //remove from db directly
+        partiesToremove.forEach(partyName -> partyDao.deleteByName(partyName));
     }
 
     protected void validatePartyCertificates(Map<String, String> partyToCertificateMap) {
@@ -635,21 +672,24 @@ public class PartyServiceImpl implements PartyService {
      */
     @Override
     public void createParty(final Party party, final String certificateContent) throws PModeException {
-
         //read PMode configuration
-        Configuration configuration = getConfiguration();
+        Configuration configuration = getCurrentConfiguration();
 
         //check if party exists
         final String partyName = party.getName();
-        eu.domibus.common.model.configuration.Party partyFound =
-                configuration.getBusinessProcesses().getPartiesXml().getParty().stream().filter(p -> p.getName().equalsIgnoreCase(partyName)).findFirst().orElse(null);
-        if (partyFound != null) {
+        boolean partyExists = configuration.getBusinessProcesses().getPartiesXml().getParty().stream()
+                        .anyMatch(p -> p.getName().equalsIgnoreCase(partyName));
+        if (partyExists) {
             throw new PModeException(DomibusCoreErrorCode.DOM_003, "Party with partyName=[" + partyName + "] already exists!");
         }
 
         eu.domibus.common.model.configuration.Party configParty = partyConverter.partyToConfigurationParty(party);
         List<eu.domibus.common.model.configuration.Party> configParties = Collections.singletonList(configParty);
 
+        doAddParty(party, certificateContent, configuration, configParty, configParties);
+    }
+
+    private void doAddParty(Party party, String certificateContent, Configuration configuration, eu.domibus.common.model.configuration.Party configParty, List<eu.domibus.common.model.configuration.Party> configParties) {
         //add new party to configuration
         addPartyToConfiguration(configParty, configuration);
 
@@ -668,6 +708,17 @@ public class PartyServiceImpl implements PartyService {
             map.put(party.getName(), certificateContent);
             addPartyCertificate(map);
         }
+    }
+
+    @Override
+    public void removeDynamicPartiesOlderThan(Date dateLimit) {
+        final List<String> partyNames = pModeProvider.findAllParties().stream()
+                .filter(party -> party.isDynamic() && party.getModificationTime() != null && party.getModificationTime().before(dateLimit))
+                .map(eu.domibus.common.model.configuration.Party::getName)
+                .collect(Collectors.toList());
+
+        LOG.debug("Removing dynamic parties [{}] that are older than [{}]", partyNames, dateLimit);
+        pModeProvider.removePartiesAndPersist(partyNames);
     }
 
     /**
@@ -758,12 +809,18 @@ public class PartyServiceImpl implements PartyService {
      */
     @Override
     public void deleteParty(String partyName) throws PModeException {
+        Configuration configuration = getCurrentConfiguration();
 
+        doRemoveParty(configuration, partyName);
+
+        //update PMode configuration
+        updateConfiguration(new Date(System.currentTimeMillis()), configuration);
+    }
+
+    private void doRemoveParty(Configuration configuration, String partyName) {
         //check if party is not in use
         checkPartyInUse(partyName);
 
-        //read actual PMode configuration
-        Configuration configuration = getConfiguration();
         initConfigurationParties(configuration);
 
         //get all parties
@@ -780,9 +837,6 @@ public class PartyServiceImpl implements PartyService {
 
         //update processes
         removeProcessConfiguration(partyToBeDeleted, configuration);
-
-        //update PMode configuration
-        updateConfiguration(new Date(System.currentTimeMillis()), configuration);
 
         //remove certificate
         removePartyCertificate(Collections.singletonList(partyToBeDeleted.getName()));
@@ -876,51 +930,13 @@ public class PartyServiceImpl implements PartyService {
         sanitizeParty(party);
 
         final String partyName = party.getName();
-        checkPartyInUse(partyName);
+        Configuration configuration = getCurrentConfiguration();
 
-        //read actual PMode configuration
-        Configuration configuration = getConfiguration();
-        initConfigurationParties(configuration);
-
-        //get all parties
-        List<eu.domibus.common.model.configuration.Party> allParties = configuration.getBusinessProcesses().getPartiesXml().getParty();
-
-        //find the party to be deleted
-        eu.domibus.common.model.configuration.Party configParty = getParty(partyName, allParties);
-
-        //remove party from configuration
-        removePartyFromConfiguration(configParty, configuration);
-
-        //remove party id types
-        removePartyIdTypes(configParty, configuration);
-
-        //remove processes
-        removeProcessConfiguration(configParty, configuration);
-
-        //remove certificate
-        removePartyCertificate(Collections.singletonList(configParty.getName()));
+        doRemoveParty(configuration, partyName);
 
         eu.domibus.common.model.configuration.Party newParty = partyConverter.partyToConfigurationParty(party);
-
-        //add new party to configuration
-        addPartyToConfiguration(newParty, configuration);
-
-        //update party id types
-        updatePartyIdTypes(allParties, configuration);
-
-        //update processes
-        addProcessConfiguration(party, configuration);
-
-        //update the PMode configuration
-        updateConfiguration(new Date(System.currentTimeMillis()), configuration);
-
-        //add certificate as well
-        if (StringUtils.isNotBlank(certificateContent)) {
-            Map<String, String> map = new HashMap<>();
-            map.put(party.getName(), certificateContent);
-            addPartyCertificate(map);
-        }
-
+        List<eu.domibus.common.model.configuration.Party> allParties = configuration.getBusinessProcesses().getPartiesXml().getParty();
+        doAddParty(party, certificateContent, configuration, newParty, allParties);
     }
 
     /**
@@ -941,23 +957,8 @@ public class PartyServiceImpl implements PartyService {
      *
      * @return Configuration object
      */
-    protected Configuration getConfiguration() throws PModeException {
-        //read current configuration
-        final PModeArchiveInfo pModeArchiveInfo = pModeProvider.getCurrentPmode();
-        if (pModeArchiveInfo == null) {
-            throw new IllegalStateException("Could not create a Party: PMode not found!");
-        }
-        ConfigurationRaw rawConfiguration = pModeProvider.getRawConfiguration(pModeArchiveInfo.getId());
-        Configuration configuration;
-        try {
-            configuration = pModeProvider.getPModeConfiguration(rawConfiguration.getXml());
-        } catch (XmlProcessingException e) {
-            String errorMsg = "Error reading current PMode";
-            LOG.error(errorMsg, e);
-            throw new PModeException(DomibusCoreErrorCode.DOM_003, errorMsg);
-        }
-
-        return configuration;
+    protected Configuration getCurrentConfiguration() throws PModeException {
+        return pModeProvider.getCurrentConfiguration();
     }
 
     /**
@@ -973,14 +974,13 @@ public class PartyServiceImpl implements PartyService {
     }
 
     protected void sanitizeParties(List<Party> parties) {
-        parties.stream().forEach(party -> {
-            sanitizeParty(party);
-        });
+//        parties.removeIf(Party::isDynamic);
+        parties.forEach(this::sanitizeParty);
     }
 
     protected void sanitizeParty(Party party) {
         party.setName(StringUtils.trim(party.getName()));
-        party.getIdentifiers().stream().forEach(id -> {
+        party.getIdentifiers().forEach(id -> {
             id.setPartyId(StringUtils.trim(id.getPartyId()));
             eu.domibus.api.party.PartyIdType partyIdType = id.getPartyIdType();
             if (partyIdType != null) {

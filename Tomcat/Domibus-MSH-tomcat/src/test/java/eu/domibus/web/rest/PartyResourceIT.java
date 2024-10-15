@@ -113,8 +113,8 @@ class PartyResourceIT extends BaseResourceIT {
         Assertions.assertEquals("Party name", header.get(0));
         Assertions.assertEquals("red_gw", row1.get(0));
         Assertions.assertEquals("blue_gw", row2.get(0));
-        Assertions.assertEquals("Party id", header.get(2));
-        Assertions.assertEquals("domibus-red", row1.get(2));
-        Assertions.assertEquals("domibus-blue", row2.get(2));
+        Assertions.assertEquals("Party id", header.get(3));
+        Assertions.assertEquals("domibus-red", row1.get(3));
+        Assertions.assertEquals("domibus-blue", row2.get(3));
     }
 }

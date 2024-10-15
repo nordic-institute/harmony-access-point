@@ -339,6 +339,8 @@ public abstract class AbstractIT {
     }
 
     protected void uploadPMode(Integer redHttpPort, String pModeFilepath, Map<String, String> toReplace) throws IOException, XmlProcessingException {
+        deleteCurrentPMode();
+
         final InputStream inputStream = new ClassPathResource(pModeFilepath).getInputStream();
 
         String pmodeText = IOUtils.toString(inputStream, UTF_8);
@@ -358,7 +360,17 @@ public abstract class AbstractIT {
         configurationRaw.setXml(bytes);
         configurationRaw.setDescription("upload Pmode for testing on port: " + redHttpPort);
         configurationRawDAO.create(configurationRaw);
+
         pModeProvider.refresh();
+    }
+
+    public void deleteCurrentPMode() {
+        try {
+            configurationDAO.delete(configurationDAO.read());
+            configurationRawDAO.deleteById(configurationRawDAO.getCurrentRawConfiguration().getEntityId());
+        } catch (Exception ex) {
+            LOG.info("Could not delete current pmode");
+        }
     }
 
     protected void uploadPMode() throws IOException, XmlProcessingException {
@@ -406,7 +418,7 @@ public abstract class AbstractIT {
             return writer.getBuffer().toString().replaceAll("\n|\r", "");
         } catch (Exception exc) {
             Assertions.fail(exc.getMessage());
-           LOG.error("Exception occurred: ", exc);
+            LOG.error("Exception occurred: ", exc);
         }
         return null;
     }

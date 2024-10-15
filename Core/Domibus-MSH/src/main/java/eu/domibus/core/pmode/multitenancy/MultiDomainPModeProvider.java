@@ -5,6 +5,7 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeArchiveInfo;
+import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.SecurityProfile;
@@ -56,6 +57,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
         getCurrentPModeProvider().refresh();
     }
 
+    @Override
+    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() {
+        return getCurrentPModeProvider().determineSecurityProfileForMultipleLegsSupport();
+    }
+
     public PModeProvider getCurrentPModeProvider() {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
         LOG.debug("Get domain PMode provider for domain [{}]", currentDomain);
@@ -102,8 +108,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, String mpc, Role initiatorRole, Role responderRole) throws EbMS3Exception {
-        return getCurrentPModeProvider().findPullLegName(agreementRef, senderParty, receiverParty, service, action, mpc, initiatorRole, responderRole);
+    public String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, String mpc, Role initiatorRole, Role responderRole, SecurityProfile securityProfile) throws EbMS3Exception {
+        return getCurrentPModeProvider().findPullLegName(agreementRef, senderParty, receiverParty, service, action, mpc, initiatorRole, responderRole, securityProfile);
     }
 
     @Override
@@ -334,6 +340,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
+    public Configuration getCurrentConfiguration() throws PModeException {
+        return getCurrentPModeProvider().getCurrentConfiguration();
+    }
+
+    @Override
     public void removePMode(long id) {
         getCurrentPModeProvider().removePMode(id);
     }
@@ -410,11 +421,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public void removeReceiverParty(String partyName) {
-        getCurrentPModeProvider().removeReceiverParty(partyName);
-    }
-
-    @Override
     public Party removeParty(String partyName) {
         return getCurrentPModeProvider().removeParty(partyName);
     }
@@ -423,4 +429,25 @@ public class MultiDomainPModeProvider extends PModeProvider {
     public void logCurrentPMode() {
         getCurrentPModeProvider().logCurrentPMode();
     }
+
+    @Override
+    public void addPersistedParty(Configuration persistedConfiguration, Party party) {
+        getCurrentPModeProvider().addPersistedParty(persistedConfiguration, party);
+    }
+
+    @Override
+    public void persist() {
+        getCurrentPModeProvider().persist();
+    }
+
+    @Override
+    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
+        getCurrentPModeProvider().removeParties(partyNamesToDelete);
+    }
+
+    @Override
+    public void removeParties(List<String> partyNamesToDelete) {
+        getCurrentPModeProvider().removeParties(partyNamesToDelete);
+    }
+
 }

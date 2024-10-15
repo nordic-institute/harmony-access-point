@@ -7,6 +7,15 @@
         <form name="filterForm" #filterForm="ngForm" (submit)="tryFilter()">
           <div class="panel">
             <mat-form-field>
+              <mat-label>Type</mat-label>
+              <mat-select [(ngModel)]="filter.type" name="type" id="type_id">
+                <mat-option *ngFor="let type of types" [value]="type.value">
+                  {{type.title}}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
               <mat-label>Name</mat-label>
               <input matInput [(ngModel)]="filter.name" name="name" id="name_id">
             </mat-form-field>
@@ -48,11 +57,11 @@
     <grid-header [parent]="this"></grid-header>
 
     <div class="domibus-grid-container">
-      <page-grid [parent]="this" [selectionType]="'single'"></page-grid>
+      <page-grid [parent]="this" [selectionType]="'single'" [sortedColumns]="[{prop: 'type', dir: 'desc'}]"></page-grid>
     </div>
 
     <ng-template #rowActions let-row="row" let-value="value" ngx-datatable-cell-template>
-      <button mat-icon-button (click)="edit(row)"
+      <button mat-icon-button (click)="edit(row)" [disabled]="!canEditRow(row)"
               color="primary" matTooltip="Edit" button-click-behaviour>
         <mat-icon>edit</mat-icon>
       </button>
@@ -62,5 +71,5 @@
       </button>
     </ng-template>
 
-    <page-footer [parent]="this"></page-footer>
+    <page-footer [parent]="this" [editText]="getEditText()"></page-footer>
 </div>
