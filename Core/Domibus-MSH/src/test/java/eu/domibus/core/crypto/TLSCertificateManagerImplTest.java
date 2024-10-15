@@ -1,5 +1,6 @@
 package eu.domibus.core.crypto;
 
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
 import eu.domibus.api.multitenancy.Domain;
@@ -9,9 +10,11 @@ import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.property.DomibusRawPropertyProvider;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -21,9 +24,12 @@ import org.apache.cxf.configuration.security.KeyStoreType;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author Ion Perpegel
@@ -39,6 +45,12 @@ public class TLSCertificateManagerImplTest {
     private CertificateService certificateService;
 
     @Injectable
+    DomibusLocalCacheService domibusLocalCacheService;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
+
+    @Injectable
     private DomainContextProvider domainProvider;
 
     @Injectable
@@ -52,6 +64,12 @@ public class TLSCertificateManagerImplTest {
 
     @Injectable
     CertificateHelper certificateHelper;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
+    DomibusRawPropertyProvider domibusRawPropertyProvider;
 
     @Test
     public void replaceTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
@@ -81,7 +99,7 @@ public class TLSCertificateManagerImplTest {
 
         List<TrustStoreEntry> result = tlsCertificateManager.getTrustStoreEntries();
 
-        Assertions.assertEquals(entries, result);
+        assertEquals(entries, result);
         new Verifications() {{
             certificateService.getStoreEntries(persistenceInfo);
         }};
@@ -97,7 +115,7 @@ public class TLSCertificateManagerImplTest {
             result = new NoKeyStoreContentInformationException("");
         }};
 
-        Assertions.assertThrows(ConfigurationException.class, () -> tlsCertificateManager.getTrustStoreEntries());
+        assertEquals(new ArrayList<>(), tlsCertificateManager.getTrustStoreEntries());
     }
 
     @Test
