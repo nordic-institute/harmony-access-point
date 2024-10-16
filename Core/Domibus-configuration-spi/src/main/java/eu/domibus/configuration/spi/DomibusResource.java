@@ -10,7 +10,7 @@ import java.util.StringJoiner;
  * @author Cosmin Baciu
  * @since 5.2
  */
-public class DomibusResource {
+public class DomibusResource implements AutoCloseable {
 
     protected String name;
     protected String description;
@@ -90,5 +90,12 @@ public class DomibusResource {
                 .add("location='" + location + "'")
                 .add("lastModified=" + lastModified)
                 .toString();
+    }
+
+    @Override
+    public void close() throws Exception {
+        if (inputStream != null) {
+            inputStream.close();
+        }
     }
 }

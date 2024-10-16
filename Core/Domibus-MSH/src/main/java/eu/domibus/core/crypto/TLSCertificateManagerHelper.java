@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class TLSCertificateManagerHelper {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSCertificateManagerImpl.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSCertificateManagerHelper.class);
 
     protected final DomibusLocalCacheService domibusLocalCacheService;
 

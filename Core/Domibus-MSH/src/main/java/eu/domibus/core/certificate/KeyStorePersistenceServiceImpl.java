@@ -12,10 +12,10 @@ import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.configuration.spi.DomibusResourceType;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
-import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.logging.DomibusLogger;
@@ -26,9 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.KeyStore;
@@ -161,19 +159,19 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
 
             certificateHelper.validateStoreType(persistenceInfo.getType(), filePath);
 
-            final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
-            final DomibusResource truststoreResource = domibusConfigurationProvider.getResource(filePath, DomibusResourceType.DOMIBUS_TRUSTSTORE);
-
             TruststoreEntity persisted = truststoreDao.findByNameSafely(storeName);
             if (persisted == null) {
                 LOG.info("Store [{}] is not found in the DB.", storeName);
                 return;
             }
 
-            if (persisted.getModificationTime().getTime() < truststoreResource.getLastModified().toEpochMilli()) {
-                LOG.info("The store [{}] on disk [{}] is newer [{}] than the persisted one [{}], so no overwriting.",
-                        storeName, filePath, truststoreResource.getLastModified(), persisted.getModificationTime().getTime());
-                return;
+            final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+            try (final DomibusResource truststoreResource = domibusConfigurationProvider.getResource(filePath, DomibusResourceType.DOMIBUS_TRUSTSTORE)) {
+                if (persisted.getModificationTime().getTime() < truststoreResource.getLastModified().toEpochMilli()) {
+                    LOG.info("The store [{}] on disk [{}] is newer [{}] than the persisted one [{}], so no overwriting.",
+                            storeName, filePath, truststoreResource.getLastModified(), persisted.getModificationTime().getTime());
+                    return;
+                }
             }
 
             byte[] contentOnDisk = getStoreContentFromFile(filePath, persistenceInfo.getName());
