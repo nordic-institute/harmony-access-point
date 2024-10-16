@@ -53,7 +53,7 @@ public class Pkcs11InitializerTest {
         }};
         assertFalse(provider.isConfigured());
 
-        Provider actualProvider = pkcs11Initializer.register();
+        Provider actualProvider = pkcs11Initializer.register("AbcProvider", "some/path");
 
         new Verifications() {{
            assertEquals(provider, actualProvider);

@@ -17,7 +17,9 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.security.*;
 import java.security.cert.CertificateException;
 import java.util.Arrays;
@@ -115,8 +117,16 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
     public KeyStoreContentInfo loadStore(KeystorePersistenceInfo persistenceInfo) {
         if (!persistenceInfo.isDownloadable()) {
             try {
-                KeyStore ks = KeyStore.getInstance("PKCS11", provider);
-                ks.load(null, userPin);
+                String type = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_TYPE);
+                KeyStore ks = KeyStore.getInstance(type, provider);      //todo pune in persistence info?
+                String initString = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_INIT_STRING);
+                InputStream initStream = null;
+                if (StringUtils.isNotEmpty(initString)) {
+                    initStream = new ByteArrayInputStream(
+                            (initString).getBytes());
+                }
+                LOG.info("Initializing KeyStore type [{}] using initialization string [{}]", type, initString);
+                ks.load(initStream, userPin);
                 return certificateHelper.createPkcs11KeyStoreContentInfo(provider.getName(), provider.getName(), ks, pin, ks.getType(), false);
             } catch (KeyStoreException | IOException | NoSuchAlgorithmException | CertificateException e) {
                 LOG.error("Couldn't load PKCS11 keyStore", e);

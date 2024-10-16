@@ -38,8 +38,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.ext.services.DomibusPropertyManagerExt.DOMAINS_HOME;
 import static eu.domibus.ext.services.DomibusPropertyManagerExt.PLUGINS_CONFIG_HOME;
 
@@ -77,8 +76,10 @@ public class DomibusApplicationInitializerHelper {
 
         if (BooleanUtils.toBoolean((String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED))) {
             LOG.debug("The Pkcs11 Authentication extension is enabled - initializing security provider");
-            Pkcs11Initializer pkcs11Initializer = new Pkcs11Initializer(propertySource);
-            pkcs11Initializer.register();
+            String pkcs11ConfigPath = (String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE);
+            String providerName = (String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
+            Pkcs11Initializer pkcs11Initializer = new Pkcs11Initializer();
+            pkcs11Initializer.register(providerName, pkcs11ConfigPath);
         }
 
         BouncyCastleInitializer bouncyCastleInitializer = new BouncyCastleInitializer(propertySource);
