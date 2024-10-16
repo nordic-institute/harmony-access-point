@@ -1,15 +1,13 @@
 package eu.domibus.core.earchive.listener;
 
+import eu.domibus.api.earchive.EArchiveBatchEntity;
+import eu.domibus.api.earchive.EArchiveBatchUtil;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.archive.client.api.ArchiveWebhookApi;
 import eu.domibus.archive.client.model.BatchNotification;
-import eu.domibus.api.earchive.EArchiveBatchEntity;
-import eu.domibus.api.earchive.EArchiveBatchUtil;
 import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.core.util.JmsUtil;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
 import mockit.Expectations;
 import mockit.Injectable;
@@ -28,9 +26,7 @@ import java.util.UUID;
  * @since 5.0
  */
 @ExtendWith(JMockitExtension.class)
-public class EArchiveNotificationListenerTest {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveNotificationListenerTest.class);
+class EArchiveNotificationListenerTest {
 
     @Tested
     private EArchiveNotificationListener eArchiveNotificationListener;
@@ -55,7 +51,7 @@ public class EArchiveNotificationListenerTest {
     private final String batchId = UUID.randomUUID().toString();
 
     @Test
-    public void onMessageExported_ok(@Injectable Message message,
+    void onMessageExported_ok(@Injectable Message message,
                                      @Injectable EArchiveBatchEntity eArchiveBatch,
                                      @Injectable BatchNotification batchNotification) {
 
@@ -84,7 +80,7 @@ public class EArchiveNotificationListenerTest {
     }
 
     @Test
-    public void onMessageExported_ok_basicAuth(@Injectable Message message,
+    void onMessageExported_ok_basicAuth(@Injectable Message message,
                                                @Injectable EArchiveBatchEntity eArchiveBatch,
                                                @Injectable BatchNotification batchNotification,
                                                @Injectable ArchiveWebhookApi apiClient) {

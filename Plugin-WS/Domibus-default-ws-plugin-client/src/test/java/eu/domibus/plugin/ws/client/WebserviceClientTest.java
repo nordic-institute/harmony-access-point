@@ -12,6 +12,8 @@ import org.junit.jupiter.api.*;
 
 import javax.activation.DataHandler;
 import javax.activation.FileDataSource;
+import javax.xml.bind.JAXBElement;
+import javax.xml.namespace.QName;
 import javax.xml.ws.Holder;
 import javax.xml.ws.soap.SOAPFaultException;
 import java.io.FileNotFoundException;
@@ -88,7 +90,10 @@ public class WebserviceClientTest {
 
         for (String messageIdCurrentMessage : listPendingMessagesResponse.getMessageID()) {
             RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
-            retrieveMessageRequest.setMessageID(messageIdCurrentMessage);
+            retrieveMessageRequest.setMessageID(
+                    new JAXBElement<>(new QName("http://www.w3.org/2003/05/soap-envelope", "Body"),
+
+                            String.class, messageIdCurrentMessage));
 
             Holder<RetrieveMessageResponse> responseHolder = new Holder<>();
             Holder<Messaging> messagingHolder = new Holder<>();
@@ -154,7 +159,10 @@ public class WebserviceClientTest {
 
         RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
         //the messageId has been set. In this case, only the messageID corresponding to this messageID must be downloaded
-        retrieveMessageRequest.setMessageID(messageId);
+        retrieveMessageRequest.setMessageID(
+                new JAXBElement<>(new QName("http://www.w3.org/2003/05/soap-envelope", "Body"),
+
+                        String.class, messageId));
 
         //Since this method has two return values the response objects are passed over as method parameters.
         Holder<RetrieveMessageResponse> responseHolder = new Holder<>();
@@ -196,7 +204,10 @@ public class WebserviceClientTest {
     public void testRetrieveMessage_MessageIdEmpty_SOAPFaultExpected() {
         RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
         //the messageId has been set. In this case, only the messageID corresponding to this messageID must be downloaded
-        retrieveMessageRequest.setMessageID("");
+        retrieveMessageRequest.setMessageID(
+                new JAXBElement<>(new QName("http://www.w3.org/2003/05/soap-envelope", "Body"),
+
+                        String.class, ""));
 
         //Since this method has two return values the response objects are passed over as method parameters.
         Holder<RetrieveMessageResponse> responseHolder = new Holder<>();
