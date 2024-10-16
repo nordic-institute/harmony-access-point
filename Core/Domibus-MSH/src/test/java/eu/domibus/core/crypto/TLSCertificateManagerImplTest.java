@@ -71,6 +71,9 @@ public class TLSCertificateManagerImplTest {
     @Injectable
     DomibusRawPropertyProvider domibusRawPropertyProvider;
 
+    @Injectable
+    TLSCertificateManagerHelper tlsCertificateManagerHelper;
+
     @Test
     public void replaceTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
                                   @Injectable KeyStoreContentInfo contentInfo) {
