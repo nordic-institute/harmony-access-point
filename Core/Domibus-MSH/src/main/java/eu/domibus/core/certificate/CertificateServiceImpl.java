@@ -397,7 +397,7 @@ public class CertificateServiceImpl implements CertificateService {
                 }
                 KeyStore destStore = certificateHelper.getNewKeystore(storeType);
 
-                //get the existing store type
+                //get the existing store password
                 String keyEntryPassword = persistenceInfo.getKeyEntryPassword();
                 //if it's blank it means it is the first time the store is persisted(the user didn't configure it yet in domibus.properties and it uploads the store via the UI)
                 if(StringUtils.isBlank(keyEntryPassword)) {
