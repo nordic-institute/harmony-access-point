@@ -974,7 +974,6 @@ public class PartyServiceImpl implements PartyService {
     }
 
     protected void sanitizeParties(List<Party> parties) {
-//        parties.removeIf(Party::isDynamic);
         parties.forEach(this::sanitizeParty);
     }
 

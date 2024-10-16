@@ -192,7 +192,7 @@ public abstract class PModeProvider {
 
     @Transactional(propagation = Propagation.REQUIRED)
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
-    public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeValidationException {
+    public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeException {
         LOG.debug("Updating the PMode");
         description = validateDescriptionSize(description);
 
@@ -212,7 +212,11 @@ public abstract class PModeProvider {
         } catch (Exception ex) {
             LOG.info("Could not get current pMode");
         }
-        configurationDAO.updateConfiguration(configuration);
+        try {
+            configurationDAO.updateConfiguration(configuration);
+        } catch (Exception ex) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not update pMode", ex);
+        }
 
         //save the raw configuration
         final ConfigurationRaw configurationRaw = new ConfigurationRaw();

@@ -62,7 +62,6 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
             process.detachParties();
         }
 
-
         businessProcesses.getRoles().size();
 
         businessProcesses.getProperties().size();
@@ -103,7 +102,11 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
     //FIXME: PMode update instead of wipe
     public void updateConfiguration(final Configuration configuration) {
         if (this.configurationExists()) {
+            // we need this here because, when we add a party, after persist, we call refresh,
+            // which, in turn, calls readEager, which fails on unique constraint violation
+            // if we already had some parties in the table
             this.delete(this.read());
+            flush();
         }
         this.create(configuration);
     }
