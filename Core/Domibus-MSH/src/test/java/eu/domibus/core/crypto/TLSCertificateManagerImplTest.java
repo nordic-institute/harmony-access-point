@@ -160,7 +160,7 @@ public class TLSCertificateManagerImplTest {
 
 
     @Test
-    public void resetTLSTruststore(@Injectable Domain domain) {
+    public void resetCacheTLSTruststore(@Injectable Domain domain) {
         new Expectations(tlsCertificateManager) {{
             domainProvider.getCurrentDomain();
             result = domain;

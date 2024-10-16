@@ -25,7 +25,6 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.configuration.jsse.TLSClientParameters;
 import org.apache.cxf.configuration.security.FiltersType;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
@@ -49,14 +48,14 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 public class TLSCertificateManagerImpl implements TLSCertificateManager {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSCertificateManagerImpl.class);
 
-    private static final String TLS_CACHE = "tlsCache";
+    public static final String TLS_CACHE = "tlsCache";
 
     TlsTrustStorePersistenceInfoImpl tlsTruststorePersistenceInfo = new TlsTrustStorePersistenceInfoImpl();
     TlsKeyStorePersistenceInfoImpl tlsKeystorePersistenceInfo = new TlsKeyStorePersistenceInfoImpl();
 
     private final CertificateService certificateService;
 
-    private final DomibusLocalCacheService domibusLocalCacheService;
+    private TLSCertificateManagerHelper tlsCertificateManagerHelper;
 
     private final DomainContextProvider domainProvider;
 
@@ -83,7 +82,8 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
                                      DomibusPropertyProvider domibusPropertyProvider,
                                      DomibusRawPropertyProvider domibusRawPropertyProvider,
                                      DomainContextProvider domainContextProvider,
-                                     DomibusLocalCacheService domibusLocalCacheService) {
+                                     DomibusLocalCacheService domibusLocalCacheService,
+                                     TLSCertificateManagerHelper tlsCertificateManagerHelper) {
         this.certificateService = certificateService;
         this.domainProvider = domainProvider;
         this.signalService = signalService;
@@ -93,7 +93,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
         this.domainContextProvider = domainContextProvider;
-        this.domibusLocalCacheService = domibusLocalCacheService;
+        this.tlsCertificateManagerHelper = tlsCertificateManagerHelper;
     }
 
     @Override
@@ -111,11 +111,11 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
             replaced = certificateService.replaceStore(contentInfo, keystorePersistenceInfo, true);
 
             if (!truststoreExists) {
+                //set Domibus properties
                 tlsTruststorePersistenceInfo.updateFileLocation(keystorePersistenceInfo.getFileLocation());
                 tlsTruststorePersistenceInfo.updateType(contentInfo.getType());
                 tlsTruststorePersistenceInfo.updatePassword(contentInfo.getPassword());
             }
-            //set Domibus properties
         } catch (CryptoException ex) {
             throw new CryptoException(String.format("Error while replacing the store [%s] with content of the file named [%s].", storeName, storeFileName), ex);
         }
@@ -200,7 +200,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
     public void resetTLSTruststore() {
         Domain domain = domainProvider.getCurrentDomain();
         String domainCode = domain != null ? domain.getCode() : null;
-        reset(domainCode);
+        tlsCertificateManagerHelper.resetCache(domainCode);
         signalService.signalTLSTrustStoreUpdate(domain);
     }
 
@@ -256,7 +256,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
         final List<String> includedCipherSuites = getIncludedCipherSuites();
         final List<String> excludedCipherSuites = getExcludedCipherSuites();
-        if (CollectionUtils.isNotEmpty(includedCipherSuites) || CollectionUtils.isEmpty(excludedCipherSuites)) {
+        if (CollectionUtils.isNotEmpty(includedCipherSuites) || CollectionUtils.isNotEmpty(excludedCipherSuites)) {
             FiltersType cipherSuitesFilterType = new FiltersType();
 
             if (CollectionUtils.isNotEmpty(excludedCipherSuites)) {
@@ -317,12 +317,6 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         }
     }
 
-    @CacheEvict(value = TLS_CACHE, key = "#domainCode")
-    @Override
-    public void reset(String domainCode) {
-        LOG.trace("Evicting the TLS and dispatchClient caches.");
-        this.domibusLocalCacheService.clearCache(DomibusLocalCacheService.DISPATCH_CLIENT);
-    }
 
     class TlsTrustStorePersistenceInfoImpl implements KeystorePersistenceInfo {
 

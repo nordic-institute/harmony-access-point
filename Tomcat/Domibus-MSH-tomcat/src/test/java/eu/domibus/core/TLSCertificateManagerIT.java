@@ -1,7 +1,6 @@
 package eu.domibus.core;
 
 import eu.domibus.AbstractTomcatTestIT;
-import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.property.DomibusConfigurationService;
@@ -51,7 +50,7 @@ public class TLSCertificateManagerIT extends AbstractTomcatTestIT {
 
     @BeforeEach
     public void clean() {
-        resetInitialTruststore();
+        resetCacheInitialTruststore();
     }
 
     @Autowired
@@ -131,7 +130,7 @@ public class TLSCertificateManagerIT extends AbstractTomcatTestIT {
         Assertions.assertEquals(9, trustStoreEntries.size());
     }
 
-    private void resetInitialTruststore() {
+    private void resetCacheInitialTruststore() {
         try {
             String storePassword = "test123";
             String relativePath = KEYSTORES + "/gateway_truststore_original.jks";

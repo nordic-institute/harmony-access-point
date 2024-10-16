@@ -72,7 +72,7 @@ public class BackupServiceImpl implements BackupService {
         try {
             domibusConfigurationProvider.getResource(originalFile, originalFile);
         } catch (Exception e) {
-            LOG.trace("Resource does not exists [{}]. Skip backing up resource", originalFile, e);
+            LOG.trace("Resource does not exist [{}]. Skip backing up resource", originalFile, e);
             LOG.info("Resource does not exists [{}]. Skip backing up resource", originalFile);
             return;
         }

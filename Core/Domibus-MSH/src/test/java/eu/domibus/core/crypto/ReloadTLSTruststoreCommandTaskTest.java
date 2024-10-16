@@ -1,7 +1,6 @@
 package eu.domibus.core.crypto;
 
 import eu.domibus.api.cluster.Command;
-import eu.domibus.api.crypto.TLSCertificateManager;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import mockit.Expectations;
@@ -20,7 +19,7 @@ public class ReloadTLSTruststoreCommandTaskTest {
     ReloadTLSTruststoreCommandTask reloadTLSTruststoreCommandTask;
 
     @Injectable
-    TLSCertificateManager tlsCertificateManager;
+    TLSCertificateManagerHelper tlsCertificateManagerHelper;
 
     @Injectable
     DomainContextProvider domainContextProvider;
@@ -47,7 +46,7 @@ public class ReloadTLSTruststoreCommandTaskTest {
         reloadTLSTruststoreCommandTask.execute(new HashMap<>());
 
         new Verifications() {{
-            tlsCertificateManager.reset(domainCode);
+            tlsCertificateManagerHelper.resetCache(domainCode);
         }};
     }
 }

@@ -9,7 +9,7 @@ import org.apache.cxf.configuration.jsse.TLSClientParameters;
 import java.util.List;
 
 /**
- * "Orchestrator"/facade class that connects the dots between clientauthentication.xml properties and certificate server
+ * Responsible for managing the TLS truststore and TLS keystore
  *
  * @author Ion Perpegel
  * @since 5.0
@@ -28,21 +28,21 @@ public interface TLSCertificateManager extends DomainsAware {
     void replaceTrustStore(KeyStoreContentInfo storeInfo);
 
     /**
-     * Returns the certificate entries found in the tls truststore pointed by the clientauthentication.xml file
+     * Returns the certificate entries found in the tls truststore
      *
      * @return the list of entries
      */
     List<TrustStoreEntry> getTrustStoreEntries();
 
     /**
-     * Returns the tls truststore content pointed by the clientauthentication.xml file
+     * Returns the tls truststore content
      *
      * @return the content object
      */
     KeyStoreContentInfo getTruststoreContent();
 
     /**
-     * Adds the specified certificate to the tls truststore content pointed by the clientauthentication.xml file
+     * Adds the specified certificate to the tls truststore content
      * @param certificateData the content in bytes
      * @param alias the name of the certificate
      * @return true if the certificate was actually added, false otherwise
@@ -50,7 +50,7 @@ public interface TLSCertificateManager extends DomainsAware {
     boolean addCertificate(byte[] certificateData, final String alias);
 
     /**
-     * Removes the specified certificate from the tls truststore content pointed by the clientauthentication.xml file
+     * Removes the specified certificate from the tls truststore content
      *
      * @param alias the name of the certificate
      * @return true if the certificate was removed, false otherwise
@@ -72,6 +72,4 @@ public interface TLSCertificateManager extends DomainsAware {
     void resetTLSTruststore();
 
     TLSClientParameters getTlsClientParameters(String domainCode);
-
-    void reset(String domainCode);
 }
