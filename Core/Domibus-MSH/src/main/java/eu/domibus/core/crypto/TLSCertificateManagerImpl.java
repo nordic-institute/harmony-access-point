@@ -225,9 +225,12 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         if (StringUtils.isNotBlank(tlsKeystoreFileLocation)) {
             LOG.debug("Getting the KeyManager from location [{}] for domain [{}].", tlsKeystoreFileLocation, domainCode);
             keyManager = getKeyManager();
-            List<KeyManager> keyManagers = new ArrayList<>();
-            keyManagers.add(keyManager);
-            tlsClientParameters.setKeyManagers(keyManagers.toArray(new KeyManager[0]));
+            if (keyManager != null) {
+                LOG.debug("Adding the key manager on the TLS client parameters for domain [{}].", domainCode);
+                List<KeyManager> keyManagers = new ArrayList<>();
+                keyManagers.add(keyManager);
+                tlsClientParameters.setKeyManagers(keyManagers.toArray(new KeyManager[0]));
+            }
         }
 
         TrustManager trustManager = null;
@@ -235,6 +238,12 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         if (StringUtils.isNotBlank(tlsTruststoreFileLocation)) {
             LOG.debug("Getting the TrustManager from location [{}] for domain [{}].", tlsTruststoreFileLocation, domainCode);
             trustManager = getTrustManager();
+            if (trustManager != null) {
+                LOG.debug("Adding the trust manager on the TLS client parameters for domain [{}].", domainCode);
+                List<TrustManager> trustManagers = new ArrayList<>();
+                trustManagers.add(trustManager);
+                tlsClientParameters.setTrustManagers(trustManagers.toArray(new TrustManager[0]));
+            }
             List<TrustManager> trustManagers = new ArrayList<>();
             trustManagers.add(trustManager);
             tlsClientParameters.setTrustManagers(trustManagers.toArray(new TrustManager[0]));
