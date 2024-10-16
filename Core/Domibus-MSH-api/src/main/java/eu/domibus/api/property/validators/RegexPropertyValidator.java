@@ -16,30 +16,14 @@ import java.util.regex.PatternSyntaxException;
 public class RegexPropertyValidator implements DomibusPropertyValidator {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(RegexPropertyValidator.class);
 
-    String pattern;
-
-    public RegexPropertyValidator(String pattern) {
-        this.pattern = pattern;
-    }
-
     @Override
     public boolean isValid(String propValue) {
-        if (StringUtils.isBlank(this.pattern)) {
-            LOG.debug("Pattern of the regular expression property type is null; exiting validation.");
-            return true;
-        }
-        if (StringUtils.isBlank(propValue)) {
-            LOG.debug("Property value is null; exiting validation.");
-            return true;
-        }
-
         try {
             Pattern.compile(propValue);
         } catch (PatternSyntaxException exception) {
             LOG.warn("Invalid regular expression syntax.");
             return false;
         }
-
-        return propValue.matches(this.pattern);
+        return true;
     }
 }

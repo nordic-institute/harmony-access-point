@@ -374,7 +374,7 @@ public class DomibusPropertyMetadata {
 
         // added so that the default black-list validation is skipped and the type validation is properly done
         PASSWORD(".*"),
-        REGEXP(new RegexPropertyValidator(".*")),
+        REGEXP(new RegexPropertyValidator()),
         URI("^[ a-zA-Z0-9._%+\\-:/\\\\?=&\\+~\\!@#$%\\^\\&\\(\\)_\\[\\]{}\\;\\'\\,`]*$"),
         CLASS("^[a-zA-Z0-9_\\.]*$"),
         JNDI("^[a-zA-Z0-9_!\\.\\/\\:]*$"),
