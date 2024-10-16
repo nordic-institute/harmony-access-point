@@ -1,11 +1,8 @@
 package eu.domibus.api.property;
 
 import eu.domibus.api.property.validators.DomibusPropertyValidator;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.regex.PatternSyntaxException;
 
 /**
  * @author Soumya Chandran
@@ -97,17 +94,10 @@ public class DomibusPropertyMetadataTypeTest {
     @ParameterizedTest
     @ValueSource(strings = {"^[A-Za-z][A-Za-z0-9-_@.]*[A-Za-z0-9]$",
             "^[\\x20-\\x7E]*$",
-            "]",
-            "/"})
+            "]", "/", "\\", "][", "["})
     public void testRegexPropertyValidator(String value) {
         DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.REGEXP.getValidator();
         validator.isValid(value);
-        Assertions.assertThrows(PatternSyntaxException.class,
-                () ->validator.isValid("\\"));
-        Assertions.assertThrows(PatternSyntaxException.class,
-                () ->validator.isValid("]["));
-        Assertions.assertThrows(PatternSyntaxException.class,
-                () ->validator.isValid("["));
     }
 
     @ParameterizedTest

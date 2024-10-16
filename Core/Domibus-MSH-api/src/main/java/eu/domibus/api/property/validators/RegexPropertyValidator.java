@@ -36,7 +36,8 @@ public class RegexPropertyValidator implements DomibusPropertyValidator {
         try {
             Pattern.compile(propValue);
         } catch (PatternSyntaxException exception) {
-            throw new PatternSyntaxException("Invalid regular expression syntax." + exception.getDescription(), exception.getPattern(), exception.getIndex());
+            LOG.warn("Invalid regular expression syntax.");
+            return false;
         }
 
         return propValue.matches(this.regexp);
