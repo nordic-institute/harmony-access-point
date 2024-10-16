@@ -122,14 +122,14 @@ public class CachingPModeProvider extends PModeProvider {
 
     protected void load() {
         LOG.debug("Initialising the configuration");
-        try {
-            this.configuration = this.configurationDAO.readEager();
-            LOG.info("PMode Configuration initialized: [{}]", this.configuration.getEntityId());
 
-            initPullProcessesCache();
-        } catch (Exception ex) {
-            throw new ConfigurationException("Could not load the pMode. Please ensure there is a pMode uploaded.", ex);
+        this.configuration = this.configurationDAO.readEager();
+        if (this.configuration == null) {
+            throw new ConfigurationException("Could not load the pMode. Please ensure there is a pMode uploaded.");
         }
+        LOG.info("PMode Configuration initialized: [{}]", this.configuration.getEntityId());
+
+        initPullProcessesCache();
     }
 
     private void initPullProcessesCache() {

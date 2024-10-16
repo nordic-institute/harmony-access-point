@@ -31,7 +31,6 @@ public class MessageSenderService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageSenderService.class);
 
     private static final Set<MessageStatus> ALLOWED_STATUSES_FOR_SENDING = EnumSet.of(MessageStatus.SEND_ENQUEUED, MessageStatus.WAITING_FOR_RETRY);
-    private static final int MAX_RETRY_COUNT = 3;
 
     @Autowired
     private UserMessageDefaultService userMessageService;
@@ -53,7 +52,7 @@ public class MessageSenderService {
 
     @Timer(clazz = MessageSenderService.class, value = "sendUserMessage")
     @Counter(clazz = MessageSenderService.class, value = "sendUserMessage")
-    public void sendUserMessage(final String messageId, Long messageEntityId, int retryCount) {
+    public void sendUserMessage(final String messageId, Long messageEntityId) {
         LOG.debug("Searching user message log with id [{}] and entity id [{}].", messageId, messageEntityId);
         final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(messageEntityId);
         if (userMessageLog == null) {

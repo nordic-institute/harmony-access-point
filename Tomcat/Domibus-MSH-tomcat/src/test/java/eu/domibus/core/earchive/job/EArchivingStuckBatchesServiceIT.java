@@ -106,8 +106,12 @@ public class EArchivingStuckBatchesServiceIT extends AbstractTomcatTestIT {
     @Test
     @Transactional
     public void create() {
+        Object saveField = ReflectionTestUtils.getField(eArchiveBatchDispatcherService, "jmsManager");
+
         ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", new JMSManagerImpl() {
             public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
                 ActiveMQMessage mqMessage = new ActiveMQMessage();
                 for (Map.Entry<String, String> stringStringEntry : message.getProperties().entrySet()) {
                     try {
@@ -120,17 +124,23 @@ public class EArchivingStuckBatchesServiceIT extends AbstractTomcatTestIT {
                 eArchiveListener.onMessage(mqMessage);
             }
         });
-        eArchivingStuckBatchesService.reExportStuckBatches();
+
+        try {
+            eArchivingStuckBatchesService.reExportStuckBatches();
 
 
-        EArchiveBatchEntity queued = eArchiveBatchDao.findByReference(eArchiveBatchQueued.getEntityId());
-        EArchiveBatchEntity started = eArchiveBatchDao.findByReference(eArchiveBatchStarted.getEntityId());
+            EArchiveBatchEntity queued = eArchiveBatchDao.findByReference(eArchiveBatchQueued.getEntityId());
+            EArchiveBatchEntity started = eArchiveBatchDao.findByReference(eArchiveBatchStarted.getEntityId());
 
-        Assertions.assertEquals(EArchiveBatchStatus.FAILED, queued.getEArchiveBatchStatus());
-        Assertions.assertEquals(EArchiveBatchStatus.FAILED, started.getEArchiveBatchStatus());
+            Assertions.assertEquals(EArchiveBatchStatus.FAILED, queued.getEArchiveBatchStatus());
+            Assertions.assertEquals(EArchiveBatchStatus.FAILED, started.getEArchiveBatchStatus());
 
-        Assertions.assertEquals(EArchiveBatchStatus.EXPORTED, getEArchiveBatchEntityWithOrigin(queued).getEArchiveBatchStatus());
-        Assertions.assertEquals(EArchiveBatchStatus.EXPORTED, getEArchiveBatchEntityWithOrigin(started).getEArchiveBatchStatus());
+            Assertions.assertEquals(EArchiveBatchStatus.EXPORTED, getEArchiveBatchEntityWithOrigin(queued).getEArchiveBatchStatus());
+            Assertions.assertEquals(EArchiveBatchStatus.EXPORTED, getEArchiveBatchEntityWithOrigin(started).getEArchiveBatchStatus());
+        } finally {
+            //put the real manager back
+            ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", saveField);
+        }
     }
 
     private EArchiveBatchEntity getEArchiveBatchEntityWithOrigin(EArchiveBatchEntity queued) {
