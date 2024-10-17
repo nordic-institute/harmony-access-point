@@ -114,17 +114,30 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     protected final TestMessageValidator testMessageValidator;
 
+    private final UserMessagePayloadService userMessagePayloadService;
     protected final BackendConnectorService backendConnectorService;
 
-    public MessageSubmitterImpl(AuthUtils authUtils, SplitAndJoinConfigurationService splitAndJoinConfigurationService,
-                                PModeDefaultService pModeDefaultService, SubmissionAS4Transformer transformer, MessagingService messagingService,
+    public MessageSubmitterImpl(AuthUtils authUtils,
+                                SplitAndJoinConfigurationService splitAndJoinConfigurationService,
+                                PModeDefaultService pModeDefaultService,
+                                SubmissionAS4Transformer transformer,
+                                MessagingService messagingService,
                                 UserMessageLogDefaultService userMessageLogService,
-                                DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider, ErrorLogService errorLogService,
-                                PModeProvider pModeProvider, MessageIdGenerator messageIdGenerator, BackendMessageValidator backendMessageValidator,
-                                MessageExchangeService messageExchangeService, MessageFragmentDao messageFragmentDao,
-                                MpcDictionaryService mpcDictionaryService, UserMessageValidatorSpiService userMessageValidatorSpiService,
-                                UserMessageSecurityService userMessageSecurityService, PartInfoService partInfoService, MessageSubmitterHelper messageSubmitterHelper,
-                                TestMessageValidator testMessageValidator, BackendConnectorService backendConnectorService) {
+                                DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider,
+                                ErrorLogService errorLogService,
+                                PModeProvider pModeProvider,
+                                MessageIdGenerator messageIdGenerator,
+                                BackendMessageValidator backendMessageValidator,
+                                MessageExchangeService messageExchangeService,
+                                MessageFragmentDao messageFragmentDao,
+                                MpcDictionaryService mpcDictionaryService,
+                                UserMessageValidatorSpiService userMessageValidatorSpiService,
+                                UserMessageSecurityService userMessageSecurityService,
+                                PartInfoService partInfoService,
+                                MessageSubmitterHelper messageSubmitterHelper,
+                                TestMessageValidator testMessageValidator,
+                                UserMessagePayloadService userMessagePayloadService,
+                                BackendConnectorService backendConnectorService) {
         this.authUtils = authUtils;
         this.splitAndJoinConfigurationService = splitAndJoinConfigurationService;
         this.pModeDefaultService = pModeDefaultService;
@@ -144,6 +157,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         this.partInfoService = partInfoService;
         this.messageSubmitterHelper = messageSubmitterHelper;
         this.testMessageValidator = testMessageValidator;
+        this.userMessagePayloadService = userMessagePayloadService;
         this.backendConnectorService = backendConnectorService;
     }
 
@@ -177,6 +191,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                 throw new MessageNotFoundException(USER_MESSAGE_IS_NULL);
             }
             List<PartInfo> partInfos = transformer.generatePartInfoList(submission);
+
+            userMessagePayloadService.validatePayloadUnique(partInfos, MSHRole.SENDING);
 
             userMessageValidatorSpiService.validate(userMessage, partInfos);
 
@@ -244,8 +260,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             }
             LOG.info("Message with id: [{}] submitted", messageId);
 
-            final MessageSubmitResult messageSubmitResult = createMessageSubmitResult(messageStatus, messageId, userMessage.getEntityId(), partInfos);
-            return messageSubmitResult;
+            return createMessageSubmitResult(messageStatus, messageId, userMessage.getEntityId(), partInfos);
         } catch (EbMS3Exception ebms3Ex) {
             LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + messageId + TO_STR + backendName + "]", ebms3Ex);
             errorLogService.createErrorLog(ebms3Ex, MSHRole.SENDING, null);

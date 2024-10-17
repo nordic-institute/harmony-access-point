@@ -84,6 +84,9 @@ public class PartInfo extends AbstractBaseEntity implements Comparable<PartInfo>
     protected Boolean compressed;
 
     @Transient
+    protected Long maxSize;
+
+    @Transient
     public String getMimeProperty() {
         return partProperties.stream()
                 .filter(Objects::nonNull)
@@ -393,5 +396,13 @@ public class PartInfo extends AbstractBaseEntity implements Comparable<PartInfo>
 
     public void setEncrypted(Boolean encrypted) {
         this.encrypted = encrypted;
+    }
+
+    public Long getMaxSize() {
+        return maxSize;
+    }
+
+    public void setMaxSize(Long maxSize) {
+        this.maxSize = maxSize;
     }
 }

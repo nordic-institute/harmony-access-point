@@ -44,7 +44,7 @@ public class UserMessagePayloadServiceImpl implements UserMessagePayloadService 
 
     private static final String HASH_SIGN = "#";
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageHandlerServiceImpl.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessagePayloadServiceImpl.class);
 
     protected SoapUtil soapUtil;
     protected XMLUtil xmlUtil;
@@ -70,6 +70,8 @@ public class UserMessagePayloadServiceImpl implements UserMessagePayloadService 
             final PartInfo partInfoFromFragment = getPartInfoFromFragment(ebms3MessageFragmentType);
             partInfoList.add(partInfoFromFragment);
         }
+
+        validatePayloadUnique(partInfoList, MSHRole.RECEIVING);
 
         boolean bodyloadFound = false;
         for (final PartInfo partInfo : partInfoList) {
@@ -119,9 +121,32 @@ public class UserMessagePayloadServiceImpl implements UserMessagePayloadService 
                         .build();
             }
         }
+
         LOG.debug("Finished handling payloads");
 
         return partInfoList;
+    }
+
+    @Override
+    public void validatePayloadUnique(List<PartInfo> payloads, MSHRole mshRole) throws EbMS3Exception {
+        Set<String> set = new HashSet<>();
+        Set<String> duplicate = new HashSet<>();
+
+        for (PartInfo t : payloads) {
+            if (!set.add(t.getHref())) {
+                duplicate.add(t.getHref());
+            }
+        }
+
+        if (CollectionUtils.isNotEmpty(duplicate)) {
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_CID_DUPLICATE, duplicate);
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0011)
+                    .message("Payload href is not unique [" + duplicate + "]")
+                    .mshRole(mshRole)
+                    .build();
+
+        }
     }
 
     protected List<PartInfo> getPartInfoList(Ebms3Messaging ebms3Messaging) {

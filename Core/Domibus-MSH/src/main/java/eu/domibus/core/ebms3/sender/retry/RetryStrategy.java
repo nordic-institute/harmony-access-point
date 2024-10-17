@@ -14,7 +14,8 @@ import static org.apache.commons.lang3.time.DateUtils.MILLIS_PER_MINUTE;
  */
 public enum RetryStrategy {
 
-    CONSTANT("CONSTANT", RetryStrategy.ConstantAttemptAlgorithm.ALGORITHM), SEND_ONCE("SEND_ONCE", RetryStrategy.SendOnceAttemptAlgorithm.ALGORITHM),
+    CONSTANT("CONSTANT", RetryStrategy.ConstantAttemptAlgorithm.ALGORITHM),
+    SEND_ONCE("SEND_ONCE", RetryStrategy.SendOnceAttemptAlgorithm.ALGORITHM),
     PROGRESSIVE("PROGRESSIVE", ProgressiveAttemptAlgorithm.ALGORITHM);
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(RetryStrategy.class);
@@ -39,18 +40,18 @@ public enum RetryStrategy {
 
         ALGORITHM {
             @Override
-            public Date compute(final Date received, int maxAttempts, final int timeoutInMinutes, final int crtInterval, final long delayInMillis) {
-                if (maxAttempts <= 0 || timeoutInMinutes <= 0 || received == null) {
+            public Date compute(final Date attempt, int maxAttempts, final int timeoutInMinutes, final int crtInterval, final long delayInMillis) {
+                if (maxAttempts <= 0 || timeoutInMinutes <= 0 || attempt == null) {
                     return null;
                 }
-                if(maxAttempts > MILLIS_PER_MINUTE) {
-                    maxAttempts = (int)MILLIS_PER_MINUTE;
+                if (maxAttempts > MILLIS_PER_MINUTE) {
+                    maxAttempts = (int) MILLIS_PER_MINUTE;
                 }
                 final long now = System.currentTimeMillis();
-                long retry = received.getTime();
-                final long stopTime = received.getTime() + ( (long)timeoutInMinutes * MILLIS_PER_MINUTE ) + delayInMillis; // We grant some extra time (configured in properties as milliseconds) to avoid not sending the last attempt
+                long retry = attempt.getTime();
+                final long stopTime = attempt.getTime() + (timeoutInMinutes * MILLIS_PER_MINUTE) + delayInMillis; // We grant some extra time (configured in properties as milliseconds) to avoid not sending the last attempt
                 while (retry <= stopTime) {
-                    retry += (long)timeoutInMinutes * MILLIS_PER_MINUTE / maxAttempts;
+                    retry += timeoutInMinutes * MILLIS_PER_MINUTE / maxAttempts;
                     if (retry > now && retry < stopTime) {
                         return new Date(retry);
                     }
@@ -65,7 +66,7 @@ public enum RetryStrategy {
 
         ALGORITHM {
             @Override
-            public Date compute(final Date received, final int currentAttempts, final int timeoutInMinutes, final int crtInterval, final long delayInMillis) {
+            public Date compute(final Date attempt, final int currentAttempts, final int timeoutInMinutes, final int crtInterval, final long delayInMillis) {
 
                 return null;
             }
@@ -75,20 +76,19 @@ public enum RetryStrategy {
     public enum ProgressiveAttemptAlgorithm implements RetryStrategy.AttemptAlgorithm {
 
         ALGORITHM {
-
             @Override
-            public Date compute(Date received, int maxAttempts, int timeoutInMinutes, int crtInterval, long delayInMillis) {
-                if(maxAttempts <= 0 || timeoutInMinutes <= 0 || received == null) {
+            public Date compute(Date attempt, int maxAttempts, int timeoutInMinutes, int crtInterval, long delayInMillis) {
+                if (maxAttempts <= 0 || timeoutInMinutes <= 0 || attempt == null) {
                     return null;
                 }
                 final long now = System.currentTimeMillis();
-                long retry = received.getTime();
-                final long stopTime = received.getTime() + ( (long)timeoutInMinutes * MILLIS_PER_MINUTE ) + delayInMillis; // We grant some extra time (configured in properties as milliseconds) to avoid not sending the last attempt
+                long retry = attempt.getTime();
+                final long stopTime = attempt.getTime() + (timeoutInMinutes * MILLIS_PER_MINUTE) + delayInMillis; // We grant some extra time (configured in properties as milliseconds) to avoid not sending the last attempt
                 while (retry <= stopTime) {
                     LOG.debug("Computing the time for the next retry...");
-                    retry = retry + (long) crtInterval * MILLIS_PER_MINUTE;
+                    retry = retry + crtInterval * MILLIS_PER_MINUTE;
                     if (retry > now && retry < stopTime) {
-                        LOG.debug("Next attempt time: " + retry);
+                        LOG.debug("Next attempt time: [{}]", retry);
                         return new Date(retry);
                     } else {
                         LOG.debug("Next retry would exceed the stopTime. Next attempt calculation skipped. Exiting...");
@@ -102,14 +102,14 @@ public enum RetryStrategy {
     public interface AttemptAlgorithm extends Serializable {
         /**
          * Calculates the time for the next attempt
-         * @param received
-         * @param maxAttempts
+         * @param attempt {@link Date} of the previous attempt
+         * @param maxAttempts max number of attempts
          * @param timeoutInMinutes - the total timeout for retrials since the initial failed attempt
          * @param crtInterval - the current interval (in minutes) in a progressive intervals list since the initial attempt.
          *                    This parameter is not used by the other strategies
-         * @param delayInMillis
+         * @param delayInMillis delays from properties {@code domibus.msh.retry.messageExpirationDelay}
          * @return the calculated time for the next attempt
          */
-        Date compute(Date received, int maxAttempts, int timeoutInMinutes, int crtInterval, long delayInMillis);
+        Date compute(Date attempt, int maxAttempts, int timeoutInMinutes, int crtInterval, long delayInMillis);
     }
 }

@@ -24,9 +24,6 @@ import eu.domibus.logging.MDCKey;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +34,7 @@ import javax.crypto.Cipher;
 import javax.mail.util.ByteArrayDataSource;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -46,29 +44,32 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @author François Gautier
  * @since 5.0
  */
-@Service //("PartInfoService")
+@Service
 public class PartInfoServiceImpl implements PartInfoService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PartInfoServiceImpl.class);
 
     public static final String PROPERTY_PAYLOADS_SCHEDULE_THRESHOLD = DOMIBUS_DISPATCHER_SPLIT_AND_JOIN_PAYLOADS_SCHEDULE_THRESHOLD;
 
-    protected static final Long BYTES_IN_MB = 1048576L;
+    protected static final Long BYTES_IN_MB = 1048576L; // 1024 * 1024
 
-    @Autowired
-    private PartInfoDao partInfoDao;
+    private final PartInfoDao partInfoDao;
 
-    @Autowired
-    DomainContextProvider domainContextProvider;
+    private final DomainContextProvider domainContextProvider;
 
-    @Autowired
-    private DomibusPropertyProvider domibusPropertyProvider;
+    private final DomibusPropertyProvider domibusPropertyProvider;
 
-    @Autowired
-    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+    private final DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
-    @Autowired
-    protected PayloadPersistenceHelper payloadPersistenceHelper;
+    protected final PayloadPersistenceHelper payloadPersistenceHelper;
+
+    public PartInfoServiceImpl(PartInfoDao partInfoDao, DomainContextProvider domainContextProvider, DomibusPropertyProvider domibusPropertyProvider, DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider, PayloadPersistenceHelper payloadPersistenceHelper) {
+        this.partInfoDao = partInfoDao;
+        this.domainContextProvider = domainContextProvider;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.domibusPayloadManagerSpiProvider = domibusPayloadManagerSpiProvider;
+        this.payloadPersistenceHelper = payloadPersistenceHelper;
+    }
 
     @Override
     public void create(PartInfo partInfo, UserMessage userMessage) {
@@ -105,7 +106,7 @@ public class PartInfoServiceImpl implements PartInfoService {
     @Transactional(readOnly = true)
     public Long findPartInfoTotalLength(long entityId) {
         List<Long> list = partInfoDao.findPartInfoLengthByUserMessageEntityId(entityId);
-        return list.stream().filter(el -> el != null).mapToLong(Long::longValue).sum();
+        return list.stream().filter(Objects::nonNull).mapToLong(Long::longValue).sum();
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -246,7 +247,7 @@ public class PartInfoServiceImpl implements PartInfoService {
     }
 
     /**
-     * WARNING: for message sent, the compress flag is NOT set and the {@link #getPayloadDatahandler} will provide the zipped data
+     * WARNING: for message sent, the compress flag is NOT set and the {@link eu.domibus.api.model.PartInfo#getPayloadDatahandler} will provide the zipped data
      */
     @Override
     public void loadBinaryData(PartInfo partInfo) {
@@ -306,9 +307,11 @@ public class PartInfoServiceImpl implements PartInfoService {
         return encryptionService.getDecryptCipherForPayload();
     }
 
-    public void validatePayloadSizeBeforeSchedulingSave(LegConfiguration legConfiguration, List<PartInfo> partInfos) {
+    public void validatePayloadSize(LegConfiguration legConfiguration, List<PartInfo> partInfos) {
+        long total = partInfos.stream().map(PartInfo::getLength).mapToLong(Long::longValue).sum();
+        payloadPersistenceHelper.validatePayloadSize(legConfiguration, total, true);
         for (PartInfo partInfo : partInfos) {
-            payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfo.getLength(), true);
+            payloadPersistenceHelper.validatePayloadSize(partInfo, true);
         }
     }
 

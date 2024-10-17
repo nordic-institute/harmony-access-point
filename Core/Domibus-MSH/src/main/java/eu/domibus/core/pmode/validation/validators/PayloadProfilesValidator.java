@@ -8,7 +8,6 @@ import eu.domibus.common.model.configuration.PayloadProfile;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidator;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
@@ -16,6 +15,10 @@ import org.springframework.util.CollectionUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+
+import static eu.domibus.common.model.configuration.Payload.REGEX_MARKER;
+import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
 
 /**
  * Validator for Payload Profiles section of PMode
@@ -27,8 +30,11 @@ import java.util.Set;
 @Order(8)
 public class PayloadProfilesValidator implements PModeValidator {
 
-    @Autowired
-    PModeValidationHelper pModeValidationHelper;
+    final PModeValidationHelper pModeValidationHelper;
+
+    public PayloadProfilesValidator(PModeValidationHelper pModeValidationHelper) {
+        this.pModeValidationHelper = pModeValidationHelper;
+    }
 
     @Override
     public List<ValidationIssue> validate(Configuration pMode) {
@@ -47,12 +53,19 @@ public class PayloadProfilesValidator implements PModeValidator {
         List<ValidationIssue> issues = new ArrayList<>();
         List<Attachment> attachmentList = pModeValidationHelper.getAttributeValue(payloadProfile, "attachment", List.class);
 
+        List<Payload> selectedPayload = new ArrayList<>();
         // attachments should correspond to existing payloads
         if (!CollectionUtils.isEmpty(attachmentList)) {
-            attachmentList.stream()
-                    .filter(attachment -> validPayloads.stream().noneMatch(payload -> StringUtils.equalsIgnoreCase(payload.getName(), attachment.getName())))
-                    .forEach(attachment -> issues.add(createIssue(payloadProfile, attachment.getName(),
-                            "Attachment [%s] of payload profile [%s] not found among the defined payloads")));
+            attachmentList
+                    .forEach(attachment -> validPayloads
+                            .stream()
+                            .filter(payload -> equalsIgnoreCase(payload.getName(), attachment.getName()))
+                            .findAny()
+                            .ifPresentOrElse(
+                                    selectedPayload::add,
+                                    () -> issues.add(createIssue(payloadProfile, attachment.getName(),
+                                            "Attachment [%s] of payload profile [%s] not found among the defined payloads"))));
+            issues.addAll(validateSelectedPayload(payloadProfile, selectedPayload));
         }
 
         //validate max Size
@@ -62,6 +75,25 @@ public class PayloadProfilesValidator implements PModeValidator {
                     "the maxSize value [%s] of payload profile [%s] should be neither negative neither a positive value greater than " + Long.MAX_VALUE));
         }
 
+        return issues;
+    }
+
+    private List<ValidationIssue> validateSelectedPayload(PayloadProfile payloadProfile, List<Payload> selectedPayload) {
+        List<ValidationIssue> issues = new ArrayList<>();
+
+        List<Payload> collect = selectedPayload
+                .stream()
+                .filter(payload -> StringUtils.containsIgnoreCase(payload.getCid(), REGEX_MARKER) || StringUtils.containsIgnoreCase(payload.getMimeType(), REGEX_MARKER))
+                .collect(Collectors.toList());
+
+        if (collect.size() > 1) {
+            issues.addAll(
+                    collect
+                            .stream()
+                            .map(payload -> createIssue(payloadProfile, payload.getName(),
+                                    "Only one payload is allowed with regex value in the cid AND/OR mimeType. See [%s]"))
+                            .collect(Collectors.toList()));
+        }
         return issues;
     }
 

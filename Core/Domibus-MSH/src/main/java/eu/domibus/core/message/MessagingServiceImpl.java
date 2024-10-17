@@ -16,6 +16,7 @@ import eu.domibus.core.message.compression.CompressionException;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.payload.persistence.PayloadPersistence;
+import eu.domibus.core.payload.persistence.PayloadPersistenceHelper;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -24,7 +25,6 @@ import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.Submission;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,32 +43,44 @@ public class MessagingServiceImpl implements MessagingService {
 
     public static final String MIME_TYPE_APPLICATION_UNKNOWN = "application/unknown";
 
-    @Autowired
-    private PartInfoServiceImpl partInfoService;
+    private final PartInfoServiceImpl partInfoService;
 
-    @Autowired
-    private SubmissionAS4Transformer transformer;
+    private final SubmissionAS4Transformer transformer;
 
-    @Autowired
-    protected UserMessageDao userMessageDao;
+    protected final UserMessageDao userMessageDao;
 
-    @Autowired
-    protected PayloadPersistence payloadPersistence;
+    protected final PayloadPersistence payloadPersistence;
 
-    @Autowired
-    protected DomainContextProvider domainContextProvider;
+    protected final DomainContextProvider domainContextProvider;
 
-    @Autowired
-    protected DomibusTaskExecutor domainTaskExecutor;
+    protected final DomibusTaskExecutor domainTaskExecutor;
 
-    @Autowired
-    protected UserMessageService userMessageService;
+    protected final UserMessageService userMessageService;
 
-    @Autowired
-    protected UserMessagePayloadService userMessagePayloadService;
+    protected final UserMessagePayloadService userMessagePayloadService;
 
-    @Autowired
-    protected UpdateRetryLoggingService updateRetryLoggingService;
+    protected final UpdateRetryLoggingService updateRetryLoggingService;
+
+    public MessagingServiceImpl(PartInfoServiceImpl partInfoService,
+                                SubmissionAS4Transformer transformer,
+                                UserMessageDao userMessageDao,
+                                PayloadPersistence payloadPersistence,
+                                DomainContextProvider domainContextProvider,
+                                DomibusTaskExecutor domainTaskExecutor,
+                                UserMessageService userMessageService,
+                                UserMessagePayloadService userMessagePayloadService,
+                                UpdateRetryLoggingService updateRetryLoggingService,
+                                PayloadPersistenceHelper payloadPersistenceHelper) {
+        this.partInfoService = partInfoService;
+        this.transformer = transformer;
+        this.userMessageDao = userMessageDao;
+        this.payloadPersistence = payloadPersistence;
+        this.domainContextProvider = domainContextProvider;
+        this.domainTaskExecutor = domainTaskExecutor;
+        this.userMessageService = userMessageService;
+        this.userMessagePayloadService = userMessagePayloadService;
+        this.updateRetryLoggingService = updateRetryLoggingService;
+    }
 
     @Override
     @Timer(clazz = MessagingServiceImpl.class, value = "storeMessage")
@@ -81,11 +93,12 @@ public class MessagingServiceImpl implements MessagingService {
         final Boolean testMessage = checkTestMessage(userMessage.getServiceValue(), userMessage.getActionValue());
         userMessage.setTestMessage(testMessage);
 
+        partInfoService.validatePayloadSize(legConfiguration, partInfoList);
+
         if (MSHRole.SENDING == mshRole && userMessage.isSourceMessage()) {
             final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
             if (partInfoService.scheduleSourceMessagePayloads(partInfoList)) {
-                partInfoService.validatePayloadSizeBeforeSchedulingSave(legConfiguration, partInfoList);
 
                 //stores the payloads asynchronously
                 domainTaskExecutor.submitLongRunningTask(
@@ -95,7 +108,7 @@ public class MessagingServiceImpl implements MessagingService {
                         },
                         currentDomain,
                         null,
-                        (exception) -> {
+                        exception -> {
                             LOG.error("Error saving SourceMessage", exception);
                             updateRetryLoggingService.setSourceMessageAsFailed(userMessage);
                         });
@@ -122,7 +135,7 @@ public class MessagingServiceImpl implements MessagingService {
         LOG.debug("Saving the SourceMessage payloads");
         storePayloads(userMessage, partInfos, mshRole, legConfiguration, backendName);
 
-        partInfoService.validatePayloadSizeBeforeSchedulingSave(legConfiguration, partInfos);
+        partInfoService.validatePayloadSize(legConfiguration, partInfos);
 
         userMessagePayloadService.persistUpdatedPayloads(partInfos);
 

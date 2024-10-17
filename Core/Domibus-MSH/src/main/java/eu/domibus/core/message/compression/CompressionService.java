@@ -2,7 +2,6 @@ package eu.domibus.core.message.compression;
 
 import eu.domibus.api.message.compression.DecompressionDataSource;
 import eu.domibus.api.model.*;
-import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -14,7 +13,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.MessageConstants;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.activation.DataHandler;
@@ -23,6 +21,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_DECOMPRESSION_VALIDATION_ACTIVE;
+import static org.apache.commons.lang3.BooleanUtils.isNotTrue;
 
 /**
  * This class is responsible for compression handling of incoming and outgoing ebMS3 messages.
@@ -35,17 +36,25 @@ public class CompressionService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CompressionService.class);
 
-    @Autowired
-    private CompressionMimeTypeBlacklist blacklist;
+    public static final String NO_MIME_TYPE_FOUND_FOR_PAYLOAD_WITH_CID = "No mime type found for payload with cid: [%s]";
 
-    @Autowired
-    protected SplitAndJoinConfigurationService splitAndJoinConfigurationService;
+    private final CompressionMimeTypeBlacklist blacklist;
 
-    @Autowired
-    protected PartPropertyDictionaryService partPropertyDictionaryService;
+    protected final SplitAndJoinConfigurationService splitAndJoinConfigurationService;
 
-    @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
+    protected final PartPropertyDictionaryService partPropertyDictionaryService;
+
+    protected final DomibusPropertyProvider domibusPropertyProvider;
+
+    public CompressionService(CompressionMimeTypeBlacklist blacklist,
+                              SplitAndJoinConfigurationService splitAndJoinConfigurationService,
+                              PartPropertyDictionaryService partPropertyDictionaryService,
+                              DomibusPropertyProvider domibusPropertyProvider) {
+        this.blacklist = blacklist;
+        this.splitAndJoinConfigurationService = splitAndJoinConfigurationService;
+        this.partPropertyDictionaryService = partPropertyDictionaryService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+    }
 
     /**
      * This method is responsible for compression of payloads in a ebMS3 AS4 conformant way in case of {@link eu.domibus.api.model.MSHRole#SENDING}
@@ -82,7 +91,7 @@ public class CompressionService {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE_MISSING_MIME_TYPE, partInfo.getHref(), messageId);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0303)
-                    .message("No mime type found for payload with cid:" + partInfo.getHref())
+                    .message(String.format(NO_MIME_TYPE_FOUND_FOR_PAYLOAD_WITH_CID, partInfo.getHref()))
                     .refToMessageId(messageId)
                     .mshRole(MSHRole.SENDING)
                     .build();
@@ -100,7 +109,7 @@ public class CompressionService {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE_MISSING_MIME_TYPE, partInfo.getHref(), messageId);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0303)
-                    .message("No mime type found for payload with cid:" + partInfo.getHref())
+                    .message(String.format(NO_MIME_TYPE_FOUND_FOR_PAYLOAD_WITH_CID, partInfo.getHref()))
                     .refToMessageId(messageId)
                     .mshRole(MSHRole.SENDING)
                     .build();
@@ -126,7 +135,6 @@ public class CompressionService {
      *
      * @param userMessage         the receving {@link UserMessage} with all payloads
      * @param legConfigForMessage processing information for the message
-     * @return {@code true} if everything was decompressed without problems, {@code false} in case of disabled compression via pmode
      * @throws EbMS3Exception if an problem occurs during the de compression or the mimetype of a compressed payload was missing
      */
     public void handleDecompression(final UserMessage userMessage, List<PartInfo> partInfoList, final LegConfiguration legConfigForMessage) throws EbMS3Exception {
@@ -177,36 +185,46 @@ public class CompressionService {
         }
         partInfo.setCompressed(true);
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_DECOMPRESSION, partInfo.getHref());
-        if (!domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_DECOMPRESSION_VALIDATION_ACTIVE)) {
-            LOG.debug("Property [{}] is not enabled, ", DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_DECOMPRESSION_VALIDATION_ACTIVE);
-            return;
-        }
 
         validateDecompression(messageId, partInfo, mimeType);
     }
 
     public void validateDecompression(String messageId, PartInfo partInfo, String mimeType) throws EbMS3Exception {
-        LOG.debug("Property [{}] is enabled, performing decompression validation for partInfo [{}].", DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_DECOMPRESSION_VALIDATION_ACTIVE, partInfo.getHref());
+        boolean throwException = true;
+        if (isNotTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PAYLOAD_DECOMPRESSION_VALIDATION_ACTIVE))) {
+            LOG.debug("Property [{}] is not enabled, ", DOMIBUS_PAYLOAD_DECOMPRESSION_VALIDATION_ACTIVE);
+            throwException = false;
+        }
 
+        LOG.debug("Property [{}] is enabled, performing decompression validation for partInfo [{}].", DOMIBUS_PAYLOAD_DECOMPRESSION_VALIDATION_ACTIVE, partInfo.getHref());
+
+        int chunkBytesRead;
+        long length = 0;
         try (InputStream is = new DecompressionDataSource(partInfo.getPayloadDatahandler().getDataSource(), mimeType).getInputStream()) {
             if (is.available() > 0) {
                 byte[] buffer = new byte[1024];
-                while (is.read(buffer) != -1) {
+                while ((chunkBytesRead = is.read(buffer)) != -1) {
+                    length += chunkBytesRead;
                 }
                 LOG.debug("Creating decompression data source for [{}] was successful", partInfo.getHref());
             } else {
                 LOG.warn("Could not read data source for [{}].", partInfo.getHref());
             }
+            LOG.info("The validation of the decompression for partInfo [{}] was successful", partInfo.getHref());
         } catch (IOException e) {
-            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE, partInfo.getHref(), e);
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0303)
-                    .message("Decompression exception")
-                    .refToMessageId(messageId)
-                    .mshRole(MSHRole.RECEIVING)
-                    .build();
+            if (throwException) {
+                LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE, partInfo.getHref(), e);
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0303)
+                        .message("Decompression exception")
+                        .refToMessageId(messageId)
+                        .mshRole(MSHRole.RECEIVING)
+                        .build();
+            }
         }
-        LOG.info("The validation of the decompression for partInfo [{}] was successful", partInfo.getHref());
+
+
+        partInfo.setLength(length);
     }
 
     private class CompressedDataSource implements DataSource {

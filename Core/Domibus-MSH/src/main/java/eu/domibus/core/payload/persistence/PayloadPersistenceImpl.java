@@ -88,10 +88,8 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
     @Override
     public void storeIncomingPayload(PartInfo partInfo, UserMessage userMessage, LegConfiguration legConfiguration) throws IOException {
         final Boolean encryptionActive = payloadPersistenceHelper.isPayloadEncryptionActive(userMessage);
-        saveIncomingPayload(partInfo, /*currentStorage,*/ encryptionActive);
+        saveIncomingPayload(partInfo, encryptionActive);
         LOG.businessInfo(DomibusMessageCode.BUS_PAYLOAD_PERSISTED_ON_FILE_SYSTEM, partInfo.getHref());
-
-        payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfo.getLength());
     }
 
     protected void saveIncomingPayload(PartInfo partInfo, /*PayloadFileStorage currentStorage, */final Boolean encryptionActive) throws IOException {
@@ -180,7 +178,6 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
     protected void saveOutgoingPayload(PartInfo partInfo,
                                        UserMessage userMessage,
                                        LegConfiguration legConfiguration,
-//                                             PayloadFileStorage currentStorage,
                                        String backendName) throws IOException, EbMS3Exception {
         final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
         final String payloadManagerSpiForCurrentDomainIdentifier = domibusPayloadManagerSpiForCurrentDomain.getIdentifier();
@@ -210,7 +207,6 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
                 partInfo.setFileName(absolutePayloadLocation);
             }
 
-            payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfo.getLength());
             LOG.debug("Finished saving outgoing payload [{}] for file", partInfo.getHref());
         }
         backendNotificationService.notifyPayloadProcessed(userMessage, originalFileName, partInfo, backendName);

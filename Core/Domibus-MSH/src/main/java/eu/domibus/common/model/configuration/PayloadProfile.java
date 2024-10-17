@@ -96,11 +96,13 @@ public class PayloadProfile extends AbstractBaseEntity {
 
     void init(final Configuration configuration) {
         this.payloads = new HashSet<>();
-        for (final Attachment att : this.attachment) {
-            for (final Payload payload : configuration.getBusinessProcesses().getPayloads()) {
-                if (payload.getName().equalsIgnoreCase(att.getName())) {
-                    this.payloads.add(payload);
-                    break;
+        if(this.attachment != null) {
+            for (final Attachment att : this.attachment) {
+                for (final Payload payload : configuration.getBusinessProcesses().getPayloads()) {
+                    if (payload.getName().equalsIgnoreCase(att.getName())) {
+                        this.payloads.add(payload);
+                        break;
+                    }
                 }
             }
         }

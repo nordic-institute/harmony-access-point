@@ -1,24 +1,27 @@
 package eu.domibus.core.payload.persistence;
 
+import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.payload.encryption.PayloadEncryptionService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.api.model.PartInfo;
 import mockit.Expectations;
 import mockit.Injectable;
-import mockit.Mocked;
 import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 /**
  * @author Catalin Enache
  * @since 4.2
  */
+@SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
-public class PayloadPersistenceHelperTest {
+class PayloadPersistenceHelperTest {
 
     @Tested
     PayloadPersistenceHelper payloadPersistenceHelper;
@@ -29,11 +32,14 @@ public class PayloadPersistenceHelperTest {
     @Injectable
     protected DomibusConfigurationService domibusConfigurationService;
 
+    @Injectable
+    protected PayloadEncryptionService payloadEncryptionService;
+
     @Test
-    public void testValidatePayloadSize_PayloadSizeGreater_ExpectedException(
-            final @Mocked LegConfiguration legConfiguration,
-            final @Mocked PartInfo partInfo) {
-        final int partInfoLength = 100;
+    void testValidatePayloadSize_PayloadSizeGreater_ExpectedException(
+            final @Injectable LegConfiguration legConfiguration,
+            final @Injectable PartInfo partInfo) {
+        final int partInfoLength = 100000;
         final int payloadProfileMaxSize = 40;
         final String payloadProfileName = "testProfile";
         new Expectations() {{
@@ -47,12 +53,9 @@ public class PayloadPersistenceHelperTest {
             result = partInfoLength;
         }};
 
-        try {
-            payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfo.getLength());
-            Assertions.fail("exception expected");
-        } catch (InvalidPayloadSizeException e) {
-            Assertions.assertEquals("[DOM_007]:Payload size [" + partInfoLength + "] is greater than the maximum value defined [" + payloadProfileMaxSize + "] for profile [" + payloadProfileName + "]",
-                    e.getMessage());
-        }
+        InvalidPayloadSizeException e = assertThrows(InvalidPayloadSizeException.class,
+                () -> payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfoLength));
+        Assertions.assertEquals("[DOM_007]:Payload size [" + partInfoLength + " b] is greater than the maximum value defined [" + payloadProfileMaxSize + " kb] for profile [" + payloadProfileName + "]",
+                e.getMessage());
     }
 }
