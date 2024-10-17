@@ -111,13 +111,13 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
-    //FIXME: PMode update instead of wipe
+    //TODO: EDELIVERY-14161 PMode update instead of wipe
     public void updateConfiguration(final Configuration configuration) {
         if (this.configurationExists()) {
             this.delete(this.read());
             // we need this here because, when we add a party, after persisting, we call refresh,
             // which, in turn, calls readEager, which fails on unique constraint violation if we already had some parties in the table
-            // because it seems that hibernate does dot delete the existing parties before trying to insert the new ones
+            // because it seems that hibernate does not delete the existing parties before trying to insert the new ones
             flush();
         }
         this.create(configuration);
