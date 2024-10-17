@@ -72,7 +72,6 @@ public class ConfigurationRawDAO extends BasicDao<ConfigurationRaw> {
         }
         if(list.size() > 1) {
             LOG.warn("More than one current PMode configuration found");
-            return list.get(0);
         }
         return list.get(0);
     }
