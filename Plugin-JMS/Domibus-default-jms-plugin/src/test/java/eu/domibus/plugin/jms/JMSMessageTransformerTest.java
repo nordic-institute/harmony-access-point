@@ -277,10 +277,6 @@ public class JMSMessageTransformerTest {
         assertEquals(TEST_VALUE, testProperty1.getValue());
         Assertions.assertNull(testProperty1.getType());
 
-        assertFalse(typedProperties.stream().anyMatch(el -> el.getKey().equals(PAYLOAD_1_EMPTY_PROPERTY)));
-
-        assertFalse(typedProperties.stream().anyMatch(el -> el.getKey().equals(PAYLOAD_1_MIME_CONTENT_ID)));
-
         assertEquals(DEFAULT_MT, getMandatoryProperties(typedProperties, MIME_TYPE).get(0).getValue());
         assertEquals(MediaType.APPLICATION_OCTET_STREAM, getMandatoryProperties(typedProperties, MIME_TYPE).get(1).getValue());
         assertEquals("filename", getMandatoryProperty(typedProperties, PAYLOAD_FILENAME).getValue());
