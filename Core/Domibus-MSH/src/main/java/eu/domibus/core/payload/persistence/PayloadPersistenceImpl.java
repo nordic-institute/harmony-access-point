@@ -94,7 +94,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
         payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfo.getLength());
     }
 
-    protected void saveIncomingPayload(PartInfo partInfo, /*PayloadFileStorage currentStorage, */final Boolean encryptionActive) throws IOException {
+    protected void saveIncomingPayload(PartInfo partInfo, final Boolean encryptionActive) throws IOException {
         final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
         final String payloadManagerSpiForCurrentDomainIdentifier = domibusPayloadManagerSpiForCurrentDomain.getIdentifier();
 

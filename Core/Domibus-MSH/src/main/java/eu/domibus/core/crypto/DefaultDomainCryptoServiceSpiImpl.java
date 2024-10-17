@@ -12,15 +12,18 @@ import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificateException;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.api.util.FileServiceUtil;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.configuration.spi.DomibusResourceType;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.certificate.CertificateHelper;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.crypto.spi.*;
 import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.multitenancy.lock.SynchronizationService;
+import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -32,7 +35,6 @@ import org.apache.wss4j.common.crypto.Merlin;
 import org.apache.wss4j.common.ext.WSSecurityException;
 import org.cryptacular.util.CertUtil;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
@@ -101,7 +103,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     private final CertificateHelper certificateHelper;
 
-    private final FileServiceUtil fileServiceUtil;
     private final ObjectProvider<DomibusCryptoType> domibusCryptoTypes;
     private final PartyService partyService;
 
@@ -116,7 +117,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                                              SecurityProfileValidatorService securityProfileValidatorService,
                                              KeystorePersistenceService keystorePersistenceService,
                                              CertificateHelper certificateHelper,
-                                             FileServiceUtil fileServiceUtil,
                                              AuditService auditService,
                                              ObjectProvider<DomibusCryptoType> domibusCryptoTypes,
                                              PartyService partyService) {
@@ -129,7 +129,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         this.securityProfileValidatorService = securityProfileValidatorService;
         this.keystorePersistenceService = keystorePersistenceService;
         this.certificateHelper = certificateHelper;
-        this.fileServiceUtil = fileServiceUtil;
         this.auditService = auditService;
         this.domibusCryptoTypes = domibusCryptoTypes;
         this.partyService = partyService;
@@ -648,7 +647,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
 
         try {
-            if (certificateTypeValidator != null ) {
+            if (certificateTypeValidator != null) {
                 certificateTypeValidator.accept(newStore);
             }
 
@@ -689,10 +688,13 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     private byte[] getContentFromFile(String location, String name) {
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         try {
-            return fileServiceUtil.getContentFromFile(location, name);
-        } catch (IOException e) {
-            throw new DomibusCertificateException("Could not read store from [" + location + "]:", e);
+            final DomibusResource resource = domibusConfigurationProvider.getResource(location, name);
+            DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
+            return domibusResourceUtil.domibusResourceToByteArray(resource);
+        } catch (Exception e) {
+            throw new DomibusCertificateException("Could not read store [" + name + "] from [" + location + "]");
         }
     }
 
@@ -873,11 +875,11 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     private boolean reloadStore(Supplier<KeystorePersistenceInfo> persistenceGetter,
-                             Supplier<KeyStore> storeGetter,
-                             Runnable storePropertiesLoader,
-                             BiConsumer<KeyStore, SecurityProfileAliasConfiguration> storeSetter,
-                             Consumer<Domain> signaller,
-                             Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
+                                Supplier<KeyStore> storeGetter,
+                                Runnable storePropertiesLoader,
+                                BiConsumer<KeyStore, SecurityProfileAliasConfiguration> storeSetter,
+                                Consumer<Domain> signaller,
+                                Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
         KeystorePersistenceInfo persistenceInfo = persistenceGetter.get();
         String storeLocation = persistenceInfo.getFileLocation();
         try {
