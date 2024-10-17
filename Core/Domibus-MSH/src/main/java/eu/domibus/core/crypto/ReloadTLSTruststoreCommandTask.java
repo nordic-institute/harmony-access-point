@@ -1,7 +1,6 @@
 package eu.domibus.core.crypto;
 
 import eu.domibus.api.cluster.Command;
-import eu.domibus.api.cxf.TLSReaderService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.core.clustering.CommandTask;
@@ -21,11 +20,11 @@ public class ReloadTLSTruststoreCommandTask implements CommandTask {
 
     private static final DomibusLogger LOGGER = DomibusLoggerFactory.getLogger(ReloadTLSTruststoreCommandTask.class);
 
-    private final TLSReaderService tlsReaderService;
+    private final TLSCertificateManagerHelper tlsCertificateManagerHelper;
     private final DomainContextProvider domainContextProvider;
 
-    public ReloadTLSTruststoreCommandTask(TLSReaderService tlsReaderService, DomainContextProvider domainContextProvider) {
-        this.tlsReaderService = tlsReaderService;
+    public ReloadTLSTruststoreCommandTask(TLSCertificateManagerHelper tlsCertificateManagerHelper, DomainContextProvider domainContextProvider) {
+        this.tlsCertificateManagerHelper = tlsCertificateManagerHelper;
         this.domainContextProvider = domainContextProvider;
     }
 
@@ -36,9 +35,9 @@ public class ReloadTLSTruststoreCommandTask implements CommandTask {
 
     @Override
     public void execute(Map<String, String> properties) {
-        LOGGER.debug("Reloading tls truststore command.");
+        LOGGER.debug("Resetting TLS truststore cache command.");
 
         Domain currentDomain = domainContextProvider.getCurrentDomain();
-        tlsReaderService.reset(currentDomain.getCode());
+        tlsCertificateManagerHelper.resetCache(currentDomain.getCode());
     }
 }

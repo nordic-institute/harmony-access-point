@@ -1,5 +1,6 @@
 package eu.domibus.core.ebms3.sender.client;
 
+import eu.domibus.api.crypto.TLSCertificateManager;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
@@ -69,7 +70,7 @@ public class MSHDispatcherTest {
     PolicyService policyService;
 
     @Injectable
-    TLSReaderServiceImpl tlsReader;
+    TLSCertificateManager tlsCertificateManager;
 
     @Injectable
     PModeProvider pModeProvider;

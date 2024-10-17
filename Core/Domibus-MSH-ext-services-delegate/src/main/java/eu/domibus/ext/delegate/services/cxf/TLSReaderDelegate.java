@@ -1,6 +1,6 @@
 package eu.domibus.ext.delegate.services.cxf;
 
-import eu.domibus.api.cxf.TLSReaderService;
+import eu.domibus.api.crypto.TLSCertificateManager;
 import eu.domibus.ext.services.TLSReaderExtService;
 import org.apache.cxf.configuration.jsse.TLSClientParameters;
 import org.springframework.stereotype.Service;
@@ -15,14 +15,14 @@ import org.springframework.stereotype.Service;
 @Service
 public class TLSReaderDelegate implements TLSReaderExtService {
 
-    protected TLSReaderService tlsReaderService;
+    protected TLSCertificateManager tlsCertificateManager;
 
-    public TLSReaderDelegate(TLSReaderService tlsReaderService) {
-        this.tlsReaderService = tlsReaderService;
+    public TLSReaderDelegate(TLSCertificateManager tlsCertificateManager) {
+        this.tlsCertificateManager = tlsCertificateManager;
     }
 
     public TLSClientParameters getTlsClientParameters(String domainCode){
-        return tlsReaderService.getTlsClientParameters(domainCode);
+        return tlsCertificateManager.getTlsClientParameters(domainCode);
     }
 
 }
