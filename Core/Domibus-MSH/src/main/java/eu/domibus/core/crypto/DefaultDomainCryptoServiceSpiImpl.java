@@ -647,7 +647,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
 
         try {
-            if (certificateTypeValidator != null ) {
+            if (certificateTypeValidator != null) {
                 certificateTypeValidator.accept(newStore);
             }
 
@@ -694,7 +694,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
             return domibusResourceUtil.domibusResourceToByteArray(resource);
         } catch (Exception e) {
-            throw new DomibusCertificateException("Could not read store from [" + location + "]");
+            throw new DomibusCertificateException("Could not read store [" + name + "] from [" + location + "]");
         }
     }
 
@@ -875,11 +875,11 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     private boolean reloadStore(Supplier<KeystorePersistenceInfo> persistenceGetter,
-                             Supplier<KeyStore> storeGetter,
-                             Runnable storePropertiesLoader,
-                             BiConsumer<KeyStore, SecurityProfileAliasConfiguration> storeSetter,
-                             Consumer<Domain> signaller,
-                             Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
+                                Supplier<KeyStore> storeGetter,
+                                Runnable storePropertiesLoader,
+                                BiConsumer<KeyStore, SecurityProfileAliasConfiguration> storeSetter,
+                                Consumer<Domain> signaller,
+                                Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
         KeystorePersistenceInfo persistenceInfo = persistenceGetter.get();
         String storeLocation = persistenceInfo.getFileLocation();
         try {

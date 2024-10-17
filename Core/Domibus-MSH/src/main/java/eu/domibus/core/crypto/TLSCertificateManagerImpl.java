@@ -227,9 +227,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
             keyManager = getKeyManager();
             if (keyManager != null) {
                 LOG.debug("Adding the key manager on the TLS client parameters for domain [{}].", domainCode);
-                List<KeyManager> keyManagers = new ArrayList<>();
-                keyManagers.add(keyManager);
-                tlsClientParameters.setKeyManagers(keyManagers.toArray(new KeyManager[0]));
+                tlsClientParameters.setKeyManagers(new KeyManager[]{keyManager});
             }
         }
 
@@ -240,13 +238,8 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
             trustManager = getTrustManager();
             if (trustManager != null) {
                 LOG.debug("Adding the trust manager on the TLS client parameters for domain [{}].", domainCode);
-                List<TrustManager> trustManagers = new ArrayList<>();
-                trustManagers.add(trustManager);
-                tlsClientParameters.setTrustManagers(trustManagers.toArray(new TrustManager[0]));
+                tlsClientParameters.setTrustManagers(new TrustManager[]{trustManager});
             }
-            List<TrustManager> trustManagers = new ArrayList<>();
-            trustManagers.add(trustManager);
-            tlsClientParameters.setTrustManagers(trustManagers.toArray(new TrustManager[0]));
         }
 
         if (keyManager == null && trustManager == null) {
