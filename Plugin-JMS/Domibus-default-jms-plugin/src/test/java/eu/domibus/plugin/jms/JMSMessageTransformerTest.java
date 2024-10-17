@@ -3,6 +3,7 @@ package eu.domibus.plugin.jms;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.ext.services.FileUtilExtService;
+import eu.domibus.ext.services.PayloadExtService;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.ProcessingType;
 import eu.domibus.plugin.Submission;
@@ -21,7 +22,10 @@ import javax.mail.util.ByteArrayDataSource;
 import javax.ws.rs.core.MediaType;
 import java.io.File;
 import java.text.MessageFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
 
 import static eu.domibus.plugin.jms.JMSMessageConstants.*;
 import static java.util.stream.Collectors.toList;
@@ -77,6 +81,8 @@ public class JMSMessageTransformerTest {
 
     @Injectable
     protected FileUtilExtService fileUtilExtService;
+    @Injectable
+    protected PayloadExtService payloadExtService;
 
     @Tested
     JMSMessageTransformer testObj = new JMSMessageTransformer();
@@ -88,42 +94,18 @@ public class JMSMessageTransformerTest {
      * Testing basic happy flow scenario of the transform from submission of JMS transformer
      */
     @Test
-    public void transformFromSubmission_HappyFlow() throws Exception {
-        Submission submissionObj = new Submission();
-        submissionObj.setMpc(MPC);
-        submissionObj.setAction(ACTION_TC1LEG1);
-        submissionObj.setService(SERVICE_NOPROCESS);
-        submissionObj.setServiceType(SERVICE_TYPE_TC1);
-        submissionObj.setConversationId("123");
-        submissionObj.setMessageId("1234");
-        submissionObj.addFromParty(DOMIBUS_BLUE, UNREGISTERED_PARTY_TYPE);
-        submissionObj.setFromRole(INITIATOR_ROLE);
-        submissionObj.addToParty(DOMIBUS_RED, UNREGISTERED_PARTY_TYPE);
-        submissionObj.setToRole(RESPONDER_ROLE);
-        submissionObj.addMessageProperty(PROPERTY_ORIGINAL_SENDER, ORIGINAL_SENDER, ORIGINAL_SENDER_TYPE);
-        submissionObj.addMessageProperty(PROPERTY_ENDPOINT, "http://localhost:8080/domibus/domibus-blue");
-        submissionObj.addMessageProperty(PROPERTY_FINAL_RECIPIENT, FINAL_RECIPIENT, FINAL_RECIPIENT_TYPE);
-        submissionObj.addMessageProperty(PROPERTY_TEST, "test property");
-        submissionObj.setAgreementRef("12345");
-        submissionObj.setRefToMessageId("123456");
+    void transformFromSubmission_HappyFlow() throws Exception {
+        Submission submissionObj = getSubmission();
 
         DataHandler payLoadDataHandler1 = new DataHandler(new ByteArrayDataSource(PAY_LOAD.getBytes(), DEFAULT_MT));
 
         DataHandler payLoadDataHandler2 = new DataHandler(new ByteArrayDataSource(PAY_LOAD.getBytes(), DEFAULT_MT));
 
-        Submission.TypedProperty objTypedProperty1 = new Submission.TypedProperty(MIME_TYPE, DEFAULT_MT, "string");
-        Submission.TypedProperty objTypedProperty2 = new Submission.TypedProperty(PAYLOAD_FILENAME, FILENAME_TEST);
-        Submission.TypedProperty testCustomProperty = new Submission.TypedProperty(TEST_PROPERTY, TEST_VALUE, TEST_TYPE);
-        Submission.TypedProperty testCustomProperty1 = new Submission.TypedProperty(TEST_PROPERTY1, TEST_VALUE);
-        Collection<Submission.TypedProperty> listTypedProperty = new ArrayList<>();
-        listTypedProperty.add(objTypedProperty1);
-        listTypedProperty.add(objTypedProperty2);
-        listTypedProperty.add(testCustomProperty);
-        listTypedProperty.add(testCustomProperty1);
-        Submission.Payload objPayload1 = new Submission.Payload(PAYLOAD_ID, payLoadDataHandler1, listTypedProperty, false, null, null);
+        Collection<Submission.TypedProperty> listTypedProperty = getTypedProperties();
+        Submission.Payload objPayload1 = new Submission.Payload(PAYLOAD_ID, payLoadDataHandler1, listTypedProperty, false, null, null, 0);
 
         submissionObj.addPayload(objPayload1);
-        Submission.Payload objBodyload = new Submission.Payload("", payLoadDataHandler2, listTypedProperty, true, null, null);
+        Submission.Payload objBodyload = new Submission.Payload("", payLoadDataHandler2, listTypedProperty, true, null, null, 0);
         submissionObj.addPayload(objBodyload);
 
         new Expectations() {{
@@ -169,11 +151,45 @@ public class JMSMessageTransformerTest {
         Assertions.assertNull(messageMap.getStringProperty(PAYLOAD_2_PROPERTY_TYPE + TEST_PROPERTY1));
     }
 
+    private static Collection<Submission.TypedProperty> getTypedProperties() {
+        Submission.TypedProperty objTypedProperty1 = new Submission.TypedProperty(MIME_TYPE, DEFAULT_MT, "string");
+        Submission.TypedProperty objTypedProperty2 = new Submission.TypedProperty(PAYLOAD_FILENAME, FILENAME_TEST);
+        Submission.TypedProperty testCustomProperty = new Submission.TypedProperty(TEST_PROPERTY, TEST_VALUE, TEST_TYPE);
+        Submission.TypedProperty testCustomProperty1 = new Submission.TypedProperty(TEST_PROPERTY1, TEST_VALUE);
+        Collection<Submission.TypedProperty> listTypedProperty = new ArrayList<>();
+        listTypedProperty.add(objTypedProperty1);
+        listTypedProperty.add(objTypedProperty2);
+        listTypedProperty.add(testCustomProperty);
+        listTypedProperty.add(testCustomProperty1);
+        return listTypedProperty;
+    }
+
+    private static Submission getSubmission() {
+        Submission submissionObj = new Submission();
+        submissionObj.setMpc(MPC);
+        submissionObj.setAction(ACTION_TC1LEG1);
+        submissionObj.setService(SERVICE_NOPROCESS);
+        submissionObj.setServiceType(SERVICE_TYPE_TC1);
+        submissionObj.setConversationId("123");
+        submissionObj.setMessageId("1234");
+        submissionObj.addFromParty(DOMIBUS_BLUE, UNREGISTERED_PARTY_TYPE);
+        submissionObj.setFromRole(INITIATOR_ROLE);
+        submissionObj.addToParty(DOMIBUS_RED, UNREGISTERED_PARTY_TYPE);
+        submissionObj.setToRole(RESPONDER_ROLE);
+        submissionObj.addMessageProperty(PROPERTY_ORIGINAL_SENDER, ORIGINAL_SENDER, ORIGINAL_SENDER_TYPE);
+        submissionObj.addMessageProperty(PROPERTY_ENDPOINT, "http://localhost:8080/domibus/domibus-blue");
+        submissionObj.addMessageProperty(PROPERTY_FINAL_RECIPIENT, FINAL_RECIPIENT, FINAL_RECIPIENT_TYPE);
+        submissionObj.addMessageProperty(PROPERTY_TEST, "test property");
+        submissionObj.setAgreementRef("12345");
+        submissionObj.setRefToMessageId("123456");
+        return submissionObj;
+    }
+
     /*
      * Testing basic happy flow scenario of the transform from messaging to submission of JMS transformer
      */
     @Test
-    public void transformToSubmission_HappyFlow() throws Exception {
+    void transformToSubmission_HappyFlow() throws Exception {
         ReflectionTestUtils.setField(testObj, "fileUtilExtService", new FileUtilExtService() {
             @Override
             public String sanitizeFileName(String fileName) {
@@ -186,42 +202,7 @@ public class JMSMessageTransformerTest {
             }
         });
 
-        MapMessage messageMap = new ActiveMQMapMessage();
-        messageMap.setStringProperty(JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY, "submitMessage");
-        messageMap.setStringProperty(SERVICE, SERVICE_NOPROCESS);
-        messageMap.setStringProperty(SERVICE_TYPE, SERVICE_TYPE_TC1);
-        messageMap.setStringProperty(ACTION, ACTION_TC1LEG1);
-        messageMap.setStringProperty(FROM_PARTY_ID, DOMIBUS_BLUE);
-        messageMap.setStringProperty(FROM_PARTY_TYPE, UNREGISTERED_PARTY_TYPE);
-        messageMap.setStringProperty(TO_PARTY_ID, DOMIBUS_RED);
-        messageMap.setStringProperty(TO_PARTY_TYPE, UNREGISTERED_PARTY_TYPE);
-        messageMap.setStringProperty(FROM_ROLE, INITIATOR_ROLE);
-        messageMap.setStringProperty(TO_ROLE, RESPONDER_ROLE);
-        messageMap.setStringProperty(PROPERTY_ORIGINAL_SENDER, ORIGINAL_SENDER);
-        messageMap.setStringProperty(PROPERTY_ORIGINAL_SENDER_TYPE, ORIGINAL_SENDER_TYPE);
-        messageMap.setStringProperty(PROPERTY_FINAL_RECIPIENT, FINAL_RECIPIENT);
-        messageMap.setStringProperty(PROPERTY_FINAL_RECIPIENT_TYPE, FINAL_RECIPIENT_TYPE);
-        messageMap.setStringProperty(PROTOCOL, PROTOCOL_AS4);
-        messageMap.setStringProperty(AGREEMENT_REF, "customAgreement");
-        messageMap.setStringProperty(AGREEMENT_REF_TYPE, "ref_type");
-        messageMap.setStringProperty(PAYLOAD_1_PROPERTY_VALUE + "fileName", FILENAME_TEST);
-        messageMap.setStringProperty(PAYLOAD_1_PROPERTY_VALUE + TEST_PROPERTY, TEST_VALUE);
-        messageMap.setStringProperty(PAYLOAD_1_PROPERTY_TYPE + TEST_PROPERTY, TEST_TYPE);
-        messageMap.setStringProperty(PAYLOAD_1_PROPERTY_VALUE + TEST_PROPERTY1, TEST_VALUE);
-        messageMap.setStringProperty(PAYLOAD_1_EMPTY_PROPERTY, "blabla");
-
-        messageMap.setStringProperty(PROPERTY_PREFIX + PROPERTY_TEST, "test property");
-        messageMap.setStringProperty(JMSMessageConstants.PROCESSING_TYPE, ProcessingType.PUSH.name());
-
-        messageMap.setJMSCorrelationID("12345");
-
-        messageMap.setStringProperty(JMSMessageConstants.TOTAL_NUMBER_OF_PAYLOADS, "2");
-        messageMap.setStringProperty(MessageFormat.format(PAYLOAD_MIME_CONTENT_ID_FORMAT, 1), PAYLOAD_ID);
-        messageMap.setStringProperty(MessageFormat.format(PAYLOAD_MIME_TYPE_FORMAT, 1), DEFAULT_MT);
-        messageMap.setStringProperty(MessageFormat.format(PAYLOAD_FILE_NAME_FORMAT, 1), "filename");
-        messageMap.setStringProperty(MessageFormat.format(JMS_PAYLOAD_NAME_FORMAT, 1), JMS_PAYLOAD_NAME_FORMAT + "name");
-        messageMap.setBytes(MessageFormat.format(PAYLOAD_NAME_FORMAT, 1), PAY_LOAD.getBytes());
-        messageMap.setBytes(MessageFormat.format(PAYLOAD_NAME_FORMAT, 2), PAY_LOAD.getBytes());
+        MapMessage messageMap = getMapMessage();
 
         Submission objSubmission = testObj.transformToSubmission(messageMap);
         Assertions.assertNotNull(objSubmission);
@@ -284,6 +265,46 @@ public class JMSMessageTransformerTest {
         assertEquals(JMS_PAYLOAD_NAME_FORMAT + "name", getMandatoryProperty(typedProperties, MessageConstants.PAYLOAD_PROPERTY_FILE_NAME).getValue());
     }
 
+    private static MapMessage getMapMessage() throws JMSException {
+        MapMessage messageMap = new ActiveMQMapMessage();
+        messageMap.setStringProperty(JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY, "submitMessage");
+        messageMap.setStringProperty(SERVICE, SERVICE_NOPROCESS);
+        messageMap.setStringProperty(SERVICE_TYPE, SERVICE_TYPE_TC1);
+        messageMap.setStringProperty(ACTION, ACTION_TC1LEG1);
+        messageMap.setStringProperty(FROM_PARTY_ID, DOMIBUS_BLUE);
+        messageMap.setStringProperty(FROM_PARTY_TYPE, UNREGISTERED_PARTY_TYPE);
+        messageMap.setStringProperty(TO_PARTY_ID, DOMIBUS_RED);
+        messageMap.setStringProperty(TO_PARTY_TYPE, UNREGISTERED_PARTY_TYPE);
+        messageMap.setStringProperty(FROM_ROLE, INITIATOR_ROLE);
+        messageMap.setStringProperty(TO_ROLE, RESPONDER_ROLE);
+        messageMap.setStringProperty(PROPERTY_ORIGINAL_SENDER, ORIGINAL_SENDER);
+        messageMap.setStringProperty(PROPERTY_ORIGINAL_SENDER_TYPE, ORIGINAL_SENDER_TYPE);
+        messageMap.setStringProperty(PROPERTY_FINAL_RECIPIENT, FINAL_RECIPIENT);
+        messageMap.setStringProperty(PROPERTY_FINAL_RECIPIENT_TYPE, FINAL_RECIPIENT_TYPE);
+        messageMap.setStringProperty(PROTOCOL, PROTOCOL_AS4);
+        messageMap.setStringProperty(AGREEMENT_REF, "customAgreement");
+        messageMap.setStringProperty(AGREEMENT_REF_TYPE, "ref_type");
+        messageMap.setStringProperty(PAYLOAD_1_PROPERTY_VALUE + "fileName", FILENAME_TEST);
+        messageMap.setStringProperty(PAYLOAD_1_PROPERTY_VALUE + TEST_PROPERTY, TEST_VALUE);
+        messageMap.setStringProperty(PAYLOAD_1_PROPERTY_TYPE + TEST_PROPERTY, TEST_TYPE);
+        messageMap.setStringProperty(PAYLOAD_1_PROPERTY_VALUE + TEST_PROPERTY1, TEST_VALUE);
+        messageMap.setStringProperty(PAYLOAD_1_EMPTY_PROPERTY, "blabla");
+
+        messageMap.setStringProperty(PROPERTY_PREFIX + PROPERTY_TEST, "test property");
+        messageMap.setStringProperty(JMSMessageConstants.PROCESSING_TYPE, ProcessingType.PUSH.name());
+
+        messageMap.setJMSCorrelationID("12345");
+
+        messageMap.setStringProperty(JMSMessageConstants.TOTAL_NUMBER_OF_PAYLOADS, "2");
+        messageMap.setStringProperty(MessageFormat.format(PAYLOAD_MIME_CONTENT_ID_FORMAT, 1), PAYLOAD_ID);
+        messageMap.setStringProperty(MessageFormat.format(PAYLOAD_MIME_TYPE_FORMAT, 1), DEFAULT_MT);
+        messageMap.setStringProperty(MessageFormat.format(PAYLOAD_FILE_NAME_FORMAT, 1), "filename");
+        messageMap.setStringProperty(MessageFormat.format(JMS_PAYLOAD_NAME_FORMAT, 1), JMS_PAYLOAD_NAME_FORMAT + "name");
+        messageMap.setBytes(MessageFormat.format(PAYLOAD_NAME_FORMAT, 1), PAY_LOAD.getBytes());
+        messageMap.setBytes(MessageFormat.format(PAYLOAD_NAME_FORMAT, 2), PAY_LOAD.getBytes());
+        return messageMap;
+    }
+
     /**
      * @param typedProperties from {@link Submission}
      * @param key             of the property
@@ -313,7 +334,7 @@ public class JMSMessageTransformerTest {
      * Testing for bug EDELIVERY-1371, trimming whitespaces in the transform from UserMessage to Submission of JMS transformer
      */
     @Test
-    public void transformToSubmission_TrimWhiteSpaces() throws Exception {
+    void transformToSubmission_TrimWhiteSpaces() throws Exception {
         MapMessage messageMap = new ActiveMQMapMessage();
         messageMap.setStringProperty(JMSMessageConstants.JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY, "submitMessage");
         messageMap.setStringProperty(JMSMessageConstants.SERVICE, "\t" + SERVICE_NOPROCESS + "   ");
@@ -358,7 +379,7 @@ public class JMSMessageTransformerTest {
      * Testing for bug EDELIVERY-1386, fallback to defaults for missing properties
      */
     @Test
-    public void transformToSubmission_FallbackToDefaults() throws Exception {
+    void transformToSubmission_FallbackToDefaults() throws Exception {
 
         new Expectations(testObj) {{
             testObj.getProperty(JMSMessageConstants.SERVICE);
@@ -431,22 +452,22 @@ public class JMSMessageTransformerTest {
     }
 
     @Test
-    public void getMimeType_null() throws JMSException {
+    void getMimeType_null() throws JMSException {
         assertGetMimeType(MediaType.APPLICATION_OCTET_STREAM, null);
     }
 
     @Test
-    public void getMimeType_empty() throws JMSException {
+    void getMimeType_empty() throws JMSException {
         assertGetMimeType(MediaType.APPLICATION_OCTET_STREAM, "");
     }
 
     @Test
-    public void getMimeType_spaces() throws JMSException {
+    void getMimeType_spaces() throws JMSException {
         assertGetMimeType(MediaType.APPLICATION_OCTET_STREAM, "     ");
     }
 
     @Test
-    public void getMimeType_ok() throws JMSException {
+    void getMimeType_ok() throws JMSException {
         assertGetMimeType("application/json", "  application/json   ");
     }
 

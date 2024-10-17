@@ -1,9 +1,11 @@
 package eu.domibus.plugin.ws.webservice;
 
-import eu.domibus.core.util.FileServiceUtilImpl;
-import eu.domibus.ext.delegate.services.util.FileUtilServiceDelegate;
+import eu.domibus.common.MSHRole;
+import eu.domibus.ext.domain.PartInfoDTO;
 import eu.domibus.ext.exceptions.MessageExtException;
+import eu.domibus.ext.exceptions.PayloadExtException;
 import eu.domibus.ext.services.MessageExtService;
+import eu.domibus.ext.services.PayloadExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
@@ -15,14 +17,13 @@ import org.junit.jupiter.api.Test;
 
 import javax.activation.DataHandler;
 import javax.mail.util.ByteArrayDataSource;
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 
-import org.springframework.test.util.ReflectionTestUtils;
 
-
-public class StubDtoTransformerTest {
+class StubDtoTransformerTest {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(StubDtoTransformerTest.class);
 
     private static final String MIME_TYPE = "MimeType";
@@ -36,7 +37,6 @@ public class StubDtoTransformerTest {
     private static final String ORIGINAL_SENDER = "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1";
     private static final String FINAL_RECIPIENT = "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4";
     private static final String ACTION_TC1LEG1 = "TC1Leg1";
-    private static final String PROTOCOL_AS4 = "AS4";
     private static final String SERVICE_NOPROCESS = "bdx:noprocess";
     private static final String SERVICE_TYPE_TC1 = "tc1";
     private static final String PROPERTY_ENDPOINT = "endPointAddress";
@@ -47,7 +47,7 @@ public class StubDtoTransformerTest {
      * Testing the basic happy flow of transformation form Submission to UserMessage
      */
     @Test
-    public void transformFromSubmission() throws Exception {
+    void transformFromSubmission() {
         Submission submissionObj = new Submission();
         submissionObj.setAction(ACTION_TC1LEG1);
         submissionObj.setService(SERVICE_NOPROCESS);
@@ -69,11 +69,11 @@ public class StubDtoTransformerTest {
         Submission.TypedProperty objTypedProperty = new Submission.TypedProperty(MIME_TYPE, DEFAULT_MT);
         Collection<Submission.TypedProperty> listTypedProperty = new ArrayList<>();
         listTypedProperty.add(objTypedProperty);
-        Submission.Payload objPayload1 = new Submission.Payload(PAYLOAD_ID, payLoadDataHandler, listTypedProperty, false, null, null);
+        Submission.Payload objPayload1 = new Submission.Payload(PAYLOAD_ID, payLoadDataHandler, listTypedProperty, false, null, null, strPayLoad1.getBytes().length);
         submissionObj.addPayload(objPayload1);
 
         UserMessage objUserMessage = new UserMessage();
-        StubDtoTransformer testObj = new StubDtoTransformer(null);
+        StubDtoTransformer testObj = new StubDtoTransformer(null, new MockPayloadExtServiceImpl());
         objUserMessage = testObj.transformFromSubmission(submissionObj, objUserMessage);
 
         Assertions.assertEquals("1234", objUserMessage.getMessageInfo().getMessageId());
@@ -101,7 +101,7 @@ public class StubDtoTransformerTest {
      * for ws plugin implementation of Domibus!
      */
     @Test
-    public void transformToSubmission_HappyFlow() {
+    void transformToSubmission_HappyFlow() {
         LOG.info("Started with test case: testTransformFromMessaging_HappyFlow");
 
         UserMessage userMessageObj = new UserMessage();
@@ -110,9 +110,9 @@ public class StubDtoTransformerTest {
         MessageInfo messageInfoObj = new MessageInfo();
         messageInfoObj.setTimestamp(LocalDateTime.now());
         userMessageObj.setMessageInfo(messageInfoObj);
-    /*UserMessage.MessageInfo population end*/
+        /*UserMessage.MessageInfo population end*/
 
-	/*UserMessage.PartyInfo population start*/
+        /*UserMessage.PartyInfo population start*/
         PartyInfo objPartyInfo = new PartyInfo();
 
         PartyId fromPartyIdObj = new PartyId();
@@ -134,9 +134,9 @@ public class StubDtoTransformerTest {
         objPartyInfo.setFrom(fromObj);
         objPartyInfo.setTo(toObj);
         userMessageObj.setPartyInfo(objPartyInfo);
-    /*UserMessage.PartyInfo population end*/
+        /*UserMessage.PartyInfo population end*/
 
-	/*UserMessage.CollaborationInfo population start*/
+        /*UserMessage.CollaborationInfo population start*/
         CollaborationInfo objCollaborationInfo = new CollaborationInfo();
 
         Service serviceObj = new Service();
@@ -146,9 +146,9 @@ public class StubDtoTransformerTest {
         objCollaborationInfo.setService(serviceObj);
         objCollaborationInfo.setAction(ACTION_TC1LEG1);
         userMessageObj.setCollaborationInfo(objCollaborationInfo);
-    /*UserMessage.CollaborationInfo population end*/
+        /*UserMessage.CollaborationInfo population end*/
 
-	/*UserMessage.PayLoadInfo population start*/
+        /*UserMessage.PayLoadInfo population start*/
         Property objProperty = new Property();
         objProperty.setName(MIME_TYPE);
         objProperty.setValue(DEFAULT_MT);
@@ -172,12 +172,12 @@ public class StubDtoTransformerTest {
         PayloadInfo objPayloadInfo = new PayloadInfo();
         objPayloadInfo.getPartInfo().add(objExtendedPartInfo);
         userMessageObj.setPayloadInfo(objPayloadInfo);
-    /*UserMessage.PayLoadInfo population end*/
+        /*UserMessage.PayLoadInfo population end*/
 
         Messaging ebmsHeaderInfo = new Messaging();
         ebmsHeaderInfo.setUserMessage(userMessageObj);
 
-        StubDtoTransformer testObj = new StubDtoTransformer(null);
+        StubDtoTransformer testObj = new StubDtoTransformer(null, new MockPayloadExtServiceImpl());
         Submission objSubmission = testObj.transformToSubmission(ebmsHeaderInfo);
 
         Assertions.assertNotNull(objSubmission, "Submission object in the response should not be null:");
@@ -208,9 +208,6 @@ public class StubDtoTransformerTest {
 
     private static class MockMessageServiceImpl implements MessageExtService {
 
-        public MockMessageServiceImpl() {
-                  }
-
         @Override
         public String cleanMessageIdentifier(String messageId) throws MessageExtException {
             return null;
@@ -226,6 +223,29 @@ public class StubDtoTransformerTest {
             return "fileName";
         }
     }
+    private static class MockPayloadExtServiceImpl implements PayloadExtService {
+
+
+        @Override
+        public void validatePayload(InputStream inputStream, String mimeType) throws PayloadExtException {
+
+        }
+
+        @Override
+        public PartInfoDTO getPayload(Long messageEntityId, String cid) throws PayloadExtException {
+            return null;
+        }
+
+        @Override
+        public PartInfoDTO getPayload(String messageId, MSHRole role, String cid) throws PayloadExtException {
+            return null;
+        }
+
+        @Override
+        public long getLength(DataHandler inputStream) {
+            return 0;
+        }
+    }
 
     /**
      * Testing transform from Messaging to Submission class for ws plugin implementation of Domibus! BUG - EDELIVER - 1371
@@ -234,7 +254,7 @@ public class StubDtoTransformerTest {
      * should be trimmed.
      */
     @Test
-    public void transformFromMessaging_trimWhiteSpace() {
+    void transformFromMessaging_trimWhiteSpace() {
         LOG.info("Started with test case: testTransformFromMessaging_TrimWhiteSpace");
 
         UserMessage userMessageObj = new UserMessage();
@@ -243,9 +263,9 @@ public class StubDtoTransformerTest {
         MessageInfo messageInfoObj = new MessageInfo();
         messageInfoObj.setTimestamp(LocalDateTime.now());
         userMessageObj.setMessageInfo(messageInfoObj);
-    /*UserMessage.MessageInfo population end*/
+        /*UserMessage.MessageInfo population end*/
 
-	/*UserMessage.PartyInfo population start*/
+        /*UserMessage.PartyInfo population start*/
         PartyInfo objPartyInfo = new PartyInfo();
 
         PartyId fromPartyIdObj = new PartyId();
@@ -267,9 +287,9 @@ public class StubDtoTransformerTest {
         objPartyInfo.setFrom(fromObj);
         objPartyInfo.setTo(toObj);
         userMessageObj.setPartyInfo(objPartyInfo);
-    /*UserMessage.PartyInfo population end*/
+        /*UserMessage.PartyInfo population end*/
 
-	/*UserMessage.CollaborationInfo population start*/
+        /*UserMessage.CollaborationInfo population start*/
         CollaborationInfo objCollaborationInfo = new CollaborationInfo();
 
         Service serviceObj = new Service();
@@ -279,9 +299,9 @@ public class StubDtoTransformerTest {
         objCollaborationInfo.setService(serviceObj);
         objCollaborationInfo.setAction("\t" + ACTION_TC1LEG1 + "  ");
         userMessageObj.setCollaborationInfo(objCollaborationInfo);
-    /*UserMessage.CollaborationInfo population end*/
+        /*UserMessage.CollaborationInfo population end*/
 
-	/*UserMessage.PayLoadInfo population start*/
+        /*UserMessage.PayLoadInfo population start*/
         Property objProperty = new Property();
         objProperty.setName(MIME_TYPE);
         objProperty.setValue(DEFAULT_MT);
@@ -307,9 +327,9 @@ public class StubDtoTransformerTest {
         PayloadInfo objPayloadInfo = new PayloadInfo();
         objPayloadInfo.getPartInfo().add(objExtendedPartInfo);
         userMessageObj.setPayloadInfo(objPayloadInfo);
-    /*UserMessage.PayLoadInfo population end*/
+        /*UserMessage.PayLoadInfo population end*/
 
-        eu.domibus.plugin.ws.webservice.StubDtoTransformer testObj = new StubDtoTransformer( new MockMessageServiceImpl());
+        eu.domibus.plugin.ws.webservice.StubDtoTransformer testObj = new StubDtoTransformer(new MockMessageServiceImpl(), new MockPayloadExtServiceImpl() );
         Submission objSubmission = testObj.transformFromMessaging(userMessageObj);
 
         Assertions.assertNotNull(objSubmission, "Submission object in the response should not be null:");

@@ -11,12 +11,14 @@ import eu.domibus.plugin.Submission;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.cxf.helpers.IOUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -177,6 +179,11 @@ public class SubmissionAS4Transformer {
         for (final Submission.Payload payload : submission.getPayloads()) {
             final PartInfo partInfo = new PartInfo();
             partInfo.setInBody(payload.isInBody());
+            try {
+                partInfo.setLength(IOUtils.copy(payload.getPayloadDatahandler().getInputStream(), new ByteArrayOutputStream()));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
             partInfo.setPayloadDatahandler(payload.getPayloadDatahandler());
             partInfo.setHref(payload.getContentId());
             partInfo.setLength(payload.getPayloadSize());
@@ -248,7 +255,7 @@ public class SubmissionAS4Transformer {
                 properties.add(new Submission.TypedProperty(property.getName(), property.getValue(), property.getType()));
             }
         }
-        final Submission.Payload payload = new Submission.Payload(partInfo.getHref(), partInfo.getPayloadDatahandler(), properties, partInfo.isInBody(), null, null);
+        final Submission.Payload payload = new Submission.Payload(partInfo.getHref(), partInfo.getPayloadDatahandler(), properties, partInfo.isInBody(), null, null, partInfo.getLength());
         if (partInfo.getFileName() != null) {
             final String fileNameWithoutPath = FilenameUtils.getName(partInfo.getFileName());
             properties.add(new Submission.TypedProperty("FileName", fileNameWithoutPath, null));

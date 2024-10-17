@@ -1,7 +1,6 @@
 package eu.domibus.core.payload.persistence;
 
 import eu.domibus.api.model.PartInfo;
-import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
 import eu.domibus.api.property.DomibusConfigurationService;
@@ -36,13 +35,6 @@ public class PayloadPersistenceHelper {
         this.domainContextProvider = domainContextProvider;
         this.domibusConfigurationService = domibusConfigurationService;
         this.payloadEncryptionService = payloadEncryptionService;
-    }
-
-    public boolean isPayloadEncryptionActive(UserMessage userMessage) {
-        //EDELIVERY-4749 - SplitAndJoin limitation
-        final boolean isPayloadEncryptionActive = !userMessage.isSplitAndJoin() && domibusConfigurationService.isPayloadEncryptionActive(domainContextProvider.getCurrentDomain());
-        LOG.debug("Is payload encryption active? [{}]", isPayloadEncryptionActive);
-        return isPayloadEncryptionActive;
     }
 
     /**

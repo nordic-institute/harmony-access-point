@@ -8,7 +8,6 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.message.compression.CompressionService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
@@ -16,16 +15,12 @@ import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.PayloadPersistence;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
-import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 
 import static eu.domibus.common.model.configuration.Payload_.MIME_TYPE;
 import static eu.domibus.core.message.MessagingServiceImpl.MIME_TYPE_APPLICATION_UNKNOWN;
@@ -38,7 +33,7 @@ import static eu.domibus.core.message.MessagingServiceImpl.MIME_TYPE_APPLICATION
 
 @SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
-public class MessagingServiceImplTest {
+class MessagingServiceImplTest {
 
     @Tested
     MessagingServiceImpl messagingService;
@@ -46,12 +41,8 @@ public class MessagingServiceImplTest {
     @Injectable
     DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
-/*    @Injectable
-    protected NotUsedPayloadPersistenceProvider payloadPersistenceProvider;*/
-
     @Injectable
-    UserMessagePayloadService userMessagePayloadService;
-
+    UserMessagePayloadServiceImpl userMessagePayloadService;
 
     @Injectable
     PayloadPersistence payloadPersistence;
@@ -94,7 +85,7 @@ public class MessagingServiceImplTest {
 
 
     @Test
-    public void testStoreSourceMessagePayloads(@Injectable UserMessage userMessage,
+    void testStoreSourceMessagePayloads(@Injectable UserMessage userMessage,
                                                @Injectable MSHRole mshRole,
                                                @Injectable LegConfiguration legConfiguration,
                                                @Injectable String backendName) {
@@ -119,12 +110,12 @@ public class MessagingServiceImplTest {
     }
 
     @Test
-    public void testStoreMessageCalls(@Injectable final UserMessage userMessage) {
+    void testStoreMessageCalls(@Injectable final UserMessage userMessage) {
         messagingService.storeMessagePayloads(userMessage, null, MSHRole.SENDING, legConfiguration, "backend");
     }
 
     @Test
-    public void setContentType_unknown(@Injectable PartInfo partInfo) {
+    void setContentType_unknown(@Injectable PartInfo partInfo) {
         new Expectations() {{
             partInfo.getPartProperties();
             result = null;
@@ -145,7 +136,7 @@ public class MessagingServiceImplTest {
     }
 
     @Test
-    public void setContentType(@Injectable PartInfo partInfo,
+    void setContentType(@Injectable PartInfo partInfo,
                                @Injectable PartProperty partProperty) {
 
         HashSet<PartProperty> partProperties = new HashSet<>();

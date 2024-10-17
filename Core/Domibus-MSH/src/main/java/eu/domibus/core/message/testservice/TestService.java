@@ -56,6 +56,7 @@ public class TestService {
     private static final String MESSAGE_PROPERTY_KEY_FINAL_RECIPIENT = "finalRecipient";
 
     public static final String BACKEND_NAME = "TestService";
+    public static final String NO_PARTY_FOUND_WITH_ID_VALUE = "No Party found with id value [{}]";
 
     private final PModeProvider pModeProvider;
 
@@ -167,12 +168,12 @@ public class TestService {
 
         PartyId senderParty = partyService.getPartyIdByValue(senderPartyId);
         if (senderParty == null) {
-            LOG.debug("No Party found with id value [{}]", senderPartyId);
+            LOG.debug(NO_PARTY_FOUND_WITH_ID_VALUE, senderPartyId);
             return null;
         }
         PartyId party = partyService.getPartyIdByValue(partyId);
         if (party == null) {
-            LOG.debug("No Party found with id value [{}]", partyId);
+            LOG.debug(NO_PARTY_FOUND_WITH_ID_VALUE, partyId);
             return null;
         }
         UserMessage userMessage = userMessageDao.findLastTestMessageFromPartyToParty(senderParty, party);
@@ -231,12 +232,12 @@ public class TestService {
         } else {
             PartyId senderParty = partyService.getPartyIdByValue(senderPartyId);
             if (senderParty == null) {
-                LOG.debug("No Party found with id value [{}]", senderPartyId);
+                LOG.debug(NO_PARTY_FOUND_WITH_ID_VALUE, senderPartyId);
                 return null;
             }
             PartyId party = partyService.getPartyIdByValue(partyId);
             if (party == null) {
-                LOG.debug("No Party found with id value [{}]", partyId);
+                LOG.debug(NO_PARTY_FOUND_WITH_ID_VALUE, partyId);
                 return null;
             }
             signalMessage = signalMessageDao.findLastTestMessage(senderParty, party);
@@ -283,7 +284,7 @@ public class TestService {
         Submission.TypedProperty objTypedProperty = new Submission.TypedProperty("MimeType", "text/xml");
         Collection<Submission.TypedProperty> listTypedProperty = new ArrayList<>();
         listTypedProperty.add(objTypedProperty);
-        Submission.Payload objPayload1 = new Submission.Payload("cid:message", payLoadDataHandler, listTypedProperty, false, null, null);
+        Submission.Payload objPayload1 = new Submission.Payload("cid:message", payLoadDataHandler, listTypedProperty, false, null, null, TEST_PAYLOAD.getBytes().length);
         submission.addPayload(objPayload1);
 
         // Set Sender

@@ -1,7 +1,5 @@
 package eu.domibus.plugin.validation;
 
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.Submission;
 import mockit.Expectations;
 import mockit.Injectable;
@@ -14,16 +12,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.core.io.Resource;
 
 import javax.xml.bind.JAXBContext;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Created by baciuco on 08/08/2016.
  */
+@SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
 public class Ebms3SchemaPayloadSubmissionValidatorTest {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SchemaPayloadSubmissionValidator.class);
 
     @Injectable
     JAXBContext jaxbContext;
@@ -51,7 +48,7 @@ public class Ebms3SchemaPayloadSubmissionValidatorTest {
     @Test
     void testValidateWhenExceptionIsThrown(@Injectable final Submission submission,
                                            @Injectable final Submission.Payload payload1) throws Exception {
-        Set<Submission.Payload> payloads = new HashSet<>();
+        List<Submission.Payload> payloads = new ArrayList<>();
         payloads.add(payload1);
         new Expectations() {{
             submission.getPayloads();
@@ -68,7 +65,7 @@ public class Ebms3SchemaPayloadSubmissionValidatorTest {
     @Test
     void testValidateWhenExceptionIsThrown2(@Injectable final Submission submission,
                                             @Injectable final Submission.Payload payload1) throws Exception {
-        Set<Submission.Payload> payloads = new HashSet<>();
+        List<Submission.Payload> payloads = new ArrayList<>();
         payloads.add(payload1);
         new Expectations() {{
             submission.getPayloads();

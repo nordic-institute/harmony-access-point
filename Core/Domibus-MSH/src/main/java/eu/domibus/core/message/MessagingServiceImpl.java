@@ -16,7 +16,6 @@ import eu.domibus.core.message.compression.CompressionException;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.payload.persistence.PayloadPersistence;
-import eu.domibus.core.payload.persistence.PayloadPersistenceHelper;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -57,7 +56,7 @@ public class MessagingServiceImpl implements MessagingService {
 
     protected final UserMessageService userMessageService;
 
-    protected final UserMessagePayloadService userMessagePayloadService;
+    protected final UserMessagePayloadServiceImpl userMessagePayloadService;
 
     protected final UpdateRetryLoggingService updateRetryLoggingService;
 
@@ -68,9 +67,8 @@ public class MessagingServiceImpl implements MessagingService {
                                 DomainContextProvider domainContextProvider,
                                 DomibusTaskExecutor domainTaskExecutor,
                                 UserMessageService userMessageService,
-                                UserMessagePayloadService userMessagePayloadService,
-                                UpdateRetryLoggingService updateRetryLoggingService,
-                                PayloadPersistenceHelper payloadPersistenceHelper) {
+                                UserMessagePayloadServiceImpl userMessagePayloadService,
+                                UpdateRetryLoggingService updateRetryLoggingService) {
         this.partInfoService = partInfoService;
         this.transformer = transformer;
         this.userMessageDao = userMessageDao;

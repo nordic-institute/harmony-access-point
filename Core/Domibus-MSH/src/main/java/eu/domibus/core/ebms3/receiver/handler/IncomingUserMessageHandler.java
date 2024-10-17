@@ -11,12 +11,11 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
-import eu.domibus.core.message.UserMessagePayloadService;
+import eu.domibus.core.message.UserMessagePayloadServiceImpl;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.security.AuthorizationServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.xml.bind.JAXBException;
@@ -37,20 +36,27 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(IncomingUserMessageHandler.class);
 
-    @Autowired
-    protected AttachmentCleanupService attachmentCleanupService;
+    protected final AttachmentCleanupService attachmentCleanupService;
 
-    @Autowired
-    protected AuthorizationServiceImpl authorizationService;
+    protected final AuthorizationServiceImpl authorizationService;
 
-    @Autowired
-    protected UserMessageValidatorSpiService userMessageValidatorSpiService;
+    protected final UserMessageValidatorSpiService userMessageValidatorSpiService;
 
-    @Autowired
-    protected MshRoleDao mshRoleDao;
+    protected final MshRoleDao mshRoleDao;
 
-    @Autowired
-    protected UserMessagePayloadService userMessagePayloadService;
+    protected final UserMessagePayloadServiceImpl userMessagePayloadService;
+
+    public IncomingUserMessageHandler(AttachmentCleanupService attachmentCleanupService,
+                                      AuthorizationServiceImpl authorizationService,
+                                      UserMessageValidatorSpiService userMessageValidatorSpiService,
+                                      MshRoleDao mshRoleDao,
+                                      UserMessagePayloadServiceImpl userMessagePayloadService) {
+        this.attachmentCleanupService = attachmentCleanupService;
+        this.authorizationService = authorizationService;
+        this.userMessageValidatorSpiService = userMessageValidatorSpiService;
+        this.mshRoleDao = mshRoleDao;
+        this.userMessagePayloadService = userMessagePayloadService;
+    }
 
     @Override
     protected SOAPMessage processMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging ebms3Messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException {

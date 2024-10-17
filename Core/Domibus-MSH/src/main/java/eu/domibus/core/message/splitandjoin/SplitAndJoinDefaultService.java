@@ -124,7 +124,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     protected AttachmentCleanupService attachmentCleanupService;
 
     @Autowired
-    protected UserMessagePayloadService userMessagePayloadService;
+    protected UserMessagePayloadServiceImpl userMessagePayloadService;
 
     @Autowired
     protected MessagingService messagingService;

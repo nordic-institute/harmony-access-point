@@ -7,6 +7,7 @@ import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.usermessage.UserMessageLogService;
+import eu.domibus.api.usermessage.UserMessagePayloadService;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.MSHRole;
 import eu.domibus.core.spi.validation.UserMessageValidatorSpi;
@@ -20,6 +21,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.activation.DataHandler;
 import java.io.InputStream;
 
 @Service
@@ -33,19 +35,22 @@ public class PayloadExtDelegate implements PayloadExtService {
     protected UserMessageService userMessageService;
     protected UserMessageLogService userMessageLogService;
     protected UserMessageSecurityService userMessageSecurityService;
+    private final UserMessagePayloadService userMessagePayloadService;
 
     public PayloadExtDelegate(@Autowired(required = false) UserMessageValidatorSpi userMessageValidatorSpi,
                               PartInfoService partInfoService,
                               DomibusExtMapper domibusExtMapper,
                               UserMessageService userMessageService,
                               UserMessageLogService userMessageLogService,
-                              UserMessageSecurityService userMessageSecurityService) {
+                              UserMessageSecurityService userMessageSecurityService,
+                              UserMessagePayloadService userMessagePayloadService) {
         this.userMessageValidatorSpi = userMessageValidatorSpi;
         this.partInfoService = partInfoService;
         this.domibusExtMapper = domibusExtMapper;
         this.userMessageService = userMessageService;
         this.userMessageLogService = userMessageLogService;
         this.userMessageSecurityService = userMessageSecurityService;
+        this.userMessagePayloadService = userMessagePayloadService;
     }
 
     @Override
@@ -75,6 +80,12 @@ public class PayloadExtDelegate implements PayloadExtService {
         }
         return getPartInfoDTO(userMessage, cid);
     }
+
+    @Override
+    public long getLength(DataHandler inputStream) {
+        return userMessagePayloadService.getLength(inputStream);
+    }
+
 
     protected PartInfoDTO getPartInfoDTO(UserMessage userMessage, String cid) {
         MessageStatus messageStatus = userMessageLogService.getMessageStatus(userMessage.getEntityId());

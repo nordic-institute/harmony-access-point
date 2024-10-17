@@ -17,6 +17,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -44,7 +45,6 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
 
     protected static final DateTimeFormatter PAYLOAD_DIRECTORY_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
-
     @Autowired
     protected BackendNotificationService backendNotificationService;
 
@@ -52,13 +52,13 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
     protected CompressionService compressionService;
 
     @Autowired
-    DateUtil dateUtil;
+    protected DateUtil dateUtil;
 
     @Autowired
     protected PayloadPersistenceHelper payloadPersistenceHelper;
 
     @Autowired
-    protected PayloadEncryptionService encryptionService;
+    protected PayloadEncryptionService payloadEncryptionActive;
 
     @Autowired
     DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
@@ -66,9 +66,8 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
     @Autowired
     protected DomainService domainService;
 
-
     @Autowired
-    DomainContextProvider domainContextProvider;
+    protected DomainContextProvider domainContextProvider;
 
     @Override
     public void initializePayloadPersistence() {
@@ -87,12 +86,12 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
 
     @Override
     public void storeIncomingPayload(PartInfo partInfo, UserMessage userMessage, LegConfiguration legConfiguration) throws IOException {
-        final Boolean encryptionActive = payloadPersistenceHelper.isPayloadEncryptionActive(userMessage);
+        final boolean encryptionActive = BooleanUtils.isTrue(payloadEncryptionActive.isPayloadEncryptionActive(userMessage));
         saveIncomingPayload(partInfo, encryptionActive);
         LOG.businessInfo(DomibusMessageCode.BUS_PAYLOAD_PERSISTED_ON_FILE_SYSTEM, partInfo.getHref());
     }
 
-    protected void saveIncomingPayload(PartInfo partInfo, /*PayloadFileStorage currentStorage, */final Boolean encryptionActive) throws IOException {
+    protected void saveIncomingPayload(PartInfo partInfo, final boolean encryptionActive) throws IOException {
         final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
         final String payloadManagerSpiForCurrentDomainIdentifier = domibusPayloadManagerSpiForCurrentDomain.getIdentifier();
 
@@ -103,14 +102,13 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
         final boolean storedInDatabase = domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase();
 
         try (final InputStream inputStream = partInfo.getPayloadDatahandler().getInputStream()) {
-            FileWriteResult fileWriteResult = saveIncomingFile(payloadRelativeLocation, inputStream, encryptionActive, domibusPayloadManagerSpiForCurrentDomain);
-            partInfo.setLength(fileWriteResult.getTotalWrittenBytes());
+            byte[] bytes = saveIncomingFile(payloadRelativeLocation, inputStream, encryptionActive, domibusPayloadManagerSpiForCurrentDomain);
             partInfo.setEncrypted(encryptionActive);
             partInfo.setPayloadManagerSPI(payloadManagerSpiForCurrentDomainIdentifier);
 
             if (storedInDatabase) {
                 partInfo.setFileName(null);
-                partInfo.setBinaryData(fileWriteResult.getBinaryData());
+                partInfo.setBinaryData(bytes);
             } else {
                 final Domain currentDomain = domainContextProvider.getCurrentDomain();
                 //SPI get absolute location
@@ -131,10 +129,10 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
         return currentDay + "/" + payloadRelativeLocation;
     }
 
-    protected FileWriteResult saveIncomingFile(String relativeFileLocation,
-                                               InputStream inputStream,
-                                               final Boolean encryptionActive,
-                                               DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain) throws IOException {
+    protected byte[] saveIncomingFile(String relativeFileLocation,
+                                      InputStream inputStream,
+                                      boolean encryptionActive,
+                                      DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain) throws IOException {
 
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
@@ -144,7 +142,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
 
             if (encryptionActive) {
                 LOG.debug("Using encryption for file [{}]", relativeFileLocation);
-                final Cipher encryptCipherForPayload = encryptionService.getEncryptCipherForPayload();
+                final Cipher encryptCipherForPayload = payloadEncryptionActive.getEncryptCipherForPayload();
                 outputStream = new CipherOutputStream(outputStream, encryptCipherForPayload);
             }
 
@@ -154,10 +152,9 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
             if (domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
                 //we need to get the byte array from the underlying ByteArrayOutputStream so that we can write the bytes in the database
                 ByteArrayOutputStream byteArrayOutputStream = (ByteArrayOutputStream) outputStream;
-                final byte[] byteArray = byteArrayOutputStream.toByteArray();
-                return new FileWriteResult(total, byteArray);
+                return byteArrayOutputStream.toByteArray();
             } else {
-                return new FileWriteResult(total, null);
+                return null;
             }
         } finally {
             if (outputStream != null) {
@@ -191,15 +188,14 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
             final boolean storedInDatabase = domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase();
             final String payloadRelativeLocation = createPayloadRelativeLocation();
 
-            final Boolean encryptionActive = payloadPersistenceHelper.isPayloadEncryptionActive(userMessage);
-            FileWriteResult fileWriteResult = saveOutgoingFile(payloadRelativeLocation, partInfo, is, userMessage, legConfiguration, encryptionActive, domibusPayloadManagerSpiForCurrentDomain);
-            partInfo.setLength(fileWriteResult.getTotalWrittenBytes());
+            final Boolean encryptionActive = payloadEncryptionActive.isPayloadEncryptionActive(userMessage);
+            byte[] binaryData = saveOutgoingFile(payloadRelativeLocation, partInfo, is, userMessage, legConfiguration, encryptionActive, domibusPayloadManagerSpiForCurrentDomain);
             partInfo.setEncrypted(encryptionActive);
             partInfo.setPayloadManagerSPI(payloadManagerSpiForCurrentDomainIdentifier);
 
             if (storedInDatabase) {
                 partInfo.setFileName(null);
-                partInfo.setBinaryData(fileWriteResult.getBinaryData());
+                partInfo.setBinaryData(binaryData);
             } else {
 
                 final Domain currentDomain = domainContextProvider.getCurrentDomain();
@@ -213,13 +209,13 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
 
     }
 
-    protected FileWriteResult saveOutgoingFile(String relativeFileLocation,
-                                               PartInfo partInfo,
-                                               InputStream is,
-                                               UserMessage userMessage,
-                                               final LegConfiguration legConfiguration,
-                                               final Boolean encryptionActive,
-                                               DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain) throws IOException, EbMS3Exception {
+    protected byte[] saveOutgoingFile(String relativeFileLocation,
+                                      PartInfo partInfo,
+                                      InputStream is,
+                                      UserMessage userMessage,
+                                      final LegConfiguration legConfiguration,
+                                      final Boolean encryptionActive,
+                                      DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain) throws IOException, EbMS3Exception {
         boolean useCompression = compressionService.handleCompression(userMessage.getMessageId(), partInfo, legConfiguration);
         LOG.debug("Compression for message with id: [{}] applied: [{}]", userMessage.getMessageId(), useCompression);
 
@@ -234,7 +230,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
 
             if (encryptionActive) {
                 LOG.debug("Using encryption for file [{}]", relativeFileLocation);
-                final Cipher encryptCipherForPayload = encryptionService.getEncryptCipherForPayload();
+                final Cipher encryptCipherForPayload = payloadEncryptionActive.getEncryptCipherForPayload();
                 outputStream = new CipherOutputStream(outputStream, encryptCipherForPayload); //NOSONAR the stream is closed in the finally block
             }
 
@@ -256,9 +252,9 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
             //we need to get the byte array from the underlying ByteArrayOutputStream so that we can write the bytes in the database
             ByteArrayOutputStream byteArrayOutputStream = (ByteArrayOutputStream) originalOutputStream;
             final byte[] byteArray = byteArrayOutputStream.toByteArray();
-            return new FileWriteResult(totalWrittenBytes, byteArray);
+            return byteArray;
         } else {
-            return new FileWriteResult(totalWrittenBytes, null);
+            return null;
         }
     }
 
@@ -275,24 +271,6 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
     @Override
     public void onDomainRemoved(Domain domain) {
 
-    }
-
-    private static class FileWriteResult {
-        long totalWrittenBytes;
-        byte[] binaryData;
-
-        public FileWriteResult(long totalWrittenBytes, byte[] binaryData) {
-            this.totalWrittenBytes = totalWrittenBytes;
-            this.binaryData = binaryData;
-        }
-
-        public long getTotalWrittenBytes() {
-            return totalWrittenBytes;
-        }
-
-        public byte[] getBinaryData() {
-            return binaryData;
-        }
     }
 
 }

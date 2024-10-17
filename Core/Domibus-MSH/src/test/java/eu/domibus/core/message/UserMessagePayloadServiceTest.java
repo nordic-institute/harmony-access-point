@@ -22,6 +22,7 @@ import javax.xml.soap.AttachmentPart;
 import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 import static java.util.Arrays.asList;
@@ -127,8 +128,8 @@ class UserMessagePayloadServiceTest {
 
 
         new Expectations(userMessagePayloadService) {{
-            userMessagePayloadService.getDataHandler((Node) any);
-            result = dataHandler;
+            userMessagePayloadService.getBytes((Node) any);
+            result = "test".getBytes(StandardCharsets.UTF_8);
 
             soapRequestMessage.getAttachments();
             result = Collections.emptyIterator();

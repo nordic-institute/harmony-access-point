@@ -105,7 +105,7 @@ public class PullMessageSender {
     private PullRequestDao pullRequestDao;
 
     @Autowired
-    protected UserMessagePayloadService userMessagePayloadService;
+    protected UserMessagePayloadServiceImpl userMessagePayloadService;
 
     @SuppressWarnings("squid:S2583") //TODO: SONAR version updated!
     @Timer(clazz = PullMessageSender.class, value = "outgoing_pull_request")

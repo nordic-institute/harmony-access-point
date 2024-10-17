@@ -2,10 +2,11 @@ package eu.domibus.core.encryption;
 
 import eu.domibus.api.encryption.EncryptionService;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.payload.encryption.PayloadEncryptionService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.encryption.PasswordEncryptionService;
-import eu.domibus.api.payload.encryption.PayloadEncryptionService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.BooleanUtils;
@@ -26,15 +27,19 @@ public class EncryptionServiceImpl implements EncryptionService {
 
     protected final DomainService domainService;
 
+    protected final DomainContextProvider domainContextProvider;
+
     public EncryptionServiceImpl(
             PayloadEncryptionService payloadEncryptionService,
             PasswordEncryptionService passwordEncryptionService,
             DomibusConfigurationService domibusConfigurationService,
-            DomainService domainService) {
+            DomainService domainService,
+            DomainContextProvider domainContextProvider) {
         this.payloadEncryptionService = payloadEncryptionService;
         this.passwordEncryptionService = passwordEncryptionService;
         this.domibusConfigurationService = domibusConfigurationService;
         this.domainService = domainService;
+        this.domainContextProvider = domainContextProvider;
     }
 
     @Override

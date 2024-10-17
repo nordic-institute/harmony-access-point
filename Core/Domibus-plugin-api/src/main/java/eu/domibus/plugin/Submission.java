@@ -514,9 +514,10 @@ public class Submission {
      *
      * @param contentId          a string that is the [RFC2392] Content-ID URI of the payload object referenced
      * @param payloadDatahandler a DataHandler array with the payload data
+     * @param payloadSize        the size of the payload
      */
-    public void addPayload(final String contentId, final DataHandler payloadDatahandler) {
-        this.addPayload(contentId, payloadDatahandler, null, false, null, null);
+    public void addPayload(final String contentId, final DataHandler payloadDatahandler, long payloadSize) {
+        addPayload(contentId, payloadDatahandler, null, payloadSize);
     }
 
     public void addPayload(final Payload payload) {
@@ -540,9 +541,10 @@ public class Submission {
      * @param contentId          a string that is the [RFC2392] Content-ID URI of the payload object referenced
      * @param payloadDatahandler a DataHandler array with the payload data
      * @param payloadProperties  a {@link java.util.Properties} object representing the properties of this payload
+     * @param payloadSize
      */
-    public void addPayload(final String contentId, final DataHandler payloadDatahandler, final Collection<TypedProperty> payloadProperties) {
-        this.addPayload(contentId, payloadDatahandler, payloadProperties, false, null, null);
+    public void addPayload(final String contentId, final DataHandler payloadDatahandler, final Collection<TypedProperty> payloadProperties, long payloadSize) {
+        this.addPayload(contentId, payloadDatahandler, payloadProperties, false, null, null, payloadSize);
     }
 
     /**
@@ -579,14 +581,15 @@ public class Submission {
      * </ol>
      *
      * @param contentId          a string that is the [RFC2392] Content-ID URI of the payload object referenced
-     * @param payloadDatahandler a DataHandler containing a DataSource for the paload.
+     * @param payloadDatahandler a DataHandler containing a DataSource for the payload.
      * @param payloadProperties  a {@link java.util.Properties} object representing the properties of this payload
      * @param inBody             if {@code true} the payload will be the content of the soap body.If {@code false} it will be handled as an attachment of the soap message according to SwA specification
      * @param description        a string representing a description property
      * @param schemaLocation     a string representing a URI of schema(s) that define the instance document
+     * @param payloadSize
      */
-    public void addPayload(final String contentId, final DataHandler payloadDatahandler, final Collection<TypedProperty> payloadProperties, final boolean inBody, final Description description, final String schemaLocation) {
-        this.payloads.add(new Submission.Payload(contentId, payloadDatahandler, payloadProperties, inBody, description, schemaLocation));
+    public void addPayload(final String contentId, final DataHandler payloadDatahandler, final Collection<TypedProperty> payloadProperties, final boolean inBody, final Description description, final String schemaLocation, long payloadSize) {
+        this.payloads.add(new Submission.Payload(contentId, payloadDatahandler, payloadProperties, inBody, description, schemaLocation, payloadSize));
     }
 
     /**
@@ -693,12 +696,19 @@ public class Submission {
         private long payloadSize;
         private String filepath;
 
-        public Payload(final String contentId, final DataHandler payloadDatahandler, final Collection<TypedProperty> payloadProperties, final boolean inBody, final Description description, String schemaLocation) {
+        public Payload(final String contentId,
+                       final DataHandler payloadDatahandler,
+                       final Collection<TypedProperty> payloadProperties,
+                       final boolean inBody,
+                       final Description description,
+                       String schemaLocation,
+                       long payloadSize) {
             this.contentId = trim(contentId);
             this.payloadDatahandler = payloadDatahandler;
             this.description = description;
             this.payloadProperties = payloadProperties;
             this.inBody = inBody;
+            this.payloadSize = payloadSize;
 
             String tSchemaLocation = schemaLocation;
             if (isEmpty(tSchemaLocation)) {

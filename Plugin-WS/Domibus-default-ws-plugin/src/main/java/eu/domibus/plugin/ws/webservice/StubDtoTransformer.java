@@ -2,6 +2,7 @@ package eu.domibus.plugin.ws.webservice;
 
 
 import eu.domibus.ext.services.MessageExtService;
+import eu.domibus.ext.services.PayloadExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
@@ -18,7 +19,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 
-import static eu.domibus.messaging.MessageConstants.PAYLOAD_PROPERTY_FILE_PATH;
 import static org.apache.commons.lang3.StringUtils.trim;
 
 /**
@@ -34,8 +34,12 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
 
     protected MessageExtService messageExtService;
 
-    public StubDtoTransformer(MessageExtService messageExtService) {
+    protected PayloadExtService payloadExtService;
+
+    public StubDtoTransformer(MessageExtService messageExtService,
+                              PayloadExtService payloadExtService) {
         this.messageExtService = messageExtService;
+        this.payloadExtService  = payloadExtService;
     }
 
     @Override
@@ -275,7 +279,8 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
                     properties.add(new Submission.TypedProperty(propertyName, propertyValue, trim(property.getType())));
                 }
             }
-            result.addPayload(extPartInfo.getHref(), extPartInfo.getPayloadDatahandler(), properties, extPartInfo.isInBody(), null, null);
+
+            result.addPayload(extPartInfo.getHref(), extPartInfo.getPayloadDatahandler(), properties, extPartInfo.isInBody(), null, null, payloadExtService.getLength(extPartInfo.getPayloadDatahandler()));
         }
     }
 }

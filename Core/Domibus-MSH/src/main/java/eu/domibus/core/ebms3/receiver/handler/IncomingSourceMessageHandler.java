@@ -8,12 +8,11 @@ import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.message.UserMessagePayloadService;
+import eu.domibus.core.message.UserMessagePayloadServiceImpl;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.xml.bind.JAXBException;
@@ -35,11 +34,15 @@ public class IncomingSourceMessageHandler extends AbstractIncomingMessageHandler
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(IncomingSourceMessageHandler.class);
 
 
-    @Autowired
-    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+    protected final DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
-    @Autowired
-    protected UserMessagePayloadService userMessagePayloadService;
+    protected final UserMessagePayloadServiceImpl userMessagePayloadService;
+
+    public IncomingSourceMessageHandler(DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider,
+                                        UserMessagePayloadServiceImpl userMessagePayloadService) {
+        this.domibusPayloadManagerSpiProvider = domibusPayloadManagerSpiProvider;
+        this.userMessagePayloadService = userMessagePayloadService;
+    }
 
     @Override
     protected SOAPMessage processMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging ebms3Messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException {

@@ -11,10 +11,7 @@ import mockit.Tested;
 import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.IOUtils;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -30,7 +27,7 @@ import java.util.*;
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
-public class FSMessageTransformerTest {
+class FSMessageTransformerTest {
 
     @Injectable
     protected FileUtilExtService fileUtilExtService;
@@ -67,18 +64,10 @@ public class FSMessageTransformerTest {
     private static final String MYPROP = "MyProp";
     private static final String MYPROP_TYPE = "propType";
     private static final String MYPROP_VALUE = "SomeValue";
-    private static final String payloadContent = "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=";
-
-    @BeforeEach
-    public void setUp() throws Exception {
-    }
-
-    @AfterEach
-public void tearDown() throws Exception {
-    }
+    private static final String PAYLOAD_CONTENT = "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=";
 
     @Test
-    public void testTransformFromSubmission_NormalFlow() throws Exception {
+    void testTransformFromSubmission_NormalFlow() throws Exception {
         String messageId = "3c5558e4-7b6d-11e7-bb31-be2e44b06b34@domibus.eu";
         String refToMessageId = "123456-7b6d-11e7-bb31-be2e44b06b34@domibus.eu";
         String conversationId = "ae413adb-920c-4d9c-a5a7-b5b2596eaf1c@domibus.eu";
@@ -110,7 +99,7 @@ public void tearDown() throws Exception {
         Submission.TypedProperty submissionTypedProperty = new Submission.TypedProperty(MIME_TYPE, APPLICATION_XML);
         Collection<Submission.TypedProperty> listTypedProperty = new ArrayList<>();
         listTypedProperty.add(submissionTypedProperty);
-        Submission.Payload submissionPayload = new Submission.Payload(CONTENT_ID, payLoadDataHandler, listTypedProperty, false, null, null);
+        Submission.Payload submissionPayload = new Submission.Payload(CONTENT_ID, payLoadDataHandler, listTypedProperty, false, null, null, payloadContent.getBytes().length);
         submission.addPayload(submissionPayload);
 
         // Transform FSMessage from Submission
@@ -152,7 +141,7 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void testTransformToSubmission_NormalFlow() throws Exception {
+    void testTransformToSubmission_NormalFlow() throws Exception {
         FSMessage fsMessage = buildMessage("testTransformToSubmissionNormalFlow_metadata.xml");
         // Transform FSMessage to Submission
         FSMessageTransformer transformer = new FSMessageTransformer(new FSMimeTypeHelperImpl(), null);
@@ -164,7 +153,7 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void testTransformToSubmission_NormalFlow_WithPayloadInfo() throws Exception {
+    void testTransformToSubmission_NormalFlow_WithPayloadInfo() throws Exception {
         FSMessage fsMessage = buildMessage("testTransformToSubmissionNormalFlow_WithPayloadInfo_metadata.xml");
         // Transform FSMessage to Submission
         FSMessageTransformer transformer = new FSMessageTransformer(new FSMimeTypeHelperImpl(), null);
@@ -174,7 +163,7 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void testTransformToFromToSubmission_NormalFlow() throws Exception {
+    void testTransformToFromToSubmission_NormalFlow() throws Exception {
         FSMessage fsMessage = buildMessage("testTransformToSubmissionNormalFlow_WithPayloadInfo_metadata.xml");
         // Transform FSMessage to Submission
         new Expectations(fsMessageTransformer) {{
@@ -192,7 +181,7 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void testTransformToSubmission_MultiplePartInfo() throws Exception {
+    void testTransformToSubmission_MultiplePartInfo() throws Exception {
         FSMessage fsMessage = buildMessage("testTransformToSubmissionNormalFlow_MultiplePartInfo_metadata.xml");
         FSMessageTransformer transformer = new FSMessageTransformer(new FSMimeTypeHelperImpl(), null);
         // expect exception on multiple PartInfo in PayloadInfo
@@ -211,7 +200,7 @@ public void tearDown() throws Exception {
 
         DataHandler payloadDatahandler = submissionPayload.getPayloadDatahandler();
         Assertions.assertEquals(APPLICATION_XML, payloadDatahandler.getContentType());
-        Assertions.assertEquals(payloadContent, IOUtils.toString(payloadDatahandler.getInputStream(), StandardCharsets.UTF_8));
+        Assertions.assertEquals(PAYLOAD_CONTENT, IOUtils.toString(payloadDatahandler.getInputStream(), StandardCharsets.UTF_8));
     }
 
     protected void assertTransformPayloadInfo(Submission submission) {
@@ -268,14 +257,14 @@ public void tearDown() throws Exception {
 
         DataHandler payloadDatahandler = submissionPayload.getPayloadDatahandler();
         Assertions.assertEquals(APPLICATION_XML, payloadDatahandler.getContentType());
-        Assertions.assertEquals(payloadContent, IOUtils.toString(payloadDatahandler.getInputStream(), StandardCharsets.UTF_8));
+        Assertions.assertEquals(PAYLOAD_CONTENT, IOUtils.toString(payloadDatahandler.getInputStream(), StandardCharsets.UTF_8));
 
     }
 
     private FSMessage buildMessage(String filename) throws JAXBException {
         UserMessage metadata = FSTestHelper.getUserMessage(this.getClass(), filename);
 
-        ByteArrayDataSource dataSource = new ByteArrayDataSource(payloadContent.getBytes(), APPLICATION_XML);
+        ByteArrayDataSource dataSource = new ByteArrayDataSource(PAYLOAD_CONTENT.getBytes(), APPLICATION_XML);
         dataSource.setName("content.xml");
         DataHandler dataHandler = new DataHandler(dataSource);
         final Map<String, FSPayload> fsPayloads = new HashMap<>();
@@ -285,7 +274,7 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void getPartyInfoFromSubmissionTest(@Injectable Submission submission, @Injectable Submission.Party fromParty) {
+    void getPartyInfoFromSubmissionTest(@Injectable Submission submission, @Injectable Submission.Party fromParty) {
 
         Set<Submission.Party> parties = new HashSet<>();
         parties.add(fromParty);
@@ -310,7 +299,7 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void validateFromParty() {
+    void validateFromParty() {
         try {
             fsMessageTransformer.validateFromParty(null, null);
             Assertions.fail();
@@ -320,7 +309,7 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void validateFromPartyEmptyPartyId(@Injectable Submission submission, @Injectable Submission.Party fromParty) {
+    void validateFromPartyEmptyPartyId(@Injectable Submission submission, @Injectable Submission.Party fromParty) {
 
         new Expectations() {{
             fromParty.getPartyId();
@@ -335,7 +324,7 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void validateFromEmptyRole() {
+    void validateFromEmptyRole() {
 
         try {
             fsMessageTransformer.validateFromRole(" ");
@@ -346,7 +335,7 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void validateFromValidPartyWithRole(@Injectable Submission.Party fromParty) {
+    void validateFromValidPartyWithRole(@Injectable Submission.Party fromParty) {
 
         new Expectations(fsMessageTransformer) {{
             fromParty.getPartyId();

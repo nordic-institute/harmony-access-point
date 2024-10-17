@@ -114,7 +114,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     protected final TestMessageValidator testMessageValidator;
 
-    private final UserMessagePayloadService userMessagePayloadService;
+    private final UserMessagePayloadServiceImpl userMessagePayloadService;
     protected final BackendConnectorService backendConnectorService;
 
     public MessageSubmitterImpl(AuthUtils authUtils,
@@ -136,7 +136,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                                 PartInfoService partInfoService,
                                 MessageSubmitterHelper messageSubmitterHelper,
                                 TestMessageValidator testMessageValidator,
-                                UserMessagePayloadService userMessagePayloadService,
+                                UserMessagePayloadServiceImpl userMessagePayloadService,
                                 BackendConnectorService backendConnectorService) {
         this.authUtils = authUtils;
         this.splitAndJoinConfigurationService = splitAndJoinConfigurationService;

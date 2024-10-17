@@ -26,7 +26,6 @@ import org.apache.neethi.Policy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.MDC;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.jms.JMSException;
 import javax.jms.Message;
@@ -35,7 +34,7 @@ import static eu.domibus.logging.DomibusLogger.MDC_PROPERTY_PREFIX;
 import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(JMockitExtension.class)
-public class PullMessageSenderTest {
+class PullMessageSenderTest {
     @Tested
     private PullMessageSender pullMessageSender;
     
@@ -85,10 +84,10 @@ public class PullMessageSenderTest {
     private PullRequestDao pullRequestDao;
 
     @Injectable
-    protected UserMessagePayloadService userMessagePayloadService;
+    protected UserMessagePayloadServiceImpl userMessagePayloadService;
 
     @Test
-    public void processPullRequestClearCustomKeys(@Injectable Message map) {
+    void processPullRequestClearCustomKeys(@Injectable Message map) {
         String domibusKey = MDC_PROPERTY_PREFIX + "some_key";
         String otherKey = "some_key";
         MDC.put(domibusKey, "val1");
@@ -106,7 +105,7 @@ public class PullMessageSenderTest {
     }
 
     @Test
-    public void test(@Injectable Message map) throws JMSException, EbMS3Exception {
+    void test(@Injectable Message map) throws JMSException, EbMS3Exception {
         String domainCode = "domainCode";
         String mpcQualifiedName = "mpcQualifiedName";
         String pullRequestId = "pullRequestId";

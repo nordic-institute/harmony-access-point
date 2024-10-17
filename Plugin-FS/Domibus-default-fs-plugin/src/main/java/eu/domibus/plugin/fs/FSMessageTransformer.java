@@ -142,7 +142,7 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
                     payloadProperties.add(new Submission.TypedProperty(property.getName(), property.getValue(), property.getType()));
                 }
             }
-            final Submission.Payload payload = new Submission.Payload(contentId, dataHandler, payloadProperties, false, null, null);
+            final Submission.Payload payload = new Submission.Payload(contentId, dataHandler, payloadProperties, false, null, null, fsPayload.fileSize);
             payload.setPayloadSize(fsPayload.getFileSize());
             payload.setFilepath(fsPayload.getFilePath());
             submission.addPayload(payload);

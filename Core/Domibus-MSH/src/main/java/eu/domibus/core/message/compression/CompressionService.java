@@ -139,11 +139,11 @@ public class CompressionService {
      */
     public void handleDecompression(final UserMessage userMessage, List<PartInfo> partInfoList, final LegConfiguration legConfigForMessage) throws EbMS3Exception {
         for (final PartInfo partInfo : partInfoList) {
-            handlePartInfoDecompression(userMessage.getMessageId(), partInfo);
+            handlePartInfoDecompression(userMessage, partInfo);
         }
     }
 
-    public void handlePartInfoDecompression(String messageId, PartInfo partInfo) throws EbMS3Exception {
+    public void handlePartInfoDecompression(UserMessage userMessage, PartInfo partInfo) throws EbMS3Exception {
         if (partInfo.isInBody()) {
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_DECOMPRESSION_PART_INFO_IN_BODY, partInfo.getHref());
             return;
@@ -175,21 +175,21 @@ public class CompressionService {
         partInfo.removeProperty(compressionProperty);
 
         if (mimeType == null) {
-            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_DECOMPRESSION_FAILURE_MISSING_MIME_TYPE, partInfo.getHref(), messageId);
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_DECOMPRESSION_FAILURE_MISSING_MIME_TYPE, partInfo.getHref(), userMessage);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0303)
                     .message("No mime type found for payload with cid:" + partInfo.getHref())
-                    .refToMessageId(messageId)
+                    .refToMessageId(userMessage.getMessageId())
                     .mshRole(MSHRole.RECEIVING)
                     .build();
         }
         partInfo.setCompressed(true);
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_DECOMPRESSION, partInfo.getHref());
 
-        validateDecompression(messageId, partInfo, mimeType);
+        validateDecompression(userMessage, partInfo, mimeType);
     }
 
-    public void validateDecompression(String messageId, PartInfo partInfo, String mimeType) throws EbMS3Exception {
+    public void validateDecompression(UserMessage userMessage, PartInfo partInfo, String mimeType) throws EbMS3Exception {
         boolean throwException = true;
         if (isNotTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PAYLOAD_DECOMPRESSION_VALIDATION_ACTIVE))) {
             LOG.debug("Property [{}] is not enabled, ", DOMIBUS_PAYLOAD_DECOMPRESSION_VALIDATION_ACTIVE);
@@ -200,7 +200,7 @@ public class CompressionService {
 
         int chunkBytesRead;
         long length = 0;
-        try (InputStream is = new DecompressionDataSource(partInfo.getPayloadDatahandler().getDataSource(), mimeType).getInputStream()) {
+        try (InputStream is = getInputStream(partInfo, mimeType)) {
             if (is.available() > 0) {
                 byte[] buffer = new byte[1024];
                 while ((chunkBytesRead = is.read(buffer)) != -1) {
@@ -217,14 +217,17 @@ public class CompressionService {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0303)
                         .message("Decompression exception")
-                        .refToMessageId(messageId)
+                        .refToMessageId(userMessage.getMessageId())
                         .mshRole(MSHRole.RECEIVING)
                         .build();
             }
         }
 
-
         partInfo.setLength(length);
+    }
+
+    private InputStream getInputStream(PartInfo partInfo, String mimeType) throws IOException {
+        return new DecompressionDataSource(partInfo.getPayloadDatahandler().getDataSource(), mimeType).getInputStream();
     }
 
     private class CompressedDataSource implements DataSource {
