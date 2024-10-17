@@ -65,11 +65,14 @@ public class ConfigurationRawDAO extends BasicDao<ConfigurationRaw> {
 
     public ConfigurationRaw getCurrentRawConfiguration() {
         final TypedQuery<ConfigurationRaw> query = this.em.createNamedQuery("ConfigurationRaw.getCurrent", ConfigurationRaw.class);
-        try {
-            return query.getSingleResult();
-        } catch (NoResultException ex) {
-            LOG.trace("No pmode ", ex);
+        List<ConfigurationRaw> list = query.getResultList();
+        if(list.isEmpty()) {
+            LOG.info("No current PMode configuration found");
             return null;
         }
+        if(list.size() > 1) {
+            LOG.warn("More than one current PMode configuration found");
+        }
+        return list.get(0);
     }
 }

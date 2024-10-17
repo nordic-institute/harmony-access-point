@@ -396,8 +396,23 @@ public class CertificateServiceImpl implements CertificateService {
             } else {
                 // we need to copy the certificates to a store with the same props as the ones on disk store
                 LOG.info("New and current stores have different type and/or password and isAllowChangingDiskStoreProps is false, so persisting it with the old properties.");
-                KeyStore destStore = certificateHelper.getNewKeystore(persistenceInfo.getType());
-                copyStoreContent(uploadedStore, destStore, storeInfo.getPassword(), persistenceInfo.getKeyEntryPassword());
+                //get the existing store type
+                String storeType = persistenceInfo.getType();
+
+                //if it's blank it means it is the first time the store is persisted(the user didn't configure it yet in domibus.properties and it uploads the store via the UI)
+                if(StringUtils.isBlank(storeType)) {
+                    storeType = storeInfo.getType();
+                }
+                KeyStore destStore = certificateHelper.getNewKeystore(storeType);
+
+                //get the existing store password
+                String keyEntryPassword = persistenceInfo.getKeyEntryPassword();
+                //if it's blank it means it is the first time the store is persisted(the user didn't configure it yet in domibus.properties and it uploads the store via the UI)
+                if(StringUtils.isBlank(keyEntryPassword)) {
+                    keyEntryPassword = storeInfo.getPassword();
+                }
+
+                copyStoreContent(uploadedStore, destStore, storeInfo.getPassword(), keyEntryPassword);
                 keystorePersistenceService.saveStore(destStore, persistenceInfo);
             }
             LOG.info("Store [{}] successfully replaced with entries [{}].", storeName, getStoreEntries(uploadedStore));

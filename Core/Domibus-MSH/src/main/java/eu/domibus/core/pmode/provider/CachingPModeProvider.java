@@ -9,6 +9,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeEventListener;
+import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.SecurityProfile;
@@ -122,14 +123,14 @@ public class CachingPModeProvider extends PModeProvider {
 
     protected void load() {
         LOG.debug("Initialising the configuration");
-        try {
-            this.configuration = this.configurationDAO.readEager();
-            LOG.info("PMode Configuration initialized: [{}]", this.configuration.getEntityId());
 
-            initPullProcessesCache();
-        } catch (Exception ex) {
-            throw new ConfigurationException("Could not load the pMode. Please ensure there is a pMode uploaded.", ex);
+        this.configuration = this.configurationDAO.readEager();
+        if (this.configuration == null) {
+            throw new ConfigurationException("Could not load the pMode. Please ensure there is a pMode uploaded.");
         }
+        LOG.info("PMode Configuration initialized: [{}]", this.configuration.getEntityId());
+
+        initPullProcessesCache();
     }
 
     private void initPullProcessesCache() {
@@ -1227,7 +1228,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED)
-    public List<ValidationIssue> updatePModes(final byte[] bytes, String description) throws XmlProcessingException, PModeValidationException {
+    public List<ValidationIssue> updatePModes(final byte[] bytes, String description) throws XmlProcessingException, PModeException {
         return super.updatePModes(bytes, description);
     }
 

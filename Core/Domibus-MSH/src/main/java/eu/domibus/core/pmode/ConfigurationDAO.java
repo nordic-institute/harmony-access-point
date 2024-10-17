@@ -5,14 +5,17 @@ package eu.domibus.core.pmode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.dao.BasicDao;
+import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.collections.CollectionUtils;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.Query;
 import javax.persistence.TypedQuery;
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -43,7 +46,16 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
     public Configuration readEager() {
         final TypedQuery<Configuration> query = this.em.createNamedQuery("Configuration.getConfiguration", Configuration.class);
 
-        final Configuration configuration = query.getSingleResult();
+        final List<Configuration> configurationList = query.getResultList();
+        if (CollectionUtils.isEmpty(configurationList)) {
+            LOG.debug("PMode configuration not found");
+            return null;
+        }
+        if (CollectionUtils.size(configurationList) > 1) {
+            throw new ConfigurationException("Only one configuration is allowed");
+        }
+
+        final Configuration configuration = configurationList.get(0);
 
         for (final Mpc mpc : configuration.getMpcs()) {
             mpc.getName(); //This is just top avoid the compiler optimizing this away
@@ -61,7 +73,6 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
             // change PersistentSet with HashSet
             process.detachParties();
         }
-
 
         businessProcesses.getRoles().size();
 
@@ -100,10 +111,14 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
-    //FIXME: PMode update instead of wipe
+    //TODO: EDELIVERY-14161 PMode update instead of wipe
     public void updateConfiguration(final Configuration configuration) {
         if (this.configurationExists()) {
             this.delete(this.read());
+            // we need this here because, when we add a party, after persisting, we call refresh,
+            // which, in turn, calls readEager, which fails on unique constraint violation if we already had some parties in the table
+            // because it seems that hibernate does not delete the existing parties before trying to insert the new ones
+            flush();
         }
         this.create(configuration);
     }
