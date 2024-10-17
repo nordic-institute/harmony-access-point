@@ -4,7 +4,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 /**
- * Validates the property type's pattern and value.
+ * Validates the value of the property against the regular expression pattern.
  *
  * @author Soumya Chandran
  * @since 5.2

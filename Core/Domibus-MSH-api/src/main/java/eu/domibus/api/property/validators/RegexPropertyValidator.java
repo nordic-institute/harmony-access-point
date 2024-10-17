@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 /**
- * Validates the regular expression property type's pattern, syntax and value.
+ * Validates the property contains a valid regular expression.
  *
  * @author Soumya Chandran
  * @since 5.2
