@@ -1,6 +1,8 @@
 package eu.domibus.common.model.configuration;
 
 import eu.domibus.api.model.AbstractBaseEntity;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 
 import javax.persistence.*;
 import javax.xml.bind.annotation.*;
@@ -16,6 +18,8 @@ import java.util.Set;
 @Entity
 @Table(name = "TB_PM_PAYLOAD_PROFILE")
 public class PayloadProfile extends AbstractBaseEntity {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PayloadProfile.class);
 
     @XmlElement(required = true, name = "attachment")
     @Transient
@@ -96,13 +100,15 @@ public class PayloadProfile extends AbstractBaseEntity {
 
     void init(final Configuration configuration) {
         this.payloads = new HashSet<>();
-        if(this.attachment != null) {
-            for (final Attachment att : this.attachment) {
-                for (final Payload payload : configuration.getBusinessProcesses().getPayloads()) {
-                    if (payload.getName().equalsIgnoreCase(att.getName())) {
-                        this.payloads.add(payload);
-                        break;
-                    }
+        if (this.attachment == null) {
+            LOG.debug("No attachment");
+            return;
+        }
+        for (final Attachment att : this.attachment) {
+            for (final Payload payload : configuration.getBusinessProcesses().getPayloads()) {
+                if (payload.getName().equalsIgnoreCase(att.getName())) {
+                    this.payloads.add(payload);
+                    break;
                 }
             }
         }

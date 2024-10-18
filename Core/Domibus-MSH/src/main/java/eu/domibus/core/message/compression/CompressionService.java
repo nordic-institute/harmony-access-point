@@ -133,9 +133,9 @@ public class CompressionService {
     /**
      * This method handles decompression of payloads for messages in case of {@link eu.domibus.api.model.MSHRole#RECEIVING}
      *
-     * @param userMessage         the receving {@link UserMessage} with all payloads
+     * @param userMessage         the receiving {@link UserMessage} with all payloads
      * @param legConfigForMessage processing information for the message
-     * @throws EbMS3Exception if an problem occurs during the de compression or the mimetype of a compressed payload was missing
+     * @throws EbMS3Exception if a problem occurs during the de compression or the mimetype of a compressed payload was missing
      */
     public void handleDecompression(final UserMessage userMessage, List<PartInfo> partInfoList, final LegConfiguration legConfigForMessage) throws EbMS3Exception {
         for (final PartInfo partInfo : partInfoList) {
@@ -186,10 +186,17 @@ public class CompressionService {
         partInfo.setCompressed(true);
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_DECOMPRESSION, partInfo.getHref());
 
-        validateDecompression(userMessage, partInfo, mimeType);
+        validateDecompressionAndSetLength(userMessage, partInfo, mimeType);
     }
 
-    public void validateDecompression(UserMessage userMessage, PartInfo partInfo, String mimeType) throws EbMS3Exception {
+    /**
+     * Validation decompression of the message and set the length of the payload to the {@link PartInfo#setLength(long)}
+     * @param userMessage         the receiving {@link UserMessage} with all payloads
+     * @param partInfo of the payload to validate
+     * @param mimeType of the payload
+     * @throws EbMS3Exception if {@code domibus.payload.decompression.validation.active} is {@code true} and decompression fails
+     */
+    public void validateDecompressionAndSetLength(UserMessage userMessage, PartInfo partInfo, String mimeType) throws EbMS3Exception {
         boolean throwException = true;
         if (isNotTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PAYLOAD_DECOMPRESSION_VALIDATION_ACTIVE))) {
             LOG.debug("Property [{}] is not enabled, ", DOMIBUS_PAYLOAD_DECOMPRESSION_VALIDATION_ACTIVE);
@@ -211,6 +218,7 @@ public class CompressionService {
                 LOG.warn("Could not read data source for [{}].", partInfo.getHref());
             }
             LOG.info("The validation of the decompression for partInfo [{}] was successful", partInfo.getHref());
+            partInfo.setLength(length);
         } catch (IOException e) {
             if (throwException) {
                 LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE, partInfo.getHref(), e);
@@ -222,8 +230,6 @@ public class CompressionService {
                         .build();
             }
         }
-
-        partInfo.setLength(length);
     }
 
     private InputStream getInputStream(PartInfo partInfo, String mimeType) throws IOException {
