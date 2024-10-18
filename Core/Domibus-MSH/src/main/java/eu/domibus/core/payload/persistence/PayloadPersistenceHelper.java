@@ -38,7 +38,8 @@ public class PayloadPersistenceHelper {
     }
 
     /**
-     * Validates the payload (partInfo) size regardless the maxSize value defined in PMode - PayloadProfile
+     * Validates the payload (partInfo) size
+     * Disabled if maxSize not defined in {@link PayloadProfile}
      *
      * @param legConfiguration holding the {@link PayloadProfile}
      * @param totalLength sum of all the {@link eu.domibus.api.model.PartInfo}
@@ -49,7 +50,8 @@ public class PayloadPersistenceHelper {
     }
 
     /**
-     * Validates the payload (partInfo) size regardless the maxSize value defined in PMode - PayloadProfile
+     * Validates the payload (partInfo) size
+     * Disabled if maxSize not defined in {@link PayloadProfile}
      *
      * @param legConfiguration holding the {@link PayloadProfile}
      * @param totalLength sum of all the {@link eu.domibus.api.model.PartInfo}
@@ -78,7 +80,8 @@ public class PayloadPersistenceHelper {
 
 
     /**
-     * Validates the payload (partInfo) size regardless the maxSize value defined in PMode - PayloadProfile
+     * Validates the payload (partInfo) size
+     * Disabled if maxSize not defined in {@link eu.domibus.common.model.configuration.Payload}
      *
      * @param partInfo payload of the userMessage
      * @param isPayloadSavedAsync true is the payload was saved asynchronously, false by default
@@ -88,7 +91,7 @@ public class PayloadPersistenceHelper {
         Long maxSize = partInfo.getMaxSize();
         long length = partInfo.getLength();
         if (maxSize == null || maxSize < 0) {
-            LOG.warn("No validation will be made for payload [{}] as maxSize has the value [{}]", partInfo.getHref(), maxSize);
+            LOG.debug("No validation will be made for payload [{}] as maxSize has the value [{}]", partInfo.getHref(), maxSize);
             return;
         }
 
