@@ -11,6 +11,7 @@ import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.common.ErrorCode;
@@ -213,6 +214,9 @@ class MessageSubmitterImplTest {
     @Injectable
     protected UserMessagePayloadServiceImpl userMessagePayloadServiceImpl;
 
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
+
     @Test
     void testSubmitPullMessagePModeNOk(@Injectable final Submission messageData) throws Exception {
         new Expectations() {{
@@ -285,6 +289,8 @@ class MessageSubmitterImplTest {
             authUtils.checkHasAdminRoleOrUserRoleWithOriginalUser();
             times = 1;
             errorLogService.createErrorLog((EbMS3Exception) any, MSHRole.SENDING, null);
+            times = 1;
+            domibusPropertyProvider.getBooleanProperty(anyString);
             times = 1;
         }};
 
@@ -751,6 +757,9 @@ class MessageSubmitterImplTest {
             times = 1;
 
             errorLogService.createErrorLog((EbMS3Exception) any, MSHRole.SENDING, null);
+            times = 1;
+
+            domibusPropertyProvider.getBooleanProperty(anyString);
             times = 1;
         }};
 
