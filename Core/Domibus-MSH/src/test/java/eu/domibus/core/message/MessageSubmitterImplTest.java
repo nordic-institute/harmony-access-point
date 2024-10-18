@@ -211,7 +211,7 @@ class MessageSubmitterImplTest {
     protected BackendConnectorService backendConnectorService;
 
     @Injectable
-    protected UserMessagePayloadServiceImpl userMessagePayloadService;
+    protected UserMessagePayloadServiceImpl userMessagePayloadServiceImpl;
 
     @Test
     void testSubmitPullMessagePModeNOk(@Injectable final Submission messageData) throws Exception {

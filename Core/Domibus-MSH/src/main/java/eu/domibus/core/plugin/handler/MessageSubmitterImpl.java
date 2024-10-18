@@ -114,11 +114,11 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     protected TestMessageValidator testMessageValidator;
 
-    protected UserMessagePayloadServiceImpl userMessagePayloadService;
+    protected UserMessagePayloadServiceImpl userMessagePayloadServiceImpl;
 
     protected BackendConnectorService backendConnectorService;
 
-    protected MessageSubmitterImpl() {
+    public MessageSubmitterImpl() {
     }
 
     @Autowired
@@ -141,7 +141,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                                 PartInfoService partInfoService,
                                 MessageSubmitterHelper messageSubmitterHelper,
                                 TestMessageValidator testMessageValidator,
-                                UserMessagePayloadServiceImpl userMessagePayloadService,
+                                UserMessagePayloadServiceImpl userMessagePayloadServiceImpl,
                                 BackendConnectorService backendConnectorService) {
         this.authUtils = authUtils;
         this.splitAndJoinConfigurationService = splitAndJoinConfigurationService;
@@ -162,7 +162,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         this.partInfoService = partInfoService;
         this.messageSubmitterHelper = messageSubmitterHelper;
         this.testMessageValidator = testMessageValidator;
-        this.userMessagePayloadService = userMessagePayloadService;
+        this.userMessagePayloadServiceImpl = userMessagePayloadServiceImpl;
         this.backendConnectorService = backendConnectorService;
     }
 
@@ -197,7 +197,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             }
             List<PartInfo> partInfos = transformer.generatePartInfoList(submission);
 
-            userMessagePayloadService.validatePayloadUnique(partInfos, MSHRole.SENDING);
+            userMessagePayloadServiceImpl.validatePayloadUnique(partInfos, MSHRole.SENDING);
 
             userMessageValidatorSpiService.validate(userMessage, partInfos);
 
