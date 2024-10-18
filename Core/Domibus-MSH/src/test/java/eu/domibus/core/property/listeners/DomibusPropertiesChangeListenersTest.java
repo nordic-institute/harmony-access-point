@@ -128,10 +128,8 @@ public class DomibusPropertiesChangeListenersTest {
     @Injectable
     private PullFrequencyHelper pullFrequencyHelper;
 
-
     @Injectable
     DomibusScheduler domibusScheduler;
-
 
     @Injectable
     private MailSender mailSender;
