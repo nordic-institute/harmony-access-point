@@ -10,6 +10,7 @@ import eu.domibus.api.property.encryption.PasswordEncryptionService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.BooleanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,16 +20,20 @@ public class EncryptionServiceImpl implements EncryptionService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EncryptionServiceImpl.class);
 
-    protected final PayloadEncryptionService payloadEncryptionService;
+    protected PayloadEncryptionService payloadEncryptionService;
 
-    protected final PasswordEncryptionService passwordEncryptionService;
+    protected PasswordEncryptionService passwordEncryptionService;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
+    protected DomibusConfigurationService domibusConfigurationService;
 
-    protected final DomainService domainService;
+    protected DomainService domainService;
 
-    protected final DomainContextProvider domainContextProvider;
+    protected DomainContextProvider domainContextProvider;
 
+    protected EncryptionServiceImpl() {
+    }
+
+    @Autowired
     public EncryptionServiceImpl(
             PayloadEncryptionService payloadEncryptionService,
             PasswordEncryptionService passwordEncryptionService,

@@ -1,6 +1,5 @@
 package eu.domibus.core.payload.persistence;
 
-import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
 import eu.domibus.api.property.DomibusConfigurationService;
@@ -37,8 +36,7 @@ class PayloadPersistenceHelperTest {
 
     @Test
     void testValidatePayloadSize_PayloadSizeGreater_ExpectedException(
-            final @Injectable LegConfiguration legConfiguration,
-            final @Injectable PartInfo partInfo) {
+            final @Injectable LegConfiguration legConfiguration) {
         final int partInfoLength = 100000;
         final int payloadProfileMaxSize = 40;
         final String payloadProfileName = "testProfile";
@@ -48,9 +46,6 @@ class PayloadPersistenceHelperTest {
 
             legConfiguration.getPayloadProfile().getMaxSize();
             result = payloadProfileMaxSize;
-
-            partInfo.getLength();
-            result = partInfoLength;
         }};
 
         InvalidPayloadSizeException e = assertThrows(InvalidPayloadSizeException.class,

@@ -49,6 +49,7 @@ import eu.domibus.plugin.handler.MessageSubmitter;
 import eu.domibus.plugin.handler.PayloadSubmitResult;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -75,48 +76,52 @@ public class MessageSubmitterImpl implements MessageSubmitter {
     private static final String ERROR_SUBMITTING_THE_MESSAGE_STR = "Error submitting the message [";
     private static final String TO_STR = "] to [";
 
-    protected final AuthUtils authUtils;
+    protected AuthUtils authUtils;
 
-    protected final SplitAndJoinConfigurationService splitAndJoinConfigurationService;
+    protected SplitAndJoinConfigurationService splitAndJoinConfigurationService;
 
-    protected final PModeDefaultService pModeDefaultService;
+    protected PModeDefaultService pModeDefaultService;
 
-    private final SubmissionAS4Transformer transformer;
+    protected SubmissionAS4Transformer transformer;
 
-    private final MessagingService messagingService;
+    protected MessagingService messagingService;
 
-    private final UserMessageLogDefaultService userMessageLogService;
+    protected UserMessageLogDefaultService userMessageLogService;
 
+    protected DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
-    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+    protected ErrorLogService errorLogService;
 
-    private final ErrorLogService errorLogService;
+    protected PModeProvider pModeProvider;
 
-    private final PModeProvider pModeProvider;
+    protected MessageIdGenerator messageIdGenerator;
 
-    private final MessageIdGenerator messageIdGenerator;
+    protected BackendMessageValidator backendMessageValidator;
 
-    private final BackendMessageValidator backendMessageValidator;
+    protected MessageExchangeService messageExchangeService;
 
-    private final MessageExchangeService messageExchangeService;
+    protected MessageFragmentDao messageFragmentDao;
 
-    protected final MessageFragmentDao messageFragmentDao;
+    protected MpcDictionaryService mpcDictionaryService;
 
-    protected final MpcDictionaryService mpcDictionaryService;
+    protected UserMessageValidatorSpiService userMessageValidatorSpiService;
 
-    protected final UserMessageValidatorSpiService userMessageValidatorSpiService;
+    protected UserMessageSecurityService userMessageSecurityService;
 
-    protected final UserMessageSecurityService userMessageSecurityService;
+    protected PartInfoService partInfoService;
 
-    protected final PartInfoService partInfoService;
+    protected MessageSubmitterHelper messageSubmitterHelper;
 
-    protected final MessageSubmitterHelper messageSubmitterHelper;
+    protected TestMessageValidator testMessageValidator;
 
-    protected final TestMessageValidator testMessageValidator;
+    protected UserMessagePayloadServiceImpl userMessagePayloadService;
 
-    private final UserMessagePayloadServiceImpl userMessagePayloadService;
-    protected final BackendConnectorService backendConnectorService;
+    protected BackendConnectorService backendConnectorService;
 
+    protected MessageSubmitterImpl() {
+    }
+
+    @Autowired
     public MessageSubmitterImpl(AuthUtils authUtils,
                                 SplitAndJoinConfigurationService splitAndJoinConfigurationService,
                                 PModeDefaultService pModeDefaultService,

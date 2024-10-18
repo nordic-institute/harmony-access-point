@@ -1,5 +1,6 @@
 package eu.domibus.core.message;
 
+import com.sun.xml.messaging.saaj.soap.AttachmentPartImpl;
 import eu.domibus.api.ebms3.model.*;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartInfo;
@@ -23,7 +24,10 @@ import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
 
 import static java.util.Arrays.asList;
 import static org.junit.jupiter.api.Assertions.*;
@@ -46,7 +50,6 @@ class UserMessagePayloadServiceTest {
 
     @Injectable
     protected PartPropertyDictionaryService partPropertyDictionaryService;
-
 
     @Tested
     UserMessagePayloadServiceImpl userMessagePayloadService;
@@ -131,9 +134,6 @@ class UserMessagePayloadServiceTest {
             userMessagePayloadService.getBytes((Node) any);
             result = "test".getBytes(StandardCharsets.UTF_8);
 
-            soapRequestMessage.getAttachments();
-            result = Collections.emptyIterator();
-
             ebms3Messaging.getUserMessage().getMessageInfo().getMessageId();
             result = "messageId";
 
@@ -159,9 +159,6 @@ class UserMessagePayloadServiceTest {
     @Test
     void test_HandlePayLoads_HappyFlowUsingCID(@Injectable final UserMessage userMessage,
                                                       @Injectable final Ebms3Messaging ebms3Messaging,
-                                                      @Injectable final AttachmentPart attachmentPart1,
-                                                      @Injectable final AttachmentPart attachmentPart2,
-                                                      @Injectable final DataHandler attachmentPart1DH,
                                                       @Injectable final DataHandler attachmentPart2DH) throws SOAPException, TransformerException, EbMS3Exception {
 
         final Ebms3PartInfo partInfo = getEbms3PartInfo();
@@ -170,28 +167,22 @@ class UserMessagePayloadServiceTest {
         partInfo.setPartProperties(partProperties);
 
         List<AttachmentPart> attachmentPartList = new ArrayList<>();
-        attachmentPartList.add(attachmentPart1);
-        attachmentPartList.add(attachmentPart2);
+        attachmentPartList.add(getAttachmentPart("AnotherContentID", null));
+        attachmentPartList.add(getAttachmentPart("message", attachmentPart2DH));
         final Iterator<AttachmentPart> attachmentPartIterator = attachmentPartList.iterator();
 
-        new Expectations() {{
+        new Expectations(userMessagePayloadService) {{
             ebms3Messaging.getUserMessage().getMessageInfo().getMessageId();
             result = "messageId";
 
             ebms3Messaging.getUserMessage().getPayloadInfo().getPartInfo();
-            result = asList(partInfo);
+            result = List.of(partInfo);
 
             soapRequestMessage.getAttachments();
             result = attachmentPartIterator;
 
-            attachmentPart1.getContentId();
-            result = "AnotherContentID";
-
-            attachmentPart2.getContentId();
-            result = "message";
-
-            attachmentPart2.getDataHandler();
-            result = attachmentPart2DH;
+            userMessagePayloadService.getLength(attachmentPart2DH);
+            result = 1000L;
 
             partPropertyDictionaryService.findOrCreatePartProperty(anyString, anyString, anyString);
             result = new PartProperty();
@@ -202,6 +193,15 @@ class UserMessagePayloadServiceTest {
 
         new Verifications() {
         };
+    }
+
+    private AttachmentPartImpl getAttachmentPart(String contentId, DataHandler dataHandler) {
+        AttachmentPartImpl attachmentPart = new AttachmentPartImpl();
+        attachmentPart.setContentId(contentId);
+        if(dataHandler != null) {
+            attachmentPart.setDataHandler(dataHandler);
+        }
+        return attachmentPart;
     }
 
     @Test
