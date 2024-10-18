@@ -50,13 +50,13 @@
         </properties>
         <payloadProfiles>
             <payload name="businessContentPayload"
-                     cid="cid:message"
+                     cid="regex(.*)"
                      required="true"
                      mimeType="text/xml"/>
             <payload name="businessContentAttachment"
                      cid="cid:attachment"
                      required="false"
-                     mimeType="application/octet-stream"/>
+                     mimeType="regex(.*)"/>
             <payloadProfile name="MessageProfile" maxSize="-4089446453400">
                 <attachment name="businessContentPayload"/>
                 <attachment name="businessContentAttachment"/>

@@ -272,19 +272,20 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
     }
 
     /**
-     * Tests that the PMode is not saved in the DB because there is a validation error (maxSize overflow value).
+     * Tests that the PMode is not saved in the DB because there is a validation error (two regex in payloadProfile).
      */
     @Test
-    public void testSavePModeValidationError_MaxSize_Negative() throws IOException {
-        String pmodeName = "domibus-configuration-maxsize-negative.xml";
+    public void testSavePModeValidationError_TwoRegexInPayloadProfile() throws IOException {
+        String pmodeName = "domibus-configuration-two-regex-in-payloadProfile.xml";
         InputStream is = getClass().getClassLoader().getResourceAsStream("samplePModes/" + pmodeName);
-        MultipartFile pModeContent = new MockMultipartFile("domibus-configuration-maxsize-negative", pmodeName, "text/xml", IOUtils.toByteArray(is));
+        MultipartFile pModeContent = new MockMultipartFile("domibus-configuration-two-regex-in-payloadProfile", pmodeName, "text/xml", IOUtils.toByteArray(is));
         try {
             adminGui.uploadPMode(pModeContent, "description");
             fail("exception expected");
         } catch (PModeValidationException ex) {
-            assertEquals(1, ex.getIssues().size());
-            assertTrue(ex.getIssues().get(0).getMessage().contains("the maxSize value [-4089446453400] of payload profile [MessageProfile] should be neither negative neither a positive value greater than 9223372036854775807"));
+            assertEquals(2, ex.getIssues().size());
+            assertTrue(ex.getIssues().get(0).getMessage().contains("Only one payload is allowed with regex value in the cid AND/OR mimeType."));
+            assertTrue(ex.getIssues().get(1).getMessage().contains("Only one payload is allowed with regex value in the cid AND/OR mimeType."));
         }
     }
 
