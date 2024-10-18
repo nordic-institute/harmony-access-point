@@ -7,6 +7,8 @@ import eu.domibus.common.model.configuration.Payload;
 import eu.domibus.common.model.configuration.PayloadProfile;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidator;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -29,6 +31,8 @@ import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
 @Component
 @Order(8)
 public class PayloadProfilesValidator implements PModeValidator {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PayloadProfilesValidator.class);
 
     final PModeValidationHelper pModeValidationHelper;
 
@@ -68,11 +72,9 @@ public class PayloadProfilesValidator implements PModeValidator {
             issues.addAll(validateSelectedPayload(payloadProfile, selectedPayload));
         }
 
-        //validate max Size
-        long maxSize = payloadProfile.getMaxSize();
-        if (maxSize < 0) {
-            issues.add(createIssue(payloadProfile, String.valueOf(maxSize),
-                    "the maxSize value [%s] of payload profile [%s] should be neither negative neither a positive value greater than " + Long.MAX_VALUE));
+        Long maxSize = payloadProfile.getMaxSize();
+        if (maxSize == null || maxSize < 0) {
+            LOG.debug("No validation will be made for payloadProfile [{}] as maxSize has the value [{}]", payloadProfile.getName(), maxSize);
         }
 
         return issues;

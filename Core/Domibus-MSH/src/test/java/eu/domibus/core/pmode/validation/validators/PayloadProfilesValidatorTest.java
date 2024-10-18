@@ -34,7 +34,7 @@ class PayloadProfilesValidatorTest {
     @Test
     void test_validate(final @Injectable Configuration configuration) {
 
-        PayloadProfile payloadProfile = getPayloadProfile(20);
+        PayloadProfile payloadProfile = getPayloadProfile(20L);
 
         final Set<PayloadProfile> payloadProfileList = Collections.singleton(payloadProfile);
 
@@ -77,7 +77,7 @@ class PayloadProfilesValidatorTest {
     @Test
     void test_validatePayloadProfile() {
         final List<Attachment> attachmentList = new ArrayList<>();
-        PayloadProfile payloadProfile = getPayloadProfile(400);
+        PayloadProfile payloadProfile = getPayloadProfile(400L);
 
         new Expectations() {{
             pModeValidationHelper.getAttributeValue(payloadProfile, "attachment", List.class);
@@ -93,7 +93,7 @@ class PayloadProfilesValidatorTest {
 
     @Test
     void test_validatePayloadProfile_MaxSizeNegative() {
-        PayloadProfile payloadProfile = getPayloadProfile(-20);
+        PayloadProfile payloadProfile = getPayloadProfile(-20L);
 
         new Expectations(payloadProfilesValidator) {{
             pModeValidationHelper.getAttributeValue(payloadProfile, "attachment", List.class);
@@ -101,7 +101,7 @@ class PayloadProfilesValidatorTest {
         }};
 
         List<ValidationIssue> validationIssues = payloadProfilesValidator.validatePayloadProfile(payloadProfile, Collections.singleton(getPayload("test payload")));
-        Assertions.assertEquals(2, validationIssues.size());
+        Assertions.assertEquals(1, validationIssues.size());
 
         new FullVerifications(payloadProfilesValidator) {{
             payloadProfilesValidator.createIssue(payloadProfile, anyString, anyString);
@@ -112,7 +112,7 @@ class PayloadProfilesValidatorTest {
     void test_createIssue() {
         final String message = "message";
         final String name = "name";
-        PayloadProfile payloadProfile = getPayloadProfile(20);
+        PayloadProfile payloadProfile = getPayloadProfile(20L);
 
         //tested method
         payloadProfilesValidator.createIssue(payloadProfile, name, message);
@@ -129,7 +129,7 @@ class PayloadProfilesValidatorTest {
         attachmentList.add(getAttachment("businessContentAttachment"));
         Set<Payload> validPayloads = new HashSet<>();
         validPayloads.add(getPayload("BusinessContentAttachment"));
-        PayloadProfile payloadProfile = getPayloadProfile(20);
+        PayloadProfile payloadProfile = getPayloadProfile(20L);
 
         new Expectations() {{
             pModeValidationHelper.getAttributeValue(payloadProfile, "attachment", List.class);
@@ -153,7 +153,7 @@ class PayloadProfilesValidatorTest {
         Set<Payload> validPayloads = new HashSet<>();
         validPayloads.add(getPayload("BusinessContentAttachment", "cid", "mimetype"));
         validPayloads.add(getPayload("message", "regex(.*)", "regex(.*)"));
-        PayloadProfile payloadProfile = getPayloadProfile(20);
+        PayloadProfile payloadProfile = getPayloadProfile(20L);
 
         new Expectations() {{
             pModeValidationHelper.getAttributeValue(payloadProfile, "attachment", List.class);
@@ -178,7 +178,7 @@ class PayloadProfilesValidatorTest {
         validPayloads.add(getPayload("BusinessContentAttachment", "cid", "mimetype"));
         validPayloads.add(getPayload("message", "regex(.*)", "regex(.*)"));
         validPayloads.add(getPayload("message2", "regex(.*)", "regex(.*)"));
-        PayloadProfile payloadProfile = getPayloadProfile(20);
+        PayloadProfile payloadProfile = getPayloadProfile(20L);
 
         new Expectations() {{
             pModeValidationHelper.getAttributeValue(payloadProfile, "attachment", List.class);
@@ -196,7 +196,7 @@ class PayloadProfilesValidatorTest {
         };
     }
 
-    private PayloadProfile getPayloadProfile(int value) {
+    private PayloadProfile getPayloadProfile(Long value) {
         PayloadProfile payloadProfile = new PayloadProfile();
         payloadProfile.setMaxSize(value);
         return payloadProfile;

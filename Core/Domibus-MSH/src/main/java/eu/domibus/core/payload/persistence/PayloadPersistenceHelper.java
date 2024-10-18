@@ -65,9 +65,9 @@ public class PayloadPersistenceHelper {
             return;
         }
         final String payloadProfileName = profile.getName();
-        final long payloadProfileMaxSize = legConfiguration.getPayloadProfile().getMaxSize();
+        final Long payloadProfileMaxSize = legConfiguration.getPayloadProfile().getMaxSize();
 
-        if (payloadProfileMaxSize < 0) {
+        if (payloadProfileMaxSize == null || payloadProfileMaxSize < 0) {
             LOG.warn("No validation will be made for [{}] as maxSize has the value [{}]", payloadProfileName, payloadProfileMaxSize);
             return;
         }

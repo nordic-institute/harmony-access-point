@@ -35,10 +35,27 @@ class PayloadPersistenceHelperTest {
     protected PayloadEncryptionService payloadEncryptionService;
 
     @Test
+    void testValidatePayloadSize_PayloadSizeGreater_noMaxSize(
+            final @Injectable LegConfiguration legConfiguration) {
+        final int partInfoLength = 100000;
+        final String payloadProfileName = "testProfile";
+        new Expectations() {{
+            legConfiguration.getPayloadProfile().getName();
+            result = payloadProfileName;
+
+            legConfiguration.getPayloadProfile().getMaxSize();
+            result = null;
+        }};
+
+        payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfoLength);
+
+    }
+
+    @Test
     void testValidatePayloadSize_PayloadSizeGreater_ExpectedException(
             final @Injectable LegConfiguration legConfiguration) {
         final int partInfoLength = 100000;
-        final int payloadProfileMaxSize = 40;
+        final long payloadProfileMaxSize = 40L;
         final String payloadProfileName = "testProfile";
         new Expectations() {{
             legConfiguration.getPayloadProfile().getName();

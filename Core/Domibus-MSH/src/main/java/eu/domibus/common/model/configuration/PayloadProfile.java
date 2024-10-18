@@ -31,7 +31,7 @@ public class PayloadProfile extends AbstractBaseEntity {
 
     @XmlAttribute(name = "maxSize", required = true)
     @Column(name = "MAX_SIZE")
-    protected long maxSize;
+    protected Long maxSize;
 
     @XmlTransient
     @ManyToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
@@ -84,7 +84,7 @@ public class PayloadProfile extends AbstractBaseEntity {
      * @return possible object is
      * {@link Long}
      */
-    public long getMaxSize() {
+    public Long getMaxSize() {
         return this.maxSize;
     }
 
@@ -94,7 +94,7 @@ public class PayloadProfile extends AbstractBaseEntity {
      * @param value allowed object is
      *              {@link Long }
      */
-    public void setMaxSize(final long value) {
+    public void setMaxSize(final Long value) {
         this.maxSize = value;
     }
 

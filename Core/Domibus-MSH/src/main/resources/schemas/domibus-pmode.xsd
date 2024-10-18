@@ -233,7 +233,7 @@
                                                 <xs:attribute name="schemaFile" form="unqualified"
                                                               type="max1024-anyURI"/>
                                                 <!-- The maximum size of one payload (in kB) uncompressed / unencrypted-->
-                                                <xs:attribute name="maxSize" type="xs:int"/>
+                                                <xs:attribute name="maxSize" type="xs:long"/>
                                                 <xs:attribute name="required" type="xs:boolean"
                                                               use="required"/>
                                             </xs:complexType>
@@ -251,7 +251,7 @@
                                                 </xs:sequence>
                                                 <xs:attribute name="name" type="max255-non-empty-string" use="required"/>
                                                 <!-- The maximum size of the sum of ALL payloads (in kB) -->
-                                                <xs:attribute name="maxSize" type="xs:long" use="required"/>
+                                                <xs:attribute name="maxSize" type="xs:long"/>
                                             </xs:complexType>
                                             <xs:unique name="uniqueAttachment">
                                                 <xs:selector xpath="attachment"/>
