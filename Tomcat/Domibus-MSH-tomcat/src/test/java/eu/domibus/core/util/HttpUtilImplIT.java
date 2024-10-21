@@ -28,6 +28,7 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
 
     public static final String MOCKED_CLR_CONTENT = "Mocked CLR content";
     public static final String STORE_PASSWORD = "test123";
+    public static final String WIRE_MOCK_BIND_ADDRESS = "localhost";
 
     @Autowired
     private CacheExtService cacheExtService;
@@ -43,7 +44,7 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
 
         try {
             // call the WireMock server using TLSGenericTruststore
-            String mockedUrl = "https://localhost:" + wireMockServer.httpsPort();
+            String mockedUrl = getMockedUrl(wireMockServer);
             String response = new String(httpUtil.downloadURL(mockedUrl).readAllBytes(), StandardCharsets.UTF_8);
             Assertions.assertEquals(MOCKED_CLR_CONTENT, response);
         } finally {
@@ -59,9 +60,9 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
 
         try {
             // call the WireMock server using TLSGenericTruststore
-            String mockedUrl = "https://localhost:" + wireMockServer.httpsPort();
+            String mockedUrl = getMockedUrl(wireMockServer);
             SSLHandshakeException sslException = Assertions.assertThrows(SSLHandshakeException.class, () -> httpUtil.downloadURL(mockedUrl));
-            System.out.println(sslException.toString());
+            LOG.info("SSL Exception: {}", sslException.toString());
             Assertions.assertTrue(sslException.getMessage().contains("PKIX path building failed"));
         } finally {
             wireMockServer.stop();
@@ -77,9 +78,9 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
         String tlsGenericTruststoreLocation = domibusPropertyProvider.getProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_LOCATION);
         try {
             domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_LOCATION, "");
-            String mockedUrl = "https://localhost:" + wireMockServer.httpsPort();
+            String mockedUrl = getMockedUrl(wireMockServer);
             SSLHandshakeException sslException = Assertions.assertThrows(SSLHandshakeException.class, () -> httpUtil.downloadURL(mockedUrl));
-            System.out.println(sslException.toString());
+            LOG.info("SSL exception: {}", sslException.toString());
             Assertions.assertTrue(sslException.getMessage().contains("PKIX path building failed"));
         } finally {
             domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_LOCATION, tlsGenericTruststoreLocation);
@@ -87,9 +88,13 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
         }
     }
 
+    private String getMockedUrl(WireMockServer wireMockServer) {
+        return "https://" + WIRE_MOCK_BIND_ADDRESS + ":" + wireMockServer.httpsPort();
+    }
+
     private WireMockServer setupWireMock(boolean useTrustedTLSCertificate) {
         WireMockConfiguration wireMockConfiguration = WireMockConfiguration.wireMockConfig()
-                .bindAddress("localhost")
+                .bindAddress(WIRE_MOCK_BIND_ADDRESS)
                 .dynamicHttpsPort();
 
         // if we do not specify a keystore, WireMock will use a default TLS certificate
@@ -105,7 +110,7 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
         wireMockServer.start();
         LOG.info("WireMock is running. Port: [{}], isHttpsEnabled: [{}], baseUrl: [{}]", wireMockServer.httpsPort(), wireMockServer.isHttpsEnabled(), wireMockServer.baseUrl());
 
-        WireMock.configureFor("https", "localhost", wireMockServer.httpsPort());
+        WireMock.configureFor("https", WIRE_MOCK_BIND_ADDRESS, wireMockServer.httpsPort());
 
         wireMockServer.stubFor(WireMock.get(urlEqualTo("/"))
                 .willReturn(aResponse()

@@ -22,4 +22,7 @@
     <root level="INFO">
         <appender-ref ref="stdout"/>
     </root>
+
+    <logger name="com.github.tomakehurst.wiremock" level="TRACE"/>
+
 </configuration>
