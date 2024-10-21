@@ -85,6 +85,7 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
 
     private WireMockServer setupWireMock(boolean useTrustedTLSCertificate) {
         WireMockConfiguration wireMockConfiguration = WireMockConfiguration.wireMockConfig()
+                .bindAddress("localhost")
                 .dynamicHttpsPort();
 
         // if we do not specify a keystore, WireMock will use a default TLS certificate
@@ -99,6 +100,7 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
         WireMockServer wireMockServer = new WireMockServer(wireMockConfiguration);
         wireMockServer.start();
         WireMock.configureFor("https", "localhost", wireMockServer.httpsPort());
+        System.out.println("WireMock is running on port: " + wireMockServer.httpsPort());
 
         wireMockServer.stubFor(WireMock.get(urlEqualTo("/"))
                 .willReturn(aResponse()
