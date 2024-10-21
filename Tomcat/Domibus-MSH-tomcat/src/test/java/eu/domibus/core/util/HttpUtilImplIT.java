@@ -100,7 +100,7 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
 
         // if we do not specify a keystore, WireMock will use a default TLS certificate
         if (useTrustedTLSCertificate) {
-            String wireMockTLSKeystorePath = getClass().getClassLoader().getResource("keystores/wiremock_keystore.p12").getPath();
+            String wireMockTLSKeystorePath = getClass().getClassLoader().getResource("keystores/wiremock_keystore.jks").getPath();
             wireMockConfiguration = wireMockConfiguration
                     .keystorePath(wireMockTLSKeystorePath)
                     .keystorePassword(STORE_PASSWORD)
