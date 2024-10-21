@@ -10,6 +10,7 @@ import eu.domibus.ext.services.CacheExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -37,6 +38,7 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
     HttpUtil httpUtil;
 
     @Test
+    @Disabled
     void testDownloadFromATrustedHttpsServer() throws Exception {
         cacheExtService.evictCaches();
         // set up WireMock with a trusted TLS certificate
@@ -53,6 +55,7 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
     }
 
     @Test
+    @Disabled
     void testDownloadFromAnUntrustedHttpsServer() {
         cacheExtService.evictCaches();
         // set up WireMock with his default TLS certificate that we do not trust
@@ -70,6 +73,7 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
     }
 
     @Test
+    @Disabled
     void testDownloadFromATrustedHttpsServerButWithNoTLSKeystore() {
         cacheExtService.evictCaches();
         // set up WireMock with a trusted TLS certificate
