@@ -1,15 +1,7 @@
 import {Component, Inject, OnInit, ViewChild} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {TrustStoreService} from '../support/trustore.service';
-import {
-  AbstractControl,
-  NgControl,
-  NgForm,
-  UntypedFormBuilder,
-  UntypedFormControl,
-  UntypedFormGroup,
-  Validators
-} from '@angular/forms';
+import {AbstractControl, NgControl, NgForm, UntypedFormBuilder} from '@angular/forms';
 
 @Component({
   selector: 'app-certificate-upload',
@@ -19,23 +11,25 @@ import {
 })
 export class CertificateUploadComponent implements OnInit {
 
-  truststoreForm: UntypedFormGroup;
+  @ViewChild('truststoreForm') truststoreForm: NgForm;
   selectedFileName: string;
   fileSelected = false;
-
   @ViewChild('fileInput') fileInput;
-  securityProfiles: String[];
-  certificatePurposes: String[];
+  securityProfiles: string[];
+  certificatePurposes: string[];
+  legacy: boolean;
+  legacyVisible: boolean;
+  securityProfile: string;
+  certificatePurpose: string;
+  alias: string;
+  partyName: string;
 
   constructor(public dialogRef: MatDialogRef<CertificateUploadComponent>,
               private fb: UntypedFormBuilder, @Inject(MAT_DIALOG_DATA) public data: any,
               private trustStoreService: TrustStoreService) {
-    this.truststoreForm = fb.group({
-      'alias': new UntypedFormControl('', Validators.required),
-      'securityProfile': new UntypedFormControl(''),
-      'certificatePurpose': new UntypedFormControl(''),
-    });
-
+    console.log('data=', data)
+    this.legacy = data.legacy;
+    this.legacyVisible = data.legacyVisible;
   }
 
   async ngOnInit() {
@@ -44,7 +38,7 @@ export class CertificateUploadComponent implements OnInit {
   }
 
   public isFormValid(): boolean {
-    return this.truststoreForm.valid && this.fileSelected;
+    return this.truststoreForm && this.truststoreForm.valid && this.fileSelected;
   }
 
   public async submit() {
@@ -52,13 +46,21 @@ export class CertificateUploadComponent implements OnInit {
       return;
     }
     const fileToUpload = this.fileInput.nativeElement.files[0];
-    const alias = this.truststoreForm.get('alias').value;
-    const result = {
-      file: fileToUpload,
-      partyName: alias,
-      securityProfile: 'RSA',
-      certificatePurpose: 'SIGN'
-    };
+    let result;
+    if (this.legacy) {
+      result = {
+        file: fileToUpload,
+        alias: this.alias,
+      };
+    } else {
+      result = {
+        file: fileToUpload,
+        partyname: this.partyName,
+        securityProfile: this.securityProfile,
+        certificatePurpose: this.certificatePurpose
+      };
+    }
+    result.legacy = this.legacy;
     this.dialogRef.close(result);
   }
 

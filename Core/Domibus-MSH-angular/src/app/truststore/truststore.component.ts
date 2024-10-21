@@ -40,4 +40,8 @@ export class TruststoreComponent extends BaseTruststoreComponent implements OnIn
 
     this.checkModifiedOnDisk();
   }
+
+  protected getUploadDialogParams() {
+    return {legacy: false, legacyVisible: true, title: 'Upload truststore', description: ''};
+  }
 }

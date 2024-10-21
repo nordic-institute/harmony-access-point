@@ -46,8 +46,8 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   protected canHandleCertificates = false;
   protected storeExists: boolean;
   showResetOperation: boolean;
-  private isReadOnly: boolean = false;
-  private isDownloadable: boolean = true;
+  private isReadOnly = false;
+  private isDownloadable = true;
 
   @ViewChild('rowWithDateFormatTpl') rowWithDateFormatTpl: TemplateRef<any>;
 
@@ -124,8 +124,8 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
     this.isDownloadable = trustStoreList['downloadable'];
 
     for (const el of trustStoreEntries) {
-      var dateDiffToExpiry = (new Date(el.validUntil).getTime() - new Date().getTime());
-      var certificateExpiryAlertDaysInMillis = (el.certificateExpiryAlertDays * 24 * 60 * 60 * 1000);
+      const dateDiffToExpiry = (new Date(el.validUntil).getTime() - new Date().getTime());
+      const certificateExpiryAlertDaysInMillis = (el.certificateExpiryAlertDays * 24 * 60 * 60 * 1000);
       if ((dateDiffToExpiry > 0) && (dateDiffToExpiry < certificateExpiryAlertDaysInMillis)) {
         el.isAboutToExpire = true;
       } else if (dateDiffToExpiry <= 0) {
@@ -228,25 +228,28 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   protected async uploadFile(comp: ComponentType<unknown>, url: string) {
     let config = {data: this.getUploadDialogParams()};
     let params = await this.dialogsService.open(comp, config).afterClosed().toPromise();
-    if (params != null) {
-      try {
-        super.isLoading = true;
-        await this.fileUploadValidatorService.validateFileSize(params.file);
-
-        let res = await this.truststoreService.uploadFile(url, params);
-        this.alertService.success(res);
-
-        await this.getTrustStoreEntries();
-      } catch (err) {
-        this.alertService.exception(`Error updating trustStore file [${params.file.name}]`, err);
-      } finally {
-        super.isLoading = false;
-      }
+    if (params == null) {
+      return;
     }
+
+    try {
+      super.isLoading = true;
+      await this.fileUploadValidatorService.validateFileSize(params.file);
+
+      let res = await this.truststoreService.uploadFile(url, params);
+      this.alertService.success(res);
+
+      await this.getTrustStoreEntries();
+    } catch (err) {
+      this.alertService.exception(`Error updating trustStore file [${params.file.name}]`, err);
+    } finally {
+      super.isLoading = false;
+    }
+
   }
 
   protected getUploadDialogParams() {
-    return {title: 'Upload truststore', description: ''};
+    return null;
   }
 
   async reloadStore() {

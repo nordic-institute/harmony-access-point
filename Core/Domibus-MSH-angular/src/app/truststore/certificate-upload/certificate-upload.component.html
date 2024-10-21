@@ -2,7 +2,7 @@
 
 <mat-dialog-content style="width:450px;">
 
-  <form [formGroup]="truststoreForm">
+  <form name="truststoreForm" #truststoreForm="ngForm">
     <mat-card appearance="outlined">
       <mat-card-content>
 
@@ -12,28 +12,38 @@
         </label>
         {{selectedFileName}}
 
-        <mat-form-field class="password" style="margin-top: 20px;">
+        <mat-checkbox *ngIf="legacyVisible" name="legacy" id="legacy_id" [(ngModel)]="legacy" style="display: block; margin-top: 20px;">
+          Legacy
+        </mat-checkbox>
+
+        <mat-form-field *ngIf="legacy" class="password" style="margin-top: 20px;">
           <mat-label>Alias</mat-label>
-          <input matInput id="alias_id" name="alias" type="text"
-                 [formControl]="truststoreForm.controls['alias']" required="true">
-          <span class="help-block" *ngIf="shouldShowErrors(truststoreForm.controls['alias'])">
-              <div *ngIf="truststoreForm.controls['alias'].errors?.required" class="error">Certificate alias is required</div>
+          <input matInput id="alias_id" name="alias" type="text" [(ngModel)]="alias" #aliasC="ngModel" required="true">
+          <span class="help-block" *ngIf="shouldShowErrors(aliasC)">
+              <div *ngIf="aliasC.errors?.required" class="error">Certificate alias is required</div>
           </span>
         </mat-form-field>
 
-        <mat-form-field style="width: 100%;">
+        <mat-form-field *ngIf="!legacy" class="password" style="margin-top: 20px;">
+          <mat-label>Party Name</mat-label>
+          <input matInput id="partyNameid" name="partyName" type="text" [(ngModel)]="partyName" #partyNameC="ngModel" required="true">
+          <span class="help-block" *ngIf="shouldShowErrors(partyNameC)">
+              <div *ngIf="partyNameC.errors?.required" class="error">Party name is required</div>
+          </span>
+        </mat-form-field>
+
+        <mat-form-field *ngIf="!legacy" style="width: 100%;">
           <mat-label>Security Profile</mat-label>
-          <mat-select [formControl]="truststoreForm.controls['securityProfile']" name="securityProfile" id="securityProfile_id" >
-<!--            <mat-option [value]=""></mat-option>-->
+          <mat-select [(ngModel)]="securityProfile" name="securityProfile" id="securityProfile_id" required="true">
             <mat-option *ngFor="let securityProfile of securityProfiles" [value]="securityProfile">
               {{securityProfile}}
             </mat-option>
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field style="width: 100%;">
+        <mat-form-field *ngIf="!legacy" style="width: 100%;">
           <mat-label>Certificate Purposes</mat-label>
-          <mat-select [formControl]="truststoreForm.controls['certificatePurpose']" name="certificatePurpose" id="certificatePurpose_id" >
+          <mat-select [(ngModel)]="certificatePurpose" name="certificatePurpose" id="certificatePurpose_id" required="true">
             <mat-option *ngFor="let certificatePurpose of certificatePurposes" [value]="certificatePurpose">
               {{certificatePurpose}}
             </mat-option>

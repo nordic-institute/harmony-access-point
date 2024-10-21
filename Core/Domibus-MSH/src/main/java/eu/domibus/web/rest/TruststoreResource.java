@@ -132,13 +132,6 @@ public class TruststoreResource extends TruststoreResourceBase {
         return removeCertificate(alias);
     }
 
-//    @DeleteMapping(value = "/certificates/{partyName:.+}")
-//    public String removeDomibusCertificate(@PathVariable String partyName,
-//                                           @RequestParam("securityProfile") @Valid @NotNull SecurityProfile securityProfile,
-//                                           @RequestParam("certificatePurpose") @Valid @NotNull CertificatePurpose certificatePurpose) throws RequestValidationException {
-//        return removeCertificate(partyName, securityProfile, certificatePurpose);
-//    }
-
     @GetMapping(value = "/changedOnDisk")
     public boolean isChangedOnDisk() {
         LOG.debug("Checking if the truststore has changed on disk for the current domain");
