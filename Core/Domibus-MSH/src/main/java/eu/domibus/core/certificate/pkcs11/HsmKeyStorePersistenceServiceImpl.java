@@ -7,7 +7,6 @@ import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
-import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.certificate.KeyStorePersistenceServiceImpl;
 import eu.domibus.core.crypto.TruststoreDao;
@@ -44,8 +43,8 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
                                              DomainContextProvider domainContextProvider,
                                              DomibusPropertyProvider domibusPropertyProvider,
                                              DomibusRawPropertyProvider domibusRawPropertyProvider,
-                                             BackupService backupService, FileServiceUtil fileServiceUtil) {
-        super(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService, fileServiceUtil);
+                                             BackupService backupService) {
+        super(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService);
     }
 
     public void init() {

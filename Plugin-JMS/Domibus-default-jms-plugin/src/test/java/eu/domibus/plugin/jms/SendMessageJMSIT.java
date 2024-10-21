@@ -98,7 +98,7 @@ public class SendMessageJMSIT extends AbstractJMSPluginTestIT {
         jmsPlugin.receiveMessage(mapMessage);
 
         //put the real manager back
-        itTestsService.setJmsManager(savedJmsManagerField);
+        itTestsService.resetBackJmsManager(savedJmsManagerField);
 
         //we expect 2 notifications
         final List<Message> messages = jmsMessageUtil.consumeMessages(JMS_BACKEND_REPLY_QUEUE_NAME, 2);

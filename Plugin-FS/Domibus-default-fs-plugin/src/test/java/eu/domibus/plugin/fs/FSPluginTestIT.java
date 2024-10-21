@@ -10,6 +10,8 @@ import eu.domibus.common.MessageStatusChangeEvent;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.ext.delegate.services.jms.JMSExtServiceDelegate;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.fs.queue.FSSendMessageListener;
@@ -50,6 +52,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class FSPluginTestIT extends AbstractFSPluginTestIT {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FSPluginTestIT.class);
+
 
     @Autowired
     FSPluginImpl fsPlugin;
@@ -178,6 +183,7 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
 
         ReflectionTestUtils.setField(jmsExtServiceDelegate, "jmsManager", new JMSManagerImpl() {
             public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
                 //we simulate the dispatch of the JMS message
                 String fileName = message.getStringProperty(MessageConstants.FILE_NAME);
 

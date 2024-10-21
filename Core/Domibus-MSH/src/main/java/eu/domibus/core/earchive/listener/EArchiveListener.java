@@ -1,13 +1,10 @@
 package eu.domibus.core.earchive.listener;
 
-import eu.domibus.api.earchive.EArchiveBatchEntity;
-import eu.domibus.api.earchive.DomibusEArchiveException;
-import eu.domibus.api.earchive.EArchiveBatchStatus;
-import eu.domibus.api.earchive.EArchiveBatchUserMessage;
-import eu.domibus.api.earchive.EArchiveBatchUtil;
+import eu.domibus.api.earchive.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
-import eu.domibus.core.earchive.*;
+import eu.domibus.core.earchive.BatchEArchiveDTOBuilder;
+import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.core.earchive.eark.DomibusEARKSIPResult;
 import eu.domibus.core.earchive.eark.FileSystemEArchivePersistence;
 import eu.domibus.core.metrics.Counter;
@@ -51,19 +48,23 @@ public class EArchiveListener implements MessageListener {
 
     private final DomibusPropertyProvider domibusPropertyProvider;
 
+    private final EArchiveErrorHandler eArchiveErrorHandler;
+
     public EArchiveListener(
             FileSystemEArchivePersistence fileSystemEArchivePersistence,
             DatabaseUtil databaseUtil,
             EArchiveBatchUtil eArchiveBatchUtil,
             EArchivingDefaultService eArchivingDefaultService,
             JmsUtil jmsUtil,
-            DomibusPropertyProvider domibusPropertyProvider) {
+            DomibusPropertyProvider domibusPropertyProvider,
+            EArchiveErrorHandler eArchiveErrorHandler) {
         this.fileSystemEArchivePersistence = fileSystemEArchivePersistence;
         this.databaseUtil = databaseUtil;
         this.eArchivingDefaultService = eArchivingDefaultService;
         this.jmsUtil = jmsUtil;
         this.eArchiveBatchUtil = eArchiveBatchUtil;
         this.domibusPropertyProvider = domibusPropertyProvider;
+        this.eArchiveErrorHandler = eArchiveErrorHandler;
     }
 
     @Override
@@ -111,8 +112,8 @@ public class EArchiveListener implements MessageListener {
                 // make sure to add also the processing of new message type
                 throw new IllegalArgumentException("Invalid JMS message type [" + batchMessageType + "] for the eArchive processing of the batchId [" + batchId + "]!");
             }
-        } catch (Exception ex) {
-            throw new EArchiveException(batchId, entityId, batchStatus, ex);
+        } catch (Throwable ex) {
+            eArchiveErrorHandler.handleError(new EArchiveException(batchId, entityId, batchStatus, ex));
         }
     }
 

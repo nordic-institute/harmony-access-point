@@ -2,6 +2,7 @@ package eu.domibus.web.rest;
 
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
+import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.property.DomibusConfigurationService;
@@ -19,6 +20,7 @@ import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.platform.commons.util.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpStatus;
@@ -40,6 +42,8 @@ import java.util.Enumeration;
 import java.util.List;
 
 import static eu.domibus.api.crypto.TLSCertificateManager.TLS_TRUSTSTORE_NAME;
+import static eu.domibus.api.multitenancy.DomainService.DEFAULT_DOMAIN;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -130,21 +134,25 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
     @Test
     public void replaceExisting() throws IOException {
         List<TrustStoreRO> entries = tlsTruststoreResource.getTLSTruststoreEntries().getTrustStoreList();
+        Assertions.assertEquals(2, entries.size());
 
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore2.jks")) {
-            MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore2.jks", "gateway_truststore2.jks",
+            MultipartFile multiPartFile = new MockMultipartFile("tls_truststore.jks", "tls_truststore.jks",
                     "octetstream", IOUtils.toByteArray(resourceAsStream));
             tlsTruststoreResource.uploadTLSTruststoreFile(multiPartFile, "test123", false);
 
             List<TrustStoreRO> newEntries = tlsTruststoreResource.getTLSTruststoreEntries().getTrustStoreList();
 
-            Assertions.assertNotEquals(entries.size(), newEntries.size());
+            Assertions.assertEquals(9, newEntries.size());
         }
     }
 
     @Test
-    public void uploadStoreWhenNoClientAuthFileExists() throws IOException {
-        renameClientAuthFile();
+    public void uploadStoreWhenNoTrustStoreIsConfigured() throws IOException {
+        final String initialTruststoreLocation = domibusPropertyProvider.getProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION);
+
+        //change the truststore location to a non-existing one
+        domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, "keystores/non_existent_gateway_truststore.jks");
 
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore2.jks")) {
             MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore2.jks", "gateway_truststore2.jks",
@@ -155,12 +163,16 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
 
             Assertions.assertEquals(9, newEntries.size());
         } finally {
-            restoreClientAuthFile();
+            if(StringUtils.isNotBlank(initialTruststoreLocation)) {
+                domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, initialTruststoreLocation);
+            }
+
         }
     }
     @Test
     public void setAnew() throws IOException {
-        try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore.jks")) {
+
+        try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore_original.jks")) {
             MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore.jks", "gateway_truststore.jks",
                     "octetstream", IOUtils.toByteArray(resourceAsStream));
             try {
@@ -312,34 +324,19 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
         }
     }
 
-    private void renameClientAuthFile() {
-        Path source = Paths.get(domibusConfigurationService.getConfigLocation(), "clientauthentication.xml");
-        Path trustFile = Paths.get(domibusConfigurationService.getConfigLocation(), "keystores/tls_truststore.jks");
-        try {
-            Files.move(source, source.resolveSibling("clientauthentication_back.xml"));
-            Files.move(trustFile, source.resolveSibling("tls_truststore_back.jks"));
-        } catch (IOException e) {
-            int i = 1;
-        }
-    }
-
-    private void restoreClientAuthFile() {
-        Path source = Paths.get(domibusConfigurationService.getConfigLocation(), "clientauthentication_back.xml");
-        Path trustFile = Paths.get(domibusConfigurationService.getConfigLocation(), "keystores/tls_truststore_back.jks");
-        try {
-            Files.move(source, source.resolveSibling("clientauthentication.xml"));
-            Files.move(trustFile, source.resolveSibling("tls_truststore.jks"));
-        } catch (IOException e) {
-            int i = 1;
-        }
-    }
-
     private void resetInitialTruststore() {
         try {
             String storePassword = "test123";
-            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_original.jks");
+            String relativePath = KEYSTORES + "/gateway_truststore_original.jks";
+
+            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), relativePath);
             byte[] content = Files.readAllBytes(path);
-            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword);
+
+            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, KEYSTORES + "/mykeystore.jks");
+            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE, "jks");
+            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, "test123");
+
+            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_TRUSTSTORE_NAME, KEYSTORES + "/mykeystore.jks", content, storePassword);
             tlsCertificateManager.replaceTrustStore(storeInfo);
         } catch (Exception e) {
             LOG.info("Error restoring initial keystore", e);

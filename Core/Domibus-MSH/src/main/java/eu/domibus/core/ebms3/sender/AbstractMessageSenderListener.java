@@ -42,13 +42,9 @@ public abstract class AbstractMessageSenderListener implements MessageListener {
         String messageId = null;
         Long messageEntityId = null;
 
-        int retryCount = 0;
         String domainCode = null;
         try {
             messageId = message.getStringProperty(MessageConstants.MESSAGE_ID);
-            if (message.propertyExists(MessageConstants.RETRY_COUNT)) {
-                retryCount = message.getIntProperty(MessageConstants.RETRY_COUNT);
-            }
             messageEntityId = Long.valueOf(message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID));
             domainCode = message.getStringProperty(MessageConstants.DOMAIN);
         } catch (final NumberFormatException nfe) {
@@ -82,7 +78,7 @@ public abstract class AbstractMessageSenderListener implements MessageListener {
         getLogger().putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
         getLogger().debug("Sending message ID [{}] for domain [{}]", messageId, domainCode);
       
-        sendUserMessage(messageId, messageEntityId, retryCount);
+        sendUserMessage(messageId, messageEntityId);
 
         getLogger().debug("Finished sending message ID [{}] for domain [{}]", messageId, domainCode);
     }
@@ -112,5 +108,5 @@ public abstract class AbstractMessageSenderListener implements MessageListener {
 
     public abstract DomibusLogger getLogger();
 
-    public abstract void sendUserMessage(final String messageId, Long messageEntityId, int retryCount);
+    public abstract void sendUserMessage(final String messageId, Long messageEntityId);
 }
