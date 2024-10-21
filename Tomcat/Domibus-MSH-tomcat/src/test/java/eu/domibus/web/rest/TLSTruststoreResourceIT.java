@@ -266,11 +266,11 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
         byte[] content = {1, 0, 1};
         String filename = "file";
         MockMultipartFile truststoreFile = new MockMultipartFile("file", filename, "octetstream", content);
-        if (areSecurityProfilesUsed) {
-            tlsTruststoreResource.addTLSCertificate(truststoreFile, "red_gw", SecurityProfile.RSA, CertificatePurpose.ENCRYPT);
-        } else {
+//        if (areSecurityProfilesUsed) {
+//            tlsTruststoreResource.addTLSCertificate(truststoreFile, "red_gw", SecurityProfile.RSA, CertificatePurpose.ENCRYPT);
+//        } else {
             tlsTruststoreResource.addTLSCertificate(truststoreFile, "tlscert");
-        }
+//        }
     }
 
     @Test
@@ -317,11 +317,11 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
     }
 
     public void removeTLSCertificate(boolean areSecurityProfilesUsed) {
-        if (areSecurityProfilesUsed) {
-            tlsTruststoreResource.removeTLSCertificate("tlscert", SecurityProfile.RSA, CertificatePurpose.ENCRYPT);
-        } else {
+//        if (areSecurityProfilesUsed) {
+//            tlsTruststoreResource.removeTLSCertificate("tlscert", SecurityProfile.RSA, CertificatePurpose.ENCRYPT);
+//        } else {
             tlsTruststoreResource.removeTLSCertificate("tlscert");
-        }
+//        }
     }
 
     private void resetInitialTruststore() {

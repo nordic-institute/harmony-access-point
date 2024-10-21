@@ -176,11 +176,11 @@ public abstract class TruststoreResourceBase extends BaseResource {
 
     protected abstract boolean doAddCertificate(String alias, byte[] fileContent);
 
-    protected String removeCertificate(String partyName, SecurityProfile securityProfile, CertificatePurpose certificatePurpose) {
-        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfile, certificatePurpose);
-
-        return removeCertificate(alias);
-    }
+//    protected String removeCertificate(String partyName, SecurityProfile securityProfile, CertificatePurpose certificatePurpose) {
+//        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfile, certificatePurpose);
+//
+//        return removeCertificate(alias);
+//    }
 
     //TODO: remove with EDELIVERY-11496
     protected String removeCertificate(String alias) {
