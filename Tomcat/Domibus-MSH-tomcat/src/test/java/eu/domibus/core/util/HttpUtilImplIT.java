@@ -7,6 +7,8 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.util.HttpUtil;
 import eu.domibus.ext.services.CacheExtService;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +24,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
  * @since 5.2
  */
 class HttpUtilImplIT extends AbstractTomcatTestIT {
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(HttpUtilImplIT.class);
+
     public static final String MOCKED_CLR_CONTENT = "Mocked CLR content";
     public static final String STORE_PASSWORD = "test123";
 
@@ -99,8 +103,9 @@ class HttpUtilImplIT extends AbstractTomcatTestIT {
 
         WireMockServer wireMockServer = new WireMockServer(wireMockConfiguration);
         wireMockServer.start();
+        LOG.info("WireMock is running. Port: [{}], isHttpsEnabled: [{}], baseUrl: [{}]", wireMockServer.httpsPort(), wireMockServer.isHttpsEnabled(), wireMockServer.baseUrl());
+
         WireMock.configureFor("https", "localhost", wireMockServer.httpsPort());
-        System.out.println("WireMock is running on port: " + wireMockServer.httpsPort());
 
         wireMockServer.stubFor(WireMock.get(urlEqualTo("/"))
                 .willReturn(aResponse()
