@@ -11,6 +11,8 @@ import * as FileSaver from 'file-saver';
 
 @Injectable()
 export class TrustStoreService {
+  securityProfiles: String[];
+  certificatePurposes: String[];
 
   constructor(private http: HttpClient, private alertService: AlertService) {
   }
@@ -41,5 +43,21 @@ export class TrustStoreService {
 
   reloadStore(url = 'rest/internal/admin/truststore/reset') {
     return this.http.post<any>(url, null).toPromise();
+  }
+
+  async getSecurityProfiles(): Promise<String[]> {
+    if (this.securityProfiles) {
+      return this.securityProfiles;
+    }
+    this.securityProfiles = await this.http.get<String[]>('rest/internal/admin/truststore/securityProfiles').toPromise();
+    return this.securityProfiles;
+  }
+
+  async getCertificatePurposes() {
+    if (this.certificatePurposes) {
+      return this.certificatePurposes;
+    }
+    this.certificatePurposes = await this.http.get<String[]>('rest/internal/admin/truststore/certificatePurposes').toPromise();
+    return this.certificatePurposes;
   }
 }

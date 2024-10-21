@@ -1,8 +1,15 @@
-import {Component, Inject, ViewChild} from '@angular/core';
-import { MatDialogRef } from '@angular/material/dialog';
+import {Component, Inject, OnInit, ViewChild} from '@angular/core';
+import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {TrustStoreService} from '../support/trustore.service';
-import {AbstractControl, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, NgControl, NgForm, Validators} from '@angular/forms';
-import {MAT_DIALOG_DATA} from '@angular/material/dialog';
+import {
+  AbstractControl,
+  NgControl,
+  NgForm,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+  Validators
+} from '@angular/forms';
 
 @Component({
   selector: 'app-certificate-upload',
@@ -10,18 +17,30 @@ import {MAT_DIALOG_DATA} from '@angular/material/dialog';
   styleUrls: ['./certificate-upload.component.css'],
   providers: [TrustStoreService]
 })
-export class CertificateUploadComponent {
+export class CertificateUploadComponent implements OnInit {
 
   truststoreForm: UntypedFormGroup;
   selectedFileName: string;
   fileSelected = false;
 
   @ViewChild('fileInput') fileInput;
+  securityProfiles: String[];
+  certificatePurposes: String[];
 
-  constructor(public dialogRef: MatDialogRef<CertificateUploadComponent>, private fb: UntypedFormBuilder, @Inject(MAT_DIALOG_DATA) public data: any) {
+  constructor(public dialogRef: MatDialogRef<CertificateUploadComponent>,
+              private fb: UntypedFormBuilder, @Inject(MAT_DIALOG_DATA) public data: any,
+              private trustStoreService: TrustStoreService) {
     this.truststoreForm = fb.group({
       'alias': new UntypedFormControl('', Validators.required),
+      'securityProfile': new UntypedFormControl(''),
+      'certificatePurpose': new UntypedFormControl(''),
     });
+
+  }
+
+  async ngOnInit() {
+    this.securityProfiles = await this.trustStoreService.getSecurityProfiles();
+    this.certificatePurposes = await this.trustStoreService.getCertificatePurposes();
   }
 
   public isFormValid(): boolean {
@@ -36,7 +55,9 @@ export class CertificateUploadComponent {
     const alias = this.truststoreForm.get('alias').value;
     const result = {
       file: fileToUpload,
-      alias: alias
+      partyName: alias,
+      securityProfile: 'RSA',
+      certificatePurpose: 'SIGN'
     };
     this.dialogRef.close(result);
   }

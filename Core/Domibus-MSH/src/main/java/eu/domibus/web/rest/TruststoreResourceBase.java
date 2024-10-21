@@ -182,7 +182,6 @@ public abstract class TruststoreResourceBase extends BaseResource {
 //        return removeCertificate(alias);
 //    }
 
-    //TODO: remove with EDELIVERY-11496
     protected String removeCertificate(String alias) {
         if (StringUtils.isBlank(alias)) {
             throw new RequestValidationException("Please provide an alias for the certificate.");

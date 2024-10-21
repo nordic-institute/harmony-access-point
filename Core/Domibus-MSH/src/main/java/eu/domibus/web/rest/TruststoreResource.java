@@ -101,13 +101,6 @@ public class TruststoreResource extends TruststoreResourceBase {
                 .setTrustStoreList(getTrustStoreEntries());
     }
 
-    @PostMapping(value = "/entries")
-    public String addDomibusCertificate(@RequestPart("file") MultipartFile certificateFile,
-                                        @RequestParam("alias") @Valid @NotNull String alias)
-            throws RequestValidationException {
-        return addCertificate(certificateFile, alias);
-    }
-
     @GetMapping(value = {"/securityProfiles"})
     public List<SecurityProfile> getSecurityProfiles() {
         return Arrays.asList(SecurityProfile.values());
@@ -118,14 +111,20 @@ public class TruststoreResource extends TruststoreResourceBase {
         return Arrays.asList(CertificatePurpose.values());
     }
 
+    @PostMapping(value = "/entries")
+    public String addDomibusCertificate(@RequestPart("file") MultipartFile certificateFile,
+                                        @RequestParam("alias") @Valid @NotNull String alias)
+            throws RequestValidationException {
+        return addCertificate(certificateFile, alias);
+    }
 
     @PostMapping(value = "/certificates")
     public String addDomibusCertificate(@RequestPart("file") MultipartFile certificateFile,
                                         @RequestParam("partyName") @Valid @NotNull String partyName,
-                                        @RequestParam("securityProfile") @Valid @NotNull SecurityProfile securityProfileDTO,
+                                        @RequestParam("securityProfile") @Valid @NotNull SecurityProfile securityProfile,
                                         @RequestParam("certificatePurpose") @Valid @NotNull CertificatePurpose certificatePurpose)
             throws RequestValidationException {
-        return addCertificate(certificateFile, partyName, securityProfileDTO, certificatePurpose);
+        return addCertificate(certificateFile, partyName, securityProfile, certificatePurpose);
     }
 
     @DeleteMapping(value = "/entries/{alias:.+}")
