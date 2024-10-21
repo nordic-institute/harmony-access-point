@@ -9,6 +9,7 @@ import java.util.List;
 
 /**
  * "Orchestrator"/facade class that connects the dots between clientauthentication.xml properties and certificate server
+ * This should be used only for one-way or two-way SSL between access points
  *
  * @author Ion Perpegel
  * @since 5.0

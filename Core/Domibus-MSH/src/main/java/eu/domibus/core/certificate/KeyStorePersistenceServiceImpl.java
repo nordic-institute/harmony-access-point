@@ -37,8 +37,7 @@ import java.security.cert.CertificateException;
 import java.util.Arrays;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTORE_NAME;
-import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
+import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.*;
 
 /**
  * @author Ion Perpegel
@@ -89,6 +88,10 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
     @Override
     public KeystorePersistenceInfo getKeyStorePersistenceInfo() {
         return new KeyStorePersistenceInfoImpl();
+    }
+
+    public KeystorePersistenceInfo getTLSGenericTrustStorePersistenceInfo() {
+        return new TLSGenericTrustStorePersistenceInfoImpl();
     }
 
     @Override
@@ -343,6 +346,64 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
         @Override
         public void updateFileLocation(String fileLocation) {
             domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_KEYSTORE_LOCATION, fileLocation);
+        }
+
+        @Override
+        public boolean isDownloadable() {
+            return true;
+        }
+
+        @Override
+        public boolean isReadOnly() {
+            return false;
+        }
+    }
+
+    class TLSGenericTrustStorePersistenceInfoImpl implements KeystorePersistenceInfo {
+
+        @Override
+        public String getName() {
+            return DOMIBUS_TLS_GENERIC_TRUSTSTORE_NAME;
+        }
+
+        @Override
+        public boolean isOptional() {
+            return true;
+        }
+
+        @Override
+        public String getFileLocation() {
+            return domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_LOCATION);
+        }
+
+        @Override
+        public String getType() {
+            return domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_TYPE);
+        }
+
+        @Override
+        public String getPassword() {
+            return domibusRawPropertyProvider.getRawPropertyValue(DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PASSWORD);
+        }
+
+        @Override
+        public String toString() {
+            return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
+        }
+
+        @Override
+        public void updatePassword(String password) {
+            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PASSWORD, password);
+        }
+
+        @Override
+        public void updateType(String type) {
+            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_TYPE, type);
+        }
+
+        @Override
+        public void updateFileLocation(String fileLocation) {
+            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_LOCATION, fileLocation);
         }
 
         @Override

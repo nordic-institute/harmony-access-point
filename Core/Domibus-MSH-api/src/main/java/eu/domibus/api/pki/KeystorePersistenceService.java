@@ -11,6 +11,8 @@ public interface KeystorePersistenceService {
 
     KeystorePersistenceInfo getKeyStorePersistenceInfo();
 
+    KeystorePersistenceInfo getTLSGenericTrustStorePersistenceInfo();
+
     KeyStoreContentInfo loadStore(KeystorePersistenceInfo keystorePersistenceInfo);
 
     void saveStoreFromDBToDisk(KeystorePersistenceInfo keystorePersistenceInfo);

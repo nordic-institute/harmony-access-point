@@ -39,6 +39,7 @@ public class MultiDomainCryptoServiceImpl implements MultiDomainCryptoService {
 
     public static final String DOMIBUS_TRUSTSTORE_NAME = "domibus.truststore";
     public static final String DOMIBUS_KEYSTORE_NAME = "domibus.keystore";
+    public static final String DOMIBUS_TLS_GENERIC_TRUSTSTORE_NAME = "domibus.tls.generic.truststore";
     public static final String CERT_VALIDATION_BY_ALIAS = "certValidationByAlias";
 
     protected volatile Map<Domain, DomainCryptoService> domainCertificateProviderMap = new HashMap<>();

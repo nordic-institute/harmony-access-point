@@ -15,6 +15,7 @@
     <cache uses-template="ttl-3600-heap-5000" alias="policyCache"/>
     <cache uses-template="ttl-3600-heap-5000" alias="backendFilterCache"/>
     <cache uses-template="ttl-3600-heap-5000" alias="tlsCache"/>
+    <cache uses-template="ttl-3600-heap-5000" alias="tlsGenericCache"/>
     <cache uses-template="ttl-3600-heap-5000" alias="certValidationByAlias"/>
     <cache uses-template="ttl-3600-heap-5000" alias="crlByCert"/>
     <cache uses-template="ttl-3600-heap-5000" alias="dispatchClient"/>

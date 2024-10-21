@@ -6,7 +6,8 @@ import org.apache.cxf.configuration.security.TLSClientParametersType;
 import java.util.Optional;
 
 /**
- * Retrieves tls truststore itself and its parameters from clientauthentication.xml gived a domain
+ * Retrieves tls truststore itself and its parameters from clientauthentication.xml given a domain
+ * This should be used only for one-way or two-way SSL between access points
  *
  * @author François Gautier
  * @author Ion Perpegel
