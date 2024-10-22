@@ -102,7 +102,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
 
         final boolean storedInDatabase = domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase();
 
-         try (final InputStream inputStream = partInfo.getPayloadDatahandler().getInputStream()) {
+        try (final InputStream inputStream = partInfo.getPayloadDatahandler().getInputStream()) {
             FileWriteResult fileWriteResult = saveIncomingFile(payloadRelativeLocation, inputStream, encryptionActive, domibusPayloadManagerSpiForCurrentDomain, partInfo.getCompressed());
             partInfo.setLength(fileWriteResult.getTotalWrittenBytes());
             partInfo.setEncrypted(encryptionActive);
@@ -139,20 +139,22 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
 
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
-        if(BooleanUtils.isTrue(compressed)) {
+        if (BooleanUtils.isTrue(compressed)) {
             inputStream = new GZIPInputStream(inputStream);
         }
 
+        OutputStream originalOutputStream = null;
         OutputStream outputStream = null;
         try {
-            outputStream = domibusPayloadManagerSpiForCurrentDomain.getStreamForStoringPayload(currentDomain.getCode(), relativeFileLocation);
+            originalOutputStream = domibusPayloadManagerSpiForCurrentDomain.getStreamForStoringPayload(currentDomain.getCode(), relativeFileLocation);
+            outputStream = originalOutputStream;
 
             if (encryptionActive) {
                 LOG.debug("Using encryption for file [{}]", relativeFileLocation);
                 final Cipher encryptCipherForPayload = payloadEncryptionActive.getEncryptCipherForPayload();
                 outputStream = new CipherOutputStream(outputStream, encryptCipherForPayload);
             }
-            if(BooleanUtils.isTrue(compressed)) {
+            if (BooleanUtils.isTrue(compressed)) {
                 outputStream = new GZIPOutputStream(outputStream);
             }
             final long total = IOUtils.copy(inputStream, outputStream, DEFAULT_BUFFER_SIZE);
@@ -160,7 +162,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
 
             if (domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
                 //we need to get the byte array from the underlying ByteArrayOutputStream so that we can write the bytes in the database
-                ByteArrayOutputStream byteArrayOutputStream = (ByteArrayOutputStream) outputStream;
+                ByteArrayOutputStream byteArrayOutputStream = (ByteArrayOutputStream) originalOutputStream;
                 final byte[] byteArray = byteArrayOutputStream.toByteArray();
                 return new FileWriteResult(total, byteArray);
             } else {
@@ -220,12 +222,12 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
     }
 
     protected FileWriteResult saveOutgoingFile(String relativeFileLocation,
-                                      PartInfo partInfo,
-                                      InputStream is,
-                                      UserMessage userMessage,
-                                      final LegConfiguration legConfiguration,
-                                      final Boolean encryptionActive,
-                                      DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain) throws IOException, EbMS3Exception {
+                                               PartInfo partInfo,
+                                               InputStream is,
+                                               UserMessage userMessage,
+                                               final LegConfiguration legConfiguration,
+                                               final Boolean encryptionActive,
+                                               DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain) throws IOException, EbMS3Exception {
         boolean useCompression = compressionService.handleCompression(userMessage.getMessageId(), partInfo, legConfiguration);
         LOG.debug("Compression for message with id: [{}] applied: [{}]", userMessage.getMessageId(), useCompression);
 
