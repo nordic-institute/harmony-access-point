@@ -1,6 +1,6 @@
 package eu.domibus.core.ebms3.sender.client;
 
-import eu.domibus.api.crypto.TLSCertificateManager;
+import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxy;
@@ -42,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class DispatchClientDefaultProviderTest {
 
     @Injectable
-    private TLSCertificateManager tlsCertificateManager;
+    private TLSMshCertificateManager tlsMshCertificateManager;
 
     @Injectable
     private Executor taskExecutor;
@@ -155,7 +155,7 @@ public class DispatchClientDefaultProviderTest {
             dispatchClientDefaultProvider.setHttpClientPolicy(httpClientPolicy);
             times = 1;
 
-            tlsCertificateManager.getTlsClientParameters(domain);
+            tlsMshCertificateManager.getTlsClientParameters(domain);
             times = 1;
             result = tlsClientParameters;
 

@@ -18,9 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
  * Pay attention with using gateway_truststore.jks because it will be overridden by 'uploadTruststore'
  */
 @EnableMethodSecurity
-public class TLSTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
+public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     @Autowired
-    private TLSTrustStoreExtResource tlsTrustStoreExtResource;
+    private TLSMshTrustStoreExtResource tlsMshTrustStoreExtResource;
 
     public static final String TEST_ENDPOINT_RESOURCE = "/ext/tlstruststore";
     public static final String TEST_ENDPOINT_DOWNLOAD = TEST_ENDPOINT_RESOURCE + "/download";

@@ -1,6 +1,6 @@
 package eu.domibus.web.rest;
 
-import eu.domibus.api.crypto.TLSCertificateManager;
+import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.KeyStoreContentInfo;
@@ -17,7 +17,6 @@ import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.web.rest.error.ErrorHandlerService;
 import eu.domibus.web.rest.ro.TrustStoreListRO;
-import eu.domibus.web.rest.ro.TrustStoreRO;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +26,7 @@ import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
 import java.util.List;
 
-import static eu.domibus.api.crypto.TLSCertificateManager.TLS_TRUSTSTORE_NAME;
+import static eu.domibus.api.crypto.TLSMshCertificateManager.TLS_MSH_TRUSTSTORE_NAME;
 
 /**
  * @author Ion Perpegel
@@ -35,23 +34,23 @@ import static eu.domibus.api.crypto.TLSCertificateManager.TLS_TRUSTSTORE_NAME;
  */
 @RestController
 @RequestMapping(value = "/rest/internal/admin/tlstruststore")
-public class TLSTruststoreResource extends TruststoreResourceBase {
+public class TLSMshTruststoreResource extends TruststoreResourceBase {
 
-    private final TLSCertificateManager tlsCertificateManager;
+    private final TLSMshCertificateManager tlsMshCertificateManager;
 
-    public TLSTruststoreResource(TLSCertificateManager tlsCertificateManager,
-                                 PartyCoreMapper coreMapper,
-                                 ErrorHandlerService errorHandlerService,
-                                 MultiPartFileUtil multiPartFileUtil,
-                                 AuditService auditService,
-                                 DomainContextProvider domainContextProvider,
-                                 DomibusConfigurationService domibusConfigurationService,
-                                 CertificateHelper certificateHelper,
-                                 KeystorePersistenceService keystorePersistenceService,
-                                 SecurityProfileService securityProfileService) {
+    public TLSMshTruststoreResource(TLSMshCertificateManager tlsMshCertificateManager,
+                                    PartyCoreMapper coreMapper,
+                                    ErrorHandlerService errorHandlerService,
+                                    MultiPartFileUtil multiPartFileUtil,
+                                    AuditService auditService,
+                                    DomainContextProvider domainContextProvider,
+                                    DomibusConfigurationService domibusConfigurationService,
+                                    CertificateHelper certificateHelper,
+                                    KeystorePersistenceService keystorePersistenceService,
+                                    SecurityProfileService securityProfileService) {
         super(coreMapper, errorHandlerService, multiPartFileUtil, auditService, domainContextProvider, domibusConfigurationService,
                 certificateHelper, keystorePersistenceService, securityProfileService);
-        this.tlsCertificateManager = tlsCertificateManager;
+        this.tlsMshCertificateManager = tlsMshCertificateManager;
     }
 
     @PostMapping()
@@ -108,32 +107,32 @@ public class TLSTruststoreResource extends TruststoreResourceBase {
 
     @Override
     protected void doUploadStore(KeyStoreContentInfo storeInfo) {
-        tlsCertificateManager.replaceTrustStore(storeInfo);
+        tlsMshCertificateManager.replaceTrustStore(storeInfo);
     }
 
     @Override
     protected KeyStoreContentInfo getTrustStoreContent() {
-        return tlsCertificateManager.getTruststoreContent();
+        return tlsMshCertificateManager.getTruststoreContent();
     }
 
     @Override
     protected List<TrustStoreEntry> doGetStoreEntries() {
-        return tlsCertificateManager.getTrustStoreEntries();
+        return tlsMshCertificateManager.getTrustStoreEntries();
     }
 
     @Override
     protected String getStoreName() {
-        return TLS_TRUSTSTORE_NAME;
+        return TLS_MSH_TRUSTSTORE_NAME;
     }
 
     @Override
     protected boolean doAddCertificate(String alias, byte[] fileContent) {
-        return tlsCertificateManager.addCertificate(fileContent, alias);
+        return tlsMshCertificateManager.addCertificate(fileContent, alias);
     }
 
     @Override
     protected boolean doRemoveCertificate(String alias) {
-        return tlsCertificateManager.removeCertificate(alias);
+        return tlsMshCertificateManager.removeCertificate(alias);
     }
 
 }

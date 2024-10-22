@@ -15,10 +15,10 @@ import java.util.List;
  * @author Ion Perpegel
  * @since 5.0
  */
-public interface TLSCertificateManager extends DomainsAware {
+public interface TLSMshCertificateManager extends DomainsAware {
 
-    String TLS_TRUSTSTORE_NAME = "TLS.truststore";
-    String TLS_KEYSTORE_NAME = "TLS.keystore";
+    String TLS_MSH_TRUSTSTORE_NAME = "TLS.MSH.truststore";
+    String TLS_MSH_KEYSTORE_NAME = "TLS.MSH.keystore";
 
     /**
      * Replaces the truststore pointed by the store info with the one provided as parameters

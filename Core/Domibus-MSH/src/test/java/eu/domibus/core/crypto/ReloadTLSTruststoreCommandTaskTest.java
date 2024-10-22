@@ -19,7 +19,7 @@ public class ReloadTLSTruststoreCommandTaskTest {
     ReloadTLSTruststoreCommandTask reloadTLSTruststoreCommandTask;
 
     @Injectable
-    TLSCertificateManagerHelper tlsCertificateManagerHelper;
+    TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper;
 
     @Injectable
     DomainContextProvider domainContextProvider;
@@ -46,7 +46,7 @@ public class ReloadTLSTruststoreCommandTaskTest {
         reloadTLSTruststoreCommandTask.execute(new HashMap<>());
 
         new Verifications() {{
-            tlsCertificateManagerHelper.resetCache(domainCode);
+            tlsMshCertificateManagerHelper.resetCache(domainCode);
         }};
     }
 }

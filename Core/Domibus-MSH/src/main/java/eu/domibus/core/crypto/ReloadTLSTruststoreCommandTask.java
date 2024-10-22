@@ -20,11 +20,11 @@ public class ReloadTLSTruststoreCommandTask implements CommandTask {
 
     private static final DomibusLogger LOGGER = DomibusLoggerFactory.getLogger(ReloadTLSTruststoreCommandTask.class);
 
-    private final TLSCertificateManagerHelper tlsCertificateManagerHelper;
+    private final TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper;
     private final DomainContextProvider domainContextProvider;
 
-    public ReloadTLSTruststoreCommandTask(TLSCertificateManagerHelper tlsCertificateManagerHelper, DomainContextProvider domainContextProvider) {
-        this.tlsCertificateManagerHelper = tlsCertificateManagerHelper;
+    public ReloadTLSTruststoreCommandTask(TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper, DomainContextProvider domainContextProvider) {
+        this.tlsMshCertificateManagerHelper = tlsMshCertificateManagerHelper;
         this.domainContextProvider = domainContextProvider;
     }
 
@@ -38,6 +38,6 @@ public class ReloadTLSTruststoreCommandTask implements CommandTask {
         LOGGER.debug("Resetting TLS truststore cache command.");
 
         Domain currentDomain = domainContextProvider.getCurrentDomain();
-        tlsCertificateManagerHelper.resetCache(currentDomain.getCode());
+        tlsMshCertificateManagerHelper.resetCache(currentDomain.getCode());
     }
 }
