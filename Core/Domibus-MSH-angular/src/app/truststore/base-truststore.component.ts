@@ -233,8 +233,7 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
     }
   }
 
-  protected async uploadFile(comp: ComponentType<unknown>, urlFn: Function) {
-    console.log('urlFn=', urlFn)
+  protected async uploadFile(comp: ComponentType<unknown>, getUrlFn: Function) {
     let config = {data: this.getUploadDialogParams()};
     let params = await this.dialogsService.open(comp, config).afterClosed().toPromise();
     if (params == null) {
@@ -245,8 +244,8 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
       super.isLoading = true;
       await this.fileUploadValidatorService.validateFileSize(params.file);
       console.log('uploadFile params=', params);
-      let boundUrlFn = urlFn.bind(this); // Bind the function to the original context
-      let res = await this.truststoreService.uploadFile(boundUrlFn(params), params);
+      let boundGetUrlFn = getUrlFn.bind(this); // Bind the function to the original context
+      let res = await this.truststoreService.uploadFile(boundGetUrlFn(params), params);
       this.alertService.success(res);
 
       await this.getTrustStoreEntries();

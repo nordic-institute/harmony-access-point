@@ -84,25 +84,10 @@ public class TLSTruststoreResource extends TruststoreResourceBase {
         return addCertificate(certificateFile, alias);
     }
 
-//    @PostMapping(value = "/certificates")
-//    public String addTLSCertificate(@RequestPart("file") MultipartFile certificateFile,
-//                                    @RequestParam("partyName") @Valid @NotNull String partyName,
-//                                    @RequestParam("securityProfile") @Valid @NotNull SecurityProfile securityProfile,
-//                                    @RequestParam("certificatePurpose") @Valid @NotNull CertificatePurpose certificatePurpose) throws RequestValidationException {
-//        return addCertificate(certificateFile, partyName, securityProfile, certificatePurpose);
-//    }
-
     @DeleteMapping(value = "/entries/{alias:.+}")
     public String removeTLSCertificate(@PathVariable String alias) throws RequestValidationException {
         return removeCertificate(alias);
     }
-
-//    @DeleteMapping(value = "/certificates/{partyName:.+}")
-//    public String removeTLSCertificate(@PathVariable String partyName,
-//                                       @RequestParam("securityProfile") @Valid @NotNull SecurityProfile securityProfile,
-//                                       @RequestParam("certificatePurpose") @Valid @NotNull CertificatePurpose certificatePurpose) throws RequestValidationException {
-//        return removeCertificate(partyName, securityProfile, certificatePurpose);
-//    }
 
     @Override
     protected void doUploadStore(KeyStoreContentInfo storeInfo) {
