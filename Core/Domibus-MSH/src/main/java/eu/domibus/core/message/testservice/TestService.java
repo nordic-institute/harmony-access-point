@@ -56,6 +56,7 @@ public class TestService {
     private static final String MESSAGE_PROPERTY_KEY_FINAL_RECIPIENT = "finalRecipient";
 
     public static final String BACKEND_NAME = "TestService";
+
     public static final String NO_PARTY_FOUND_WITH_ID_VALUE = "No Party found with id value [{}]";
 
     private final PModeProvider pModeProvider;
@@ -284,7 +285,7 @@ public class TestService {
         Submission.TypedProperty objTypedProperty = new Submission.TypedProperty("MimeType", "text/xml");
         Collection<Submission.TypedProperty> listTypedProperty = new ArrayList<>();
         listTypedProperty.add(objTypedProperty);
-        Submission.Payload objPayload1 = new Submission.Payload("cid:message", payLoadDataHandler, listTypedProperty, false, null, null, TEST_PAYLOAD.getBytes().length);
+        Submission.Payload objPayload1 = new Submission.Payload("cid:message", payLoadDataHandler, listTypedProperty, false, null, null);
         submission.addPayload(objPayload1);
 
         // Set Sender

@@ -4,7 +4,6 @@ import eu.domibus.common.MSHRole;
 import eu.domibus.ext.domain.PartInfoDTO;
 import eu.domibus.ext.exceptions.PayloadExtException;
 
-import javax.activation.DataHandler;
 import java.io.InputStream;
 
 /**
@@ -26,6 +25,4 @@ public interface PayloadExtService {
     PartInfoDTO getPayload(Long messageEntityId, String cid) throws PayloadExtException;
 
     PartInfoDTO getPayload(String messageId, MSHRole role, String cid) throws PayloadExtException;
-
-    long getLength(DataHandler inputStream);
 }

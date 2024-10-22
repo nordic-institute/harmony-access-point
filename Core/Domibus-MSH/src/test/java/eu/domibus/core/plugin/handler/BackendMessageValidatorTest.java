@@ -838,7 +838,7 @@ class BackendMessageValidatorTest {
 
         List<Submission.Payload> payloadSet = new ArrayList<>();
         for (int i = 0; i < (DomibusGeneralConstants.DOMIBUS_MAX_ATTACHMENT_COUNT + 1); i++) {
-            Submission.Payload mockPayload = new Submission.Payload(Integer.toString(i), null, null, true, null, null, 0);
+            Submission.Payload mockPayload = new Submission.Payload(Integer.toString(i), null, null, true, null, null);
             payloadSet.add(mockPayload);
         }
 

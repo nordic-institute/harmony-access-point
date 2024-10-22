@@ -4,7 +4,6 @@ package eu.domibus.plugin.jms;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.ext.services.FileUtilExtService;
-import eu.domibus.ext.services.PayloadExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ProcessingType;
@@ -53,9 +52,6 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
 
     @Autowired
     protected FileUtilExtService fileUtilExtService;
-
-    @Autowired
-    protected PayloadExtService payloadExtService;
 
     /**
      * Transforms {@link eu.domibus.plugin.Submission} to {@link javax.jms.MapMessage}
@@ -477,10 +473,8 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
         DataHandler payloadDataHandler = getPayloadDataHandler(messageIn, mimeType, payloadNameFormat);
 
         boolean inBody = (i == 1 && "true".equalsIgnoreCase(bodyloadEnabled));
-
         final String contentId = trim(messageIn.getStringProperty(payloadMimeContentIdPropName));
-        long length = payloadExtService.getLength(payloadDataHandler);
-        target.addPayload(contentId, payloadDataHandler, partProperties, inBody, null, null, length);
+        target.addPayload(contentId, payloadDataHandler, partProperties, inBody, null, null);
     }
 
     private DataHandler getPayloadDataHandler(MapMessage messageIn, String mimeType, String propPayload) throws JMSException {

@@ -181,9 +181,6 @@ class UserMessagePayloadServiceTest {
             soapRequestMessage.getAttachments();
             result = attachmentPartIterator;
 
-            userMessagePayloadService.getLength(attachmentPart2DH);
-            result = 1000L;
-
             partPropertyDictionaryService.findOrCreatePartProperty(anyString, anyString, anyString);
             result = new PartProperty();
             times = 1;

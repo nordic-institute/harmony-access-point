@@ -3,7 +3,6 @@ package eu.domibus.plugin.ws.webservice.deprecated;
 
 import eu.domibus.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.*;
 import eu.domibus.ext.services.FileUtilExtService;
-import eu.domibus.ext.services.PayloadExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
@@ -33,10 +32,7 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(StubDtoTransformer.class);
 
     @Autowired
-    protected FileUtilExtService fileUtilExtService;
-
-    @Autowired
-    protected PayloadExtService payloadExtService;
+    FileUtilExtService fileUtilExtService;
 
     @Override
     public UserMessage transformFromSubmission(final Submission submission, final UserMessage target) {
@@ -256,8 +252,7 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
                     properties.add(new Submission.TypedProperty(propertyName, propertyValue, trim(property.getType())));
                 }
             }
-
-            result.addPayload(extPartInfo.getHref(), extPartInfo.getPayloadDatahandler(), properties, extPartInfo.isInBody(), null, null, payloadExtService.getLength(extPartInfo.getPayloadDatahandler()));
+            result.addPayload(extPartInfo.getHref(), extPartInfo.getPayloadDatahandler(), properties, extPartInfo.isInBody(), null, null);
         }
     }
 }

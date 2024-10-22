@@ -91,8 +91,6 @@ public class MessagingServiceImpl implements MessagingService {
         final Boolean testMessage = checkTestMessage(userMessage.getServiceValue(), userMessage.getActionValue());
         userMessage.setTestMessage(testMessage);
 
-        partInfoService.validatePayloadSize(legConfiguration, partInfoList);
-
         if (MSHRole.SENDING == mshRole && userMessage.isSourceMessage()) {
             final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
@@ -117,6 +115,8 @@ public class MessagingServiceImpl implements MessagingService {
         } else {
             storePayloads(userMessage, partInfoList, mshRole, legConfiguration, backendName);
         }
+
+        partInfoService.validatePayloadSize(legConfiguration, partInfoList);
         LOG.debug("Saving Messaging");
     }
 
