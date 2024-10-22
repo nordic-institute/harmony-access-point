@@ -251,7 +251,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         }
 
         int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
-        ;
+
         LOG.debug("Deleting expired sent failure messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
                 mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
         Date messageRetentionDate = getMessageRetentionDate(messageRetentionMinutes);
@@ -275,6 +275,13 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
               return;
           }
 
+          final int messageRetentionSentSuccessMinutes = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
+          final int messageRetentionSentFailureMinutes = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
+
+          if (messageRetentionSentSuccessMinutes > 0 && messageRetentionSentFailureMinutes > 0) {
+              LOG.debug("Excluding the retention of sent messages. The retention_sent_success and retention_sent_failure is active and the deletion of expired sent messages will perform based on those values.");
+              return;
+          }
           int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
           LOG.debug("Deleting expired sent messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
                   mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
