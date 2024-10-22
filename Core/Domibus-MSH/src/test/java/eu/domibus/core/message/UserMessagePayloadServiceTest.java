@@ -23,7 +23,6 @@ import javax.xml.soap.AttachmentPart;
 import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -129,10 +128,9 @@ class UserMessagePayloadServiceTest {
                 part1,
                 part2);
 
-
         new Expectations(userMessagePayloadService) {{
-            userMessagePayloadService.getBytes((Node) any);
-            result = "test".getBytes(StandardCharsets.UTF_8);
+            userMessagePayloadService.getDataHandler((Node) any);
+            result = dataHandler;
 
             ebms3Messaging.getUserMessage().getMessageInfo().getMessageId();
             result = "messageId";
@@ -218,7 +216,7 @@ class UserMessagePayloadServiceTest {
         }};
 
         EbMS3Exception ebMS3Exception = assertThrows(EbMS3Exception.class, () -> userMessagePayloadService.handlePayloads(soapRequestMessage, ebms3Messaging, null));
-        assertEquals("Payload href is not unique [[cid:message]]", ebMS3Exception.getMessage());
+        assertEquals("Payload href(s) is not unique [[cid:message]]", ebMS3Exception.getMessage());
 
     }
 
@@ -306,7 +304,7 @@ class UserMessagePayloadServiceTest {
                 getPartInfo("href2"),
                 getPartInfo("href2")), MSHRole.SENDING));
 
-        assertEquals("Payload href is not unique [[href1, href2]]", ebMS3Exception.getMessage());
+        assertEquals("Payload href(s) is not unique [[href1, href2]]", ebMS3Exception.getMessage());
     }
 
     private static PartInfo getPartInfo(String href) {

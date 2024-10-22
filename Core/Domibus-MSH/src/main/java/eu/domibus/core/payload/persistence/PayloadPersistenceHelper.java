@@ -10,10 +10,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Service;
 
-import javax.crypto.Cipher;
-import javax.crypto.CipherOutputStream;
 import javax.validation.constraints.NotNull;
-import java.io.OutputStream;
 
 /**
  * @author Cosmin Baciu
@@ -99,12 +96,5 @@ public class PayloadPersistenceHelper {
             throw new InvalidPayloadSizeException("Payload size [" + length + " b] is greater than the maximum value " +
                     "defined [" + maxSize + " kb] for payload [" + partInfo.getHref() + "]", isPayloadSavedAsync);
         }
-    }
-
-    public OutputStream getCipherOutputStream(String relativeFileLocation, OutputStream outputStream) {
-        LOG.debug("Using encryption for file [{}]", relativeFileLocation);
-        final Cipher encryptCipherForPayload = payloadEncryptionService.getEncryptCipherForPayload();
-        outputStream = new CipherOutputStream(outputStream, encryptCipherForPayload); //NOSONAR the stream is closed in the finally block
-        return outputStream;
     }
 }

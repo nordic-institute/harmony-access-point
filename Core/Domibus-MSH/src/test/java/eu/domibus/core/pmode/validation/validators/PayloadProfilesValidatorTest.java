@@ -92,6 +92,7 @@ class PayloadProfilesValidatorTest {
     }
 
     @Test
+
     void test_validatePayloadProfile_MaxSizeNegative() {
         PayloadProfile payloadProfile = getPayloadProfile(-20L);
 
@@ -104,7 +105,7 @@ class PayloadProfilesValidatorTest {
         Assertions.assertEquals(1, validationIssues.size());
 
         new FullVerifications(payloadProfilesValidator) {{
-            payloadProfilesValidator.createIssue(payloadProfile, anyString, anyString);
+            pModeValidationHelper.createValidationIssue(anyString, anyString, anyString, anyString);
         }};
     }
 

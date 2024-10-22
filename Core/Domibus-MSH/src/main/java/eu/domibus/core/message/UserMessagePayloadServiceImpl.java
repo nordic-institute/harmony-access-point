@@ -97,9 +97,7 @@ public class UserMessagePayloadServiceImpl implements UserMessagePayloadService 
                 Node bodyContent = soapUtil.getChildElement(request);
                 LOG.debug("Soap BodyContent when handling payloads: [{}]", bodyContent);
 
-                byte[] byteArray = getBytes(bodyContent);
-                partInfo.setPayloadDatahandler(new DataHandler(new ByteArrayDataSource(byteArray, "text/xml")));
-                partInfo.setLength(byteArray.length);
+                partInfo.setPayloadDatahandler(getDataHandler(bodyContent));
                 partInfo.setInBody(true);
             }
             if (!payloadFound) {
@@ -152,7 +150,7 @@ public class UserMessagePayloadServiceImpl implements UserMessagePayloadService 
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_CID_DUPLICATE, duplicate);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0011)
-                    .message("Payload href is not unique [" + duplicate + "]")
+                    .message("Payload href(s) is not unique [" + duplicate + "]")
                     .mshRole(mshRole)
                     .build();
 
@@ -215,14 +213,15 @@ public class UserMessagePayloadServiceImpl implements UserMessagePayloadService 
         return cid == null || cid.isEmpty() || cid.startsWith(HASH_SIGN);
     }
 
-    protected byte[] getBytes(Node bodyContent) throws TransformerException {
+    protected DataHandler getDataHandler(Node bodyContent) throws TransformerException {
         final Source source = new DOMSource(bodyContent);
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         final Result result = new StreamResult(out);
         final Transformer transformer = xmlUtil.getTransformerFactory().newTransformer();
         transformer.transform(source, result);
-        return out.toByteArray();
+        return new DataHandler(new ByteArrayDataSource(out.toByteArray(), "text/xml"));
     }
+
 
 
     protected PartInfo getPartInfoFromFragment(final Ebms3MessageFragmentType messageFragment) {

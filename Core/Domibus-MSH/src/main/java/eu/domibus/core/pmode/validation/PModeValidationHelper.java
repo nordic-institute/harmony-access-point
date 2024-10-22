@@ -20,6 +20,8 @@ public interface PModeValidationHelper {
 
     ValidationIssue createValidationIssue(String message, String name);
 
+    ValidationIssue createValidationIssue(String message, String... args);
+
     ValidationIssue createValidationIssue(String message, String name, String name2);
 
     PModeValidationException getPModeValidationException(XmlProcessingException e, String message);

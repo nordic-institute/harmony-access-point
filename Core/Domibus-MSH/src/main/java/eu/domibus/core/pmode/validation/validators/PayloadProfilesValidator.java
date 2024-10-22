@@ -67,8 +67,7 @@ public class PayloadProfilesValidator implements PModeValidator {
                             .findAny()
                             .ifPresentOrElse(
                                     selectedPayload::add,
-                                    () -> issues.add(createIssue(payloadProfile, attachment.getName(),
-                                            "Attachment [%s] of payload profile [%s] not found among the defined payloads"))));
+                                    () -> issues.add(pModeValidationHelper.createValidationIssue("Attachment [%s] of payload profile [%s] not found among the defined payloads [%s]", attachment.getName(), payloadProfile.getName(), "" + validPayloads))));
             issues.addAll(validateSelectedPayload(payloadProfile, selectedPayload));
         }
 
@@ -82,7 +81,7 @@ public class PayloadProfilesValidator implements PModeValidator {
 
     private List<ValidationIssue> validateSelectedPayload(PayloadProfile payloadProfile, List<Payload> selectedPayload) {
         List<ValidationIssue> issues = new ArrayList<>();
-
+        LOG.debug("Validate Unique regex payload in payload profile [{}] in list [{}] ", payloadProfile.getName(), selectedPayload);
         List<Payload> collect = selectedPayload
                 .stream()
                 .filter(payload -> StringUtils.containsIgnoreCase(payload.getCid(), REGEX_MARKER) || StringUtils.containsIgnoreCase(payload.getMimeType(), REGEX_MARKER))

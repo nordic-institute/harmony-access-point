@@ -87,4 +87,8 @@ public class DomibusPayloadManagerSpiProviderImpl {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
         return getDomibusPayloadManagerSpi(currentDomain);
     }
+
+    public FileSystemPayloadManagerSpi getFileSystemPayloadManagerSpi() {
+        return fileSystemPayloadManagerSpi;
+    }
 }
