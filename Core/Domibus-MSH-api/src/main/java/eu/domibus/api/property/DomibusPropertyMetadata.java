@@ -2,7 +2,8 @@ package eu.domibus.api.property;
 
 import eu.domibus.api.property.validators.CronValidator;
 import eu.domibus.api.property.validators.DomibusPropertyValidator;
-import eu.domibus.api.property.validators.RegexpValidator;
+import eu.domibus.api.property.validators.PropertyValuePatternValidator;
+import eu.domibus.api.property.validators.RegexPropertyValidator;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -373,7 +374,7 @@ public class DomibusPropertyMetadata {
 
         // added so that the default black-list validation is skipped and the type validation is properly done
         PASSWORD(".*"),
-        REGEXP(".*"),
+        REGEXP(new RegexPropertyValidator()),
         URI("^[ a-zA-Z0-9._%+\\-:/\\\\?=&\\+~\\!@#$%\\^\\&\\(\\)_\\[\\]{}\\;\\'\\,`]*$"),
         CLASS("^[a-zA-Z0-9_\\.]*$"),
         JNDI("^[a-zA-Z0-9_!\\.\\/\\:]*$"),
@@ -385,16 +386,16 @@ public class DomibusPropertyMetadata {
         STRING();
 
         // properties
-        private String regularExpression;
+        private String pattern;
 
         private DomibusPropertyValidator validator;
 
         Type() {
         }
 
-        Type(String regularExpression) {
-            this.regularExpression = regularExpression;
-            this.validator = new RegexpValidator(regularExpression);
+        Type(String pattern) {
+            this.pattern = pattern;
+            this.validator = new PropertyValuePatternValidator(pattern);
         }
 
         Type(DomibusPropertyValidator validator) {
@@ -402,7 +403,7 @@ public class DomibusPropertyMetadata {
         }
 
         public String getRegularExpression() {
-            return regularExpression;
+            return pattern;
         }
 
         public DomibusPropertyValidator getValidator() {
