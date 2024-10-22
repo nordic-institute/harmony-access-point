@@ -22,6 +22,7 @@ export class TrustStoreService {
   }
 
   uploadFile(url, props): Promise<string> {
+    console.log('uploadFile url=', url)
     let input = new FormData();
     Object.keys(props).forEach(key => input.append(key, props[key]));
     return this.http.post<string>(url, input).toPromise();

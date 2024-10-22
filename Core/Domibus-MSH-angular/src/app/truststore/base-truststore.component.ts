@@ -145,7 +145,11 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
 
   async uploadTrustStore() {
     const comp: ComponentType<unknown> = TrustStoreUploadComponent;
-    await this.uploadFile(comp, this.UPLOAD_URL);
+    await this.uploadFile(comp, this.getUploadStoreUrl);
+  }
+
+  protected getUploadStoreUrl() {
+    return this.UPLOAD_URL;
   }
 
   downloadCurrentTrustStore() {
@@ -199,7 +203,11 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
 
   async addCertificate() {
     const comp: ComponentType<unknown> = CertificateUploadComponent;
-    this.uploadFile(comp, this.ADD_CERTIFICATE_URL);
+    this.uploadFile(comp, this.getAddCertificateUrl);
+  }
+
+  protected getAddCertificateUrl(params: Object) {
+    return this.ADD_CERTIFICATE_URL;
   }
 
   async removeCertificate() {
@@ -225,7 +233,8 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
     }
   }
 
-  protected async uploadFile(comp: ComponentType<unknown>, url: string) {
+  protected async uploadFile(comp: ComponentType<unknown>, urlFn: Function) {
+    console.log('urlFn=', urlFn)
     let config = {data: this.getUploadDialogParams()};
     let params = await this.dialogsService.open(comp, config).afterClosed().toPromise();
     if (params == null) {
@@ -235,8 +244,9 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
     try {
       super.isLoading = true;
       await this.fileUploadValidatorService.validateFileSize(params.file);
-
-      let res = await this.truststoreService.uploadFile(url, params);
+      console.log('uploadFile params=', params);
+      let boundUrlFn = urlFn.bind(this); // Bind the function to the original context
+      let res = await this.truststoreService.uploadFile(boundUrlFn(params), params);
       this.alertService.success(res);
 
       await this.getTrustStoreEntries();

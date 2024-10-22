@@ -55,7 +55,7 @@ export class CertificateUploadComponent implements OnInit {
     } else {
       result = {
         file: fileToUpload,
-        partyname: this.partyName,
+        partyName: this.partyName,
         securityProfile: this.securityProfile,
         certificatePurpose: this.certificatePurpose
       };
