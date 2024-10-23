@@ -1,5 +1,6 @@
 package eu.domibus.core.crypto;
 
+import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
 import eu.domibus.api.crypto.TLSGenericCertificateManager;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -34,7 +35,12 @@ public class TLSGenericCertificateManagerImpl implements TLSGenericCertificateMa
     @Override
     public KeyStore getTLSGenericTruststore() {
         LOG.debug("Loading the TLS Generic Truststore for domain [{}]", getCurrentDomainCode());
-        return certificateService.getStore(keystorePersistenceService.getTLSGenericTrustStorePersistenceInfo());
+        try {
+            return certificateService.getStore(keystorePersistenceService.getTLSGenericTrustStorePersistenceInfo());
+        } catch (NoKeyStoreContentInformationException ex) {
+            LOG.info("No TLS Generic Truststore found for domain [{}]", getCurrentDomainCode());
+            return null;
+        }
     }
 
     // this method is used as a cache key and needs to be public
