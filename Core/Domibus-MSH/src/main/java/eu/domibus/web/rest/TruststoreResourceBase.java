@@ -150,7 +150,6 @@ public abstract class TruststoreResourceBase extends BaseResource {
                 Arrays.asList("fingerprints", "certificateExpiryAlertDays"), moduleName);
     }
 
-    //TODO: remove with EDELIVERY-11496
     protected String addCertificate(MultipartFile certificateFile, String partyName,
                                     SecurityProfile securityProfile, CertificatePurpose certificatePurpose) {
         String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfile, certificatePurpose);
@@ -176,13 +175,12 @@ public abstract class TruststoreResourceBase extends BaseResource {
 
     protected abstract boolean doAddCertificate(String alias, byte[] fileContent);
 
-    protected String removeCertificate(String partyName, SecurityProfile securityProfile, CertificatePurpose certificatePurpose) {
-        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfile, certificatePurpose);
+//    protected String removeCertificate(String partyName, SecurityProfile securityProfile, CertificatePurpose certificatePurpose) {
+//        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfile, certificatePurpose);
+//
+//        return removeCertificate(alias);
+//    }
 
-        return removeCertificate(alias);
-    }
-
-    //TODO: remove with EDELIVERY-11496
     protected String removeCertificate(String alias) {
         if (StringUtils.isBlank(alias)) {
             throw new RequestValidationException("Please provide an alias for the certificate.");
