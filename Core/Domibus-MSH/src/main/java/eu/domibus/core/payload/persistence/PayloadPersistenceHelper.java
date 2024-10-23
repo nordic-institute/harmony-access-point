@@ -40,18 +40,6 @@ public class PayloadPersistenceHelper {
      *
      * @param legConfiguration holding the {@link PayloadProfile}
      * @param totalLength sum of all the {@link eu.domibus.api.model.PartInfo}
-     * @throws InvalidPayloadSizeException Exception thrown if payload size is greater than the maxSize defined in PMode
-     */
-    public void validatePayloadSize(@NotNull LegConfiguration legConfiguration, long totalLength) throws InvalidPayloadSizeException {
-        validatePayloadSize(legConfiguration, totalLength, false);
-    }
-
-    /**
-     * Validates the payload (partInfo) size
-     * Disabled if maxSize not defined in {@link PayloadProfile}
-     *
-     * @param legConfiguration holding the {@link PayloadProfile}
-     * @param totalLength sum of all the {@link eu.domibus.api.model.PartInfo}
      * @param isPayloadSavedAsync true is the payload was saved asynchronously, false by default
      * @throws InvalidPayloadSizeException Exception thrown if payload size is greater than the maxSize defined in PMode
      */
@@ -70,8 +58,8 @@ public class PayloadPersistenceHelper {
         }
 
         if (totalLength > payloadProfileMaxSize * 1000) {
-            throw new InvalidPayloadSizeException("Payload size [" + totalLength + " b] is greater than the maximum value " +
-                    "defined [" + payloadProfileMaxSize + " kb] for profile [" + payloadProfileName + "]", isPayloadSavedAsync);
+            throw new InvalidPayloadSizeException("Payload size [" + totalLength + " B] is greater than the maximum value " +
+                    "defined [" + payloadProfileMaxSize + " kB] for profile [" + payloadProfileName + "]", isPayloadSavedAsync);
         }
     }
 
@@ -86,6 +74,10 @@ public class PayloadPersistenceHelper {
      */
     public void validatePayloadSize(@NotNull PartInfo partInfo, boolean isPayloadSavedAsync) throws InvalidPayloadSizeException {
         Long maxSize = partInfo.getMaxSize();
+//        legconfig
+//
+//                payload profile
+//                        find le Payload -> Attachement -> getMax Size
         long length = partInfo.getLength();
         if (maxSize == null || maxSize < 0) {
             LOG.debug("No validation will be made for payload [{}] as maxSize has the value [{}]", partInfo.getHref(), maxSize);

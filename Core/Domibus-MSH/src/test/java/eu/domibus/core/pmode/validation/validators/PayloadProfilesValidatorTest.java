@@ -92,7 +92,6 @@ class PayloadProfilesValidatorTest {
     }
 
     @Test
-
     void test_validatePayloadProfile_MaxSizeNegative() {
         PayloadProfile payloadProfile = getPayloadProfile(-20L);
 

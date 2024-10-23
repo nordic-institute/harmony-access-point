@@ -47,7 +47,7 @@ class PayloadPersistenceHelperTest {
             result = null;
         }};
 
-        payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfoLength);
+        payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfoLength, false);
 
     }
 
@@ -66,8 +66,8 @@ class PayloadPersistenceHelperTest {
         }};
 
         InvalidPayloadSizeException e = assertThrows(InvalidPayloadSizeException.class,
-                () -> payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfoLength));
-        Assertions.assertEquals("[DOM_007]:Payload size [" + partInfoLength + " b] is greater than the maximum value defined [" + payloadProfileMaxSize + " kb] for profile [" + payloadProfileName + "]",
+                () -> payloadPersistenceHelper.validatePayloadSize(legConfiguration, partInfoLength, false));
+        Assertions.assertEquals("[DOM_007]:Payload size [" + partInfoLength + " B] is greater than the maximum value defined [" + payloadProfileMaxSize + " kB] for profile [" + payloadProfileName + "]",
                 e.getMessage());
     }
 }

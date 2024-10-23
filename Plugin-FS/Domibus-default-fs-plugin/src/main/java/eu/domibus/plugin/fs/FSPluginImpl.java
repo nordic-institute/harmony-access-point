@@ -229,7 +229,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
     }
 
     protected void writePayloads(String messageId, Long messageEntityId, FSMessage fsMessage, FileObject incomingFolderByMessageId) throws FSPluginException {
-        LOG.debug("Writing payloads for message with id [{}] and entity id", messageId, messageEntityId);
+        LOG.debug("Writing payloads for message with id [{}] and entity id [{}]", messageId, messageEntityId);
 
         //write payloads
         for (Map.Entry<String, FSPayload> entry : fsMessage.getPayloads().entrySet()) {
@@ -352,6 +352,13 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
     public void payloadProcessedEvent(PayloadProcessedEvent event) {
         checkEnabled();
 
+        try {
+            browseMessage(event.getMessageId(), null);
+        } catch (MessageNotFoundException e) {
+            //Case if the payloadProfile.maxSize is not validated.
+            LOG.warn("Message not found [{}]", event.getMessageId(), e);
+            return;
+        }
         LOG.debug("Handling PayloadProcessedEvent [{}]", event);
         try {
             FileObject fileObject = fsFilesManager.getEnsureRootLocation(event.getFileName());

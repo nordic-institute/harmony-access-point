@@ -307,12 +307,9 @@ public class PartInfoServiceImpl implements PartInfoService {
         return encryptionService.getDecryptCipherForPayload();
     }
 
-    public void validatePayloadSize(LegConfiguration legConfiguration, List<PartInfo> partInfos) {
+    public void validatePayloadSize(LegConfiguration legConfiguration, List<PartInfo> partInfos, boolean async) {
         long total = partInfos.stream().map(PartInfo::getLength).mapToLong(Long::longValue).sum();
-        payloadPersistenceHelper.validatePayloadSize(legConfiguration, total, true);
-        for (PartInfo partInfo : partInfos) {
-            payloadPersistenceHelper.validatePayloadSize(partInfo, true);
-        }
+        payloadPersistenceHelper.validatePayloadSize(legConfiguration, total, async);
     }
 
     /**

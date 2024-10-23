@@ -100,7 +100,7 @@ public class MessagingServiceImpl implements MessagingService {
                 domainTaskExecutor.submitLongRunningTask(
                         () -> {
                             LOG.debug("Scheduling the SourceMessage saving");
-                            storeSourceMessagePayloads(userMessage, partInfoList, mshRole, legConfiguration, backendName);
+                            storeSourceMessagePayloads(userMessage, partInfoList, mshRole, legConfiguration, backendName, true);
                         },
                         currentDomain,
                         null,
@@ -110,13 +110,12 @@ public class MessagingServiceImpl implements MessagingService {
                         });
             } else {
                 //stores the payloads synchronously
-                storeSourceMessagePayloads(userMessage, partInfoList, mshRole, legConfiguration, backendName);
+                storeSourceMessagePayloads(userMessage, partInfoList, mshRole, legConfiguration, backendName, false);
             }
         } else {
-            storePayloads(userMessage, partInfoList, mshRole, legConfiguration, backendName);
+            storePayloads(userMessage, partInfoList, mshRole, legConfiguration, backendName, false);
         }
 
-        partInfoService.validatePayloadSize(legConfiguration, partInfoList);
         LOG.debug("Saving Messaging");
     }
 
@@ -129,11 +128,9 @@ public class MessagingServiceImpl implements MessagingService {
         partInfoList.forEach(partInfo -> partInfoService.create(partInfo, userMessage));
     }
 
-    protected void storeSourceMessagePayloads(UserMessage userMessage, List<PartInfo> partInfos, MSHRole mshRole, LegConfiguration legConfiguration, String backendName) {
+    protected void storeSourceMessagePayloads(UserMessage userMessage, List<PartInfo> partInfos, MSHRole mshRole, LegConfiguration legConfiguration, String backendName, boolean async) {
         LOG.debug("Saving the SourceMessage payloads");
-        storePayloads(userMessage, partInfos, mshRole, legConfiguration, backendName);
-
-        partInfoService.validatePayloadSize(legConfiguration, partInfos);
+        storePayloads(userMessage, partInfos, mshRole, legConfiguration, backendName, async);
 
         userMessagePayloadService.persistUpdatedPayloads(partInfos);
 
@@ -154,7 +151,7 @@ public class MessagingServiceImpl implements MessagingService {
     @Override
     @Timer(clazz = MessagingServiceImpl.class, value = "storePayloads")
     @Counter(clazz = MessagingServiceImpl.class, value = "storePayloads")
-    public void storePayloads(UserMessage userMessage, List<PartInfo> partInfos, MSHRole mshRole, LegConfiguration legConfiguration, String backendName) {
+    public void storePayloads(UserMessage userMessage, List<PartInfo> partInfos, MSHRole mshRole, LegConfiguration legConfiguration, String backendName, boolean async) {
         if (CollectionUtils.isEmpty(partInfos)) {
             LOG.debug("No payloads to store");
             return;
@@ -165,6 +162,7 @@ public class MessagingServiceImpl implements MessagingService {
         for (PartInfo partInfo : partInfos) {
             storePayload(userMessage, mshRole, legConfiguration, backendName, partInfo);
         }
+        partInfoService.validatePayloadSize(legConfiguration, partInfos, async);
         LOG.debug("Finished storing payloads");
     }
 

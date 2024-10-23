@@ -115,20 +115,24 @@ public class MessageRetrieverImpl implements MessageRetriever {
 
     @Override
     @Transactional
-    public Submission browseMessage(String messageId) {
-        final UserMessage userMessage = checkMessageAuthorization(messageId, eu.domibus.common.MSHRole.RECEIVING);
-
+    public Submission browseMessage(String messageId) throws MessageNotFoundException {
         try {
-            return userMessageToSubmission(userMessage);
-        } catch (eu.domibus.api.messaging.MessageNotFoundException ex) {
-            LOG.info("Could not find message with id [{}] and RECEIVING role; trying the SENDING role.", messageId);
-            return browseMessage(messageId, eu.domibus.common.MSHRole.SENDING);
+            final UserMessage userMessage = checkMessageAuthorization(messageId, eu.domibus.common.MSHRole.RECEIVING);
+
+            try {
+                return userMessageToSubmission(userMessage);
+            } catch (eu.domibus.api.messaging.MessageNotFoundException ex) {
+                LOG.info("Could not find message with id [{}] and RECEIVING role; trying the SENDING role.", messageId);
+                return browseMessage(messageId, eu.domibus.common.MSHRole.SENDING);
+            }
+        } catch (eu.domibus.api.messaging.MessageNotFoundException e) {
+            throw new MessageNotFoundException(e.getMessage(), e);
         }
     }
 
     @Override
     @Transactional
-    public Submission browseMessage(String messageId, eu.domibus.common.MSHRole mshRole) throws eu.domibus.api.messaging.MessageNotFoundException {
+    public Submission browseMessage(String messageId, eu.domibus.common.MSHRole mshRole) {
         final UserMessage userMessage = checkMessageAuthorization(messageId, mshRole);
         LOG.info("Browsing message with id [{}] and role [{}]", messageId, mshRole);
         return userMessageToSubmission(userMessage);

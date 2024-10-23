@@ -16,7 +16,9 @@ import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static eu.domibus.common.model.configuration.Payload.REGEX_MARKER;
@@ -57,29 +59,71 @@ public class PayloadProfilesValidator implements PModeValidator {
         List<ValidationIssue> issues = new ArrayList<>();
         List<Attachment> attachmentList = pModeValidationHelper.getAttributeValue(payloadProfile, "attachment", List.class);
 
-        List<Payload> selectedPayload = new ArrayList<>();
-        // attachments should correspond to existing payloads
-        if (!CollectionUtils.isEmpty(attachmentList)) {
-            attachmentList
-                    .forEach(attachment -> validPayloads
-                            .stream()
-                            .filter(payload -> equalsIgnoreCase(payload.getName(), attachment.getName()))
-                            .findAny()
-                            .ifPresentOrElse(
-                                    selectedPayload::add,
-                                    () -> issues.add(pModeValidationHelper.createValidationIssue("Attachment [%s] of payload profile [%s] not found among the defined payloads [%s]", attachment.getName(), payloadProfile.getName(), "" + validPayloads))));
-            issues.addAll(validateSelectedPayload(payloadProfile, selectedPayload));
+        checkMaxSize(payloadProfile);
+
+        if (CollectionUtils.isEmpty(attachmentList)) {
+            LOG.debug("No attachment in payloadProfile [{}]", payloadProfile.getName());
+            return issues;
         }
 
-        Long maxSize = payloadProfile.getMaxSize();
-        if (maxSize == null || maxSize < 0) {
-            LOG.debug("No validation will be made for payloadProfile [{}] as maxSize has the value [{}]", payloadProfile.getName(), maxSize);
-        }
+        issues.addAll(validateAttachmentExists(payloadProfile, validPayloads, attachmentList));
+
+        List<Payload> selectedPayload = getSelectedPayloads(validPayloads, attachmentList);
+        LOG.debug("PayloadProfile [{}] has attachments : [{}] matching with payloads [{}]", payloadProfile.getName(), attachmentList, validPayloads);
+
+        issues.addAll(validateRegexPayload(payloadProfile, selectedPayload));
 
         return issues;
     }
 
-    private List<ValidationIssue> validateSelectedPayload(PayloadProfile payloadProfile, List<Payload> selectedPayload) {
+    private List<ValidationIssue> validateAttachmentExists(PayloadProfile payloadProfile, Set<Payload> validPayloads, List<Attachment> attachmentList) {
+        List<ValidationIssue> issues = new ArrayList<>();
+        for (Attachment attachment : attachmentList) {
+            if (noneMatch(validPayloads, attachment)) {
+                issues.add(getValidationIssue(payloadProfile, validPayloads, attachment));
+            }
+        }
+        return issues;
+    }
+
+    private List<Payload> getSelectedPayloads(Set<Payload> validPayloads, List<Attachment> attachmentList) {
+        // attachments should correspond to existing payloads
+        List<Payload> selectedPayload = new ArrayList<>();
+        for (Attachment attachment : attachmentList) {
+            findMatch(validPayloads, attachment).ifPresent(selectedPayload::add);
+        }
+        return selectedPayload;
+    }
+
+    private void checkMaxSize(PayloadProfile payloadProfile) {
+        Long maxSize = payloadProfile.getMaxSize();
+        if (maxSize == null || maxSize < 0) {
+            LOG.debug("No validation will be made for payloadProfile [{}] as maxSize has the value [{}]", payloadProfile.getName(), maxSize);
+        }
+    }
+
+    private ValidationIssue getValidationIssue(PayloadProfile payloadProfile, Set<Payload> validPayloads, Attachment attachment) {
+        return pModeValidationHelper.createValidationIssue("Attachment [%s] of payload profile [%s] not found among the defined payloads [%s]", attachment.getName(), payloadProfile.getName(), "" + validPayloads);
+    }
+
+    private Optional<Payload> findMatch(Set<Payload> validPayloads, Attachment attachment) {
+        return validPayloads
+                .stream()
+                .filter(matchName(attachment))
+                .findAny();
+    }
+
+    private Predicate<Payload> matchName(Attachment attachment) {
+        return payload -> equalsIgnoreCase(payload.getName(), attachment.getName());
+    }
+
+    private boolean noneMatch(Set<Payload> validPayloads, Attachment attachment) {
+        return validPayloads
+                .stream()
+                .noneMatch(matchName(attachment));
+    }
+
+    private List<ValidationIssue> validateRegexPayload(PayloadProfile payloadProfile, List<Payload> selectedPayload) {
         List<ValidationIssue> issues = new ArrayList<>();
         LOG.debug("Validate Unique regex payload in payload profile [{}] in list [{}] ", payloadProfile.getName(), selectedPayload);
         List<Payload> collect = selectedPayload
