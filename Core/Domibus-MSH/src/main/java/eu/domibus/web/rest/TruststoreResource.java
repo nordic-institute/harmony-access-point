@@ -26,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
 import java.security.cert.X509Certificate;
+import java.util.Arrays;
 import java.util.List;
 
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
@@ -100,32 +101,35 @@ public class TruststoreResource extends TruststoreResourceBase {
                 .setTrustStoreList(getTrustStoreEntries());
     }
 
-    //TODO: remove with EDELIVERY-11496
+    @GetMapping(value = {"/securityProfiles"})
+    public List<SecurityProfile> getSecurityProfiles() {
+        return Arrays.asList(SecurityProfile.values());
+    }
+
+    @GetMapping(value = {"/certificatePurposes"})
+    public List<CertificatePurpose> getCertificatePurposes() {
+        return Arrays.asList(CertificatePurpose.values());
+    }
+
     @PostMapping(value = "/entries")
     public String addDomibusCertificate(@RequestPart("file") MultipartFile certificateFile,
-                                        @RequestParam("alias") @Valid @NotNull String alias) throws RequestValidationException {
+                                        @RequestParam("alias") @Valid @NotNull String alias)
+            throws RequestValidationException {
         return addCertificate(certificateFile, alias);
     }
 
     @PostMapping(value = "/certificates")
     public String addDomibusCertificate(@RequestPart("file") MultipartFile certificateFile,
                                         @RequestParam("partyName") @Valid @NotNull String partyName,
-                                        @RequestParam("securityProfile") @Valid @NotNull SecurityProfile securityProfileDTO,
-                                        @RequestParam("certificatePurpose") @Valid @NotNull CertificatePurpose certificatePurpose) throws RequestValidationException {
-        return addCertificate(certificateFile, partyName, securityProfileDTO, certificatePurpose);
+                                        @RequestParam("securityProfile") @Valid @NotNull SecurityProfile securityProfile,
+                                        @RequestParam("certificatePurpose") @Valid @NotNull CertificatePurpose certificatePurpose)
+            throws RequestValidationException {
+        return addCertificate(certificateFile, partyName, securityProfile, certificatePurpose);
     }
 
-    //TODO: remove with EDELIVERY-11496
     @DeleteMapping(value = "/entries/{alias:.+}")
     public String removeDomibusCertificate(@PathVariable String alias) throws RequestValidationException {
         return removeCertificate(alias);
-    }
-
-    @DeleteMapping(value = "/certificates/{partyName:.+}")
-    public String removeDomibusCertificate(@PathVariable String partyName,
-                                           @RequestParam("securityProfile") @Valid @NotNull SecurityProfile securityProfile,
-                                           @RequestParam("certificatePurpose") @Valid @NotNull CertificatePurpose certificatePurpose) throws RequestValidationException {
-        return removeCertificate(partyName, securityProfile, certificatePurpose);
     }
 
     @GetMapping(value = "/changedOnDisk")
