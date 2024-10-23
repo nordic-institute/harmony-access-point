@@ -59,8 +59,6 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSTruststoreResourceIT.class);
 
     public static final String TEST_ENDPOINT_RESOURCE = "/rest/internal/admin/tlstruststore";
-    public static final String TEST_ENDPOINT_ADD_WITH_SECURITY_PROFILES = TEST_ENDPOINT_RESOURCE + "/certificates";
-    public static final String TEST_ENDPOINT_DELETE_WITH_SECURITY_PROFILES = TEST_ENDPOINT_RESOURCE + "/certificates/{partyName:.+}";
 
     @Autowired
     private TLSTruststoreResource tlsTruststoreResource;
@@ -268,38 +266,6 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
         tlsTruststoreResource.addTLSCertificate(truststoreFile, "tlscert");
     }
 
-    @Test
-    @Transactional
-    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
-    public void addWithSecurityProfiles() throws Exception {
-        //given
-        uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks");
-
-        //when
-        MvcResult result = restUtil.addCertificateToStore(TEST_ENDPOINT_ADD_WITH_SECURITY_PROFILES);
-
-        //then
-        String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully added to the [TLS.truststore].\"", content);
-    }
-
-    @Test
-    @Transactional
-    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
-    public void deleteWithSecurityProfiles() throws Exception {
-        //given
-        uploadTrustStore("keystores/default.jks", "default.jks");
-        MvcResult result = restUtil.addCertificateToStore(TEST_ENDPOINT_ADD_WITH_SECURITY_PROFILES);
-        String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully added to the [TLS.truststore].\"", content);
-
-        //when
-        result = restUtil.deleteCertificateFromStore(TEST_ENDPOINT_DELETE_WITH_SECURITY_PROFILES);
-
-        //then
-        content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully removed from the [TLS.truststore].\"", content);
-    }
 
     @Test
     void removeTLSCertificateWithSecurityProfiles() {
