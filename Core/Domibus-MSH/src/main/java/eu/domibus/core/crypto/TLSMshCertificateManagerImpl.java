@@ -1,6 +1,5 @@
 package eu.domibus.core.crypto;
 
-import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
@@ -19,6 +18,7 @@ import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
+import eu.domibus.core.util.TLSMshTrustManager;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
@@ -31,7 +31,6 @@ import org.springframework.stereotype.Service;
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.TrustManager;
-import javax.net.ssl.TrustManagerFactory;
 import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -73,6 +72,8 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
 
     protected final DomainContextProvider domainContextProvider;
 
+    protected final TLSMshTrustManager tlsMshTrustManager;
+
     public TLSMshCertificateManagerImpl(CertificateService certificateService,
                                         DomainContextProvider domainProvider,
                                         SignalService signalService,
@@ -82,8 +83,8 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
                                         DomibusPropertyProvider domibusPropertyProvider,
                                         DomibusRawPropertyProvider domibusRawPropertyProvider,
                                         DomainContextProvider domainContextProvider,
-                                        DomibusLocalCacheService domibusLocalCacheService,
-                                        TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper) {
+                                        TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper,
+                                        TLSMshTrustManager tlsMshTrustManager) {
         this.certificateService = certificateService;
         this.domainProvider = domainProvider;
         this.signalService = signalService;
@@ -94,6 +95,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
         this.domainContextProvider = domainContextProvider;
         this.tlsMshCertificateManagerHelper = tlsMshCertificateManagerHelper;
+        this.tlsMshTrustManager = tlsMshTrustManager;
     }
 
     @Override
@@ -204,6 +206,17 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
         signalService.signalTLSTrustStoreUpdate(domain);
     }
 
+    @Override
+    public KeyStore getTrustStore() {
+        try {
+            // TODO IB differentiate optional truststore vs error loading
+            return certificateService.getStore(getPersistenceInfo());
+        } catch (Exception e) {
+            LOG.info("No TLS Msh Truststore found for domain [{}]", getDomainCode());
+            return null;
+        }
+    }
+
     private String getDomainCode() {
         final String domainCode;
         if (domibusConfigurationService.isSingleTenantAware()) {
@@ -235,7 +248,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
         final String tlsTruststoreFileLocation = tlsMshTruststorePersistenceInfo.getFileLocation();
         if (StringUtils.isNotBlank(tlsTruststoreFileLocation)) {
             LOG.debug("Getting the TrustManager from location [{}] for domain [{}].", tlsTruststoreFileLocation, domainCode);
-            trustManager = getTrustManager();
+            trustManager = tlsMshTrustManager;
             if (trustManager != null) {
                 LOG.debug("Adding the trust manager on the TLS client parameters for domain [{}].", domainCode);
                 tlsClientParameters.setTrustManagers(new TrustManager[]{trustManager});
@@ -247,6 +260,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             return null;
         }
 
+        // TODO IB why domainCode and currentDomain. It could be a bug
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
         boolean disableCNCheck = domibusPropertyProvider.getBooleanProperty(currentDomain, DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK);
         LOG.debug("Setting disableCNCheck to [{}] for domain [{}].", disableCNCheck, domainCode);
@@ -306,19 +320,6 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             throw new ConfigurationException("Error getting the KeyManager", e);
         }
     }
-
-    protected TrustManager getTrustManager() {
-        try {
-            TrustManagerFactory trustManagerFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-            KeyStore trustStore = certificateService.getStore(getPersistenceInfo());
-            trustManagerFactory.init(trustStore);
-            TrustManager[] trustManagers = trustManagerFactory.getTrustManagers();
-            return trustManagers[0];
-        } catch (Exception e) {
-            throw new ConfigurationException("Error getting the TrustManager", e);
-        }
-    }
-
 
     class TlsMshTrustStorePersistenceInfoImpl implements KeystorePersistenceInfo {
 

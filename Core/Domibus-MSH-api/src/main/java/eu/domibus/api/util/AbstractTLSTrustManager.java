@@ -13,8 +13,6 @@ import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
 
 /**
  * @author Ionut Breaz
@@ -26,8 +24,6 @@ import java.util.function.Supplier;
 public abstract class AbstractTLSTrustManager implements X509TrustManager {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractTLSTrustManager.class);
 
-    protected BooleanSupplier cacertsEnabledSupplier;
-    protected Supplier<KeyStore> tlsTrustStoreSupplier;
     protected String tlsTruststoreType;
 
     @Override
@@ -41,7 +37,7 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
                 result.addAll(Arrays.asList(truststoreAcceptedIssuers));
             }
 
-            if (cacertsEnabledSupplier.getAsBoolean()) {
+            if (shouldUseCacerts()) {
                 X509TrustManager cacertsTm = getX509TrustManager(true);
                 X509Certificate[] cacertAcceptedIssuers = cacertsTm.getAcceptedIssuers();
                 result.addAll(Arrays.asList(cacertAcceptedIssuers));
@@ -77,7 +73,7 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
             LOG.debug("Could not check the server trusted against TLS " + tlsTruststoreType + " certificates", e);
         }
 
-        if (cacertsEnabledSupplier.getAsBoolean()) {
+        if (shouldUseCacerts()) {
             LOG.debug("Validation of server trust against cacerts certificates enabled");
             X509TrustManager cacertsTrustManager;
             try {
@@ -118,7 +114,7 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
             trustStore = null;
         } else {
             LOG.debug("Getting TLS {} Truststore certificates", tlsTruststoreType);
-            trustStore = tlsTrustStoreSupplier.get();
+            trustStore = getTrustStore();
             if (trustStore == null) {
                 return null;
             }
@@ -143,4 +139,8 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
 
         return trustManager;
     }
+
+    protected abstract boolean shouldUseCacerts();
+
+    protected abstract KeyStore getTrustStore();
 }

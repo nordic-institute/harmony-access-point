@@ -1,0 +1,37 @@
+package eu.domibus.core.util;
+
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.security.cert.X509Certificate;
+
+/**
+ * @author Ionut Breaz
+ * @since 5.2
+ */
+class TLSMshTrustManagerIT extends AbstractTomcatTestIT {
+
+    @Autowired
+    TLSMshTrustManager tlsMshTrustManager;
+
+    @Autowired
+    DomibusPropertyProvider domibusPropertyProvider;
+
+    @Test
+    void test() {
+        X509Certificate[] allAcceptedIssuers = tlsMshTrustManager.getAcceptedIssuers();
+        Assertions.assertTrue(allAcceptedIssuers.length > 1);
+
+        try {
+            domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DOWNLOAD_CACERTS_ENABLED, "false");
+            X509Certificate[] tlsTruststoreAcceptedIssuers = tlsMshTrustManager.getAcceptedIssuers();
+            Assertions.assertEquals(1, tlsTruststoreAcceptedIssuers.length);
+        } finally {
+            domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DOWNLOAD_CACERTS_ENABLED, "true");
+        }
+    }
+}
