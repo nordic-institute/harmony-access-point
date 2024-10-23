@@ -211,8 +211,8 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
         try {
             // TODO IB differentiate optional truststore vs error loading
             return certificateService.getStore(getPersistenceInfo());
-        } catch (Exception e) {
-            LOG.info("No TLS Msh Truststore found for domain [{}]", getDomainCode());
+        } catch (Exception ex) {
+            LOG.info("No TLS Msh Truststore found for domain [{}]", getDomainCode(), ex);
             return null;
         }
     }

@@ -38,7 +38,7 @@ public class TLSGenericCertificateManagerImpl implements TLSGenericCertificateMa
         try {
             return certificateService.getStore(keystorePersistenceService.getTLSGenericTrustStorePersistenceInfo());
         } catch (NoKeyStoreContentInformationException ex) {
-            LOG.info("No TLS Generic Truststore found for domain [{}]", getCurrentDomainCode());
+            LOG.info("No TLS Generic Truststore found for domain [{}]", getCurrentDomainCode(), ex);
             return null;
         }
     }

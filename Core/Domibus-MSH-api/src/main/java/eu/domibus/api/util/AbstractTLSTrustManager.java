@@ -44,8 +44,8 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
             }
 
             return result.toArray(new X509Certificate[0]);
-        } catch (NoSuchAlgorithmException | KeyStoreException exc) {
-            LOG.warn("Could not load accepted certificates.");
+        } catch (NoSuchAlgorithmException | KeyStoreException ex) {
+            LOG.warn("Could not load accepted certificates.", ex);
             return null;
         }
     }
@@ -57,8 +57,8 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
         boolean anyTrustSourceUsed = false;
         try {
             truststoreTrustManager = getX509TrustManager(false);
-        } catch (NoSuchAlgorithmException | KeyStoreException exc) {
-            throw new CertificateException("Could not load TLS " + tlsTruststoreType + " certificates.", exc);
+        } catch (NoSuchAlgorithmException | KeyStoreException ex) {
+            throw new CertificateException("Could not load TLS " + tlsTruststoreType + " certificates.", ex);
         }
 
         try {
@@ -69,8 +69,8 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
                 LOG.debug("Server trusted check against TLS {} certificates was successful", tlsTruststoreType);
                 return;
             }
-        } catch (CertificateException e) {
-            LOG.debug("Could not check the server trusted against TLS " + tlsTruststoreType + " certificates", e);
+        } catch (CertificateException ex) {
+            LOG.debug("Could not check the server trusted against TLS {} certificates", tlsTruststoreType, ex);
         }
 
         if (shouldUseCacerts()) {
@@ -78,8 +78,8 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
             X509TrustManager cacertsTrustManager;
             try {
                 cacertsTrustManager = getX509TrustManager(true);
-            } catch (NoSuchAlgorithmException | KeyStoreException exc) {
-                throw new CertificateException("Could not load cacerts certificates.", exc);
+            } catch (NoSuchAlgorithmException | KeyStoreException ex) {
+                throw new CertificateException("Could not load cacerts certificates.", ex);
             }
             anyTrustSourceUsed = true;
             cacertsTrustManager.checkServerTrusted(chain, authType);
@@ -100,9 +100,9 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
         X509TrustManager defaultTm;
         try {
             defaultTm = getX509TrustManager(true);
-        } catch (NoSuchAlgorithmException | KeyStoreException exc) {
-            LOG.warn("Could not load cacerts certificates.");
-            throw new CertificateException("Could not load cacerts certificates.", exc);
+        } catch (NoSuchAlgorithmException | KeyStoreException ex) {
+            LOG.warn("Could not load cacerts certificates.", ex);
+            throw new CertificateException("Could not load cacerts certificates.", ex);
         }
         defaultTm.checkClientTrusted(chain, authType);
     }
@@ -132,9 +132,9 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
                     break;
                 }
             }
-        } catch (NoSuchAlgorithmException | KeyStoreException exc) {
-            LOG.warn("Could not load trustManager for SSL exchange. ", exc);
-            throw exc;
+        } catch (NoSuchAlgorithmException | KeyStoreException ex) {
+            LOG.warn("Could not load trustManager for SSL exchange. ", ex);
+            throw ex;
         }
 
         return trustManager;
