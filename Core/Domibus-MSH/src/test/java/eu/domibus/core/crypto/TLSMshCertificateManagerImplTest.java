@@ -14,6 +14,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
+import eu.domibus.core.util.TLSMshTrustManager;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -71,6 +72,9 @@ public class TLSMshCertificateManagerImplTest {
 
     @Injectable
     TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper;
+
+    @Injectable
+    TLSMshTrustManager tlsMshTrustManager;
 
     @Test
     public void replaceTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
