@@ -127,7 +127,7 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
             tlsMshTruststoreResource.uploadTLSTruststoreFile(truststoreFile, "test123", false);
             Assertions.fail();
         } catch (CryptoException ex) {
-            Assertions.assertTrue(ex.getMessage().contains("[DOM_001]:Error while replacing the store [TLS.truststore] with content of the file named [file.jks]."));
+            Assertions.assertTrue(ex.getMessage().contains("[DOM_001]:Error while replacing the store [TLS.MSH.truststore] with content of the file named [file.jks]."));
         }
     }
 
@@ -180,7 +180,7 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
                 tlsMshTruststoreResource.uploadTLSTruststoreFile(multiPartFile, "test123", false);
                 Assertions.fail();
             } catch (CryptoException ex) {
-                Assertions.assertTrue(ex.getMessage().contains("[DOM_001]:Current store [TLS.truststore] was not replaced with the content of the file [gateway_truststore.jks] because they are identical."));
+                Assertions.assertTrue(ex.getMessage().contains("[DOM_001]:Current store [TLS.MSH.truststore] was not replaced with the content of the file [gateway_truststore.jks] because they are identical."));
             }
         }
     }

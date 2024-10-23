@@ -25,5 +25,5 @@ public class DomibusResourceType {
     public static final String DOMIBUS_LOGBACK_FILE = "logback.xml";
     public static final String DOMIBUS_TRUSTSTORE = "domibus.truststore";
     public static final String DOMIBUS_KEYSTORE = "domibus.keystore";
-    public static final String DOMIBUS_TLS_TRUSTSTORE = "TLS.truststore";
+    public static final String DOMIBUS_TLS_MSH_TRUSTSTORE = "TLS.MSH.truststore";
 }

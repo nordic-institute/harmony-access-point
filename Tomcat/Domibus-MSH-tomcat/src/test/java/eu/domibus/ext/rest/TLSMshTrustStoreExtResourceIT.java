@@ -108,7 +108,7 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [blue_gw] has been successfully removed from the [TLS.truststore].\"", content);
+        Assertions.assertEquals("\"Certificate [blue_gw] has been successfully removed from the [TLS.MSH.truststore].\"", content);
     }
 
     @Test
@@ -124,6 +124,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully removed from the [TLS.truststore].\"", content);
+        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully removed from the [TLS.MSH.truststore].\"", content);
     }
 }
