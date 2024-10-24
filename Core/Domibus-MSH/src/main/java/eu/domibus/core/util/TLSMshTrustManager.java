@@ -58,14 +58,14 @@ public class TLSMshTrustManager extends AbstractTLSTrustManager {
     protected KeyStore getTrustStore() {
         try {
             final String tlsTruststoreFileLocation = tlsMshTrustStorePersistenceInfoImpl.getFileLocation();
-            if (StringUtils.isNotBlank(tlsTruststoreFileLocation)) {
-                LOG.debug("Getting the TLS Msh truststore from location [{}] for domain [{}].", tlsTruststoreFileLocation, getCurrentDomainCode());
-                return certificateService.getStore(tlsMshTrustStorePersistenceInfoImpl);
-            } else {
+            if (StringUtils.isBlank(tlsTruststoreFileLocation)) {
+                LOG.debug("No TLS Msh Truststore defined for domain [{}]", getCurrentDomainCode());
                 return null;
             }
+            LOG.debug("Getting the TLS Msh truststore from location [{}] for domain [{}].", tlsTruststoreFileLocation, getCurrentDomainCode());
+            return certificateService.getStore(tlsMshTrustStorePersistenceInfoImpl);
         } catch (Exception ex) {
-            LOG.debug("No TLS Msh Truststore found for domain [{}]", getCurrentDomainCode(), ex);
+            LOG.debug("Could not load TLS Msh Truststore found for domain [{}]", getCurrentDomainCode(), ex);
             return null;
         }
     }

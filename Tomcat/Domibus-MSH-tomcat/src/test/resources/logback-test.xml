@@ -13,13 +13,14 @@
             <pattern>${encoder}</pattern>
         </encoder>
     </appender>
-    <logger name="eu.domibus" level="INFO"/>
+    <!--    TODO IB !!!!! temporary to debug an issue -->
+    <logger name="eu.domibus" level="DEBUG"/>
     <logger name="org.h2" level="INFO"/>
 <!--    <logger name="org.springframework" level="DEBUG"/>-->
     <!--    <logger name="org.hibernate.SQL" level="DEBUG" />
         <logger name="org.hibernate.type" level="TRACE" />-->
 
-    <root level="INFO">
+    <root level="DEBUG">
         <appender-ref ref="stdout"/>
     </root>
 </configuration>

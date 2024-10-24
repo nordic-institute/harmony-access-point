@@ -38,17 +38,16 @@ public class TLSGenericCertificateManagerImpl implements TLSGenericCertificateMa
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = TLS_GENERIC_CACHE, key = "#root.target.getCurrentDomainCode()")
     @Override
     public KeyStore getTLSGenericTruststore() {
-        LOG.debug("Loading the TLS Generic Truststore for domain [{}]", getCurrentDomainCode());
         try {
             final String tlsTruststoreFileLocation = tlsGenericTrustStorePersistenceInfoImpl.getFileLocation();
-            if (StringUtils.isNotBlank(tlsTruststoreFileLocation)) {
-                LOG.debug("Getting the TLS Generic Truststore from location [{}] for domain [{}].", tlsTruststoreFileLocation, getCurrentDomainCode());
-                return certificateService.getStore(tlsGenericTrustStorePersistenceInfoImpl);
-            } else {
+            if (StringUtils.isBlank(tlsTruststoreFileLocation)) {
+                LOG.debug("No  TLS Generic Truststore defined for domain [{}]", getCurrentDomainCode());
                 return null;
             }
+            LOG.debug("Getting the TLS Generic Truststore from location [{}] for domain [{}].", tlsTruststoreFileLocation, getCurrentDomainCode());
+            return certificateService.getStore(tlsGenericTrustStorePersistenceInfoImpl);
         } catch (Exception ex) {
-            LOG.debug("No TLS Generic Truststore found for domain [{}]", getCurrentDomainCode(), ex);
+            LOG.debug("Could not load TLS Generic Truststore found for domain [{}]", getCurrentDomainCode(), ex);
             return null;
         }
     }
