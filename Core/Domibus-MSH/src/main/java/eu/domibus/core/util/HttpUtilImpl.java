@@ -48,7 +48,7 @@ public class HttpUtilImpl implements HttpUtil {
     @Autowired
     ProxyUtil proxyUtil;
 
-    // we have a cyclic dependency: DomibusX509TrustManager->MultiDomainCryptoServiceImpl->DomainCryptoServiceFactory->CertificateServiceImpl->CRLServiceImpl->CRLUtil->HttpUtilImpl
+    // we have a cyclic dependency: TLSGenericTrustManager->TLSGenericCertificateManager->CertificateServiceImpl->CRLServiceImpl->CRLUtil->HttpUtilImpl
     @Lazy
     @Autowired
     TLSGenericTrustManager tlsGenericTrustManager;
