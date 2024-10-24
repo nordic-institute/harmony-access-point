@@ -1,11 +1,16 @@
 package eu.domibus.core.util;
 
-import eu.domibus.api.crypto.TLSMshCertificateManager;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.CertificateService;
+import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.AbstractTLSTrustManager;
+import eu.domibus.core.crypto.TlsMshTrustStorePersistenceInfoImpl;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.security.KeyStore;
@@ -20,15 +25,25 @@ import java.security.KeyStore;
 
 @Service
 public class TLSMshTrustManager extends AbstractTLSTrustManager {
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSMshTrustManager.class);
 
-    private final TLSMshCertificateManager tlsMshCertificateManager;
-    private final DomibusPropertyProvider domibusPropertyProvider;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
+
+    protected final CertificateService certificateService;
+
+    protected final TlsMshTrustStorePersistenceInfoImpl tlsMshTrustStorePersistenceInfoImpl;
+
+    protected final DomibusConfigurationService domibusConfigurationService;
+
+    protected final DomainContextProvider domainContextProvider;
 
     @Autowired
-    public TLSMshTrustManager(@Lazy TLSMshCertificateManager tlsMshCertificateManager,
-                              DomibusPropertyProvider domibusPropertyProvider) {
+    public TLSMshTrustManager(DomibusPropertyProvider domibusPropertyProvider, CertificateService certificateService, TlsMshTrustStorePersistenceInfoImpl tlsMshTrustStorePersistenceInfoImpl, DomibusConfigurationService domibusConfigurationService, DomainContextProvider domainContextProvider) {
         this.domibusPropertyProvider = domibusPropertyProvider;
-        this.tlsMshCertificateManager = tlsMshCertificateManager;
+        this.certificateService = certificateService;
+        this.tlsMshTrustStorePersistenceInfoImpl = tlsMshTrustStorePersistenceInfoImpl;
+        this.domibusConfigurationService = domibusConfigurationService;
+        this.domainContextProvider = domainContextProvider;
         this.tlsTruststoreType = "Msh";
     }
 
@@ -40,6 +55,23 @@ public class TLSMshTrustManager extends AbstractTLSTrustManager {
 
     @Override
     protected KeyStore getTrustStore() {
-        return tlsMshCertificateManager.getTrustStore();
+        try {
+            // TODO IB differentiate optional truststore vs error loading
+            return certificateService.getStore(tlsMshTrustStorePersistenceInfoImpl);
+        } catch (Exception ex) {
+            LOG.debug("No TLS Msh Truststore found for domain [{}]", getDomainCode(), ex);
+            return null;
+        }
+    }
+
+    private String getDomainCode() {
+        final String domainCode;
+        if (domibusConfigurationService.isSingleTenantAware()) {
+            domainCode = null;
+        } else {
+            Domain domain = domainContextProvider.getCurrentDomain();
+            domainCode = domain != null ? domain.getCode() : null;
+        }
+        return domainCode;
     }
 }

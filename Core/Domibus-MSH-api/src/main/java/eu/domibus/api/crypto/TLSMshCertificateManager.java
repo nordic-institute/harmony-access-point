@@ -73,7 +73,5 @@ public interface TLSMshCertificateManager extends DomainsAware {
      */
     void resetTLSTruststore();
 
-    KeyStore getTrustStore();
-
     TLSClientParameters getTlsClientParameters(String domainCode);
 }

@@ -11,7 +11,6 @@ import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.common.DomibusCacheConstants;
@@ -36,7 +35,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static eu.domibus.api.multitenancy.DomainService.DOMAINS_HOME;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
@@ -49,18 +47,11 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
 
     public static final String TLS_CACHE = "tlsCache";
 
-    TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo = new TlsMshTrustStorePersistenceInfoImpl();
-    TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo = new TlsMshKeyStorePersistenceInfoImpl();
-
     private final CertificateService certificateService;
 
-    private TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper;
-
-    private final DomainContextProvider domainProvider;
+    private final TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper;
 
     private final SignalService signalService;
-
-    private final DomibusConfigurationService domibusConfigurationService;
 
     protected final DomainService domainService;
 
@@ -74,21 +65,23 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
 
     protected final TLSMshTrustManager tlsMshTrustManager;
 
+    protected final TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
+
+    protected final TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
+
     public TLSMshCertificateManagerImpl(CertificateService certificateService,
-                                        DomainContextProvider domainProvider,
                                         SignalService signalService,
-                                        DomibusConfigurationService domibusConfigurationService,
                                         DomainService domainService,
                                         CertificateHelper certificateHelper,
                                         DomibusPropertyProvider domibusPropertyProvider,
                                         DomibusRawPropertyProvider domibusRawPropertyProvider,
                                         DomainContextProvider domainContextProvider,
                                         TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper,
-                                        TLSMshTrustManager tlsMshTrustManager) {
+                                        TLSMshTrustManager tlsMshTrustManager,
+                                        TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo,
+                                        TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo) {
         this.certificateService = certificateService;
-        this.domainProvider = domainProvider;
         this.signalService = signalService;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.domainService = domainService;
         this.certificateHelper = certificateHelper;
         this.domibusPropertyProvider = domibusPropertyProvider;
@@ -96,6 +89,8 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
         this.domainContextProvider = domainContextProvider;
         this.tlsMshCertificateManagerHelper = tlsMshCertificateManagerHelper;
         this.tlsMshTrustManager = tlsMshTrustManager;
+        this.tlsMshTruststorePersistenceInfo = tlsMshTruststorePersistenceInfo;
+        this.tlsMshKeystorePersistenceInfo = tlsMshKeystorePersistenceInfo;
     }
 
     @Override
@@ -200,33 +195,13 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
 
     @Override
     public void resetTLSTruststore() {
-        Domain domain = domainProvider.getCurrentDomain();
+        Domain domain = domainContextProvider.getCurrentDomain();
         String domainCode = domain != null ? domain.getCode() : null;
         tlsMshCertificateManagerHelper.resetCache(domainCode);
         signalService.signalTLSTrustStoreUpdate(domain);
     }
 
-    @Override
-    public KeyStore getTrustStore() {
-        try {
-            // TODO IB differentiate optional truststore vs error loading
-            return certificateService.getStore(getPersistenceInfo());
-        } catch (Exception ex) {
-            LOG.debug("No TLS Msh Truststore found for domain [{}]", getDomainCode(), ex);
-            return null;
-        }
-    }
 
-    private String getDomainCode() {
-        final String domainCode;
-        if (domibusConfigurationService.isSingleTenantAware()) {
-            domainCode = null;
-        } else {
-            Domain domain = domainProvider.getCurrentDomain();
-            domainCode = domain != null ? domain.getCode() : null;
-        }
-        return domainCode;
-    }
 
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = TLS_CACHE, key = "#domainCode")
     @Override
@@ -318,161 +293,6 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             return keyManagers.length > 0 ? keyManagers[0] : null;
         } catch (Exception e) {
             throw new ConfigurationException("Error getting the KeyManager", e);
-        }
-    }
-
-    class TlsMshTrustStorePersistenceInfoImpl implements KeystorePersistenceInfo {
-
-        public boolean exists() {
-            return StringUtils.isNotBlank(getFileLocation());
-        }
-
-        public KeystorePersistenceInfo createDefault(String storeFileName, String password) {
-            LOG.debug("Creating a default TLS truststore with file name [{}].", storeFileName);
-
-            return new TlsMshTrustStorePersistenceInfoImpl() {
-                @Override
-                public String getFileLocation() {
-                    if (domibusConfigurationService.isMultiTenantAware()) {
-                        final Domain domainCode = getDomainCode();
-                        String storeFilePath = DOMAINS_HOME + "/" + domainCode + "/keystores/" + storeFileName;
-                        return storeFilePath;
-                    }
-                    return "keystores/" + storeFileName;
-                }
-
-                @Override
-                public String getPassword() {
-                    return password;
-                }
-
-                @Override
-                public String getType() {
-                    return certificateHelper.getStoreType(storeFileName);
-                }
-            };
-        }
-
-        @Override
-        public String getName() {
-            return TLS_MSH_TRUSTSTORE_NAME;
-        }
-
-        @Override
-        public String getFileLocation() {
-            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION);
-        }
-
-        @Override
-        public boolean isOptional() {
-            return true;
-        }
-
-        @Override
-        public String getType() {
-            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE);
-        }
-
-        @Override
-        public String getPassword() {
-            return domibusRawPropertyProvider.getRawPropertyValue(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD);
-        }
-
-        @Override
-        public void updatePassword(String password) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, password);
-        }
-
-        @Override
-        public void updateType(String type) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE, type);
-        }
-
-        @Override
-        public void updateFileLocation(String fileLocation) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, fileLocation);
-        }
-
-        @Override
-        public boolean isDownloadable() {
-            return true;
-        }
-
-        @Override
-        public boolean isReadOnly() {
-            return false;
-        }
-
-        @Override
-        public String toString() {
-            return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
-        }
-
-        protected Domain getDomainCode() {
-            return domainContextProvider.getCurrentDomain();
-        }
-    }
-
-
-    class TlsMshKeyStorePersistenceInfoImpl implements KeystorePersistenceInfo {
-
-        @Override
-        public String getName() {
-            return TLS_MSH_KEYSTORE_NAME;
-        }
-
-        @Override
-        public String getFileLocation() {
-            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION);
-        }
-
-        @Override
-        public boolean isOptional() {
-            return true;
-        }
-
-        @Override
-        public String getType() {
-            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE);
-        }
-
-        @Override
-        public String getPassword() {
-            return domibusRawPropertyProvider.getRawPropertyValue(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD);
-        }
-
-        @Override
-        public void updatePassword(String password) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD, password);
-        }
-
-        @Override
-        public void updateType(String type) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE, type);
-        }
-
-        @Override
-        public void updateFileLocation(String fileLocation) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION, fileLocation);
-        }
-
-        @Override
-        public boolean isDownloadable() {
-            return true;
-        }
-
-        @Override
-        public boolean isReadOnly() {
-            return false;
-        }
-
-        @Override
-        public String toString() {
-            return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
-        }
-
-        protected Domain getDomainCode() {
-            return domainContextProvider.getCurrentDomain();
         }
     }
 }
