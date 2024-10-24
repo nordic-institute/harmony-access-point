@@ -12,8 +12,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.core.io.Resource;
 
 import javax.xml.bind.JAXBContext;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Created by baciuco on 08/08/2016.
@@ -48,7 +48,7 @@ public class Ebms3SchemaPayloadSubmissionValidatorTest {
     @Test
     void testValidateWhenExceptionIsThrown(@Injectable final Submission submission,
                                            @Injectable final Submission.Payload payload1) throws Exception {
-        List<Submission.Payload> payloads = new ArrayList<>();
+        Set<Submission.Payload> payloads = new HashSet<>();
         payloads.add(payload1);
         new Expectations() {{
             submission.getPayloads();
@@ -65,7 +65,7 @@ public class Ebms3SchemaPayloadSubmissionValidatorTest {
     @Test
     void testValidateWhenExceptionIsThrown2(@Injectable final Submission submission,
                                             @Injectable final Submission.Payload payload1) throws Exception {
-        List<Submission.Payload> payloads = new ArrayList<>();
+        Set<Submission.Payload> payloads = new HashSet<>();
         payloads.add(payload1);
         new Expectations() {{
             submission.getPayloads();

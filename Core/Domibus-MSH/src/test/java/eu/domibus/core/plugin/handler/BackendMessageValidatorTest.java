@@ -1,7 +1,9 @@
 package eu.domibus.core.plugin.handler;
 
 
-import eu.domibus.api.model.*;
+import eu.domibus.api.model.AgreementRefEntity;
+import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusGeneralConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -28,8 +30,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_LIMIT_28ATTACHMENTS_PER_MESSAGE;
 import static eu.domibus.core.plugin.handler.BackendMessageValidator.MESSAGE_WITH_ID_STR;
@@ -836,7 +838,7 @@ class BackendMessageValidatorTest {
     @Test
     void validateSubmissionPayload_MoreThan28Attachments(@Injectable Submission mockSubmission) {
 
-        List<Submission.Payload> payloadSet = new ArrayList<>();
+        Set<Submission.Payload> payloadSet = new HashSet<>();
         for (int i = 0; i < (DomibusGeneralConstants.DOMIBUS_MAX_ATTACHMENT_COUNT + 1); i++) {
             Submission.Payload mockPayload = new Submission.Payload(Integer.toString(i), null, null, true, null, null);
             payloadSet.add(mockPayload);

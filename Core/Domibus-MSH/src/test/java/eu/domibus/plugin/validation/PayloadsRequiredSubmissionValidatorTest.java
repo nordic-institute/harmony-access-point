@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Created by baciuco on 08/08/2016.
@@ -27,7 +27,7 @@ public class PayloadsRequiredSubmissionValidatorTest {
                                          @Injectable final Submission.Payload payload1,
                                          @Injectable final Submission.Payload payload2) {
 
-        List<Submission.Payload> payloads = new ArrayList<>();
+        Set<Submission.Payload> payloads = new HashSet<>();
         payloads.add(payload1);
         payloads.add(payload2);
 
