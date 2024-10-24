@@ -65,11 +65,6 @@ public class MultiDomainKeystorePersistenceServiceImpl implements KeystorePersis
     }
 
     @Override
-    public KeystorePersistenceInfo getTLSGenericTrustStorePersistenceInfo() {
-        return getKeystorePersistenceService().getTLSGenericTrustStorePersistenceInfo();
-    }
-
-    @Override
     public KeyStoreContentInfo loadStore(KeystorePersistenceInfo keystorePersistenceInfo) {
         return getKeystorePersistenceService().loadStore(keystorePersistenceInfo);
     }

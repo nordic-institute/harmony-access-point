@@ -219,19 +219,13 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             }
         }
 
-        TrustManager trustManager = null;
-        final String tlsTruststoreFileLocation = tlsMshTruststorePersistenceInfo.getFileLocation();
-        if (StringUtils.isNotBlank(tlsTruststoreFileLocation)) {
-            LOG.debug("Getting the TrustManager from location [{}] for domain [{}].", tlsTruststoreFileLocation, domainCode);
-            trustManager = tlsMshTrustManager;
-            if (trustManager != null) {
-                LOG.debug("Adding the trust manager on the TLS client parameters for domain [{}].", domainCode);
-                tlsClientParameters.setTrustManagers(new TrustManager[]{trustManager});
-            }
+        if (tlsMshTrustManager != null) {
+            LOG.debug("Adding the trust manager on the TLS Msh client parameters for domain [{}].", domainCode);
+            tlsClientParameters.setTrustManagers(new TrustManager[]{tlsMshTrustManager});
         }
 
-        if (keyManager == null && trustManager == null) {
-            LOG.debug("No keyManager and trustManager found for domain [{}].", domainCode);
+        if (keyManager == null && tlsMshTrustManager == null) {
+            LOG.debug("No TLS Msh keyManager and trustManager found for domain [{}].", domainCode);
             return null;
         }
 

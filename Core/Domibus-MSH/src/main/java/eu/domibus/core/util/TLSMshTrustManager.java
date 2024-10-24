@@ -10,6 +10,7 @@ import eu.domibus.api.util.AbstractTLSTrustManager;
 import eu.domibus.core.crypto.TlsMshTrustStorePersistenceInfoImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -56,22 +57,21 @@ public class TLSMshTrustManager extends AbstractTLSTrustManager {
     @Override
     protected KeyStore getTrustStore() {
         try {
-            // TODO IB differentiate optional truststore vs error loading
-            return certificateService.getStore(tlsMshTrustStorePersistenceInfoImpl);
+            final String tlsTruststoreFileLocation = tlsMshTrustStorePersistenceInfoImpl.getFileLocation();
+            if (StringUtils.isNotBlank(tlsTruststoreFileLocation)) {
+                LOG.debug("Getting the TLS Msh truststore from location [{}] for domain [{}].", tlsTruststoreFileLocation, getCurrentDomainCode());
+                return certificateService.getStore(tlsMshTrustStorePersistenceInfoImpl);
+            } else {
+                return null;
+            }
         } catch (Exception ex) {
-            LOG.debug("No TLS Msh Truststore found for domain [{}]", getDomainCode(), ex);
+            LOG.debug("No TLS Msh Truststore found for domain [{}]", getCurrentDomainCode(), ex);
             return null;
         }
     }
 
-    private String getDomainCode() {
-        final String domainCode;
-        if (domibusConfigurationService.isSingleTenantAware()) {
-            domainCode = null;
-        } else {
-            Domain domain = domainContextProvider.getCurrentDomain();
-            domainCode = domain != null ? domain.getCode() : null;
-        }
-        return domainCode;
+    protected String getCurrentDomainCode() {
+        Domain currentDomain = domainContextProvider.getCurrentDomain();
+        return currentDomain != null ? currentDomain.getCode() : StringUtils.EMPTY;
     }
 }

@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @since 5.0
  */
 @ExtendWith(JMockitExtension.class)
-public class TLSMshCertificateManagerImplTest {
+class TLSMshCertificateManagerImplTest {
 
     @Tested
     TLSMshCertificateManagerImpl tlsMshCertificateManager;
@@ -48,9 +48,6 @@ public class TLSMshCertificateManagerImplTest {
 
     @Injectable
     DomainContextProvider domainContextProvider;
-
-    @Injectable
-    private DomainContextProvider domainProvider;
 
     @Injectable
     private SignalService signalService;
@@ -76,8 +73,14 @@ public class TLSMshCertificateManagerImplTest {
     @Injectable
     TLSMshTrustManager tlsMshTrustManager;
 
+    @Injectable
+    TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
+
+    @Injectable
+    TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
+
     @Test
-    public void replaceTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
+    void replaceTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
                                   @Injectable KeyStoreContentInfo contentInfo) {
         new Expectations() {{
             certificateService.replaceStore(contentInfo, (KeystorePersistenceInfo) any, true);
@@ -92,7 +95,7 @@ public class TLSMshCertificateManagerImplTest {
     }
 
     @Test
-    public void getTrustStoreEntries(@Injectable KeystorePersistenceInfo persistenceInfo) {
+    void getTrustStoreEntries(@Injectable KeystorePersistenceInfo persistenceInfo) {
         List<Object> entries = new ArrayList<>();
 
         new Expectations(tlsMshCertificateManager) {{
@@ -124,7 +127,7 @@ public class TLSMshCertificateManagerImplTest {
     }
 
     @Test
-    public void addCertificate(@Injectable KeyStoreType trustStore, @Injectable byte[] certificateData, @Injectable KeystorePersistenceInfo persistenceInfo) {
+    void addCertificate(@Injectable KeyStoreType trustStore, @Injectable byte[] certificateData, @Injectable KeystorePersistenceInfo persistenceInfo) {
         String alias = "mockalias";
 
         new Expectations(tlsMshCertificateManager) {{
@@ -144,7 +147,7 @@ public class TLSMshCertificateManagerImplTest {
     }
 
     @Test
-    public void removeCertificate(@Injectable KeyStoreType trustStore, @Injectable KeystorePersistenceInfo persistenceInfo) {
+    void removeCertificate(@Injectable KeyStoreType trustStore, @Injectable KeystorePersistenceInfo persistenceInfo) {
         String alias = "mockalias";
 
         new Expectations(tlsMshCertificateManager) {{
@@ -165,9 +168,9 @@ public class TLSMshCertificateManagerImplTest {
 
 
     @Test
-    public void resetCacheTLSTruststore(@Injectable Domain domain) {
+    void resetCacheTLSTruststore(@Injectable Domain domain) {
         new Expectations(tlsMshCertificateManager) {{
-            domainProvider.getCurrentDomain();
+            domainContextProvider.getCurrentDomain();
             result = domain;
         }};
 
