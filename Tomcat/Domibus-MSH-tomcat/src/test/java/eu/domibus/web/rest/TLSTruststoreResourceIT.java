@@ -6,8 +6,6 @@ import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.security.CertificatePurpose;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.crypto.TLSCertificateManagerImpl;
@@ -61,8 +59,6 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSTruststoreResourceIT.class);
 
     public static final String TEST_ENDPOINT_RESOURCE = "/rest/internal/admin/tlstruststore";
-    public static final String TEST_ENDPOINT_ADD_WITH_SECURITY_PROFILES = TEST_ENDPOINT_RESOURCE + "/certificates";
-    public static final String TEST_ENDPOINT_DELETE_WITH_SECURITY_PROFILES = TEST_ENDPOINT_RESOURCE + "/certificates/{partyName:.+}";
 
     @Autowired
     private TLSTruststoreResource tlsTruststoreResource;
@@ -163,12 +159,13 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
 
             Assertions.assertEquals(9, newEntries.size());
         } finally {
-            if(StringUtils.isNotBlank(initialTruststoreLocation)) {
+            if (StringUtils.isNotBlank(initialTruststoreLocation)) {
                 domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, initialTruststoreLocation);
             }
 
         }
     }
+
     @Test
     public void setAnew() throws IOException {
 
@@ -254,74 +251,34 @@ public class TLSTruststoreResourceIT extends BaseResourceIT {
 
     @Test
     void addTLSCertificateWithSecurityProfiles() {
-        Assertions.assertThrows(DomibusCertificateException.class, () -> addTLSCertificate(true));
+        Assertions.assertThrows(DomibusCertificateException.class, () -> addTLSCertificate());
     }
 
     @Test
     void addTLSCertificateWithoutSecurityProfiles() {
-        Assertions.assertThrows(DomibusCertificateException.class, () -> addTLSCertificate(false));
+        Assertions.assertThrows(DomibusCertificateException.class, () -> addTLSCertificate());
     }
 
-    protected void addTLSCertificate(boolean areSecurityProfilesUsed) {
+    protected void addTLSCertificate() {
         byte[] content = {1, 0, 1};
         String filename = "file";
         MockMultipartFile truststoreFile = new MockMultipartFile("file", filename, "octetstream", content);
-        if (areSecurityProfilesUsed) {
-            tlsTruststoreResource.addTLSCertificate(truststoreFile, "red_gw", SecurityProfile.RSA, CertificatePurpose.ENCRYPT);
-        } else {
-            tlsTruststoreResource.addTLSCertificate(truststoreFile, "tlscert");
-        }
+        tlsTruststoreResource.addTLSCertificate(truststoreFile, "tlscert");
     }
 
-    @Test
-    @Transactional
-    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
-    public void addWithSecurityProfiles() throws Exception {
-        //given
-        uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks");
-
-        //when
-        MvcResult result = restUtil.addCertificateToStore(TEST_ENDPOINT_ADD_WITH_SECURITY_PROFILES);
-
-        //then
-        String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully added to the [TLS.truststore].\"", content);
-    }
-
-    @Test
-    @Transactional
-    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
-    public void deleteWithSecurityProfiles() throws Exception {
-        //given
-        uploadTrustStore("keystores/default.jks", "default.jks");
-        MvcResult result = restUtil.addCertificateToStore(TEST_ENDPOINT_ADD_WITH_SECURITY_PROFILES);
-        String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully added to the [TLS.truststore].\"", content);
-
-        //when
-        result = restUtil.deleteCertificateFromStore(TEST_ENDPOINT_DELETE_WITH_SECURITY_PROFILES);
-
-        //then
-        content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully removed from the [TLS.truststore].\"", content);
-    }
 
     @Test
     void removeTLSCertificateWithSecurityProfiles() {
-        Assertions.assertThrows(DomibusCertificateException.class, () -> removeTLSCertificate(true));
+        Assertions.assertThrows(DomibusCertificateException.class, () -> removeTLSCertificate());
     }
 
     @Test
     void removeTLSCertificateWithoutSecurityProfiles() {
-        Assertions.assertThrows(DomibusCertificateException.class, () -> removeTLSCertificate(false));
+        Assertions.assertThrows(DomibusCertificateException.class, () -> removeTLSCertificate());
     }
 
-    public void removeTLSCertificate(boolean areSecurityProfilesUsed) {
-        if (areSecurityProfilesUsed) {
-            tlsTruststoreResource.removeTLSCertificate("tlscert", SecurityProfile.RSA, CertificatePurpose.ENCRYPT);
-        } else {
-            tlsTruststoreResource.removeTLSCertificate("tlscert");
-        }
+    public void removeTLSCertificate() {
+        tlsTruststoreResource.removeTLSCertificate("tlscert");
     }
 
     private void resetInitialTruststore() {

@@ -17,6 +17,7 @@ import {DialogsService} from '../common/dialogs/dialogs.service';
 })
 @ComponentName('TrustStore')
 export class TruststoreComponent extends BaseTruststoreComponent implements OnInit {
+  protected LEGACY_ADD_CERTIFICATE_URL: string;
 
   constructor(applicationService: ApplicationContextService, http: HttpClient, trustStoreService: TrustStoreService,
               alertService: AlertService, changeDetector: ChangeDetectorRef,
@@ -28,7 +29,8 @@ export class TruststoreComponent extends BaseTruststoreComponent implements OnIn
     this.DOWNLOAD_URL = this.BASE_URL + '/download';
     this.UPLOAD_URL = this.BASE_URL + '/save';
     this.LIST_ENTRIES_URL = this.BASE_URL + '/list';
-    this.ADD_CERTIFICATE_URL = this.BASE_URL + '/entries';
+    this.ADD_CERTIFICATE_URL = this.BASE_URL + '/certificates';
+    this.LEGACY_ADD_CERTIFICATE_URL = this.BASE_URL + '/entries';
     this.REMOVE_CERTIFICATE_URL = this.BASE_URL + '/entries/alias';
 
     this.showResetOperation = true;
@@ -39,5 +41,17 @@ export class TruststoreComponent extends BaseTruststoreComponent implements OnIn
     super.ngOnInit();
 
     this.checkModifiedOnDisk();
+  }
+
+  protected getAddCertificateUrl(params: Object) {
+    console.log('getAddCertificateUrl params=', params)
+    if (params && params['legacy']) {
+      return this.LEGACY_ADD_CERTIFICATE_URL;
+    }
+    return this.ADD_CERTIFICATE_URL;
+  }
+
+  protected getUploadDialogParams() {
+    return {legacy: false, legacyVisible: true, title: 'Upload truststore', description: ''};
   }
 }
