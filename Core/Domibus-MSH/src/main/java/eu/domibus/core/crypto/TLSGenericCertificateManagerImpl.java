@@ -41,13 +41,13 @@ public class TLSGenericCertificateManagerImpl implements TLSGenericCertificateMa
         try {
             final String tlsTruststoreFileLocation = tlsGenericTrustStorePersistenceInfoImpl.getFileLocation();
             if (StringUtils.isBlank(tlsTruststoreFileLocation)) {
-                LOG.debug("No  TLS Generic Truststore defined for domain [{}]", getCurrentDomainCode());
+                LOG.info("No  TLS Generic Truststore defined for domain [{}]", getCurrentDomainCode());
                 return null;
             }
-            LOG.debug("Getting the TLS Generic Truststore from location [{}] for domain [{}].", tlsTruststoreFileLocation, getCurrentDomainCode());
+            LOG.info("Getting the TLS Generic Truststore from location [{}] for domain [{}].", tlsTruststoreFileLocation, getCurrentDomainCode());
             return certificateService.getStore(tlsGenericTrustStorePersistenceInfoImpl);
         } catch (Exception ex) {
-            LOG.debug("Could not load TLS Generic Truststore found for domain [{}]", getCurrentDomainCode(), ex);
+            LOG.info("Could not load TLS Generic Truststore found for domain [{}]", getCurrentDomainCode(), ex);
             return null;
         }
     }
