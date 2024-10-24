@@ -43,9 +43,21 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
                 result.addAll(Arrays.asList(cacertAcceptedIssuers));
             }
 
+            if (LOG.isInfoEnabled()) {
+                StringBuilder sb = new StringBuilder();
+                for (X509Certificate certificate : result) {
+                    String subjectDN = certificate.getSubjectX500Principal().toString();
+                    if (sb.length() > 0) {
+                        sb.append(", ");
+                    }
+                    sb.append(subjectDN);
+                }
+                LOG.info("Accepted issuers for TLS {}: {}", tlsTruststoreType, sb.length() == 0 ? "none" : sb.toString());
+            }
+
             return result.toArray(new X509Certificate[0]);
         } catch (NoSuchAlgorithmException | KeyStoreException ex) {
-            LOG.warn("Could not load accepted certificates.", ex);
+            LOG.warn("Could not load accepted issuers for TLS {}.", tlsTruststoreType, ex);
             return null;
         }
     }
@@ -74,7 +86,7 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
         }
 
         if (shouldUseCacerts()) {
-            LOG.debug("Validation of server trust against cacerts certificates enabled");
+            LOG.debug("Validation of server trust against cacerts certificates enabled for TLS {}.", tlsTruststoreType);
             X509TrustManager cacertsTrustManager;
             try {
                 cacertsTrustManager = getX509TrustManager(true);
@@ -83,7 +95,7 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
             }
             anyTrustSourceUsed = true;
             cacertsTrustManager.checkServerTrusted(chain, authType);
-            LOG.debug("Server trusted check against cacerts certificates was successful");
+            LOG.debug("Server trusted check against cacerts certificates was successful for TLS {}", tlsTruststoreType);
             return;
         }
 
