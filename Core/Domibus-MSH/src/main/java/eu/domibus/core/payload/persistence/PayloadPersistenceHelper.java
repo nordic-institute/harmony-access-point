@@ -74,10 +74,7 @@ public class PayloadPersistenceHelper {
      */
     public void validatePayloadSize(@NotNull PartInfo partInfo, boolean isPayloadSavedAsync) throws InvalidPayloadSizeException {
         Long maxSize = partInfo.getMaxSize();
-//        legconfig
-//
-//                payload profile
-//                        find le Payload -> Attachement -> getMax Size
+
         long length = partInfo.getLength();
         if (maxSize == null || maxSize < 0) {
             LOG.debug("No validation will be made for payload [{}] as maxSize has the value [{}]", partInfo.getHref(), maxSize);

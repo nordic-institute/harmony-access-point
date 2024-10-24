@@ -8,7 +8,7 @@ import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.message.UserMessagePayloadServiceImpl;
+import eu.domibus.core.message.UserMessagePayloadService;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
@@ -36,10 +36,10 @@ public class IncomingSourceMessageHandler extends AbstractIncomingMessageHandler
 
     protected final DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
-    protected final UserMessagePayloadServiceImpl userMessagePayloadService;
+    protected final UserMessagePayloadService userMessagePayloadService;
 
     public IncomingSourceMessageHandler(DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider,
-                                        UserMessagePayloadServiceImpl userMessagePayloadService) {
+                                        UserMessagePayloadService userMessagePayloadService) {
         this.domibusPayloadManagerSpiProvider = domibusPayloadManagerSpiProvider;
         this.userMessagePayloadService = userMessagePayloadService;
     }

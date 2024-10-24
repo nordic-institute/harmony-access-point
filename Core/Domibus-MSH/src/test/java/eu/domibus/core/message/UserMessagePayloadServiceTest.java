@@ -2,7 +2,6 @@ package eu.domibus.core.message;
 
 import com.sun.xml.messaging.saaj.soap.AttachmentPartImpl;
 import eu.domibus.api.ebms3.model.*;
-import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.PartProperty;
 import eu.domibus.api.model.UserMessage;
@@ -199,27 +198,6 @@ class UserMessagePayloadServiceTest {
         return attachmentPart;
     }
 
-    @Test
-    void test_HandlePayLoads_CID_Duplicate(@Injectable final UserMessage userMessage,
-                                                  @Injectable final Ebms3Messaging ebms3Messaging,
-                                                  @Injectable final AttachmentPart attachmentPart1,
-                                                  @Injectable final AttachmentPart attachmentPart2,
-                                                  @Injectable final DataHandler attachmentPart1DH,
-                                                  @Injectable final DataHandler attachmentPart2DH) {
-
-        new Expectations() {{
-            ebms3Messaging.getUserMessage().getMessageInfo().getMessageId();
-            result = "messageId";
-
-            ebms3Messaging.getUserMessage().getPayloadInfo().getPartInfo();
-            result = asList(getEbms3PartInfo(), getEbms3PartInfo());
-        }};
-
-        EbMS3Exception ebMS3Exception = assertThrows(EbMS3Exception.class, () -> userMessagePayloadService.handlePayloads(soapRequestMessage, ebms3Messaging, null));
-        assertEquals("Payload href(s) is not unique [[cid:message]]", ebMS3Exception.getMessage());
-
-    }
-
     private static Ebms3PartProperties getEbms3PartProperties() {
         Ebms3PartProperties partProperties = new Ebms3PartProperties();
         partProperties.getProperties().add(getEbms3Property());
@@ -285,26 +263,6 @@ class UserMessagePayloadServiceTest {
             attachmentPart1.setContentId(anyString);
             attachmentPart2.setContentId(anyString);
         }};
-    }
-
-    @Test
-    void validatePayloadUnique_ok() throws EbMS3Exception {
-        userMessagePayloadService.validatePayloadUnique(asList(
-                getPartInfo("href"),
-                getPartInfo("href1"),
-                getPartInfo("href2"),
-                getPartInfo("href3")), MSHRole.SENDING);
-    }
-
-    @Test
-    void validatePayloadUnique_nok() {
-        EbMS3Exception ebMS3Exception = assertThrows(EbMS3Exception.class, () -> userMessagePayloadService.validatePayloadUnique(asList(
-                getPartInfo("href1"),
-                getPartInfo("href1"),
-                getPartInfo("href2"),
-                getPartInfo("href2")), MSHRole.SENDING));
-
-        assertEquals("Payload href(s) is not unique [[href1, href2]]", ebMS3Exception.getMessage());
     }
 
     private static PartInfo getPartInfo(String href) {

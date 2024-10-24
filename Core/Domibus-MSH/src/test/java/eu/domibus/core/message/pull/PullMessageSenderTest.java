@@ -84,7 +84,7 @@ class PullMessageSenderTest {
     private PullRequestDao pullRequestDao;
 
     @Injectable
-    protected UserMessagePayloadServiceImpl userMessagePayloadService;
+    protected UserMessagePayloadService userMessagePayloadService;
 
     @Test
     void processPullRequestClearCustomKeys(@Injectable Message map) {

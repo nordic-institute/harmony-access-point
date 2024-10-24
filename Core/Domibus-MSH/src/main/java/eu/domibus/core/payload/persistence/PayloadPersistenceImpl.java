@@ -140,6 +140,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
         if (BooleanUtils.isTrue(compressed)) {
+            // Uncompress the inputStream so IOUtils.copy returns the length of the uncompressed data
             inputStream = new GZIPInputStream(inputStream);
         }
 
@@ -155,6 +156,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
                 outputStream = new CipherOutputStream(outputStream, encryptCipherForPayload);
             }
             if (BooleanUtils.isTrue(compressed)) {
+                // Uncompress the inputStream so IOUtils.copy returns the length of the uncompressed data
                 outputStream = new GZIPOutputStream(outputStream);
             }
             final long total = IOUtils.copy(inputStream, outputStream, DEFAULT_BUFFER_SIZE);

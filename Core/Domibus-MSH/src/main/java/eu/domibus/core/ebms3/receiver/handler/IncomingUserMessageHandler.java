@@ -11,7 +11,7 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
-import eu.domibus.core.message.UserMessagePayloadServiceImpl;
+import eu.domibus.core.message.UserMessagePayloadService;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.security.AuthorizationServiceImpl;
 import eu.domibus.logging.DomibusLogger;
@@ -44,13 +44,13 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
 
     protected final MshRoleDao mshRoleDao;
 
-    protected final UserMessagePayloadServiceImpl userMessagePayloadService;
+    protected final UserMessagePayloadService userMessagePayloadService;
 
     public IncomingUserMessageHandler(AttachmentCleanupService attachmentCleanupService,
                                       AuthorizationServiceImpl authorizationService,
                                       UserMessageValidatorSpiService userMessageValidatorSpiService,
                                       MshRoleDao mshRoleDao,
-                                      UserMessagePayloadServiceImpl userMessagePayloadService) {
+                                      UserMessagePayloadService userMessagePayloadService) {
         this.attachmentCleanupService = attachmentCleanupService;
         this.authorizationService = authorizationService;
         this.userMessageValidatorSpiService = userMessageValidatorSpiService;

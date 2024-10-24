@@ -56,7 +56,7 @@ public class MessagingServiceImpl implements MessagingService {
 
     protected final UserMessageService userMessageService;
 
-    protected final UserMessagePayloadServiceImpl userMessagePayloadService;
+    protected final UserMessagePayloadService userMessagePayloadService;
 
     protected final UpdateRetryLoggingService updateRetryLoggingService;
 
@@ -67,7 +67,7 @@ public class MessagingServiceImpl implements MessagingService {
                                 DomainContextProvider domainContextProvider,
                                 DomibusTaskExecutor domainTaskExecutor,
                                 UserMessageService userMessageService,
-                                UserMessagePayloadServiceImpl userMessagePayloadService,
+                                UserMessagePayloadService userMessagePayloadService,
                                 UpdateRetryLoggingService updateRetryLoggingService) {
         this.partInfoService = partInfoService;
         this.transformer = transformer;
@@ -95,6 +95,8 @@ public class MessagingServiceImpl implements MessagingService {
             final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
             if (partInfoService.scheduleSourceMessagePayloads(partInfoList)) {
+
+                partInfoService.validatePayloadSizeBeforeSchedulingSave(legConfiguration, partInfoList);
 
                 //stores the payloads asynchronously
                 domainTaskExecutor.submitLongRunningTask(

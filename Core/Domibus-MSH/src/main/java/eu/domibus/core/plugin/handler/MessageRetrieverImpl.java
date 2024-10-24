@@ -118,15 +118,18 @@ public class MessageRetrieverImpl implements MessageRetriever {
     public Submission browseMessage(String messageId) throws MessageNotFoundException {
         try {
             final UserMessage userMessage = checkMessageAuthorization(messageId, eu.domibus.common.MSHRole.RECEIVING);
-
-            try {
-                return userMessageToSubmission(userMessage);
-            } catch (eu.domibus.api.messaging.MessageNotFoundException ex) {
-                LOG.info("Could not find message with id [{}] and RECEIVING role; trying the SENDING role.", messageId);
-                return browseMessage(messageId, eu.domibus.common.MSHRole.SENDING);
-            }
+            return getSubmission(messageId, userMessage);
         } catch (eu.domibus.api.messaging.MessageNotFoundException e) {
             throw new MessageNotFoundException(e.getMessage(), e);
+        }
+    }
+
+    private Submission getSubmission(String messageId, UserMessage userMessage) {
+        try {
+            return userMessageToSubmission(userMessage);
+        } catch (eu.domibus.api.messaging.MessageNotFoundException ex) {
+            LOG.info("Could not find message with id [{}] and RECEIVING role; trying the SENDING role.", messageId);
+            return browseMessage(messageId, eu.domibus.common.MSHRole.SENDING);
         }
     }
 

@@ -342,4 +342,10 @@ public class PartInfoServiceImpl implements PartInfoService {
         }
     }
 
+    public void validatePayloadSizeBeforeSchedulingSave(LegConfiguration legConfiguration, List<PartInfo> partInfoList) {
+        validatePayloadSize(legConfiguration, partInfoList, true);
+        for (PartInfo partInfo : partInfoList) {
+            payloadPersistenceHelper.validatePayloadSize(partInfo, false);
+        }
+    }
 }

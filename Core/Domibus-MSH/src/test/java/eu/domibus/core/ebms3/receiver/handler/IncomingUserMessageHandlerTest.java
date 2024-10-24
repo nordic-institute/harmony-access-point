@@ -15,10 +15,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
-import eu.domibus.core.message.TestMessageValidator;
-import eu.domibus.core.message.UserMessageErrorCreator;
-import eu.domibus.core.message.UserMessageHandlerService;
-import eu.domibus.core.message.UserMessagePayloadServiceImpl;
+import eu.domibus.core.message.*;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -56,7 +53,7 @@ class IncomingUserMessageHandlerTest {
     IncomingUserMessageHandler incomingUserMessageHandler;
 
     @Injectable
-    UserMessagePayloadServiceImpl userMessagePayloadService;
+    UserMessagePayloadService userMessagePayloadService;
 
     @Injectable
     BackendNotificationService backendNotificationService;

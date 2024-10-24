@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -82,6 +83,8 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
 
     @Test
     void testDownloadMessageWithEntityIdWithMarkDownloadedTrue() throws Exception {
+//        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
+
         final UserMessage userMessageByMessageId = receiveUserMessageViaMshAndRetrieveCreatedUserMessage();
 
         final long userMessageByMessageIdEntityId = userMessageByMessageId.getEntityId();
@@ -90,7 +93,7 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
         assertNotNull(submission);
         assertEquals(userMessageByMessageIdEntityId, submission.getMessageEntityId());
         assertEquals(DOMIBUS_MESSAGE_ID, submission.getMessageId());
-        final List<Submission.Payload> payloads = submission.getPayloads();
+        final Set<Submission.Payload> payloads = submission.getPayloads();
         for (Submission.Payload payload : payloads) {
             assertNotNull(payload.getPayloadEntityId());
         }

@@ -15,7 +15,7 @@ import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
 import java.io.InputStream;
-import java.util.List;
+import java.util.Set;
 
 /**
  * Created by Cosmin Baciu on 04-Aug-16.
@@ -40,7 +40,7 @@ public class SchemaPayloadSubmissionValidator implements SubmissionValidator {
     public void validate(Submission submission) throws SubmissionValidationException {
         LOG.debug("Validating submission");
 
-        List<Submission.Payload> payloads = submission.getPayloads();
+        Set<Submission.Payload> payloads = submission.getPayloads();
         if (payloads == null) {
             LOG.debug("There are no payloads to validate");
             return;

@@ -42,7 +42,7 @@ class MessagingServiceImplTest {
     DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Injectable
-    UserMessagePayloadServiceImpl userMessagePayloadService;
+    UserMessagePayloadService userMessagePayloadService;
 
     @Injectable
     PayloadPersistence payloadPersistence;

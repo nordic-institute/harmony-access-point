@@ -154,7 +154,7 @@ public class SplitAndJoinDefaultServiceTest {
     SplitAndJoinHelper splitAndJoinHelper;
 
     @Injectable
-    UserMessagePayloadServiceImpl userMessagePayloadService;
+    UserMessagePayloadService userMessagePayloadService;
 
     @TempDir
     Path tempDir;

@@ -212,7 +212,7 @@ class MessageSubmitterImplTest {
     protected BackendConnectorService backendConnectorService;
 
     @Injectable
-    protected UserMessagePayloadServiceImpl userMessagePayloadServiceImpl;
+    protected UserMessagePayloadService userMessagePayloadServiceImpl;
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;

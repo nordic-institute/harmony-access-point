@@ -110,7 +110,6 @@ public enum DomibusMessageCode implements MessageCode {
     BUS_MSG_RECEIVED_FROM_JMS_IN_QUEUE("BUS-099", "Message with id [{}], conversationId [{}] and jmsCorrelationID [{}] has been received from JMS Plugin inQueue."),
     BUS_MSG_DELIVERED_TO_JMS_OUT_QUEUE("BUS-100", "Message with id [{}], entityId [{}] and conversationId [{}] was delivered to JMS Plugin outQueue."),
     BUS_MSG_RETRY("BUS-101", "Scheduling send retry {}/{} for message with id [{}]."),
-    BUS_MESSAGE_PAYLOAD_CID_DUPLICATE("BUS-102", "Duplicate Payload cid [{}]"),
 
     SEC_UNSECURED_LOGIN_ALLOWED("SEC-001", "Unsecure login is allowed, no authentication will be performed"),
     SEC_BASIC_AUTHENTICATION_USE("SEC-002", "Basic authentication is used"),

@@ -118,7 +118,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     protected TestMessageValidator testMessageValidator;
 
-    protected UserMessagePayloadServiceImpl userMessagePayloadServiceImpl;
+    protected UserMessagePayloadService userMessagePayloadService;
 
     protected BackendConnectorService backendConnectorService;
 
@@ -147,7 +147,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                                 PartInfoService partInfoService,
                                 MessageSubmitterHelper messageSubmitterHelper,
                                 TestMessageValidator testMessageValidator,
-                                UserMessagePayloadServiceImpl userMessagePayloadServiceImpl,
+                                UserMessagePayloadService userMessagePayloadService,
                                 BackendConnectorService backendConnectorService,
                                 DomibusPropertyProvider domibusPropertyProvider) {
         this.authUtils = authUtils;
@@ -169,7 +169,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         this.partInfoService = partInfoService;
         this.messageSubmitterHelper = messageSubmitterHelper;
         this.testMessageValidator = testMessageValidator;
-        this.userMessagePayloadServiceImpl = userMessagePayloadServiceImpl;
+        this.userMessagePayloadService = userMessagePayloadService;
         this.backendConnectorService = backendConnectorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
     }
@@ -204,8 +204,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                 throw new MessageNotFoundException(USER_MESSAGE_IS_NULL);
             }
             List<PartInfo> partInfos = transformer.generatePartInfoList(submission);
-
-            userMessagePayloadServiceImpl.validatePayloadUnique(partInfos, MSHRole.SENDING);
 
             userMessageValidatorSpiService.validate(userMessage, partInfos);
 
