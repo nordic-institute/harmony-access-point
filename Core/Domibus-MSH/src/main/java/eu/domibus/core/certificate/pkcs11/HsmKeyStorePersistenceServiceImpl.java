@@ -15,6 +15,7 @@ import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.ByteArrayInputStream;
@@ -116,14 +117,13 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
 
     public KeyStoreContentInfo loadStore(KeystorePersistenceInfo persistenceInfo) {
         if (!persistenceInfo.isDownloadable()) {
+            String pkcsKeystoreType = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_TYPE);
+            String keystoreInitString = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_INIT_STRING);
+            InputStream initStream = null;
             try {
-                String pkcsKeystoreType = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_TYPE);
                 KeyStore ks = KeyStore.getInstance(pkcsKeystoreType, provider);
-                String keystoreInitString = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_INIT_STRING);
-                InputStream initStream = null;
                 if (StringUtils.isNotEmpty(keystoreInitString)) {
-                    initStream = new ByteArrayInputStream(
-                            (keystoreInitString).getBytes());
+                    initStream = new ByteArrayInputStream(keystoreInitString.getBytes());
                 }
                 LOG.info("Initializing KeyStore type [{}] using initialization string [{}]", pkcsKeystoreType, keystoreInitString);
                 ks.load(initStream, userPin);
@@ -131,6 +131,8 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
             } catch (KeyStoreException | IOException | NoSuchAlgorithmException | CertificateException e) {
                 LOG.error("Couldn't load PKCS11 keyStore", e);
                 throw new DomibusCertificateException("Couldn't load PKCS11 keyStore", e);
+            } finally {
+                IOUtils.closeQuietly(initStream);
             }
         }
         return super.loadStore(persistenceInfo);
