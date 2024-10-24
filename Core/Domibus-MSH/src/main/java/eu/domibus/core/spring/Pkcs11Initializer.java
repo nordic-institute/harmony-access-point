@@ -19,15 +19,20 @@ public class Pkcs11Initializer {
     static final String SUN_PKCS_11 = "SunPKCS11";
     private static final int PROVIDER_WAS_ALREADY_CONFIGURED = -1;
 
+    /**
+     * @param providerName
+     * @param pkcs11ConfigPath
+     * @return Pkcs11 Security provider with the given name.
+     * Standard PKCS11 providers can be configured and registered here from the standard Pkcs11 configuration file
+     * and the provider name has to match the name in the config file prefixed with "SunPKCS11-".
+     * Vendor specific providers that support PKCS11 need to be registered and configured externally
+     * (for eg. in java.security file) and ready to use when Domibus starts.
+     * If the provider with the given name is not found then it is assumed to be a PKCS11 standard provider to be configured here.
+     */
     public Provider register (String providerName, String pkcs11ConfigPath) {
         LOG.info("Searching for HSM provider [{}]", providerName);
         Provider provider = Security.getProvider(providerName);
         if (provider == null) {
-            if (StringUtils.isNotBlank(providerName)) {
-                String providerNames = Arrays.stream(Security.getProviders()).map(Provider::getName).collect(Collectors.joining(","));
-                throw new DomibusPropertyException(String.format("The security provider [%s] was not found. The available security providers are [%s]",
-                        providerName, providerNames));
-            }
             LOG.info("The HSM provider was not created yet. Registering a new [{}] HSM provider based on [{}] at the last position in the list of security providers.", SUN_PKCS_11, pkcs11ConfigPath);
             provider = Security.getProvider(SUN_PKCS_11);
             provider = provider.configure(pkcs11ConfigPath);

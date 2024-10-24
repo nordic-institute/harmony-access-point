@@ -46,6 +46,8 @@ public class Pkcs11InitializerTest {
     public void registerShouldAddAndConfigureANewProvider(@Mocked Security security) {
         Provider provider = new ProviderMock();
         new Expectations() {{
+            Security.getProvider(withEqual("AbcProvider"));
+            result = null;
             Security.getProvider(withEqual(Pkcs11Initializer.SUN_PKCS_11));
             result = provider;
             Security.addProvider(provider);
