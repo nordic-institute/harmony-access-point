@@ -117,15 +117,15 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
     public KeyStoreContentInfo loadStore(KeystorePersistenceInfo persistenceInfo) {
         if (!persistenceInfo.isDownloadable()) {
             try {
-                String type = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_TYPE);
-                KeyStore ks = KeyStore.getInstance(type, provider);      //todo pune in persistence info?
-                String initString = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_INIT_STRING);
+                String pkcsKeystoreType = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_TYPE);
+                KeyStore ks = KeyStore.getInstance(pkcsKeystoreType, provider);
+                String keystoreInitString = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_INIT_STRING);
                 InputStream initStream = null;
-                if (StringUtils.isNotEmpty(initString)) {
+                if (StringUtils.isNotEmpty(keystoreInitString)) {
                     initStream = new ByteArrayInputStream(
-                            (initString).getBytes());
+                            (keystoreInitString).getBytes());
                 }
-                LOG.info("Initializing KeyStore type [{}] using initialization string [{}]", type, initString);
+                LOG.info("Initializing KeyStore type [{}] using initialization string [{}]", pkcsKeystoreType, keystoreInitString);
                 ks.load(initStream, userPin);
                 return certificateHelper.createPkcs11KeyStoreContentInfo(provider.getName(), provider.getName(), ks, pin, ks.getType(), false);
             } catch (KeyStoreException | IOException | NoSuchAlgorithmException | CertificateException e) {
