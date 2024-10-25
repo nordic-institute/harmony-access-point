@@ -35,12 +35,14 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
             if (x509TrustManager != null) {
                 X509Certificate[] truststoreAcceptedIssuers = x509TrustManager.getAcceptedIssuers();
                 result.addAll(Arrays.asList(truststoreAcceptedIssuers));
+                LOG.info("Added [{}] truststore accepted issuer(s) for TLS {}", truststoreAcceptedIssuers.length, tlsTruststoreType);
             }
 
             if (shouldUseCacerts()) {
                 X509TrustManager cacertsTm = getX509TrustManager(true);
-                X509Certificate[] cacertAcceptedIssuers = cacertsTm.getAcceptedIssuers();
-                result.addAll(Arrays.asList(cacertAcceptedIssuers));
+                X509Certificate[] cacertsAcceptedIssuers = cacertsTm.getAcceptedIssuers();
+                result.addAll(Arrays.asList(cacertsAcceptedIssuers));
+                LOG.info("Added [{}] cacerts accepted issuer(s) for TLS {}", cacertsAcceptedIssuers.length, tlsTruststoreType);
             }
 
             if (LOG.isInfoEnabled()) {
@@ -78,7 +80,7 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
                 LOG.debug("Performing validation of server trust against TLS {} certificates.", tlsTruststoreType);
                 anyTrustSourceUsed = true;
                 truststoreTrustManager.checkServerTrusted(chain, authType);
-                LOG.debug("Server trusted check against TLS {} certificates was successful", tlsTruststoreType);
+                LOG.info("Server trusted check against TLS {} certificates was successful", tlsTruststoreType);
                 return;
             }
         } catch (CertificateException ex) {
@@ -95,7 +97,7 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
             }
             anyTrustSourceUsed = true;
             cacertsTrustManager.checkServerTrusted(chain, authType);
-            LOG.debug("Server trusted check against cacerts certificates was successful for TLS {}", tlsTruststoreType);
+            LOG.info("Server trusted check against cacerts certificates was successful for TLS {}", tlsTruststoreType);
             return;
         }
 
