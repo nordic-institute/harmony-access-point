@@ -6,10 +6,11 @@ import eu.domibus.core.property.DomibusRawPropertyProvider;
 import org.springframework.stereotype.Service;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TLS_GENERIC_TRUSTSTORE_NAME;
 
 @Service
 public class TLSGenericTrustStorePersistenceInfoImpl implements KeystorePersistenceInfo {
+
+    public static final String DOMIBUS_TLS_GENERIC_TRUSTSTORE_NAME = "domibus.tls.generic.truststore";
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
     protected final DomibusRawPropertyProvider domibusRawPropertyProvider;
