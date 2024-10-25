@@ -36,7 +36,7 @@ public class MessageSubmitterImplTest {
     protected AuthUtils authUtils;
 
     @Injectable
-    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+    protected DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Injectable
     protected UserMessageDefaultService userMessageService;
@@ -102,7 +102,10 @@ public class MessageSubmitterImplTest {
     protected TestMessageValidator testMessageValidator;
 
     @Injectable
-    BackendConnectorService backendConnectorService;
+    protected BackendConnectorService backendConnectorService;
+
+    @Injectable
+    protected UserMessagePayloadService userMessagePayloadServiceImpl;
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;

@@ -38,8 +38,8 @@ public interface FileServiceUtil {
 
     /**
      * Copy the contents of the given InputStream to the given File. Closes the inputs stream when done.
-     * @return the number of bytes copied
+     * @return the number of bytes read
      * @throws IOException - in case of I/O errors
      */
-    int copyToFile(InputStream in, File out) throws IOException;
+    long copyToFile(InputStream in, File out) throws IOException;
 }

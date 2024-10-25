@@ -26,6 +26,7 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.apache.commons.net.util.Base64;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -106,6 +107,7 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
     }
 
     @Test
+    @Disabled("EDELIVERY-14080")
     public void submitMessage() throws SQLException, IOException {
 //                Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
 

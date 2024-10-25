@@ -1,6 +1,7 @@
 package eu.domibus.core.encryption;
 
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.encryption.PasswordEncryptionService;
@@ -20,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author Cosmin Baciu
  * @since 4.1.3
  */
-public class EncryptionServiceImplTest {
+class EncryptionServiceImplTest {
 
     @Injectable
     protected PayloadEncryptionService payloadEncryptionService;
@@ -32,13 +33,16 @@ public class EncryptionServiceImplTest {
     protected DomibusConfigurationService domibusConfigurationService;
 
     @Injectable
+    protected DomainContextProvider domainContextProvider;
+
+    @Injectable
     protected DomainService domainService;
 
     @Tested
     EncryptionServiceImpl encryptionService;
 
     @Test
-    public void isAnyEncryptionActiveWithGeneralEncryptionActive() {
+    void isAnyEncryptionActiveWithGeneralEncryptionActive() {
         new Expectations() {{
             domibusConfigurationService.isPasswordEncryptionActive();
             result = true;
@@ -48,9 +52,10 @@ public class EncryptionServiceImplTest {
     }
 
     @Test
-    public void isAnyEncryptionActiveWithOneDomainActive(@Injectable Domain domain1) {
+    void isAnyEncryptionActiveWithOneDomainActive() {
         List<Domain> domains = new ArrayList<>();
-        domains.add(domain1);
+        Domain domain = new Domain();
+        domains.add(domain);
 
         new Expectations() {{
             domibusConfigurationService.isPasswordEncryptionActive();
@@ -59,7 +64,7 @@ public class EncryptionServiceImplTest {
             domainService.getDomains();
             result = domains;
 
-            domibusConfigurationService.isPayloadEncryptionActive(domain1);
+            domibusConfigurationService.isPayloadEncryptionActive(domain);
             result = true;
         }};
 
@@ -67,7 +72,7 @@ public class EncryptionServiceImplTest {
     }
 
     @Test
-    public void handleEncryption() {
+    void handleEncryption() {
         new Expectations(encryptionService) {{
             encryptionService.isAnyEncryptionActive();
             result = true;
@@ -83,7 +88,7 @@ public class EncryptionServiceImplTest {
     }
 
     @Test
-    public void handleEncryption_not() {
+    void handleEncryption_not() {
         new Expectations(encryptionService) {{
             encryptionService.isAnyEncryptionActive();
             result = false;

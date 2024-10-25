@@ -1,7 +1,5 @@
 package eu.domibus.plugin.validation;
 
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.Submission;
 import mockit.Expectations;
 import mockit.Injectable;
@@ -20,10 +18,9 @@ import java.util.Set;
 /**
  * Created by baciuco on 08/08/2016.
  */
+@SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
 public class Ebms3SchemaPayloadSubmissionValidatorTest {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SchemaPayloadSubmissionValidator.class);
 
     @Injectable
     JAXBContext jaxbContext;

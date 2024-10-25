@@ -1,7 +1,6 @@
 package eu.domibus.core.plugin.handler;
 
 import eu.domibus.AbstractTomcatTestIT;
-import eu.domibus.test.ITTestsService;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorResult;
@@ -9,14 +8,15 @@ import eu.domibus.common.MSHRole;
 import eu.domibus.common.MessageStatus;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.plugin.BackendConnectorProvider;
-import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.MessageNotFoundException;
+import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.handler.MessageRetriever;
 import eu.domibus.plugin.handler.MessageSubmitResult;
 import eu.domibus.plugin.handler.MessageSubmitter;
+import eu.domibus.test.ITTestsService;
 import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
@@ -29,7 +29,6 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
@@ -83,7 +82,7 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void testDownloadMessageWithEntityIdWithMarkDownloadedTrue() throws Exception {
+    void testDownloadMessageWithEntityIdWithMarkDownloadedTrue() throws Exception {
 //        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
 
         final UserMessage userMessageByMessageId = receiveUserMessageViaMshAndRetrieveCreatedUserMessage();
@@ -102,24 +101,24 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void testGetMessageStatusByMessageIdAndRole() throws Exception {
+    void testGetMessageStatusByMessageIdAndRole() throws Exception {
         final UserMessage userMessageByMessageId = receiveUserMessageViaMshAndRetrieveCreatedUserMessage();
         assertEquals(MessageStatus.RECEIVED, messageRetriever.getStatus(userMessageByMessageId.getMessageId(), MSHRole.RECEIVING));
     }
 
     @Test
-    public void testDownloadMessageWithEntityIdWithMarkDownloadedFalse() throws Exception {
+    void testDownloadMessageWithEntityIdWithMarkDownloadedFalse() throws Exception {
         final UserMessage userMessageByMessageId = receiveUserMessageViaMshAndRetrieveCreatedUserMessage();
 
         final long userMessageByMessageIdEntityId = userMessageByMessageId.getEntityId();
         assertEquals(MessageStatus.RECEIVED, messageRetriever.getStatus(userMessageByMessageIdEntityId));
-        final Submission submission = messageRetriever.downloadMessage(userMessageByMessageIdEntityId, false);
+        messageRetriever.downloadMessage(userMessageByMessageIdEntityId, false);
         //message is still in RECEIVED
         assertEquals(MessageStatus.RECEIVED, messageRetriever.getStatus(userMessageByMessageIdEntityId));
     }
 
     @Test
-    public void testMarkMessageAsDownloadedWithEntityId() throws Exception {
+    void testMarkMessageAsDownloadedWithEntityId() throws Exception {
         final UserMessage userMessageByMessageId = receiveUserMessageViaMshAndRetrieveCreatedUserMessage();
 
         final long userMessageByMessageIdEntityId = userMessageByMessageId.getEntityId();
@@ -132,7 +131,7 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void testMarkMessageAsDownloadedWithMessageInStatusDifferentThanReceived() throws Exception {
+    void testMarkMessageAsDownloadedWithMessageInStatusDifferentThanReceived() throws Exception {
         final UserMessage userMessageByMessageId = receiveUserMessageViaMshAndRetrieveCreatedUserMessage();
         itTestsService.changeMessageStatus(userMessageByMessageId.getEntityId(), eu.domibus.api.model.MessageStatus.ACKNOWLEDGED);
 
@@ -143,7 +142,7 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void testBrowseMessageForReceivedMessageWithEntityId() throws Exception {
+    void testBrowseMessageForReceivedMessageWithEntityId() throws Exception {
         final UserMessage userMessageByMessageId = receiveUserMessageViaMshAndRetrieveCreatedUserMessage();
 
         final long userMessageByMessageIdEntityId = userMessageByMessageId.getEntityId();
@@ -156,7 +155,7 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void testBrowseMessageForSentMessageWithEntityId() throws Exception {
+    void testBrowseMessageForSentMessageWithEntityId() throws Exception {
         Submission submissionToSend = submissionUtil.createSubmission();
         uploadPMode();
         final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(submissionToSend, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
@@ -166,7 +165,7 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void testGetErrors() throws Exception {
+    void testGetErrors() throws Exception {
         uploadPMode();
 
         Submission submission = submissionUtil.createSubmission();
@@ -174,11 +173,7 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
         final String messageId = submission.getMessageId();
 
 
-        try {
-            final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
-        } catch (Exception e) {
-            Assertions.assertTrue(e instanceof MessagingProcessingException);
-        }
+        assertThrows(MessagingProcessingException.class, () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
         final List<? extends ErrorResult> errorsForMessage = messageRetriever.getErrorsForMessage(messageId, MSHRole.SENDING);
         assertTrue(CollectionUtils.isNotEmpty(errorsForMessage));
         assertEquals(1, errorsForMessage.size());
@@ -190,7 +185,7 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
     }
 
     private UserMessage receiveUserMessageViaMshAndRetrieveCreatedUserMessage() throws Exception {
-        final SOAPMessage soapMessage = itTestsService.receiveMessage(DOMIBUS_MESSAGE_ID);
+        itTestsService.receiveMessage(DOMIBUS_MESSAGE_ID);
 
         final UserMessage userMessageByMessageId = userMessageService.getByMessageId(DOMIBUS_MESSAGE_ID);
         assertNotNull(userMessageByMessageId);

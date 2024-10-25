@@ -64,15 +64,20 @@
 		</properties>				
 		<payloadProfiles>
 			<payload name="businessContentPayload"
-					cid="cid:message"
-					required="true"
-					mimeType="text/xml"/>
+					 cid="cid:message"
+					 required="true"
+					 mimeType="text/xml"/>
+			<!--					 max Size = 5MB			-->
 			<payload name="businessContentAttachment"
-					cid="cid:attachment" 
+					cid="regex((cid):([A-Za-z0-9._-])*)"
 					required="false"
-					mimeType="application/octet-stream"/>
+					mimeType="regex(.*)"
+					maxSize="5000"/>
 			<payloadProfile name="MessageProfile" maxSize="2147483647">
 				<attachment name="businessContentPayload"/>
+				<attachment name="businessContentAttachment"/>
+			</payloadProfile>
+			<payloadProfile name="MessageProfileAllMessages" maxSize="2147483647">
 				<attachment name="businessContentAttachment"/>
 			</payloadProfile>
 		</payloadProfiles>

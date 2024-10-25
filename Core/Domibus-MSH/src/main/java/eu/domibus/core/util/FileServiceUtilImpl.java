@@ -84,11 +84,11 @@ public class FileServiceUtilImpl implements FileServiceUtil {
      * @throws IOException
      */
     @Override
-    public int copyToFile(InputStream in, File out) throws IOException {
+    public long copyToFile(InputStream in, File out) throws IOException {
         FileUtils.forceMkdirParent(out);
         final OutputStream outputStream = new FileOutputStream(out, false);
         try {
-            return IOUtils.copy(in, outputStream);
+            return IOUtils.copyLarge(in, outputStream);
         } finally {
             //close the streams in order
             in.close();

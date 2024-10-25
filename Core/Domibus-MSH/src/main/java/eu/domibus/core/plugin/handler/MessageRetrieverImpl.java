@@ -115,9 +115,16 @@ public class MessageRetrieverImpl implements MessageRetriever {
 
     @Override
     @Transactional
-    public Submission browseMessage(String messageId) {
-        final UserMessage userMessage = checkMessageAuthorization(messageId, eu.domibus.common.MSHRole.RECEIVING);
+    public Submission browseMessage(String messageId) throws MessageNotFoundException {
+        try {
+            final UserMessage userMessage = checkMessageAuthorization(messageId, eu.domibus.common.MSHRole.RECEIVING);
+            return getSubmission(messageId, userMessage);
+        } catch (eu.domibus.api.messaging.MessageNotFoundException e) {
+            throw new MessageNotFoundException(e.getMessage(), e);
+        }
+    }
 
+    private Submission getSubmission(String messageId, UserMessage userMessage) {
         try {
             return userMessageToSubmission(userMessage);
         } catch (eu.domibus.api.messaging.MessageNotFoundException ex) {
@@ -128,7 +135,7 @@ public class MessageRetrieverImpl implements MessageRetriever {
 
     @Override
     @Transactional
-    public Submission browseMessage(String messageId, eu.domibus.common.MSHRole mshRole) throws eu.domibus.api.messaging.MessageNotFoundException {
+    public Submission browseMessage(String messageId, eu.domibus.common.MSHRole mshRole) {
         final UserMessage userMessage = checkMessageAuthorization(messageId, mshRole);
         LOG.info("Browsing message with id [{}] and role [{}]", messageId, mshRole);
         return userMessageToSubmission(userMessage);

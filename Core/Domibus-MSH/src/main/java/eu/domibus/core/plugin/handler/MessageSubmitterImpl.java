@@ -51,6 +51,7 @@ import eu.domibus.plugin.handler.PayloadSubmitResult;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -79,58 +80,75 @@ public class MessageSubmitterImpl implements MessageSubmitter {
     private static final String ERROR_SUBMITTING_THE_MESSAGE_STR = "Error submitting the message [";
     private static final String TO_STR = "] to [";
 
-    protected final AuthUtils authUtils;
+    protected AuthUtils authUtils;
 
-    protected final SplitAndJoinConfigurationService splitAndJoinConfigurationService;
+    protected SplitAndJoinConfigurationService splitAndJoinConfigurationService;
 
-    protected final PModeDefaultService pModeDefaultService;
+    protected PModeDefaultService pModeDefaultService;
 
-    private final SubmissionAS4Transformer transformer;
+    protected SubmissionAS4Transformer transformer;
 
-    private final MessagingService messagingService;
+    protected MessagingService messagingService;
 
-    private final UserMessageLogDefaultService userMessageLogService;
+    protected UserMessageLogDefaultService userMessageLogService;
 
+    protected DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
-    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+    protected ErrorLogService errorLogService;
 
-    private final ErrorLogService errorLogService;
+    protected PModeProvider pModeProvider;
 
-    private final PModeProvider pModeProvider;
+    protected MessageIdGenerator messageIdGenerator;
 
-    private final MessageIdGenerator messageIdGenerator;
+    protected BackendMessageValidator backendMessageValidator;
 
-    private final BackendMessageValidator backendMessageValidator;
+    protected MessageExchangeService messageExchangeService;
 
-    private final MessageExchangeService messageExchangeService;
+    protected MessageFragmentDao messageFragmentDao;
 
-    protected final MessageFragmentDao messageFragmentDao;
+    protected MpcDictionaryService mpcDictionaryService;
 
-    protected final MpcDictionaryService mpcDictionaryService;
+    protected UserMessageValidatorSpiService userMessageValidatorSpiService;
 
-    protected final UserMessageValidatorSpiService userMessageValidatorSpiService;
+    protected UserMessageSecurityService userMessageSecurityService;
 
-    protected final UserMessageSecurityService userMessageSecurityService;
+    protected PartInfoService partInfoService;
 
-    protected final PartInfoService partInfoService;
+    protected MessageSubmitterHelper messageSubmitterHelper;
 
-    protected final MessageSubmitterHelper messageSubmitterHelper;
+    protected TestMessageValidator testMessageValidator;
 
-    protected final TestMessageValidator testMessageValidator;
+    protected UserMessagePayloadService userMessagePayloadService;
 
-    protected final BackendConnectorService backendConnectorService;
+    protected BackendConnectorService backendConnectorService;
 
-    protected final DomibusPropertyProvider domibusPropertyProvider;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
-    public MessageSubmitterImpl(AuthUtils authUtils, SplitAndJoinConfigurationService splitAndJoinConfigurationService,
-                                PModeDefaultService pModeDefaultService, SubmissionAS4Transformer transformer, MessagingService messagingService,
+    public MessageSubmitterImpl() {
+    }
+
+    @Autowired
+    public MessageSubmitterImpl(AuthUtils authUtils,
+                                SplitAndJoinConfigurationService splitAndJoinConfigurationService,
+                                PModeDefaultService pModeDefaultService,
+                                SubmissionAS4Transformer transformer,
+                                MessagingService messagingService,
                                 UserMessageLogDefaultService userMessageLogService,
-                                DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider, ErrorLogService errorLogService,
-                                PModeProvider pModeProvider, MessageIdGenerator messageIdGenerator, BackendMessageValidator backendMessageValidator,
-                                MessageExchangeService messageExchangeService, MessageFragmentDao messageFragmentDao,
-                                MpcDictionaryService mpcDictionaryService, UserMessageValidatorSpiService userMessageValidatorSpiService,
-                                UserMessageSecurityService userMessageSecurityService, PartInfoService partInfoService, MessageSubmitterHelper messageSubmitterHelper,
-                                TestMessageValidator testMessageValidator, BackendConnectorService backendConnectorService,
+                                DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider,
+                                ErrorLogService errorLogService,
+                                PModeProvider pModeProvider,
+                                MessageIdGenerator messageIdGenerator,
+                                BackendMessageValidator backendMessageValidator,
+                                MessageExchangeService messageExchangeService,
+                                MessageFragmentDao messageFragmentDao,
+                                MpcDictionaryService mpcDictionaryService,
+                                UserMessageValidatorSpiService userMessageValidatorSpiService,
+                                UserMessageSecurityService userMessageSecurityService,
+                                PartInfoService partInfoService,
+                                MessageSubmitterHelper messageSubmitterHelper,
+                                TestMessageValidator testMessageValidator,
+                                UserMessagePayloadService userMessagePayloadService,
+                                BackendConnectorService backendConnectorService,
                                 DomibusPropertyProvider domibusPropertyProvider) {
         this.authUtils = authUtils;
         this.splitAndJoinConfigurationService = splitAndJoinConfigurationService;
@@ -151,6 +169,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         this.partInfoService = partInfoService;
         this.messageSubmitterHelper = messageSubmitterHelper;
         this.testMessageValidator = testMessageValidator;
+        this.userMessagePayloadService = userMessagePayloadService;
         this.backendConnectorService = backendConnectorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
     }
@@ -252,8 +271,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             }
             LOG.info("Message with id: [{}] submitted", messageId);
 
-            final MessageSubmitResult messageSubmitResult = createMessageSubmitResult(messageStatus, messageId, userMessage.getEntityId(), partInfos);
-            return messageSubmitResult;
+            return createMessageSubmitResult(messageStatus, messageId, userMessage.getEntityId(), partInfos);
         } catch (EbMS3Exception ebms3Ex) {
             LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + messageId + TO_STR + backendName + "]", ebms3Ex);
             errorLogService.createErrorLog(ebms3Ex, MSHRole.SENDING, null);
