@@ -2,24 +2,20 @@ package eu.domibus.ext.delegate.services.message;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.UserMessageLog;
-import eu.domibus.common.MessageDaoTestUtil;
-import eu.domibus.test.ITTestsService;
-import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.common.ErrorResult;
 import eu.domibus.common.MSHRole;
+import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.common.MessageStatus;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.messaging.DuplicateMessageException;
 import eu.domibus.messaging.MessageNotFoundException;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.Submission;
+import eu.domibus.test.ITTestsService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;

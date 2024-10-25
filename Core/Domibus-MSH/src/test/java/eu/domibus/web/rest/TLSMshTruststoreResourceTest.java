@@ -1,6 +1,6 @@
 package eu.domibus.web.rest;
 
-import eu.domibus.api.crypto.TLSCertificateManager;
+import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.KeyStoreContentInfo;
@@ -30,13 +30,13 @@ import org.springframework.web.multipart.MultipartFile;
  * @since 5.0
  */
 @ExtendWith(JMockitExtension.class)
-public class TLSTruststoreResourceTest {
+public class TLSMshTruststoreResourceTest {
 
     @Tested
-    TLSTruststoreResource tlsTruststoreResource;
+    TLSMshTruststoreResource tlsMshTruststoreResource;
 
     @Injectable
-    TLSCertificateManager tlsCertificateManager;
+    TLSMshCertificateManager tlsMshCertificateManager;
 
     @Injectable
     PartyCoreMapper coreMapper;
@@ -78,10 +78,10 @@ public class TLSTruststoreResourceTest {
     public void replaceTruststore(@Injectable KeyStoreContentInfo storeInfo) {
 
         // When
-        tlsTruststoreResource.doUploadStore(storeInfo);
+        tlsMshTruststoreResource.doUploadStore(storeInfo);
 
         new Verifications() {{
-            tlsCertificateManager.replaceTrustStore(storeInfo);
+            tlsMshCertificateManager.replaceTrustStore(storeInfo);
         }};
     }
 
@@ -93,16 +93,16 @@ public class TLSTruststoreResourceTest {
         new Expectations() {{
             multiPartFileUtil.validateAndGetFileContent(multiPartFile);
             result = content;
-            tlsCertificateManager.addCertificate(content, alias);
+            tlsMshCertificateManager.addCertificate(content, alias);
             result = true;
         }};
 
-        String outcome = tlsTruststoreResource.addTLSCertificate(multiPartFile, alias);
+        String outcome = tlsMshTruststoreResource.addTLSCertificate(multiPartFile, alias);
 
-        Assertions.assertTrue(outcome.contains("Certificate [" + alias + "] has been successfully added to the [" + tlsTruststoreResource.getStoreName() + "]."));
+        Assertions.assertTrue(outcome.contains("Certificate [" + alias + "] has been successfully added to the [" + tlsMshTruststoreResource.getStoreName() + "]."));
 
         new Verifications() {{
-            tlsCertificateManager.addCertificate(content, alias);
+            tlsMshCertificateManager.addCertificate(content, alias);
         }};
     }
 
@@ -111,7 +111,7 @@ public class TLSTruststoreResourceTest {
         MultipartFile multiPartFile = new MockMultipartFile("cert", new byte[]{});
 
         try {
-            tlsTruststoreResource.addTLSCertificate(multiPartFile, "");
+            tlsMshTruststoreResource.addTLSCertificate(multiPartFile, "");
             Assertions.fail();
         } catch (RequestValidationException ex) {
             Assertions.assertTrue(ex.getMessage().contains("Please provide an alias for the certificate."));

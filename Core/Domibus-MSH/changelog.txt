@@ -1,4 +1,5 @@
 Domibus 5.2
+- Added optional domain specific properties 'domibus.security.tls.generic.truststore.location', 'domibus.security.tls.generic.truststore.type' and 'domibus.security.tls.generic.truststore.password'. These are used to specify a TLS Generic Truststore that is used when Domibus acts as a client making https requests other than c2 to c3 message exchanges
 - Added support for persisting dynamically added parties
 - Added global properties wsplugin.domains.disabled, fsplugin.domains.disabled, jmsplugin.domains.disabled (as a comma separated list of domains or regular exceptions) to be able to disable a plugin on more than one domain
 - Executing keystore operations in cluster mode with database sync and in non-cluster mode with java synchronization mechanism

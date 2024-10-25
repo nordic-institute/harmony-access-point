@@ -7,17 +7,17 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 @Service
-public class TLSCertificateManagerHelper {
+public class TLSMshCertificateManagerHelper {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSCertificateManagerHelper.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSMshCertificateManagerHelper.class);
 
     protected final DomibusLocalCacheService domibusLocalCacheService;
 
-    public TLSCertificateManagerHelper(DomibusLocalCacheService domibusLocalCacheService) {
+    public TLSMshCertificateManagerHelper(DomibusLocalCacheService domibusLocalCacheService) {
         this.domibusLocalCacheService = domibusLocalCacheService;
     }
 
-    @CacheEvict(value = TLSCertificateManagerImpl.TLS_CACHE, key = "#domainCode")
+    @CacheEvict(value = TLSMshCertificateManagerImpl.TLS_CACHE, key = "#domainCode")
     public void resetCache(String domainCode) {
         LOG.trace("Evicting the TLS and dispatchClient caches.");
         this.domibusLocalCacheService.clearCache(DomibusLocalCacheService.DISPATCH_CLIENT);

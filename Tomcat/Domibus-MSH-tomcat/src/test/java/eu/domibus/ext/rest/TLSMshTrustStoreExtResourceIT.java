@@ -18,9 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
  * Pay attention with using gateway_truststore.jks because it will be overridden by 'uploadTruststore'
  */
 @EnableMethodSecurity
-public class TLSTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
+public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     @Autowired
-    private TLSTrustStoreExtResource tlsTrustStoreExtResource;
+    private TLSMshTrustStoreExtResource tlsMshTrustStoreExtResource;
 
     public static final String TEST_ENDPOINT_RESOURCE = "/ext/tlstruststore";
     public static final String TEST_ENDPOINT_DOWNLOAD = TEST_ENDPOINT_RESOURCE + "/download";
@@ -108,7 +108,7 @@ public class TLSTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [blue_gw] has been successfully removed from the [TLS.truststore].\"", content);
+        Assertions.assertEquals("\"Certificate [blue_gw] has been successfully removed from the [TLS.MSH.truststore].\"", content);
     }
 
     @Test
@@ -124,6 +124,6 @@ public class TLSTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully removed from the [TLS.truststore].\"", content);
+        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully removed from the [TLS.MSH.truststore].\"", content);
     }
 }

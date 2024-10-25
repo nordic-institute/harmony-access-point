@@ -6,18 +6,20 @@ import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.security.TrustStoreEntry;
 import org.apache.cxf.configuration.jsse.TLSClientParameters;
 
+import java.security.KeyStore;
 import java.util.List;
 
 /**
- * Responsible for managing the TLS truststore and TLS keystore
+ * Responsible for managing the TLS MSH truststore and TLS MSH keystore
+ * This should be used only for one-way or two-way SSL between access points
  *
  * @author Ion Perpegel
  * @since 5.0
  */
-public interface TLSCertificateManager extends DomainsAware {
+public interface TLSMshCertificateManager extends DomainsAware {
 
-    String TLS_TRUSTSTORE_NAME = "TLS.truststore";
-    String TLS_KEYSTORE_NAME = "TLS.keystore";
+    String TLS_MSH_TRUSTSTORE_NAME = "TLS.MSH.truststore";
+    String TLS_MSH_KEYSTORE_NAME = "TLS.MSH.keystore";
 
     /**
      * Replaces the truststore pointed by the store info with the one provided as parameters

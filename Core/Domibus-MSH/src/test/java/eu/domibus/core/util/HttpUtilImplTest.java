@@ -58,7 +58,7 @@ public class HttpUtilImplTest {
     DomainContextProvider domainProvider;
 
     @Injectable
-    DomibusX509TrustManager domibusX509TrustManager;
+    TLSGenericTrustManager tlsGenericTrustManager;
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;

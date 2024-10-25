@@ -15,11 +15,11 @@ import org.springframework.stereotype.Component;
  */
 @Aspect
 @Component
-public class TLSTrustStoreServiceInterceptor extends ServiceInterceptor {
+public class TLSMshTrustStoreServiceInterceptor extends ServiceInterceptor {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSTrustStoreServiceInterceptor.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSMshTrustStoreServiceInterceptor.class);
 
-    @Around(value = "execution(public * eu.domibus.ext.delegate.services.truststore.TLSTrustStoreServiceDelegate.*(..))")
+    @Around(value = "execution(public * eu.domibus.ext.delegate.services.truststore.TLSMshTrustStoreServiceDelegate.*(..))")
     @Override
     public Object intercept(ProceedingJoinPoint joinPoint) throws Throwable {
         return super.intercept(joinPoint);

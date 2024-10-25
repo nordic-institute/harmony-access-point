@@ -36,8 +36,7 @@ import java.security.cert.CertificateException;
 import java.util.Arrays;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTORE_NAME;
-import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
+import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.*;
 
 /**
  * @author Ion Perpegel
@@ -358,4 +357,5 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
             return false;
         }
     }
+
 }
