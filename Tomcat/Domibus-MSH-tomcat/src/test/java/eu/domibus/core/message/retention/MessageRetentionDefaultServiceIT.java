@@ -201,7 +201,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         messageDaoTestUtil.makeMessageFieldOlder(messageId, "deleted", 10);
 
         //when
-        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false);
+        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false, 2);
         //then
         Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
         assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
@@ -236,7 +236,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
         messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
         //when
-        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false);
+        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false, 2);
         //then
         Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
         assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
@@ -252,7 +252,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
         messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
         //when
-        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false);
+        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false, 2);
         //then
         Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
         assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
@@ -270,7 +270,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         setMessageStatus(messageId, MessageStatus.SEND_FAILURE);
         messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
         //when
-        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false);
+        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false, 2);
         //then
         Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
         assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
@@ -289,7 +289,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         messageDaoTestUtil.makeMessageFieldOlder(messageId, "deleted", 10);
 
         //when
-        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false);
+        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false,2);
         //then
         Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
         assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
