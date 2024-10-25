@@ -1,7 +1,7 @@
 package eu.domibus.plugin.ws.backend.dispatch;
 
 import eu.domibus.ext.services.ProxyCxfUtilExtService;
-import eu.domibus.ext.services.TLSReaderExtService;
+import eu.domibus.ext.services.TLSMshReaderExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
@@ -41,18 +41,18 @@ public class WSPluginDispatchClientProvider {
     public static final QName PORT_NAME = new QName(NAMESPACE_DOMIBUS, "wsplugin-dispatch");
 
     private final Executor executor;
-    private final TLSReaderExtService tlsReaderDelegate;
+    private final TLSMshReaderExtService tlsMshReaderDelegate;
     private final ProxyCxfUtilExtService proxyUtilExtService;
     private final WSPluginPropertyManager wsPluginPropertyManager;
     private final LoggingFeature wsLoggingFeature;
 
     public WSPluginDispatchClientProvider(@Qualifier(DOMIBUS_TASK_EXECUTOR_BEAN_NAME) Executor executor,
-                                          TLSReaderExtService tlsReaderDelegate,
+                                          TLSMshReaderExtService tlsMshReaderDelegate,
                                           ProxyCxfUtilExtService proxyUtilExtService,
                                           WSPluginPropertyManager wsPluginPropertyManager,
                                           @Qualifier("wsLoggingFeature") LoggingFeature wsLoggingFeature) {
         this.executor = executor;
-        this.tlsReaderDelegate = tlsReaderDelegate;
+        this.tlsMshReaderDelegate = tlsMshReaderDelegate;
         this.proxyUtilExtService = proxyUtilExtService;
         this.wsPluginPropertyManager = wsPluginPropertyManager;
         this.wsLoggingFeature = wsLoggingFeature;
@@ -70,7 +70,7 @@ public class WSPluginDispatchClientProvider {
         setHttpClientPolicy(httpClientPolicy);
 
         if (endpoint.startsWith("https://")) {
-            final TLSClientParameters params = tlsReaderDelegate.getTlsClientParameters(domain);
+            final TLSClientParameters params = tlsMshReaderDelegate.getTlsClientParameters(domain);
             if (params != null) {
                 httpConduit.setTlsClientParameters(params);
             }

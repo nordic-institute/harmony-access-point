@@ -1,6 +1,6 @@
 package eu.domibus.core.crypto;
 
-import eu.domibus.api.crypto.TLSCertificateManager;
+import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.property.DomibusPropertyChangeListener;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -12,14 +12,14 @@ import org.springframework.stereotype.Service;
  * Resets the TLS cache when the TLS truststore property changes
  */
 @Service
-public class TLSTruststorePropertyChangeListener implements DomibusPropertyChangeListener {
+public class TLSMshTruststorePropertyChangeListener implements DomibusPropertyChangeListener {
 
-    private static final Logger LOG = DomibusLoggerFactory.getLogger(TLSTruststorePropertyChangeListener.class);
+    private static final Logger LOG = DomibusLoggerFactory.getLogger(TLSMshTruststorePropertyChangeListener.class);
 
-    private final TLSCertificateManager tlsCertificateManager;
+    private final TLSMshCertificateManager tlsMshCertificateManager;
 
-    public TLSTruststorePropertyChangeListener(TLSCertificateManager tlsCertificateManager) {
-        this.tlsCertificateManager = tlsCertificateManager;
+    public TLSMshTruststorePropertyChangeListener(TLSMshCertificateManager tlsMshCertificateManager) {
+        this.tlsMshCertificateManager = tlsMshCertificateManager;
     }
 
     @Override
@@ -38,7 +38,7 @@ public class TLSTruststorePropertyChangeListener implements DomibusPropertyChang
     public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
         LOG.debug("Property [{}] value has changed: resetting TLS truststore cache.", propertyName);
 
-        tlsCertificateManager.resetTLSTruststore();
+        tlsMshCertificateManager.resetTLSTruststore();
     }
 
 }

@@ -176,8 +176,8 @@ public class OpenApiConfig {
     }
 
     @Bean
-    public TLSTrustStoreExtService tlsTruststoreExtService() {
-        return Mockito.mock(TLSTrustStoreExtService.class);
+    public TLSMshTrustStoreExtService tlsMshTruststoreExtService() {
+        return Mockito.mock(TLSMshTrustStoreExtService.class);
     }
 
     @Bean

@@ -1,24 +1,23 @@
 package eu.domibus.core.crypto;
 
-import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
 import eu.domibus.api.crypto.SameResourceCryptoException;
-import eu.domibus.api.crypto.TLSCertificateManager;
+import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
+import eu.domibus.core.util.TLSMshTrustManager;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
@@ -31,13 +30,11 @@ import org.springframework.stereotype.Service;
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.TrustManager;
-import javax.net.ssl.TrustManagerFactory;
 import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static eu.domibus.api.multitenancy.DomainService.DOMAINS_HOME;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
@@ -45,23 +42,16 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * @since 5.0
  */
 @Service
-public class TLSCertificateManagerImpl implements TLSCertificateManager {
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSCertificateManagerImpl.class);
+public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSMshCertificateManagerImpl.class);
 
     public static final String TLS_CACHE = "tlsCache";
 
-    TlsTrustStorePersistenceInfoImpl tlsTruststorePersistenceInfo = new TlsTrustStorePersistenceInfoImpl();
-    TlsKeyStorePersistenceInfoImpl tlsKeystorePersistenceInfo = new TlsKeyStorePersistenceInfoImpl();
-
     private final CertificateService certificateService;
 
-    private TLSCertificateManagerHelper tlsCertificateManagerHelper;
-
-    private final DomainContextProvider domainProvider;
+    private final TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper;
 
     private final SignalService signalService;
-
-    private final DomibusConfigurationService domibusConfigurationService;
 
     protected final DomainService domainService;
 
@@ -73,27 +63,34 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     protected final DomainContextProvider domainContextProvider;
 
-    public TLSCertificateManagerImpl(CertificateService certificateService,
-                                     DomainContextProvider domainProvider,
-                                     SignalService signalService,
-                                     DomibusConfigurationService domibusConfigurationService,
-                                     DomainService domainService,
-                                     CertificateHelper certificateHelper,
-                                     DomibusPropertyProvider domibusPropertyProvider,
-                                     DomibusRawPropertyProvider domibusRawPropertyProvider,
-                                     DomainContextProvider domainContextProvider,
-                                     DomibusLocalCacheService domibusLocalCacheService,
-                                     TLSCertificateManagerHelper tlsCertificateManagerHelper) {
+    protected final TLSMshTrustManager tlsMshTrustManager;
+
+    protected final TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
+
+    protected final TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
+
+    public TLSMshCertificateManagerImpl(CertificateService certificateService,
+                                        SignalService signalService,
+                                        DomainService domainService,
+                                        CertificateHelper certificateHelper,
+                                        DomibusPropertyProvider domibusPropertyProvider,
+                                        DomibusRawPropertyProvider domibusRawPropertyProvider,
+                                        DomainContextProvider domainContextProvider,
+                                        TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper,
+                                        TLSMshTrustManager tlsMshTrustManager,
+                                        TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo,
+                                        TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo) {
         this.certificateService = certificateService;
-        this.domainProvider = domainProvider;
         this.signalService = signalService;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.domainService = domainService;
         this.certificateHelper = certificateHelper;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
         this.domainContextProvider = domainContextProvider;
-        this.tlsCertificateManagerHelper = tlsCertificateManagerHelper;
+        this.tlsMshCertificateManagerHelper = tlsMshCertificateManagerHelper;
+        this.tlsMshTrustManager = tlsMshTrustManager;
+        this.tlsMshTruststorePersistenceInfo = tlsMshTruststorePersistenceInfo;
+        this.tlsMshKeystorePersistenceInfo = tlsMshKeystorePersistenceInfo;
     }
 
     @Override
@@ -102,19 +99,19 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         String storeFileName = contentInfo.getFileName();
         boolean replaced;
         try {
-            KeystorePersistenceInfo keystorePersistenceInfo = tlsTruststorePersistenceInfo;
-            final boolean truststoreExists = tlsTruststorePersistenceInfo.exists();
+            KeystorePersistenceInfo keystorePersistenceInfo = tlsMshTruststorePersistenceInfo;
+            final boolean truststoreExists = tlsMshTruststorePersistenceInfo.exists();
             if (!truststoreExists) {
-                keystorePersistenceInfo = tlsTruststorePersistenceInfo.createDefault(storeFileName, contentInfo.getPassword());
+                keystorePersistenceInfo = tlsMshTruststorePersistenceInfo.createDefault(storeFileName, contentInfo.getPassword());
             }
 
             replaced = certificateService.replaceStore(contentInfo, keystorePersistenceInfo, true);
 
             if (!truststoreExists) {
                 //set Domibus properties
-                tlsTruststorePersistenceInfo.updateFileLocation(keystorePersistenceInfo.getFileLocation());
-                tlsTruststorePersistenceInfo.updateType(contentInfo.getType());
-                tlsTruststorePersistenceInfo.updatePassword(contentInfo.getPassword());
+                tlsMshTruststorePersistenceInfo.updateFileLocation(keystorePersistenceInfo.getFileLocation());
+                tlsMshTruststorePersistenceInfo.updateType(contentInfo.getType());
+                tlsMshTruststorePersistenceInfo.updatePassword(contentInfo.getPassword());
             }
         } catch (CryptoException ex) {
             throw new CryptoException(String.format("Error while replacing the store [%s] with content of the file named [%s].", storeName, storeFileName), ex);
@@ -175,7 +172,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     @Override
     public KeystorePersistenceInfo getPersistenceInfo() {
-        return tlsTruststorePersistenceInfo;
+        return tlsMshTruststorePersistenceInfo;
     }
 
     @Override
@@ -198,22 +195,13 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     @Override
     public void resetTLSTruststore() {
-        Domain domain = domainProvider.getCurrentDomain();
+        Domain domain = domainContextProvider.getCurrentDomain();
         String domainCode = domain != null ? domain.getCode() : null;
-        tlsCertificateManagerHelper.resetCache(domainCode);
+        tlsMshCertificateManagerHelper.resetCache(domainCode);
         signalService.signalTLSTrustStoreUpdate(domain);
     }
 
-    private String getDomainCode() {
-        final String domainCode;
-        if (domibusConfigurationService.isSingleTenantAware()) {
-            domainCode = null;
-        } else {
-            Domain domain = domainProvider.getCurrentDomain();
-            domainCode = domain != null ? domain.getCode() : null;
-        }
-        return domainCode;
-    }
+
 
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = TLS_CACHE, key = "#domainCode")
     @Override
@@ -221,7 +209,7 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
         final TLSClientParameters tlsClientParameters = new TLSClientParameters();
 
         KeyManager keyManager = null;
-        final String tlsKeystoreFileLocation = tlsKeystorePersistenceInfo.getFileLocation();
+        final String tlsKeystoreFileLocation = tlsMshKeystorePersistenceInfo.getFileLocation();
         if (StringUtils.isNotBlank(tlsKeystoreFileLocation)) {
             LOG.debug("Getting the KeyManager from location [{}] for domain [{}].", tlsKeystoreFileLocation, domainCode);
             keyManager = getKeyManager();
@@ -231,22 +219,17 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
             }
         }
 
-        TrustManager trustManager = null;
-        final String tlsTruststoreFileLocation = tlsTruststorePersistenceInfo.getFileLocation();
-        if (StringUtils.isNotBlank(tlsTruststoreFileLocation)) {
-            LOG.debug("Getting the TrustManager from location [{}] for domain [{}].", tlsTruststoreFileLocation, domainCode);
-            trustManager = getTrustManager();
-            if (trustManager != null) {
-                LOG.debug("Adding the trust manager on the TLS client parameters for domain [{}].", domainCode);
-                tlsClientParameters.setTrustManagers(new TrustManager[]{trustManager});
-            }
+        if (tlsMshTrustManager != null) {
+            LOG.debug("Adding the trust manager on the TLS Msh client parameters for domain [{}].", domainCode);
+            tlsClientParameters.setTrustManagers(new TrustManager[]{tlsMshTrustManager});
         }
 
-        if (keyManager == null && trustManager == null) {
-            LOG.debug("No keyManager and trustManager found for domain [{}].", domainCode);
+        if (keyManager == null && tlsMshTrustManager == null) {
+            LOG.debug("No TLS Msh keyManager and trustManager found for domain [{}].", domainCode);
             return null;
         }
 
+        // TODO IB why domainCode and currentDomain. It could be a bug
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
         boolean disableCNCheck = domibusPropertyProvider.getBooleanProperty(currentDomain, DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK);
         LOG.debug("Setting disableCNCheck to [{}] for domain [{}].", disableCNCheck, domainCode);
@@ -298,180 +281,12 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
     private KeyManager getKeyManager() {
         try {
             KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-            KeyStore keyStore = certificateService.getStore(tlsKeystorePersistenceInfo);
-            keyManagerFactory.init(keyStore, tlsKeystorePersistenceInfo.getPassword().toCharArray());
+            KeyStore keyStore = certificateService.getStore(tlsMshKeystorePersistenceInfo);
+            keyManagerFactory.init(keyStore, tlsMshKeystorePersistenceInfo.getPassword().toCharArray());
             KeyManager[] keyManagers = keyManagerFactory.getKeyManagers();
             return keyManagers.length > 0 ? keyManagers[0] : null;
         } catch (Exception e) {
             throw new ConfigurationException("Error getting the KeyManager", e);
-        }
-    }
-
-    protected TrustManager getTrustManager() {
-        try {
-            TrustManagerFactory trustManagerFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-            KeyStore trustStore = certificateService.getStore(getPersistenceInfo());
-            trustManagerFactory.init(trustStore);
-            TrustManager[] trustManagers = trustManagerFactory.getTrustManagers();
-            return trustManagers[0];
-        } catch (Exception e) {
-            throw new ConfigurationException("Error getting the TrustManager", e);
-        }
-    }
-
-
-    class TlsTrustStorePersistenceInfoImpl implements KeystorePersistenceInfo {
-
-        public boolean exists() {
-            return StringUtils.isNotBlank(getFileLocation());
-        }
-
-        public KeystorePersistenceInfo createDefault(String storeFileName, String password) {
-            LOG.debug("Creating a default TLS truststore with file name [{}].", storeFileName);
-
-            return new TlsTrustStorePersistenceInfoImpl() {
-                @Override
-                public String getFileLocation() {
-                    if (domibusConfigurationService.isMultiTenantAware()) {
-                        final Domain domainCode = getDomainCode();
-                        String storeFilePath = DOMAINS_HOME + "/" + domainCode + "/keystores/" + storeFileName;
-                        return storeFilePath;
-                    }
-                    return "keystores/" + storeFileName;
-                }
-
-                @Override
-                public String getPassword() {
-                    return password;
-                }
-
-                @Override
-                public String getType() {
-                    return certificateHelper.getStoreType(storeFileName);
-                }
-            };
-        }
-
-        @Override
-        public String getName() {
-            return TLS_TRUSTSTORE_NAME;
-        }
-
-        @Override
-        public String getFileLocation() {
-            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION);
-        }
-
-        @Override
-        public boolean isOptional() {
-            return true;
-        }
-
-        @Override
-        public String getType() {
-            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE);
-        }
-
-        @Override
-        public String getPassword() {
-            return domibusRawPropertyProvider.getRawPropertyValue(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD);
-        }
-
-        @Override
-        public void updatePassword(String password) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, password);
-        }
-
-        @Override
-        public void updateType(String type) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE, type);
-        }
-
-        @Override
-        public void updateFileLocation(String fileLocation) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, fileLocation);
-        }
-
-        @Override
-        public boolean isDownloadable() {
-            return true;
-        }
-
-        @Override
-        public boolean isReadOnly() {
-            return false;
-        }
-
-        @Override
-        public String toString() {
-            return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
-        }
-
-        protected Domain getDomainCode() {
-            return domainContextProvider.getCurrentDomain();
-        }
-    }
-
-
-    class TlsKeyStorePersistenceInfoImpl implements KeystorePersistenceInfo {
-
-        @Override
-        public String getName() {
-            return TLS_KEYSTORE_NAME;
-        }
-
-        @Override
-        public String getFileLocation() {
-            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION);
-        }
-
-        @Override
-        public boolean isOptional() {
-            return true;
-        }
-
-        @Override
-        public String getType() {
-            return domibusPropertyProvider.getProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE);
-        }
-
-        @Override
-        public String getPassword() {
-            return domibusRawPropertyProvider.getRawPropertyValue(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD);
-        }
-
-        @Override
-        public void updatePassword(String password) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD, password);
-        }
-
-        @Override
-        public void updateType(String type) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE, type);
-        }
-
-        @Override
-        public void updateFileLocation(String fileLocation) {
-            domibusPropertyProvider.setProperty(getDomainCode(), DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION, fileLocation);
-        }
-
-        @Override
-        public boolean isDownloadable() {
-            return true;
-        }
-
-        @Override
-        public boolean isReadOnly() {
-            return false;
-        }
-
-        @Override
-        public String toString() {
-            return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
-        }
-
-        protected Domain getDomainCode() {
-            return domainContextProvider.getCurrentDomain();
         }
     }
 }

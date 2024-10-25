@@ -13,8 +13,8 @@ import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.certificate.CertificateHelper;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
+import eu.domibus.core.util.TLSMshTrustManager;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -24,7 +24,6 @@ import org.apache.cxf.configuration.security.KeyStoreType;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,10 +35,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @since 5.0
  */
 @ExtendWith(JMockitExtension.class)
-public class TLSCertificateManagerImplTest {
+class TLSMshCertificateManagerImplTest {
 
     @Tested
-    TLSCertificateManagerImpl tlsCertificateManager;
+    TLSMshCertificateManagerImpl tlsMshCertificateManager;
 
     @Injectable
     private CertificateService certificateService;
@@ -49,9 +48,6 @@ public class TLSCertificateManagerImplTest {
 
     @Injectable
     DomainContextProvider domainContextProvider;
-
-    @Injectable
-    private DomainContextProvider domainProvider;
 
     @Injectable
     private SignalService signalService;
@@ -72,35 +68,44 @@ public class TLSCertificateManagerImplTest {
     DomibusRawPropertyProvider domibusRawPropertyProvider;
 
     @Injectable
-    TLSCertificateManagerHelper tlsCertificateManagerHelper;
+    TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper;
+
+    @Injectable
+    TLSMshTrustManager tlsMshTrustManager;
+
+    @Injectable
+    TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
+
+    @Injectable
+    TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
 
     @Test
-    public void replaceTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
+    void replaceTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
                                   @Injectable KeyStoreContentInfo contentInfo) {
         new Expectations() {{
             certificateService.replaceStore(contentInfo, (KeystorePersistenceInfo) any, true);
             result = true;
         }};
 
-        tlsCertificateManager.replaceTrustStore(contentInfo);
+        tlsMshCertificateManager.replaceTrustStore(contentInfo);
 
         new Verifications() {{
-            tlsCertificateManager.resetTLSTruststore();
+            tlsMshCertificateManager.resetTLSTruststore();
         }};
     }
 
     @Test
-    public void getTrustStoreEntries(@Injectable KeystorePersistenceInfo persistenceInfo) {
+    void getTrustStoreEntries(@Injectable KeystorePersistenceInfo persistenceInfo) {
         List<Object> entries = new ArrayList<>();
 
-        new Expectations(tlsCertificateManager) {{
-            tlsCertificateManager.getPersistenceInfo();
+        new Expectations(tlsMshCertificateManager) {{
+            tlsMshCertificateManager.getPersistenceInfo();
             result = persistenceInfo;
             certificateService.getStoreEntries(persistenceInfo);
             result = entries;
         }};
 
-        List<TrustStoreEntry> result = tlsCertificateManager.getTrustStoreEntries();
+        List<TrustStoreEntry> result = tlsMshCertificateManager.getTrustStoreEntries();
 
         assertEquals(entries, result);
         new Verifications() {{
@@ -110,66 +115,66 @@ public class TLSCertificateManagerImplTest {
 
     @Test
     void getTrustStoreEntries_throwsExceptionForMissingTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo) {
-        new Expectations(tlsCertificateManager) {{
-            tlsCertificateManager.getPersistenceInfo();
+        new Expectations(tlsMshCertificateManager) {{
+            tlsMshCertificateManager.getPersistenceInfo();
             result = persistenceInfo;
 
             certificateService.getStoreEntries(persistenceInfo);
             result = new NoKeyStoreContentInformationException("");
         }};
 
-        assertEquals(new ArrayList<>(), tlsCertificateManager.getTrustStoreEntries());
+        assertEquals(new ArrayList<>(), tlsMshCertificateManager.getTrustStoreEntries());
     }
 
     @Test
-    public void addCertificate(@Injectable KeyStoreType trustStore, @Injectable byte[] certificateData, @Injectable KeystorePersistenceInfo persistenceInfo) {
+    void addCertificate(@Injectable KeyStoreType trustStore, @Injectable byte[] certificateData, @Injectable KeystorePersistenceInfo persistenceInfo) {
         String alias = "mockalias";
 
-        new Expectations(tlsCertificateManager) {{
-            tlsCertificateManager.getPersistenceInfo();
+        new Expectations(tlsMshCertificateManager) {{
+            tlsMshCertificateManager.getPersistenceInfo();
             result = persistenceInfo;
             certificateService.addCertificate(persistenceInfo, certificateData, alias, true);
             result = true;
         }};
 
-        boolean result = tlsCertificateManager.addCertificate(certificateData, alias);
+        boolean result = tlsMshCertificateManager.addCertificate(certificateData, alias);
 
         Assertions.assertTrue(result);
         new Verifications() {{
             certificateService.addCertificate(persistenceInfo, certificateData, alias, true);
-            tlsCertificateManager.resetTLSTruststore();
+            tlsMshCertificateManager.resetTLSTruststore();
         }};
     }
 
     @Test
-    public void removeCertificate(@Injectable KeyStoreType trustStore, @Injectable KeystorePersistenceInfo persistenceInfo) {
+    void removeCertificate(@Injectable KeyStoreType trustStore, @Injectable KeystorePersistenceInfo persistenceInfo) {
         String alias = "mockalias";
 
-        new Expectations(tlsCertificateManager) {{
-            tlsCertificateManager.getPersistenceInfo();
+        new Expectations(tlsMshCertificateManager) {{
+            tlsMshCertificateManager.getPersistenceInfo();
             result = persistenceInfo;
             certificateService.removeCertificate(persistenceInfo, alias);
             result = true;
         }};
 
-        boolean result = tlsCertificateManager.removeCertificate(alias);
+        boolean result = tlsMshCertificateManager.removeCertificate(alias);
 
         Assertions.assertTrue(result);
         new Verifications() {{
             certificateService.removeCertificate(persistenceInfo, alias);
-            tlsCertificateManager.resetTLSTruststore();
+            tlsMshCertificateManager.resetTLSTruststore();
         }};
     }
 
 
     @Test
-    public void resetCacheTLSTruststore(@Injectable Domain domain) {
-        new Expectations(tlsCertificateManager) {{
-            domainProvider.getCurrentDomain();
+    void resetCacheTLSTruststore(@Injectable Domain domain) {
+        new Expectations(tlsMshCertificateManager) {{
+            domainContextProvider.getCurrentDomain();
             result = domain;
         }};
 
-        tlsCertificateManager.resetTLSTruststore();
+        tlsMshCertificateManager.resetTLSTruststore();
 
         new Verifications() {{
             signalService.signalTLSTrustStoreUpdate(domain);
