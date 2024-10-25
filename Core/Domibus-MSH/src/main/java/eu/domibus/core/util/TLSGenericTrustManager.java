@@ -30,7 +30,7 @@ public class TLSGenericTrustManager extends AbstractTLSTrustManager {
 
     @Override
     protected boolean shouldUseCacerts() {
-        // TODO IB split this property into 2 properties
+        // TODO IB EDELIVERY-14181 split this property into 2 properties
         return Boolean.TRUE.equals(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DOWNLOAD_CACERTS_ENABLED));
     }
 

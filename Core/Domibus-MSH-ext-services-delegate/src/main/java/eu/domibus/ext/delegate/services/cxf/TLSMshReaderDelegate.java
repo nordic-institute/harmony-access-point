@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
  *
  */
 @Service
+// TODO IB EDELIVERY-14182 should change to TLSGenericReaderDelegate to be used in WSPlugin instead of TLSMshReaderDelegate
 public class TLSMshReaderDelegate implements TLSMshReaderExtService {
 
     protected TLSMshCertificateManager tlsMshCertificateManager;
@@ -24,5 +25,4 @@ public class TLSMshReaderDelegate implements TLSMshReaderExtService {
     public TLSClientParameters getTlsClientParameters(String domainCode){
         return tlsMshCertificateManager.getTlsClientParameters(domainCode);
     }
-
 }
