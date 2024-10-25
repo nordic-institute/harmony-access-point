@@ -271,8 +271,8 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
               deleteExpiredSentFailureMessages(mpc, deleteMessagesLimit, eArchiveIsActive, messageRetentionSentFailureMinutes);
           }
 
-          if (messageRetentionSentSuccessMinutes > -1 && messageRetentionSentFailureMinutes > -1) {
-              LOG.debug("Excluding the retention of sent messages. The retention_sent_success and retention_sent_failure was active and the deletion of expired sent messages were performed based on those values.");
+          if (messageRetentionSentSuccessMinutes > -1 || messageRetentionSentFailureMinutes > -1) {
+              LOG.debug("Excluding the retention of sent messages. The retention_sent_success or retention_sent_failure was active and the deletion of expired sent messages were performed based on those values.");
               return;
           }
           performRetentionOfSentMessages(mpc, deleteMessagesLimit, eArchiveIsActive);
