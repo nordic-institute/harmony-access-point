@@ -234,13 +234,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         return pModeProvider.getMetadataRetentionOffsetByMpcURI(mpc);
     }
     protected void deleteExpiredSentFailureMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive, int messageRetentionSentFailureMinutes) {
-      /*  final int messageRetentionMinutes = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
 
-        if (isRetentionActive(messageRetentionMinutes)) {
-            LOG.trace("Retention of sent failure messages is not active.");
-            return;
-        }
-*/
         int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
 
         LOG.debug("Deleting expired sent failure messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
