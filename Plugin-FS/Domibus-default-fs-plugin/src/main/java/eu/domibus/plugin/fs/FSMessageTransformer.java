@@ -205,6 +205,7 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
     protected List<Property> extractAdditionalPropertyListFromMetadata(UserMessage metadata) {
         PartProperties partProperties = extractPartPropertiesFromMetadata(metadata);
         if (partProperties == null) {
+            //Return null because PartProperties cannot be empty.
             return null;
         }
         List<Property> propertyList = new ArrayList<>();
@@ -299,6 +300,9 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
     }
 
     protected MessageProperties getMessagePropertiesFromSubmission(Submission submission) {
+        if(CollectionUtils.isEmpty(submission.getMessageProperties())){
+            return null;
+        }
         MessageProperties messageProperties = objectFactory.createMessageProperties();
 
         for (Submission.TypedProperty typedProperty : submission.getMessageProperties()) {

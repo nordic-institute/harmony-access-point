@@ -97,6 +97,9 @@ public class FSFilesManager {
     }
 
     public FileObject getEnsureChildFolder(FileObject rootDir, String folderName) {
+        if(folderName == null) {
+            return rootDir;
+        }
         try {
             checkRootDirExists(rootDir);
             FileObject outgoingDir = rootDir.resolveFile(folderName);
