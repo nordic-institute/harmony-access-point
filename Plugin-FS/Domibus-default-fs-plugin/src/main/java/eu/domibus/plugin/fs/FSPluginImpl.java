@@ -183,10 +183,6 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
 
         //extract final recipient
         final String finalRecipient = event.getProps().get(MessageConstants.FINAL_RECIPIENT);
-        if (StringUtils.isBlank(finalRecipient)) {
-            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED);
-            throw new FSPluginException("Unable to extract finalRecipient from message " + messageId);
-        }
         final String finalRecipientFolder = sanitizeFileName(finalRecipient);
         final String messageIdFolder = fileUtilExtService.sanitizeFileName(messageId);
 
@@ -352,13 +348,6 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
     public void payloadProcessedEvent(PayloadProcessedEvent event) {
         checkEnabled();
 
-        try {
-            browseMessage(event.getMessageId(), null);
-        } catch (MessageNotFoundException e) {
-            //Case if the payloadProfile.maxSize is not validated.
-            LOG.warn("Message not found [{}]", event.getMessageId(), e);
-            return;
-        }
         LOG.debug("Handling PayloadProcessedEvent [{}]", event);
         try {
             FileObject fileObject = fsFilesManager.getEnsureRootLocation(event.getFileName());
@@ -541,9 +530,12 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
      * replacing all non [a-zA-z0-9] characters with _ from a fileName
      *
      * @param fileName filename to be sanitized
-     * @return sanitized fileName
+     * @return sanitized fileName or null if blank
      */
     protected String sanitizeFileName(@NotNull final String fileName) {
+        if (StringUtils.isBlank(fileName)) {
+            return null;
+        }
         return fileName.replaceAll(FILENAME_SANITIZE_REGEX, FILENAME_SANITIZE_REPLACEMENT);
     }
 

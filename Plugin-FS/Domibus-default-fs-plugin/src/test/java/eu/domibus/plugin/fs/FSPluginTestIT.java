@@ -26,7 +26,6 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.apache.commons.net.util.Base64;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -42,7 +41,6 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
@@ -52,7 +50,7 @@ import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImp
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class FSPluginTestIT extends AbstractFSPluginTestIT {
+class FSPluginTestIT extends AbstractFSPluginTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FSPluginTestIT.class);
 
@@ -84,9 +82,10 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
     File domainDefaultFSPluginLocation;
 
     @BeforeEach
+    @Override
     public void before() throws XmlProcessingException, IOException {
         super.before();
-        pModeUtil.uploadPmode();
+        pModeUtil.uploadPmode(null, "PModeTemplate_fs.xml");
 
         deleteAllMessages();
 
@@ -107,10 +106,7 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-14080")
-    public void submitMessage() throws SQLException, IOException {
-//                Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
-
+    void submitMessage() throws IOException {
         //make sure there are no message leftovers from other tests; we have only the dummy UserMessage with entityId 19700101
         assertEquals(1, userMessageDao.findAll().size());
 
@@ -140,12 +136,11 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
         Object savedJmsManager = null;
         try {
             savedJmsManager = modifyJmsManagerToSubmitUserMessage();
+            fsSendMessagesService.sendMessages();
         } finally {
             //we put back the original JMS manager
             itTestsService.setJmsManager(savedJmsManager);
         }
-
-        fsSendMessagesService.sendMessages();
 
         //we put back the domain on the context; sendMessagesSafely cleans the domain
         domainContextProvider.setCurrentDomain(currentDomain);
@@ -162,7 +157,7 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
         final File expectedFileNameAfterSubmission = new File(outFolder, expectedFileNameAfterSubmissionName);
         assertTrue(expectedFileNameAfterSubmission.exists());
 
-        //we change the sent action to archive so that the file is not deleted from the OUT folder
+        //we change the 'sent action' to archive so that the file is not deleted from the OUT folder
         domibusPropertyProvider.setProperty(currentDomain, SENT_ACTION, "archive");
 
         MessageStatusChangeEvent sentStatusChange = new MessageStatusChangeEvent();
@@ -175,6 +170,7 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
         final File sentFolder = new File(domainDefaultFSPluginLocation, "SENT");
         final File fileInSentFolder = new File(sentFolder, expectedFileNameAfterSubmissionName);
         assertTrue(fileInSentFolder.exists());
+
     }
 
     public Object modifyJmsManagerToSubmitUserMessage() {
@@ -184,6 +180,7 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
         ReflectionTestUtils.setField(jmsExtServiceDelegate, "jmsManager", new JMSManagerImpl() {
+            @Override
             public void sendMessageToQueue(JmsMessage message, Queue destination) {
                 LOG.info("Jms override [{}] [{}]", message, destination);
                 //we simulate the dispatch of the JMS message
@@ -196,7 +193,7 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
     }
 
     @Test
-    public void receiveMessage() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
+    void receiveMessage() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
@@ -216,9 +213,30 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
         assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
     }
 
+    @Test
+    void receiveMessage_noFinalRecipient() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
+        String filename = "SOAPMessage2_noFinalRecipient.xml";
+        String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+        mshWebserviceTest.invoke(soapMessage);
+
+        final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
+        final File receivedMessageFolder = new File(inFolder, messageId);
+        assertTrue(receivedMessageFolder.exists());
+        final File metadataFile = new File(receivedMessageFolder, "metadata.xml");
+        assertTrue(metadataFile.exists());
+        final File messageFile = new File(receivedMessageFolder, "message.xml");
+        assertTrue(messageFile.exists());
+
+        final byte[] metadataBytes = FileUtils.readFileToByteArray(metadataFile);
+        final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
+        assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
+        assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
+    }
+
 
     @Test
-    public void receiveMessageSanitizeFileName() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
+    void receiveMessageSanitizeFileName() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
         String filename = "SOAPMessage1.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
@@ -241,7 +259,7 @@ public class FSPluginTestIT extends AbstractFSPluginTestIT {
     }
 
     @Test
-    public void receiveMessageWithMultiplePayloads() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
+    void receiveMessageWithMultiplePayloads() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
         String filename = "SOAPMessage-with-multiple-payloads.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         List<SoapAttachmentTest> attachments = new ArrayList<>();
