@@ -116,6 +116,7 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <cve>CVE-2024-6763</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -125,6 +126,7 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <cve>CVE-2024-8184</cve>
     </suppress>
     <suppress>
         <!-- jetty-server is not used in production - used in tests -->
@@ -181,6 +183,8 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <cve>CVE-2024-9823</cve>
+        <cve>CVE-2024-6762</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -411,6 +415,7 @@
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
         <!--Used in testing environment-->
         <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
+        <vulnerabilityName>CVE-2024-47875</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -887,5 +892,29 @@
         <packageUrl regex="true">^pkg:maven/org\.glassfish\.jaxb/txw2@.*$</packageUrl>
         <!--Glassfish is not used by Domibus-->
         <cve>CVE-2024-9329</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-core-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-core@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-security-web-5.8.14.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework\.security/spring\-security\-web@.*$</packageUrl>
+        <!-- Domibus does not use Spring Webflux -->
+        <vulnerabilityName>CVE-2024-38821</vulnerabilityName>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-web-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-web@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
     </suppress>
 </suppressions>
