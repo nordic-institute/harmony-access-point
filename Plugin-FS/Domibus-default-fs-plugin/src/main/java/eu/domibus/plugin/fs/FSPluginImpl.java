@@ -183,6 +183,9 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
 
         //extract final recipient
         final String finalRecipient = event.getProps().get(MessageConstants.FINAL_RECIPIENT);
+        if(StringUtils.isBlank(finalRecipient)){
+            LOG.debug("No finalRecipient");
+        }
         final String finalRecipientFolder = sanitizeFileName(finalRecipient);
         final String messageIdFolder = fileUtilExtService.sanitizeFileName(messageId);
 
