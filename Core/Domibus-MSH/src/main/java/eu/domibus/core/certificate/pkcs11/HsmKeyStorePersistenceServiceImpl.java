@@ -119,20 +119,15 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
         if (!persistenceInfo.isDownloadable()) {
             String pkcsKeystoreType = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_TYPE);
             String keystoreInitString = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_INIT_STRING);
-            InputStream initStream = null;
-            try {
+
+            try (InputStream initStream = StringUtils.isEmpty(keystoreInitString) ? null : new ByteArrayInputStream(keystoreInitString.getBytes())) {
                 KeyStore ks = KeyStore.getInstance(pkcsKeystoreType, provider);
-                if (StringUtils.isNotEmpty(keystoreInitString)) {
-                    initStream = new ByteArrayInputStream(keystoreInitString.getBytes());
-                }
                 LOG.info("Initializing KeyStore type [{}] using initialization string [{}]", pkcsKeystoreType, keystoreInitString);
                 ks.load(initStream, userPin);
                 return certificateHelper.createPkcs11KeyStoreContentInfo(provider.getName(), provider.getName(), ks, pin, ks.getType(), false);
             } catch (KeyStoreException | IOException | NoSuchAlgorithmException | CertificateException e) {
                 LOG.error("Couldn't load PKCS11 keyStore", e);
                 throw new DomibusCertificateException("Couldn't load PKCS11 keyStore", e);
-            } finally {
-                IOUtils.closeQuietly(initStream);
             }
         }
         return super.loadStore(persistenceInfo);
