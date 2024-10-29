@@ -50,8 +50,7 @@ public class TLSMshTrustManager extends AbstractTLSTrustManager {
 
     @Override
     protected boolean shouldUseCacerts() {
-        // TODO IB EDELIVERY-14181 split this property into 2 properties
-        return Boolean.TRUE.equals(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DOWNLOAD_CACERTS_ENABLED));
+        return Boolean.TRUE.equals(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_USE_CACERTS));
     }
 
     @Override

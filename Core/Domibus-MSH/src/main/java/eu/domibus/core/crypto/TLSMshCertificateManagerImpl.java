@@ -229,13 +229,12 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             return null;
         }
 
-        // TODO IB why domainCode and currentDomain. It could be a bug
-        final Domain currentDomain = domainContextProvider.getCurrentDomain();
-        boolean disableCNCheck = domibusPropertyProvider.getBooleanProperty(currentDomain, DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK);
+        final Domain domain = domainService.getDomain(domainCode);
+        boolean disableCNCheck = domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK);
         LOG.debug("Setting disableCNCheck to [{}] for domain [{}].", disableCNCheck, domainCode);
         tlsClientParameters.setDisableCNCheck(disableCNCheck);
 
-        String secureSecureSocketProtocol = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_SECURITY_TLS_SECURE_SOCKET_PROTOCOL);
+        String secureSecureSocketProtocol = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TLS_SECURE_SOCKET_PROTOCOL);
         LOG.debug("Setting secureSocketProtocol to [{}] for domain [{}].", secureSecureSocketProtocol, domainCode);
         tlsClientParameters.setSecureSocketProtocol(secureSecureSocketProtocol);
 
