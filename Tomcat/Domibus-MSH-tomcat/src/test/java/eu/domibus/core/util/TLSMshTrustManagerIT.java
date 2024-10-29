@@ -3,7 +3,6 @@ package eu.domibus.core.util;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -47,14 +46,14 @@ class TLSMshTrustManagerIT extends AbstractTomcatTestIT {
             Assertions.assertTrue(allAcceptedIssuers.length > 1);
 
 
-            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DomibusPropertyMetadataManagerSPI.DOMIBUS_DOWNLOAD_CACERTS_ENABLED, "false");
+            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_USE_CACERTS, "false");
             X509Certificate[] tlsTruststoreAcceptedIssuers = tlsMshTrustManager.getAcceptedIssuers();
             Assertions.assertEquals(1, tlsTruststoreAcceptedIssuers.length);
         } finally {
-            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DomibusPropertyMetadataManagerSPI.DOMIBUS_DOWNLOAD_CACERTS_ENABLED, "true");
-            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, initialTruststoreLocation);
-            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE, initialTruststoreType);
-            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, initialTruststorePassword);
+            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_USE_CACERTS, "true");
+            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, initialTruststoreLocation);
+            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE, initialTruststoreType);
+            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, initialTruststorePassword);
         }
     }
 }
