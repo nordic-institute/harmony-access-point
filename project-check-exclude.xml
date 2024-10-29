@@ -126,7 +126,6 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
-        <cve>CVE-2024-8184</cve>
     </suppress>
     <suppress>
         <!-- jetty-server is not used in production - used in tests -->
@@ -147,6 +146,7 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <vulnerabilityName>CVE-2024-8184</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -183,8 +183,6 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
-        <cve>CVE-2024-9823</cve>
-        <cve>CVE-2024-6762</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -212,6 +210,8 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <vulnerabilityName>CVE-2024-9823</vulnerabilityName>
+        <vulnerabilityName>CVE-2024-6762</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -407,6 +407,7 @@
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
         <!--Used in testing environment-->
         <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
+        <vulnerabilityName>CVE-2024-47875</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
