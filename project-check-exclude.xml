@@ -896,19 +896,21 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: spring-core-5.3.39.jar
-   ]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-core@.*$</packageUrl>
-        <!-- Domibus does not use disallowedFields in DataBinder -->
-        <cve>CVE-2024-38820</cve>
-    </suppress>
-    <suppress>
-        <notes><![CDATA[
    file name: spring-security-web-5.8.14.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.springframework\.security/spring\-security\-web@.*$</packageUrl>
         <!-- Domibus does not use Spring Webflux -->
         <vulnerabilityName>CVE-2024-38821</vulnerabilityName>
+    </suppress>
+
+    <!--disallowedFields in DataBinder - to be removed when Spring is updated-->
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-core-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-core@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -1014,4 +1016,13 @@
         <!-- Domibus does not use disallowedFields in DataBinder -->
         <cve>CVE-2024-38820</cve>
     </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-context-support-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-context\-support@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <!--end - disallowedFields in DataBinder - to be removed when Spring is updated-->
 </suppressions>
