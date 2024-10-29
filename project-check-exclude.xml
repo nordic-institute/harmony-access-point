@@ -958,4 +958,12 @@
         <!-- Domibus does not use disallowedFields in DataBinder -->
         <cve>CVE-2024-38820</cve>
     </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-orm-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-orm@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
 </suppressions>
