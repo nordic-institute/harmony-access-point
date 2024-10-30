@@ -123,6 +123,7 @@ public class CorePropertyMetadataManagerImpl implements DomibusPropertyMetadataM
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, Type.URI, true, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE, Type.STRING, true, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, Type.PASSWORD, true, Usage.DOMAIN, true, true),
+            new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_USE_CACERTS, Type.BOOLEAN, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION, Type.URI, true, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE, Type.STRING, true, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD, Type.PASSWORD, true, Usage.DOMAIN, true, true),
@@ -138,6 +139,7 @@ public class CorePropertyMetadataManagerImpl implements DomibusPropertyMetadataM
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_LOCATION, Type.URI, true, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_TYPE, Type.STRING, true, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PASSWORD, Type.PASSWORD, true, Usage.DOMAIN, true, true),
+            new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_GENERIC_USE_CACERTS, Type.BOOLEAN, Usage.DOMAIN, true),
 
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED, Type.BOOLEAN),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_PROPERTIES_PASSWORD_POLICY_PATTERN, Type.REGEXP),
@@ -198,8 +200,6 @@ public class CorePropertyMetadataManagerImpl implements DomibusPropertyMetadataM
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_JMS_INTERNAL_QUEUE_EXPRESSION, Type.REGEXP),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_JMS_INTERNAL_ADDRESS_EXPRESSION, Type.REGEXP),
 
-
-            new DomibusPropertyMetadata(DOMIBUS_DOWNLOAD_CACERTS_ENABLED, Type.BOOLEAN, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING, Type.BOOLEAN, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING, Type.BOOLEAN, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONRECEIVING, Type.BOOLEAN, Usage.DOMAIN, true),
