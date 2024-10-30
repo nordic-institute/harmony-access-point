@@ -100,9 +100,8 @@ public class PropertyChangeManager {
         //keep old value in case of an exception
         String oldValue = getInternalPropertyValue(domain, propertyName);
 
-        String formattedPropertyValue = prepareValueForSaving(propertyValue, propMeta);
-        //try to set the new value formatted
-        doSetPropertyValue(domain, propertyName, formattedPropertyValue);
+        //try to set the new value
+        doSetPropertyValue(domain, propertyName, propertyValue);
 
         //let the custom property listeners do their job but on the unformatted value
         signalPropertyValueChanged(domain, propertyName, propertyValue, broadcast, propMeta, oldValue);
@@ -224,8 +223,11 @@ public class PropertyChangeManager {
     }
 
     protected void saveInFile(Domain domain, String propertyName, String propertyValue, String propertyKey) {
+        DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
+        String formattedPropertyValue = prepareValueForSaving(propertyValue, propMeta);
+        
         DomibusResource propertyFile = getConfigurationFile(domain, propertyName);
-        replacePropertyInFile(propertyFile, propertyKey, propertyValue, domain);
+        replacePropertyInFile(propertyFile, propertyKey, formattedPropertyValue, domain);
     }
 
     private DomibusResource getConfigurationFile(Domain domain, String propertyName) {
