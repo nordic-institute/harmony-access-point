@@ -450,7 +450,9 @@ public class CorePropertyMetadataManagerImpl implements DomibusPropertyMetadataM
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_INSTANCE_NAME),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED, Type.BOOLEAN),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE),
+            new DomibusPropertyMetadata(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_INIT_STRING, Usage.DOMAIN, true),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME),
+            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_TYPE),
 
             new DomibusPropertyMetadata(DOMIBUS_FILE_UPLOAD_MAX_SIZE, Type.NUMERIC, Usage.GLOBAL_AND_DOMAIN, true),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_MESSAGE_DOWNLOAD_MAX_SIZE, Type.NUMERIC),
