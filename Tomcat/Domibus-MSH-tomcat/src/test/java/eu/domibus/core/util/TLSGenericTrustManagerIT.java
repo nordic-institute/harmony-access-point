@@ -26,11 +26,11 @@ class TLSGenericTrustManagerIT extends AbstractTomcatTestIT {
         Assertions.assertTrue(allAcceptedIssuers.length > 1);
 
         try {
-            domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DOWNLOAD_CACERTS_ENABLED, "false");
+            domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_GENERIC_USE_CACERTS, "false");
             X509Certificate[] tlsTruststoreAcceptedIssuers = tlsGenericTrustManager.getAcceptedIssuers();
             Assertions.assertEquals(1, tlsTruststoreAcceptedIssuers.length);
         } finally {
-            domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DOWNLOAD_CACERTS_ENABLED, "true");
+            domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_GENERIC_USE_CACERTS, "true");
         }
     }
 }
