@@ -100,11 +100,21 @@ public class PropertyChangeManager {
         //keep old value in case of an exception
         String oldValue = getInternalPropertyValue(domain, propertyName);
 
-        //try to set the new value
-        doSetPropertyValue(domain, propertyName, propertyValue);
+        String formattedPropertyValue = prepareValueForSaving(propertyValue, propMeta);
+        //try to set the new value formatted
+        doSetPropertyValue(domain, propertyName, formattedPropertyValue);
 
-        //let the custom property listeners do their job
+        //let the custom property listeners do their job but on the unformatted value
         signalPropertyValueChanged(domain, propertyName, propertyValue, broadcast, propMeta, oldValue);
+    }
+
+    private String prepareValueForSaving(String propertyValue, DomibusPropertyMetadata propMeta) {
+        if (propMeta.getTypeAsEnum() == DomibusPropertyMetadata.Type.REGEXP) {
+            String serializableValue = propertyValue.replace("\\", "\\\\");
+            LOG.debug("Property [{}] is of type REGEXP; escaping the value [{}] to [{}].", propMeta.getName(), propertyValue, serializableValue);
+            return serializableValue;
+        }
+        return propertyValue;
     }
 
     protected String getInternalPropertyValue(Domain domain, String propertyName) {
