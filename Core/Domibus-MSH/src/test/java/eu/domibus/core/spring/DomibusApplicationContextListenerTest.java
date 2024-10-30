@@ -1,6 +1,6 @@
 package eu.domibus.core.spring;
 
-import eu.domibus.api.crypto.TLSCertificateManager;
+import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.encryption.EncryptionService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.MultiDomainCryptoService;
@@ -85,7 +85,7 @@ public class DomibusApplicationContextListenerTest {
     MultiDomainCryptoService multiDomainCryptoService;
 
     @Injectable
-    TLSCertificateManager tlsCertificateManager;
+    TLSMshCertificateManager tlsMshCertificateManager;
 
     @Injectable
     UserManagementServiceImpl userManagementService;
@@ -132,7 +132,7 @@ public class DomibusApplicationContextListenerTest {
         domibusApplicationContextListener.executeSynchronized(true);
 
         new Verifications() {{
-            tlsCertificateManager.saveStoresFromDBToDisk();
+            tlsMshCertificateManager.saveStoresFromDBToDisk();
             times = 1;
 
             multiDomainCryptoService.saveStoresFromDBToDisk();

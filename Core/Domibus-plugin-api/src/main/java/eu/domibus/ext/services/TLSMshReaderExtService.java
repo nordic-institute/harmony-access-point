@@ -8,7 +8,7 @@ import org.apache.cxf.configuration.jsse.TLSClientParameters;
  * @author François Gautier
  * @since 5.0
  */
-public interface TLSReaderExtService {
+public interface TLSMshReaderExtService {
 
     /**
      * Read TLS properties in domibus.properties and generate a {@link TLSClientParameters}

@@ -1,6 +1,6 @@
 package eu.domibus.core.spring;
 
-import eu.domibus.api.crypto.TLSCertificateManager;
+import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.encryption.EncryptionService;
 import eu.domibus.api.multitenancy.DomainTaskException;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
@@ -28,7 +28,6 @@ import eu.domibus.core.user.ui.UserManagementServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.initialize.PluginInitializer;
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
@@ -37,7 +36,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import javax.xml.ws.Endpoint;
-import java.io.File;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
@@ -70,7 +68,7 @@ public class DomibusApplicationContextListener {
 
     protected final MultiDomainCryptoService multiDomainCryptoService;
 
-    protected final TLSCertificateManager tlsCertificateManager;
+    protected final TLSMshCertificateManager tlsMshCertificateManager;
 
     protected final UserManagementServiceImpl userManagementService;
 
@@ -103,7 +101,7 @@ public class DomibusApplicationContextListener {
                                              DomibusTaskExecutor domainTaskExecutor,
                                              GatewayConfigurationValidator gatewayConfigurationValidator,
                                              MultiDomainCryptoService multiDomainCryptoService,
-                                             TLSCertificateManager tlsCertificateManager,
+                                             TLSMshCertificateManager tlsMshCertificateManager,
                                              UserManagementServiceImpl userManagementService,
                                              SuperUserManagementServiceImpl superUserManagementService,
                                              DomibusPropertyValidatorService domibusPropertyValidatorService,
@@ -123,7 +121,7 @@ public class DomibusApplicationContextListener {
         this.domainTaskExecutor = domainTaskExecutor;
         this.gatewayConfigurationValidator = gatewayConfigurationValidator;
         this.multiDomainCryptoService = multiDomainCryptoService;
-        this.tlsCertificateManager = tlsCertificateManager;
+        this.tlsMshCertificateManager = tlsMshCertificateManager;
         this.userManagementService = userManagementService;
         this.superUserManagementService = superUserManagementService;
         this.domibusPropertyValidatorService = domibusPropertyValidatorService;
@@ -185,7 +183,7 @@ public class DomibusApplicationContextListener {
         if (completeInitialization) {
             getUserService().createDefaultUserIfApplicable();
             multiDomainCryptoService.saveStoresFromDBToDisk();
-            tlsCertificateManager.saveStoresFromDBToDisk();
+            tlsMshCertificateManager.saveStoresFromDBToDisk();
         }
 
         initializePluginsWithLockIfNeeded();

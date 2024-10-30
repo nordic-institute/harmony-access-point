@@ -176,7 +176,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     @Test
     public void deleteExpiredSent_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
-        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE);
+        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, 0, 0);
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
@@ -201,7 +201,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         messageDaoTestUtil.makeMessageFieldOlder(messageId, "deleted", 10);
 
         //when
-        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false);
+        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false, 2);
         //then
         Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
         assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
@@ -212,7 +212,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     @Test
     public void deleteExpiredSent_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
-        uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE);
+        uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2, 0, 0);
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
@@ -236,7 +236,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
         messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
         //when
-        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false);
+        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false, 2);
         //then
         Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
         assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
@@ -252,7 +252,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
         messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
         //when
-        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false);
+        service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false, 2);
         //then
         Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
         assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
@@ -270,7 +270,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         setMessageStatus(messageId, MessageStatus.SEND_FAILURE);
         messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
         //when
-        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false);
+        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false, 2);
         //then
         Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
         assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
@@ -289,7 +289,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         messageDaoTestUtil.makeMessageFieldOlder(messageId, "deleted", 10);
 
         //when
-        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false);
+        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false,2);
         //then
         Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
         assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
@@ -301,7 +301,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     @Test
     public void deleteExpiredSent_deletesAll_ifIsDeleteMessageMetadataAndNonZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
-        uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 0, 0, 2);
+        uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2, 0, 0);
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         setMessageStatus(messageId, MessageStatus.SEND_FAILURE);
@@ -320,7 +320,7 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
     @Test
     public void deleteExpiredPayloadDeleted_deletesAll_ifIsDeleteMessageMetadata() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
         //given
-        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE);
+        uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, 0, 0);
         Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
         String messageId = receiveMessageToDelete();
         setMessageStatus(messageId, MessageStatus.DELETED);

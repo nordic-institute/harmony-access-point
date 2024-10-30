@@ -46,6 +46,11 @@ public class PModeValidationHelperImpl implements PModeValidationHelper {
     }
 
     @Override
+    public ValidationIssue createValidationIssue(String message, String... args) {
+        return new ValidationIssue(String.format(message, args), ValidationIssue.Level.ERROR);
+    }
+
+    @Override
     public ValidationIssue createValidationIssue(String message, String name, String name2) {
         String result;
         if (StringUtils.isEmpty(name)) {

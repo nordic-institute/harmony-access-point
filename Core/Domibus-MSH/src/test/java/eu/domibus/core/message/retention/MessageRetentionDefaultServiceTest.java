@@ -103,9 +103,6 @@ public class MessageRetentionDefaultServiceTest {
             pModeProvider.getRetentionDownloadedByMpcURI("mpc2");
             result = 1440;
 
-            pModeProvider.getRetentionSentByMpcURI(anyString);
-            result = 600;
-
             pModeProvider.getMpcURIList();
             result = mpcs;
 
@@ -120,7 +117,6 @@ public class MessageRetentionDefaultServiceTest {
 
             messageRetentionDefaultService.getEmptyPartitionNames(expiredPartitionNames);
             result = emptyPartitions;
-
         }};
 
         messageRetentionDefaultService.deleteExpiredMessages();
@@ -146,9 +142,6 @@ public class MessageRetentionDefaultServiceTest {
             pModeProvider.getRetentionDownloadedByMpcURI("mpc2");
             result = 1440;
 
-            pModeProvider.getRetentionSentByMpcURI(anyString);
-            result = 600;
-
             pModeProvider.getMpcURIList();
             result = mpcs;
 
@@ -157,7 +150,6 @@ public class MessageRetentionDefaultServiceTest {
 
             retentionPartitionsService.getAllPartitionNames();
             result = allPartitionNames;
-
         }};
 
         messageRetentionDefaultService.deleteExpiredMessages();

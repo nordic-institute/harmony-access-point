@@ -4,6 +4,7 @@ import eu.domibus.api.message.UserMessageSecurityService;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.plugin.BackendConnectorService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.error.ErrorLogService;
@@ -35,7 +36,7 @@ public class MessageSubmitterImplTest {
     protected AuthUtils authUtils;
 
     @Injectable
-    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+    protected DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Injectable
     protected UserMessageDefaultService userMessageService;
@@ -101,8 +102,13 @@ public class MessageSubmitterImplTest {
     protected TestMessageValidator testMessageValidator;
 
     @Injectable
-    BackendConnectorService backendConnectorService;
+    protected BackendConnectorService backendConnectorService;
 
+    @Injectable
+    protected UserMessagePayloadService userMessagePayloadServiceImpl;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
 
     @Test
     public void testcreateNewParty() {

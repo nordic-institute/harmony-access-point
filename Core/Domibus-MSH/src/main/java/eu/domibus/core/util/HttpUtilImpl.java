@@ -48,10 +48,10 @@ public class HttpUtilImpl implements HttpUtil {
     @Autowired
     ProxyUtil proxyUtil;
 
-    // we have a cyclic dependency: DomibusX509TrustManager->MultiDomainCryptoServiceImpl->DomainCryptoServiceFactory->CertificateServiceImpl->CRLServiceImpl->CRLUtil->HttpUtilImpl
+    // we have a cyclic dependency: TLSGenericTrustManager->TLSGenericCertificateManager->CertificateServiceImpl->CRLServiceImpl->CRLUtil->HttpUtilImpl
     @Lazy
     @Autowired
-    DomibusX509TrustManager domibusX509TrustManager;
+    TLSGenericTrustManager tlsGenericTrustManager;
 
     @Autowired
     DomibusPropertyProvider domibusPropertyProvider;
@@ -111,7 +111,7 @@ public class HttpUtilImpl implements HttpUtil {
 
         try {
             sslContext = SSLContext.getInstance(DEFAULT_SSL_PROTOCOL);
-            sslContext.init(null, new TrustManager[]{domibusX509TrustManager}, null);
+            sslContext.init(null, new TrustManager[]{tlsGenericTrustManager}, null);
         } catch (NoSuchAlgorithmException | KeyManagementException exc) {
             LOG.warn("Could not instantiate sslContext", exc);
             throw exc;

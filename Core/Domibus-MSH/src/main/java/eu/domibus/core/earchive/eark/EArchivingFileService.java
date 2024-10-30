@@ -89,7 +89,7 @@ public class EArchivingFileService {
             if (BooleanUtils.isNotTrue(partInfo.getCompressed()) && messageIsCompressed(props, mimeType)) {
                 files.put(
                         getBaseName(partInfo) + ".attachment" + getExtension(mimeType),
-                        getDecompressdInputStream(entityId, partInfo, mimeType));
+                        getDecompressedInputStream(entityId, partInfo, mimeType));
             } else {
                 files.put(
                         getBaseName(partInfo) + ".attachment" + getExtension(partInfo.getMime()),
@@ -99,7 +99,7 @@ public class EArchivingFileService {
         return files;
     }
 
-    private ArchivingFileDTO getDecompressdInputStream(Long entityId, PartInfo partInfo, String mimeType) {
+    private ArchivingFileDTO getDecompressedInputStream(Long entityId, PartInfo partInfo, String mimeType) {
         if (partInfo.getPayloadDatahandler() == null) {
             throw new DomibusEArchiveExportException(DomibusCoreErrorCode.DOM_009, entityId, "Could not find attachment for [" + partInfo.getHref() + "], messageId [" + partInfo.getUserMessage().getMessageId() + "] and entityId [" + entityId + "]");
         }

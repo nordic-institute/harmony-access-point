@@ -14,7 +14,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.MessageConstants;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.activation.DataHandler;
@@ -35,17 +34,25 @@ public class CompressionService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CompressionService.class);
 
-    @Autowired
-    private CompressionMimeTypeBlacklist blacklist;
+    public static final String NO_MIME_TYPE_FOUND_FOR_PAYLOAD_WITH_CID = "No mime type found for payload with cid: [%s]";
 
-    @Autowired
-    protected SplitAndJoinConfigurationService splitAndJoinConfigurationService;
+    private final CompressionMimeTypeBlacklist blacklist;
 
-    @Autowired
-    protected PartPropertyDictionaryService partPropertyDictionaryService;
+    protected final SplitAndJoinConfigurationService splitAndJoinConfigurationService;
 
-    @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
+    protected final PartPropertyDictionaryService partPropertyDictionaryService;
+
+    protected final DomibusPropertyProvider domibusPropertyProvider;
+
+    public CompressionService(CompressionMimeTypeBlacklist blacklist,
+                              SplitAndJoinConfigurationService splitAndJoinConfigurationService,
+                              PartPropertyDictionaryService partPropertyDictionaryService,
+                              DomibusPropertyProvider domibusPropertyProvider) {
+        this.blacklist = blacklist;
+        this.splitAndJoinConfigurationService = splitAndJoinConfigurationService;
+        this.partPropertyDictionaryService = partPropertyDictionaryService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+    }
 
     /**
      * This method is responsible for compression of payloads in a ebMS3 AS4 conformant way in case of {@link eu.domibus.api.model.MSHRole#SENDING}
@@ -82,7 +89,7 @@ public class CompressionService {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE_MISSING_MIME_TYPE, partInfo.getHref(), messageId);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0303)
-                    .message("No mime type found for payload with cid:" + partInfo.getHref())
+                    .message(String.format(NO_MIME_TYPE_FOUND_FOR_PAYLOAD_WITH_CID, partInfo.getHref()))
                     .refToMessageId(messageId)
                     .mshRole(MSHRole.SENDING)
                     .build();
@@ -100,7 +107,7 @@ public class CompressionService {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE_MISSING_MIME_TYPE, partInfo.getHref(), messageId);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0303)
-                    .message("No mime type found for payload with cid:" + partInfo.getHref())
+                    .message(String.format(NO_MIME_TYPE_FOUND_FOR_PAYLOAD_WITH_CID, partInfo.getHref()))
                     .refToMessageId(messageId)
                     .mshRole(MSHRole.SENDING)
                     .build();
@@ -124,10 +131,9 @@ public class CompressionService {
     /**
      * This method handles decompression of payloads for messages in case of {@link eu.domibus.api.model.MSHRole#RECEIVING}
      *
-     * @param userMessage         the receving {@link UserMessage} with all payloads
+     * @param userMessage         the receiving {@link UserMessage} with all payloads
      * @param legConfigForMessage processing information for the message
-     * @return {@code true} if everything was decompressed without problems, {@code false} in case of disabled compression via pmode
-     * @throws EbMS3Exception if an problem occurs during the de compression or the mimetype of a compressed payload was missing
+     * @throws EbMS3Exception if a problem occurs during the de compression or the mimetype of a compressed payload was missing
      */
     public void handleDecompression(final UserMessage userMessage, List<PartInfo> partInfoList, final LegConfiguration legConfigForMessage) throws EbMS3Exception {
         for (final PartInfo partInfo : partInfoList) {

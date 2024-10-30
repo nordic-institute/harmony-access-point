@@ -267,6 +267,23 @@ public class WebServiceImpl implements WebServicePluginInterface {
         if (bodyload != null && StringUtils.isNotBlank(bodyload.getPayloadId())) {
             throw new SubmitMessageFault(INVALID_REQUEST, generateDefaultFaultDetail(ErrorCode.WS_PLUGIN_0005, "Attribute 'payloadId' must not appear on element 'bodyload'"));
         }
+
+        validateUniquePayloadId(submitRequest);
+    }
+
+    private void validateUniquePayloadId(SubmitRequest submitRequest) throws SubmitMessageFault {
+        Set<String> set = new HashSet<>();
+        Set<String> duplicate = new HashSet<>();
+
+        for (LargePayloadType t : submitRequest.getPayload()) {
+            if (!set.add(t.getPayloadId())) {
+                duplicate.add(t.getPayloadId());
+            }
+        }
+
+        if (CollectionUtils.isNotEmpty(duplicate)) {
+            throw new SubmitMessageFault(INVALID_REQUEST, generateDefaultFaultDetail(ErrorCode.WS_PLUGIN_0005, "Payload payloadId(s) is not unique [" + duplicate + "]"));
+        }
     }
 
     private FaultDetail generateFaultDetail(MessagingProcessingException mpEx) {
