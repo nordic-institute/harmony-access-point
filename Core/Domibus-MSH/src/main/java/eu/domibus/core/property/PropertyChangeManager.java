@@ -30,7 +30,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_BACKUP_HISTORY_MAX;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_BACKUP_PERIOD_MIN;
@@ -101,7 +100,7 @@ public class PropertyChangeManager {
         //keep old value in case of an exception
         String oldValue = getInternalPropertyValue(domain, propertyName);
 
-        propertyValue = adjustValueBeforeSaving(propertyValue, propMeta);
+        propertyValue = prepareValueForSaving(propertyValue, propMeta);
         //try to set the new value
         doSetPropertyValue(domain, propertyName, propertyValue);
 
@@ -109,9 +108,11 @@ public class PropertyChangeManager {
         signalPropertyValueChanged(domain, propertyName, propertyValue, broadcast, propMeta, oldValue);
     }
 
-    private String adjustValueBeforeSaving(String propertyValue, DomibusPropertyMetadata propMeta) {
+    private String prepareValueForSaving(String propertyValue, DomibusPropertyMetadata propMeta) {
         if (propMeta.getTypeAsEnum() == DomibusPropertyMetadata.Type.REGEXP) {
-            propertyValue = propertyValue.replace("\\", "\\\\");
+            String serializableValue = propertyValue.replace("\\", "\\\\");
+            LOG.debug("Property [{}] is of type REGEXP; escaping the value [{}] to [{}].", propMeta.getName(), propertyValue, serializableValue);
+            return serializableValue;
         }
         return propertyValue;
     }
