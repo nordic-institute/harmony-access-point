@@ -1,5 +1,7 @@
 package eu.domibus.api.message;
 
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.xml.soap.SOAPMessage;
 
 /**
@@ -15,7 +17,9 @@ public interface SignalMessageSoapEnvelopeSpiDelegate {
      * @return The modified SoapEnvelope or the same SoapEnvelope in case it has not been modified
      */
     SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage,
-                                           SoapMessageMetadata soapMessageMetadata);
+                                           SoapMessageMetadata soapMessageMetadata,
+                                           HttpServletRequest httpServletRequest,
+                                           HttpServletResponse httpServletResponse);
 
     /**
      * Hook point that can be used to validate or modify the SoapEnvelope after it has been received from C3.
