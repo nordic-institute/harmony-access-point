@@ -18,9 +18,12 @@ import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mockito;
 
 import javax.xml.soap.SOAPMessage;
+import javax.xml.ws.WebServiceContext;
 import javax.xml.ws.WebServiceException;
+import javax.xml.ws.handler.MessageContext;
 
 /**
  * @author Arun Raj
@@ -35,6 +38,9 @@ public class MSHWebServiceTest {
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
+    WebServiceContext webServiceContext;
 
     @Injectable
     MessageUtil messageUtil;
@@ -62,6 +68,9 @@ public class MSHWebServiceTest {
         new Expectations() {{
             incomingMessageHandlerFactory.getMessageHandler(request, messaging.getEbms3Messaging());
             result = messageHandler;
+
+            webServiceContext.getMessageContext();
+            result = Mockito.mock(MessageContext.class);
         }};
 
         mshWebservice.invoke(request);
