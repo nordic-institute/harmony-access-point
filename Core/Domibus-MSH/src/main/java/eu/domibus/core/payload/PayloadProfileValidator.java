@@ -10,19 +10,21 @@ import eu.domibus.common.model.configuration.Payload;
 import eu.domibus.common.model.configuration.PayloadProfile;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
+import java.util.regex.Pattern;
+
+import static eu.domibus.common.model.configuration.Payload.REGEX_MARKER;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -31,10 +33,6 @@ import java.util.List;
 public class PayloadProfileValidator {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PayloadProfileValidator.class);
-
-    @Autowired
-    private PModeProvider pModeProvider;
-
 
     public void validate(final UserMessage userMessage, List<PartInfo> partInfoList, final LegConfiguration legConfiguration) throws EbMS3Exception {
         final boolean isCompressEnabledInPMode = legConfiguration.isCompressPayloads();
@@ -90,58 +88,34 @@ public class PayloadProfileValidator {
     }
 
     protected void validatePayloadProfile(final LegConfiguration legConfiguration, final UserMessage userMessage, List<PartInfo> partInfos) throws EbMS3Exception {
-        final List<Payload> modifiableProfileList = new ArrayList<>();
         final String messageId = userMessage.getMessageId();
 
         final PayloadProfile profile = legConfiguration.getPayloadProfile();
-        if (profile == null) {
+        if (profile == null || CollectionUtils.isEmpty(profile.getPayloads())) {
             LOG.businessInfo(DomibusMessageCode.BUS_PAYLOAD_PROFILE_VALIDATION_SKIP, legConfiguration.getName());
             // no profile means everything is valid
             return;
         }
 
-        modifiableProfileList.addAll(profile.getPayloads());
+        Optional<Payload> payloadWithRegex = profile.getPayloads()
+                .stream()
+                .filter(payload -> StringUtils.containsIgnoreCase(payload.getCid(), REGEX_MARKER) || StringUtils.containsIgnoreCase(payload.getMimeType(), REGEX_MARKER))
+                .findAny();
+        final List<Payload> modifiableProfileList = new ArrayList<>(profile.getPayloads());
+
+        payloadWithRegex.ifPresent(modifiableProfileList::remove);
 
         for (final PartInfo partInfo : partInfos) {
-            Payload profiled = null;
-            final String cid = (partInfo.getHref() == null ? StringUtils.EMPTY : partInfo.getHref());
-            for (final Payload p : modifiableProfileList) {
-                String payloadCid = StringUtils.trimToEmpty(p.getCid());
-                if (StringUtils.equalsIgnoreCase(payloadCid, cid)) {
-                    profiled = p;
-                    break;
-                }
-            }
-            if (profiled == null) {
-                LOG.businessError(DomibusMessageCode.BUS_PAYLOAD_WITH_CID_MISSING, cid);
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("Payload profiling for this exchange does not include a payload with CID: " + cid)
-                        .refToMessageId(userMessage.getMessageId())
-                        .build();
-            }
+            Payload profiled = getProfiled(userMessage, modifiableProfileList, partInfo, payloadWithRegex);
             modifiableProfileList.remove(profiled);
-
-            String mime = null;
-            if (partInfo.getPartProperties() != null) {
-                final Collection<PartProperty> partProperties = partInfo.getPartProperties();
-                for (final Property partProperty : partProperties) {
-                    if (Property.MIME_TYPE.equalsIgnoreCase(partProperty.getName())) {
-                        mime = partProperty.getValue();
-                        break;
-                    }
-                }
-            }
-
-            if (profiled.getMimeType() != null && (!StringUtils.equalsIgnoreCase(profiled.getMimeType(), mime)) ||
-                    (partInfo.isInBody() != profiled.isInBody())) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("Payload profiling error: expected: " + profiled + ", got " + partInfo)
-                        .refToMessageId(messageId)
-                        .build();
-            }
+            partInfo.setMaxSize(profiled.getMaxSize());
         }
+        assertPayloadRequired(modifiableProfileList, messageId);
+
+        LOG.businessInfo(DomibusMessageCode.BUS_PAYLOAD_PROFILE_VALIDATION, profile.getName());
+    }
+
+    private void assertPayloadRequired(List<Payload> modifiableProfileList, String messageId) throws EbMS3Exception {
         for (final Payload payload : modifiableProfileList) {
             if (payload.isRequired()) {
                 LOG.businessError(DomibusMessageCode.BUS_PAYLOAD_MISSING, payload);
@@ -153,8 +127,60 @@ public class PayloadProfileValidator {
 
             }
         }
-
-        LOG.businessInfo(DomibusMessageCode.BUS_PAYLOAD_PROFILE_VALIDATION, profile.getName());
     }
 
+    private Payload getProfiled(UserMessage userMessage, List<Payload> modifiableProfileList, PartInfo partInfo, Optional<Payload> payloadWithRegex) throws EbMS3Exception {
+        final String cid = (partInfo.getHref() == null ? StringUtils.EMPTY : partInfo.getHref());
+        Payload profiled = null;
+        for (final Payload p : modifiableProfileList) {
+            String payloadCid = StringUtils.trimToEmpty(p.getCid());
+            if (StringUtils.equalsIgnoreCase(payloadCid, cid)) {
+                profiled = p;
+                break;
+            }
+        }
+        if(payloadWithRegex.isPresent()){
+            Payload payload = payloadWithRegex.get();
+            String payloadCid = StringUtils.trimToEmpty(payload.getCid());
+            if (equalsIgnoreCaseAndRegex(payloadCid, cid)) {
+                profiled = payload;
+            }
+        }
+        if (profiled == null) {
+            LOG.businessError(DomibusMessageCode.BUS_PAYLOAD_WITH_CID_MISSING, cid);
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Payload profiling for this exchange does not include a payload with CID: " + cid)
+                    .refToMessageId(userMessage.getMessageId())
+                    .build();
+        }
+        String mime = getMime(partInfo);
+        if (profiled.getMimeType() != null && (!equalsIgnoreCaseAndRegex(profiled.getMimeType(), mime)) ||
+                (partInfo.isInBody() != profiled.isInBody())) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Payload profiling error: expected: " + profiled + ", got " + partInfo)
+                    .refToMessageId(userMessage.getMessageId())
+                    .build();
+        }
+        return profiled;
+    }
+
+    private static boolean equalsIgnoreCaseAndRegex(String valueWithRegex, String value) {
+        return StringUtils.equalsIgnoreCase(valueWithRegex, value) || Pattern.matches(StringUtils.removeStart(StringUtils.removeEnd(valueWithRegex, ")"), REGEX_MARKER), value);
+    }
+
+    private static String getMime(PartInfo partInfo) {
+        String mime = null;
+        if (partInfo.getPartProperties() != null) {
+            final Collection<PartProperty> partProperties = partInfo.getPartProperties();
+            for (final Property partProperty : partProperties) {
+                if (Property.MIME_TYPE.equalsIgnoreCase(partProperty.getName())) {
+                    mime = partProperty.getValue();
+                    break;
+                }
+            }
+        }
+        return mime;
+    }
 }

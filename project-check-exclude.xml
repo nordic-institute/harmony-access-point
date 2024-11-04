@@ -116,6 +116,7 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <cve>CVE-2024-6763</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -145,6 +146,7 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <vulnerabilityName>CVE-2024-8184</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -208,6 +210,8 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <vulnerabilityName>CVE-2024-9823</vulnerabilityName>
+        <vulnerabilityName>CVE-2024-6762</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -403,6 +407,7 @@
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
         <!--Used in testing environment-->
         <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
+        <vulnerabilityName>CVE-2024-47875</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -411,6 +416,7 @@
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
         <!--Used in testing environment-->
         <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
+        <vulnerabilityName>CVE-2024-47875</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -427,6 +433,7 @@
    file name: wiremock-2.27.2.jar: swagger-ui-bundle.js
    ]]></notes>
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
+        <!--Used in testing environment-->
         <vulnerabilityName>Fix a possible XSS in Chrome that is hidden behind #enable-experimental-web-platform-features</vulnerabilityName>
         <vulnerabilityName>Fixed a new MathML-based bypass submitted by PewGrand. Fixed a new SVG-related bypass submitted by SecurityMB</vulnerabilityName>
         <vulnerabilityName>Fixed an mXSS bypass dropped on us publicly via</vulnerabilityName>
@@ -435,6 +442,7 @@
         <vulnerabilityName>Fixed another bypass causing mXSS by using MathML</vulnerabilityName>
         <vulnerabilityName>Fixed several possible mXSS patterns, thanks @hackvertor</vulnerabilityName>
         <cve>CVE-2020-26870</cve>
+        <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -886,4 +894,135 @@
         <!--Glassfish is not used by Domibus-->
         <cve>CVE-2024-9329</cve>
     </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-security-web-5.8.14.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework\.security/spring\-security\-web@.*$</packageUrl>
+        <!-- Domibus does not use Spring Webflux -->
+        <vulnerabilityName>CVE-2024-38821</vulnerabilityName>
+    </suppress>
+
+    <!--disallowedFields in DataBinder - to be removed when Spring is updated-->
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-core-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-core@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-web-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-web@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-tx-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-tx@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-webmvc-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-webmvc@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-aop-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-aop@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-jcl-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-jcl@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-jms-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-jms@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-orm-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-orm@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-jdbc-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-jdbc@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-test-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-test@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-beans-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-beans@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-context-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-context@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-messaging-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-messaging@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-expression-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-expression@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: spring-context-support-5.3.39.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-context\-support@.*$</packageUrl>
+        <!-- Domibus does not use disallowedFields in DataBinder -->
+        <cve>CVE-2024-38820</cve>
+    </suppress>
+    <!--end - disallowedFields in DataBinder - to be removed when Spring is updated-->
 </suppressions>

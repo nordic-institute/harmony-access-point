@@ -7,7 +7,6 @@ import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
-import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.certificate.KeyStorePersistenceServiceImpl;
 import eu.domibus.core.crypto.TruststoreDao;
@@ -15,9 +14,12 @@ import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.security.*;
 import java.security.cert.CertificateException;
 import java.util.Arrays;
@@ -44,8 +46,8 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
                                              DomainContextProvider domainContextProvider,
                                              DomibusPropertyProvider domibusPropertyProvider,
                                              DomibusRawPropertyProvider domibusRawPropertyProvider,
-                                             BackupService backupService, FileServiceUtil fileServiceUtil) {
-        super(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService, fileServiceUtil);
+                                             BackupService backupService) {
+        super(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService);
     }
 
     public void init() {
@@ -114,9 +116,13 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
 
     public KeyStoreContentInfo loadStore(KeystorePersistenceInfo persistenceInfo) {
         if (!persistenceInfo.isDownloadable()) {
-            try {
-                KeyStore ks = KeyStore.getInstance("PKCS11", provider);
-                ks.load(null, userPin);
+            String pkcsKeystoreType = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_TYPE);
+            String keystoreInitString = domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_INIT_STRING);
+
+            try (InputStream initStream = StringUtils.isEmpty(keystoreInitString) ? null : new ByteArrayInputStream(keystoreInitString.getBytes())) {
+                KeyStore ks = KeyStore.getInstance(pkcsKeystoreType, provider);
+                LOG.info("Initializing KeyStore type [{}] using initialization string [{}]", pkcsKeystoreType, keystoreInitString);
+                ks.load(initStream, userPin);
                 return certificateHelper.createPkcs11KeyStoreContentInfo(provider.getName(), provider.getName(), ks, pin, ks.getType(), false);
             } catch (KeyStoreException | IOException | NoSuchAlgorithmException | CertificateException e) {
                 LOG.error("Couldn't load PKCS11 keyStore", e);

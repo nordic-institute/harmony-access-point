@@ -15,11 +15,20 @@ Release checklist:
 
 # Domibus upgrade information
 ## Domibus 5.2 (from 5.1.6)
+                - Use new property domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS Msh requests
+                - Use new property domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests
+                - The property default.domibus.cacerts.download.enabled is no longer used
                 - Run the appropriate DB migration script(mysql-5.1-to-5.2-upgrade.ddl for MySQL or oracle-5.1-to-5.2-upgrade.ddl for Oracle)
                 - For multi-tenancy, run the appropriate DB migration script(mysql-5.1-to-5.2-multi-tenancy-upgrade.ddl for MySQL or oracle-5.1-to-5.2-multi-tenancy-upgrade.ddl for Oracle)
                 - In all eDeliveryAS4Policy xml files, the hardcoded algorithm suite name defined in AsymmetricBinding/Policy/AlgorithSuite/ (e.g Basic128GCMSha256MgfSha256) was replaced with the placeholder: ${algorithmSuitePlaceholder} which will be automatically replaced in code according to the security setup
                 - Replace/update all policy files that have the AsymmetricBinding/Policy/AlgorithSuite tag defined(e.g. eDeliveryAS4Policy.xml, eDeliveryAS4Policy_BST.xml, eDeliveryAS4Policy_BST_PKIP.xml,eDeliveryAS4Policy_IS.xml, signOnly.xml etc.) to accomodate this change
                 The policy xml config files can be found in the Domibus distribution inside the file domibus-msh-distribution-5.1.1-application_server_name-configuration.zip under the folder /policies or inside the file domibus-msh-distribution-5.1.1-application_server_name-full.zip under the folder domibus/conf/domibus/policies
+                - In case you have configured `clientAuthentication.xml` file you need to migrate the configuration in `dombus.properties` file under the properties starting with `domibus.security.tls` 
+                - In the pMode, Payload profile MaxSize refers now to the max size (in kB) of the sum of ALL payloads (now optional). 
+                    Payload size can be limited with Payload.maxSize (in kB). 
+                    Attachments in PayloadProfile are now optional. 
+                    Cid and MimeType allow regex value (ex: 'regex((cid):([A-Za-z0-9._-])*)') and only one Payload with regex definition is allowed per PayloadProfile
+                    Update your Payload profile and Payload in the pMode if needed.
 ## Domibus 5.1.6 (from 5.1.5)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"

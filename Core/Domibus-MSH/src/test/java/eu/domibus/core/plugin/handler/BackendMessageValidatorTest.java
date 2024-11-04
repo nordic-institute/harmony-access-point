@@ -1,8 +1,11 @@
 package eu.domibus.core.plugin.handler;
 
 
-import eu.domibus.api.model.*;
+import eu.domibus.api.model.AgreementRefEntity;
+import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.property.DomibusGeneralConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Party;
@@ -12,23 +15,23 @@ import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.payload.PayloadProfileValidator;
 import eu.domibus.core.pmode.validation.validators.MessagePropertyValidator;
 import eu.domibus.core.pmode.validation.validators.PropertyProfileValidator;
-import eu.domibus.api.property.DomibusGeneralConstants;
 import eu.domibus.core.util.DomibusStringUtilImpl;
 import eu.domibus.messaging.DuplicateMessageException;
 import eu.domibus.plugin.Submission;
-import mockit.*;
+import mockit.Expectations;
+import mockit.Injectable;
+import mockit.Tested;
+import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.StringUtils;
 import org.hamcrest.CoreMatchers;
 import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_LIMIT_28ATTACHMENTS_PER_MESSAGE;
 import static eu.domibus.core.plugin.handler.BackendMessageValidator.MESSAGE_WITH_ID_STR;
@@ -37,8 +40,9 @@ import static eu.domibus.core.plugin.handler.BackendMessageValidator.MESSAGE_WIT
  * @author Arun Raj
  * @since 3.3
  */
+@SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
-public class BackendMessageValidatorTest {
+class BackendMessageValidatorTest {
     private static final String MESSAGE_ID_PATTERN = "^[\\x20-\\x7E]*$";
     private static final String RED = "red_gw";
     private static final String BLUE = "blue_gw";
@@ -46,7 +50,6 @@ public class BackendMessageValidatorTest {
     private static final String RESPONDER_ROLE_NAME = "defaultResponderRole";
     private static final String INITIATOR_ROLE_VALUE = "defaultInitiator";
     private static final String RESPONDER_ROLE_VALUE = "defaultResponder";
-    private static final String MESS_ID = UUID.randomUUID().toString();
 
 
     @Injectable
@@ -74,7 +77,7 @@ public class BackendMessageValidatorTest {
     private DomibusStringUtilImpl domibusStringUtil;
 
     @Test
-    public void validateMessageId() throws Exception {
+    void validateMessageId() throws Exception {
 
         new Expectations() {{
             domibusPropertyProvider.getProperty(BackendMessageValidator.KEY_MESSAGEID_PATTERN);
@@ -86,17 +89,17 @@ public class BackendMessageValidatorTest {
             String messageId1 = "1234567890-123456789-01234567890/1234567890/`~!@#$%^&*()-_=+\\|,<.>/?;:'\"|\\[{]}.567890.1234567890-1234567890?1234567890#1234567890!1234567890$1234567890%1234567890|12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012";
             backendMessageValidatorObj.validateMessageId(messageId1, MSHRole.SENDING);
 
-            String messageId1_1 = "40b0-9ffc-3f4cfa88bf8b@domibus.eu";
-            backendMessageValidatorObj.validateMessageId(messageId1_1, MSHRole.SENDING);
+            String messageId11 = "40b0-9ffc-3f4cfa88bf8b@domibus.eu";
+            backendMessageValidatorObj.validateMessageId(messageId11, MSHRole.SENDING);
 
-            String messageId1_2 = "APP-RESPONSE-d8d85972-64fb-4161-a1fb-996aa7a9c39c-DOCUMENT-BUNDLE";
-            backendMessageValidatorObj.validateMessageId(messageId1_2, MSHRole.SENDING);
+            String messageId12 = "APP-RESPONSE-d8d85972-64fb-4161-a1fb-996aa7a9c39c-DOCUMENT-BUNDLE";
+            backendMessageValidatorObj.validateMessageId(messageId12, MSHRole.SENDING);
 
-            String messageId1_3 = "<1234>";
-            backendMessageValidatorObj.validateMessageId(messageId1_3, MSHRole.SENDING);
+            String messageId13 = "<1234>";
+            backendMessageValidatorObj.validateMessageId(messageId13, MSHRole.SENDING);
 
-            String messageId1_4 = "^12^3$4";
-            backendMessageValidatorObj.validateMessageId(messageId1_4, MSHRole.SENDING);
+            String messageId14 = "^12^3$4";
+            backendMessageValidatorObj.validateMessageId(messageId14, MSHRole.SENDING);
 
         } catch (EbMS3Exception e1) {
             Assertions.fail("Exception was not expected in happy scenarios");
@@ -154,7 +157,7 @@ public class BackendMessageValidatorTest {
 
 
     @Test
-    public void validateRefToMessageId() throws Exception {
+    void validateRefToMessageId() {
 
         new Expectations() {{
             domibusPropertyProvider.getProperty(BackendMessageValidator.KEY_MESSAGEID_PATTERN);
@@ -164,20 +167,20 @@ public class BackendMessageValidatorTest {
 
         /*Happy Flow No error should occur*/
         try {
-            String refTomessageId1 = "1234567890-123456789-01234567890/1234567890/`~!@#$%^&*()-_=+\\|,<.>/?;:'\"|\\[{]}.567890.1234567890-1234567890?1234567890#1234567890!1234567890$1234567890%1234567890|12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012";
-            backendMessageValidatorObj.validateRefToMessageId(refTomessageId1);
+            String refToMessageId1 = "1234567890-123456789-01234567890/1234567890/`~!@#$%^&*()-_=+\\|,<.>/?;:'\"|\\[{]}.567890.1234567890-1234567890?1234567890#1234567890!1234567890$1234567890%1234567890|12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012";
+            backendMessageValidatorObj.validateRefToMessageId(refToMessageId1);
 
-            String refTomessageId1_1 = "40b0-9ffc-3f4cfa88bf8b@domibus.eu";
-            backendMessageValidatorObj.validateRefToMessageId(refTomessageId1_1);
+            String refToMessageId11 = "40b0-9ffc-3f4cfa88bf8b@domibus.eu";
+            backendMessageValidatorObj.validateRefToMessageId(refToMessageId11);
 
-            String refTomessageId1_2 = "APP-RESPONSE-d8d85972-64fb-4161-a1fb-996aa7a9c39c-DOCUMENT-BUNDLE";
-            backendMessageValidatorObj.validateRefToMessageId(refTomessageId1_2);
+            String refToMessageId12 = "APP-RESPONSE-d8d85972-64fb-4161-a1fb-996aa7a9c39c-DOCUMENT-BUNDLE";
+            backendMessageValidatorObj.validateRefToMessageId(refToMessageId12);
 
-            String refTomessageId1_3 = "<1234>";
-            backendMessageValidatorObj.validateRefToMessageId(refTomessageId1_3);
+            String refToMessageId13 = "<1234>";
+            backendMessageValidatorObj.validateRefToMessageId(refToMessageId13);
 
-            String refTomessageId1_4 = "^12^3$4";
-            backendMessageValidatorObj.validateRefToMessageId(refTomessageId1_4);
+            String refToMessageId14 = "^12^3$4";
+            backendMessageValidatorObj.validateRefToMessageId(refToMessageId14);
 
         } catch (EbMS3Exception e1) {
             Assertions.fail("Exception was not expected in happy scenarios");
@@ -248,7 +251,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void testConfigurationNotSpecified() {
+    void testConfigurationNotSpecified() {
 
         new Expectations() {{
             domibusPropertyProvider.getProperty(BackendMessageValidator.KEY_MESSAGEID_PATTERN);
@@ -257,26 +260,22 @@ public class BackendMessageValidatorTest {
 
         /*If the domibus-configuration file does not have the message id format, then message id pattern validation must be skipped. No exception expected*/
         try {
-            String refTomessageId1 = "1234567890-123456789-01234567890/1234567890/`~!@#$%^&*()-_=+\\|,<.>/?;:'\"|\\[{]}.567890.1234567890-1234567890?1234567890#1234567890!1234567890$1234567890%1234567890|12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012";
-            backendMessageValidatorObj.validateMessageId(refTomessageId1, MSHRole.SENDING);
+            String refToMessageId1 = "1234567890-123456789-01234567890/1234567890/`~!@#$%^&*()-_=+\\|,<.>/?;:'\"|\\[{]}.567890.1234567890-1234567890?1234567890#1234567890!1234567890$1234567890%1234567890|12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012";
+            backendMessageValidatorObj.validateMessageId(refToMessageId1, MSHRole.SENDING);
 
-            String refTomessageId1_1 = "40b0-9ffc-3f4cfa88bf8b@domibus.eu";
-            backendMessageValidatorObj.validateRefToMessageId(refTomessageId1_1);
+            String refToMessageId11 = "40b0-9ffc-3f4cfa88bf8b@domibus.eu";
+            backendMessageValidatorObj.validateRefToMessageId(refToMessageId11);
 
         } catch (Exception e1) {
             Assertions.fail("When MessageId pattern configuration is not specified, then skip the format validation and no exception is expected!!");
         }
     }
 
+    /**
+     * Verifies that the initiator and the responder parties are different.
+     */
     @Test
-    /*
-    Verifies that
-    the initiator
-    and the
-    responder parties
-    are different.*/
-
-    public void validatePartiesOk() throws Exception {
+    void validatePartiesOk() {
 
         final Party from = new Party();
         from.setName(RED);
@@ -292,20 +291,11 @@ public class BackendMessageValidatorTest {
 
     }
 
-    @Test
-    /*
-    Verifies that
-    the message
-    is being
-    sent by
-    the same
-    party as
-    the one
-    configured for
-    the sending
-    access point */
 
-    public void validateInitiatorPartyOk() throws Exception {
+    /** Verifies that the message is being sent by the same party as the one configured for the sending access point
+    * */
+    @Test
+    void validateInitiatorPartyOk() throws Exception {
 
         final Party gatewayParty = new Party();
         gatewayParty.setName(BLUE);
@@ -315,13 +305,13 @@ public class BackendMessageValidatorTest {
 
         backendMessageValidatorObj.validateInitiatorParty(gatewayParty, from);
 
-        new Verifications() {{
-            Assertions.assertEquals(gatewayParty, from);
-        }};
+        Assertions.assertEquals(gatewayParty, from);
+
+        new Verifications() {};
 
     }
 
-    @Test
+    
     /*
     Verifies that
     the message
@@ -333,8 +323,8 @@ public class BackendMessageValidatorTest {
     one configured for
     the sending
     access point */
-
-    public void validateInitiatorPartyNOk() throws Exception {
+    @Test
+    void validateInitiatorPartyNOk() {
 
         final Party gatewayParty = new Party();
         gatewayParty.setName(RED);
@@ -353,15 +343,15 @@ public class BackendMessageValidatorTest {
 
     }
 
-    @Test
+    
     /*
     Verifies that
     the message
     is not for
     the current
     gateway . */
-
-    public void validateResponderPartyOk() throws Exception {
+    @Test
+    void validateResponderPartyOk() {
 
         final Party gatewayParty = new Party();
         gatewayParty.setName(BLUE);
@@ -377,12 +367,12 @@ public class BackendMessageValidatorTest {
 
     }
 
-    @Test
+   
     /*
     Verifies that
     the parties' roles are different. */
-
-    public void validatePartiesRolesOk() throws Exception {
+    @Test
+    void validatePartiesRolesOk() throws Exception {
 
         final Role fromRole = new Role();
         fromRole.setName(INITIATOR_ROLE_NAME);
@@ -400,12 +390,12 @@ public class BackendMessageValidatorTest {
 
     }
 
-    @Test
+    
     /*
     Verifies that
     the parties' roles are the same. */
-
-    public void validatePartiesRolesNOk() throws Exception {
+    @Test
+    void validatePartiesRolesNOk() {
 
         final Role fromRole = new Role();
         fromRole.setName(INITIATOR_ROLE_NAME);
@@ -427,7 +417,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateAgreementRef_OK() {
+    void validateAgreementRef_OK() {
         try {
             backendMessageValidatorObj.validateAgreementRef("AgreementRefValue", "AgreementRefType");
         } catch (EbMS3Exception e) {
@@ -436,7 +426,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateAgreementRef_NullCheck(@Injectable AgreementRefEntity agreementRef) {
+    void validateAgreementRef_NullCheck(@Injectable AgreementRefEntity agreementRef) {
         try {
             backendMessageValidatorObj.validateAgreementRef(null, null);
         } catch (EbMS3Exception e) {
@@ -445,7 +435,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateAgreementRef_TypeTooLong() throws EbMS3Exception {
+    void validateAgreementRef_TypeTooLong() {
         String type = "12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890";
         String value = "AgreementRefValue";
 
@@ -460,9 +450,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateAgreementRef_ValueTooLong() throws EbMS3Exception {
-        AgreementRefEntity agreementRef = new AgreementRefEntity();
-        //agreementRef.setPmode("AgreementRefPMode");
+    void validateAgreementRef_ValueTooLong() {
         String type = "AgreementRefType";
         String value = "12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890";
 
@@ -479,7 +467,7 @@ public class BackendMessageValidatorTest {
 
 
     @Test
-    public void validateConversationId_ValueTooLong() throws EbMS3Exception {
+    void validateConversationId_ValueTooLong() {
         String conversationId = StringUtils.repeat("01234", 51) + "1";
 
         new Expectations() {{
@@ -495,26 +483,26 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateConversationId_BlankValueTooLong() throws EbMS3Exception {
+    void validateConversationId_BlankValueTooLong() throws EbMS3Exception {
         String conversationId = StringUtils.repeat(" ", 256);
 
         backendMessageValidatorObj.validateConversationId(conversationId);
     }
 
     @Test
-    public void validateConversationId_Value255Long() throws EbMS3Exception {
+    void validateConversationId_Value255Long() throws EbMS3Exception {
         String conversationId = StringUtils.repeat("01234", 51);
         backendMessageValidatorObj.validateConversationId(conversationId);
     }
 
     @Test
-    public void validateConversationId_ValueNull() throws EbMS3Exception {
-        
+    void validateConversationId_ValueNull() throws EbMS3Exception {
+
         backendMessageValidatorObj.validateConversationId(null);
     }
 
     @Test
-    public void validateUserMessageForPmodeMatch_UserMessageNull() {
+    void validateUserMessageForPmodeMatch_UserMessageNull() {
         EbMS3Exception ebMS3Exception = Assertions.assertThrows(EbMS3Exception.class,
                 () -> backendMessageValidatorObj.validateUserMessageForPmodeMatch(null, MSHRole.SENDING));
 
@@ -522,7 +510,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateMessageInfo_MessageInfoNull() {
+    void validateMessageInfo_MessageInfoNull() {
         EbMS3Exception ebMS3Exception = Assertions.assertThrows(EbMS3Exception.class, () -> backendMessageValidatorObj.validateMessageInfo(null));
 
         MatcherAssert.assertThat(ebMS3Exception.getMessage(), CoreMatchers.containsString("Mandatory header metadata UserMessage/MessageInfo is not provided."));
@@ -530,7 +518,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateFromPartyId_EmptyFromParties() throws EbMS3Exception {
+    void validateFromPartyId_EmptyFromParties() {
         Submission submission = new Submission();
         EbMS3Exception ebMS3Exception = Assertions.assertThrows(EbMS3Exception.class, () -> backendMessageValidatorObj.validateFromPartyId(submission));
         MatcherAssert.assertThat(ebMS3Exception.getMessage(), CoreMatchers.containsString("Mandatory field From PartyId is not provided."));
@@ -538,7 +526,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateFromPartyId_BlankFromPartId() {
+    void validateFromPartyId_BlankFromPartId() {
         Submission submission = new Submission();
         submission.getToParties().add(new Submission.Party("        ", "        "));
 
@@ -549,24 +537,8 @@ public class BackendMessageValidatorTest {
 
     }
 
-    private From getFrom(String value, String type) {
-        From from = new From();
-        from.setFromPartyId(new PartyId());
-        from.getFromPartyId().setValue(value);
-        from.getFromPartyId().setType(type);
-        return from;
-    }
-
-    private To getTo(String value, String type) {
-        To to = new To();
-        to.setToPartyId(new PartyId());
-        to.getToPartyId().setValue(value);
-        to.getToPartyId().setType(type);
-        return to;
-    }
-
     @Test
-    public void validateFromPartyId_FromPartIdTooLong() throws EbMS3Exception {
+    void validateFromPartyId_FromPartIdTooLong() {
         Submission submission = new Submission();
         submission.getFromParties().add(new Submission.Party(StringUtils.repeat("X", 256), "        "));
 
@@ -582,7 +554,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateFromPartyId_FromPartIdTypeBlank() throws EbMS3Exception {
+    void validateFromPartyId_FromPartIdTypeBlank() throws EbMS3Exception {
         Submission submission = new Submission();
         submission.getFromParties().add(new Submission.Party(StringUtils.repeat("X", 255), "        "));
 
@@ -592,7 +564,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateFromPartyId_FromPartIdTypeTooLong() throws EbMS3Exception {
+    void validateFromPartyId_FromPartIdTypeTooLong() {
         Submission submission = new Submission();
         submission.getFromParties().add(new Submission.Party(StringUtils.repeat("X", 255), StringUtils.repeat("X", 256)));
 
@@ -608,27 +580,21 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateFromRole_FromNull() {
+    void validateFromRole_FromNull() {
         EbMS3Exception ebMS3Exception = Assertions.assertThrows(EbMS3Exception.class, () -> backendMessageValidatorObj.validateFromRole(null));
 
         MatcherAssert.assertThat(ebMS3Exception.getMessage(), CoreMatchers.containsString("Mandatory field From Role is not provided."));
     }
 
     @Test
-    public void validateFromRole_FromRoleBlank() {
+    void validateFromRole_FromRoleBlank() {
         EbMS3Exception ebMS3Exception = Assertions.assertThrows(EbMS3Exception.class, () -> backendMessageValidatorObj.validateFromRole("   "));
 
         MatcherAssert.assertThat(ebMS3Exception.getMessage(), CoreMatchers.containsString("Mandatory field From Role is not provided."));
     }
 
-    private PartyRole getRole(String value) {
-        PartyRole partyRole = new PartyRole();
-        partyRole.setValue(value);
-        return partyRole;
-    }
-
     @Test
-    public void validateFromRole_FromRoleTooLong() throws EbMS3Exception {
+    void validateFromRole_FromRoleTooLong() {
         String fromRole = StringUtils.repeat("X", 256);
 
         new Expectations() {{
@@ -642,14 +608,14 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateToPartyIdForPModeMatch_EmptyToParties() throws EbMS3Exception {
+    void validateToPartyIdForPModeMatch_EmptyToParties() throws EbMS3Exception {
         Submission submission = new Submission();
-        
+
         backendMessageValidatorObj.validateToPartyIdForPModeMatch(submission);
     }
 
     @Test
-    public void validateToPartyIdForPModeMatch_BlankToPartId() throws EbMS3Exception {
+    void validateToPartyIdForPModeMatch_BlankToPartId() {
         Submission submission = new Submission();
         submission.getToParties().add(new Submission.Party("        ", "        "));
 
@@ -661,7 +627,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateToPartyIdForPModeMatch_ToPartIdTooLong() throws EbMS3Exception {
+    void validateToPartyIdForPModeMatch_ToPartIdTooLong() {
         Submission submission = new Submission();
         submission.getToParties().add(new Submission.Party(StringUtils.repeat("X", 256), "        "));
 
@@ -677,17 +643,17 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateToPartyIdForPModeMatch_ToPartIdTypeBlank() throws EbMS3Exception {
+    void validateToPartyIdForPModeMatch_ToPartIdTypeBlank() throws EbMS3Exception {
         Submission submission = new Submission();
         submission.getToParties().add(new Submission.Party(StringUtils.repeat("X", 255), "        "));
 
-        
+
         backendMessageValidatorObj.validateToPartyIdForPModeMatch(submission);
 
     }
 
     @Test
-    public void validateToPartyIdForPModeMatch_ToPartIdTypeTooLong() throws EbMS3Exception {
+    void validateToPartyIdForPModeMatch_ToPartIdTypeTooLong() {
         Submission submission = new Submission();
         submission.getToParties().add(new Submission.Party(StringUtils.repeat("X", 255), StringUtils.repeat("X", 256)));
 
@@ -703,7 +669,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateToRole_ToNull() {
+    void validateToRole_ToNull() {
         Submission submission = new Submission();
         submission.getToParties().add(new Submission.Party(StringUtils.repeat("X", 255), StringUtils.repeat("X", 256)));
         submission.setToRole(null);
@@ -715,7 +681,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateToRole_ToRoleBlank() {
+    void validateToRole_ToRoleBlank() {
         Submission submission = new Submission();
         submission.getToParties().add(new Submission.Party(StringUtils.repeat("X", 255), StringUtils.repeat("X", 256)));
         submission.setToRole("   ");
@@ -727,7 +693,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateToRole_ToRoleTooLong() throws EbMS3Exception {
+    void validateToRole_ToRoleTooLong() {
         Submission submission = new Submission();
         submission.getToParties().add(new Submission.Party(StringUtils.repeat("X", 255), StringUtils.repeat("X", 256)));
         submission.setToRole(StringUtils.repeat("X", 256));
@@ -743,7 +709,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateCollaborationInfo_CollaborationInfoNull() {
+    void validateCollaborationInfo_CollaborationInfoNull() {
         EbMS3Exception ebMS3Exception = Assertions.assertThrows(EbMS3Exception.class, () -> backendMessageValidatorObj.validateCollaborationInfo(null));
 
         MatcherAssert.assertThat(ebMS3Exception.getMessage(), CoreMatchers.containsString("Mandatory field UserMessage/CollaborationInfo is not provided."));
@@ -751,7 +717,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateService_ServiceBlank() throws EbMS3Exception {
+    void validateService_ServiceBlank() {
         String value = "\t";
         String type = "\t";
         EbMS3Exception ebMS3Exception = Assertions.assertThrows(EbMS3Exception.class, () -> backendMessageValidatorObj.validateService(value, type));
@@ -761,7 +727,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateService_ServiceTooLong() throws EbMS3Exception {
+    void validateService_ServiceTooLong() {
         String value = StringUtils.repeat("X", 256);
         String type = "\t";
 
@@ -777,16 +743,16 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateService_ServiceTypeBlank() throws EbMS3Exception {
+    void validateService_ServiceTypeBlank() throws EbMS3Exception {
         String value = StringUtils.repeat("X", 255);
         String type = "\t";
 
-        
+
         backendMessageValidatorObj.validateService(value, type);
     }
 
     @Test
-    public void validateService_ServiceTypeTooLong() throws EbMS3Exception {
+    void validateService_ServiceTypeTooLong() {
         String value = StringUtils.repeat("X", 255);
         String type = StringUtils.repeat("X", 256);
 
@@ -802,21 +768,21 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateAction_ActionBlank() {
+    void validateAction_ActionBlank() {
         EbMS3Exception ebMS3Exception = Assertions.assertThrows(EbMS3Exception.class, () -> backendMessageValidatorObj.validateAction("\t"));
 
         MatcherAssert.assertThat(ebMS3Exception.getMessage(), CoreMatchers.containsString("Mandatory field Action is not provided."));
     }
 
     @Test
-    public void validateAction_ActionBlank2() {
+    void validateAction_ActionBlank2() {
         EbMS3Exception ebMS3Exception = Assertions.assertThrows(EbMS3Exception.class, () -> backendMessageValidatorObj.validateAction(null));
 
         MatcherAssert.assertThat(ebMS3Exception.getMessage(), CoreMatchers.containsString("Mandatory field Action is not provided."));
     }
 
     @Test
-    public void validateAction_ActionTooLong() throws EbMS3Exception {
+    void validateAction_ActionTooLong() {
         String action = StringUtils.repeat("X", 256);
 
         new Expectations() {{
@@ -830,7 +796,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateMessageIsUnique_notFound() {
+    void validateMessageIsUnique_notFound() {
         new Expectations() {{
             userMessageLogDao.getMessageStatus("messageId", MSHRole.RECEIVING);
             result = MessageStatus.READY_TO_PULL;
@@ -844,7 +810,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateMessageIsUnique_ok() throws DuplicateMessageException {
+    void validateMessageIsUnique_ok() throws DuplicateMessageException {
         new Expectations() {{
             userMessageLogDao.getMessageStatus("messageId", MSHRole.RECEIVING);
             result = MessageStatus.NOT_FOUND;
@@ -853,7 +819,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateSubmissionPayloadProperty_PayloadPropertyTooLong(@Mocked Submission.TypedProperty payloadProperty) throws EbMS3Exception {
+    void validateSubmissionPayloadProperty_PayloadPropertyTooLong(@Injectable Submission.TypedProperty payloadProperty) {
         String payloadPropertyValue = StringUtils.rightPad("TestString", 1025, "Test1");
         new Expectations() {{
             payloadProperty.getValue();
@@ -870,7 +836,7 @@ public class BackendMessageValidatorTest {
     }
 
     @Test
-    public void validateSubmissionPayload_MoreThan28Attachments(@Mocked Submission mockSubmission) throws EbMS3Exception {
+    void validateSubmissionPayload_MoreThan28Attachments(@Injectable Submission mockSubmission) {
 
         Set<Submission.Payload> payloadSet = new HashSet<>();
         for (int i = 0; i < (DomibusGeneralConstants.DOMIBUS_MAX_ATTACHMENT_COUNT + 1); i++) {

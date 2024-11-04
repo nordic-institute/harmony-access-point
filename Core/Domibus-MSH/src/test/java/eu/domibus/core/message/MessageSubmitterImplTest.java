@@ -11,6 +11,7 @@ import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.common.ErrorCode;
@@ -63,9 +64,9 @@ import static eu.domibus.test.common.UserMessageSampleUtil.createUserMessage;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SuppressWarnings({"ResultOfMethodCallIgnored", "ConstantConditions"})
+@SuppressWarnings({"ResultOfMethodCallIgnored", "DataFlowIssue"})
 @ExtendWith(JMockitExtension.class)
-public class MessageSubmitterImplTest {
+class MessageSubmitterImplTest {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageSubmitterImplTest.class);
     private static final String BACKEND = "backend";
@@ -91,7 +92,7 @@ public class MessageSubmitterImplTest {
     private MessageSubmitterImpl messageSubmitterImpl;
 
     @Injectable
-    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+    protected DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Injectable
     private PModeDefaultService pModeDefaultService;
@@ -184,10 +185,10 @@ public class MessageSubmitterImplTest {
     private PartInfoService partInfoService;
 
     @Injectable
-    UserMessageHandlerServiceImpl userMessageHandlerService;
+    protected UserMessageHandlerServiceImpl userMessageHandlerService;
 
     @Injectable
-    UserMessageValidatorSpiService userMessageValidatorSpiService;
+    protected UserMessageValidatorSpiService userMessageValidatorSpiService;
 
     @Injectable
     protected UserMessageSecurityService userMessageSecurityService;
@@ -208,16 +209,23 @@ public class MessageSubmitterImplTest {
     protected TestMessageValidator testMessageValidator;
 
     @Injectable
-    BackendConnectorService backendConnectorService;
+    protected BackendConnectorService backendConnectorService;
+
+    @Injectable
+    protected UserMessagePayloadService userMessagePayloadServiceImpl;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
 
     @Test
-    public void testSubmitPullMessagePModeNOk(@Injectable final Submission messageData) throws Exception {
+    void testSubmitPullMessagePModeNOk(@Injectable final Submission messageData) throws Exception {
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
             result = true;
 
             messageData.getProcessingType();
             result = ProcessingType.PULL;
+
             UserMessage userMessage = createUserMessage();
             transformer.transformFromSubmission(messageData);
             result = userMessage;
@@ -249,7 +257,7 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitMessageWithRefIdNOk(@Injectable final Submission submission) throws Exception {
+    void testSubmitMessageWithRefIdNOk(@Injectable final Submission submission) throws Exception {
         String refToMessageId = "abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656@domibus.eu";
 
         new Expectations() {{
@@ -282,12 +290,15 @@ public class MessageSubmitterImplTest {
             times = 1;
             errorLogService.createErrorLog((EbMS3Exception) any, MSHRole.SENDING, null);
             times = 1;
+            domibusPropertyProvider.getBooleanProperty(anyString);
+            times = 1;
         }};
 
     }
 
     @Test
-    public void testSubmitMessageStoreNOk(@Injectable final Submission messageData, @Injectable PartInfo partInfo) throws Exception {
+    void testSubmitMessageStoreNOk(@Injectable final Submission messageData,
+                                   @Injectable PartInfo partInfo) throws Exception {
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
             result = true;
@@ -321,7 +332,8 @@ public class MessageSubmitterImplTest {
             pModeProvider.getGatewayParty();
             result = confParty;
 
-            LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfiguration(pModeKey);
+            result = legConfiguration;
 
             messagingService.storeMessagePayloads(new UserMessage(), null, MSHRole.SENDING, legConfiguration, anyString);
             result = new CompressionException("Could not store binary data for message due to IO exception", new IOException("test compression"));
@@ -418,8 +430,8 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testVerifyOriginalUserNOk(@Injectable final Submission messageData,
-                                          @Injectable UserMessage userMessage) throws Exception {
+    void testVerifyOriginalUserNOk(@Injectable final Submission messageData,
+                                   @Injectable UserMessage userMessage) throws Exception {
 
         String originalUser = "mycorner";
         new Expectations(messageSubmitterImpl) {{
@@ -444,17 +456,17 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void submitMessageFragmentTest(@Injectable UserMessage userMessage,
-                                          @Mocked Messaging message,
-                                          @Injectable MessageStatusEntity messageStatus,
-                                          @Injectable MSHRole mshRole,
-                                          @Injectable ObjectFactory ebMS3Of,
-                                          @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration,
-                                          @Injectable Party to,
-                                          @Injectable LegConfiguration legConfiguration) throws EbMS3Exception, MessagingProcessingException {
+    void submitMessageFragmentTest(@Injectable UserMessage userMessage,
+                                   @Mocked Messaging message,
+                                   @Injectable MessageStatusEntity messageStatus,
+                                   @Injectable MSHRole mshRole,
+                                   @Injectable ObjectFactory ebMS3Of,
+                                   @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration,
+                                   @Injectable Party to,
+                                   @Injectable LegConfiguration legConfiguration) throws EbMS3Exception, MessagingProcessingException {
         String backendName = "backendName";
         String messageId = UUID.randomUUID().toString();
-        String pModeKey = "pmodeKey";
+        String pModeKeyLocal = "pmodeKey";
 
         new Expectations(messageSubmitterImpl) {{
             userMessage.getMessageId();
@@ -464,9 +476,9 @@ public class MessageSubmitterImplTest {
             result = userMessageExchangeConfiguration;
 
             userMessageExchangeConfiguration.getPmodeKey();
-            result = pModeKey;
+            result = pModeKeyLocal;
 
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfiguration(pModeKeyLocal);
             result = legConfiguration;
 
             messageExchangeService.getMessageStatusForPush();
@@ -481,10 +493,10 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitMessageGreen2RedNOk(@Injectable final Submission submission,
-                                              @Injectable final Party gatewayParty,
-                                              @Injectable final Party from,
-                                              @Injectable final Party to) throws Exception {
+    void testSubmitMessageGreen2RedNOk(@Injectable final Submission submission,
+                                       @Injectable final Party gatewayParty,
+                                       @Injectable final Party from,
+                                       @Injectable final Party to) throws Exception {
         UserMessage userMessage = createUserMessage();
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
@@ -565,7 +577,7 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitDuplicateMessage(@Injectable final Submission submission, @Injectable UserMessage userMessage) throws Exception {
+    void testSubmitDuplicateMessage(@Injectable final Submission submission, @Injectable UserMessage userMessage) throws Exception {
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
             result = true;
@@ -585,7 +597,7 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitMessagePModeNOk(@Injectable final Submission submission) throws Exception {
+    void testSubmitMessagePModeNOk(@Injectable final Submission submission) throws Exception {
         UserMessage userMessage = createUserMessage();
 
         new Expectations() {{
@@ -642,8 +654,8 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitPullMessageGreen2RedOk(@Injectable final Submission messageData, @Injectable PartInfo partInfo,
-                                                 @Injectable MessageStatusEntity messageStatus) throws Exception {
+    void testSubmitPullMessageGreen2RedOk(@Injectable final Submission messageData, @Injectable PartInfo partInfo,
+                                          @Injectable MessageStatusEntity messageStatus) throws Exception {
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
             result = true;
@@ -658,7 +670,7 @@ public class MessageSubmitterImplTest {
             messageData.getProcessingType();
             result = ProcessingType.PULL;
 
-            final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatus((MessageExchangeConfiguration)any, (ProcessingType)any);
+            final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatus((MessageExchangeConfiguration) any, (ProcessingType) any);
             result = messageStatusEntity;
 
             messageStatusEntity.getMessageStatus();
@@ -686,12 +698,9 @@ public class MessageSubmitterImplTest {
             Mpc mpc = new Mpc();
             mpc.setName(Ebms3Constants.DEFAULT_MPC);
 
-            LegConfiguration legConfiguration = new LegConfiguration();
-            legConfiguration.setDefaultMpc(mpc);
-            legConfiguration.setErrorHandling(new ErrorHandling());
 
             pModeProvider.getLegConfiguration(pModeKey);
-            result = legConfiguration;
+            result = getLegConfiguration(mpc);
         }};
 
         final String messageId = messageSubmitterImpl.submit(messageData, BACKEND);
@@ -707,8 +716,15 @@ public class MessageSubmitterImplTest {
 
     }
 
+    private LegConfiguration getLegConfiguration(Mpc mpc) {
+        LegConfiguration legConfiguration = new LegConfiguration();
+        legConfiguration.setDefaultMpc(mpc);
+        legConfiguration.setErrorHandling(new ErrorHandling());
+        return legConfiguration;
+    }
+
     @Test
-    public void testSubmitMessageWithIdNOk(@Injectable final Submission submission) throws Exception {
+    void testSubmitMessageWithIdNOk(@Injectable final Submission submission) throws Exception {
         String messageId = "abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656@domibus.eu";
 
         new Expectations() {{
@@ -741,6 +757,9 @@ public class MessageSubmitterImplTest {
             times = 1;
 
             errorLogService.createErrorLog((EbMS3Exception) any, MSHRole.SENDING, null);
+            times = 1;
+
+            domibusPropertyProvider.getBooleanProperty(anyString);
             times = 1;
         }};
 

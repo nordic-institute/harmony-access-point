@@ -184,6 +184,10 @@ public class PartyServiceImpl implements PartyService {
     public synchronized void addDynamicParty(String partyName) {
         //look in the db for it, should be persisted there
         Configuration persistedConfiguration = this.configurationDAO.readEager();
+        if(persistedConfiguration == null) {
+            LOG.warn("No pMode configuration found, cannot add dynamic party");
+            return;
+        }
         Optional<eu.domibus.common.model.configuration.Party> theParty = persistedConfiguration.getBusinessProcesses().getParties().stream()
                 .filter(party -> party.getName().equals(partyName))
                 .findAny();
@@ -974,7 +978,6 @@ public class PartyServiceImpl implements PartyService {
     }
 
     protected void sanitizeParties(List<Party> parties) {
-//        parties.removeIf(Party::isDynamic);
         parties.forEach(this::sanitizeParty);
     }
 

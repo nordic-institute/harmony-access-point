@@ -12,6 +12,8 @@ import eu.domibus.messaging.MessageConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.xml.soap.SOAPMessage;
 
 /**
@@ -36,7 +38,10 @@ public class SignalMessageSoapEnvelopeSpiDelegateImpl implements SignalMessageSo
     }
 
     @Override
-    public SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage, SoapMessageMetadata soapMessageMetadata) {
+    public SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage,
+                                                  SoapMessageMetadata soapMessageMetadata,
+                                                  HttpServletRequest httpServletRequest,
+                                                  HttpServletResponse httpServletResponse) {
         final boolean soapEnvelopeSpiActive = isSoapEnvelopeSpiActive();
         if (!soapEnvelopeSpiActive) {
             LOG.debug("BeforeSigningAndEncryption hook skipped: SPI is not active");
@@ -54,7 +59,7 @@ public class SignalMessageSoapEnvelopeSpiDelegateImpl implements SignalMessageSo
         }
 
         LOG.debug("Executing beforeSigningAndEncryption hook");
-        final SOAPMessage resultSoapMessage = soapEnvelopeSpi.beforeSigningAndEncryption(soapMessage, httpMetadata);
+        final SOAPMessage resultSoapMessage = soapEnvelopeSpi.beforeSigningAndEncryption(soapMessage, httpMetadata, httpServletRequest, httpServletResponse);
         LOG.debug("Finished executing beforeSigningAndEncryption hook");
 
         return resultSoapMessage;

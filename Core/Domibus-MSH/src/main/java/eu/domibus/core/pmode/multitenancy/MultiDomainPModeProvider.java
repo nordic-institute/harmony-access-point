@@ -371,7 +371,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeValidationException {
+    public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeException {
         return getCurrentPModeProvider().updatePModes(bytes, description);
     }
 

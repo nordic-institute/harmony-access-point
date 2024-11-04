@@ -46,6 +46,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.jms.Queue;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -305,7 +307,10 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
         try {
             ReflectionTestUtils.setField(mshWebserviceTest, "signalMessageSoapEnvelopeSpiDelegate", new SignalMessageSoapEnvelopeSpiDelegate() {
                 @Override
-                public SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage, SoapMessageMetadata soapMessageMetadata) {
+                public SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage,
+                                                              SoapMessageMetadata soapMessageMetadata,
+                                                              HttpServletRequest httpServletRequest,
+                                                              HttpServletResponse httpServletResponse) {
                     assertNotNull(soapMessageMetadata);
                     assertEquals(contentType, soapMessageMetadata.getContentType());
                     assertEquals(protocolHeaders, soapMessageMetadata.getHttpProtocolHeadersJson());

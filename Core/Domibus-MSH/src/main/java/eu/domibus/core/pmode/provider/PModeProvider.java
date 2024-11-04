@@ -151,7 +151,7 @@ public abstract class PModeProvider {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find pMode");
         }
         ConfigurationRaw rawConfiguration = getRawConfiguration(pModeArchiveInfo.getId());
-        if(rawConfiguration == null) {
+        if (rawConfiguration == null) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find the current raw configuration with id " + pModeArchiveInfo.getId());
         }
         try {
@@ -192,7 +192,7 @@ public abstract class PModeProvider {
 
     @Transactional(propagation = Propagation.REQUIRED)
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
-    public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeValidationException {
+    public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeException {
         LOG.debug("Updating the PMode");
         description = validateDescriptionSize(description);
 
@@ -206,13 +206,13 @@ public abstract class PModeProvider {
 
         //retrieve the persisted configuration before saving (used in dynamic discovery),
         // so not to lose the dynamically added parties that might have been added on other nodes
-        Configuration persistedConfiguration = null;
+        Configuration persistedConfiguration = this.configurationDAO.readEager();
+
         try {
-            persistedConfiguration = this.configurationDAO.readEager();
+            configurationDAO.updateConfiguration(configuration);
         } catch (Exception ex) {
-            LOG.info("Could not get current pMode");
+            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not update pMode", ex);
         }
-        configurationDAO.updateConfiguration(configuration);
 
         //save the raw configuration
         final ConfigurationRaw configurationRaw = new ConfigurationRaw();

@@ -1,8 +1,8 @@
 package eu.domibus.plugin.ws.webservice.deprecated;
 
+import eu.domibus.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.*;
 import eu.domibus.core.util.FileServiceUtilImpl;
 import eu.domibus.ext.delegate.services.util.FileUtilServiceDelegate;
-import eu.domibus.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.*;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
@@ -10,6 +10,7 @@ import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.webService.generated.PayloadType;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.activation.DataHandler;
 import javax.mail.util.ByteArrayDataSource;
@@ -17,10 +18,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 
-import org.springframework.test.util.ReflectionTestUtils;
-
 @Deprecated
-public class StubDtoTransformerTest {
+class StubDtoTransformerTest {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(StubDtoTransformerTest.class);
 
     private static final String MIME_TYPE = "MimeType";
@@ -43,7 +42,7 @@ public class StubDtoTransformerTest {
      * Testing the basic happy flow of transformation form Submission to UserMessage
      */
     @Test
-    public void transformFromSubmission() throws Exception {
+    void transformFromSubmission() {
         Submission submissionObj = new Submission();
         submissionObj.setAction(ACTION_TC1LEG1);
         submissionObj.setService(SERVICE_NOPROCESS);
@@ -97,7 +96,7 @@ public class StubDtoTransformerTest {
      * for ws plugin implementation of Domibus!
      */
     @Test
-    public void transformToSubmission_HappyFlow() {
+    void transformToSubmission_HappyFlow() {
         LOG.info("Started with test case: testTransformFromMessaging_HappyFlow");
 
         UserMessage userMessageObj = new UserMessage();
@@ -210,7 +209,7 @@ public class StubDtoTransformerTest {
      */
 
     @Test
-    public void transformFromMessaging_trimWhiteSpace() {
+    void transformFromMessaging_trimWhiteSpace() {
         LOG.info("Started with test case: testTransformFromMessaging_TrimWhiteSpace");
 
         UserMessage userMessageObj = new UserMessage();

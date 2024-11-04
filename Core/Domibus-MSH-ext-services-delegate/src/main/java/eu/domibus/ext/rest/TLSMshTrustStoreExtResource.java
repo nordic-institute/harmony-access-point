@@ -14,7 +14,7 @@ import eu.domibus.ext.rest.error.ExtExceptionHelper;
 import eu.domibus.ext.rest.validator.ValidString;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomibusConfigurationExtService;
-import eu.domibus.ext.services.TLSTrustStoreExtService;
+import eu.domibus.ext.services.TLSMshTrustStoreExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,12 +36,12 @@ import javax.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static eu.domibus.api.crypto.TLSCertificateManager.TLS_TRUSTSTORE_NAME;
+import static eu.domibus.api.crypto.TLSMshCertificateManager.TLS_MSH_TRUSTSTORE_NAME;
 import static eu.domibus.ext.rest.TruststoreExtResource.ERROR_MESSAGE_EMPTY_TRUSTSTORE_PASSWORD;
 
 /**
- * TLS Truststore Domibus services.
- * Domibus expose the REST API to upload and get the TLS truststore.
+ * TLS MSH Truststore Domibus services.
+ * Domibus expose the REST API to upload and get the TLS MSH truststore.
  *
  * @author Soumya Chandran
  * @since 5.1
@@ -52,11 +52,11 @@ import static eu.domibus.ext.rest.TruststoreExtResource.ERROR_MESSAGE_EMPTY_TRUS
 @SecurityScheme(type = SecuritySchemeType.HTTP, name = "DomibusBasicAuth", scheme = "basic")
 @Tag(name = "TLS truststore", description = "Domibus TLS truststore services API")
 @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
-public class TLSTrustStoreExtResource {
+public class TLSMshTrustStoreExtResource {
 
-    public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSTrustStoreExtResource.class);
+    public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSMshTrustStoreExtResource.class);
 
-    final TLSTrustStoreExtService tlsTruststoreExtService;
+    final TLSMshTrustStoreExtService tlsMshTruststoreExtService;
 
     final ExtExceptionHelper extExceptionHelper;
 
@@ -70,14 +70,14 @@ public class TLSTrustStoreExtResource {
 
     final DomibusExtMapper domibusExtMapper;
 
-    public TLSTrustStoreExtResource(TLSTrustStoreExtService tlsTruststoreExtService,
-                                    ExtExceptionHelper extExceptionHelper,
-                                    MultiPartFileUtil multiPartFileUtil,
-                                    DomainContextExtService domainContextExtService,
-                                    DomibusConfigurationExtService domibusConfigurationExtService,
-                                    SecurityProfileService securityProfileService,
-                                    DomibusExtMapper domibusExtMapper) {
-        this.tlsTruststoreExtService = tlsTruststoreExtService;
+    public TLSMshTrustStoreExtResource(TLSMshTrustStoreExtService tlsMshTruststoreExtService,
+                                       ExtExceptionHelper extExceptionHelper,
+                                       MultiPartFileUtil multiPartFileUtil,
+                                       DomainContextExtService domainContextExtService,
+                                       DomibusConfigurationExtService domibusConfigurationExtService,
+                                       SecurityProfileService securityProfileService,
+                                       DomibusExtMapper domibusExtMapper) {
+        this.tlsMshTruststoreExtService = tlsMshTruststoreExtService;
         this.extExceptionHelper = extExceptionHelper;
         this.multiPartFileUtil = multiPartFileUtil;
         this.domainContextExtService = domainContextExtService;
@@ -95,7 +95,7 @@ public class TLSTrustStoreExtResource {
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @GetMapping(value = {"/entries"})
     public List<TrustStoreDTO> getTLSTruststoreEntries() {
-        return tlsTruststoreExtService.getTrustStoreEntries();
+        return tlsMshTruststoreExtService.getTrustStoreEntries();
     }
 
     @Operation(summary = "Download TLS truststore", description = "Upload the TLS truststore file",
@@ -105,7 +105,7 @@ public class TLSTrustStoreExtResource {
         KeyStoreContentInfoDTO contentInfoDTO;
         byte[] content;
         try {
-            contentInfoDTO = tlsTruststoreExtService.downloadTruststoreContent();
+            contentInfoDTO = tlsMshTruststoreExtService.downloadTruststoreContent();
             content = contentInfoDTO.getContent();
         } catch (Exception exception) {
             throw new CryptoExtException("Could not download TLS truststore.", exception);
@@ -133,8 +133,8 @@ public class TLSTrustStoreExtResource {
 
         byte[] truststoreFileContent = multiPartFileUtil.validateAndGetFileContent(truststoreFile);
 
-        KeyStoreContentInfoDTO contentInfo = new KeyStoreContentInfoDTO(TLS_TRUSTSTORE_NAME, truststoreFileContent, truststoreFile.getOriginalFilename(), password);
-        tlsTruststoreExtService.uploadTruststoreFile(contentInfo);
+        KeyStoreContentInfoDTO contentInfo = new KeyStoreContentInfoDTO(TLS_MSH_TRUSTSTORE_NAME, truststoreFileContent, truststoreFile.getOriginalFilename(), password);
+        tlsMshTruststoreExtService.uploadTruststoreFile(contentInfo);
 
         return "TLS truststore file has been successfully replaced.";
     }
@@ -169,7 +169,7 @@ public class TLSTrustStoreExtResource {
 
         byte[] fileContent = multiPartFileUtil.validateAndGetFileContent(certificateFile);
 
-        tlsTruststoreExtService.addCertificate(fileContent, alias);
+        tlsMshTruststoreExtService.addCertificate(fileContent, alias);
 
         return "Certificate [" + alias + "] has been successfully added to the TLS truststore.";
     }
@@ -195,20 +195,20 @@ public class TLSTrustStoreExtResource {
     }
 
     protected String doRemoveCertificate(String alias) {
-        tlsTruststoreExtService.removeCertificate(alias);
+        tlsMshTruststoreExtService.removeCertificate(alias);
 
-        return "Certificate [" + alias + "] has been successfully removed from the [" + TLS_TRUSTSTORE_NAME + "].";
+        return "Certificate [" + alias + "] has been successfully removed from the [" + TLS_MSH_TRUSTSTORE_NAME + "].";
     }
 
     private String getFileName() {
-        String fileName = TLS_TRUSTSTORE_NAME;
+        String fileName = TLS_MSH_TRUSTSTORE_NAME;
         DomainDTO domain = domainContextExtService.getCurrentDomainSafely();
         if (domibusConfigurationExtService.isMultiTenantAware() && domain != null) {
             fileName = fileName + "_" + domain.getName();
         }
         fileName = fileName + "_"
                 + LocalDateTime.now().format(DateUtil.DEFAULT_FORMATTER)
-                + "." + tlsTruststoreExtService.getStoreFileExtension();
+                + "." + tlsMshTruststoreExtService.getStoreFileExtension();
         return fileName;
     }
 }
