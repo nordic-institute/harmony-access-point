@@ -41,6 +41,7 @@ export class PartyComponent extends mix(BaseListComponent)
   implements OnInit, DirtyOperations, AfterViewInit, AfterViewChecked {
 
   @ViewChild('rowActions') rowActions: TemplateRef<any>;
+  @ViewChild('rowWithDateFormatTpl') public rowWithDateFormatTpl: TemplateRef<any>;
 
   allRows: PartyResponseRo[];
 
@@ -145,6 +146,13 @@ export class PartyComponent extends mix(BaseListComponent)
         prop: 'joinedProcesses',
         width: 350,
         minWidth: 340,
+      },
+      {
+        name: 'Modified',
+        prop: 'modificationTime',
+        cellTemplate: this.rowWithDateFormatTpl,
+        width: 200,
+        minWidth: 190
       },
       {
         cellTemplate: this.rowActions,

@@ -534,7 +534,7 @@ public class PartyServiceImpl implements PartyService {
         partyList.removeIf(Party::isDynamic);
         ReplacementResult replacementResult = replaceParties(partyList, configuration);
 
-        List<ValidationIssue> result = updateConfiguration(configuration.getModificationTime(), replacementResult.getUpdatedConfiguration());
+        List<ValidationIssue> result = updateConfiguration(new Date(), replacementResult.getUpdatedConfiguration());
 
         updatePartyCertificate(partyToCertificateMap, replacementResult);
 
