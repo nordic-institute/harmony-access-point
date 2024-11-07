@@ -324,6 +324,24 @@ public class DynamicDiscoveryPModeProviderTest {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
             assertEquals("No matching dynamic discovery processes found for message.", ex.getErrorDetail());
         }
+
+        //test with Security Profile
+        try {
+            classUnderTest.findUserMessageExchangeContext(userMessage, SecurityProfile.RSA, MSHRole.SENDING, false, null);
+            fail();
+        } catch (EbMS3Exception ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
+            assertEquals("No matching dynamic discovery processes found for message.", ex.getErrorDetail());
+        }
+
+        //test with Security Profile
+        try {
+            classUnderTest.findUserMessageExchangeContext(userMessage, SecurityProfile.RSA, MSHRole.SENDING, false, null);
+            fail();
+        } catch (EbMS3Exception ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
+            assertEquals("No matching dynamic discovery processes found for message.", ex.getErrorDetail());
+        }
     }
 
 
