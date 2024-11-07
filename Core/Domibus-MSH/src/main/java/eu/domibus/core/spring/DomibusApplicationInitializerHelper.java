@@ -74,6 +74,8 @@ public class DomibusApplicationInitializerHelper {
         if (BooleanUtils.toBoolean((String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED))) {
             LOG.debug("The Pkcs11 Authentication extension is enabled");
             Pkcs11Initializer pkcs11Initializer = new Pkcs11Initializer();
+            //at this point of the initialization process the Domibus domains are not yet loaded and the DomibusPropertyProvider is not instantiated
+            //getting the domain names and domain specific properties
             List<String> domainNames = Arrays.stream(propertySource.getPropertyNames())
                     .filter(p -> p.matches("^[^/.]+." + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME + "$"))
                     .map(p -> p.replace("." + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME, ""))

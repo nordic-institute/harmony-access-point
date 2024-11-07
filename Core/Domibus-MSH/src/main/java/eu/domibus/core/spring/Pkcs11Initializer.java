@@ -1,9 +1,7 @@
 package eu.domibus.core.spring;
 
-import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.StringUtils;
 
 import java.security.Provider;
 import java.security.Security;
