@@ -47,7 +47,7 @@ export class PluginUserService {
   }
 
   async checkConfiguredCorrectlyForMultitenancy(users: PluginUserRO[]) {
-    const isMultiDomain = await this.domainService.isMultiDomain().toPromise();
+    const isMultiDomain = await this.domainService.isMultiDomain();
     if (isMultiDomain) {
       const usersWithoutDomain = users.filter(user => !user.domain);
       if (usersWithoutDomain.length > 0) {

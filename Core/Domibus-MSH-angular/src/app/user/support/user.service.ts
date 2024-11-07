@@ -38,12 +38,12 @@ export class UserService {
   }
 
   async isDomainVisible(): Promise<boolean> {
-    const isMultiDomain = await this.domainService.isMultiDomain().toPromise();
+    const isMultiDomain = await this.domainService.isMultiDomain();
     return isMultiDomain && this.securityService.isCurrentUserSuperAdmin();
   }
 
   async checkConfiguredCorrectlyForMultitenancy(users: UserResponseRO[]) {
-    const isMultiDomain = await this.domainService.isMultiDomain().toPromise();
+    const isMultiDomain = await this.domainService.isMultiDomain();
     if (isMultiDomain) {
       const usersWithoutDomain = users.filter(user => !user.deleted && !user.domain);
       if (usersWithoutDomain.length > 0) {
