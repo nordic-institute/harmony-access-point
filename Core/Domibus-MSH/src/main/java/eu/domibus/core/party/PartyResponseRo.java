@@ -5,6 +5,7 @@ import eu.domibus.api.validators.CustomWhiteListed;
 import eu.domibus.api.validators.SkipWhiteListed;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Set;
 
@@ -24,7 +25,8 @@ public class PartyResponseRo {
 
     protected boolean dynamic;
 
-    @JsonIgnore
+    protected Date modificationTime;
+
     public String getType() {
         return dynamic ? "DYNAMIC" : "STATIC";
     }
@@ -145,5 +147,13 @@ public class PartyResponseRo {
 
     public void setDynamic(boolean dynamic) {
         this.dynamic = dynamic;
+    }
+
+    public Date getModificationTime() {
+        return modificationTime;
+    }
+
+    public void setModificationTime(Date modificationTime) {
+        this.modificationTime = modificationTime;
     }
 }
