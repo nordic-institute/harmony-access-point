@@ -120,6 +120,8 @@ public class Party {
                 ", name='" + name + '\'' +
                 ", userName='" + userName + '\'' +
                 ", endpoint='" + endpoint + '\'' +
+                ", dynamic='" + dynamic + '\'' +
+                ", modificationTime='" + modificationTime + '\'' +
                 '}';
     }
 }

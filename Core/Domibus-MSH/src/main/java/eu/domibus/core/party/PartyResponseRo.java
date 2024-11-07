@@ -26,7 +26,7 @@ public class PartyResponseRo {
     protected boolean dynamic;
 
     protected Date modificationTime;
-    
+
     public String getType() {
         return dynamic ? "DYNAMIC" : "STATIC";
     }
