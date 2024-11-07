@@ -39,7 +39,7 @@ export class SecurityService {
 
   public static async getAllowedRolesForSTandMT(stRoles, mtRoles) {
     let domainService = SecurityService.injector.get<DomainService>(DomainService);
-    let isMulti = await domainService.isMultiDomain().toPromise();
+    let isMulti = await domainService.isMultiDomain();
     return isMulti ? mtRoles : stRoles;
   }
 

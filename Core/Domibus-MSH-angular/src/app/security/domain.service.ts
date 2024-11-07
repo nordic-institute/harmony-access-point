@@ -26,25 +26,13 @@ export class DomainService {
   constructor(private http: HttpClient, private titleService: Title) {
   }
 
-  isMultiDomain(): Observable<boolean> {
-    if (!this.isMultiDomainSubject) {
-      this.isMultiDomainSubject = new AsyncSubject<boolean>();
-      this.http.get<boolean>(DomainService.MULTI_TENANCY_URL)
-        .subscribe(res => {
-          this.isMultiDomainSubject.next(res);
-        }, (error: any) => {
-          console.log('get isMultiDomain:' + error);
-          this.isMultiDomainSubject.next(false);
-        }, () => {
-          this.isMultiDomainSubject.complete();
-        });
-    }
-    return this.isMultiDomainSubject.asObservable();
+  isMultiDomain(): Promise<boolean> {
+    return this.http.get<boolean>(DomainService.MULTI_TENANCY_URL).toPromise();
   }
 
   getCurrentDomain(): Observable<Domain> {
     if (!this.domainSubject) {
-      var subject = new BehaviorSubject<Domain>(null);
+      const subject = new BehaviorSubject<Domain>(null);
       this.http.get<Domain>(DomainService.GET_CURRENT_DOMAIN_URL)
         .subscribe(res => {
           subject.next(res);
