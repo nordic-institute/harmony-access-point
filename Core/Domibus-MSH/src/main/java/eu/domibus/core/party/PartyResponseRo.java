@@ -27,10 +27,6 @@ public class PartyResponseRo {
 
     protected Date modificationTime;
 
-    public String getType() {
-        return dynamic ? "DYNAMIC" : "STATIC";
-    }
-
     /**
      * Custom annotation to add some additional characters to be permitted by black-list/white-list validation
      * The endpoint property can contain the specified characters so we must permit this
