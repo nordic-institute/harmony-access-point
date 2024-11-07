@@ -42,6 +42,7 @@ export class PartyComponent extends mix(BaseListComponent)
 
   @ViewChild('rowActions') rowActions: TemplateRef<any>;
   @ViewChild('rowWithDateFormatTpl') public rowWithDateFormatTpl: TemplateRef<any>;
+  @ViewChild('partyTypeTpl') public partyTypeTpl: TemplateRef<any>;
 
   allRows: PartyResponseRo[];
 
@@ -125,7 +126,8 @@ export class PartyComponent extends mix(BaseListComponent)
       },
       {
         name: 'Type',
-        prop: 'type',
+        prop: 'dynamic',
+        cellTemplate: this.partyTypeTpl,
         width: 150,
         minWidth: 140,
       },
@@ -165,7 +167,7 @@ export class PartyComponent extends mix(BaseListComponent)
       }
     ];
     this.columnPicker.selectedColumns = this.columnPicker.allColumns.filter(col => {
-      return ['name', 'type', 'endpoint', 'joinedIdentifiers', 'joinedProcesses', 'actions']
+      return ['name', 'dynamic', 'endpoint', 'joinedIdentifiers', 'joinedProcesses', 'actions']
         .indexOf(col.prop) !== -1
     })
   }
