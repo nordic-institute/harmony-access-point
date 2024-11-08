@@ -272,4 +272,18 @@ public class UserMessageDao extends BasicDao<UserMessage> {
 
         return query;
     }
+
+    /**
+     * Update the message id of the user messages with the old message id
+     * This method is only used for the test cases
+     */
+    @Transactional
+    public int updateMessageId(String oldMessageId, MSHRole mshRole, String newMessageId) {
+        final Query query = em.createNamedQuery("UserMessage.updateMessageId");
+        MSHRoleEntity roleEntity = mshRoleDao.findByValue(mshRole);
+        query.setParameter("MSH_ROLE_ID_FK", roleEntity.getEntityId());
+        query.setParameter("OLD_MESSAGE_ID", oldMessageId);
+        query.setParameter("NEW_MESSAGE_ID", newMessageId);
+        return query.executeUpdate();
+    }
 }
