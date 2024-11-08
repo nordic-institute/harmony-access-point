@@ -32,10 +32,7 @@ import java.io.IOException;
 import java.net.MalformedURLException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Properties;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -75,17 +72,13 @@ public class DomibusApplicationInitializerHelper {
         }
 
         if (BooleanUtils.toBoolean((String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED))) {
-            LOG.debug("The Pkcs11 Authentication extension is enabled - initializing security provider");
-            String pkcs11ConfigPath = (String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE);
-            String providerName = (String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
-            Pkcs11Initializer pkcs11Initializer = new Pkcs11Initializer();
-            pkcs11Initializer.register(providerName, pkcs11ConfigPath);
+            LOG.info("Enabling PKCS#11 keystores");
+            registerPkcs11Providers(propertySource);
         }
 
         BouncyCastleInitializer bouncyCastleInitializer = new BouncyCastleInitializer(propertySource);
         bouncyCastleInitializer.registerBouncyCastle();
         bouncyCastleInitializer.checkStrengthJurisdictionPolicyLevel();
-
 
         final File domibusConfigDirectory = new File(domibusConfigLocation);
 
@@ -115,6 +108,21 @@ public class DomibusApplicationInitializerHelper {
         }
 
         return rootContext;
+    }
+
+    private void registerPkcs11Providers(final DomibusPropertiesPropertySource propertySource) {
+        Pkcs11Initializer pkcs11Initializer = new Pkcs11Initializer();
+        //at this point of the initialization process the Domibus domains are not yet loaded and the DomibusPropertyProvider is not instantiated
+        //getting the domain names and domain specific properties
+        Arrays.stream(propertySource.getPropertyNames())
+                .filter(p -> p.matches("^[^/.]+." + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME + "$"))
+                .map(p -> p.replace("." + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME, ""))
+                .forEachOrdered(domain -> {
+                    LOG.debug("Initializing security provider for domain [{}], unless it was already initialized in which case it will be reused", domain);
+                    String pkcs11ConfigPath = (String) propertySource.getProperty(domain + "." + DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE);
+                    String providerName = (String) propertySource.getProperty(domain + "." + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
+                    pkcs11Initializer.register(providerName, pkcs11ConfigPath);
+                });
     }
 
     public String getPluginsConfigLocation() {
