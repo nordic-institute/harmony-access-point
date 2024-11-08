@@ -43,7 +43,7 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
     protected String getPModeKey(SecurityProfile securityProfile) throws EbMS3Exception {
         message.put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.USER_MESSAGE);
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
-        return this.pModeProvider.findUserMessageExchangeContext(userMessage, securityProfile, MSHRole.RECEIVING).getPmodeKey(); // FIXME: This does not work for signalmessages
+        return this.pModeProvider.findUserMessageExchangeContext(userMessage, securityProfile, MSHRole.RECEIVING).getPmodeKey(); // FIXME: EDELIVERY-14286: This does not work for signal messages
     }
 
     @Override
