@@ -188,25 +188,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      */
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        try {
-            final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, true);
-
-            if (useDynamicDiscovery()) {
-                //the party was discovered a while ago and is still cached in the PMode memory and found above; we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
-                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
-            }
-            return userMessageExchangeContext;
-        } catch (final EbMS3Exception e) {
-            if (useDynamicDiscovery()) {
-                LOG.info("PmodeKey/receiver public certificate not found, starting the dynamic discovery process: [{}]", e.getMessage());
-                doDynamicDiscovery(userMessage, mshRole);
-            } else {
-                LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
-                throw e;
-            }
-        }
-        LOG.debug("Recalling findUserMessageExchangeContext after the dynamic discovery");
-        return super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, false);
+        return findUserMessageExchangeContextWithSecurityProfileHandling(userMessage, securityProfile, mshRole, isPull, processingType);
     }
 
     /* Method finds MessageExchangeConfiguration for given user message and role. If property domibus.smlzone
@@ -214,8 +196,14 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      */
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+        return findUserMessageExchangeContextWithSecurityProfileHandling(userMessage, null, mshRole, isPull, processingType);
+    }
+
+    private MessageExchangeConfiguration findUserMessageExchangeContextWithSecurityProfileHandling(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
         try {
-            final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
+            final MessageExchangeConfiguration userMessageExchangeContext =
+                    securityProfile != null ? super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, true)
+                    : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
 
             if (useDynamicDiscovery()) {
                 //the party was discovered a while ago and is still cached in the PMode memory and found above; we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
@@ -232,7 +220,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             }
         }
         LOG.debug("Recalling findUserMessageExchangeContext after the dynamic discovery");
-        return super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
+        return  securityProfile != null ?
+                super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, false)
+                : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
     }
 
     protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
