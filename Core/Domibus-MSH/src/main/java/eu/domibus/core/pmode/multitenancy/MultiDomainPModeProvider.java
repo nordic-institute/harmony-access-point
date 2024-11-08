@@ -58,8 +58,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() {
-        return getCurrentPModeProvider().determineSecurityProfileForMultipleLegsSupport();
+    public SecurityProfile getHighestRankingConfiguredSecurityProfile() {
+        return getCurrentPModeProvider().getHighestRankingConfiguredSecurityProfile();
     }
 
     public PModeProvider getCurrentPModeProvider() {
@@ -145,6 +145,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
         return getCurrentPModeProvider().findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType);
+    }
+
+    @Override
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+        return getCurrentPModeProvider().findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType);
     }
 
     @Override

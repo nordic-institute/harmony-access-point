@@ -183,13 +183,27 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY);
     }
 
-    /* Method finds MessageExchangeConfiguration for given user mesage and role. If property domibus.smlzone
+    /* Method finds MessageExchangeConfiguration for given user message and role. If property domibus.smlzone
+     * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
+     */
+    @Override
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+        return findUserMessageExchangeContextWithSecurityProfileHandling(userMessage, securityProfile, mshRole, isPull, processingType);
+    }
+
+    /* Method finds MessageExchangeConfiguration for given user message and role. If property domibus.smlzone
      * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
      */
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+        return findUserMessageExchangeContextWithSecurityProfileHandling(userMessage, null, mshRole, isPull, processingType);
+    }
+
+    private MessageExchangeConfiguration findUserMessageExchangeContextWithSecurityProfileHandling(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
         try {
-            final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
+            final MessageExchangeConfiguration userMessageExchangeContext =
+                    securityProfile != null ? super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, true)
+                    : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
 
             if (useDynamicDiscovery()) {
                 //the party was discovered a while ago and is still cached in the PMode memory and found above; we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
@@ -206,7 +220,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             }
         }
         LOG.debug("Recalling findUserMessageExchangeContext after the dynamic discovery");
-        return super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
+        return  securityProfile != null ?
+                super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, false)
+                : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
     }
 
     protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {

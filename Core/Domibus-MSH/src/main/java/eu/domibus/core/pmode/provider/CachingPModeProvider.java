@@ -356,8 +356,8 @@ public class CachingPModeProvider extends PModeProvider {
         return true;
     }
 
-    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() {
-        return securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+    public SecurityProfile getHighestRankingConfiguredSecurityProfile() {
+        return securityProfileService.getHighestRankingConfiguredSecurityProfile();
     }
 
     /**
@@ -415,7 +415,7 @@ public class CachingPModeProvider extends PModeProvider {
             if (!areMultipleLegsSupported) {
                 return matchingLegs.stream().findFirst();
             }
-            securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+            securityProfile = securityProfileService.getHighestRankingConfiguredSecurityProfile();
             return getLegConfigurationFromBusinessProcesses(securityProfile, matchingLegs);
         }
 

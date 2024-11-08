@@ -9,6 +9,7 @@ import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.KeystorePersistenceService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.X509CertificateService;
 import eu.domibus.api.util.xml.UnmarshallerResult;
 import eu.domibus.api.util.xml.XMLUtil;
@@ -237,8 +238,8 @@ public class DynamicDiscoveryPModeProviderTest {
 
         EndpointInfo testDataEndpoint = buildAS4EndpointWithArguments(null);
 
-        doReturn(UNKNOWN_DYNAMIC_RESPONDER_PARTYID_VALUE).when(userMessageServiceHelper).getFinalRecipientValue(any());;
-        doReturn(UNKNOWN_DYNAMIC_RESPONDER_PARTYID_TYPE).when(userMessageServiceHelper).getFinalRecipientType(any());;
+        doReturn(UNKNOWN_DYNAMIC_RESPONDER_PARTYID_VALUE).when(userMessageServiceHelper).getFinalRecipientValue(any());
+        doReturn(UNKNOWN_DYNAMIC_RESPONDER_PARTYID_TYPE).when(userMessageServiceHelper).getFinalRecipientType(any());
 
         doReturn(testDataEndpoint).when(dynamicDiscoveryServiceOASIS).lookupInformation(any(), any(), any(), any(), any(), any());
         doReturn(testDataEndpoint).when(domibusLocalCacheService).getEntryFromCache(any(), any());
@@ -306,8 +307,36 @@ public class DynamicDiscoveryPModeProviderTest {
 
         lenient().doReturn(DISCOVERY_ZONE).when(domibusPropertyProvider).getProperty(DOMIBUS_SMLZONE);
         lenient().doReturn(true).when(domibusPropertyProvider).getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY);
+        //test without Security Profile
         try {
             classUnderTest.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, null);
+            fail();
+        } catch (EbMS3Exception ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
+            assertEquals("No matching dynamic discovery processes found for message.", ex.getErrorDetail());
+        }
+
+        //test with Security Profile
+        try {
+            classUnderTest.findUserMessageExchangeContext(userMessage, SecurityProfile.RSA, MSHRole.SENDING, false, null);
+            fail();
+        } catch (EbMS3Exception ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
+            assertEquals("No matching dynamic discovery processes found for message.", ex.getErrorDetail());
+        }
+
+        //test with Security Profile
+        try {
+            classUnderTest.findUserMessageExchangeContext(userMessage, SecurityProfile.RSA, MSHRole.SENDING, false, null);
+            fail();
+        } catch (EbMS3Exception ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
+            assertEquals("No matching dynamic discovery processes found for message.", ex.getErrorDetail());
+        }
+
+        //test with Security Profile
+        try {
+            classUnderTest.findUserMessageExchangeContext(userMessage, SecurityProfile.RSA, MSHRole.SENDING, false, null);
             fail();
         } catch (EbMS3Exception ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
