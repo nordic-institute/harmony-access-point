@@ -11,8 +11,8 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.security.KeyStore;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /**
  * This component selects the KeystorePersistenceService implementation specific to the current domain and delegates the execution to that service
@@ -27,7 +27,7 @@ public class MultiDomainKeystorePersistenceServiceImpl implements KeystorePersis
     private final KeystorePersistenceServiceFactory keystorePersistenceServiceFactory;
     private final DomainContextProvider domainProvider;
 
-    protected volatile Map<Domain, KeystorePersistenceService> domainKeystorePersistenceServiceMap = new HashMap<>();
+    protected final ConcurrentMap<Domain, KeystorePersistenceService> domainKeystorePersistenceServiceMap = new ConcurrentHashMap<>();
 
     public MultiDomainKeystorePersistenceServiceImpl(KeystorePersistenceServiceFactory keystorePersistenceServiceFactory, DomainContextProvider domainProvider) {
         this.keystorePersistenceServiceFactory = keystorePersistenceServiceFactory;
@@ -40,18 +40,11 @@ public class MultiDomainKeystorePersistenceServiceImpl implements KeystorePersis
             domain = new Domain();
             LOG.warn("Using empty current domain");
         }
-        LOG.debug("Get domain KeystorePersistenceService for domain [{}]", domain);
 
-        if (domainKeystorePersistenceServiceMap.get(domain) == null) {
-            synchronized (domainKeystorePersistenceServiceMap) {
-                if (domainKeystorePersistenceServiceMap.get(domain) == null) { //NOSONAR: double-check locking
-                    LOG.debug("Creating domain KeystorePersistenceService for domain [{}]", domain);
-                    KeystorePersistenceService domainCertificateProvider = keystorePersistenceServiceFactory.getKeystorePersistenceService(domain);
-                    domainKeystorePersistenceServiceMap.put(domain, domainCertificateProvider);
-                }
-            }
-        }
-        return domainKeystorePersistenceServiceMap.get(domain);
+        KeystorePersistenceService keystorePersistenceService = domainKeystorePersistenceServiceMap.computeIfAbsent(domain,
+                keystorePersistenceServiceFactory::getKeystorePersistenceService);
+        LOG.debug("Domain [{}] is using a [{}] keystore persistence service", domain, keystorePersistenceService.getClass().getName());
+        return keystorePersistenceService;
     }
 
     @Override

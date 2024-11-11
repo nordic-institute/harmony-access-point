@@ -14,7 +14,6 @@ import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.ByteArrayInputStream;
@@ -34,8 +33,7 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTO
  */
 public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServiceImpl {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(HsmKeyStorePersistenceServiceImpl.class);
-    private static final String PKCS_11_KEY_STORES_ARE_READONLY = "PKCS11 keystores are readonly";
-    private static final String WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK = "Will not persist keystore PKCS11 to the disk";
+    private static final String WILL_NOT_PERSIST_KEYSTORE_PKCS_11_TO_THE_DISK = "Persisting keystore used from HSM (PKCS#11) is not supported";
     private Provider provider;
     private char[] userPin;
     private String pin;
