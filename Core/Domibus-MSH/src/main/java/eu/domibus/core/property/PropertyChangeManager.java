@@ -103,8 +103,17 @@ public class PropertyChangeManager {
         //try to set the new value
         doSetPropertyValue(domain, propertyName, propertyValue);
 
-        //let the custom property listeners do their job
+        //let the custom property listeners do their job but on the unformatted value
         signalPropertyValueChanged(domain, propertyName, propertyValue, broadcast, propMeta, oldValue);
+    }
+
+    private String prepareValueForSaving(String propertyValue, DomibusPropertyMetadata propMeta) {
+        if (propMeta.getTypeAsEnum() == DomibusPropertyMetadata.Type.REGEXP) {
+            String serializableValue = propertyValue.replace("\\", "\\\\");
+            LOG.debug("Property [{}] is of type REGEXP; escaping the value [{}] to [{}].", propMeta.getName(), propertyValue, serializableValue);
+            return serializableValue;
+        }
+        return propertyValue;
     }
 
     protected String getInternalPropertyValue(Domain domain, String propertyName) {
@@ -214,8 +223,11 @@ public class PropertyChangeManager {
     }
 
     protected void saveInFile(Domain domain, String propertyName, String propertyValue, String propertyKey) {
+        DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
+        String formattedPropertyValue = prepareValueForSaving(propertyValue, propMeta);
+        
         DomibusResource propertyFile = getConfigurationFile(domain, propertyName);
-        replacePropertyInFile(propertyFile, propertyKey, propertyValue, domain);
+        replacePropertyInFile(propertyFile, propertyKey, formattedPropertyValue, domain);
     }
 
     private DomibusResource getConfigurationFile(Domain domain, String propertyName) {

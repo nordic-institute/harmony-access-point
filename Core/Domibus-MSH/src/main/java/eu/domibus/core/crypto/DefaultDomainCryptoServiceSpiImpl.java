@@ -80,6 +80,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     private static final String JAVA_CHANGE_LOCK = "changeLock";
 
     private static final String DB_SYNC_LOCK_KEY = "keystore-synchronization.lock";
+    private static final String PRIVATE_KEY_SUFFIX_FOR_HSM = "_key";
 
     protected Domain domain;
 
@@ -299,6 +300,10 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                     LOG.error("Could not retrieve from the keystore the certificate corresponding to the private key using the identifier [{}]", identifier);
                 }
                 logLocalCertificate(certificate);
+            }
+            if(!keystorePersistenceService.getKeyStorePersistenceInfo().isDownloadable()) {
+                LOG.debug("Adding a suffix to the sender's private key alias to support HSM key stores");
+                identifier = identifier + PRIVATE_KEY_SUFFIX_FOR_HSM;
             }
             return merlin.getPrivateKey(identifier, password);
         }

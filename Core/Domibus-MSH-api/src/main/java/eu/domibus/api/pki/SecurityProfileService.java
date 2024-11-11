@@ -89,15 +89,17 @@ public interface SecurityProfileService {
     List<SecurityProfile> getDefinedSecurityProfiles();
 
     /**
-     * Returns the SecurityProfile for the case when multiple legs support is enabled(in PMode there are defined
-     * multiple legs with the same configuration but with different Security Profiles) and in the properties file there are multiple
-     * Security Profiles defined as well
+     * Returns the SecurityProfile currently configured in the domibus.properties. If multiple Security Profiles defined it will retrieve
+     * the highest ranking one as defined in the domibus.security.profile.order property. If this property is not defined while having multiple
+     * Security Profiles configured,a SecurityProfileException will be thrown.
+     * If no Security profiles are defined and a legacy keystore alias is used, null will be returned
      *
      * @throws SecurityProfileException thrown if no Security Profile can be determined based on the current configuration from domibus.properties
      *
-     * @return the determined SecurityProfile when multiple legs support with same configuration but different Security Profiles is enabled
+     * @return the SecurityProfile that is currently configured(If multiple Security Profiles defined it will retrieve the highest ranking one as defined
+     * in the domibus.security.profile.order property.)
      */
-    SecurityProfile determineSecurityProfileForMultipleLegsSupport() throws SecurityProfileException;
+    SecurityProfile getHighestRankingConfiguredSecurityProfile() throws SecurityProfileException;
 
     /**
      * Returns true if at least one Security Profile is defined in the properties file

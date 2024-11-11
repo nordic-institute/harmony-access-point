@@ -530,6 +530,10 @@ public class CertificateServiceImpl implements CertificateService {
 
     @Override
     public boolean isStoreChangedOnDisk(KeyStore store, KeystorePersistenceInfo persistenceInfo) {
+        if (!persistenceInfo.isDownloadable()) {
+            LOG.debug("This type of keystore can't be stored on disk - skipping check if it changed on disk");
+            return false;
+        }
         String storeName = persistenceInfo.getName();
 
         KeyStore storeOnDisk = getStore(persistenceInfo);

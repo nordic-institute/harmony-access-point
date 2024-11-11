@@ -3,6 +3,7 @@ package eu.domibus.api.party;
 import eu.domibus.api.process.Process;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -26,6 +27,8 @@ public class Party {
     protected String endpoint;
 
     protected boolean dynamic;
+
+    protected Date modificationTime;
 
     public Long getEntityId() {
         return entityId;
@@ -99,6 +102,14 @@ public class Party {
         this.dynamic = dynamic;
     }
 
+    public Date getModificationTime() {
+        return modificationTime;
+    }
+
+    public void setModificationTime(Date modificationTime) {
+        this.modificationTime = modificationTime;
+    }
+
     @Override
     public String toString() {
         return "Party{" +
@@ -109,6 +120,8 @@ public class Party {
                 ", name='" + name + '\'' +
                 ", userName='" + userName + '\'' +
                 ", endpoint='" + endpoint + '\'' +
+                ", dynamic='" + dynamic + '\'' +
+                ", modificationTime='" + modificationTime + '\'' +
                 '}';
     }
 }

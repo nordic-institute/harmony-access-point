@@ -15,13 +15,11 @@ export class PageHeaderComponent implements OnInit {
   constructor(private domainService : DomainService) {
   }
 
-  ngOnInit() {
-    this.domainService.isMultiDomain().subscribe((isMultiDomain: boolean) => {
-      this.isMultiDomain = isMultiDomain;
-      if (isMultiDomain) {
+  async ngOnInit() {
+      this.isMultiDomain = await this.domainService.isMultiDomain() ;
+      if (this.isMultiDomain) {
         this.domainService.getCurrentDomain().subscribe((domain: Domain) => this.currentDomain = domain ? domain.name : '');
       }
-    });
   }
 
 }

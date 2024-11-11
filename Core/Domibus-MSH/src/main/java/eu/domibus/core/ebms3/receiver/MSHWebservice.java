@@ -24,11 +24,16 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.cxf.phase.PhaseInterceptorChain;
+import org.apache.cxf.transport.http.AbstractHTTPDestination;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.*;
+import javax.xml.ws.handler.MessageContext;
 import javax.xml.ws.soap.SOAPBinding;
 
 
@@ -58,6 +63,9 @@ public class MSHWebservice implements Provider<SOAPMessage> {
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
+
+    @Resource
+    private WebServiceContext context;
 
     @Autowired
     protected SignalMessageSoapEnvelopeSpiDelegate signalMessageSoapEnvelopeSpiDelegate;
@@ -95,8 +103,17 @@ public class MSHWebservice implements Provider<SOAPMessage> {
         }
         setUserMessageEntityIdOnContext();
 
+        //when running IT tests the message context is null
+        final MessageContext messageContext = context.getMessageContext();
+        HttpServletRequest httpServletRequest = null;
+        HttpServletResponse httpServletResponse = null;
+        if (messageContext != null) {
+            httpServletRequest = (HttpServletRequest) messageContext.get(AbstractHTTPDestination.HTTP_REQUEST);
+            httpServletResponse = (HttpServletResponse) messageContext.get(AbstractHTTPDestination.HTTP_RESPONSE);
+        }
+
         final SoapMessageMetadata soapMessageMetadata = getSoapMessageMetadata(request);
-        soapMessage = signalMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(soapMessage, soapMessageMetadata);
+        soapMessage = signalMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(soapMessage, soapMessageMetadata, httpServletRequest, httpServletResponse);
 
         return soapMessage;
 

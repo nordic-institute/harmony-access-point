@@ -27,6 +27,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
@@ -127,8 +128,13 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
 
     protected String createPayloadRelativeLocation() {
         final String payloadRelativeLocation = UUID.randomUUID() + PAYLOAD_EXTENSION;
-        String currentDay = dateUtil.getCurrentTime(PAYLOAD_DIRECTORY_FORMATTER);
-        return currentDay + "/" + payloadRelativeLocation;
+        LocalDate currentDate = LocalDate.now();
+
+        int year = currentDate.getYear();
+        int month = currentDate.getMonthValue();
+        int day = currentDate.getDayOfMonth();
+
+        return year + "/" + month + "/" + day + "/" + payloadRelativeLocation;
     }
 
     protected FileWriteResult saveIncomingFile(String relativeFileLocation,
