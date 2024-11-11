@@ -64,6 +64,9 @@ public class PluginAsyncNotificationListener implements MessageListener {
             final String messageId = message.getStringProperty(MessageConstants.MESSAGE_ID);
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
 
+            final String entityId = message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID);
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, entityId);
+
             final String role = message.getStringProperty(MessageConstants.MSH_ROLE);
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, role);
 
@@ -96,6 +99,10 @@ public class PluginAsyncNotificationListener implements MessageListener {
         } catch (Exception ex) { //NOSONAR To catch every exception thrown by all plugins.
             LOG.error("Error occurred during the plugin notification process of the message", ex);
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Error occurred during the plugin notification process of the message", ex.getCause());
+        } finally {
+            LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
+            LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID);
+            LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ROLE);
         }
     }
 

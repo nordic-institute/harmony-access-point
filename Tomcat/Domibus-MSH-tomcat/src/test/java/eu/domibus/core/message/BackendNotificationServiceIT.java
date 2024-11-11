@@ -23,7 +23,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
-import eu.domibus.test.ITTestsService;
 import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
@@ -264,6 +263,8 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         assertPropertiesPresentInEvent(messageSendFailedEvent);
 
         deleteAllMessages(messageId);
+
+        LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
     }
 
 
