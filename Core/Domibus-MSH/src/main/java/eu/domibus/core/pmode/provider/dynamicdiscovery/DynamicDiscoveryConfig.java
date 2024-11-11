@@ -22,6 +22,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Scope;
 
+import javax.net.ssl.SSLContext;
 import java.net.URISyntaxException;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
@@ -69,8 +70,15 @@ public class DynamicDiscoveryConfig {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public DefaultURLFetcher urlFetcher(DomibusHttpRoutePlanner domibusHttpRoutePlanner, DefaultProxy proxy) {
-        return new DefaultURLFetcher(domibusHttpRoutePlanner, proxy);
+    public DefaultURLFetcher urlFetcher(DomibusHttpRoutePlanner domibusHttpRoutePlanner,
+                                        DefaultProxy proxy,
+                                        SSLContext sslContext,
+                                        String[] supportedSSLProtocols) {
+        DefaultURLFetcher.Builder builder = new DefaultURLFetcher.Builder(sslContext)
+                .routePlanner(domibusHttpRoutePlanner)
+                .tlsVersions(supportedSSLProtocols)
+                .proxyConfiguration(proxy);
+        return builder.build();
     }
 
     @Bean
