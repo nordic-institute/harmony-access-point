@@ -9,7 +9,7 @@ import java.security.KeyStore;
  * @author G. Maier
  * @since 5.2
  */
-public class Pkcs11KeyStoreContentInfo extends KeyStoreContentInfo {
+public class HsmKeyStoreContentInfo extends KeyStoreContentInfo {
     private KeyStore keyStore;
 
     public KeyStore getKeyStore() {
@@ -46,7 +46,7 @@ public class Pkcs11KeyStoreContentInfo extends KeyStoreContentInfo {
 
         if (o == null || getClass() != o.getClass()) return false;
 
-        Pkcs11KeyStoreContentInfo store = (Pkcs11KeyStoreContentInfo) o;
+        HsmKeyStoreContentInfo store = (HsmKeyStoreContentInfo) o;
 
         return new EqualsBuilder()
                 .appendSuper(super.equals(o))

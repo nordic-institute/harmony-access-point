@@ -53,9 +53,9 @@ public class KeystorePersistenceServiceFactory {
     public KeystorePersistenceService getKeystorePersistenceService (Domain domain) {
         LOG.debug("Instantiating the KeystorePersistenceService for domain [{}]", domain);
         if (KEYSTORE_PERSISTENCE_TYPE_PKCS11.equals(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEYSTORE_PERSISTENCE_TYPE))) {
-            HsmKeyStorePersistenceServiceImpl pkcs11KeyStorePersistenceService = new HsmKeyStorePersistenceServiceImpl(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService);
-            pkcs11KeyStorePersistenceService.init();
-            return pkcs11KeyStorePersistenceService;
+            HsmKeyStorePersistenceServiceImpl hsmKeyStorePersistenceService = new HsmKeyStorePersistenceServiceImpl(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService);
+            hsmKeyStorePersistenceService.init();
+            return hsmKeyStorePersistenceService;
         }
         return new KeyStorePersistenceServiceImpl(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService);
     }
