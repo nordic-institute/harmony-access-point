@@ -46,30 +46,30 @@ public class WSPluginDispatchClientProvider {
     public static final QName PORT_NAME = new QName(NAMESPACE_DOMIBUS, "wsplugin-dispatch");
 
     private final Executor executor;
+    private final TLSGenericReaderExtService tlsGenericReaderExtService;
     private final ProxyCxfUtilExtService proxyUtilExtService;
     private final WSPluginPropertyManager wsPluginPropertyManager;
     private final LoggingFeature wsLoggingFeature;
-    private final TLSGenericReaderExtService tlsGenericReaderExtService;
     private final DomainContextExtService domainContextExtService;
 
     public WSPluginDispatchClientProvider(@Qualifier(DOMIBUS_TASK_EXECUTOR_BEAN_NAME) Executor executor,
-                                          ProxyCxfUtilExtService proxyUtilExtService,
                                           TLSGenericReaderExtService tlsGenericReaderExtService,
+                                          ProxyCxfUtilExtService proxyUtilExtService,
                                           WSPluginPropertyManager wsPluginPropertyManager,
                                           @Qualifier("wsLoggingFeature") LoggingFeature wsLoggingFeature,
                                           DomainContextExtService domainContextExtService) {
         this.executor = executor;
-        this.proxyUtilExtService = proxyUtilExtService;
         this.tlsGenericReaderExtService = tlsGenericReaderExtService;
+        this.proxyUtilExtService = proxyUtilExtService;
         this.wsPluginPropertyManager = wsPluginPropertyManager;
         this.wsLoggingFeature = wsLoggingFeature;
         this.domainContextExtService = domainContextExtService;
     }
 
     public Dispatch<SOAPMessage> getClient(String endpoint) throws NoSuchAlgorithmException, KeyManagementException {
-        DomainDTO domain = domainContextExtService.getCurrentDomain();
-        String domainCode = domain.getCode();
-        LOG.debug("Getting the dispatch client for ws plugin endpoint [{}] on domain [{}]", endpoint, domainCode);
+        DomainDTO currentDomain = domainContextExtService.getCurrentDomain();
+        String currentDomainCode = currentDomain.getCode();
+        LOG.debug("Getting the dispatch client for ws plugin endpoint [{}] on domain [{}]", endpoint, currentDomainCode);
 
         final Dispatch<SOAPMessage> dispatch = createWSServiceDispatcher(endpoint);
         final Client client = ((DispatchImpl<SOAPMessage>) dispatch).getClient();
@@ -87,7 +87,7 @@ public class WSPluginDispatchClientProvider {
         }
 
         proxyUtilExtService.configureProxy(httpClientPolicy, httpConduit);
-        LOG.debug("END getting the dispatch client for ws plugin endpoint [{}] on domain [{}]", endpoint, domainCode);
+        LOG.debug("END getting the dispatch client for ws plugin endpoint [{}] on domain [{}]", endpoint, currentDomainCode);
 
         return dispatch;
     }
