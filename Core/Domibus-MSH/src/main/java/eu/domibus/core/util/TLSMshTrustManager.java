@@ -6,7 +6,7 @@ import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.util.AbstractTLSTrustManager;
+import eu.domibus.api.crypto.AbstractTLSTrustManager;
 import eu.domibus.core.crypto.TlsMshTrustStorePersistenceInfoImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;

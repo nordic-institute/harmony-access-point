@@ -1,4 +1,4 @@
-package eu.domibus.api.util;
+package eu.domibus.api.crypto;
 
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;

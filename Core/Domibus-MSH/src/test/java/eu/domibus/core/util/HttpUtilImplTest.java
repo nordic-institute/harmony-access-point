@@ -1,5 +1,6 @@
 package eu.domibus.core.util;
 
+import eu.domibus.api.crypto.TLSGenericTrustManager;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.MultiDomainCryptoService;

@@ -103,8 +103,8 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
 
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DISPATCH_CLIENT, key = "#domain + #endpoint + #pModeKey", condition = "#cacheable")
     @Override
-    public IgnoreSizeOfWrapper<Dispatch<SOAPMessage>> getClient(String domain, String endpoint, String algorithm, Policy policy, final String pModeKey, boolean cacheable) {
-        LOG.debug("Getting the dispatch client for endpoint [{}] on domain [{}]", endpoint, domain);
+    public IgnoreSizeOfWrapper<Dispatch<SOAPMessage>> getClient(String currentDomainCode, String endpoint, String algorithm, Policy policy, final String pModeKey, boolean cacheable) {
+        LOG.debug("Getting the dispatch client for endpoint [{}] on domain [{}]", endpoint, currentDomainCode);
 
         final Dispatch<SOAPMessage> dispatch = createWSServiceDispatcher(endpoint);
         dispatch.getRequestContext().put(PolicyConstants.POLICY_OVERRIDE, policy);
@@ -121,14 +121,14 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
         setHttpClientPolicy(httpClientPolicy);
 
         if (endpoint.startsWith("https://")) {
-            final TLSClientParameters params = tlsMshCertificateManager.getTlsClientParameters(domain);
+            final TLSClientParameters params = tlsMshCertificateManager.getTlsClientParameters();
             if (params != null) {
                 httpConduit.setTlsClientParameters(params);
             }
         }
 
         proxyUtil.configureProxy(httpClientPolicy, httpConduit);
-        LOG.debug("END Getting the dispatch client for endpoint [{}] on domain [{}]", endpoint, domain);
+        LOG.debug("END Getting the dispatch client for endpoint [{}] on domain [{}]", endpoint, currentDomainCode);
 
         return new IgnoreSizeOfWrapper<>(dispatch);
     }

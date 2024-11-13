@@ -14,7 +14,7 @@ import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.UserMessageServiceHelper;
-import eu.domibus.core.util.TLSGenericTrustManager;
+import eu.domibus.api.crypto.TLSGenericTrustManager;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;

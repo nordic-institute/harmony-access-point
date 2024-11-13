@@ -21,7 +21,7 @@ import eu.domibus.core.property.encryption.PasswordEncryptionContextFactory;
 import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.core.proxy.DomibusProxyServiceImpl;
 import eu.domibus.core.proxy.ProxyUtil;
-import eu.domibus.core.util.TLSGenericTrustManager;
+import eu.domibus.api.crypto.TLSGenericTrustManager;
 import eu.domibus.core.util.HttpUtilImpl;
 import org.mockito.Mockito;
 import org.springframework.context.annotation.Bean;

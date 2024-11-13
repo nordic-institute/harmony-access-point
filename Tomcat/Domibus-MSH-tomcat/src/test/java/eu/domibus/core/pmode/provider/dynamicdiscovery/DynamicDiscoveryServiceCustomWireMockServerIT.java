@@ -28,7 +28,6 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
 class DynamicDiscoveryServiceCustomWireMockServerIT extends AbstractTomcatTestIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryServiceCustomWireMockServerIT.class);
     private static final String STORE_PASSWORD = "test123";
-    public static final String MOCKED_CLR_CONTENT = "Mocked CLR content";
 
     @Autowired
     private CacheExtService cacheExtService;

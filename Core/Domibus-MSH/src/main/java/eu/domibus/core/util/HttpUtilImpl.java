@@ -1,5 +1,6 @@
 package eu.domibus.core.util;
 
+import eu.domibus.api.crypto.TLSGenericTrustManager;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.api.util.HttpUtil;

@@ -155,7 +155,7 @@ public class DispatchClientDefaultProviderTest {
             dispatchClientDefaultProvider.setHttpClientPolicy(httpClientPolicy);
             times = 1;
 
-            tlsMshCertificateManager.getTlsClientParameters(domain);
+            tlsMshCertificateManager.getTlsClientParameters();
             times = 1;
             result = tlsClientParameters;
 
