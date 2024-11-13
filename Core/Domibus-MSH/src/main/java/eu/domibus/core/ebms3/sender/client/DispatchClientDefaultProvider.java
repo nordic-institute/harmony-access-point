@@ -121,7 +121,7 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
         setHttpClientPolicy(httpClientPolicy);
 
         if (endpoint.startsWith("https://")) {
-            final TLSClientParameters params = tlsMshCertificateManager.getTlsClientParameters();
+            final TLSClientParameters params = tlsMshCertificateManager.getTlsClientParameters(currentDomainCode);
             if (params != null) {
                 httpConduit.setTlsClientParameters(params);
             }

@@ -203,10 +203,9 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
 
 
 
-    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = TLS_CACHE, key = "#root.target.getCurrentDomainCode()")
+    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = TLS_CACHE, key = "#currentDomainCode")
     @Override
-    public TLSClientParameters getTlsClientParameters() {
-        String currentDomainCode = getCurrentDomainCode();
+    public TLSClientParameters getTlsClientParameters(String currentDomainCode) {
         final TLSClientParameters tlsClientParameters = new TLSClientParameters();
         KeyManager keyManager = null;
         final String tlsKeystoreFileLocation = tlsMshKeystorePersistenceInfo.getFileLocation();
@@ -229,7 +228,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             return null;
         }
 
-        Domain currentDomain = domainContextProvider.getCurrentDomain();
+        final Domain currentDomain = domainService.getDomain(currentDomainCode);
         boolean disableCNCheck = domibusPropertyProvider.getBooleanProperty(currentDomain, DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK);
         LOG.debug("Setting disableCNCheck to [{}] for domain [{}].", disableCNCheck, currentDomainCode);
         tlsClientParameters.setDisableCNCheck(disableCNCheck);
@@ -255,12 +254,6 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             tlsClientParameters.setCipherSuitesFilter(cipherSuitesFilterType);
         }
         return tlsClientParameters;
-    }
-
-    // this method is used as a cache key and needs to be public
-    public String getCurrentDomainCode() {
-        Domain currentDomain = domainContextProvider.getCurrentDomain();
-        return currentDomain != null ? currentDomain.getCode() : StringUtils.EMPTY;
     }
 
     protected List<String> getIncludedCipherSuites() {
