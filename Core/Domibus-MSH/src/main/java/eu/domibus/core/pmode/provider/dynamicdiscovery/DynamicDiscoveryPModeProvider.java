@@ -206,7 +206,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                             : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
 
             if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) {
+                //on the sending side only
                 Party receiverParty = this.getPartyByName(userMessageExchangeContext.getReceiverParty());
+                // only for dynamic parties
                 if (receiverParty.isDynamic()) {
                     //the party was discovered a while ago and is still cached in the PMode memory and found above;
                     // we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
