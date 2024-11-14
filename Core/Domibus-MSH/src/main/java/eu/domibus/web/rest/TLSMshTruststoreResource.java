@@ -7,8 +7,6 @@ import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.KeystorePersistenceService;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.security.CertificatePurpose;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.api.validators.SkipWhiteListed;

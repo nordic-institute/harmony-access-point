@@ -1,5 +1,6 @@
-package eu.domibus.api.crypto;
+package eu.domibus.core.crypto;
 
+import eu.domibus.api.crypto.TLSGenericCertificateManager;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import org.springframework.beans.factory.annotation.Autowired;

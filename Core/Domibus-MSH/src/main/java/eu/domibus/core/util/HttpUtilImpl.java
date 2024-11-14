@@ -1,6 +1,6 @@
 package eu.domibus.core.util;
 
-import eu.domibus.api.crypto.TLSGenericTrustManager;
+import eu.domibus.core.crypto.TLSGenericSSLContextImpl;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.api.util.HttpUtil;
@@ -25,7 +25,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.security.KeyManagementException;
@@ -41,18 +40,16 @@ public class HttpUtilImpl implements HttpUtil {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(HttpUtilImpl.class);
 
-    public static final String DEFAULT_SSL_PROTOCOL = "TLSv1.2";
-
     @Autowired
     DomibusProxyService domibusProxyService;
 
     @Autowired
     ProxyUtil proxyUtil;
 
-    // we have a cyclic dependency: TLSGenericTrustManager->TLSGenericCertificateManager->CertificateServiceImpl->CRLServiceImpl->CRLUtil->HttpUtilImpl
+    // we have a cyclic dependency: TLSGenericSSLContext -> TLSGenericSSLContext -> TLSGenericTrustManager->TLSGenericCertificateManager->CertificateServiceImpl->CRLServiceImpl->CRLUtil->HttpUtilImpl
     @Lazy
     @Autowired
-    TLSGenericTrustManager tlsGenericTrustManager;
+    TLSGenericSSLContextImpl tlsGenericSSLContext;
 
     @Autowired
     DomibusPropertyProvider domibusPropertyProvider;
@@ -108,22 +105,12 @@ public class HttpUtilImpl implements HttpUtil {
     }
 
     protected SSLConnectionSocketFactory getSSLConnectionSocketFactory() throws NoSuchAlgorithmException, KeyManagementException {
-        SSLContext sslContext;
-
-        try {
-            sslContext = SSLContext.getInstance(DEFAULT_SSL_PROTOCOL);
-            sslContext.init(null, new TrustManager[]{tlsGenericTrustManager}, null);
-        } catch (NoSuchAlgorithmException | KeyManagementException exc) {
-            LOG.warn("Could not instantiate sslContext", exc);
-            throw exc;
-        }
-        SSLConnectionSocketFactory sslsf = new SSLConnectionSocketFactory(
+        SSLContext sslContext = tlsGenericSSLContext.getNewTLSGeneticSSLContext();
+        return new SSLConnectionSocketFactory(
                 sslContext,
                 null,
                 null,
                 new DefaultHostnameVerifier());
 
-        return sslsf;
     }
-
 }

@@ -6,7 +6,6 @@ import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.security.TrustStoreEntry;
 import org.apache.cxf.configuration.jsse.TLSClientParameters;
 
-import java.security.KeyStore;
 import java.util.List;
 
 /**

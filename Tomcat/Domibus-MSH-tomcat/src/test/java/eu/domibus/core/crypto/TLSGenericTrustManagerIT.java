@@ -1,4 +1,4 @@
-package eu.domibus.api.crypto;
+package eu.domibus.core.crypto;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
