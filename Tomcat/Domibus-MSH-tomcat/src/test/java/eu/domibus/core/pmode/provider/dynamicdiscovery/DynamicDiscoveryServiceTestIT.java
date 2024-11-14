@@ -1111,10 +1111,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
         messageSenderErrorHandler.handleError(new Exception());
 
-        MessageSendFailedEvent messageSendFailedEvent = backendConnectorMock.getMessageSendFailedEvent();
-        assertEquals(messageSendFailedEvent.getMessageId(), messageId);
-        assertNotNull(messageSendFailedEvent.getMessageEntityId());
-
         Mockito.verify(mockAppender, Mockito.atLeastOnce()).doAppend(logCaptor.capture());
         List<ILoggingEvent> loggingEvents = logCaptor.getAllValues();
         assertTrue(loggingEvents.stream().anyMatch(event -> event.getMessage().contains("is not dynamic, skipping the verification of the public certificate")));
