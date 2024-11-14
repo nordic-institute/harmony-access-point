@@ -375,6 +375,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     public void dynamicDiscoveryInSMPTriggeredOnce_secondTimeConfigurationIsLoadedFromCache() throws EbMS3Exception, XmlProcessingException, IOException {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 
+        setUpLoggetForTesting();
+
         //clean up
         cleanBeforeLookup();
 
@@ -405,6 +407,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         final Date dynamicDiscoveryTimeLatest = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1).getDynamicDiscoveryTime();
         assertEquals(firstDynamicDiscoveryTime, dynamicDiscoveryTimeLatest);
+
+        Mockito.verify(mockAppender, Mockito.atLeastOnce()).doAppend(logCaptor.capture());
+        List<ILoggingEvent> loggingEvents = logCaptor.getAllValues();
+        assertTrue(loggingEvents.stream().anyMatch(event -> event.getMessage().contains("Checking public certificate for dynamic receiver party")));
     }
 
     @Test
@@ -1124,6 +1130,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
                 .thenReturn(backendConnectorMock);
 
+        setUpLoggetForTesting();
+    }
+
+    private void setUpLoggetForTesting() {
         // setup logging for testing:
         MockitoAnnotations.openMocks(this);
         ch.qos.logback.classic.Logger rootLogger = (ch.qos.logback.classic.Logger)

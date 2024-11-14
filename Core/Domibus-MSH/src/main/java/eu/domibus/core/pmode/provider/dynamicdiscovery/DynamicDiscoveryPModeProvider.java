@@ -221,8 +221,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             return userMessageExchangeContext;
         } catch (final EbMS3Exception e) {
             if (useDynamicDiscovery()) {
-                LOG.info(mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender"
-                        + "not found, starting the dynamic discovery process: [{}]", e.getMessage());
+                LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
+                        + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
                 doDynamicDiscovery(userMessage, mshRole);
             } else {
                 LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
