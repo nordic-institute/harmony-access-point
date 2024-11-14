@@ -1,5 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.ConsoleAppender;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.SignalService;
@@ -13,17 +15,23 @@ import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.api.security.TrustStoreEntry;
+import eu.domibus.common.MessageSendFailedEvent;
+import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.core.certificate.CertificateTestUtils;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.ebms3.sender.MessageSenderErrorHandler;
+import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.message.dictionary.NotificationStatusDao;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
 import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ProcessingType;
 import eu.domibus.test.common.PKIUtil;
@@ -36,14 +44,18 @@ import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
+import org.apache.neethi.Policy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.jms.Topic;
+import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.net.URI;
@@ -118,9 +130,21 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     @Autowired
     protected PModeProviderFactoryImpl pModeProviderFactory;
 
-    @BeforeEach
-    public void setUp() throws Exception {
-    }
+    @Autowired
+    protected MSHDispatcher mshDispatcher;
+
+    @Autowired
+    @Qualifier("messageSenderErrorHandler")
+    protected MessageSenderErrorHandler messageSenderErrorHandler;
+
+    @Autowired
+    NotificationStatusDao notificationStatusDao;
+
+    @Mock
+    private ConsoleAppender<ILoggingEvent> mockAppender;
+
+    @Captor
+    private ArgumentCaptor<ILoggingEvent> logCaptor;
 
     private void initializePmodeAndProperties(String pmodeFilePath) throws XmlProcessingException, IOException {
         deleteCurrentPMode();
@@ -1064,6 +1088,54 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 //        assertEquals(numberOfThreads + initialNumberOfParties, parties.size());
         assertTrue(retriesDetected.get(), "The optimistic lock mechanism should have been triggered at least once");
     }
+
+    @Test
+    public void testMethodVerifyIfReceiverPublicCertificateIsInTheTruststoreNotCalledBecauseReceiverPartyIsStatic() throws MessagingProcessingException, EbMS3Exception, IOException {
+        setUpTest();
+
+        domibusPropertyProvider.setProperty(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING, "false");
+        domibusPropertyProvider.setProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING, "false");
+        domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
+
+        Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.any(String.class), Mockito.any(Policy.class), Mockito.any(LegConfiguration.class), Mockito.any(String.class)))
+                .thenReturn(Mockito.mock(SOAPMessage.class));
+
+        String messageId = itTestsService.sendMessageWithStatus(MessageStatus.WAITING_FOR_RETRY);
+        UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+        userMessageLog.setScheduled(false);
+        userMessageLog.setSendAttempts(5);
+        NotificationStatusEntity entity = notificationStatusDao.findOrCreate(NotificationStatus.REQUIRED);
+        userMessageLog.setNotificationStatus(entity);
+        userMessageLogDao.update(userMessageLog);
+
+        LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+        messageSenderErrorHandler.handleError(new Exception());
+
+        MessageSendFailedEvent messageSendFailedEvent = backendConnectorMock.getMessageSendFailedEvent();
+        assertEquals(messageSendFailedEvent.getMessageId(), messageId);
+        assertNotNull(messageSendFailedEvent.getMessageEntityId());
+
+        Mockito.verify(mockAppender, Mockito.atLeastOnce()).doAppend(logCaptor.capture());
+        List<ILoggingEvent> loggingEvents = logCaptor.getAllValues();
+        assertTrue(loggingEvents.stream().anyMatch(event -> event.getMessage().contains("is not dynamic, skipping the verification of the public certificate")));
+
+        deleteAllMessages(messageId);
+    }
+
+    private void setUpTest() throws IOException, XmlProcessingException {
+        uploadPMode();
+
+        Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
+                .thenReturn(backendConnectorMock);
+
+        // setup logging for testing:
+        MockitoAnnotations.openMocks(this);
+        ch.qos.logback.classic.Logger rootLogger = (ch.qos.logback.classic.Logger)
+                org.slf4j.LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        rootLogger.setLevel(ch.qos.logback.classic.Level.DEBUG);
+        rootLogger.addAppender(mockAppender);
+    }
+
 
     private void addPartyAndUpdate(DynamicDiscoveryPModeProvider pMode, String partyName) {
         LOG.info("start addPartyAndUpdate [{}]", partyName);

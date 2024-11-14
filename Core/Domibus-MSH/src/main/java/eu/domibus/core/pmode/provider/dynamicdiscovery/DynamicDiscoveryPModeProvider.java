@@ -210,9 +210,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 Party receiverParty = this.getPartyByName(userMessageExchangeContext.getReceiverParty());
                 // only for dynamic parties
                 if (receiverParty.isDynamic()) {
+                    LOG.info("Checking public certificate for dynamic receiver party [{}]", receiverParty.getName());
                     //the party was discovered a while ago and is still cached in the PMode memory and found above;
                     // we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
                     verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
+                } else {
+                    LOG.info("Receiver party [{}] is not dynamic, skipping the verification of the public certificate", receiverParty.getName());
                 }
             }
             return userMessageExchangeContext;
@@ -235,7 +238,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
         //get the party name eg red_gw
         final String partyToNameValue = userMessageExchangeContext.getReceiverParty();
-
         String pModeKey = userMessageExchangeContext.getPmodeKey();
         LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
         //use parsePolicy method to use caching
