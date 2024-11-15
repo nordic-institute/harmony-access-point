@@ -4,11 +4,8 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessageLog;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.security.AuthUtils;
 import eu.domibus.common.MessageDaoTestUtil;
-import eu.domibus.core.security.AuthUtilsImpl;
 import eu.domibus.ext.domain.MessageAcknowledgementDTO;
 import eu.domibus.ext.domain.MessageAcknowledgementRequestDTO;
 import eu.domibus.messaging.XmlProcessingException;
@@ -17,8 +14,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -80,6 +75,23 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
 
     @Test
     public void geAck() throws Exception {
+        // when
+        MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ACK, uml1.getUserMessage().getMessageId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrf()))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn();
+        // then
+        String content = result.getResponse().getContentAsString();
+        List<?> resultList = objectMapper.readValue(content, List.class);
+        Assertions.assertEquals(0, resultList.size());
+    }
+
+    @Test
+    public void geAck_DoubleMessageId() throws Exception {
+
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(uml1.getUserMessage().getMessageId(), MSHRole.SENDING, Calendar.getInstance().getTime(), MessageStatus.SEND_FAILURE, MessageDaoTestUtil.DEFAULT_MPC);
+
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ACK, uml1.getUserMessage().getMessageId())
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
@@ -156,6 +168,16 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
                 new Date(),
                 MSHRole.RECEIVING,
                 MessageStatus.RECEIVED,
+                false,
+                true,
+                "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC",
+                null,
+                false);
+        UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog(
+                messageId,
+                new Date(),
+                MSHRole.SENDING,
+                MessageStatus.ACKNOWLEDGED,
                 false,
                 true,
                 "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC",
