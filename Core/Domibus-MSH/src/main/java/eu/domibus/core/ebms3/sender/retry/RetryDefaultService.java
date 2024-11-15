@@ -6,8 +6,6 @@ import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.message.MessageStatusDao;
-import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.MessagingLock;
@@ -28,7 +26,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_RETRY_TIMEOUT_DELAY;
-import static java.util.concurrent.TimeUnit.MINUTES;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -48,9 +45,6 @@ public class RetryDefaultService implements RetryService {
 
     @Autowired
     private UserMessageLogDao userMessageLogDao;
-
-    @Autowired
-    private UserMessageDao userMessageDao;
 
     @Autowired
     private PullMessageService pullMessageService;
@@ -90,7 +84,7 @@ public class RetryDefaultService implements RetryService {
     protected void doEnqueueMessage(long messageEntityId) {
         LOG.trace("Enqueueing message for retrial with entityId [{}]", messageEntityId);
 
-        final UserMessage userMessage = userMessageDao.findByEntityId(messageEntityId);
+        final UserMessage userMessage = userMessageService.getMessageEntity(messageEntityId);
         if(userMessage.isSourceMessage()) {
             LOG.debug("Source message [{}] not scheduled for retry.", userMessage.getMessageId());
             return;
@@ -151,7 +145,7 @@ public class RetryDefaultService implements RetryService {
 
 
     /**
-     * Method call by job to to expire messages that could not be delivered in the configured time range..
+     * Method call by job to expire messages that could not be delivered in the configured time range.
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)

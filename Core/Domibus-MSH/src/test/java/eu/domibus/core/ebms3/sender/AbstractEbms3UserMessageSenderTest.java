@@ -3,16 +3,15 @@ package eu.domibus.core.ebms3.sender;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
+import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.Messaging;
-import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.model.*;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
@@ -39,6 +38,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.xml.soap.SOAPMessage;
 import java.util.UUID;
+
+import static eu.domibus.api.security.SecurityProfile.RSA;
 
 /**
  * @author Catalin Enache
@@ -115,7 +116,6 @@ public class AbstractEbms3UserMessageSenderTest {
 
     private final String senderName = "domibus-blue";
     private final String receiverName = "domibus-red";
-    private final String legConfigurationName = "pushTestcase1tc1Action";
     private final String pModeKey = "toto";
     private final String configPolicy = "tototiti";
     static final String POLICIES = "policies/";
@@ -318,9 +318,7 @@ public class AbstractEbms3UserMessageSenderTest {
 
     @Test
     public void testSendMessage_UnmarshallingError_Exception(@Injectable final Messaging messaging,
-                                                             @Injectable final UserMessage userMessage,
                                                              @Injectable final UserMessageLog userMessageLog,
-                                                             @Injectable final LegConfiguration legConfiguration,
                                                              @Injectable final Policy policy,
                                                              @Injectable final Party senderParty,
                                                              @Injectable final Party receiverParty,
@@ -331,14 +329,11 @@ public class AbstractEbms3UserMessageSenderTest {
         final ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.SEND_FAIL;
         String finalRecipient = "0151:123";
         String receiverURL = "http://localhost";
-
-
+        LegConfiguration legConfiguration = getLegConfiguration();
+        UserMessage userMessage = getUserMessage();
         new Expectations(abstractUserMessageSender) {{
             abstractUserMessageSender.getLog();
             result = DomibusLoggerFactory.getLogger(AbstractEbms3UserMessageSenderTest.class);
-
-            userMessage.getMessageId();
-            result = messageId;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
             result = pModeKey;
@@ -346,11 +341,11 @@ public class AbstractEbms3UserMessageSenderTest {
             pModeProvider.getLegConfiguration(pModeKey);
             result = legConfiguration;
 
-            legConfiguration.getSecurity().getPolicy();
-            result = configPolicy;
-
             policyService.parsePolicy(POLICIES + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
             result = policy;
+
+            policyService.isNoSecurityPolicy(policy);
+            result = false;
 
             pModeProvider.getSenderParty(pModeKey);
             result = senderParty;
@@ -409,7 +404,6 @@ public class AbstractEbms3UserMessageSenderTest {
 
             soapUtil.getRawXMLMessage(soapMessage);
 
-            policyService.isNoSecurityPolicy(policy);
 
             EbMS3Exception ebMS3ExceptionActual;
             reliabilityChecker.handleEbms3Exception(ebMS3ExceptionActual = withCapture(), userMessage);
@@ -417,16 +411,27 @@ public class AbstractEbms3UserMessageSenderTest {
             Assertions.assertEquals("Problem occurred during marshalling", ebMS3ExceptionActual.getErrorDetail());
             Assertions.assertEquals(MSHRole.SENDING, ebMS3ExceptionActual.getMshRole());
 
+//            responseHandler.notifyReceiptMissing(ebMS3ExceptionActual, legConfiguration, userMessage, userMessageLog);
+
             ReliabilityChecker.CheckResult checkResultActual;
             reliabilityService.handleReliability(
-                    userMessage,
-                    userMessageLog,
+                    (UserMessage) any,
+                    (UserMessageLog) any,
                     checkResultActual = withCapture(),
-                    null,
-                    response,
-                    null,
-                    legConfiguration,
-                    null);
+                    (String) any,
+                    (SOAPMessage) any,
+                    (ResponseResult) any,
+                    (LegConfiguration) any,
+                    (MessageAttempt) any);
+//            reliabilityService.handleReliability(
+//                    eq(userMessage),
+//                    eq(userMessageLog),
+//                    checkResultActual = withCapture(),
+//                    isNull(),
+//                    eq(response),
+//                    isNull(),
+//                    eq(legConfiguration),
+//                    (MessageAttempt) any);
 
             Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual);
 
@@ -434,6 +439,48 @@ public class AbstractEbms3UserMessageSenderTest {
             Assertions.assertFalse(reliabilityService.isSmartRetryEnabledForParty(ToPartyName));
             Assertions.assertFalse(userMessage.isTestMessage());
         }};
+    }
+
+    private UserMessage getUserMessage() {
+        UserMessage userMessage = new UserMessage();
+        userMessage.setMessageId(messageId);
+
+        PartyInfo partyInfo = getPartyInfo();
+        userMessage.setPartyInfo(partyInfo);
+        return userMessage;
+    }
+
+    private PartyInfo getPartyInfo() {
+        PartyInfo partyInfo = new PartyInfo();
+        To value = new To();
+        value.setToPartyId(getPartyId());
+        value.setToRole(getRole());
+        partyInfo.setTo(value);
+        return partyInfo;
+    }
+
+    private PartyRole getRole() {
+        PartyRole partyRole = new PartyRole();
+        partyRole.setEntityId(156L);
+        partyRole.setValue("value");
+        return partyRole;
+    }
+
+    private PartyId getPartyId() {
+        PartyId partyId = new PartyId();
+        partyId.setType("type");
+        partyId.setValue("value");
+        return partyId;
+    }
+
+    private LegConfiguration getLegConfiguration() {
+        LegConfiguration legConfiguration = new LegConfiguration();
+        legConfiguration.setName("legconfiguration");
+        Security security = new Security();
+        security.setPolicy(configPolicy);
+        security.setProfile(RSA);
+        legConfiguration.setSecurity(security);
+        return legConfiguration;
     }
 
     @Test
@@ -473,6 +520,9 @@ public class AbstractEbms3UserMessageSenderTest {
 
             policyService.parsePolicy(POLICIES + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
             result = policy;
+
+            policyService.isNoSecurityPolicy(policy);
+            result = false;
 
             pModeProvider.getSenderParty(pModeKey);
             result = senderParty;

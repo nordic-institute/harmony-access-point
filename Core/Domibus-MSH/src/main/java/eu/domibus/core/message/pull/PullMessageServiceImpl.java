@@ -8,12 +8,14 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.reliability.ReliabilityException;
 import eu.domibus.api.usermessage.UserMessageService;
+import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
+import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageStatusDao;
@@ -109,6 +111,9 @@ public class PullMessageServiceImpl implements PullMessageService {
 
     @Autowired
     private ReprogrammableService reprogrammableService;
+
+    @Autowired
+    private ErrorLogService errorLogService;
 
     /**
      * {@inheritDoc}
@@ -449,9 +454,10 @@ public class PullMessageServiceImpl implements PullMessageService {
             reprogrammableService.removeRescheduleInfo(lock);
             messagingLockDao.save(lock);
             pullMessageStateService.sendFailed(userMessageLog, messageId);
-
         }
-
+        if (userMessageLog.getMessageStatus() == MessageStatus.WAITING_FOR_RECEIPT) {
+            errorLogService.createErrorLog(messageId, ErrorCode.EBMS_0301, "Receipt is missing", MSHRole.SENDING, null);
+        }
     }
 
     /**
@@ -466,6 +472,9 @@ public class PullMessageServiceImpl implements PullMessageService {
             UserMessageLog userMessageLog = userMessageLogService.findByMessageId(lock.getMessageId(), mshRole);
             if (userMessageLog == null) {
                 throw new MessageNotFoundException(messageId);
+            }
+            if (userMessageLog.getMessageStatus() == MessageStatus.WAITING_FOR_RECEIPT) {
+                errorLogService.createErrorLog(messageId, ErrorCode.EBMS_0301, "Receipt is missing", MSHRole.SENDING, null);
             }
             pullMessageStateService.sendFailed(userMessageLog, messageId);
             delete(lock);

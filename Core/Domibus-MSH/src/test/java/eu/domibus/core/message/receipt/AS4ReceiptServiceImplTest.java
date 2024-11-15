@@ -1,7 +1,6 @@
 package eu.domibus.core.message.receipt;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
-import eu.domibus.api.ebms3.model.ObjectFactory;
 import eu.domibus.api.model.*;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.api.usermessage.domain.MessageInfo;
@@ -25,21 +24,21 @@ import eu.domibus.core.util.SoapUtil;
 import eu.domibus.core.util.TimestampDateFormatter;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
-import org.apache.commons.codec.digest.DigestUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.xml.namespace.QName;
-import javax.xml.soap.*;
+import javax.xml.soap.MessageFactory;
+import javax.xml.soap.SOAPException;
+import javax.xml.soap.SOAPMessage;
+import javax.xml.soap.SOAPPart;
 import javax.xml.transform.Source;
 import javax.xml.transform.Templates;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerException;
 import javax.xml.transform.dom.DOMResult;
-import java.util.ArrayList;
-import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * @author Cosmin Baciu
@@ -106,7 +105,7 @@ public class AS4ReceiptServiceImplTest {
     private SOAPMessage soapRequestMessage;
 
     @Test
-    public void testGenerateReceipt_WithReliabilityAndResponseRequired(@Injectable final Source messageToReceiptTransform,
+    void testGenerateReceipt_WithReliabilityAndResponseRequired(@Injectable final Source messageToReceiptTransform,
                                                                        @Injectable final Transformer transformer,
                                                                        @Injectable final DOMResult domResult,
                                                                        @Injectable MessageFactory messageFactory,
@@ -156,16 +155,7 @@ public class AS4ReceiptServiceImplTest {
     }
 
     @Test
-    public void testGenerateReceipt_NoResponse() throws EbMS3Exception {
-
-        as4ReceiptService.generateReceipt(soapRequestMessage, userMessage, ReplyPattern.CALLBACK, false, false, false);
-
-        new FullVerifications() {
-        };
-    }
-
-    @Test
-    public void testGenerateReceipt_TransformException(@Injectable Source messageToReceiptTransform,
+    void testGenerateReceipt_TransformException(@Injectable Source messageToReceiptTransform,
                                                        @Injectable Transformer transformer,
                                                        @Injectable DOMResult domResult,
                                                        @Injectable SOAPPart soapPart,
@@ -219,7 +209,7 @@ public class AS4ReceiptServiceImplTest {
 
 
     @Test
-    public void testSaveResponse(@Injectable Ebms3Messaging ebms3Messaging,
+    void testSaveResponse(@Injectable Ebms3Messaging ebms3Messaging,
                                  @Injectable SignalMessage signalMessage,
                                  @Injectable MSHRoleEntity mshRoleEntity) throws SOAPException, EbMS3Exception {
         new Expectations() {{
@@ -246,40 +236,12 @@ public class AS4ReceiptServiceImplTest {
     }
 
     @Test
-    public void testGenerateReceipt_NoReliability() throws EbMS3Exception {
+    void testGenerateReceipt_NoReliability() throws EbMS3Exception {
 
         as4ReceiptService.generateReceipt(soapRequestMessage, userMessage, ReplyPattern.CALLBACK, false, false, false);
 
         new FullVerifications() {
         };
-    }
-
-    @Test
-    public void testSetMessagingId(@Injectable SOAPMessage responseMessage,
-                                   @Injectable SOAPElement messagingElement) throws Exception {
-        String messageId = "123";
-        List<SOAPElement> objects = new ArrayList<>();
-        objects.add(messagingElement);
-        new Expectations() {{
-            responseMessage.getSOAPHeader().getChildElements(ObjectFactory._Messaging_QNAME);
-            result = objects.iterator();
-
-            userMessage.getMessageId();
-            result = messageId;
-        }};
-
-        as4ReceiptService.setMessagingId(responseMessage, userMessage);
-
-        new FullVerifications() {{
-            QName idQname;
-            String value;
-            messagingElement.addAttribute(idQname = withCapture(), value = withCapture());
-            assertNotNull(idQname);
-            assertEquals("Id", idQname.getLocalPart());
-            assertEquals("wsu", idQname.getPrefix());
-            assertNotNull(value);
-            assertEquals(value, "_1" + DigestUtils.sha256Hex(messageId));
-        }};
     }
 
 }

@@ -4,6 +4,7 @@ import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.exceptions.DomibusDateTimeException;
+import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MSHRoleEntity;
 import eu.domibus.api.model.SignalMessageResult;
@@ -34,7 +35,7 @@ import javax.xml.soap.SOAPMessage;
 @Service
 public class ResponseHandler {
 
-    private static final DomibusLogger LOGGER = DomibusLoggerFactory.getLogger(ResponseHandler.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ResponseHandler.class);
 
     private final SignalMessageLogDefaultService signalMessageLogDefaultService;
 
@@ -43,6 +44,7 @@ public class ResponseHandler {
     private final SignalMessageDao signalMessageDao;
 
     protected final MessageUtil messageUtil;
+
     private final ErrorLogService errorLogService;
 
     protected final Ebms3Converter ebms3Converter;
@@ -57,7 +59,8 @@ public class ResponseHandler {
                            MessageUtil messageUtil,
                            ErrorLogService errorLogService,
                            Ebms3Converter ebms3Converter,
-                           UserMessageDao userMessageDao, MshRoleDao mshRoleDao) {
+                           UserMessageDao userMessageDao,
+                           MshRoleDao mshRoleDao) {
         this.signalMessageLogDefaultService = signalMessageLogDefaultService;
         this.nonRepudiationService = nonRepudiationService;
         this.signalMessageDao = signalMessageDao;
@@ -69,7 +72,7 @@ public class ResponseHandler {
     }
 
     public ResponseResult verifyResponse(final SOAPMessage response, String messageId) throws EbMS3Exception {
-        LOGGER.debug("Verifying response");
+        LOG.debug("Verifying response");
 
         ResponseResult result = new ResponseResult();
 
@@ -77,7 +80,16 @@ public class ResponseHandler {
         try {
             ebms3Messaging = messageUtil.getMessagingWithDom(response);
             result.setResponseMessaging(ebms3Messaging);
-        } catch (SOAPException | DomibusDateTimeException ex) {
+        } catch (UserMessageException ex) {
+            throw EbMS3ExceptionBuilder
+                    .getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0301)
+                    .message("Receipt is missing")
+                    .refToMessageId(messageId)
+                    .mshRole(MSHRole.SENDING)
+                    .cause(ex)
+                    .build();
+        }  catch (SOAPException | DomibusDateTimeException ex) {
             throw EbMS3ExceptionBuilder
                     .getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
@@ -88,10 +100,11 @@ public class ResponseHandler {
                     .build();
         }
 
-        final Ebms3SignalMessage ebms3SignalMessage = ebms3Messaging.getSignalMessage();
-        final ResponseStatus responseStatus = getResponseStatus(ebms3SignalMessage);
-        result.setResponseStatus(responseStatus);
-
+        if (ebms3Messaging != null) {
+            final Ebms3SignalMessage ebms3SignalMessage = ebms3Messaging.getSignalMessage();
+            final ResponseStatus responseStatus = getResponseStatus(ebms3SignalMessage);
+            result.setResponseStatus(responseStatus);
+        }
         return result;
     }
 
@@ -122,11 +135,11 @@ public class ResponseHandler {
 
     protected void createWarningEntries(Ebms3SignalMessage signalMessage, UserMessage userMessage) {
         if (signalMessage.getError() == null || signalMessage.getError().isEmpty()) {
-            LOGGER.debug("No warning entries to create");
+            LOG.debug("No warning entries to create");
             return;
         }
 
-        LOGGER.debug("Creating warning entries");
+        LOG.debug("Creating warning entries");
 
         for (final Ebms3Error error : signalMessage.getError()) {
             if (ErrorCode.SEVERITY_WARNING.equalsIgnoreCase(error.getSeverity())) {
@@ -134,7 +147,7 @@ public class ResponseHandler {
                 final String errorDetail = error.getErrorDetail();
                 final String refToMessageInError = error.getRefToMessageInError();
 
-                LOGGER.warn("Creating warning error with error code [{}], error detail [{}] and refToMessageInError [{}]", errorCode, errorDetail, refToMessageInError);
+                LOG.warn("Creating warning error with error code [{}], error detail [{}] and refToMessageInError [{}]", errorCode, errorDetail, refToMessageInError);
 
                 this.errorLogService.createErrorLog(EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.findErrorCodeBy(errorCode))
@@ -146,11 +159,11 @@ public class ResponseHandler {
     }
 
     protected ResponseStatus getResponseStatus(Ebms3SignalMessage ebms3SignalMessage) throws EbMS3Exception {
-        LOGGER.debug("Getting response status");
+        LOG.debug("Getting response status");
 
         // Checks if the signal message is Ok
         if (ebms3SignalMessage.getError() == null || ebms3SignalMessage.getError().isEmpty()) {
-            LOGGER.debug("Response message contains no errors");
+            LOG.debug("Response message contains no errors");
             return ResponseStatus.OK;
         }
 
@@ -167,7 +180,6 @@ public class ResponseHandler {
 
         return ResponseStatus.WARNING;
     }
-
 
     public enum ResponseStatus {
         OK, WARNING, UNMARSHALL_ERROR

@@ -53,6 +53,9 @@ public class ErrorHandling extends AbstractBaseEntity {
     @XmlAttribute(name = "deliveryFailureNotifyProducer", required = true)
     @Column(name = "DELIVERY_FAIL_NOTIFY_PRODUCER")
     protected boolean deliveryFailureNotifyProducer;
+    @XmlAttribute(name = "processErrorNotifyProducer", required = false)
+    @Column(name = "PROCESS_ERROR_NOTIFY_PRODUCER")
+    protected boolean processErrorNotifyProducer;
 
     @Override
     public boolean equals(final Object o) {
@@ -156,6 +159,23 @@ public class ErrorHandling extends AbstractBaseEntity {
      */
     public void setDeliveryFailureNotifyProducer(final boolean value) {
         this.deliveryFailureNotifyProducer = value;
+    }
+
+
+    /**
+     * Gets the value of the processErrorNotifyProducer property.
+     * @return the value of the processErrorNotifyProducer property.
+     */
+    public boolean isProcessErrorNotifyProducer() {
+        return this.processErrorNotifyProducer;
+    }
+
+    /**
+     * Sets the value of the processErrorNotifyProducer property.
+     * @param value the new value of the processErrorNotifyProducer property.
+     */
+    public void setProcessErrorNotifyProducer(final boolean value) {
+        this.processErrorNotifyProducer = value;
     }
 
     public void init(final Configuration configuration) {
