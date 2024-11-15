@@ -30,7 +30,6 @@ public class TLSGenericSSLContextImpl implements TLSGenericSSLContext {
         this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
-    // TODO IB How can I use the list of supported TLS protocols here
     @Override
     public SSLContext getNewTLSGeneticSSLContext() throws NoSuchAlgorithmException, KeyManagementException {
         String sslProtocol = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TLS_GENERIC_SECURE_SOCKET_PROTOCOL);

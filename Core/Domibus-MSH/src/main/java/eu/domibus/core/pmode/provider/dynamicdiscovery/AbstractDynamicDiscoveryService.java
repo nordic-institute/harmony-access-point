@@ -77,7 +77,6 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         SECURITY_PROFILE_TRANSPORT_PROFILE_MAP.put(SecurityProfile.ECC, "bdxr-transport-ebms3-as4-EC-sample");
     }
 
-    // TODO IB replace this
     private final String[] SUPPORTED_SSL_PROTOCOLS = {"TLSv1.2", "TLSv1.3"};
 
     private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("^(?<scheme>.+?)::(?<value>.+)$");
