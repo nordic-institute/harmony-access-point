@@ -11,7 +11,7 @@ import javax.net.ssl.TrustManager;
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_SECURE_SOCKET_PROTOCOL;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_GENERIC_SECURE_SOCKET_PROTOCOL;
 
 /**
  * @author Ionut Breaz
@@ -30,9 +30,10 @@ public class TLSGenericSSLContextImpl implements TLSGenericSSLContext {
         this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
+    // TODO IB How can I use the list of supported TLS protocols here
     @Override
     public SSLContext getNewTLSGeneticSSLContext() throws NoSuchAlgorithmException, KeyManagementException {
-        String sslProtocol = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TLS_SECURE_SOCKET_PROTOCOL);
+        String sslProtocol = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TLS_GENERIC_SECURE_SOCKET_PROTOCOL);
         return getNewTLSGeneticSSLContext(sslProtocol);
     }
 
