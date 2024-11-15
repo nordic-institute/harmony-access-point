@@ -25,7 +25,6 @@ Domibus 5.2
 - Payload profile can be match with RegEx (only one per Payload Profile)
 - Payload profile with no specific attachment allowed (allow any)
 - Payload size can be limited with Payload.maxSize (Pmode)
-- ErrorHandling.processErrorNotifyProducer is optional (Pmode)
 Domibus 5.1.6
 - Add support for custom properties in the JMS plugin
 - Improved the information provided in the BUSINESS logs and added more codes.

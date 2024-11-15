@@ -29,7 +29,6 @@ Release checklist:
                     Attachments in PayloadProfile are now optional. 
                     Cid and MimeType allow regex value (ex: 'regex((cid):([A-Za-z0-9._-])*)') and only one Payload with regex definition is allowed per PayloadProfile
                     Update your Payload profile and Payload in the pMode if needed.
-                - In the Pmode, the boolean errorHandling.processErrorNotifyProducer was introduced and is optional. By default the value is 'true'
 ## Domibus 5.1.6 (from 5.1.5)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
