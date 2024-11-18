@@ -14,6 +14,7 @@ import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.UserMessageServiceHelper;
+import eu.domibus.core.crypto.TLSGenericSSLContextImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;
@@ -43,7 +44,10 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 
+import javax.net.ssl.SSLContext;
+import java.security.KeyManagementException;
 import java.security.KeyStore;
+import java.security.NoSuchAlgorithmException;
 import java.security.cert.X509Certificate;
 import java.time.OffsetDateTime;
 import java.util.*;
@@ -104,6 +108,9 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
     @Autowired
     private X509CertificateService x509CertificateService;
+
+    @Autowired
+    protected TLSGenericSSLContextImpl tlsGenericSSLContext;
 
     @Autowired
     protected ObjectProvider<SMPDocumentIdentifier> documentIdentifiers;
@@ -239,7 +246,9 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
             LOG.debug("Creating SMP client [{}] proxy.", (defaultProxy != null ? "with" : "without"));
 
             final IMetadataLocator metadataLocator = createMetadataLocator();
-            final DefaultURLFetcher urlFetcher = urlFetchers.getObject(domibusHttpRoutePlanner, defaultProxy);
+            SSLContext sslContext = tlsGenericSSLContext.getNewTLSGeneticSSLContext();
+            String[] supportedProtocols = tlsGenericSSLContext.getSupportedProtocols();
+            final DefaultURLFetcher urlFetcher = urlFetchers.getObject(domibusHttpRoutePlanner, defaultProxy, sslContext, supportedProtocols);
 
             final List<IExtension> smpDocumentExtensions = getSMPDocumentExtensions();
             LOG.debug("Using SMP document extensions [{}]", smpDocumentExtensions);
@@ -255,7 +264,7 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
                     .reader(metadataReader)
                     .provider(defaultProvider)
                     .build();
-        } catch (TechnicalException exc) {
+        } catch (TechnicalException | NoSuchAlgorithmException | KeyManagementException exc) {
             throw new ConfigurationException("Could not create smp client to fetch metadata from SMP", exc);
         }
     }

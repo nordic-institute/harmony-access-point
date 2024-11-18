@@ -203,16 +203,26 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         try {
             final MessageExchangeConfiguration userMessageExchangeContext =
                     securityProfile != null ? super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, true)
-                    : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
+                            : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
 
-            if (useDynamicDiscovery()) {
-                //the party was discovered a while ago and is still cached in the PMode memory and found above; we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
-                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
+            if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) {
+                //on the sending side only
+                Party receiverParty = this.getPartyByName(userMessageExchangeContext.getReceiverParty());
+                // only for dynamic parties
+                if (receiverParty.isDynamic()) {
+                    LOG.info("Checking public certificate for dynamic receiver party [{}]", receiverParty.getName());
+                    //the party was discovered a while ago and is still cached in the PMode memory and found above;
+                    // we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
+                    verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
+                } else {
+                    LOG.info("Receiver party [{}] is not dynamic, skipping the verification of the public certificate", receiverParty.getName());
+                }
             }
             return userMessageExchangeContext;
         } catch (final EbMS3Exception e) {
             if (useDynamicDiscovery()) {
-                LOG.info("PmodeKey/receiver public certificate not found, starting the dynamic discovery process: [{}]", e.getMessage());
+                LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
+                        + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
                 doDynamicDiscovery(userMessage, mshRole);
             } else {
                 LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
@@ -220,15 +230,14 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             }
         }
         LOG.debug("Recalling findUserMessageExchangeContext after the dynamic discovery");
-        return  securityProfile != null ?
+        return securityProfile != null ?
                 super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, false)
                 : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
     }
 
     protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
-        //get the party name eg blue_gw
+        //get the party name eg red_gw
         final String partyToNameValue = userMessageExchangeContext.getReceiverParty();
-
         String pModeKey = userMessageExchangeContext.getPmodeKey();
         LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
         //use parsePolicy method to use caching
@@ -572,7 +581,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     @Override
     protected synchronized void onAfterPModeUpdate(final Configuration persistedConfiguration) {
-        if(persistedConfiguration == null){
+        if (persistedConfiguration == null) {
             LOG.info("There is no persisted pMode, exit;");
             return;
         }

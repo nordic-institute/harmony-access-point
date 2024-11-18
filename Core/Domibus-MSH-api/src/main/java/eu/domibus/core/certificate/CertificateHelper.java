@@ -3,7 +3,7 @@ package eu.domibus.core.certificate;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
-import eu.domibus.api.pki.Pkcs11KeyStoreContentInfo;
+import eu.domibus.api.pki.HsmKeyStoreContentInfo;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FilenameUtils;
@@ -148,7 +148,7 @@ public class CertificateHelper {
 
     public KeyStoreContentInfo createPkcs11KeyStoreContentInfo(String storeName, String storeFileName, KeyStore keyStore,
                                                                String storePassword, String storeType, boolean allowChangingDiskStoreProps) {
-        Pkcs11KeyStoreContentInfo storeInfo = new Pkcs11KeyStoreContentInfo();
+        HsmKeyStoreContentInfo storeInfo = new HsmKeyStoreContentInfo();
         storeInfo.setName(storeName);
         storeInfo.setFileName(storeFileName);
         storeInfo.setKeyStore(keyStore);
