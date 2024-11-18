@@ -3,6 +3,7 @@ package eu.domibus.core.message;
 import com.codahale.metrics.MetricRegistry;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageHeaderType;
+import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.*;
 import eu.domibus.api.model.splitandjoin.MessageFragmentEntity;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
@@ -183,7 +184,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         SignalMessageResult signalMessageResult = null;
         try {
             signalMessageResult = as4ReceiptService.generateResponse(responseMessage, selfSendingFlag);
-        } catch (final SOAPException e) {
+        } catch (final SOAPException | UserMessageException e) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RECEIPT_FAILURE);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0201)

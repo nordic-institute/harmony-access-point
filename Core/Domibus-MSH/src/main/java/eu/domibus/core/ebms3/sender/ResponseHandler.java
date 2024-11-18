@@ -3,6 +3,7 @@ package eu.domibus.core.ebms3.sender;
 import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusDateTimeException;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.MSHRole;
@@ -81,15 +82,26 @@ public class ResponseHandler {
             ebms3Messaging = messageUtil.getMessagingWithDom(response);
             result.setResponseMessaging(ebms3Messaging);
         } catch (UserMessageException ex) {
-            throw EbMS3ExceptionBuilder
-                    .getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0301)
-                    .message("Receipt is missing")
-                    .refToMessageId(messageId)
-                    .mshRole(MSHRole.SENDING)
-                    .cause(ex)
-                    .build();
-        }  catch (SOAPException | DomibusDateTimeException ex) {
+            if (ex.getError() == DomibusCoreErrorCode.DOM_007) {
+                throw EbMS3ExceptionBuilder
+                        .getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0301)
+                        .message("Receipt is missing")
+                        .refToMessageId(messageId)
+                        .mshRole(MSHRole.SENDING)
+                        .cause(ex)
+                        .build();
+            } else {
+                throw EbMS3ExceptionBuilder
+                        .getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
+                        .message(ex.getMessage())
+                        .refToMessageId(messageId)
+                        .mshRole(MSHRole.SENDING)
+                        .cause(ex)
+                        .build();
+            }
+        } catch (SOAPException | DomibusDateTimeException ex) {
             throw EbMS3ExceptionBuilder
                     .getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
