@@ -426,6 +426,7 @@
         <!--Used in testing environment-->
         <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
         <vulnerabilityName>CVE-2024-47875</vulnerabilityName>
+        <vulnerabilityName>CVE-2024-48910</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -435,6 +436,7 @@
         <!--Used in testing environment-->
         <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
         <vulnerabilityName>CVE-2024-47875</vulnerabilityName>
+        <vulnerabilityName>CVE-2024-48910</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
