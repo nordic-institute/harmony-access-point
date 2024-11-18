@@ -100,6 +100,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_LOCATION = DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PREFIX + "location";
     String DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_TYPE = DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PREFIX + "type";
     String DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PASSWORD = DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PREFIX + "password";//NOSONAR
+    String DOMIBUS_SECURITY_TLS_GENERIC_SECURE_SOCKET_PROTOCOL = "domibus.security.tls.generic.secureSocketProtocol";
+    String DOMIBUS_SECURITY_TLS_GENERIC_SUPPORTED_PROTOCOLS = "domibus.security.tls.generic.supportedProtocols";
     String DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED = "domibus.auth.unsecureLoginAllowed";
     String DOMIBUS_CONSOLE_LOGIN_MAXIMUM_ATTEMPT = "domibus.console.login.maximum.attempt";
     String DOMIBUS_CONSOLE_LOGIN_SUSPENSION_TIME = "domibus.console.login.suspension.time";

@@ -27,6 +27,8 @@ import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.Dispatch;
 import javax.xml.ws.Holder;
 import java.io.IOException;
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -77,7 +79,7 @@ public class ReceiveMessageIT extends AbstractWSPluginTestIT {
     }
 
     @Test
-    public void testDeleteBatch() throws SOAPException, IOException, ParserConfigurationException, SAXException, InterruptedException {
+    public void testDeleteBatch() throws SOAPException, IOException, ParserConfigurationException, SAXException, InterruptedException, NoSuchAlgorithmException, KeyManagementException {
         String filename = "SOAPMessage2.xml";
         String messageId = UUID.randomUUID() + "@domibus.eu";
 
@@ -85,7 +87,7 @@ public class ReceiveMessageIT extends AbstractWSPluginTestIT {
         SOAPMessage reply = Mockito.mock(SOAPMessage.class);
         Mockito.when(dispatch.invoke(Mockito.any(SOAPMessage.class)))
                 .thenReturn(reply);
-        Mockito.when(wsPluginDispatchClientProvider.getClient(Mockito.any(String.class), Mockito.any(String.class)))
+        Mockito.when(wsPluginDispatchClientProvider.getClient(Mockito.any(String.class)))
                 .thenReturn(dispatch);
 
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
