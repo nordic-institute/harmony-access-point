@@ -99,18 +99,9 @@ public class HttpUtilImpl implements HttpUtil {
         HttpClientBuilder httpClientBuilder = HttpClients.custom();
         if (StringUtils.startsWith(url, "https")) {
             LOG.debug("Https client builder for [{}]", url);
-            httpClientBuilder.setSSLSocketFactory(getSSLConnectionSocketFactory());
+            final SSLConnectionSocketFactory sslConnectionSocketFactory = tlsGenericSSLContext.getNewSSLConnectionSocketFactory();
+            httpClientBuilder.setSSLSocketFactory(sslConnectionSocketFactory);
         }
         return httpClientBuilder;
-    }
-
-    protected SSLConnectionSocketFactory getSSLConnectionSocketFactory() throws NoSuchAlgorithmException, KeyManagementException {
-        SSLContext sslContext = tlsGenericSSLContext.getNewTLSGeneticSSLContext();
-        return new SSLConnectionSocketFactory(
-                sslContext,
-                null,
-                null,
-                new DefaultHostnameVerifier());
-
     }
 }

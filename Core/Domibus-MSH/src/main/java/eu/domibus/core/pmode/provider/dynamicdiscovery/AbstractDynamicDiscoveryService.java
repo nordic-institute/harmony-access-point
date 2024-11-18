@@ -77,8 +77,6 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         SECURITY_PROFILE_TRANSPORT_PROFILE_MAP.put(SecurityProfile.ECC, "bdxr-transport-ebms3-as4-EC-sample");
     }
 
-    private final String[] SUPPORTED_SSL_PROTOCOLS = {"TLSv1.2", "TLSv1.3"};
-
     private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("^(?<scheme>.+?)::(?<value>.+)$");
 
     @Autowired
@@ -249,7 +247,8 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
             final IMetadataLocator metadataLocator = createMetadataLocator();
             SSLContext sslContext = tlsGenericSSLContext.getNewTLSGeneticSSLContext();
-            final DefaultURLFetcher urlFetcher = urlFetchers.getObject(domibusHttpRoutePlanner, defaultProxy, sslContext, SUPPORTED_SSL_PROTOCOLS);
+            String[] supportedProtocols = tlsGenericSSLContext.getSupportedProtocols();
+            final DefaultURLFetcher urlFetcher = urlFetchers.getObject(domibusHttpRoutePlanner, defaultProxy, sslContext, supportedProtocols);
 
             final List<IExtension> smpDocumentExtensions = getSMPDocumentExtensions();
             LOG.debug("Using SMP document extensions [{}]", smpDocumentExtensions);

@@ -18,6 +18,7 @@ import org.apache.http.auth.AuthScope;
 import org.apache.http.auth.UsernamePasswordCredentials;
 import org.apache.http.client.CredentialsProvider;
 import org.apache.http.client.config.RequestConfig;
+import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
 import org.apache.http.impl.client.BasicCredentialsProvider;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
@@ -29,8 +30,6 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.web.client.RestTemplate;
-
-import javax.net.ssl.SSLContext;
 
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
@@ -116,9 +115,9 @@ public class EArchiveConfiguration {
                 .setSocketTimeout(timeout)
                 .build();
 
-        final SSLContext sslContext = tlsGenericSSLContext.getNewTLSGeneticSSLContext();
+        final SSLConnectionSocketFactory sslConnectionSocketFactory = tlsGenericSSLContext.getNewSSLConnectionSocketFactory();
         HttpClientBuilder clientBuilder = HttpClientBuilder.create()
-                .setSSLContext(sslContext)
+                .setSSLSocketFactory(sslConnectionSocketFactory)
                 .setDefaultRequestConfig(config);
 
 
