@@ -203,39 +203,38 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
 
 
 
-    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = TLS_CACHE, key = "#domainCode")
+    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = TLS_CACHE, key = "#currentDomainCode")
     @Override
-    public TLSClientParameters getTlsClientParameters(String domainCode) {
+    public TLSClientParameters getTlsClientParameters(String currentDomainCode) {
         final TLSClientParameters tlsClientParameters = new TLSClientParameters();
-
         KeyManager keyManager = null;
         final String tlsKeystoreFileLocation = tlsMshKeystorePersistenceInfo.getFileLocation();
         if (StringUtils.isNotBlank(tlsKeystoreFileLocation)) {
-            LOG.debug("Getting the KeyManager from location [{}] for domain [{}].", tlsKeystoreFileLocation, domainCode);
+            LOG.debug("Getting the KeyManager from location [{}] for domain [{}].", tlsKeystoreFileLocation, currentDomainCode);
             keyManager = getKeyManager();
             if (keyManager != null) {
-                LOG.debug("Adding the key manager on the TLS client parameters for domain [{}].", domainCode);
+                LOG.debug("Adding the key manager on the TLS client parameters for domain [{}].", currentDomainCode);
                 tlsClientParameters.setKeyManagers(new KeyManager[]{keyManager});
             }
         }
 
         if (tlsMshTrustManager != null) {
-            LOG.debug("Adding the trust manager on the TLS Msh client parameters for domain [{}].", domainCode);
+            LOG.debug("Adding the trust manager on the TLS Msh client parameters for domain [{}].", currentDomainCode);
             tlsClientParameters.setTrustManagers(new TrustManager[]{tlsMshTrustManager});
         }
 
         if (keyManager == null && tlsMshTrustManager == null) {
-            LOG.debug("No TLS Msh keyManager and trustManager found for domain [{}].", domainCode);
+            LOG.debug("No TLS Msh keyManager and trustManager found for domain [{}].", currentDomainCode);
             return null;
         }
 
-        final Domain domain = domainService.getDomain(domainCode);
-        boolean disableCNCheck = domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK);
-        LOG.debug("Setting disableCNCheck to [{}] for domain [{}].", disableCNCheck, domainCode);
+        final Domain currentDomain = domainService.getDomain(currentDomainCode);
+        boolean disableCNCheck = domibusPropertyProvider.getBooleanProperty(currentDomain, DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK);
+        LOG.debug("Setting disableCNCheck to [{}] for domain [{}].", disableCNCheck, currentDomainCode);
         tlsClientParameters.setDisableCNCheck(disableCNCheck);
 
-        String secureSecureSocketProtocol = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TLS_SECURE_SOCKET_PROTOCOL);
-        LOG.debug("Setting secureSocketProtocol to [{}] for domain [{}].", secureSecureSocketProtocol, domainCode);
+        String secureSecureSocketProtocol = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_SECURITY_TLS_SECURE_SOCKET_PROTOCOL);
+        LOG.debug("Setting secureSocketProtocol to [{}] for domain [{}].", secureSecureSocketProtocol, currentDomainCode);
         tlsClientParameters.setSecureSocketProtocol(secureSecureSocketProtocol);
 
         final List<String> includedCipherSuites = getIncludedCipherSuites();
@@ -244,12 +243,12 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             FiltersType cipherSuitesFilterType = new FiltersType();
 
             if (CollectionUtils.isNotEmpty(excludedCipherSuites)) {
-                LOG.debug("Setting includedCipherSuites to [{}] for domain [{}].", includedCipherSuites, domainCode);
+                LOG.debug("Setting includedCipherSuites to [{}] for domain [{}].", includedCipherSuites, currentDomainCode);
 
                 cipherSuitesFilterType.getExclude().addAll(excludedCipherSuites);
             }
             if (CollectionUtils.isNotEmpty(includedCipherSuites)) {
-                LOG.debug("Setting excludedCipherSuites to [{}] for domain [{}].", excludedCipherSuites, domainCode);
+                LOG.debug("Setting excludedCipherSuites to [{}] for domain [{}].", excludedCipherSuites, currentDomainCode);
                 cipherSuitesFilterType.getInclude().addAll(includedCipherSuites);
             }
             tlsClientParameters.setCipherSuitesFilter(cipherSuitesFilterType);

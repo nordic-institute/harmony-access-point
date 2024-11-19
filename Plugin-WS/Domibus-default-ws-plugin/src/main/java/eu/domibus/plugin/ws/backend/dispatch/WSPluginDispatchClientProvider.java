@@ -1,7 +1,9 @@
 package eu.domibus.plugin.ws.backend.dispatch;
 
+import eu.domibus.ext.domain.DomainDTO;
+import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.ProxyCxfUtilExtService;
-import eu.domibus.ext.services.TLSMshReaderExtService;
+import eu.domibus.ext.services.TLSGenericReaderExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
@@ -15,10 +17,13 @@ import org.apache.cxf.transports.http.configuration.HTTPClientPolicy;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import javax.net.ssl.SSLContext;
 import javax.xml.namespace.QName;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.Dispatch;
 import javax.xml.ws.soap.SOAPBinding;
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.Executor;
 
 import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.*;
@@ -41,25 +46,30 @@ public class WSPluginDispatchClientProvider {
     public static final QName PORT_NAME = new QName(NAMESPACE_DOMIBUS, "wsplugin-dispatch");
 
     private final Executor executor;
-    private final TLSMshReaderExtService tlsMshReaderDelegate;
+    private final TLSGenericReaderExtService tlsGenericReaderExtService;
     private final ProxyCxfUtilExtService proxyUtilExtService;
     private final WSPluginPropertyManager wsPluginPropertyManager;
     private final LoggingFeature wsLoggingFeature;
+    private final DomainContextExtService domainContextExtService;
 
     public WSPluginDispatchClientProvider(@Qualifier(DOMIBUS_TASK_EXECUTOR_BEAN_NAME) Executor executor,
-                                          TLSMshReaderExtService tlsMshReaderDelegate,
+                                          TLSGenericReaderExtService tlsGenericReaderExtService,
                                           ProxyCxfUtilExtService proxyUtilExtService,
                                           WSPluginPropertyManager wsPluginPropertyManager,
-                                          @Qualifier("wsLoggingFeature") LoggingFeature wsLoggingFeature) {
+                                          @Qualifier("wsLoggingFeature") LoggingFeature wsLoggingFeature,
+                                          DomainContextExtService domainContextExtService) {
         this.executor = executor;
-        this.tlsMshReaderDelegate = tlsMshReaderDelegate;
+        this.tlsGenericReaderExtService = tlsGenericReaderExtService;
         this.proxyUtilExtService = proxyUtilExtService;
         this.wsPluginPropertyManager = wsPluginPropertyManager;
         this.wsLoggingFeature = wsLoggingFeature;
+        this.domainContextExtService = domainContextExtService;
     }
 
-    public Dispatch<SOAPMessage> getClient(String domain, String endpoint) {
-        LOG.debug("Getting the dispatch client for ws plugin endpoint [{}] on domain [{}]", endpoint, domain);
+    public Dispatch<SOAPMessage> getClient(String endpoint) throws NoSuchAlgorithmException, KeyManagementException {
+        DomainDTO currentDomain = domainContextExtService.getCurrentDomain();
+        String currentDomainCode = currentDomain.getCode();
+        LOG.debug("Getting the dispatch client for ws plugin endpoint [{}] on domain [{}]", endpoint, currentDomainCode);
 
         final Dispatch<SOAPMessage> dispatch = createWSServiceDispatcher(endpoint);
         final Client client = ((DispatchImpl<SOAPMessage>) dispatch).getClient();
@@ -70,14 +80,14 @@ public class WSPluginDispatchClientProvider {
         setHttpClientPolicy(httpClientPolicy);
 
         if (endpoint.startsWith("https://")) {
-            final TLSClientParameters params = tlsMshReaderDelegate.getTlsClientParameters(domain);
-            if (params != null) {
-                httpConduit.setTlsClientParameters(params);
-            }
+            final SSLContext sslContext = tlsGenericReaderExtService.getTLSGeneticSSLContext();
+            final TLSClientParameters params = new TLSClientParameters();
+            params.setSslContext(sslContext);
+            httpConduit.setTlsClientParameters(params);
         }
 
         proxyUtilExtService.configureProxy(httpClientPolicy, httpConduit);
-        LOG.debug("END getting the dispatch client for ws plugin endpoint [{}] on domain [{}]", endpoint, domain);
+        LOG.debug("END getting the dispatch client for ws plugin endpoint [{}] on domain [{}]", endpoint, currentDomainCode);
 
         return dispatch;
     }

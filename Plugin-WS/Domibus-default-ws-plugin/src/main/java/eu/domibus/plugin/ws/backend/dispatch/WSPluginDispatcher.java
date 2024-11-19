@@ -14,6 +14,8 @@ import javax.xml.ws.Dispatch;
 import javax.xml.ws.WebServiceException;
 import javax.xml.ws.handler.MessageContext;
 import java.net.ConnectException;
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
 import static org.apache.commons.lang3.StringUtils.isNoneBlank;
@@ -26,26 +28,21 @@ import static org.apache.commons.lang3.StringUtils.isNoneBlank;
 public class WSPluginDispatcher {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(WSPluginDispatcher.class);
-    private final DomainContextExtService domainContextExtService;
 
     private final WSPluginDispatchClientProvider wsPluginDispatchClientProvider;
     private final WSPluginPropertyManager wsPluginPropertyManager;
 
-    public WSPluginDispatcher(DomainContextExtService domainContextExtService,
-                              WSPluginDispatchClientProvider wsPluginDispatchClientProvider,
+    public WSPluginDispatcher(WSPluginDispatchClientProvider wsPluginDispatchClientProvider,
                               WSPluginPropertyManager wsPluginPropertyManager) {
-        this.domainContextExtService = domainContextExtService;
         this.wsPluginDispatchClientProvider = wsPluginDispatchClientProvider;
         this.wsPluginPropertyManager = wsPluginPropertyManager;
     }
 
     public SOAPMessage dispatch(final SOAPMessage soapMessage, String endpoint) {
-        DomainDTO domain = domainContextExtService.getCurrentDomain();
-
-        final Dispatch<SOAPMessage> dispatch = wsPluginDispatchClientProvider.getClient(domain.getCode(), endpoint);
-
         final SOAPMessage result;
         try {
+            final Dispatch<SOAPMessage> dispatch = wsPluginDispatchClientProvider.getClient(endpoint);
+
             // adding basic authentication when notifying C4 via push events
             String username = wsPluginPropertyManager.getKnownPropertyValue(WSPluginPropertyManager.DISPATCHER_PUSH_AUTH_USERNAME);
             String password = wsPluginPropertyManager.getKnownPropertyValue(WSPluginPropertyManager.DISPATCHER_PUSH_AUTH_PASSWORD);
@@ -70,6 +67,8 @@ public class WSPluginDispatcher {
                 exception = new WebServiceException("Error dispatching message to [" + endpoint + "]: possible reason is that the receiver is not available", e);
             }
             throw new WSPluginException("Error dispatching message to " + endpoint, exception);
+        } catch (NoSuchAlgorithmException | KeyManagementException e) {
+            throw new WSPluginException("Error getting TLS Generic configuration for dispatching message to " + endpoint, e);
         }
         return result;
     }

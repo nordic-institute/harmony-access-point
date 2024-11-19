@@ -6,7 +6,6 @@ import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.security.TrustStoreEntry;
 import org.apache.cxf.configuration.jsse.TLSClientParameters;
 
-import java.security.KeyStore;
 import java.util.List;
 
 /**
@@ -73,5 +72,5 @@ public interface TLSMshCertificateManager extends DomainsAware {
      */
     void resetTLSTruststore();
 
-    TLSClientParameters getTlsClientParameters(String domainCode);
+    TLSClientParameters getTlsClientParameters(String currentDomainCode);
 }
