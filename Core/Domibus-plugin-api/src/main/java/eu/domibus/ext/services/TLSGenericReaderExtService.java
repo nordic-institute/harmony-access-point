@@ -15,5 +15,5 @@ public interface TLSGenericReaderExtService {
     /**
      * Returns a new {@link SSLContext} that uses the TLS Generic truststore from Domibus for the current domain.
      */
-    SSLContext getTLSGeneticSSLContext() throws NoSuchAlgorithmException, KeyManagementException;
+    SSLContext getTLSGenericSSLContext() throws NoSuchAlgorithmException, KeyManagementException;
 }

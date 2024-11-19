@@ -15,9 +15,9 @@ public interface TLSGenericSSLContext {
 
     SSLConnectionSocketFactory getNewSSLConnectionSocketFactory(String sslProtocol, String[] supportedProtocols) throws NoSuchAlgorithmException, KeyManagementException;
 
-    SSLContext getNewTLSGeneticSSLContext() throws NoSuchAlgorithmException, KeyManagementException;
+    SSLContext getNewTLSGenericSSLContext() throws NoSuchAlgorithmException, KeyManagementException;
 
-    SSLContext getNewTLSGeneticSSLContext(String sslProtocol) throws NoSuchAlgorithmException, KeyManagementException;
+    SSLContext getNewTLSGenericSSLContext(String sslProtocol) throws NoSuchAlgorithmException, KeyManagementException;
 
     String[] getSupportedProtocols();
 }

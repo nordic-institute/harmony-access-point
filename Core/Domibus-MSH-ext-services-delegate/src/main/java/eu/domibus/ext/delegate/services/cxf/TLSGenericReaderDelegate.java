@@ -25,7 +25,7 @@ public class TLSGenericReaderDelegate implements TLSGenericReaderExtService {
     }
 
     @Override
-    public SSLContext getTLSGeneticSSLContext() throws NoSuchAlgorithmException, KeyManagementException {
-        return tlsGenericSSLContext.getNewTLSGeneticSSLContext();
+    public SSLContext getTLSGenericSSLContext() throws NoSuchAlgorithmException, KeyManagementException {
+        return tlsGenericSSLContext.getNewTLSGenericSSLContext();
     }
 }

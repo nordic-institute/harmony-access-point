@@ -43,7 +43,7 @@ public class TLSGenericSSLContextImpl implements TLSGenericSSLContext {
 
     @Override
     public SSLConnectionSocketFactory getNewSSLConnectionSocketFactory(String sslProtocol, String[] supportedProtocols) throws NoSuchAlgorithmException, KeyManagementException {
-        SSLContext sslContext = getNewTLSGeneticSSLContext(sslProtocol);
+        SSLContext sslContext = getNewTLSGenericSSLContext(sslProtocol);
         return new SSLConnectionSocketFactory(
                 sslContext,
                 supportedProtocols,
@@ -52,13 +52,13 @@ public class TLSGenericSSLContextImpl implements TLSGenericSSLContext {
     }
 
     @Override
-    public SSLContext getNewTLSGeneticSSLContext() throws NoSuchAlgorithmException, KeyManagementException {
+    public SSLContext getNewTLSGenericSSLContext() throws NoSuchAlgorithmException, KeyManagementException {
         String sslProtocol = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TLS_GENERIC_SECURE_SOCKET_PROTOCOL);
-        return getNewTLSGeneticSSLContext(sslProtocol);
+        return getNewTLSGenericSSLContext(sslProtocol);
     }
 
     @Override
-    public SSLContext getNewTLSGeneticSSLContext(String sslProtocol) throws NoSuchAlgorithmException, KeyManagementException {
+    public SSLContext getNewTLSGenericSSLContext(String sslProtocol) throws NoSuchAlgorithmException, KeyManagementException {
         try {
             SSLContext sslContext = SSLContext.getInstance(sslProtocol);
             sslContext.init(null, new TrustManager[]{tlsGenericTrustManager}, null);
