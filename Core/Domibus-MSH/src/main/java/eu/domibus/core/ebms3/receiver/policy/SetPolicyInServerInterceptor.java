@@ -26,7 +26,6 @@ import eu.domibus.core.message.UserMessageErrorCreator;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
-import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.io.IOUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
@@ -86,7 +85,6 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
     }
 
     @Override
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     public void handleMessage(SoapMessage message) throws Fault {
         String policyName = null;
         String messageId = null;
