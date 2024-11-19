@@ -1495,7 +1495,6 @@
             <column name="BUSINESS_ERROR_NOTIFY_CONSUMER" type="BOOLEAN"/>
             <column name="BUSINESS_ERROR_NOTIFY_PRODUCER" type="BOOLEAN"/>
             <column name="DELIVERY_FAIL_NOTIFY_PRODUCER" type="BOOLEAN"/>
-            <column name="PROCESS_ERROR_NOTIFY_PRODUCER" type="BOOLEAN" defaultValueBoolean="true"/>
             <column name="ERROR_AS_RESPONSE" type="BOOLEAN"/>
             <column name="NAME" type="VARCHAR(255)"/>
             <column name="FK_BUSINESSPROCESS" type="BIGINT"/>
@@ -3060,6 +3059,12 @@
         </sql>
     </changeSet>
 
+    <changeSet dbms="mysql" author="idragusa" id="EDELIVERY-11509"> <!-- oracle creates index for the unique constraint -->
+        <createIndex indexName="IDX_SIG_MESS_SIGNAL_MESS_ID" tableName="TB_SIGNAL_MESSAGE">
+            <column name="SIGNAL_MESSAGE_ID"/>
+        </createIndex>
+    </changeSet>
+
     <changeSet author="Cosmin Baciu" id="EDELIVERY-12066">
         <createTable tableName="TB_DDC_LOOKUP">
             <column name="ID_PK" type="BIGINT" autoIncrement="true">
@@ -3117,13 +3122,6 @@
             <column name="DDC_LOOKUP_TIME"/>
         </createIndex>
     </changeSet>
-
-    <changeSet dbms="mysql" author="idragusa" id="EDELIVERY-11509"> <!-- oracle creates index for the unique constraint -->
-        <createIndex indexName="IDX_SIG_MESS_SIGNAL_MESS_ID" tableName="TB_SIGNAL_MESSAGE">
-            <column name="SIGNAL_MESSAGE_ID"/>
-        </createIndex>
-    </changeSet>
-
     <changeSet dbms="mysql" author="Cosmin Baciu" id="12066-1"> <!-- oracle creates index for the unique constraint -->
         <createIndex indexName="IDX_DDC_FINAL_RECIPIENT" tableName="TB_DDC_LOOKUP">
             <column name="FINAL_RECIPIENT"/>
