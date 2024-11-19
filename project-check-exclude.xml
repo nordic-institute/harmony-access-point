@@ -205,6 +205,9 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <cve>CVE-2024-6762</cve>
+        <cve>CVE-2024-8184</cve>
+        <cve>CVE-2024-6763</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -214,6 +217,9 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <cve>CVE-2024-6762</cve>
+        <cve>CVE-2024-8184</cve>
+        <cve>CVE-2024-6763</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -223,6 +229,9 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <cve>CVE-2024-6762</cve>
+        <cve>CVE-2024-8184</cve>
+        <cve>CVE-2024-6763</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -245,6 +254,9 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <cve>CVE-2024-6762</cve>
+        <cve>CVE-2024-8184</cve>
+        <cve>CVE-2024-6763</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -254,6 +266,9 @@
         <!-- jetty-server is not used in production - used in tests -->
         <cve>CVE-2023-36478</cve>
         <cve>CVE-2023-44487</cve>
+        <cve>CVE-2024-6762</cve>
+        <cve>CVE-2024-8184</cve>
+        <cve>CVE-2024-6763</cve>
     </suppress>
 
     <suppress>
