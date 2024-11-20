@@ -80,7 +80,7 @@ public class WSPluginDispatchClientProvider {
         setHttpClientPolicy(httpClientPolicy);
 
         if (endpoint.startsWith("https://")) {
-            final SSLContext sslContext = tlsGenericReaderExtService.getTLSGeneticSSLContext();
+            final SSLContext sslContext = tlsGenericReaderExtService.getTLSGenericSSLContext();
             final TLSClientParameters params = new TLSClientParameters();
             params.setSslContext(sslContext);
             httpConduit.setTlsClientParameters(params);

@@ -2,6 +2,7 @@ package eu.domibus.ext.services;
 
 import javax.net.ssl.SSLContext;
 import java.security.KeyManagementException;
+import java.security.KeyStore;
 import java.security.NoSuchAlgorithmException;
 
 /**
@@ -15,5 +16,9 @@ public interface TLSGenericReaderExtService {
     /**
      * Returns a new {@link SSLContext} that uses the TLS Generic truststore from Domibus for the current domain.
      */
-    SSLContext getTLSGeneticSSLContext() throws NoSuchAlgorithmException, KeyManagementException;
+    SSLContext getTLSGenericSSLContext() throws NoSuchAlgorithmException, KeyManagementException;
+
+    KeyStore getTLSGenericTruststore();
+
+    boolean useCacertsWithTLSGenericTruststore();
 }

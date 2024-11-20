@@ -246,7 +246,7 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
             LOG.debug("Creating SMP client [{}] proxy.", (defaultProxy != null ? "with" : "without"));
 
             final IMetadataLocator metadataLocator = createMetadataLocator();
-            SSLContext sslContext = tlsGenericSSLContext.getNewTLSGeneticSSLContext();
+            SSLContext sslContext = tlsGenericSSLContext.getNewTLSGenericSSLContext();
             String[] supportedProtocols = tlsGenericSSLContext.getSupportedProtocols();
             final DefaultURLFetcher urlFetcher = urlFetchers.getObject(domibusHttpRoutePlanner, defaultProxy, sslContext, supportedProtocols);
 
