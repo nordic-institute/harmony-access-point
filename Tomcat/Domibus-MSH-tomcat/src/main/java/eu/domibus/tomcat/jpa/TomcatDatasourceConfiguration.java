@@ -7,10 +7,8 @@ import eu.domibus.core.jpa.BaseDatasourceConfiguration;
 import eu.domibus.core.property.PrimitivePropertyTypesManager;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.tomcat.environment.NoH2DatabaseCondition;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 
 import javax.sql.DataSource;
@@ -22,7 +20,6 @@ import static org.apache.commons.lang3.time.DateUtils.MILLIS_PER_SECOND;
  * @author Cosmin Baciu
  * @since 4.0
  */
-@Conditional(NoH2DatabaseCondition.class)
 @Configuration
 public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TomcatDatasourceConfiguration.class);
@@ -76,6 +73,7 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
         dataSource.setUsername(user);
 
         final String password = domibusPropertyProvider.getProperty(datasourcePassword); //NOSONAR
+
         dataSource.setPassword(password);
 
         final Integer maxLifetimeInSecs = domibusPropertyProvider.getIntegerProperty(datasourceMaxLifetime);
