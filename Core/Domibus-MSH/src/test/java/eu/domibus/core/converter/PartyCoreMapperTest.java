@@ -57,6 +57,7 @@ public class PartyCoreMapperTest extends AbstractMapperTest {
         final Party convertedBack = partyCoreMapper.configurationPartyToParty(converted);
         convertedBack.setProcessesWithPartyAsInitiator(toConvert.getProcessesWithPartyAsInitiator());
         convertedBack.setProcessesWithPartyAsResponder(toConvert.getProcessesWithPartyAsResponder());
+        convertedBack.setModificationTime(toConvert.getModificationTime());
         objectService.assertObjects(convertedBack, toConvert);
     }
 

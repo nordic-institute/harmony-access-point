@@ -127,7 +127,7 @@ public class RetryDefaultServiceTest {
             userMessage.getMessageId();
             result = messageId;
 
-            userMessageDao.findByEntityId(messageEntityId);
+            userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
 
             updateRetryLoggingService.getLegConfiguration(userMessage);
@@ -163,7 +163,7 @@ public class RetryDefaultServiceTest {
             userMessage.getMessageId();
             result = messageId;
 
-            userMessageDao.findByEntityId(messageEntityId);
+            userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
 
             updateRetryLoggingService.getLegConfiguration(userMessage);

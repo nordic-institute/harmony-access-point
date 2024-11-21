@@ -74,7 +74,6 @@ import java.io.StringWriter;
 import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static eu.domibus.test.common.DomibusMTTestDatasourceConfiguration.ALL_DOMAINS;
@@ -269,7 +268,7 @@ public abstract class AbstractIT {
 
     protected void createSuperUser() {
         final List<User> usersWithFilters = superUserManagementService.findUsersWithFilters(AuthRole.ROLE_AP_ADMIN, TEST_SUPER_USERNAME, null, 0, 10);
-        if (usersWithFilters.size() > 0) {
+        if (!usersWithFilters.isEmpty()) {
             return;
         }
 
@@ -286,7 +285,7 @@ public abstract class AbstractIT {
 
     protected void createUser() {
         final List<User> usersWithFilters = userManagementService.findUsersWithFilters(AuthRole.ROLE_USER, TEST_ROLE_USER_USERNAME, null, 0, 10);
-        if (usersWithFilters.size() > 0) {
+        if (!usersWithFilters.isEmpty()) {
             return;
         }
 
@@ -366,11 +365,11 @@ public abstract class AbstractIT {
 
     public void deleteCurrentPMode() {
         try {
-            if(configurationDAO.configurationExists()) {
+            if (configurationDAO.configurationExists()) {
                 configurationDAO.delete(configurationDAO.read());
             }
             ConfigurationRaw currentRawConfiguration = configurationRawDAO.getCurrentRawConfiguration();
-            if(currentRawConfiguration != null) {
+            if (currentRawConfiguration != null) {
                 configurationRawDAO.deleteById(currentRawConfiguration.getEntityId());
             }
         } catch (Exception ex) {
@@ -485,7 +484,7 @@ public abstract class AbstractIT {
         try {
             return objectMapper.writeValueAsString(obj);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new IllegalStateException(e);
         }
     }
 
@@ -498,8 +497,7 @@ public abstract class AbstractIT {
         if (CollectionUtils.isEmpty(userMessages)) {
             return;
         }
-        final List<String> userMessageIds = userMessages.stream().map(userMessage -> userMessage.getMessageId()).collect(Collectors.toList());
-        deleteAllMessages(userMessageIds.toArray(new String[0]));
+        deleteAllMessages(userMessages.stream().map(UserMessage::getMessageId).toArray(String[]::new));
     }
 
     protected byte[] getKeystoreContentForDomainFromClasspath(String resourceName, Domain domain) throws IOException {
@@ -510,7 +508,7 @@ public abstract class AbstractIT {
     protected byte[] getResourceFromClasspath(String resourceClasspathLocation) throws IOException {
         final InputStream contentInputStream = this.getClass().getClassLoader().getResourceAsStream(resourceClasspathLocation);
         if (contentInputStream == null) {
-            throw new RuntimeException("Could not get resource from classpath [" + resourceClasspathLocation + "]");
+            throw new IOException("Could not get resource from classpath [" + resourceClasspathLocation + "]");
         }
         return IOUtils.toByteArray(contentInputStream);
     }
