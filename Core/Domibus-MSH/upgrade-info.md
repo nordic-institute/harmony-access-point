@@ -34,7 +34,7 @@ Release checklist:
                 - The TLS truststore settings were moved in Domibus
                     - Use domibus.security.tls.generic.truststore.location from domibus.properties instead of domibus.dss.ssl.trust.store.path from authentication-dss-extension.properties
                     - Use domibus.security.tls.generic.truststore.password from domibus.properties instead of domibus.dss.ssl.trust.store.password from authentication-dss-extension.properties
-                    - Use domibus.security.tls.generic.truststore.type from domibus.properties instead of domibus.security.tls.generic.truststore.type from authentication-dss-extension.properties
+                    - Use domibus.security.tls.generic.truststore.type from domibus.properties instead of domibus.dss.ssl.trust.store.type from authentication-dss-extension.properties
                     - Be sure domibus property domibus.security.tls.generic.use.cacerts is set to true to allow use of cacerts together with the TLS  
 ## Domibus 5.1.6 (from 5.1.5)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
