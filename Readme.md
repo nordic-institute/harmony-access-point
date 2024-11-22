@@ -123,7 +123,11 @@ How to install and run Domibus can be read in the Quick Start Guide and more adv
 
 ### H2 Configuration
 
-In the particular case of running a H2 database with Domibus, instead of MySQL or Oracle, here is an example of configuration
+Be aware the use of H2 is not recommended for production. This implementation should be restricted for testing and development.
+
+In the particular case of running a H2 database with Domibus, instead of MySQL or Oracle, here is an example of configuration.
+Only single tenancy had been tested with this configuration.
+
 1. Prepare the files (for example in the folder ${domibus.config.location}/db)
    - h2-*.jar (from [h2 jar](http://www.h2database.com/html/download.html))
    - folder `sql-script` containing the files h2-{domibus-version}.ddl and h2-{domibus-version}-data.ddl (available here: [domibus scripts](https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/Domibus+database+installation+and+upgrade+scripts))
