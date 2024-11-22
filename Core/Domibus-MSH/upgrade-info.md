@@ -29,6 +29,13 @@ Release checklist:
                     Attachments in PayloadProfile are now optional. 
                     Cid and MimeType allow regex value (ex: 'regex((cid):([A-Za-z0-9._-])*)') and only one Payload with regex definition is allowed per PayloadProfile
                     Update your Payload profile and Payload in the pMode if needed.
+#### DSS only
+                - Replace the default DSS extension jar into "/domibus/conf/domibus/extensions/lib"
+                - The TLS truststore settings were moved in Domibus
+                    - Use domibus.security.tls.generic.truststore.location from domibus.properties instead of domibus.dss.ssl.trust.store.path from authentication-dss-extension.properties
+                    - Use domibus.security.tls.generic.truststore.password from domibus.properties instead of domibus.dss.ssl.trust.store.password from authentication-dss-extension.properties
+                    - Use domibus.security.tls.generic.truststore.type from domibus.properties instead of domibus.dss.ssl.trust.store.type from authentication-dss-extension.properties
+                    - Be sure domibus property domibus.security.tls.generic.use.cacerts is set to true to allow use of cacerts together with the TLS  
 ## Domibus 5.1.6 (from 5.1.5)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
