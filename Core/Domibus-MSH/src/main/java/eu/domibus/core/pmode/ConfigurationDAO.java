@@ -119,9 +119,10 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
             // we need this here because, when we add a party, after persisting, we call refresh,
             // which, in turn, calls readEager, which fails on unique constraint violation if we already had some parties in the table
             // because it seems that hibernate does not delete the existing parties before trying to insert the new ones
-//            flush();
+            flush();
         }
         this.create(configuration);
+        flush();
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
