@@ -544,8 +544,8 @@ public class UserMessageDefaultService implements UserMessageService {
         LOG.debug("Deleting message [{}]", messageId);
 
         //add messageId to MDC map
-        addMessageIdToMDC(messageId);
         final UserMessageLog userMessageLog = userMessageLogService.findByMessageIdSafely(messageId, mshRole);
+        addMessageIdToMDC(messageId, userMessageLog.getEntityId());
         final SignalMessage signalMessage = signalMessageDao.findByUserMessageIdWithUserMessage(messageId, mshRole);
         final UserMessage userMessage = getUserMessage(messageId, signalMessage, userMessageLog);
         notifyMessageDeletedAndClearPayload(userMessageLog, userMessage);
@@ -559,21 +559,28 @@ public class UserMessageDefaultService implements UserMessageService {
 
     protected void findAndSetFinalStatusMessageAsDeleted(UserMessageLog userMessageLog) {
         String messageId = userMessageLog.getUserMessage().getMessageId();
+        Long entityId = userMessageLog.getUserMessage().getEntityId();
         MSHRole mshRole = userMessageLog.getUserMessage().getMshRole().getRole();
         LOG.debug("Deleting message in final status [{}]", messageId);
-        addMessageIdToMDC(messageId);
+        addMessageIdToMDC(messageId, entityId);
 
         final SignalMessage signalMessage = signalMessageDao.findByUserMessageIdWithUserMessage(messageId, mshRole);
         final UserMessage userMessage = getUserMessage(messageId, signalMessage, userMessageLog);
         notifyMessageDeletedAndClearPayload(userMessageLog, userMessage);
         userMessageLogService.setMessageAsDeleted(userMessage, userMessageLog);
         userMessageLogService.setSignalMessageAsDeleted(signalMessage);
+
+        LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
+        LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID);
     }
 
-    protected void addMessageIdToMDC(String messageId) {
+    protected void addMessageIdToMDC(String messageId, Long entityId) {
         //add messageId to MDC map
         if (isNotBlank(messageId)) {
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+        }
+        if (entityId != null) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(entityId));
         }
     }
 

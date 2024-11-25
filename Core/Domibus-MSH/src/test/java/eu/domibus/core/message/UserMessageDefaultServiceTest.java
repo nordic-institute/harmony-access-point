@@ -393,6 +393,9 @@ public class UserMessageDefaultServiceTest {
             userMessageLogService.findByMessageIdSafely(messageId, MSHRole.SENDING);
             result = userMessageLog;
 
+            userMessageLog.getEntityId();
+            result = 42L;
+
             signalMessageDao.findByUserMessageIdWithUserMessage(messageId, MSHRole.SENDING);
             result = signalMessage;
 
@@ -426,6 +429,9 @@ public class UserMessageDefaultServiceTest {
 
             signalMessageDao.findByUserMessageIdWithUserMessage(messageId, MSHRole.SENDING);
             result = null;
+
+            userMessageLog.getEntityId();
+            result = 42L;
 
             userMessageLog.getUserMessage();
             result = userMessage;

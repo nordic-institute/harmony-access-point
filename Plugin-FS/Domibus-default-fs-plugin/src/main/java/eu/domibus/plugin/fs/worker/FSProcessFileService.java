@@ -74,11 +74,9 @@ public class FSProcessFileService {
                 FSMessage message = new FSMessage(fsPayloads, metadata);
                 String messageId = backendFSPlugin.submit(message);
 
-                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
                 LOG.info("Message [{}] submitted: [{}]", messageId, processableFile.getName());
-
             } else {
-                LOG.error("Metadata file is missing for " + processableFile.getName().getURI());
+                LOG.error("Metadata file is missing for [{}]", processableFile.getName().getURI());
             }
         }
     }

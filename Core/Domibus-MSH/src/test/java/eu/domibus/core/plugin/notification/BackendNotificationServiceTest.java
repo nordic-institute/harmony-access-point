@@ -527,6 +527,9 @@ public class BackendNotificationServiceTest {
             userMessage.getMessageId();
             result = messageId;
 
+            userMessage.getEntityId();
+            result = 42L;
+
             userMessage.getMshRole().getRole();
             result = role;
         }};

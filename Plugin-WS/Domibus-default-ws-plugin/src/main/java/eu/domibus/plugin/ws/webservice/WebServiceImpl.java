@@ -135,6 +135,7 @@ public class WebServiceImpl implements WebServicePluginInterface {
     @Override
     @Timer(clazz = WebServiceImpl.class, value = "submitMessage")
     @Counter(clazz = WebServiceImpl.class, value = "submitMessage")
+    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     public SubmitResponse submitMessage(SubmitRequest submitRequest, Messaging ebMSHeaderInfo) throws SubmitMessageFault {
         LOG.debug("Received message");
 

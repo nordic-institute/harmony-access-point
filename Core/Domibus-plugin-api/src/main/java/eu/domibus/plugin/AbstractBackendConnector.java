@@ -27,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 
+import static java.lang.String.valueOf;
+
 /**
  * Base class for implementing plugins
  *
@@ -76,6 +78,7 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
             final Submission messageData = getMessageSubmissionTransformer().transformToSubmission(message);
             final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(messageData, this.getName());
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageSubmitResult.getAs4MessageId());
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, valueOf(messageSubmitResult.getMessageEntityId()));
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SUBMITTED, messageData.getFirstFromPartyId(), messageData.getFirstToPartyId());
             return messageSubmitResult;
         } catch (IllegalArgumentException iaEx) {
@@ -121,7 +124,7 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
     public void markMessageAsDownloaded(Long messageEntityId) throws MessageNotFoundException {
         LOG.debug("Downloading message using entity id [{}]", messageEntityId);
         if (messageEntityId != null) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, valueOf(messageEntityId));
         }
 
         try {
@@ -140,7 +143,7 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
     public T downloadMessage(Long messageEntityId, T target, boolean markAsDownloaded) throws MessageNotFoundException {
         LOG.debug("Downloading message [{}]", messageEntityId);
         if (messageEntityId != null) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, valueOf(messageEntityId));
         }
         try {
             validateMessageStatus(messageEntityId, markAsDownloaded);
