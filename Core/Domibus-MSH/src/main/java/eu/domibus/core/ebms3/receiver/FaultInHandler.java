@@ -369,7 +369,7 @@ public class FaultInHandler extends AbstractFaultHandler {
             if (legConfigurationExtractor == null) {
                 return null;
             }
-            return legConfigurationExtractor.extractMessageConfiguration();
+            return legConfigurationExtractor.extractMessageConfiguration(null);
         } catch (Exception e) {
             LOG.info("Could not extract leg configuration for message [{}]", ebms3Messaging.getUserMessage().getMessageInfo().getMessageId(), e);
             return null;
