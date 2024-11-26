@@ -121,6 +121,7 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
             flush();
         }
         this.create(configuration);
+        flush();
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
