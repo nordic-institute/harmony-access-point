@@ -2,10 +2,13 @@ package eu.domibus.core.ebms3.receiver;
 
 import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -43,11 +46,13 @@ import org.apache.xml.security.c14n.InvalidCanonicalizerException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.xml.bind.JAXBException;
 import javax.xml.namespace.QName;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.WebServiceException;
 import javax.xml.ws.handler.MessageContext;
 import javax.xml.ws.handler.soap.SOAPMessageContext;
+import java.io.IOException;
 import java.security.cert.CertificateException;
 import java.util.*;
 
@@ -94,6 +99,9 @@ public class FaultInHandler extends AbstractFaultHandler {
 
     @Autowired
     protected SoapService soapService;
+
+    @Autowired
+    protected SecurityProfileService securityProfileService;
 
     @Override
     public Set<QName> getHeaders() {
@@ -370,11 +378,18 @@ public class FaultInHandler extends AbstractFaultHandler {
             if (legConfigurationExtractor == null) {
                 return null;
             }
-            return legConfigurationExtractor.extractMessageConfiguration(null);
+
+            SecurityProfile securityProfile = getSecurityProfile(soapMessage);
+            return legConfigurationExtractor.extractMessageConfiguration(securityProfile);
         } catch (Exception e) {
             LOG.info("Could not extract leg configuration for message [{}]", ebms3Messaging.getUserMessage().getMessageInfo().getMessageId(), e);
             return null;
         }
+    }
+
+    private SecurityProfile getSecurityProfile(SoapMessage soapMessage) throws IOException, JAXBException, EbMS3Exception {
+        Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(soapMessage);
+        return securityProfileService.getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
     }
 
     public SoapMessage convertToSoapMessage(SOAPMessage soapMessage) {
