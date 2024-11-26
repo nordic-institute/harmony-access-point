@@ -353,6 +353,7 @@ public class FaultInHandler extends AbstractFaultHandler {
         properties.put(MessageConstants.ERROR_DETAIL, faultCause.getErrorDetail());
         backendNotificationService.fillEventProperties(userMessage, properties);
         LegConfiguration legConfiguration = getLegConfiguration(message, ebms3Messaging);
+        // TODO EDELIVERY-14305 Add default values for errorHandling when the leg does not match
         if (legConfiguration == null || legConfiguration.getErrorHandling().isBusinessErrorNotifyConsumer()) {
             backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(faultCause));
         }
