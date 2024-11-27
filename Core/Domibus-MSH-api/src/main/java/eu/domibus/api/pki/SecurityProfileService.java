@@ -1,5 +1,6 @@
 package eu.domibus.api.pki;
 
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.security.CertificatePurpose;
@@ -125,4 +126,5 @@ public interface SecurityProfileService {
     SecurityProfile getTheHighestRankingDefinedSecurityProfile(List<SecurityProfile> definedSecurityProfilesList,
                                                                List<SecurityProfile> securityProfilesOrderList) throws SecurityProfileException;
 
+    SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata);
 }
