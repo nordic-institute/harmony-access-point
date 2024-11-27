@@ -366,7 +366,6 @@ public class FaultInHandler extends AbstractFaultHandler {
         properties.put(MessageConstants.ERROR_DETAIL, faultCause.getErrorDetail());
         backendNotificationService.fillEventProperties(userMessage, properties);
         LegConfiguration legConfiguration = getLegConfiguration(message, ebms3Messaging);
-        // TODO EDELIVERY-14305 Add default values for errorHandling when the leg does not match
         if (shouldNotifyPlugins(legConfiguration)) {
             backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(faultCause));
             LOG.debug("Plugins notified about failure to receive message with id: [{}]",
@@ -389,6 +388,10 @@ public class FaultInHandler extends AbstractFaultHandler {
             }
         }
         ErrorHandling errorHandling = legConfiguration.getErrorHandling();
+        if (errorHandling == null) {
+            LOG.debug("Leg Error Handling not found");
+            return false;
+        }
         LOG.debug("Leg Error Handling found [{}]", errorHandling);
         return errorHandling.isBusinessErrorNotifyConsumer();
     }
