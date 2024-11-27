@@ -455,4 +455,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
         getCurrentPModeProvider().removeParties(partyNamesToDelete);
     }
 
+    @Override
+    public ErrorHandling getDefaultErrorHandling() {
+        return getCurrentPModeProvider().getDefaultErrorHandling();
+    }
 }

@@ -315,6 +315,8 @@
                                                               use="required" type="xs:boolean"/>
                                                 <xs:attribute name="deliveryFailureNotifyProducer"
                                                               use="required" type="xs:boolean"/>
+                                                <xs:attribute name="default"
+                                                              use="optional" type="xs:boolean"/>
                                             </xs:complexType>
                                         </xs:element>
                                     </xs:sequence>

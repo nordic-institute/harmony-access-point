@@ -8,7 +8,10 @@ import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pmode.*;
+import eu.domibus.api.pmode.PModeArchiveInfo;
+import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
@@ -727,4 +730,10 @@ public abstract class PModeProvider {
 
     public abstract void removeParties(List<String> partyNamesToDelete);
 
+    public ErrorHandling getDefaultErrorHandling() {
+        return getCurrentConfiguration().getBusinessProcesses().getErrorHandlings().stream()
+                .filter(ErrorHandling::isDefault)
+                .findFirst()
+                .orElse(null);
+    }
 }

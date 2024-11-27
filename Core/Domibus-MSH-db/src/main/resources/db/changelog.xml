@@ -1506,6 +1506,7 @@
             </column>
             <column name="MODIFICATION_TIME" type="TIMESTAMP"/>
             <column name="MODIFIED_BY" type="VARCHAR(255)"/>
+            <column name="DEFAULT_ERROR_HANDLING" type="BOOLEAN"/>
         </createTable>
         <addForeignKeyConstraint baseColumnNames="FK_BUSINESSPROCESS" baseTableName="TB_PM_ERROR_HANDLING"
                                  constraintName="FK_ERROR_HANDLING_BP" deferrable="false"
