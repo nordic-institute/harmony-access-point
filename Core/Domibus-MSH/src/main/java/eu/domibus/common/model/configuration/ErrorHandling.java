@@ -56,7 +56,7 @@ public class ErrorHandling extends AbstractBaseEntity {
 
     @XmlAttribute(name = "default", required = false)
     @Column(name = "DEFAULT_ERROR_HANDLING")
-    protected boolean defaultErrorHandling;
+    protected Boolean defaultErrorHandling;
 
     @Override
     public boolean equals(final Object o) {
@@ -162,11 +162,11 @@ public class ErrorHandling extends AbstractBaseEntity {
         this.deliveryFailureNotifyProducer = value;
     }
 
-    public boolean isDefault() {
+    public Boolean isDefault() {
         return defaultErrorHandling;
     }
 
-    public void setDefault(boolean defaultErrorHandling) {
+    public void setDefault(Boolean defaultErrorHandling) {
         this.defaultErrorHandling = defaultErrorHandling;
     }
 
