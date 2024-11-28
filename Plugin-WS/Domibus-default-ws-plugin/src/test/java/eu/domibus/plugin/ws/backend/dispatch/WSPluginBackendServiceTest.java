@@ -27,6 +27,8 @@ import static eu.domibus.plugin.ws.backend.WSBackendMessageType.SEND_SUCCESS;
 import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.PUSH_ENABLED;
 import static org.apache.commons.lang3.StringUtils.equalsAnyIgnoreCase;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * @author François Gautier
@@ -60,7 +62,7 @@ public class WSPluginBackendServiceTest {
     private WSPluginPropertyManager wsPluginPropertyManager;
 
     @Test
-    public void sendSuccess(@Injectable WSPluginDispatchRule wsPluginDispatchRule) {
+    public void sendSuccess(@Injectable WSPluginDispatchRule wsPluginDispatchRuleOne, @Injectable WSPluginDispatchRule wsPluginDispatchRuleTwo) {
         MessageSendSuccessEvent messageSendSuccessEvent = getMessageSendSuccessEvent(FINAL_RECIPIENT);
         new Expectations() {{
             wsPluginPropertyManager.getKnownPropertyValue(PUSH_ENABLED);
@@ -68,20 +70,28 @@ public class WSPluginBackendServiceTest {
 
             wsBackendRulesService.getRulesByRecipient(FINAL_RECIPIENT);
             times = 1;
-            result = Collections.singletonList(wsPluginDispatchRule);
+            result = Arrays.asList(wsPluginDispatchRuleOne, wsPluginDispatchRuleTwo);
 
-
-            wsPluginDispatchRule.getTypes();
+            wsPluginDispatchRuleOne.getTypes();
             result = Arrays.asList(SEND_SUCCESS, WSBackendMessageType.MESSAGE_STATUS_CHANGE);
 
-            wsPluginDispatchRule.getRuleName();
+            wsPluginDispatchRuleOne.getRuleName();
             result = RULE_NAME;
+
+            wsPluginDispatchRuleTwo.getTypes();
+            result = Arrays.asList(SEND_SUCCESS, WSBackendMessageType.MESSAGE_STATUS_CHANGE);
+
+            wsPluginDispatchRuleTwo.getRuleName();
+            result = RULE_NAME + "-2";
         }};
 
-        wsPluginBackendService.send(messageSendSuccessEvent, SEND_SUCCESS);
+        boolean isMatchingAnyRule = wsPluginBackendService.send(messageSendSuccessEvent, SEND_SUCCESS);
 
         new FullVerifications() {{
-            retryService.schedule(MESSAGE_ID, MESSAGE_ENTITY_ID , messageSendSuccessEvent.getProps(), wsPluginDispatchRule, SEND_SUCCESS);
+            assertTrue(isMatchingAnyRule);
+            retryService.schedule(MESSAGE_ID, MESSAGE_ENTITY_ID , messageSendSuccessEvent.getProps(), wsPluginDispatchRuleOne, SEND_SUCCESS);
+            times = 1;
+            retryService.schedule(MESSAGE_ID, MESSAGE_ENTITY_ID , messageSendSuccessEvent.getProps(), wsPluginDispatchRuleTwo, SEND_SUCCESS);
             times = 1;
         }};
     }
@@ -132,10 +142,11 @@ public class WSPluginBackendServiceTest {
             result = new ArrayList<>();
         }};
 
-        wsPluginBackendService.send(getMessageSendSuccessEvent(FINAL_RECIPIENT), SEND_SUCCESS);
+        boolean isMatchingAnyRule = wsPluginBackendService.send(getMessageSendSuccessEvent(FINAL_RECIPIENT), SEND_SUCCESS);
 
-        new FullVerifications() {
-        };
+        new FullVerifications() {{
+            assertFalse(isMatchingAnyRule);
+        }};
     }
 
     @Test
