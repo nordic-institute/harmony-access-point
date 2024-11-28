@@ -105,6 +105,9 @@ public class FaultInHandler extends AbstractFaultHandler {
     @Autowired
     protected SecurityProfileService securityProfileService;
 
+    @Autowired
+    private PModeProvider pModeProvider;
+
     @Override
     public Set<QName> getHeaders() {
         return Collections.emptySet();
@@ -341,9 +344,6 @@ public class FaultInHandler extends AbstractFaultHandler {
 
         errorLogService.createErrorLog(ebms3Messaging, MSHRole.RECEIVING, null);
     }
-
-    @Autowired
-    private PModeProvider pModeProvider;
 
     private void notifyPlugins(EbMS3Exception faultCause, SOAPMessage message) {
         LOG.debug("Preparing message details for plugin notification about the receive failure");

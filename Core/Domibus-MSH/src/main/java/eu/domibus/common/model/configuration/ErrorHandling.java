@@ -57,7 +57,7 @@ public class ErrorHandling extends AbstractBaseEntity {
     @XmlAttribute(name = "default", required = false)
     @Column(name = "DEFAULT_ERROR_HANDLING")
     protected boolean defaultErrorHandling;
-//<column name="DEFAULT_ERROR_HANDLING" type="BOOLEAN"/>
+
     @Override
     public boolean equals(final Object o) {
         if (this == o) return true;
