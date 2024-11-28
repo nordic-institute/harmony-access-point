@@ -87,8 +87,8 @@ public class WSPluginBackendServiceTest {
 
         boolean isMatchingAnyRule = wsPluginBackendService.send(messageSendSuccessEvent, SEND_SUCCESS);
 
+        assertTrue(isMatchingAnyRule);
         new FullVerifications() {{
-            assertTrue(isMatchingAnyRule);
             retryService.schedule(MESSAGE_ID, MESSAGE_ENTITY_ID , messageSendSuccessEvent.getProps(), wsPluginDispatchRuleOne, SEND_SUCCESS);
             times = 1;
             retryService.schedule(MESSAGE_ID, MESSAGE_ENTITY_ID , messageSendSuccessEvent.getProps(), wsPluginDispatchRuleTwo, SEND_SUCCESS);
@@ -144,9 +144,10 @@ public class WSPluginBackendServiceTest {
 
         boolean isMatchingAnyRule = wsPluginBackendService.send(getMessageSendSuccessEvent(FINAL_RECIPIENT), SEND_SUCCESS);
 
-        new FullVerifications() {{
-            assertFalse(isMatchingAnyRule);
-        }};
+        assertFalse(isMatchingAnyRule);
+        new FullVerifications() {
+
+        };
     }
 
     @Test
