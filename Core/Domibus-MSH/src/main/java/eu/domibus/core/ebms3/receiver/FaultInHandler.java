@@ -377,7 +377,7 @@ public class FaultInHandler extends AbstractFaultHandler {
 
     private boolean shouldNotifyPlugins(LegConfiguration legConfiguration) {
         if (legConfiguration == null) {
-            LOG.debug("Leg Configuration is null, checking default error handling");
+            LOG.debug("Leg Configuration not found, checking default error handling");
             ErrorHandling defaultErrorHandling = pModeProvider.getDefaultErrorHandling();
             if (defaultErrorHandling == null) {
                 LOG.debug("Default Error Handling not found");
