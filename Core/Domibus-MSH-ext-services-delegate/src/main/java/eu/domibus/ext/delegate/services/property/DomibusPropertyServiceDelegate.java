@@ -26,12 +26,13 @@ public class DomibusPropertyServiceDelegate implements DomibusPropertyExtService
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusPropertyServiceDelegate.class);
 
-    protected DomibusPropertyProvider domibusPropertyProvider;
-    protected DomainService domainService;
+    final protected DomibusPropertyProvider domibusPropertyProvider;
 
-    protected DomibusExtMapper domibusExtMapper;
+    final protected DomainService domainService;
 
-    final DomainContextExtService domainContextService;
+    final protected DomibusExtMapper domibusExtMapper;
+
+    final protected DomainContextExtService domainContextService;
 
     public DomibusPropertyServiceDelegate(DomibusPropertyProvider domibusPropertyProvider,
                                           DomainService domainService,
@@ -112,8 +113,6 @@ public class DomibusPropertyServiceDelegate implements DomibusPropertyExtService
 
     @Override
     public void setProperty(String propertyName, String propertyValue) {
-//        DomainDTO currentDomain = domainContextService.getCurrentDomainSafely();
-//        Domain domibusDomain = domibusExtMapper.domainDTOToDomain(currentDomain);
         domibusPropertyProvider.setProperty(propertyName, propertyValue);
     }
 

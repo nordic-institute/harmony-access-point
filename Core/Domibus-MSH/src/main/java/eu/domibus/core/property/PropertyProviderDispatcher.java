@@ -101,21 +101,11 @@ public class PropertyProviderDispatcher {
     }
 
     protected void setInternalPropertyValue(Domain domain, String propertyName, String propertyValue, boolean broadcast) {
-        if (domain == null) {
-            LOG.debug("Setting internal property [{}] with value [{}] without domain.", propertyName, propertyValue);
-            domain = propertyProviderHelper.getCurrentDomain();
-        }
         LOG.debug("Setting internal property [{}] on domain [{}] with value [{}].", propertyName, domain, propertyValue);
         propertyChangeManager.setPropertyValue(domain, propertyName, propertyValue, broadcast);
     }
 
-    //!!!!!!!!!!!!!!
     protected String getInternalPropertyValue(Domain domain, String propertyName) {
-        if (domain == null) {
-            LOG.trace("Getting internal property [{}] without domain.", propertyName);
-            return propertyRetrieveManager.getInternalProperty(propertyName);
-//            domain = propertyProviderHelper.getCurrentDomain();
-        }
         LOG.trace("Getting internal property [{}] on domain [{}].", propertyName, domain);
         return propertyRetrieveManager.getInternalProperty(domain, propertyName);
     }
