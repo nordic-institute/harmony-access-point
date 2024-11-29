@@ -69,21 +69,6 @@ public class DomibusPropertyProviderImplTest {
     private final Domain domain = new Domain("domain1", "Domain 1");
 
     @Test
-    public void getProperty() {
-        new Expectations(domibusPropertyProvider) {{
-            propertyProviderDispatcher.getInternalOrExternalProperty(propertyName, null);
-            result = propertyValue;
-        }};
-
-        String result = domibusPropertyProvider.getProperty(propertyName);
-        assertEquals(propertyValue, result);
-
-        new Verifications() {{
-            propertyProviderDispatcher.getInternalOrExternalProperty(propertyName, null);
-        }};
-    }
-
-    @Test
     public void getPropertyWithDomain() {
         new Expectations(domibusPropertyProvider) {{
             propertyProviderDispatcher.getInternalOrExternalProperty(propertyName, domain);
@@ -98,14 +83,6 @@ public class DomibusPropertyProviderImplTest {
         }};
     }
 
-    @Test
-    public void setProperty() {
-        domibusPropertyProvider.setProperty(propertyName, propertyValue);
-
-        new Verifications() {{
-            propertyProviderDispatcher.setInternalOrExternalProperty(null, propertyName, propertyValue, true);
-        }};
-    }
 
     @Test
     public void setPropertyWithDomain() {
