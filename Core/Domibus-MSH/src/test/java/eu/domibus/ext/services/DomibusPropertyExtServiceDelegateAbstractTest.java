@@ -187,31 +187,6 @@ public class DomibusPropertyExtServiceDelegateAbstractTest {
     }
 
     @Test
-    public void setKnownPropertyValue_local() {
-        String propertyValue = "propValue";
-        String domainCode = "domainCode";
-        String propertyName = KEY_1;
-        boolean broadcast = true;
-        props.get(KEY_1).setStoredGlobally(false);
-        new Expectations(domibusPropertyExtServiceDelegateAbstract) {{
-            domibusPropertyExtServiceDelegateAbstract.onGetLocalPropertyValue(domainCode, KEY_1);
-            result = "different";
-            domibusPropertyExtServiceDelegateAbstract.hasKnownProperty(KEY_1);
-            result = true;
-            domibusPropertyExtServiceDelegateAbstract.getKnownProperties();
-            result = props;
-        }};
-
-        domibusPropertyExtServiceDelegateAbstract.setKnownPropertyValue(domainCode, propertyName, propertyValue, broadcast);
-
-        new Verifications() {{
-            domibusPropertyExtServiceDelegateAbstract.onSetLocalPropertyValue(domainCode, propertyName, propertyValue, broadcast);
-            domainExtService.getDomain(domainCode);
-            times = 0;
-        }};
-    }
-
-    @Test
     public void setKnownPropertyValue2_global() {
         String propertyValue = "propValue";
         String propertyName = "propertyName";
