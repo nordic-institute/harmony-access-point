@@ -11,9 +11,12 @@ public class DomibusRawPropertyProviderImpl implements DomibusRawPropertyProvide
     @Autowired
     DomibusPropertyProviderImpl domibusPropertyProvider;
 
+    @Autowired
+    PropertyProviderHelper propertyProviderHelper;
+
     @Override
     public String getRawPropertyValue(String propertyName) throws DomibusPropertyException {
-        return domibusPropertyProvider.getRawPropertyValue(propertyName, null);
+        return domibusPropertyProvider.getRawPropertyValue(propertyName, propertyProviderHelper.getCurrentDomain());
     }
 
     @Override
