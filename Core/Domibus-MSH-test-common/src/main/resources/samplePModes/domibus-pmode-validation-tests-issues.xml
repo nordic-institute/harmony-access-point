@@ -63,8 +63,8 @@
             <security name="signOnly" policy="signOnly.xml" signatureMethod="RSA_SHA256"/>
         </securities>
         <errorHandlings>
-            <errorHandling name="demoErrorHandling" errorAsResponse="true" businessErrorNotifyProducer="false" businessErrorNotifyConsumer="false" deliveryFailureNotifyProducer="false"/>
-            <!-- <errorHandling name="demoErrorHandling" errorAsResponse="true" businessErrorNotifyProducer="true" businessErrorNotifyConsumer="true" deliveryFailureNotifyProducer="true"/> -->
+            <errorHandling name="demoErrorHandling" default="true" errorAsResponse="true" businessErrorNotifyProducer="false" businessErrorNotifyConsumer="false" deliveryFailureNotifyProducer="false"/>
+            <!-- <errorHandling name="demoErrorHandling" default="true" errorAsResponse="true" businessErrorNotifyProducer="true" businessErrorNotifyConsumer="true" deliveryFailureNotifyProducer="true"/> -->
         </errorHandlings>
         <agreements>
             <agreement name="agreementEmpty" value="" type=""/>

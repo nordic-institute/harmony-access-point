@@ -73,7 +73,8 @@
 					signatureMethod="RSA_SHA256" />	
 		</securities>
 		<errorHandlings>
-			<errorHandling name="demoErrorHandling" 
+			<errorHandling name="demoErrorHandling"
+						   default="true"
 					errorAsResponse="true" 
 					businessErrorNotifyProducer="true"
 					businessErrorNotifyConsumer="true"

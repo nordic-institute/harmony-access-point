@@ -382,10 +382,9 @@ public class FaultInHandler extends AbstractFaultHandler {
             if (defaultErrorHandling == null) {
                 LOG.debug("Default Error Handling not found");
                 return false;
-            } else {
-                LOG.debug("Default Error Handling found [{}]", defaultErrorHandling);
-                return defaultErrorHandling.isBusinessErrorNotifyConsumer();
             }
+            LOG.debug("Default Error Handling found [{}]", defaultErrorHandling);
+            return defaultErrorHandling.isBusinessErrorNotifyConsumer();
         }
         ErrorHandling errorHandling = legConfiguration.getErrorHandling();
         if (errorHandling == null) {
