@@ -83,13 +83,13 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
 
     @Override
     public String getProperty(String propertyName) throws DomibusPropertyException {
-        return getPropertyValue(propertyName, null);
+        return getPropertyValue(propertyName, null); // current domain constant instead of null??
     }
 
     @Override
     public String getProperty(Domain domain, String propertyName) throws DomibusPropertyException {
         if (domain == null) {
-            throw new DomibusPropertyException("Property " + propertyName + " cannot be retrieved without a domain");
+            throw new DomibusPropertyException("Cannot call method with null domain");
         }
 
         return getPropertyValue(propertyName, domain);
@@ -182,6 +182,7 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
             LOG.info("The property [{}] has already the value [{}] on domain [{}]; exiting.", propertyName, propertyValue, null);
             return;
         }
+        //current domain constant instead of null?
         propertyProviderDispatcher.setInternalOrExternalProperty(null, propertyName, propertyValue, true);
     }
 

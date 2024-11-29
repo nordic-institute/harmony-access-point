@@ -85,9 +85,9 @@ public class PropertyRetrieveManager {
             return getGlobalProperty(prop);
         }
 
-        if (!prop.isDomain()) {
-            throw new DomibusPropertyException("Property " + propertyName + " is not domain specific so it cannot be retrieved for domain " + domain);
-        }
+//        if (!prop.isDomain()) {
+//            throw new DomibusPropertyException("Property " + propertyName + " is not domain specific so it cannot be retrieved for domain " + domain);
+//        }
 
         return getDomainOrDefaultValue(prop, domain);
     }

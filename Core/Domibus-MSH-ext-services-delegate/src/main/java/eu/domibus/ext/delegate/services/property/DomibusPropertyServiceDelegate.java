@@ -112,10 +112,9 @@ public class DomibusPropertyServiceDelegate implements DomibusPropertyExtService
 
     @Override
     public void setProperty(String propertyName, String propertyValue) {
-        DomainDTO currentDomain = domainContextService.getCurrentDomainSafely();
-        Domain domibusDomain = domibusExtMapper.domainDTOToDomain(currentDomain);
-
-        domibusPropertyProvider.setProperty(domibusDomain, propertyName, propertyValue);
+//        DomainDTO currentDomain = domainContextService.getCurrentDomainSafely();
+//        Domain domibusDomain = domibusExtMapper.domainDTOToDomain(currentDomain);
+        domibusPropertyProvider.setProperty(propertyName, propertyValue);
     }
 
     @Override

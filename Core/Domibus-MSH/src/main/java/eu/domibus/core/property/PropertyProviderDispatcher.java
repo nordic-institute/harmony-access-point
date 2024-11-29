@@ -109,10 +109,12 @@ public class PropertyProviderDispatcher {
         propertyChangeManager.setPropertyValue(domain, propertyName, propertyValue, broadcast);
     }
 
+    //!!!!!!!!!!!!!!
     protected String getInternalPropertyValue(Domain domain, String propertyName) {
         if (domain == null) {
             LOG.trace("Getting internal property [{}] without domain.", propertyName);
             return propertyRetrieveManager.getInternalProperty(propertyName);
+//            domain = propertyProviderHelper.getCurrentDomain();
         }
         LOG.trace("Getting internal property [{}] on domain [{}].", propertyName, domain);
         return propertyRetrieveManager.getInternalProperty(domain, propertyName);
