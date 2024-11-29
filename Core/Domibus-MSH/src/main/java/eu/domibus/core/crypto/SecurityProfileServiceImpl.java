@@ -1,5 +1,6 @@
 package eu.domibus.core.crypto;
 
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -7,6 +8,7 @@ import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
@@ -297,6 +299,24 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
                 .filter(definedSecurityProfilesList::contains)
                 .findFirst()
                 .orElseThrow(() -> new SecurityProfileException("No Security Profile specified in the Security Profiles priority list(domibus.security.profile.order) was defined in domibus.properties"));
+    }
+
+    @Override
+    public SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
+        SecurityProfile securityProfile = null;
+        SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
+        if (securityProfileMetadata != null) {
+            //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
+            securityProfile = getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
+                    securityProfileMetadata.getEncryptionMethod());
+        }
+        if (securityProfile == null) {
+            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+            if (areMultipleLegsSupported) {
+                securityProfile = getHighestRankingConfiguredSecurityProfile();
+            }
+        }
+        return securityProfile;
     }
 
 }

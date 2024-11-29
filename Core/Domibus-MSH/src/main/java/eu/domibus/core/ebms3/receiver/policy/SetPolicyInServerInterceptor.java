@@ -6,10 +6,8 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileService;
-import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Security;
@@ -44,7 +42,6 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import static eu.domibus.api.exceptions.DomibusCoreErrorCode.DOM_006;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES;
 import static eu.domibus.messaging.MessageConstants.RAW_MESSAGE_XML;
 
 
@@ -100,13 +97,12 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             message.put(DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA, ebms3MessagingWithSecurityProfileMetadata);
             message.put(DispatchClientDefaultProvider.MESSAGING_KEY_CONTEXT_PROPERTY, ebms3Messaging);
             LegConfigurationExtractor legConfigurationExtractor = serverInMessageLegConfigurationFactory.extractMessageConfiguration(message, ebms3Messaging);
-            if (legConfigurationExtractor == null) return;
-
-            SecurityProfile securityProfile = getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
-            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-            if (areMultipleLegsSupported && securityProfile == null) {
-                securityProfile = securityProfileService.getHighestRankingConfiguredSecurityProfile();
+            if (legConfigurationExtractor == null) {
+                return;
             }
+
+            SecurityProfile securityProfile = securityProfileService.getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
+
             legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
 
             policyName = legConfiguration.getSecurity().getPolicy();
@@ -144,20 +140,6 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                     .mshRole(MSHRole.RECEIVING)
                     .build());
         }
-    }
-
-    private SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
-        SecurityProfile securityProfile = null;
-        boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-        if (areMultipleLegsSupported) {
-            SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
-            if (securityProfileMetadata != null) {
-                //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
-                securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
-                        securityProfileMetadata.getEncryptionMethod());
-            }
-        }
-        return securityProfile;
     }
 
     protected void saveRawMessageMessageContext(SoapMessage message) throws IOException {

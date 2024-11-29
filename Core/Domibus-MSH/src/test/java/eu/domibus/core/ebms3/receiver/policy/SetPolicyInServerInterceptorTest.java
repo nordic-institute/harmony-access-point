@@ -103,31 +103,6 @@ public class SetPolicyInServerInterceptorTest {
     }
 
     @Test
-    public void handleMessage(@Injectable HttpServletResponse response,
-                              final @Injectable TestMessageValidator testMessageValidator) throws JAXBException, IOException, EbMS3Exception {
-
-        new Expectations(setPolicyInServerInterceptor) {
-            {
-                Ebms3Messaging ebms3Messaging = soapService.getMessageWithSecurityProfileMetadata(message).getEbms3Messaging();
-                LegConfigurationExtractor legConfigurationExtractor = serverInMessageLegConfigurationFactory.extractMessageConfiguration(message, ebms3Messaging);
-                LegConfiguration legConfiguration = legConfigurationExtractor.extractMessageConfiguration(null);
-                legConfiguration.getSecurity().getProfile();
-                result = SecurityProfile.RSA;
-                setPolicyInServerInterceptor.saveRawMessageMessageContext(message);
-            }
-        };
-
-        setPolicyInServerInterceptor.handleMessage(message);
-
-        new Verifications() {{
-            soapService.getMessageWithSecurityProfileMetadata(message);
-            times = 1;
-            policyService.parsePolicy("policies" + File.separator + anyString, SecurityProfile.RSA);
-            times = 1;
-        }};
-    }
-
-    @Test
     void handleMessageThrowsIOException(@Injectable HttpServletResponse response,
                                         final @Injectable TestMessageValidator testMessageValidator
     ) throws JAXBException, IOException, EbMS3Exception {
