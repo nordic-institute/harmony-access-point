@@ -68,15 +68,16 @@ public class WSPluginBackendService {
             return false;
         }
 
+        boolean isMatchingAnyRule = false;
         for (WSPluginDispatchRule rule : rules) {
             if (rule.getTypes().contains(messageType)) {
                 LOG.debug("Rule [{}] found for recipient [{}] and messageType [{}]", rule.getRuleName(), finalRecipient, messageType);
                 scheduleService.schedule(messageId, messageEntityId, messageEvent.getProps(), rule, messageType);
-                return true;
+                isMatchingAnyRule = true;
             }
         }
 
-        return false;
+        return isMatchingAnyRule;
     }
 
     public void send(MessageDeletedBatchEvent batchEvents, WSBackendMessageType messageType) {
