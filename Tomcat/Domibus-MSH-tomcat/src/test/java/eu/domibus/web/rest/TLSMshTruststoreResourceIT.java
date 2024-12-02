@@ -199,7 +199,7 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
         MvcResult result;
         result = uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks");
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"TLS truststore file has been successfully replaced.\"", content);
+        Assertions.assertEquals("\"TLS MSH truststore file has been successfully replaced.\"", content);
     }
 
     private static String getAliases(KeyStore keystore) throws KeyStoreException {
