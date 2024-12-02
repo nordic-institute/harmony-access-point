@@ -41,6 +41,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * @author Ion Perpegel
  * @since 5.0
  */
+// TODO IB do like this one
 @Service
 public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSMshCertificateManagerImpl.class);
@@ -130,10 +131,10 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             final KeystorePersistenceInfo persistenceInfo = getPersistenceInfo();
             return certificateService.getStoreEntries(persistenceInfo);
         } catch (NoKeyStoreContentInformationException ex) {
-            LOG.debug("The TLS truststore is not configured.", ex);
+            LOG.debug("The TLS MSH truststore is not configured.", ex);
             return new ArrayList<>();
         } catch (CryptoException ex) {
-            throw new CryptoException("Error getting the TLS truststore entries", ex);
+            throw new CryptoException("Error getting the TLS MSH truststore entries", ex);
         }
     }
 
@@ -146,7 +147,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
     public synchronized boolean addCertificate(byte[] certificateData, String alias) {
         boolean added = certificateService.addCertificate(getPersistenceInfo(), certificateData, alias, true);
         if (added) {
-            LOG.debug("Added certificate [{}] to the tls truststore; resetting it.", alias);
+            LOG.debug("Added certificate [{}] to the TLS MSH truststore; resetting it.", alias);
             resetTLSTruststore();
         }
 
@@ -157,7 +158,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
     public synchronized boolean removeCertificate(String alias) {
         boolean removed = certificateService.removeCertificate(getPersistenceInfo(), alias);
         if (removed) {
-            LOG.debug("Removed certificate [{}] from the tls truststore; resetting it.", alias);
+            LOG.debug("Removed certificate [{}] from the TLS MSH truststore; resetting it.", alias);
             resetTLSTruststore();
         }
 

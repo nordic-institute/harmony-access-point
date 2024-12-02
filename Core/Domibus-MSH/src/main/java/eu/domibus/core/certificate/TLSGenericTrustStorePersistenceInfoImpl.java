@@ -1,28 +1,44 @@
 package eu.domibus.core.certificate;
 
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
+import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Service;
 
+import static eu.domibus.api.crypto.TLSGenericCertificateManager.TLS_GENERIC_TRUSTSTORE_NAME;
+import static eu.domibus.api.multitenancy.DomainService.DOMAINS_HOME;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 @Service
 public class TLSGenericTrustStorePersistenceInfoImpl implements KeystorePersistenceInfo {
-
-    public static final String DOMIBUS_TLS_GENERIC_TRUSTSTORE_NAME = "domibus.tls.generic.truststore";
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSGenericTrustStorePersistenceInfoImpl.class);
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
     protected final DomibusRawPropertyProvider domibusRawPropertyProvider;
+    protected final DomibusConfigurationService domibusConfigurationService;
+    protected final DomainContextProvider domainContextProvider;
+    protected final CertificateHelper certificateHelper;
 
-    public TLSGenericTrustStorePersistenceInfoImpl(DomibusPropertyProvider domibusPropertyProvider, DomibusRawPropertyProvider domibusRawPropertyProvider) {
+    public TLSGenericTrustStorePersistenceInfoImpl(DomibusPropertyProvider domibusPropertyProvider,
+                                                   DomibusRawPropertyProvider domibusRawPropertyProvider,
+                                                   DomibusConfigurationService domibusConfigurationService,
+                                                   DomainContextProvider domainContextProvider,
+                                                   CertificateHelper certificateHelper) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
+        this.domibusConfigurationService = domibusConfigurationService;
+        this.domainContextProvider = domainContextProvider;
+        this.certificateHelper = certificateHelper;
     }
 
     @Override
     public String getName() {
-        return DOMIBUS_TLS_GENERIC_TRUSTSTORE_NAME;
+        return TLS_GENERIC_TRUSTSTORE_NAME;
     }
 
     @Override
@@ -73,5 +89,32 @@ public class TLSGenericTrustStorePersistenceInfoImpl implements KeystorePersiste
     @Override
     public boolean isReadOnly() {
         return false;
+    }
+
+    public KeystorePersistenceInfo createDefault(String storeFileName, String password) {
+        LOG.debug("Creating a default TLS Generic truststore with file name [{}].", storeFileName);
+
+        return new TLSGenericTrustStorePersistenceInfoImpl(domibusPropertyProvider, domibusRawPropertyProvider,
+                domibusConfigurationService, domainContextProvider, certificateHelper) {
+            @Override
+            public String getFileLocation() {
+                if (domibusConfigurationService.isMultiTenantAware()) {
+                    Domain currentDomain = domainContextProvider.getCurrentDomain();
+                    String storeFilePath = DOMAINS_HOME + "/" + currentDomain + "/keystores/" + storeFileName;
+                    return storeFilePath;
+                }
+                return "keystores/" + storeFileName;
+            }
+
+            @Override
+            public String getPassword() {
+                return password;
+            }
+
+            @Override
+            public String getType() {
+                return certificateHelper.getStoreType(storeFileName);
+            }
+        };
     }
 }

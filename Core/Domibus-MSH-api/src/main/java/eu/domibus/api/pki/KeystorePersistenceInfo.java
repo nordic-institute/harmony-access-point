@@ -1,5 +1,7 @@
 package eu.domibus.api.pki;
 
+import org.apache.commons.lang3.StringUtils;
+
 /**
  * Interface describing the persistence of a keyStore
  *
@@ -67,5 +69,9 @@ public interface KeystorePersistenceInfo {
 
     default String getKeyEntryPassword() {
         return null;
+    }
+
+    default boolean exists() {
+        return StringUtils.isNotBlank(getFileLocation());
     }
 }

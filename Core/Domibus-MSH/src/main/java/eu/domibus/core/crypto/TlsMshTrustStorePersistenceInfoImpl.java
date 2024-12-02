@@ -38,10 +38,6 @@ public class TlsMshTrustStorePersistenceInfoImpl implements KeystorePersistenceI
         this.domibusConfigurationService = domibusConfigurationService;
     }
 
-    public boolean exists() {
-        return StringUtils.isNotBlank(getFileLocation());
-    }
-
     public KeystorePersistenceInfo createDefault(String storeFileName, String password) {
         LOG.debug("Creating a default TLS truststore with file name [{}].", storeFileName);
 
