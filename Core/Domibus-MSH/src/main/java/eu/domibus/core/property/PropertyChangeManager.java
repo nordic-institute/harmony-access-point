@@ -181,7 +181,7 @@ public class PropertyChangeManager {
     protected String computePropertyKeyInMultiTenancy(Domain domain, String propertyName) {
         String propertyKey = null;
         DomibusPropertyMetadata prop = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-        if (domain != null) {
+        if (domain != null && prop.isDomain()) {
             propertyKey = computePropertyKeyForDomain(domain, propertyName, prop);
         } else {
             propertyKey = computePropertyKeyWithoutDomain(propertyName, prop);
@@ -249,7 +249,7 @@ public class PropertyChangeManager {
             LOG.debug("Properties file name in single-tenancy mode for property [{}] is [{}].", propMeta.getName(), configurationFileName);
             return configurationFileName;
         }
-        if (domain != null) {
+        if (domain != null && propMeta.isDomain()) {
             return getDomainDomibusPropertyFile(domain, propMeta);
         }
         return getGlobalOrSuperDomibusPropertyFileName(propMeta);
@@ -285,7 +285,7 @@ public class PropertyChangeManager {
             return getOrCreateDomibusResource(domain, propMeta, configurationFileName);
         }
 
-        if (domain != null) {
+        if (domain != null && propMeta.isDomain()) {
             return getDomainExternalModulePropertyFile(domain, manager, propMeta);
         }
         return getGlobalExternalModulePropertyFile(manager, propMeta);

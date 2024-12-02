@@ -9,7 +9,7 @@ As a lightweight alternative to Springboot, the maven project uses MockMVC to pr
 
 # Autowire spring beans 
 
-In order to startup module domibus-ext-services-delegate for generating the  openAPI JSON document all dependand  
+In order to startup module domibus-ext-services-delegate for generating the  openAPI JSON document all dependent  
 spring beans must be defined in class.  
 
 *OpenApiConfig.java*. 

@@ -12,6 +12,7 @@ import eu.domibus.core.property.GlobalPropertyMetadataManager;
 import eu.domibus.core.property.PropertyChangeManager;
 import eu.domibus.core.property.PropertyProviderDispatcher;
 import org.apache.commons.lang3.StringUtils;
+import org.junit.Assert;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Objects;
 import java.util.Properties;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -247,6 +249,24 @@ public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
         Assertions.assertEquals(uft8MailSubject, utf8String);
         input.close();
     }
+
+
+    @Test
+    public void testGetSetGlobalPropertyWhenCurrentDomain() {
+        String propName = DOMIBUS_PROPERTIES_PASSWORD_POLICY_PATTERN;
+        Domain currentDomain = domainContextProvider.getCurrentDomain();
+        Assertions.assertEquals("default", currentDomain.getCode());
+
+        String originalValue = domibusPropertyProvider.getProperty(propName);
+
+        domibusPropertyProvider.setProperty(propName, "test");
+        Assert.assertEquals("test", domibusPropertyProvider.getProperty(propName));
+
+        domibusPropertyProvider.setProperty(propName, Objects.requireNonNullElse(originalValue, ""));
+        Assert.assertEquals(originalValue, domibusPropertyProvider.getProperty(propName));
+
+    }
+
 
     @Test
     public void testSetPropertyReplacesOK() throws IOException {

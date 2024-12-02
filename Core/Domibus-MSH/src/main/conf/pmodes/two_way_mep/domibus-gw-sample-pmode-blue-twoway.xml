@@ -82,6 +82,7 @@
         </securities>
         <errorHandlings>
             <errorHandling name="demoErrorHandling"
+                           default="true"
                            errorAsResponse="true"
                            businessErrorNotifyProducer="true"
                            businessErrorNotifyConsumer="true"
