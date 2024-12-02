@@ -70,7 +70,8 @@
 			<security name="eDeliveryAS4PolicyECC" policy="eDeliveryAS4Policy.xml" signatureMethod="ECC_SHA256" profile = "ECC"/>-->
 		</securities>
 		<errorHandlings>
-			<errorHandling name="demoErrorHandling" 
+			<errorHandling name="demoErrorHandling"
+						   default="true"
 					errorAsResponse="true" 
 					businessErrorNotifyProducer="true"
 					businessErrorNotifyConsumer="true"

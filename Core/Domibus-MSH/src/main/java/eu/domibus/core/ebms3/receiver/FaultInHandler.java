@@ -11,6 +11,7 @@ import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.common.ErrorCode;
+import eu.domibus.common.model.configuration.ErrorHandling;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.crypto.spi.model.AuthenticationException;
 import eu.domibus.core.cxf.CxfCurrentMessageService;
@@ -27,6 +28,7 @@ import eu.domibus.core.message.TestMessageValidator;
 import eu.domibus.core.message.UserMessageErrorCreator;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.NoMatchingPModeFoundException;
+import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.ext.exceptions.UserMessageExceptionTypeEnum;
 import eu.domibus.ext.exceptions.UserMessageExtException;
@@ -102,6 +104,9 @@ public class FaultInHandler extends AbstractFaultHandler {
 
     @Autowired
     protected SecurityProfileService securityProfileService;
+
+    @Autowired
+    private PModeProvider pModeProvider;
 
     @Override
     public Set<QName> getHeaders() {
@@ -361,14 +366,33 @@ public class FaultInHandler extends AbstractFaultHandler {
         properties.put(MessageConstants.ERROR_DETAIL, faultCause.getErrorDetail());
         backendNotificationService.fillEventProperties(userMessage, properties);
         LegConfiguration legConfiguration = getLegConfiguration(message, ebms3Messaging);
-        // TODO EDELIVERY-14305 Add default values for errorHandling when the leg does not match
-        if (legConfiguration == null || legConfiguration.getErrorHandling().isBusinessErrorNotifyConsumer()) {
+        if (shouldNotifyPlugins(legConfiguration)) {
             backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(faultCause));
+            LOG.debug("Plugins notified about failure to receive message with id: [{}]",
+                    Optional.ofNullable(userMessage)
+                            .map(UserMessage::getMessageId)
+                            .orElse(null));
         }
-        LOG.debug("Plugins notified about failure to receive message with id: [{}]",
-                Optional.ofNullable(userMessage)
-                        .map(UserMessage::getMessageId)
-                        .orElse(null));
+    }
+
+    private boolean shouldNotifyPlugins(LegConfiguration legConfiguration) {
+        if (legConfiguration == null) {
+            LOG.debug("Leg Configuration not found, checking default error handling");
+            ErrorHandling defaultErrorHandling = pModeProvider.getDefaultErrorHandling();
+            if (defaultErrorHandling == null) {
+                LOG.debug("Default Error Handling not found");
+                return false;
+            }
+            LOG.debug("Default Error Handling found [{}]", defaultErrorHandling);
+            return defaultErrorHandling.isBusinessErrorNotifyConsumer();
+        }
+        ErrorHandling errorHandling = legConfiguration.getErrorHandling();
+        if (errorHandling == null) {
+            LOG.debug("Leg Error Handling not found");
+            return false;
+        }
+        LOG.debug("Leg Error Handling found [{}]", errorHandling);
+        return errorHandling.isBusinessErrorNotifyConsumer();
     }
 
     private LegConfiguration getLegConfiguration(SOAPMessage message, Ebms3Messaging ebms3Messaging) {
