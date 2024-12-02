@@ -33,9 +33,15 @@ public class PropertyRetrieveManager {
     }
 
     public String getInternalProperty(String propertyName) {
+        // we do not use domainContextProvider.getCurrentDomain() to avoid cyclic dependency
+        Domain currentDomain = propertyProviderHelper.getCurrentDomain();
+        return getInternalProperty(currentDomain, propertyName);
+    }
+
+    public String getInternalProperty(Domain domain, String propertyName) {
         DomibusPropertyMetadata prop = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
 
-        //prop is only global so the current domain doesn't matter
+        //prop is only global, so the current domain doesn't matter
         if (prop.isOnlyGlobal()) {
             LOG.trace("Property [{}] is only global (so the current domain doesn't matter) thus retrieving the global value", propertyName);
             return getGlobalProperty(prop);
@@ -50,16 +56,14 @@ public class PropertyRetrieveManager {
 
         //multi-tenancy mode
         //domain or super property or a combination of 2
-        // we do not use domainContextProvider.getCurrentDomain() to avoid cyclic dependency
-        Domain currentDomain = propertyProviderHelper.getCurrentDomain();
         //we have a domain in context so try a domain property
-        if (currentDomain != null) {
+        if (domain != null) {
             if (prop.isDomain()) {
                 LOG.trace("In multi-tenancy mode, property [{}] has domain usage, thus retrieving the domain value.", propertyName);
-                return getDomainOrDefaultValue(prop, currentDomain);
+                return getDomainOrDefaultValue(prop, domain);
             }
             throw new DomibusPropertyException(
-                    String.format("Property [%s] is not applicable for a specific domain (it is global or super), so null was returned for domain [%s].", propertyName, currentDomain));
+                    String.format("Property [%s] is not applicable for a specific domain (it is global or super), so null was returned for domain [%s].", propertyName, domain));
         }
         //current domain being null, it is super or global property (but not both)
         if (prop.isGlobal()) {
@@ -72,24 +76,6 @@ public class PropertyRetrieveManager {
         }
         throw new DomibusPropertyException(
                 String.format("Property [%s] is not applicable for global or super usage, so null was returned (as current domain is null).", propertyName));
-    }
-
-    public String getInternalProperty(Domain domain, String propertyName) {
-        LOG.trace("Retrieving value for property [{}] on domain [{}].", propertyName, domain);
-
-        DomibusPropertyMetadata prop = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-        //single-tenancy mode
-        // using internal method to avoid cyclic dependency
-        if (!propertyProviderHelper.isMultiTenantAware()) {
-            LOG.trace("In single-tenancy mode, retrieving global value for property [{}] on domain [{}].", propertyName, domain);
-            return getGlobalProperty(prop);
-        }
-
-        if (!prop.isDomain()) {
-            throw new DomibusPropertyException("Property " + propertyName + " is not domain specific so it cannot be retrieved for domain " + domain);
-        }
-
-        return getDomainOrDefaultValue(prop, domain);
     }
 
     protected String getPropertyValue(String propertyName) {

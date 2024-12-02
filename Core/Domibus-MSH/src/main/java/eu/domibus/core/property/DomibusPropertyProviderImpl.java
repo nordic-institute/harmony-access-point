@@ -2,6 +2,7 @@ package eu.domibus.core.property;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
@@ -83,13 +84,14 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
 
     @Override
     public String getProperty(String propertyName) throws DomibusPropertyException {
-        return getPropertyValue(propertyName, null);
+        Domain currentDomain = propertyProviderHelper.getCurrentDomain();
+        return getPropertyValue(propertyName, currentDomain);
     }
 
     @Override
     public String getProperty(Domain domain, String propertyName) throws DomibusPropertyException {
         if (domain == null) {
-            throw new DomibusPropertyException("Property " + propertyName + " cannot be retrieved without a domain");
+            throw new DomibusPropertyException("Cannot call method with null domain");
         }
 
         return getPropertyValue(propertyName, domain);
@@ -182,7 +184,8 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
             LOG.info("The property [{}] has already the value [{}] on domain [{}]; exiting.", propertyName, propertyValue, null);
             return;
         }
-        propertyProviderDispatcher.setInternalOrExternalProperty(null, propertyName, propertyValue, true);
+        Domain currentDomain = propertyProviderHelper.getCurrentDomain();
+        propertyProviderDispatcher.setInternalOrExternalProperty(currentDomain, propertyName, propertyValue, true);
     }
 
     @Override
