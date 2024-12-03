@@ -61,10 +61,6 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
     @Autowired
     private TLSMshTruststoreResource tlsMshTruststoreResource;
 
-    // TODO IB !!!! transform this into a base class. Create 2 IT classes from it
-    @Autowired
-    private TLSGenericTruststoreResource tlsGenericTruststoreResource;
-
     @Autowired
     protected MultiPartFileUtil multiPartFileUtil;
 
