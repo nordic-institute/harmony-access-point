@@ -35,6 +35,7 @@ import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.UUID;
 
 import static eu.domibus.api.crypto.TLSMshCertificateManager.TLS_MSH_TRUSTSTORE_NAME;
 import static eu.domibus.api.multitenancy.DomainService.DEFAULT_DOMAIN;
@@ -76,7 +77,7 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
     @BeforeEach
     public void before() {
         super.setUp();
-        // TODO IB !!!! resetInitialTruststore();
+        resetInitialTruststore();
     }
 
     @Test
@@ -142,7 +143,8 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
         final String initialTruststoreLocation = domibusPropertyProvider.getProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION);
 
         //change the truststore location to a non-existing one
-        domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, "keystores/non_existent_gateway_truststore.jks");
+        String nonExistingTruststore = "keystores/non_existent_gateway_truststore_" + UUID.randomUUID() + ".jks";
+        domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, nonExistingTruststore);
 
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore2.jks")) {
             MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore2.jks", "gateway_truststore2.jks",
