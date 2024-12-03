@@ -38,7 +38,7 @@ public class TlsMshTrustStorePersistenceInfoImpl implements KeystorePersistenceI
         this.domibusConfigurationService = domibusConfigurationService;
     }
 
-    // I could move this in the interface and have a default of throw new...
+    @Override
     public KeystorePersistenceInfo createDefault(String storeFileName, String password) {
         LOG.debug("Creating a default TLS truststore with file name [{}].", storeFileName);
 

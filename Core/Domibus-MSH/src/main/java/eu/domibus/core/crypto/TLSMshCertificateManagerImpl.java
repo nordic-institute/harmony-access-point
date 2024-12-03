@@ -94,34 +94,10 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
         this.tlsMshKeystorePersistenceInfo = tlsMshKeystorePersistenceInfo;
     }
 
+    // TODO IB !!!! test this
     @Override
     public synchronized void replaceTrustStore(KeyStoreContentInfo contentInfo) {
-        String storeName = contentInfo.getName();
-        String storeFileName = contentInfo.getFileName();
-        boolean replaced;
-        try {
-            KeystorePersistenceInfo keystorePersistenceInfo = tlsMshTruststorePersistenceInfo;
-            final boolean truststoreExists = tlsMshTruststorePersistenceInfo.exists();
-            if (!truststoreExists) {
-                keystorePersistenceInfo = tlsMshTruststorePersistenceInfo.createDefault(storeFileName, contentInfo.getPassword());
-            }
-
-            replaced = certificateService.replaceStore(contentInfo, keystorePersistenceInfo, true);
-
-            if (!truststoreExists) {
-                //set Domibus properties
-                tlsMshTruststorePersistenceInfo.updateFileLocation(keystorePersistenceInfo.getFileLocation());
-                tlsMshTruststorePersistenceInfo.updateType(contentInfo.getType());
-                tlsMshTruststorePersistenceInfo.updatePassword(contentInfo.getPassword());
-            }
-        } catch (CryptoException ex) {
-            throw new CryptoException(String.format("Error while replacing the store [%s] with content of the file named [%s].", storeName, storeFileName), ex);
-        }
-        if (!replaced) {
-            throw new SameResourceCryptoException(storeName, storeFileName,
-                    String.format("Current store [%s] was not replaced with the content of the file [%s] because they are identical.",
-                            storeName, storeFileName));
-        }
+        certificateService.createOrReplaceStore(contentInfo, tlsMshTruststorePersistenceInfo);
         resetTLSTruststore();
     }
 

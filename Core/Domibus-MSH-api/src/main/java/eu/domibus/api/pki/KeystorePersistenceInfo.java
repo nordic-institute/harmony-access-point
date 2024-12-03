@@ -1,5 +1,6 @@
 package eu.domibus.api.pki;
 
+import org.apache.commons.lang3.NotImplementedException;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -73,5 +74,10 @@ public interface KeystorePersistenceInfo {
 
     default boolean exists() {
         return StringUtils.isNotBlank(getFileLocation());
+    }
+
+    default KeystorePersistenceInfo createDefault(String storeFileName, String password) {
+        // createDefault needs to be implemented only for the optional keystores that can be missing from start
+        throw new NotImplementedException("createDefault is not implemented");
     }
 }

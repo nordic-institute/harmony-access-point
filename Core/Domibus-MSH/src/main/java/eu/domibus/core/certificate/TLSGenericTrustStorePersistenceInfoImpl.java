@@ -91,6 +91,7 @@ public class TLSGenericTrustStorePersistenceInfoImpl implements KeystorePersiste
         return false;
     }
 
+    @Override
     public KeystorePersistenceInfo createDefault(String storeFileName, String password) {
         LOG.debug("Creating a default TLS Generic truststore with file name [{}].", storeFileName);
 

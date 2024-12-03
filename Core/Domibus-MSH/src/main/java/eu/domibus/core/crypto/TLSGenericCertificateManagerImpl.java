@@ -18,7 +18,6 @@ import eu.domibus.core.certificate.TLSGenericTrustStorePersistenceInfoImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
@@ -101,34 +100,10 @@ public class TLSGenericCertificateManagerImpl implements TLSGenericCertificateMa
         return certificateService.getStoreContent(getPersistenceInfo());
     }
 
-    @Override // TODO IB what to do about this duplication?
+    // TODO IB !!!! test this
+    @Override
     public synchronized void replaceTrustStore(KeyStoreContentInfo contentInfo) {
-        String storeName = contentInfo.getName();
-        String storeFileName = contentInfo.getFileName();
-        boolean replaced;
-        try {
-            KeystorePersistenceInfo keystorePersistenceInfo = tlsGenericTrustStorePersistenceInfoImpl;
-            final boolean truststoreExists = tlsGenericTrustStorePersistenceInfoImpl.exists();
-            if (!truststoreExists) {
-                keystorePersistenceInfo = tlsGenericTrustStorePersistenceInfoImpl.createDefault(storeFileName, contentInfo.getPassword());
-            }
-
-            replaced = certificateService.replaceStore(contentInfo, keystorePersistenceInfo, true);
-
-            if (!truststoreExists) {
-                //set Domibus properties
-                tlsGenericTrustStorePersistenceInfoImpl.updateFileLocation(keystorePersistenceInfo.getFileLocation());
-                tlsGenericTrustStorePersistenceInfoImpl.updateType(contentInfo.getType());
-                tlsGenericTrustStorePersistenceInfoImpl.updatePassword(contentInfo.getPassword());
-            }
-        } catch (CryptoException ex) {
-            throw new CryptoException(String.format("Error while replacing the TLS Generic truststore [%s] with content of the file named [%s].", storeName, storeFileName), ex);
-        }
-        if (!replaced) {
-            throw new SameResourceCryptoException(storeName, storeFileName,
-                    String.format("Current TLS Generic truststore [%s] was not replaced with the content of the file [%s] because they are identical.",
-                            storeName, storeFileName));
-        }
+        certificateService.createOrReplaceStore(contentInfo, tlsGenericTrustStorePersistenceInfoImpl);
         resetTLSTruststore();
     }
 
