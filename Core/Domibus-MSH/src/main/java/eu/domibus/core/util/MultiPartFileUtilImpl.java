@@ -21,7 +21,6 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * Helper methods for file upload through REST interface
  */
 @Service
-// TODO IB add a truststore util ?
 public class MultiPartFileUtilImpl implements MultiPartFileUtil {
     protected final DomibusPropertyProvider domibusPropertyProvider;
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MultiPartFileUtilImpl.class);

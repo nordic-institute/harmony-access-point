@@ -100,7 +100,6 @@ public class TLSGenericCertificateManagerImpl implements TLSGenericCertificateMa
         return certificateService.getStoreContent(getPersistenceInfo());
     }
 
-    // TODO IB !!!! test this
     @Override
     public synchronized void replaceTrustStore(KeyStoreContentInfo contentInfo) {
         certificateService.createOrReplaceStore(contentInfo, tlsGenericTrustStorePersistenceInfoImpl);

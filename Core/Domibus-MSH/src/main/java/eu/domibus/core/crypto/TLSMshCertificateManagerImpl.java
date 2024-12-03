@@ -41,7 +41,6 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * @author Ion Perpegel
  * @since 5.0
  */
-// TODO IB do like this one
 @Service
 public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSMshCertificateManagerImpl.class);
@@ -94,7 +93,6 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
         this.tlsMshKeystorePersistenceInfo = tlsMshKeystorePersistenceInfo;
     }
 
-    // TODO IB !!!! test this
     @Override
     public synchronized void replaceTrustStore(KeyStoreContentInfo contentInfo) {
         certificateService.createOrReplaceStore(contentInfo, tlsMshTruststorePersistenceInfo);
