@@ -117,9 +117,9 @@ public class CRLUtilTest {
         System.out.println(crlDistributionPoints);
     }
 
-    //@Test
-    public void testDownloadCRLFromLDAP() throws Exception {
-        final String ldapURL = "ldap://ldap.sbca.telesec.de/CN=Shared%20Business%20CA%204,OU=T-Systems%20Trust%20Center,O=T-Systems%20International%20GmbH,C=DE?CertificateRevocationList";
+    @Test
+    public void testDownloadCRLFromLDAP() {
+        final String ldapURL = "ldap://ldaprep.cert.fnmt.es/CN=CRL2506,OU=AC%20Representacion,OU=CERES,O=FNMT-RCM,C=ES?certificateRevocationList;binary?base?objectclass=cRLDistributionPoint";
 
         //final String ldapURL = "ldap://ldap.infonotary.com/dc=identity-ca,dc=infonotary,dc=com";
 
