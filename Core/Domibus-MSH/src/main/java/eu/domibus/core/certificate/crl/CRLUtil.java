@@ -150,6 +150,9 @@ public class CRLUtil {
         try {
             DirContext ctx = new InitialDirContext(env);
             Attributes attributes = ctx.getAttributes(StringUtils.EMPTY);
+            if (attributes == null) {
+                throw new DomibusCRLException("Error interpreting response from '" + ldapURL + "'. Could not get attributes.");
+            }
             Attribute attribute = attributes.get(LDAP_CRL_ATTRIBUTE);
             byte[] value = (byte[]) attribute.get();
             if ((value == null) || (value.length == 0)) {
