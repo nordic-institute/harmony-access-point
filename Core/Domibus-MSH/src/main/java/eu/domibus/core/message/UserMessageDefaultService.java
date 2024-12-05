@@ -635,6 +635,7 @@ public class UserMessageDefaultService implements UserMessageService {
     public byte[] getMessageWithAttachmentsAsZip(String messageId, MSHRole mshRole) throws MessageNotFoundException, IOException {
         checkCanGetMessageContent(messageId, mshRole);
         Map<String, InputStream> message = getMessageContentWithAttachments(messageId, mshRole);
+        auditService.addMessageDownloadedAudit(messageId, mshRole);
         return zipFiles(message);
     }
 
