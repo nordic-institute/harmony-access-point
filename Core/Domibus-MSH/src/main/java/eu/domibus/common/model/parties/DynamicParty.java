@@ -26,7 +26,7 @@ public class DynamicParty extends AbstractBaseEntity {
     @JoinColumn(name = "PARTY_FK")
     protected List<DynamicResponderParty> responderList; //NOSONAR
 
-    @Column(name = "FK_BUSINESSPROCESS")//TODO:HASH!
+    @Column(name = "FK_BUSINESSPROCESS")
     protected Long businessProcess;
 
     @Column(name = "NAME")
@@ -35,7 +35,7 @@ public class DynamicParty extends AbstractBaseEntity {
     @Column(name = "USERNAME")
     protected String userName;
 
-    @Column(name = "PASSWORD")//TODO:HASH!
+    @Column(name = "PASSWORD")
     protected String password;
 
     @Column(name = "ENDPOINT")

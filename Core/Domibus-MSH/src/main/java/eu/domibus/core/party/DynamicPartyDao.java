@@ -46,7 +46,6 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
     @Transactional
     public void flush() {
         super.flush();
-        this.em.clear(); // TODO: do we still need this??
     }
 
 }

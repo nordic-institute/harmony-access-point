@@ -22,7 +22,6 @@ import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
-import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
 import eu.domibus.core.util.DateUtilImpl;
@@ -40,7 +39,6 @@ import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.h2.tools.Server;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
@@ -1015,77 +1013,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         }
     }
 
-    @Test
-    @Disabled // TODO: EDELIVERY-14161 - rewrite this test, we don't use optimistic lock anymore
-    public void triggerOptimisticLockExceptionAndVerifyAllPartiesAreAdded() throws XmlProcessingException, IOException {
-        deleteCurrentPMode();
-
-        uploadPMode(SERVICE_PORT, DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION, null);
-
-        List<Party> initialParties = pModeProvider.findAllParties();
-        int initialNumberOfParties = 1;
-        assertEquals(initialNumberOfParties, initialParties.size());
-
-        Domain domain = domainContextProvider.getCurrentDomainSafely();
-        final int numberOfThreads = 5;
-        final AtomicBoolean retriesDetected = new AtomicBoolean(false);
-
-        LOG.info("Starting [{}] threads", numberOfThreads);
-        List<Thread> threads = new ArrayList<>();
-        for (int index = 0; index < numberOfThreads; index++) {
-            final String partyName = String.format(PARTY_NAME_MULTIPLE_THREADS_FORMAT, index);
-            final Thread thread = new Thread(() -> {
-                try {
-                    domainContextProvider.setCurrentDomain(domain);
-
-                    // Note:
-                    // Each thread uses its own pModeProvider instance.
-                    // This is intended, so this test tests a scenario were multiple nodes in the cluster
-                    // are updating the pmode at the same time.
-                    pModeProvider = pModeProviderFactory.createDomainPModeProvider(domain);
-                    DynamicDiscoveryPModeProvider pMode = (DynamicDiscoveryPModeProvider) pModeProvider;
-                    pMode.getConfiguration();
-
-                    final long millisecondsToSleep = RandomUtils.nextLong(10, 20);
-                    try {
-                        Thread.sleep(millisecondsToSleep);
-                    } catch (InterruptedException e) {
-                        LOG.error("Error sleeping");
-                        throw new RuntimeException(e);
-                    }
-                    //perform logic
-                    int attempts = pMode.synchronizedCall(() -> addPartyAndUpdate(pMode, partyName));
-                    if (attempts > 0) {
-                        LOG.info("Optimistic lock was detected, attempts = [{}]", attempts);
-                        retriesDetected.set(true);
-                    } else {
-                        LOG.info("No optimistic lock was detected");
-                    }
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            });
-            thread.start();
-            threads.add(thread);
-        }
-
-        LOG.info("Waiting for threads to finish");
-        for (Thread thread : threads) {
-            try {
-                thread.join();
-            } catch (InterruptedException e) {
-                LOG.error("Error joining thread [{}]", thread);
-                throw new RuntimeException(e);
-            }
-        }
-
-        pModeProvider.refresh();
-        List<Party> parties = pModeProvider.findAllParties();
-        // we check that all parties were added so no one was overwritten by other updates
-//        assertEquals(numberOfThreads + initialNumberOfParties, parties.size());
-        assertTrue(retriesDetected.get(), "The optimistic lock mechanism should have been triggered at least once");
-    }
-
 //    @Test
 //    public void testMethodVerifyIfReceiverPublicCertificateIsInTheTruststoreNotCalledBecauseReceiverPartyIsStatic() throws MessagingProcessingException, EbMS3Exception, IOException {
 //        setUpTest();
@@ -1134,16 +1061,4 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 //    }
 
 
-    private void addPartyAndUpdate(DynamicDiscoveryPModeProvider pMode, String partyName) {
-        LOG.info("start addPartyAndUpdate [{}]", partyName);
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-        List<Party> parties1 = pMode.findAllParties();
-        LOG.info("Number of parties before persisting=[{}]", parties1.size());
-        pMode.createOrUpdateParty(partyName, partyName + "IdType", partyName + "endpoint");
-        LOG.info("end addPartyAndUpdate [{}] [{}] [{}]", partyName, pMode.getConfiguration().getVersion(), pMode.getConfiguration().getEntityId());
-    }
 }
