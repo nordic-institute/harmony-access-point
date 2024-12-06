@@ -3,7 +3,6 @@ package eu.domibus.core.crypto;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
-import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -65,9 +64,9 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
 
     protected final TLSMshTrustManager tlsMshTrustManager;
 
-    protected final TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
+    protected final TLSMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
 
-    protected final TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
+    protected final TLSMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
 
     public TLSMshCertificateManagerImpl(CertificateService certificateService,
                                         SignalService signalService,
@@ -78,8 +77,8 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
                                         DomainContextProvider domainContextProvider,
                                         TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper,
                                         TLSMshTrustManager tlsMshTrustManager,
-                                        TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo,
-                                        TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo) {
+                                        TLSMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo,
+                                        TLSMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo) {
         this.certificateService = certificateService;
         this.signalService = signalService;
         this.domainService = domainService;

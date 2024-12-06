@@ -74,10 +74,10 @@ class TLSMshCertificateManagerImplTest {
     TLSMshTrustManager tlsMshTrustManager;
 
     @Injectable
-    TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
+    TLSMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
 
     @Injectable
-    TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
+    TLSMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
 
     @Test
     void replaceTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
