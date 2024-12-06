@@ -1,5 +1,6 @@
 package eu.domibus.core.party;
 
+import eu.domibus.common.model.configuration.PartyIdType;
 import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.dao.BasicDao;
 import eu.domibus.logging.DomibusLogger;
@@ -56,4 +57,8 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         super.flush();
     }
 
+    @Transactional
+    public void persistDynamicPartyIdType(PartyIdType partyIdType) {
+        em.persist(partyIdType);
+    }
 }

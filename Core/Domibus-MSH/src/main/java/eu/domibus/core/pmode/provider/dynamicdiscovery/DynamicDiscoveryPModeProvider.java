@@ -330,8 +330,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             // ignore the exception only if the unique constraint was violated; throw in other cases
             if (e.getCause() instanceof ConstraintViolationException) {
                 final String constraintName = ((ConstraintViolationException) e.getCause()).getConstraintName();
-                final String[] ukConstraints = new String[] {"TB_PM_PARTY.UK_PM_PARTY_NAME"}; // TB_PM_PARTY_IDENTIFIER doesn't have a unique constraint for now
-                if (Arrays.stream(ukConstraints).anyMatch(uk -> uk.equals(constraintName))) {
+
+                // possible unique constraint names:
+                // - test_domain1.uk_pm_party_name_INDEX_A (in h2)
+                // - TB_PM_PARTY.UK_PM_PARTY_NAME (in mysql)
+                // (TB_PM_PARTY_IDENTIFIER doesn't have a unique constraint for now)
+                if (StringUtils.containsIgnoreCase(constraintName, ".UK")) {
                     LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), e);
                     return;
                 }
@@ -355,6 +359,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             DynamicIdentifier dynamicIdentifier = new DynamicIdentifier();
             dynamicIdentifier.setPartyId(identifier.getPartyId());
             dynamicIdentifier.setPartyIdType(identifier.getPartyIdType().getEntityId());
+            dynamicIdentifier.setPartyIdTypeValue(identifier.getPartyIdType().getValue());
             dynamicParty.getIdentifiers().add(dynamicIdentifier);
         }
 
@@ -852,6 +857,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             configurationType.setValue(partyType);
             partyIdTypes.add(configurationType);
             this.doGetConfiguration().getBusinessProcesses().setPartyIdTypes(partyIdTypes);
+
+            this.dynamicPartyDao.persistDynamicPartyIdType(configurationType);
         }
         return configurationType;
     }
