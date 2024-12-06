@@ -5,15 +5,13 @@ import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.dao.BasicDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.BooleanUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.Query;
+import javax.persistence.TypedQuery;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Repository
 public class DynamicPartyDao extends BasicDao<DynamicParty> {
@@ -33,22 +31,34 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
 
     @Transactional(propagation = Propagation.REQUIRED)
     public List<DynamicParty> findDynamicParties() {
-        List<DynamicParty> parties = this.findAll().stream()
-                .filter(dynamicParty -> BooleanUtils.isTrue(dynamicParty.isDynamic()))
-                .collect(Collectors.toList());
-        parties.forEach(party -> {
-            party.getInitiatorList().size();
-            party.getResponderList().size();
-            party.getIdentifiers().size();
-        });
+        final TypedQuery<DynamicParty> query = em.createNamedQuery("DynamicParty.findByName", DynamicParty.class);
+        query.setParameter("NAME", null);
+
+        List<DynamicParty> parties = query.getResultList();
+        parties.forEach(party -> loadDynamicParty(party));
         return parties;
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
     public DynamicParty findDynamicParty(String partyName) {
-        return this.findAll().stream()
-                .filter(dynamicParty -> StringUtils.equalsIgnoreCase(dynamicParty.getName(), partyName))
-                .findFirst().orElse(null);
+        final TypedQuery<DynamicParty> query = em.createNamedQuery("DynamicParty.findByName", DynamicParty.class);
+        query.setParameter("NAME", partyName);
+
+        List<DynamicParty> parties = query.getResultList();
+        if (parties.size() == 0) {
+            return null;
+        }
+        if (parties.size() > 1) {
+            LOG.error("More than one dynamic party found with name [{}]: [{}]", partyName, parties);
+        }
+        return loadDynamicParty(parties.get(0));
+    }
+
+    private DynamicParty loadDynamicParty(DynamicParty dynamicParty) {
+        dynamicParty.getInitiatorList().size();
+        dynamicParty.getResponderList().size();
+        dynamicParty.getIdentifiers().size();
+        return dynamicParty;
     }
 
     @Override

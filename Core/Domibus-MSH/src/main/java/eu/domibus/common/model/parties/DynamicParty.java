@@ -10,7 +10,8 @@ import java.util.List;
 @Entity
 @Table(name = "TB_PM_PARTY")
 @NamedQueries({
-        @NamedQuery(name = "DynamicParty.deleteByName", query = "delete from DynamicParty p where p.name = :NAME")
+        @NamedQuery(name = "DynamicParty.deleteByName", query = "delete from DynamicParty p where p.dynamic = true and p.name = :NAME"),
+        @NamedQuery(name = "DynamicParty.findByName", query = "select p from DynamicParty p where p.dynamic = true and (p.name = :NAME or :NAME is null)")
 })
 public class DynamicParty extends AbstractBaseEntity {
 
