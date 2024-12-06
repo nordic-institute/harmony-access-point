@@ -39,13 +39,8 @@ export class TLSGenericTruststoreComponent extends BaseTruststoreComponent imple
   }
 
   protected onLoadDataError(error) {
-    // TODO see about this
-    if (error.error && error.error.message && error.error.message.includes('TLS truststore is not available since client authentication is not enabled')) {
-      this.alertService.info(`Error loading data for '${this.name}' component:`, error);
-    } else {
       this.alertService.exception(`Error loading data for '${this.name}' component:`, error);
       error.handled = true;
-    }
   }
 
   protected getUploadDialogParams() {
