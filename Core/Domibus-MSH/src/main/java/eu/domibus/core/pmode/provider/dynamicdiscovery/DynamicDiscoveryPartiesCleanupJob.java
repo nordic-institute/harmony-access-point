@@ -3,7 +3,6 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.DomibusQuartzJobBean;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -40,13 +39,13 @@ public class DynamicDiscoveryPartiesCleanupJob extends DomibusQuartzJobBean {
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
-        Integer numberOfHours = domibusPropertyProvider.getIntegerProperty(DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_HOURS);
+        Double numberOfHours = domibusPropertyProvider.getDecimalProperty(DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_HOURS);
         if (numberOfHours == null) {
             LOG.debug("DynamicDiscoveryPartiesCleanupJob will not be executed because the value of the property [{}] is empty", DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_HOURS);
             return;
         }
         LOG.debug("Executing DynamicDiscoveryPartiesCleanupJob with retention in hours [{}]", numberOfHours);
-        Date dateLimit = DateUtils.addHours(new Date(), numberOfHours * -1);
+        Date dateLimit = DateUtils.addMinutes(new Date(), (int) (numberOfHours * 60 * -1));
 
         dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit);
 

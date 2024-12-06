@@ -112,7 +112,7 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
     }
 
     @Override
-    public double getDecimalProperty(String propertyName) {
+    public Double getDecimalProperty(String propertyName) {
         checkDecimalProperty(propertyName);
         String value = getProperty(propertyName);
         return primitivePropertyTypesManager.getDecimalValue(propertyName, value);
