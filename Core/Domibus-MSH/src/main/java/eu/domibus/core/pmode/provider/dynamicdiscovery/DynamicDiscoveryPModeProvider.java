@@ -327,11 +327,17 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             // signal to the nodes in cluster
             signalService.signalPModePartyAdded(configurationParty.getName());
         } catch (PersistenceException | DataIntegrityViolationException e) {
+            // ignore the exception only if the unique constraint was violated; throw in other cases
             if (e.getCause() instanceof ConstraintViolationException) {
-                LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), e);
-            } else {
-                throw e;
+                final String constraintName = ((ConstraintViolationException) e.getCause()).getConstraintName();
+                final String[] ukConstraints = new String[] {"TB_PM_PARTY.UK_PM_PARTY_NAME"}; // TB_PM_PARTY_IDENTIFIER doesn't have a unique constraint for now
+                if (Arrays.stream(ukConstraints).anyMatch(uk -> uk.equals(constraintName))) {
+                    LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), e);
+                    return;
+                }
             }
+
+            throw e;
         }
     }
 
@@ -421,7 +427,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     private void addReceivingParty(UserMessage userMessage) throws EbMS3Exception {
         Collection<Process> candidates = getCandidateProcesses(userMessage, MSHRole.RECEIVING);
 
-        LOG.info("Found [{}] dynamic discovery candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), MSHRole.RECEIVING);
+        LOG.info("Found [{}] dynamic discovery process candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), MSHRole.RECEIVING);
 
         PartyId fromPartyId = getFromPartyId(userMessage);
         Party configurationParty = createOrUpdateParty(fromPartyId.getValue(), fromPartyId.getType(), null);
@@ -772,13 +778,15 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     private void enrichDynamicParty(DynamicParty dynamicParty, Configuration configuration) {
         // enrich dynamic parties with names of linked processes:
         List<String> initiatorProcessNames = configuration.getBusinessProcesses().getProcesses().stream()
-                .filter(process -> process.getInitiatorParties().stream().anyMatch(p -> StringUtils.equalsIgnoreCase(p.getName(), dynamicParty.getName())))
+                .filter(process -> process.getInitiatorParties().stream().anyMatch(p -> StringUtils.equalsIgnoreCase(p.getName(), dynamicParty.getName()))
+                        || dynamicParty.getInitiatorList().stream().anyMatch(initiator -> initiator.getProcess() == process.getEntityId()))
                 .map(process -> process.getName())
                 .collect(Collectors.toList());
         dynamicParty.setProcessNamesWherePartyIsInitiator(initiatorProcessNames);
 
         List<String> responderProcessNames = configuration.getBusinessProcesses().getProcesses().stream()
-                .filter(process -> process.getResponderParties().stream().anyMatch(p -> StringUtils.equalsIgnoreCase(p.getName(), dynamicParty.getName())))
+                .filter(process -> process.getResponderParties().stream().anyMatch(p -> StringUtils.equalsIgnoreCase(p.getName(), dynamicParty.getName()))
+                        || dynamicParty.getResponderList().stream().anyMatch(responder -> responder.getProcess() == process.getEntityId()))
                 .map(process -> process.getName())
                 .collect(Collectors.toList());
         dynamicParty.setProcessNamesWherePartyIsResponder(responderProcessNames);

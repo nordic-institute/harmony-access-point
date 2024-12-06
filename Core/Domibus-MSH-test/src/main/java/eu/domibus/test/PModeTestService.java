@@ -75,7 +75,6 @@ public class PModeTestService {
 
     @Transactional
     public void deleteCurrentPMode() {
-        List<Party> all = null;
         ConfigurationRaw currentRawConfiguration = null;
         Configuration currentConfiguration = null;
 

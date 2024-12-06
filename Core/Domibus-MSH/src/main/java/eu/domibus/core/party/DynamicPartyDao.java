@@ -30,12 +30,20 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         query.executeUpdate();
     }
 
+    @Transactional(propagation = Propagation.REQUIRED)
     public List<DynamicParty> findDynamicParties() {
-        return this.findAll().stream()
+        List<DynamicParty> parties = this.findAll().stream()
                 .filter(dynamicParty -> BooleanUtils.isTrue(dynamicParty.isDynamic()))
                 .collect(Collectors.toList());
+        parties.forEach(party -> {
+            party.getInitiatorList().size();
+            party.getResponderList().size();
+            party.getIdentifiers().size();
+        });
+        return parties;
     }
 
+    @Transactional(propagation = Propagation.REQUIRED)
     public DynamicParty findDynamicParty(String partyName) {
         return this.findAll().stream()
                 .filter(dynamicParty -> StringUtils.equalsIgnoreCase(dynamicParty.getName(), partyName))
