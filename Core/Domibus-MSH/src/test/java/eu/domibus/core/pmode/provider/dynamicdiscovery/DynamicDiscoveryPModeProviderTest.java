@@ -264,6 +264,7 @@ public class DynamicDiscoveryPModeProviderTest {
         lenient().doReturn(true).when(configurationDAO).configurationExists();
         lenient().doReturn(testData).when(configurationDAO).readEager();
         lenient().doNothing().when(dynamicPartyDao).create(any());
+        lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any());
         lenient().doNothing().when(dynamicPartyDao).flush();
         lenient().doNothing().when(signalService).signalPModePartyAdded(any());
         lenient().doReturn(2).when(domibusPropertyProvider).getIntegerProperty(DOMIBUS_PMODE_UPDATE_LOCK_OPTIMISTIC_ATTEMPTS_MAX);
@@ -450,6 +451,7 @@ public class DynamicDiscoveryPModeProviderTest {
     public void testUpdateConfigurationParty_new() throws Exception {
         Configuration testData = initializeConfiguration(DYNAMIC_DISCOVERY_ENABLED);
         doReturn(testData).when(configurationDAO).readEager();
+        lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any());
         dynamicDiscoveryPModeProvider.init();
 
         Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty("Name", null, null);
@@ -462,6 +464,7 @@ public class DynamicDiscoveryPModeProviderTest {
     public void testUpdateConfigurationParty_exists() throws Exception {
         Configuration testData = initializeConfiguration(DYNAMIC_DISCOVERY_ENABLED);
         doReturn(testData).when(configurationDAO).readEager();
+        lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any());
         dynamicDiscoveryPModeProvider.init();
 
         Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty("self", null, null);
