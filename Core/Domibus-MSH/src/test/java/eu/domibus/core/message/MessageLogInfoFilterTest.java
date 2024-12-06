@@ -2,6 +2,7 @@ package eu.domibus.core.message;
 
 import com.google.common.collect.ImmutableMap;
 import eu.domibus.api.util.TsidUtil;
+import eu.domibus.core.audit.model.Audit;
 import eu.domibus.core.message.dictionary.*;
 import mockit.Expectations;
 import mockit.Injectable;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 import java.util.*;
 
@@ -81,6 +83,29 @@ public class MessageLogInfoFilterTest {
     @Test
     public void testGetHQLKeyFromPartyId() {
         Assertions.assertEquals("message.partyInfo.from.fromPartyId", messageLogInfoFilter.getHQLKey("fromPartyId"));
+    }
+
+    @Test
+    public void testGetHQLKeyToPartyId() {
+        Assertions.assertEquals("message.partyInfo.to.toPartyId", messageLogInfoFilter.getHQLKey("toPartyId"));
+    }
+    @Test
+    public void testGetHQLKeyOriginalSender() {
+        Assertions.assertEquals("propsFrom.value", messageLogInfoFilter.getHQLKey("originalSender"));
+    }
+    @Test
+    public void testGetHQLKeyFinalRecipient() {
+        Assertions.assertEquals("propsTo.value", messageLogInfoFilter.getHQLKey("finalRecipient"));
+    }
+
+    @Test
+    public void testGetHQLKeyDeleted() {
+        Assertions.assertEquals("log.deleted", messageLogInfoFilter.getHQLKey("deleted"));
+    }
+
+    @Test
+    public void testGetHQLKeyMshRole() {
+        Assertions.assertEquals("log.mshRole", messageLogInfoFilter.getHQLKey("mshRole"));
     }
 
     @Test
