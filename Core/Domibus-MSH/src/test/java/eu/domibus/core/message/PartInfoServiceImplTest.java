@@ -1,25 +1,37 @@
 package eu.domibus.core.message;
 
+import eu.domibus.api.model.DatabasePartition;
 import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.PartProperty;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
+import eu.domibus.core.payload.persistence.FileSystemPayloadManagerSpi;
 import eu.domibus.core.payload.persistence.PayloadPersistenceHelper;
+import eu.domibus.core.util.TsidUtilImpl;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.*;
 
+import static eu.domibus.api.multitenancy.DomainService.DEFAULT_DOMAIN;
 import static java.util.Arrays.asList;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author François Gautier
@@ -29,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 @ExtendWith(JMockitExtension.class)
 public class PartInfoServiceImplTest {
 
-    private static final String STRING_TYPE = "string";
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PartInfoServiceImplTest.class);
 
     @Tested
     private PartInfoServiceImpl partInfoService;
@@ -49,6 +61,16 @@ public class PartInfoServiceImplTest {
     @Injectable
     private PayloadPersistenceHelper payloadPersistenceHelper;
 
+    @Injectable
+    private TsidUtil tsidUtil;
+    private File temp;
+
+    @BeforeEach
+    void setUp() throws IOException {
+        temp = Files.createTempDirectory(Paths.get("target"), "tmpDirPrefix").toFile();
+        LOG.info("temp folder created: [{}]", temp.getAbsolutePath());
+    }
+
     @Test
     public void clearPayloadData_empty() {
         new Expectations(partInfoService) {{
@@ -61,6 +83,49 @@ public class PartInfoServiceImplTest {
 
         new FullVerifications() {
         };
+    }
+
+    @Test
+    void test_deleteAllPayloadFromFileSystem_skipped(@Injectable FileSystemPayloadManagerSpi fileSystemPayloadManagerSpi)    {
+
+        new Expectations() {{
+            domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+            result = fileSystemPayloadManagerSpi;
+
+            fileSystemPayloadManagerSpi.arePayloadsStoredInDomibusDatabase();
+            result = true;
+
+        }};
+        partInfoService.deleteAllPayloadFromFileSystem(asList(new DatabasePartition("P123", 230701090000000000L)));
+
+        new FullVerifications() {};
+    }
+
+    @Test
+    void test_deleteAllPayloadFromFileSystem_ok(@Injectable FileSystemPayloadManagerSpi fileSystemPayloadManagerSpi)    {
+        DatabasePartition p123 = new DatabasePartition("P123", 230701090000000000L);
+
+        new Expectations(partInfoService) {{
+            domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+            result = fileSystemPayloadManagerSpi;
+
+            fileSystemPayloadManagerSpi.arePayloadsStoredInDomibusDatabase();
+            result = false;
+
+            tsidUtil.getDateFromTsid(p123.getHighValue());
+            result = new TsidUtilImpl().getDateFromTsid(p123.getHighValue());
+
+            domainContextProvider.getCurrentDomain();
+            result = DEFAULT_DOMAIN;
+
+            fileSystemPayloadManagerSpi.getAbsolutePayloadLocation(DEFAULT_DOMAIN.getCode(), "2021/9/28");
+            result = temp.getAbsolutePath();
+        }};
+        partInfoService.deleteAllPayloadFromFileSystem(asList(p123));
+
+        assertFalse(temp.exists());
+
+        new FullVerifications() {};
     }
 
     @Test
