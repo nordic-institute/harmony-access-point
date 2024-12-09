@@ -836,31 +836,32 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     protected PartyIdType getOrAddPartyIdTypeInPmode(String partyType) {
-        Set<PartyIdType> partyIdTypes = doGetConfiguration().getBusinessProcesses().getPartyIdTypes();
+        BusinessProcesses businessProcesses = doGetConfiguration().getBusinessProcesses();
+        Set<PartyIdType> partyIdTypes = businessProcesses.getPartyIdTypes();
         if (partyIdTypes == null) {
             LOG.info("Empty partyIdTypes set");
             partyIdTypes = new HashSet<>();
         }
 
-        PartyIdType configurationType = null;
+        PartyIdType partyIdType = null;
         for (final PartyIdType t : partyIdTypes) {
             if (StringUtils.equalsIgnoreCase(t.getValue(), partyType)) {
                 LOG.debug("PartyIdType exists in the pmode [{}]", partyType);
-                configurationType = t;
+                partyIdType = t;
             }
         }
         // add to partyIdType list
-        if (configurationType == null) {
+        if (partyIdType == null) {
             LOG.debug("Add new PartyIdType [{}]", partyType);
-            configurationType = new PartyIdType();
-            configurationType.setName(partyType);
-            configurationType.setValue(partyType);
-            partyIdTypes.add(configurationType);
-            this.doGetConfiguration().getBusinessProcesses().setPartyIdTypes(partyIdTypes);
+            partyIdType = new PartyIdType();
+            partyIdType.setName(partyType);
+            partyIdType.setValue(partyType);
+            partyIdTypes.add(partyIdType);
+            businessProcesses.setPartyIdTypes(partyIdTypes);
 
-            this.dynamicPartyDao.persistDynamicPartyIdType(configurationType);
+            this.dynamicPartyDao.persistDynamicPartyIdType(businessProcesses, partyIdType);
         }
-        return configurationType;
+        return partyIdType;
     }
 
     //party is added in the responder parties only if it doesn't exist

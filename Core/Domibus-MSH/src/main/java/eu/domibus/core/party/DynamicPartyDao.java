@@ -1,7 +1,9 @@
 package eu.domibus.core.party;
 
+import eu.domibus.common.model.configuration.BusinessProcesses;
 import eu.domibus.common.model.configuration.PartyIdType;
 import eu.domibus.common.model.parties.DynamicParty;
+import eu.domibus.common.model.parties.DynamicPartyIdType;
 import eu.domibus.core.dao.BasicDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -68,7 +70,14 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
     }
 
     @Transactional
-    public void persistDynamicPartyIdType(PartyIdType partyIdType) {
-        em.persist(partyIdType);
+    public void persistDynamicPartyIdType(BusinessProcesses businessProcesses, PartyIdType partyIdType) {
+        DynamicPartyIdType dynamicPartyIdType = new DynamicPartyIdType();
+        dynamicPartyIdType.setBusinessProcess(businessProcesses.getEntityId());
+        dynamicPartyIdType.setName(partyIdType.getName());
+        dynamicPartyIdType.setValue(partyIdType.getValue());
+        em.persist(dynamicPartyIdType);
+
+        // NOTE: make sure the partyIdType instance in the in-memory pmode has the entity id filled in
+        partyIdType.setEntityId(dynamicPartyIdType.getEntityId());
     }
 }
