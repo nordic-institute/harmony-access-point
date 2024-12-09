@@ -4,15 +4,15 @@ import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileService;
-import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -30,16 +30,14 @@ import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.io.IOUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.Fault;
-import org.apache.cxf.ws.policy.PolicyConstants;
 import org.apache.cxf.ws.security.SecurityConstants;
-import org.apache.neethi.Policy;
 import org.apache.neethi.builders.converters.ConverterException;
+import org.apache.wss4j.common.ConfigurationConstants;
 import org.springframework.stereotype.Service;
 
 import javax.xml.bind.JAXBException;
 import javax.xml.transform.TransformerException;
 import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -86,7 +84,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
     @Override
     public void handleMessage(SoapMessage message) throws Fault {
-        String policyName = null;
+        SecurityProfile securityProfile = null;
         String messageId = null;
         LegConfiguration legConfiguration;
         Ebms3Messaging ebms3Messaging = null;
@@ -100,27 +98,26 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             message.put(DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA, ebms3MessagingWithSecurityProfileMetadata);
             message.put(DispatchClientDefaultProvider.MESSAGING_KEY_CONTEXT_PROPERTY, ebms3Messaging);
             LegConfigurationExtractor legConfigurationExtractor = serverInMessageLegConfigurationFactory.extractMessageConfiguration(message, ebms3Messaging);
-            if (legConfigurationExtractor == null) return;
-
-            SecurityProfile securityProfile = getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
-            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-            if (areMultipleLegsSupported && securityProfile == null) {
-                securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+            if (legConfigurationExtractor == null) {
+                throw new DomibusCoreException("Could not determine leg for the incoming message");
             }
+
+            securityProfile = getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
+//            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+            /*if (areMultipleLegsSupported && securityProfile == null) {
+                securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
+            }*/
             legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
 
-            policyName = legConfiguration.getSecurity().getPolicy();
-            Policy policy = policyService.parsePolicy("policies" + File.separator + policyName, legConfiguration.getSecurity().getProfile());
+            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_INCOMING_USE, securityProfile);
 
-            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_INCOMING_USE, policyName);
-
-            message.getExchange().put(PolicyConstants.POLICY_OVERRIDE, policy);
-            message.put(PolicyConstants.POLICY_OVERRIDE, policy);
             message.getInterceptorChain().add(new CheckEBMSHeaderInterceptor());
             message.getInterceptorChain().add(new SOAPMessageBuilderInterceptor());
 
-            Security security = legConfiguration.getSecurity();
-            String securityAlgorithm = securityProfileService.getSecurityAlgorithm(security.getPolicy(), security.getProfile(), legConfiguration.getName());
+            final Domain currentDomain = domainContextProvider.getCurrentDomain();
+
+            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityAlgorithm(currentDomain, securityProfile.getCode());
+            message.put(ConfigurationConstants.ACTION, getActions(securityProfileConfiguration.isSignatureEnabled(), securityProfileConfiguration.isEncryptionEnabled()));
 
             message.put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
             message.getExchange().put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
@@ -133,9 +130,9 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             LOG.debug("", ex); // Those errors are expected (no PMode found, therefore DEBUG)
             logIncomingMessagingException(message, ex);
             throw new Fault(ex);
-        } catch (IOException | JAXBException e) {
+        } catch (DomibusCoreException | IOException | JAXBException e) {
             setBindingOperation(message);
-            LOG.businessError(DomibusMessageCode.BUS_SECURITY_POLICY_INCOMING_NOT_FOUND, e, policyName); // Those errors are not expected
+            LOG.businessError(DomibusMessageCode.BUS_SECURITY_POLICY_INCOMING_NOT_FOUND, e, securityProfile); // Those errors are not expected
             throw new Fault(EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("no valid security policy found")
@@ -144,6 +141,17 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                     .mshRole(MSHRole.RECEIVING)
                     .build());
         }
+    }
+
+    protected String getActions(boolean signatureEnabled, boolean encryptionEnable) {
+        String result = "";
+        if(signatureEnabled) {
+            result += ConfigurationConstants.SIGNATURE;
+        }
+        if(encryptionEnable) {
+            result += " " + ConfigurationConstants.ENCRYPTION;
+        }
+        return result;
     }
 
     private SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {

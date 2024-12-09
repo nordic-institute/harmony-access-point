@@ -41,7 +41,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SECURITY_TRUSTSTORE_PREFIX = "domibus.security.truststore.";
     String DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PREFIX = "domibus.security.tls.generic.truststore.";
     String DOMIBUS_SECURITY_TLS_GENERIC_USE_CACERTS = "domibus.security.tls.generic.use.cacerts";
-    String DOMIBUS_SECURITY_PROFILE_ORDER = "domibus.security.profile.order";
+    String DOMIBUS_SECURITY_PROFILE = "domibus.security.profile";
     String DOMIBUS_PROXY_PREFIX = "domibus.proxy.";
 
     String DOMIBUS_UI_TITLE_NAME = "domibus.ui.title.name";
@@ -58,6 +58,10 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SECURITY_KEYSTORE_PASSWORD = DOMIBUS_SECURITY_KEYSTORE_PREFIX + "password";//NOSONAR
     String DOMIBUS_SECURITY_KEYSTORE_PERSISTENCE_TYPE = DOMIBUS_SECURITY_KEYSTORE_PREFIX + "persistenceType";
 
+    String DOMIBUS_SECURITY_SIGNATURE_ENABLED = "domibus.security.signature.enabled";
+    String DOMIBUS_SECURITY_SIGNATURE_KEY_IDENTIFIER = "domibus.security.signature.keyIdentifier";
+    String DOMIBUS_SECURITY_ENCRYPTION_ENABLED = "domibus.security.encryption.enabled";
+    String DOMIBUS_SECURITY_ENCRYPTION_KEY_IDENTIFIER = "domibus.security.encryption.keyIdentifier";
     String DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX = "domibus.security.key.private.";
     String DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "alias";
 

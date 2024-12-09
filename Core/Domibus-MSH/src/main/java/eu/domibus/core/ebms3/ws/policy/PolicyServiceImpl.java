@@ -9,7 +9,6 @@ import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.configuration.spi.DomibusResourceType;
 import eu.domibus.core.cxf.DomibusBus;
-import eu.domibus.core.ebms3.ws.algorithm.DomibusAlgorithmSuite;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.logging.DomibusLogger;

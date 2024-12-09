@@ -11,7 +11,7 @@ import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificateException;
-import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.configuration.spi.DomibusResourceType;
@@ -81,6 +81,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     private static final String DB_SYNC_LOCK_KEY = "keystore-synchronization.lock";
     private static final String PRIVATE_KEY_SUFFIX_FOR_HSM = "_key";
+    private final SecurityProfileServiceImpl securityProfileServiceImpl;
 
     protected Domain domain;
 
@@ -94,7 +95,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     protected final DomibusTaskExecutor domainTaskExecutor;
 
-    protected List<SecurityProfileAliasConfiguration> securityProfileAliasConfigurations = new ArrayList<>();
+    protected List<SecurityProfileConfiguration> securityProfileAliasConfigurations = new ArrayList<>();
 
     protected final SecurityUtilImpl securityUtil;
 
@@ -120,7 +121,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                                              CertificateHelper certificateHelper,
                                              AuditService auditService,
                                              ObjectProvider<DomibusCryptoType> domibusCryptoTypes,
-                                             PartyService partyService) {
+                                             PartyService partyService, SecurityProfileServiceImpl securityProfileServiceImpl) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateService = certificateService;
         this.signalService = signalService;
@@ -133,6 +134,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         this.auditService = auditService;
         this.domibusCryptoTypes = domibusCryptoTypes;
         this.partyService = partyService;
+        this.securityProfileServiceImpl = securityProfileServiceImpl;
     }
 
     public void init() {
@@ -301,7 +303,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                 }
                 logLocalCertificate(certificate);
             }
-            if(!keystorePersistenceService.getKeyStorePersistenceInfo().isDownloadable()) {
+            if (!keystorePersistenceService.getKeyStorePersistenceInfo().isDownloadable()) {
                 LOG.debug("Adding a suffix to the sender's private key alias to support HSM key stores");
                 identifier = identifier + PRIVATE_KEY_SUFFIX_FOR_HSM;
             }
@@ -402,8 +404,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     private Merlin getMerlinForAlias(String alias) {
         Merlin merlin = securityProfileAliasConfigurations.stream()
-                .filter(profileConfiguration -> profileConfiguration.getAlias().equalsIgnoreCase(alias))
-                .map(SecurityProfileAliasConfiguration::getMerlin)
+                .filter(profileConfiguration -> profileConfiguration.getSignaturePrivateKeyAlias().equalsIgnoreCase(alias))
+                .map(SecurityProfileConfiguration::getMerlin)
                 .findFirst().orElse(null);
         if (LOG.isTraceEnabled() && merlin != null) {
             LOG.trace("Security provider for merlin keystore: [{}]", merlin.getKeyStore() == null ? null : merlin.getKeyStore().getProvider());
@@ -414,7 +416,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     private Merlin getMerlinForSingleLegacyAlias() {
         Merlin merlin = securityProfileAliasConfigurations.stream()
-                .map(SecurityProfileAliasConfiguration::getMerlin)
+                .map(SecurityProfileConfiguration::getMerlin)
                 .findFirst().orElse(null);
         if (LOG.isTraceEnabled() && merlin != null) {
             LOG.trace("Security provider for merlin keystore: [{}]", merlin.getKeyStore() == null ? null : merlin.getKeyStore().getProvider());
@@ -442,8 +444,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     @Override
     public String getPrivateKeyPassword(String alias) {
         return securityProfileAliasConfigurations.stream()
-                .filter(profileConfiguration -> profileConfiguration.getAlias().equalsIgnoreCase(alias))
-                .map(SecurityProfileAliasConfiguration::getPassword)
+                .filter(profileConfiguration -> profileConfiguration.getSignaturePrivateKeyAlias().equalsIgnoreCase(alias))
+                .map(SecurityProfileConfiguration::getSignaturePrivateKeyPass)
                 .findAny()
                 .orElseThrow(() -> new DomibusCertificateException("Could not find private key password."));
     }
@@ -677,7 +679,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         loadStoreProperties(persistenceInfo, this::loadTrustStorePropertiesForMerlin);
     }
 
-    protected void loadStoreProperties(KeystorePersistenceInfo persistenceInfo, BiConsumer<KeystorePersistenceInfo, SecurityProfileAliasConfiguration> storePropertiesLoader) {
+    protected void loadStoreProperties(KeystorePersistenceInfo persistenceInfo, BiConsumer<KeystorePersistenceInfo, SecurityProfileConfiguration> storePropertiesLoader) {
         final String trustStoreType = persistenceInfo.getType();
         final String trustStorePassword = persistenceInfo.getPassword();
 
@@ -703,7 +705,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
     }
 
-    private void loadTrustStorePropertiesForMerlin(KeystorePersistenceInfo persistenceInfo, SecurityProfileAliasConfiguration profileAliasConfiguration) {
+    private void loadTrustStorePropertiesForMerlin(KeystorePersistenceInfo persistenceInfo, SecurityProfileConfiguration profileAliasConfiguration) {
         try {
             profileAliasConfiguration.getMerlin()
                     .loadProperties(getTrustStoreProperties(persistenceInfo.getType(), persistenceInfo.getPassword()), Merlin.class.getClassLoader(), null);
@@ -723,7 +725,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     protected void initStore(String storeName, Runnable propertiesLoader, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
-                             BiConsumer<KeyStore, SecurityProfileAliasConfiguration> merlinStoreSetter, Consumer<KeyStore> certificateTypeValidator) {
+                             BiConsumer<KeyStore, SecurityProfileConfiguration> merlinStoreSetter, Consumer<KeyStore> certificateTypeValidator) {
         LOG.debug("Initializing the [{}] certificate provider for domain [{}]", storeName, domain);
 
         domainTaskExecutor.submit(() -> {
@@ -746,28 +748,40 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         LOG.debug("Finished initializing the [{}] certificate provider for domain [{}]", storeName, domain);
     }
 
-    private void addSecurityProfileAliasConfiguration(String aliasProperty, String passwordProperty, SecurityProfile securityProfile) {
-        final String aliasValue = domibusPropertyProvider.getProperty(domain, aliasProperty);
-        final String passwordValue = domibusPropertyProvider.getProperty(domain, passwordProperty);
+    private void addSecurityProfileAliasConfiguration(final SecurityProfileConfiguration configuration, String description) {
+        final String signatureAliasValue = configuration.getSignaturePrivateKeyAlias();
+        final String signaturePasswordValue = configuration.getSignaturePrivateKeyPassword();
 
-        String aliasDescription = StringUtils.substringBefore(StringUtils.substringAfter(aliasProperty, "key.private."), "alias=");
-
-        if (StringUtils.isNotBlank(aliasValue) && StringUtils.isBlank(passwordValue)) {
-            String message = String.format("The private key password corresponding to the alias=[%s] was not set for domain [%s]: ", aliasValue, domain);
-            throw new ConfigurationException(message);
+        if (configuration.isSignatureEnabled()) {
+            if (StringUtils.isBlank(signatureAliasValue)) {
+                String message = String.format("The signature private key alias was not set for domain [%s]: ", domain);
+                throw new ConfigurationException(message);
+            }
+            if (StringUtils.isBlank(signaturePasswordValue)) {
+                String message = String.format("The signature private key password corresponding to the alias=[%s] was not set for domain [%s]: ", signatureAliasValue, domain);
+                throw new ConfigurationException(message);
+            }
+            checkIfSignatureAliasIsDuplicated(signatureAliasValue, description);
         }
 
-        checkIfAliasIsDuplicated(aliasValue, aliasDescription);
-
-        if (StringUtils.isNotBlank(aliasValue)) {
-            SecurityProfileAliasConfiguration profileAliasConfiguration = new SecurityProfileAliasConfiguration(aliasValue, passwordValue, new Merlin(), securityProfile, aliasDescription);
-            securityProfileAliasConfigurations.add(profileAliasConfiguration);
+        final String encryptionAliasValue = configuration.getEncryptionPrivateKeyAlias();
+        final String encryptionPasswordValue = configuration.getEncryptionPrivateKeyPassword();
+        if (configuration.isEncryptionEnabled()) {
+            if (StringUtils.isBlank(encryptionAliasValue)) {
+                String message = String.format("The encryption private key alias was not set for domain [%s]: ", domain);
+                throw new ConfigurationException(message);
+            }
+            if (StringUtils.isBlank(encryptionPasswordValue)) {
+                String message = String.format("The encryption private key password corresponding to the alias=[%s] was not set for domain [%s]: ", encryptionAliasValue, domain);
+                throw new ConfigurationException(message);
+            }
+            checkIfEncryptionAliasIsDuplicated(encryptionAliasValue, description);
         }
     }
 
-    private void checkIfAliasIsDuplicated(String aliasValue, String aliasDescription) {
-        Optional<SecurityProfileAliasConfiguration> existing = securityProfileAliasConfigurations.stream()
-                .filter(configuration -> configuration.getAlias().equalsIgnoreCase(aliasValue))
+    private void checkIfSignatureAliasIsDuplicated(String aliasValue, String aliasDescription) {
+        Optional<SecurityProfileConfiguration> existing = securityProfileAliasConfigurations.stream()
+                .filter(configuration -> configuration.getSignaturePrivateKeyAlias().equalsIgnoreCase(aliasValue))
                 .findFirst();
         if (existing.isPresent()) {
             String message = getDuplicateErrorMessage(aliasValue, aliasDescription, existing.get());
@@ -775,13 +789,23 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
     }
 
-    private String getDuplicateErrorMessage(String aliasValue, String aliasDescription, SecurityProfileAliasConfiguration profileConfiguration) {
+    private void checkIfEncryptionAliasIsDuplicated(String aliasValue, String aliasDescription) {
+        Optional<SecurityProfileConfiguration> existing = securityProfileAliasConfigurations.stream()
+                .filter(configuration -> configuration.getEncryptionPrivateKeyAlias().equalsIgnoreCase(aliasValue))
+                .findFirst();
+        if (existing.isPresent()) {
+            String message = getDuplicateErrorMessage(aliasValue, aliasDescription, existing.get());
+            throw new ConfigurationException(message);
+        }
+    }
+
+    private String getDuplicateErrorMessage(String aliasValue, String aliasDescription, SecurityProfileConfiguration profileConfiguration) {
         if (securityProfileValidatorService.isLegacySingleAliasKeystoreDefined(domain)) {
             return String.format("Both legacy single keystore alias [%s] and security profile alias [%s] for [%s] are defined for domain: [%s]",
-                    aliasValue, profileConfiguration.getAlias(), aliasDescription, domain);
+                    aliasValue, profileConfiguration.getSignaturePrivateKeyAlias(), aliasDescription, domain);
         }
-        return String.format("Keystore alias [%s] for [%s] already used on domain [%s] for [%s]. All RSA and ECC aliases (decrypt, sign) must be different from each other.",
-                aliasValue, aliasDescription, domain, profileConfiguration.getDescription());
+        return String.format("Keystore alias [%s] for [%s] already used on domain [%s]. All security profiles aliases (decrypt, sign) must be different from each other.",
+                aliasValue, aliasDescription, domain);
     }
 
     protected void createSecurityProfileAliasConfigurations() {
@@ -791,16 +815,15 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         //without Security Profiles
         boolean legacySingleAliasKeystore = securityProfileValidatorService.isLegacySingleAliasKeystoreDefined(domain);
         if (legacySingleAliasKeystore) {
-            addSecurityProfileAliasConfiguration(DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS, DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD, null);
+            final SecurityProfileConfiguration defaultRSASecurityProfileAliasConfiguration = securityProfileServiceImpl.getDefaultRSASecurityProfileAliasConfiguration();
+
+            addSecurityProfileAliasConfiguration(defaultRSASecurityProfileAliasConfiguration, "RSA");
         }
 
-        //RSA Profile
-        addSecurityProfileAliasConfiguration(DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_ALIAS, DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_PASSWORD, SecurityProfile.RSA);
-        addSecurityProfileAliasConfiguration(DOMIBUS_SECURITY_KEY_PRIVATE_RSA_DECRYPT_ALIAS, DOMIBUS_SECURITY_KEY_PRIVATE_RSA_DECRYPT_PASSWORD, SecurityProfile.RSA);
-
-        //ECC Profile
-        addSecurityProfileAliasConfiguration(DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_ALIAS, DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_PASSWORD, SecurityProfile.ECC);
-        addSecurityProfileAliasConfiguration(DOMIBUS_SECURITY_KEY_PRIVATE_ECC_DECRYPT_ALIAS, DOMIBUS_SECURITY_KEY_PRIVATE_ECC_DECRYPT_PASSWORD, SecurityProfile.ECC);
+        final List<SecurityProfileConfiguration> securityProfileAliasConfigurationsList = securityProfileServiceImpl.getSecurityProfileAliasConfigurations(domain);
+        for (SecurityProfileConfiguration securityProfileAliasConfiguration : securityProfileAliasConfigurationsList) {
+            addSecurityProfileAliasConfiguration(securityProfileAliasConfiguration, securityProfileAliasConfiguration.getSecurityProfile().getName());
+        }
 
         if (legacySingleAliasKeystore && securityProfileAliasConfigurations.size() > 1) {
             LOG.error("Both legacy single keystore alias and security profiles are defined for domain [{}]. Please define only legacy single keystore alias" +
@@ -821,10 +844,10 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         loadStoreProperties(persistenceInfo, this::loadKeyStorePropertiesForMerlin);
     }
 
-    private void loadKeyStorePropertiesForMerlin(KeystorePersistenceInfo persistenceInfo, SecurityProfileAliasConfiguration profileAliasConfiguration) {
+    private void loadKeyStorePropertiesForMerlin(KeystorePersistenceInfo persistenceInfo, SecurityProfileConfiguration profileAliasConfiguration) {
         try {
             profileAliasConfiguration.getMerlin()
-                    .loadProperties(getKeyStoreProperties(profileAliasConfiguration.getAlias(), persistenceInfo.getType(), persistenceInfo.getPassword()),
+                    .loadProperties(getKeyStoreProperties(profileAliasConfiguration.getSignaturePrivateKeyAlias(), persistenceInfo.getType(), persistenceInfo.getPassword()),
                             Merlin.class.getClassLoader(), null);
         } catch (WSSecurityException | IOException e) {
             LOG.error("Error occurred when loading the properties of the keystore");
@@ -882,7 +905,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     private boolean reloadStore(Supplier<KeystorePersistenceInfo> persistenceGetter,
                                 Supplier<KeyStore> storeGetter,
                                 Runnable storePropertiesLoader,
-                                BiConsumer<KeyStore, SecurityProfileAliasConfiguration> storeSetter,
+                                BiConsumer<KeyStore, SecurityProfileConfiguration> storeSetter,
                                 Consumer<Domain> signaller,
                                 Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
         KeystorePersistenceInfo persistenceInfo = persistenceGetter.get();

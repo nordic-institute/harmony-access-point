@@ -1,11 +1,8 @@
 package eu.domibus.api.pki;
 
-import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pmode.PModeException;
-import eu.domibus.api.security.CertificatePurpose;
-import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.api.security.SecurityProfileException;
-import eu.domibus.api.security.SecurityProfileMetadata;
+import eu.domibus.api.security.*;
 import org.w3c.dom.Node;
 
 import java.util.List;
@@ -23,13 +20,11 @@ public interface SecurityProfileService {
      * Retrieves the Asymmetric Signature Algorithm corresponding to the security profile, defaulting to RSA_SHA256
      * correspondent if no security profile is defined
      *
-     * @param policyFromSecurity the policy name from the Security entity
-     * @param securityProfile the security profile
-     * @param legName the configured leg name
+     * @param securityProfileCode the security profile code eg rsa
      * @throws PModeException thrown when the legConfiguration contains an invalid security profile
      * @return the Asymmetric Signature Algorithm
      */
-    String getSecurityAlgorithm(String policyFromSecurity, SecurityProfile securityProfile, String legName) throws PModeException;
+    SecurityProfileConfiguration getSecurityAlgorithm(Domain domain, String securityProfileCode) throws PModeException;
 
     /**
      * Creates the certificate alias in the form: partyName_securityProfile_certificatePurpose if security profiles are configured.
@@ -44,15 +39,7 @@ public interface SecurityProfileService {
 
     CertificatePurpose extractCertificatePurpose(String alias);
 
-    SecurityProfile extractSecurityProfile(String alias);
-
-    /**
-     * Checks if the signing certificate of the acknowledgement message sender is in the TrustStore
-     *
-     * @param securityProfile - the SecurityProfile
-     * @param userMessage     - the UserMessage that was sent
-     */
-    void checkIfAcknowledgmentSigningCertificateIsInTheTrustStore(final SecurityProfile securityProfile, UserMessage userMessage);
+    SecurityProfile extractSecurityProfile(Domain domain, String alias);
 
     /**
      * Retrieves the Security Profile based on the Signature and Encryption Algorithms from the SoapMessage
@@ -79,14 +66,14 @@ public interface SecurityProfileService {
      *
      * @return a list of ordered Security Profiles
      */
-    List<SecurityProfile> getSecurityProfilesPriorityList();
+    List<SecurityProfile> getSecurityProfilesPriorityList(Domain domain);
 
     /**
      * Returns the Security Profiles defined in the properties file
      *
      * @return the list of defined Security Profiles
      */
-    List<SecurityProfile> getDefinedSecurityProfiles();
+    List<SecurityProfile> getDefinedSecurityProfiles(Domain domain);
 
     /**
      * Returns the SecurityProfile for the case when multiple legs support is enabled(in PMode there are defined
@@ -97,14 +84,14 @@ public interface SecurityProfileService {
      *
      * @return the determined SecurityProfile when multiple legs support with same configuration but different Security Profiles is enabled
      */
-    SecurityProfile determineSecurityProfileForMultipleLegsSupport() throws SecurityProfileException;
+    SecurityProfile determineSecurityProfileForMultipleLegsSupport(Domain domain) throws SecurityProfileException;
 
     /**
      * Returns true if at least one Security Profile is defined in the properties file
      *
      * @return true if at least one Security Profile is defined the properties file
      */
-    Boolean areSecurityProfilesConfigured();
+    Boolean areSecurityProfilesConfigured(Domain domain);
 
     /**
      * Returns true if a keystore legacy alias is defined in the properties file

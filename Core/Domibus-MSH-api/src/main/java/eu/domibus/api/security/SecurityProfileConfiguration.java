@@ -1,0 +1,310 @@
+package eu.domibus.api.security;
+
+import org.apache.wss4j.common.crypto.Merlin;
+
+
+/**
+ * Keeps Security Profile data configuration corresponding to a specific alias
+ *
+ * @author Lucian FURCA
+ * @since 5.1
+ */
+public class SecurityProfileConfiguration {
+    protected String signaturePrivateKeyAlias;
+
+    protected String signaturePrivateKeyPassword;
+
+    protected String encryptionPrivateKeyAlias;
+    protected String encryptionPrivateKeyPassword;
+
+    protected Merlin merlin;
+
+    protected SecurityProfile securityProfile;
+
+    //properties for the signature eg # ----------------------- RSA Signature -----------------------
+    protected boolean signatureEnabled;
+    protected String signatureOutKeyIdentifier;
+    protected String signatureOutSignedParts;
+    protected String signatureOutSignatureAlgorithm;
+    protected String signatureOutDigestAlgorithm;
+    protected String signatureInSignatureAlgorithm;
+    protected String signatureInDigestAlgorithm;
+
+    //properties for the encryption eg # ----------------------- RSA Encryption -----------------------
+    protected boolean encryptionEnabled;
+    protected String encryptionOutKeyIdentifier;
+    protected String encryptionOutSymAlgorithm;
+    protected String encryptionOutKeyTransportAlgorithm;
+    protected String encryptionOutMGFAlgorithm;
+    protected String encryptionOutDigestAlgorithm;
+    protected String encryptionOutEncryptionParts;
+    protected String encryptionInSymAlgorithm;
+    protected String encryptionInKeyTransportAlgorithm;
+    protected String encryptionInMGFAlgorithm;
+    protected String encryptionInDigestAlgorithm;
+
+    //properties for the encryption eg # ------------------ x25519 EdDSA Encryption ------------------
+    protected String encryptionOutKeyAgreementMethod;
+    protected String encryptionOutKeyDerivationFunction;
+    protected String encryptionInKeyAgreementMethod;
+    protected String encryptionInKeyDerivationFunction;
+
+
+    //create builder methods for all fields
+    public SecurityProfileConfiguration signaturePrivateKeyAlias(String alias) {
+        this.signaturePrivateKeyAlias = alias;
+        return this;
+    }
+
+    public SecurityProfileConfiguration signaturePrivateKeyPassword(String password) {
+        this.signaturePrivateKeyPassword = password;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionPrivateKeyAlias(String alias) {
+        this.encryptionPrivateKeyAlias = alias;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionPrivateKeyPassword(String password) {
+        this.encryptionPrivateKeyPassword = password;
+        return this;
+    }
+
+    public SecurityProfileConfiguration merlin(Merlin merlin) {
+        this.merlin = merlin;
+        return this;
+    }
+
+    public SecurityProfileConfiguration securityProfile(SecurityProfile securityProfile) {
+        this.securityProfile = securityProfile;
+        return this;
+    }
+
+    public SecurityProfileConfiguration signatureEnabled(boolean signatureEnabled) {
+        this.signatureEnabled = signatureEnabled;
+        return this;
+    }
+
+    public SecurityProfileConfiguration signatureOutKeyIdentifier(String signatureOutKeyIdentifier) {
+        this.signatureOutKeyIdentifier = signatureOutKeyIdentifier;
+        return this;
+    }
+
+    public SecurityProfileConfiguration signatureOutSignedParts(String signatureOutSignedParts) {
+        this.signatureOutSignedParts = signatureOutSignedParts;
+        return this;
+    }
+
+    public SecurityProfileConfiguration signatureOutSignatureAlgorithm(String signatureOutSignatureAlgorithm) {
+        this.signatureOutSignatureAlgorithm = signatureOutSignatureAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration signatureOutDigestAlgorithm(String signatureOutDigestAlgorithm) {
+        this.signatureOutDigestAlgorithm = signatureOutDigestAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration signatureInSignatureAlgorithm(String signatureInSignatureAlgorithm) {
+        this.signatureInSignatureAlgorithm = signatureInSignatureAlgorithm;
+        return this;
+    }
+
+
+    public SecurityProfileConfiguration signatureInDigestAlgorithm(String signatureInDigestAlgorithm) {
+        this.signatureInDigestAlgorithm = signatureInDigestAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionEnabled(boolean encryptionEnabled) {
+        this.encryptionEnabled = encryptionEnabled;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionOutKeyIdentifier(String encryptionOutKeyIdentifier) {
+        this.encryptionOutKeyIdentifier = encryptionOutKeyIdentifier;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionOutSymAlgorithm(String encryptionOutSymAlgorithm) {
+        this.encryptionOutSymAlgorithm = encryptionOutSymAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionOutKeyTransportAlgorithm(String encryptionOutKeyTransportAlgorithm) {
+        this.encryptionOutKeyTransportAlgorithm = encryptionOutKeyTransportAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionOutMGFAlgorithm(String encryptionOutMGFAlgorithm) {
+        this.encryptionOutMGFAlgorithm = encryptionOutMGFAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionOutDigestAlgorithm(String encryptionOutDigestAlgorithm) {
+        this.encryptionOutDigestAlgorithm = encryptionOutDigestAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionOutEncryptionParts(String encryptionOutEncryptionParts) {
+        this.encryptionOutEncryptionParts = encryptionOutEncryptionParts;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionInSymAlgorithm(String encryptionInSymAlgorithm) {
+        this.encryptionInSymAlgorithm = encryptionInSymAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionInKeyTransportAlgorithm(String encryptionInKeyTransportAlgorithm) {
+        this.encryptionInKeyTransportAlgorithm = encryptionInKeyTransportAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionInMGFAlgorithm(String encryptionInMGFAlgorithm) {
+        this.encryptionInMGFAlgorithm = encryptionInMGFAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionInDigestAlgorithm(String encryptionInDigestAlgorithm) {
+        this.encryptionInDigestAlgorithm = encryptionInDigestAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionOutKeyAgreementMethod(String encryptionOutKeyAgreementMethod) {
+        this.encryptionOutKeyAgreementMethod = encryptionOutKeyAgreementMethod;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionOutKeyDerivationFunction(String encryptionOutKeyDerivationFunction) {
+        this.encryptionOutKeyDerivationFunction = encryptionOutKeyDerivationFunction;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionInKeyAgreementMethod(String encryptionInKeyAgreementMethod) {
+        this.encryptionInKeyAgreementMethod = encryptionInKeyAgreementMethod;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionInKeyDerivationFunction(String encryptionInKeyDerivationFunction) {
+        this.encryptionInKeyDerivationFunction = encryptionInKeyDerivationFunction;
+        return this;
+    }
+
+    public String getSignaturePrivateKeyAlias() {
+        return signaturePrivateKeyAlias;
+    }
+
+    public String getSignaturePrivateKeyPass() {
+        return signaturePrivateKeyPassword;
+    }
+
+    public Merlin getMerlin() {
+        return merlin;
+    }
+
+    public SecurityProfile getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public boolean isSignatureEnabled() {
+        return signatureEnabled;
+    }
+
+    public String getSignatureOutKeyIdentifier() {
+        return signatureOutKeyIdentifier;
+    }
+
+    public String getSignatureOutSignedParts() {
+        return signatureOutSignedParts;
+    }
+
+    public String getSignatureOutSignatureAlgorithm() {
+        return signatureOutSignatureAlgorithm;
+    }
+
+    public String getSignatureOutDigestAlgorithm() {
+        return signatureOutDigestAlgorithm;
+    }
+
+    public String getSignatureInSignatureAlgorithm() {
+        return signatureInSignatureAlgorithm;
+    }
+
+    public String getSignatureInDigestAlgorithm() {
+        return signatureInDigestAlgorithm;
+    }
+
+    public boolean isEncryptionEnabled() {
+        return encryptionEnabled;
+    }
+
+    public String getEncryptionOutKeyIdentifier() {
+        return encryptionOutKeyIdentifier;
+    }
+
+    public String getEncryptionOutSymAlgorithm() {
+        return encryptionOutSymAlgorithm;
+    }
+
+    public String getEncryptionOutKeyTransportAlgorithm() {
+        return encryptionOutKeyTransportAlgorithm;
+    }
+
+    public String getEncryptionOutMGFAlgorithm() {
+        return encryptionOutMGFAlgorithm;
+    }
+
+    public String getEncryptionOutDigestAlgorithm() {
+        return encryptionOutDigestAlgorithm;
+    }
+
+    public String getEncryptionOutEncryptionParts() {
+        return encryptionOutEncryptionParts;
+    }
+
+    public String getEncryptionInSymAlgorithm() {
+        return encryptionInSymAlgorithm;
+    }
+
+    public String getEncryptionInKeyTransportAlgorithm() {
+        return encryptionInKeyTransportAlgorithm;
+    }
+
+    public String getEncryptionInMGFAlgorithm() {
+        return encryptionInMGFAlgorithm;
+    }
+
+    public String getEncryptionInDigestAlgorithm() {
+        return encryptionInDigestAlgorithm;
+    }
+
+    public String getEncryptionOutKeyAgreementMethod() {
+        return encryptionOutKeyAgreementMethod;
+    }
+
+    public String getEncryptionOutKeyDerivationFunction() {
+        return encryptionOutKeyDerivationFunction;
+    }
+
+    public String getEncryptionInKeyAgreementMethod() {
+        return encryptionInKeyAgreementMethod;
+    }
+
+    public String getEncryptionInKeyDerivationFunction() {
+        return encryptionInKeyDerivationFunction;
+    }
+
+    public String getSignaturePrivateKeyPassword() {
+        return signaturePrivateKeyPassword;
+    }
+
+    public String getEncryptionPrivateKeyAlias() {
+        return encryptionPrivateKeyAlias;
+    }
+
+    public String getEncryptionPrivateKeyPassword() {
+        return encryptionPrivateKeyPassword;
+    }
+}

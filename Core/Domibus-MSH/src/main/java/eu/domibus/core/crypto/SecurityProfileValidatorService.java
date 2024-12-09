@@ -8,6 +8,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificateException;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.BooleanUtils;
@@ -49,19 +50,19 @@ public class SecurityProfileValidatorService {
      * @param store the domain's store(keystore/truststore)
      * @param storeType the type of store: keystore/truststore
      */
-    public void validateConfiguredCertificates(List<SecurityProfileAliasConfiguration> securityProfileAliasConfigurations, KeyStore store, StoreType storeType) {
+    public void validateConfiguredCertificates(List<SecurityProfileConfiguration> securityProfileAliasConfigurations, KeyStore store, StoreType storeType) {
         securityProfileAliasConfigurations.forEach(
                 securityProfileAliasConfiguration -> checkIfConfiguredCertificateIsPresentInTheStoreAndIfIsItValid(securityProfileAliasConfiguration, store, storeType)
         );
     }
 
-    private void checkIfConfiguredCertificateIsPresentInTheStoreAndIfIsItValid(SecurityProfileAliasConfiguration securityProfileAliasConfiguration, KeyStore store, StoreType storeType) {
+    private void checkIfConfiguredCertificateIsPresentInTheStoreAndIfIsItValid(SecurityProfileConfiguration securityProfileAliasConfiguration, KeyStore store, StoreType storeType) {
         if (BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY))) {
             LOG.debug("Security Profile certificate aliases are not currently validated in dynamic discovery mode");
             return;
         }
 
-        String alias = securityProfileAliasConfiguration.getAlias();
+        String alias = securityProfileAliasConfiguration.getSignaturePrivateKeyAlias();
         SecurityProfile securityProfile = securityProfileAliasConfiguration.getSecurityProfile();
         X509Certificate certificate;
         try {
