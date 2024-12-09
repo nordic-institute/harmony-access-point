@@ -118,7 +118,7 @@ public class PartInfoServiceImplTest {
             domainContextProvider.getCurrentDomain();
             result = DEFAULT_DOMAIN;
 
-            fileSystemPayloadManagerSpi.getAbsolutePayloadLocation(DEFAULT_DOMAIN.getCode(), "2021/9/28");
+            fileSystemPayloadManagerSpi.getAbsolutePayloadLocation(DEFAULT_DOMAIN.getCode(), "2021/09/28_14/");
             result = temp.getAbsolutePath();
         }};
         partInfoService.deleteAllPayloadFromFileSystem(asList(p123));
