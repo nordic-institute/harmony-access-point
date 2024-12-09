@@ -108,6 +108,7 @@ import {
   AddNestedPropertyDialogComponent
 } from './properties/support/add-nested-property-dialog/add-nested-property-dialog.component';
 import {TLSTruststoreComponent} from './truststore/tls.truststore.component';
+import {TLSGenericTruststoreComponent} from './truststore/tls.generic.truststore.component';
 import {TruststoreComponent} from './truststore/truststore.component';
 import {KeystoreComponent} from './truststore/keystore.component';
 import {CertificateUploadComponent} from './truststore/certificate-upload/certificate-upload.component';
@@ -159,6 +160,7 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     PModeArchiveComponent,
     BaseTruststoreComponent,
     TLSTruststoreComponent,
+    TLSGenericTruststoreComponent,
     TruststoreComponent,
     KeystoreComponent,
     PmodeUploadComponent,

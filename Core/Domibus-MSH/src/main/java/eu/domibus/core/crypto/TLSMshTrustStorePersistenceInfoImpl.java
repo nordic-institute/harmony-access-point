@@ -10,15 +10,14 @@ import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import static eu.domibus.api.multitenancy.DomainService.DOMAINS_HOME;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 @Service
-public class TlsMshTrustStorePersistenceInfoImpl implements KeystorePersistenceInfo {
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TlsMshTrustStorePersistenceInfoImpl.class);
+public class TLSMshTrustStorePersistenceInfoImpl implements KeystorePersistenceInfo {
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSMshTrustStorePersistenceInfoImpl.class);
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
     protected final DomibusRawPropertyProvider domibusRawPropertyProvider;
@@ -26,7 +25,7 @@ public class TlsMshTrustStorePersistenceInfoImpl implements KeystorePersistenceI
     protected final CertificateHelper certificateHelper;
     protected final DomibusConfigurationService domibusConfigurationService;
 
-    public TlsMshTrustStorePersistenceInfoImpl(DomibusPropertyProvider domibusPropertyProvider,
+    public TLSMshTrustStorePersistenceInfoImpl(DomibusPropertyProvider domibusPropertyProvider,
                                                DomibusRawPropertyProvider domibusRawPropertyProvider,
                                                DomainContextProvider domainContextProvider,
                                                CertificateHelper certificateHelper,
@@ -38,14 +37,11 @@ public class TlsMshTrustStorePersistenceInfoImpl implements KeystorePersistenceI
         this.domibusConfigurationService = domibusConfigurationService;
     }
 
-    public boolean exists() {
-        return StringUtils.isNotBlank(getFileLocation());
-    }
-
+    @Override
     public KeystorePersistenceInfo createDefault(String storeFileName, String password) {
         LOG.debug("Creating a default TLS truststore with file name [{}].", storeFileName);
 
-        return new TlsMshTrustStorePersistenceInfoImpl(domibusPropertyProvider, domibusRawPropertyProvider, domainContextProvider, certificateHelper, domibusConfigurationService) {
+        return new TLSMshTrustStorePersistenceInfoImpl(domibusPropertyProvider, domibusRawPropertyProvider, domainContextProvider, certificateHelper, domibusConfigurationService) {
             @Override
             public String getFileLocation() {
                 if (domibusConfigurationService.isMultiTenantAware()) {

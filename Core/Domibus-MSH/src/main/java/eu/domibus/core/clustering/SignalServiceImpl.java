@@ -201,6 +201,12 @@ public class SignalServiceImpl implements SignalService {
     }
 
     @Override
+    public void signalTLSGenericTrustStoreUpdate(Domain domain) {
+        String domainCode = domain == null ? null : domain.getCode();
+        signalOperation(domainCode, Command.RELOAD_TLS_GENERIC_TRUSTSTORE);
+    }
+
+    @Override
     public void signalDomainsAdded(String domainCode) {
         signalDomainOperation(domainCode, Command.DOMAIN_ADDED);
     }
