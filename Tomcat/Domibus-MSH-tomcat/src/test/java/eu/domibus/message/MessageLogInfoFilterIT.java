@@ -24,23 +24,22 @@ import java.util.HashMap;
  * @since 5.2
  */
 public class MessageLogInfoFilterIT extends AbstractTomcatTestIT {
-    @Qualifier("userMessageLogInfoFilter")
     @Autowired
-    MessageLogInfoFilter messageLogInfoFilter;
+    MessageLogInfoFilter userMessageLogInfoFilter;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
     @Test
     public void getHQLKey() {
-        String fieldName = messageLogInfoFilter.getHQLKey("messageStatus");
+        String fieldName = userMessageLogInfoFilter.getHQLKey("messageStatus");
         Assertions.assertEquals("log.messageStatus", fieldName);
     }
 
 
     @Test
     public void filterQuery() {
-        StringBuilder filterQuery = messageLogInfoFilter.filterQuery("select * from table where z = 1", "messageStatus", false, returnFilters());
+        StringBuilder filterQuery = userMessageLogInfoFilter.filterQuery("select * from table where z = 1", "messageStatus", false, returnFilters());
 
         String filterQueryString = filterQuery.toString();
         Assertions.assertTrue(filterQueryString.contains("log.notificationStatus = :notificationStatus"));
@@ -49,9 +48,9 @@ public class MessageLogInfoFilterIT extends AbstractTomcatTestIT {
 
     @Test
     public void testApplyParameters() {
-        String result = messageLogInfoFilter.getFilterMessageLogQuery("column", true, returnFilters(), Collections.emptyList());
+        String result = userMessageLogInfoFilter.getFilterMessageLogQuery("column", true, returnFilters(), Collections.emptyList());
         TypedQuery<MessageLogInfo> typedQuery = em.createQuery(result, MessageLogInfo.class);
-        TypedQuery<MessageLogInfo> messageLogInfoTypedQuery = messageLogInfoFilter.applyParameters(typedQuery, returnFilters());
+        TypedQuery<MessageLogInfo> messageLogInfoTypedQuery = userMessageLogInfoFilter.applyParameters(typedQuery, returnFilters());
         Assertions.assertNotNull(messageLogInfoTypedQuery);
     }
 
