@@ -98,7 +98,7 @@ public abstract class MessageLogInfoFilter {
     @Autowired
     TsidUtil tsidUtil;
 
-    protected String getHQLKey(String originalColumn) {
+    public String getHQLKey(String originalColumn) {
         switch (originalColumn) {
             case "entityId":
                 return "message.entityId";
@@ -153,7 +153,7 @@ public abstract class MessageLogInfoFilter {
         }
     }
 
-    protected StringBuilder filterQuery(String query, String sortColumn, boolean asc, Map<String, Object> filters) {
+    public StringBuilder filterQuery(String query, String sortColumn, boolean asc, Map<String, Object> filters) {
         StringBuilder result = new StringBuilder(query);
         for (Map.Entry<String, Object> filter : filters.entrySet()) {
             handleFilter(result, query, filter);
