@@ -3,7 +3,6 @@ package eu.domibus.core.crypto;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
-import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -65,9 +64,9 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
 
     protected final TLSMshTrustManager tlsMshTrustManager;
 
-    protected final TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
+    protected final TLSMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
 
-    protected final TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
+    protected final TLSMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
 
     public TLSMshCertificateManagerImpl(CertificateService certificateService,
                                         SignalService signalService,
@@ -78,8 +77,8 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
                                         DomainContextProvider domainContextProvider,
                                         TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper,
                                         TLSMshTrustManager tlsMshTrustManager,
-                                        TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo,
-                                        TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo) {
+                                        TLSMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo,
+                                        TLSMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo) {
         this.certificateService = certificateService;
         this.signalService = signalService;
         this.domainService = domainService;
@@ -95,32 +94,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
 
     @Override
     public synchronized void replaceTrustStore(KeyStoreContentInfo contentInfo) {
-        String storeName = contentInfo.getName();
-        String storeFileName = contentInfo.getFileName();
-        boolean replaced;
-        try {
-            KeystorePersistenceInfo keystorePersistenceInfo = tlsMshTruststorePersistenceInfo;
-            final boolean truststoreExists = tlsMshTruststorePersistenceInfo.exists();
-            if (!truststoreExists) {
-                keystorePersistenceInfo = tlsMshTruststorePersistenceInfo.createDefault(storeFileName, contentInfo.getPassword());
-            }
-
-            replaced = certificateService.replaceStore(contentInfo, keystorePersistenceInfo, true);
-
-            if (!truststoreExists) {
-                //set Domibus properties
-                tlsMshTruststorePersistenceInfo.updateFileLocation(keystorePersistenceInfo.getFileLocation());
-                tlsMshTruststorePersistenceInfo.updateType(contentInfo.getType());
-                tlsMshTruststorePersistenceInfo.updatePassword(contentInfo.getPassword());
-            }
-        } catch (CryptoException ex) {
-            throw new CryptoException(String.format("Error while replacing the store [%s] with content of the file named [%s].", storeName, storeFileName), ex);
-        }
-        if (!replaced) {
-            throw new SameResourceCryptoException(storeName, storeFileName,
-                    String.format("Current store [%s] was not replaced with the content of the file [%s] because they are identical.",
-                            storeName, storeFileName));
-        }
+        certificateService.createOrReplaceStore(contentInfo, tlsMshTruststorePersistenceInfo);
         resetTLSTruststore();
     }
 
@@ -130,10 +104,10 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             final KeystorePersistenceInfo persistenceInfo = getPersistenceInfo();
             return certificateService.getStoreEntries(persistenceInfo);
         } catch (NoKeyStoreContentInformationException ex) {
-            LOG.debug("The TLS truststore is not configured.", ex);
+            LOG.debug("The TLS MSH truststore is not configured.", ex);
             return new ArrayList<>();
         } catch (CryptoException ex) {
-            throw new CryptoException("Error getting the TLS truststore entries", ex);
+            throw new CryptoException("Error getting the TLS MSH truststore entries", ex);
         }
     }
 
@@ -146,7 +120,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
     public synchronized boolean addCertificate(byte[] certificateData, String alias) {
         boolean added = certificateService.addCertificate(getPersistenceInfo(), certificateData, alias, true);
         if (added) {
-            LOG.debug("Added certificate [{}] to the tls truststore; resetting it.", alias);
+            LOG.debug("Added certificate [{}] to the TLS MSH truststore; resetting it.", alias);
             resetTLSTruststore();
         }
 
@@ -157,7 +131,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
     public synchronized boolean removeCertificate(String alias) {
         boolean removed = certificateService.removeCertificate(getPersistenceInfo(), alias);
         if (removed) {
-            LOG.debug("Removed certificate [{}] from the tls truststore; resetting it.", alias);
+            LOG.debug("Removed certificate [{}] from the TLS MSH truststore; resetting it.", alias);
             resetTLSTruststore();
         }
 

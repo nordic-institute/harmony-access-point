@@ -76,9 +76,14 @@ public interface SignalService {
     void signalClear2LCCaches();
 
     /**
-     * Signals the change of the TLS truststore
+     * Signals the change of the TLS MSH truststore
      */
-    void signalTLSTrustStoreUpdate(Domain currentDomain);
+    void signalTLSTrustStoreUpdate(Domain domain);
+
+    /**
+     * Signals the change of the TLS Generic truststore
+     */
+    void signalTLSGenericTrustStoreUpdate(Domain domain);
 
     /**
      * signals that domains were added to other servers in the cluster

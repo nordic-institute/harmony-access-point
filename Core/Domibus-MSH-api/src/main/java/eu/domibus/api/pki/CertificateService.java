@@ -118,6 +118,8 @@ public interface CertificateService {
 
     boolean replaceStore(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo, boolean checkEqual);
 
+    void createOrReplaceStore(KeyStoreContentInfo contentInfo, KeystorePersistenceInfo keystorePersistenceInfo);
+
     KeyStore getStore(KeystorePersistenceInfo info);
 
     /**

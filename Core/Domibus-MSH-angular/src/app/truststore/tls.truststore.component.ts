@@ -15,7 +15,7 @@ import {DialogsService} from '../common/dialogs/dialogs.service';
   templateUrl: './base-truststore.component.html',
   providers: [TrustStoreService]
 })
-@ComponentName('TLS TrustStore')
+@ComponentName('TLS MSH TrustStore')
 export class TLSTruststoreComponent extends BaseTruststoreComponent implements OnInit {
 
   constructor(applicationService: ApplicationContextService, http: HttpClient, trustStoreService: TrustStoreService,
@@ -48,7 +48,7 @@ export class TLSTruststoreComponent extends BaseTruststoreComponent implements O
   }
 
   protected getUploadDialogParams() {
-    return {legacy: true, legacyVisible: false, title: 'Upload TLS truststore', description: ''};
+    return {legacy: true, legacyVisible: false, title: 'Upload TLS MSH truststore', description: ''};
   }
 
 }

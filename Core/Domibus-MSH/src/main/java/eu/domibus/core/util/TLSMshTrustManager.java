@@ -7,7 +7,7 @@ import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.crypto.AbstractTLSTrustManager;
-import eu.domibus.core.crypto.TlsMshTrustStorePersistenceInfoImpl;
+import eu.domibus.core.crypto.TLSMshTrustStorePersistenceInfoImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
@@ -32,14 +32,14 @@ public class TLSMshTrustManager extends AbstractTLSTrustManager {
 
     protected final CertificateService certificateService;
 
-    protected final TlsMshTrustStorePersistenceInfoImpl tlsMshTrustStorePersistenceInfoImpl;
+    protected final TLSMshTrustStorePersistenceInfoImpl tlsMshTrustStorePersistenceInfoImpl;
 
     protected final DomibusConfigurationService domibusConfigurationService;
 
     protected final DomainContextProvider domainContextProvider;
 
     @Autowired
-    public TLSMshTrustManager(DomibusPropertyProvider domibusPropertyProvider, CertificateService certificateService, TlsMshTrustStorePersistenceInfoImpl tlsMshTrustStorePersistenceInfoImpl, DomibusConfigurationService domibusConfigurationService, DomainContextProvider domainContextProvider) {
+    public TLSMshTrustManager(DomibusPropertyProvider domibusPropertyProvider, CertificateService certificateService, TLSMshTrustStorePersistenceInfoImpl tlsMshTrustStorePersistenceInfoImpl, DomibusConfigurationService domibusConfigurationService, DomainContextProvider domainContextProvider) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateService = certificateService;
         this.tlsMshTrustStorePersistenceInfoImpl = tlsMshTrustStorePersistenceInfoImpl;

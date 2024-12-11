@@ -20,7 +20,7 @@ public class SignalMessageLogInfoFilter extends MessageLogInfoFilter {
     private static final String EMPTY_CONVERSATION_ID = "'',";
 
     @Override
-    protected String getHQLKey(String originalColumn) {
+    public String getHQLKey(String originalColumn) {
         switch (originalColumn) {
             case "conversationId":
             case "notificationStatus":
@@ -40,7 +40,7 @@ public class SignalMessageLogInfoFilter extends MessageLogInfoFilter {
     }
 
     @Override
-    protected StringBuilder filterQuery(String query, String column, boolean asc, Map<String, Object> filters) {
+    public StringBuilder filterQuery(String query, String column, boolean asc, Map<String, Object> filters) {
         // remove filters not applicable to signal messages:
         filters.keySet().forEach(key -> {
             if (StringUtils.isBlank(getHQLKey(key))) {
