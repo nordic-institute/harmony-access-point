@@ -23,7 +23,6 @@ import mockit.Injectable;
 import mockit.Mocked;
 import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
-import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -365,9 +364,9 @@ public class TestServiceTest {
         Assertions.assertTrue(payload.getPayloadProperties().contains(new Submission.TypedProperty("MimeType", "text/xml")), "The 'MimeType' payload property should have been correctly defined");
 
         DataSource dataSource = payload.getPayloadDatahandler().getDataSource();
-        byte[] source = Deencapsulation.getField(dataSource, "data");
-        Assert.assertArrayEquals("The payload content should have been correctly defined", "<?xml version=\"1.0\" encoding=\"UTF-8\"?><hello>world</hello>".getBytes(), source);
-        Assert.assertEquals("The payload content type should have been correctly defined", "text/xml", dataSource.getContentType());
+        byte[] source = (byte[]) ReflectionTestUtils.getField(dataSource, "data");
+        Assertions.assertArrayEquals("<?xml version=\"1.0\" encoding=\"UTF-8\"?><hello>world</hello>".getBytes(), source, "The payload content should have been correctly defined");
+        Assertions.assertEquals("text/xml", dataSource.getContentType(), "The payload content type should have been correctly defined");
     }
 
     private void thenTheInitiatorPartyIsCorrectlyDefined() {
