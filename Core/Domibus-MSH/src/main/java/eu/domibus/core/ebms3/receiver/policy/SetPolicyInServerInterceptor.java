@@ -77,7 +77,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
     public SetPolicyInServerInterceptor(ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory,
                                         TestMessageValidator testMessageValidator, Ebms3Converter ebms3Converter,
                                         UserMessageErrorCreator userMessageErrorCreator, SecurityProfileService securityProfileService,
-                                        DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider
+                                        DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider,
                                         HeaderLoggingInterceptor headerLoggingInterceptor) {
         this.serverInMessageLegConfigurationFactory = serverInMessageLegConfigurationFactory;
         this.testMessageValidator = testMessageValidator;
