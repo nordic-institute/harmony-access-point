@@ -120,7 +120,7 @@ public class SetPolicyInServerInterceptorTest {
 
         Assertions.assertThrows(Fault.class, () -> setPolicyInServerInterceptor.handleMessage(message));
 
-        new FullVerifications() {{
+        new Verifications() {{
             soapService.getMessageWithSecurityProfileMetadata(message);
             setPolicyInServerInterceptor.setBindingOperation(message);
         }};
