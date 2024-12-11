@@ -139,7 +139,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
             return partInfoService.getPayloadFolder(userMessage.getEntityId()) + uuid;
         } else {
             String result = ZonedDateTime.now().getYear() + "/temp/" + uuid;
-            LOG.debug("Use a temporary file location [{}]", result);
+            LOG.debug("Use a temporary file location [{}] for userMessageId [{}]", result, userMessage != null ? userMessage.getMessageId() : "-");
             return result;
         }
     }
@@ -217,7 +217,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
             backendNotificationService.notifyPayloadSubmitted(userMessage, originalFileName, partInfo, backendName);
 
             final boolean storedInDatabase = domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase();
-            final String payloadRelativeLocation = createPayloadRelativeLocation(partInfo.getUserMessage());
+            final String payloadRelativeLocation = createPayloadRelativeLocation(userMessage);
 
             final Boolean encryptionActive = payloadEncryptionActive.isPayloadEncryptionActive(userMessage);
             FileWriteResult fileWriteResult = saveOutgoingFile(payloadRelativeLocation, partInfo, is, userMessage, legConfiguration, encryptionActive, domibusPayloadManagerSpiForCurrentDomain);

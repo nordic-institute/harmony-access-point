@@ -6,6 +6,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.payload.DomibusPayloadException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
+import eu.domibus.core.spi.payload.DomibusPayloadSpiException;
 import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -154,19 +155,19 @@ public class FileSystemPayloadManagerSpi implements DomibusPayloadManagerSpi {
     }
 
     @Override
-    public void deleteFolder(String currentDomain, String fileLocation) {
-        String absolutePayloadLocation = getAbsolutePayloadLocation(currentDomain, fileLocation);
+    public void deleteFolder(String currentDomain, String absoluteFolderLocation) {
+        String absolutePayloadLocation = getAbsolutePayloadLocation(currentDomain, absoluteFolderLocation);
         LOG.info("Delete folder [{}]", absolutePayloadLocation);
         try {
             FileUtils.deleteDirectory(new File(absolutePayloadLocation));
         } catch (IOException e) {
-            LOG.warn("Folder could not be deleted [{}]", absolutePayloadLocation);
+            LOG.error("Folder could not be deleted [{}]", absolutePayloadLocation, e);
         }
     }
 
     @Override
-    public String moveFile(String currentDomain, String tempFileName, String payloadFolder) {
-        File srcFile = new File(tempFileName);
+    public String moveFileToFolder(String currentDomain, String tempPayloadFile, String payloadFolder) {
+        File srcFile = new File(tempPayloadFile);
         String absolutePayloadLocation = getAbsolutePayloadLocation(currentDomain, payloadFolder + srcFile.getName());
         try {
             File destFile = new File(absolutePayloadLocation);
@@ -174,7 +175,7 @@ public class FileSystemPayloadManagerSpi implements DomibusPayloadManagerSpi {
 
             FileUtils.moveFile(srcFile, destFile);
         } catch (IOException e) {
-            LOG.error("Could not move file from [{}] to [{}]", tempFileName, absolutePayloadLocation, e);
+            throw new DomibusPayloadSpiException("Could not move file from [" + tempPayloadFile + "] to [" + absolutePayloadLocation + "]", e);
         }
         return absolutePayloadLocation;
     }

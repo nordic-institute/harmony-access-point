@@ -63,7 +63,7 @@ class FileSystemPayloadManagerSpiTest {
     }
 
     @Test
-    void moveFile() throws IOException {
+    void moveFileToFolder() throws IOException {
         File fileToMove = new File(payloadStorageDirectoryForDomain.getAbsoluteFile() + "/" + FILE_NAME);
 
         Assertions.assertTrue(fileToMove.createNewFile());
@@ -73,7 +73,7 @@ class FileSystemPayloadManagerSpiTest {
             result = payloadStorageDirectoryForDomain;
         }};
 
-        fileSystemPayloadManagerSpi.moveFile(DEFAULT_DOMAIN.getCode(), fileToMove.getAbsolutePath(), FOLDER_NAME);
+        fileSystemPayloadManagerSpi.moveFileToFolder(DEFAULT_DOMAIN.getCode(), fileToMove.getAbsolutePath(), FOLDER_NAME);
 
         File fileMoved = new File(payloadStorageDirectoryForDomain.getAbsoluteFile() + "/" + FOLDER_NAME + "/" + FILE_NAME);
         LOG.debug("Moved file: {}", fileMoved.getAbsolutePath());

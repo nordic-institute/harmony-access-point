@@ -52,12 +52,12 @@ public class DatabasePayloadManagerSpi implements DomibusPayloadManagerSpi {
     }
 
     @Override
-    public void deleteFolder(String domain, String absoluteFileLocation) {
-        throw new IllegalArgumentException("deleteFolder operation is not supported");
+    public void deleteFolder(String domain, String absoluteFolderLocation) {
+        throw new DomibusPayloadException("deleteFolder operation is not supported");
     }
 
     @Override
-    public String moveFile(String currentDomain, String tempFileName, String payloadFolder) {
-        throw new IllegalArgumentException("moveFile operation is not supported");
+    public String moveFileToFolder(String currentDomain, String tempPayloadFile, String payloadFolder) {
+        throw new DomibusPayloadException("moveFile operation is not supported");
     }
 }

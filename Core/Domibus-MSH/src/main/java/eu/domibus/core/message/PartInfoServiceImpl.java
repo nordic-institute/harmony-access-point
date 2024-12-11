@@ -310,7 +310,9 @@ public class PartInfoServiceImpl implements PartInfoService {
         }
         Domain currentDomain = domainContextProvider.getCurrentDomain();
         for (DatabasePartition databasePartition : toDeletePartition) {
-            domibusPayloadManagerSpiForCurrentDomain.deleteFolder(currentDomain.getCode(), getPayloadFolder(databasePartition.getHighValue()));
+            String payloadFolder = getPayloadFolder(databasePartition.getHighValue());
+            //All payload are saved in a unique folder per hour similar to the partition segregation.
+            domibusPayloadManagerSpiForCurrentDomain.deleteFolder(currentDomain.getCode(), payloadFolder);
         }
     }
 
@@ -325,7 +327,7 @@ public class PartInfoServiceImpl implements PartInfoService {
         Domain currentDomain = domainContextProvider.getCurrentDomain();
 
         for (PartInfo partInfo : partInfos) {
-            if(StringUtils.isNotBlank(partInfo.getTempFileName())){
+            if (StringUtils.isNotBlank(partInfo.getTempFileName())) {
                 String payloadFolder = getPayloadFolder(userMessageEntityId);
                 try {
                     partInfo.getPayloadDatahandler().getInputStream().close();
@@ -334,8 +336,9 @@ public class PartInfoServiceImpl implements PartInfoService {
                     continue;
                 }
 
-                String absolutePayloadLocation = payloadManager.moveFile(currentDomain.getCode(), partInfo.getTempFileName(), payloadFolder);
+                String absolutePayloadLocation = payloadManager.moveFileToFolder(currentDomain.getCode(), partInfo.getTempFileName(), payloadFolder);
                 partInfo.setFileName(absolutePayloadLocation);
+                partInfo.setTempFileName(StringUtils.EMPTY);
                 partInfo.loadBinary();
             }
         }
