@@ -317,7 +317,6 @@ public class PartInfoServiceImpl implements PartInfoService {
     }
 
     @Override
-    @Transactional
     public void movePayloadTempFiles(List<PartInfo> partInfos, long userMessageEntityId) {
         DomibusPayloadManagerSpi payloadManager = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
         if (payloadManager.arePayloadsStoredInDomibusDatabase()) {
@@ -339,7 +338,6 @@ public class PartInfoServiceImpl implements PartInfoService {
                 String absolutePayloadLocation = payloadManager.moveFileToFolder(currentDomain.getCode(), partInfo.getTempFileName(), payloadFolder);
                 partInfo.setFileName(absolutePayloadLocation);
                 partInfo.setTempFileName(StringUtils.EMPTY);
-                partInfo.loadBinary();
             }
         }
     }
