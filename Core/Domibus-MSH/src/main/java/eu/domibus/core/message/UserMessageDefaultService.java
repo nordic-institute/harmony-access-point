@@ -631,10 +631,11 @@ public class UserMessageDefaultService implements UserMessageService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public byte[] getMessageWithAttachmentsAsZip(String messageId, MSHRole mshRole) throws MessageNotFoundException, IOException {
         checkCanGetMessageContent(messageId, mshRole);
         Map<String, InputStream> message = getMessageContentWithAttachments(messageId, mshRole);
+        auditService.addMessageDownloadedAudit(messageId, mshRole);
         return zipFiles(message);
     }
 

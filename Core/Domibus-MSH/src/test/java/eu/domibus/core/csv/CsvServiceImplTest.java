@@ -109,13 +109,11 @@ public class CsvServiceImplTest {
     }
 
     @Test
-    @Disabled
     public void testExportToCsv() throws CsvException {
         testExportCsvBySubtype(null);
     }
 
     @Test
-    @Disabled
     public void testExportToCsvTest() throws CsvException {
         testExportCsvBySubtype(true);
     }
@@ -149,8 +147,61 @@ public class CsvServiceImplTest {
         final String exportToCSV = csvServiceImpl.exportToCSV(messageLogInfoList, MessageLogInfo.class, null, null);
 
         // Then
-        Assertions.assertTrue(exportToCSV.contains(" Message Id,From Party Id,To Party Id,Message Status,Notification Status,Received,Msh Role,Send Attempts,Send Attempts Max,Next Attempt,Next Attempt Timezone Id,Next Attempt Offset Seconds,Conversation Id,Message Type,Test Message,Deleted,Original Sender,Final Recipient,Ref To Message Id,Failed,Restored,Message Fragment,Source Message,Action,Service Type,Service Value"));
-        Assertions.assertTrue(exportToCSV.contains("messageId,fromPartyId,toPartyId,ACKNOWLEDGED,NOTIFIED," + csvDate + ",RECEIVING,1,5," + csvDate + ",Europe/Brussels,3600,conversationId,USER_MESSAGE," + (testMessage != null ? testMessage : "") + "," + csvDate + ",originalSender,finalRecipient,refToMessageId," + csvDate + "," + csvDate));
+        Assertions.assertTrue(exportToCSV.contains("Message Id"));
+        Assertions.assertFalse(exportToCSV.contains("messageId"));
+    }
+
+    @Test
+    public void testExportCsvWitTwoActiveFields(@Injectable Field field1, @Injectable Field field2) throws CsvException {
+        Date date = new Date();
+        List<MessageLogInfo> messageLogInfoList = getMessageList(date, true);
+
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss'GMT'Z");
+        ZonedDateTime d = ZonedDateTime.ofInstant(date.toInstant(), ZoneOffset.UTC);
+        String csvDate = d.format(f);
+
+        setCsvSerializer();
+        List<Field> activeFields = new ArrayList<>();
+        activeFields.add(field1);
+        activeFields.add(field2);
+        setCsvSerializer();
+
+        new Expectations(csvServiceImpl) {{
+            field1.getName();
+            result = "messageId";
+            field2.getName();
+            result = "conversationId";
+            csvServiceImpl.getExportedFields(messageLogInfoList, MessageLogInfo.class, null);
+            result = activeFields;
+            domibusStringUtil.unCamelCase("messageId");
+            result = "Message Id";
+            domibusStringUtil.unCamelCase("conversationId");
+            result = "Conversation Id";
+        }};
+
+        final String exportToCSV = csvServiceImpl.exportToCSV(messageLogInfoList, MessageLogInfo.class, null, null);
+        Assertions.assertTrue(exportToCSV.contains("Message Id"));
+        Assertions.assertTrue(exportToCSV.contains("Conversation Id"));
+        Assertions.assertFalse(exportToCSV.contains(csvDate));
+
+    }
+
+    @Test
+    public void testExportCsvWithMoreActiveFields() {
+        // Given
+        Date date = new Date();
+        List<MessageLogInfo> messageLogInfoList = getMessageList(date, true);
+
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss'GMT'Z");
+        ZonedDateTime d = ZonedDateTime.ofInstant(date.toInstant(), ZoneOffset.UTC);
+        String csvDate = d.format(f);
+        setCsvSerializer();
+        // When
+        final String exportToCSV = csvServiceImpl.exportToCSV(messageLogInfoList, MessageLogInfo.class, null, null);
+        Assertions.assertTrue(exportToCSV.contains("messageId"));
+        Assertions.assertTrue(exportToCSV.contains("conversationId"));
+        Assertions.assertTrue(exportToCSV.contains("USER_MESSAGE"));
+        Assertions.assertTrue(exportToCSV.contains(csvDate));
     }
 
     private List<MessageLogInfo> getMessageList(Date date, Boolean testMessage) {

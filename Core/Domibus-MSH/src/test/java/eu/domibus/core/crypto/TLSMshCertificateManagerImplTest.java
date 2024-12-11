@@ -74,17 +74,16 @@ class TLSMshCertificateManagerImplTest {
     TLSMshTrustManager tlsMshTrustManager;
 
     @Injectable
-    TlsMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
+    TLSMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo;
 
     @Injectable
-    TlsMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
+    TLSMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
 
     @Test
     void replaceTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
                                   @Injectable KeyStoreContentInfo contentInfo) {
         new Expectations() {{
-            certificateService.replaceStore(contentInfo, (KeystorePersistenceInfo) any, true);
-            result = true;
+            certificateService.createOrReplaceStore(contentInfo, (KeystorePersistenceInfo) any);
         }};
 
         tlsMshCertificateManager.replaceTrustStore(contentInfo);
