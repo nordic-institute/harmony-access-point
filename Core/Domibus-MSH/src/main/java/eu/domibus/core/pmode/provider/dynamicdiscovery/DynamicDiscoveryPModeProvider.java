@@ -321,7 +321,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             // we persist the newly added party so that it can be retrieved on any node
             persistNewParty(configurationParty);
 
-            // make sure the dynamic party is persisted before signaling other nodes (as they'll need to retrieve it from the db)
+            // make sure the dynamic party is persisted before signaling other nodes (as they'll need to retrieve it from the db);
+            // NOTE: Hibernate doesn't "know" that the DynamicParty entity and the Party entity both share the same
+            // physical representation, but the underlying datasource knows.
             dynamicPartyDao.flush();
 
             // signal to the nodes in cluster
@@ -664,7 +666,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             newEndpoint = MSH_ENDPOINT;
             if (party != null && party.getEndpoint() != null) {
                 newEndpoint = party.getEndpoint();
-                LOG.debug("Setting the party endpoint from the Pmode [{}]", newEndpoint);
+                LOG.debug("Setting the existing party endpoint from the Pmode [{}]", newEndpoint);
             }
         }
         LOG.debug("New endpoint is [{}]", newEndpoint);
@@ -679,14 +681,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
             party.setIdentifiers(Arrays.asList(partyIdentifier));
             party.setEndpoint(newEndpoint);
-            party.setDynamic(true);
 
             party.setModificationTime(new Date());
 
             return party;
         } else {
             //add the party in the Pmode
-            Party newParty = buildNewParty(name, partyIdType, newEndpoint);
+            Party newParty = buildNewDynamicParty(name, partyIdType, newEndpoint);
             LOG.debug("Add new configuration party in the in-memory Pmode [{}]", newParty.getName());
             doGetConfiguration().getBusinessProcesses().addParty(newParty);
             return newParty;
@@ -819,7 +820,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return process.getInitiatorParties().stream().anyMatch(p -> p.getName().equals(newParty.getName()));
     }
 
-    protected Party buildNewParty(String name, PartyIdType configurationType, String endpoint) {
+    protected Party buildNewDynamicParty(String name, PartyIdType configurationType, String endpoint) {
         Party newConfigurationParty = new Party();
         final Identifier partyIdentifier = new Identifier();
         partyIdentifier.setPartyId(name);

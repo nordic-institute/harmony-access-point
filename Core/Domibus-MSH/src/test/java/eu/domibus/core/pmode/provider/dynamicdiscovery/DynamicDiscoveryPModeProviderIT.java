@@ -69,9 +69,9 @@ public class DynamicDiscoveryPModeProviderIT {
         Callable<Party> modifyConfigSynchronized = () -> {
             // Thread should start modifying the list after the getParties from the other thread
             sleepNicely(50);
-            LOG.info("concurrentAccessReadWrite -> Start Thread updateConfigurationParty " + Thread.currentThread().getName());
+            LOG.info("concurrentAccessReadWrite -> Start Thread createOrUpdateParty " + Thread.currentThread().getName());
             Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty(NAME, "type", "enpoint");
-            LOG.info("concurrentAccessReadWrite -> End Thread updateConfigurationParty " + Thread.currentThread().getName());
+            LOG.info("concurrentAccessReadWrite -> End Thread createOrUpdateParty " + Thread.currentThread().getName());
             return party;
         };
 

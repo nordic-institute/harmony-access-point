@@ -8,7 +8,6 @@ import eu.domibus.core.dao.BasicDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.Query;
@@ -24,14 +23,14 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         super(DynamicParty.class);
     }
 
-    @Transactional(propagation = Propagation.REQUIRED)
+    @Transactional
     public void deleteByName(String name) {
         Query query = em.createNamedQuery("DynamicParty.deleteByName");
         query.setParameter("NAME", name);
         query.executeUpdate();
     }
 
-    @Transactional(propagation = Propagation.REQUIRED)
+    @Transactional
     public List<DynamicParty> findDynamicParties() {
         final TypedQuery<DynamicParty> query = em.createNamedQuery("DynamicParty.findByName", DynamicParty.class);
         query.setParameter("NAME", null);
@@ -41,7 +40,7 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         return parties;
     }
 
-    @Transactional(propagation = Propagation.REQUIRED)
+    @Transactional
     public DynamicParty findDynamicParty(String partyName) {
         final TypedQuery<DynamicParty> query = em.createNamedQuery("DynamicParty.findByName", DynamicParty.class);
         query.setParameter("NAME", partyName);

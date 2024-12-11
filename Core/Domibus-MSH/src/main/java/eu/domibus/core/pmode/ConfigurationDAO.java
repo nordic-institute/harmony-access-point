@@ -136,8 +136,10 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
     public void delete(final Configuration configuration) {
         super.delete(configuration);
 
-        // We need to flush after deleting to make sure there is no conflict (unique constraint violation)
-        // when a new identical configuration is created immediately after
+        // We need these changes (i.e. the deletion) to be flushed before the transaction is committed,
+        // to make sure there is no conflict (unique constraint violation) when a new configuration
+        // (i.e. a new Configuration tree) is created immediately after (but during the same transaction).
+        // Omitting the flush would trigger a unique constraint violation on the parties table.
         flush();
     }
 
