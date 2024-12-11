@@ -66,4 +66,19 @@ public interface DomibusPayloadManagerSpi {
      * @return a stream for storing the payload into
      */
     OutputStream getStreamForStoringPayload(String domain, String relativeFileLocation);
+
+    /**
+     * Deletes the payload folder with the provided location
+     * @param domain domain The Domibus domain eg default, domain1, etc
+     * @param absoluteFileLocation The absolute file location
+     */
+    void deleteFolder(String domain, String absoluteFileLocation);
+
+    /**
+     * Move the payload file to a different folder
+     * @param domain domain The Domibus domain eg default, domain1, etc
+     * @param tempFileName absolute path to the temp file
+     * @param payloadFolder folder name
+     */
+    String moveFile(String domain, String tempFileName, String payloadFolder);
 }

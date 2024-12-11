@@ -385,7 +385,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             messagingService.saveUserMessageAndPayloads(userMessage, partInfos);
             messageFragmentEntity.setUserMessage(userMessage);
             messageFragmentDao.create(messageFragmentEntity);
-            partInfoService.movePayloadTempFiles(partInfos);
         } catch (CompressionException exc) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE, messageId);
             throw EbMS3ExceptionBuilder.getInstance()
@@ -437,7 +436,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             //we save first the payloads so that the payload size and the encryption fields are set before saving
             messagingService.storeMessagePayloads(userMessage, partInfos, MSHRole.SENDING, legConfiguration, backendName);
             messageSubmitterHelper.persistSentMessage(userMessage, messageStatus, partInfos, pModeKey, legConfiguration, backendName);
-            partInfoService.movePayloadTempFiles(partInfos);
+            partInfoService.movePayloadTempFiles(partInfos, userMessage.getEntityId());
         } catch (CompressionException exc) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE, messageId);
             throw EbMS3ExceptionBuilder.getInstance()

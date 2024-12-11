@@ -125,6 +125,7 @@ public class MessagingServiceImpl implements MessagingService {
     @Override
     public void saveUserMessageAndPayloads(UserMessage userMessage, List<PartInfo> partInfoList) {
         userMessageDao.create(userMessage);
+        partInfoService.movePayloadTempFiles(partInfoList, userMessage.getEntityId());
 
         setPayloadsContentType(partInfoList);
         partInfoList.forEach(partInfo -> partInfoService.create(partInfo, userMessage));

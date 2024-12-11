@@ -463,7 +463,6 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
                 () -> userMessagePersistenceService.saveIncomingMessage(userMessage, partInfoList, notificationStatus, backendName, finalUserMessageRaw, signalMessageResult, notifyBackend)
         );
 
-        partInfoService.movePayloadTempFiles(partInfoList);
         return userMessage.getMessageId();
     }
 

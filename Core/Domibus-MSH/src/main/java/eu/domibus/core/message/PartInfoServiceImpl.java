@@ -23,7 +23,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.logging.MDCKey;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -34,9 +33,9 @@ import javax.activation.DataHandler;
 import javax.activation.DataSource;
 import javax.crypto.Cipher;
 import javax.mail.util.ByteArrayDataSource;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.Date;
@@ -311,19 +310,13 @@ public class PartInfoServiceImpl implements PartInfoService {
         }
         Domain currentDomain = domainContextProvider.getCurrentDomain();
         for (DatabasePartition databasePartition : toDeletePartition) {
-            String absolutePayloadLocation = domibusPayloadManagerSpiForCurrentDomain.getAbsolutePayloadLocation(currentDomain.getCode(), getPayloadFolder(databasePartition.getHighValue()));
-            LOG.info("Delete folder [{}]", absolutePayloadLocation);
-            try {
-                FileUtils.deleteDirectory(new File(absolutePayloadLocation));
-            } catch (IOException e) {
-                LOG.warn("Folder could not be deleted [{}]", absolutePayloadLocation);
-            }
+            domibusPayloadManagerSpiForCurrentDomain.deleteFolder(currentDomain.getCode(), getPayloadFolder(databasePartition.getHighValue()));
         }
     }
 
     @Override
     @Transactional
-    public void movePayloadTempFiles(List<PartInfo> partInfos) {
+    public void movePayloadTempFiles(List<PartInfo> partInfos, long userMessageEntityId) {
         DomibusPayloadManagerSpi payloadManager = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
         if (payloadManager.arePayloadsStoredInDomibusDatabase()) {
             LOG.info("Payloads are not from file system");
@@ -333,19 +326,17 @@ public class PartInfoServiceImpl implements PartInfoService {
 
         for (PartInfo partInfo : partInfos) {
             if(StringUtils.isNotBlank(partInfo.getTempFileName())){
-                long entityId = partInfo.getUserMessage().getEntityId();
-
-                File srcFile = new File(partInfo.getTempFileName());
-                String absolutePayloadLocation = payloadManager.getAbsolutePayloadLocation(currentDomain.getCode(), getPayloadFolder(entityId) + srcFile.getName());
+                String payloadFolder = getPayloadFolder(userMessageEntityId);
                 try {
-                    File destFile = new File(absolutePayloadLocation);
-                    FileUtils.forceMkdir(destFile.getParentFile());
                     partInfo.getPayloadDatahandler().getInputStream().close();
-                    FileUtils.moveFile(srcFile, destFile);
-                    partInfo.setFileName(absolutePayloadLocation);
                 } catch (IOException e) {
-                    LOG.error("Could not move file from [{}] to [{}]", partInfo.getTempFileName(), absolutePayloadLocation, e);
+                    LOG.error("Could not move file temp file [{}] to folder [{}]", partInfo, payloadFolder, e);
+                    continue;
                 }
+
+                String absolutePayloadLocation = payloadManager.moveFile(currentDomain.getCode(), partInfo.getTempFileName(), payloadFolder);
+                partInfo.setFileName(absolutePayloadLocation);
+                partInfo.loadBinary();
             }
         }
     }
@@ -353,7 +344,10 @@ public class PartInfoServiceImpl implements PartInfoService {
     @Override
     public String getPayloadFolder(long userMessageEntityId) {
         ZonedDateTime currentDate;
-        currentDate = ZonedDateTime.ofInstant(new Date(tsidUtil.getDateFromTsid(userMessageEntityId)).toInstant(), ZoneOffset.UTC);
+        Long dateFromTsid = tsidUtil.getDateFromTsid(userMessageEntityId);
+        Date date = new Date(dateFromTsid);
+        Instant instant = date.toInstant();
+        currentDate = ZonedDateTime.ofInstant(instant, ZoneOffset.UTC);
 
         return getPayloadFolder(currentDate) + "/";
     }
