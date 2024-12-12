@@ -47,6 +47,7 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
 
         List<DynamicParty> parties = query.getResultList();
         if (parties.size() == 0) {
+            LOG.debug("No dynamic party found with name [{}]", partyName);
             return null;
         }
         if (parties.size() > 1) {
