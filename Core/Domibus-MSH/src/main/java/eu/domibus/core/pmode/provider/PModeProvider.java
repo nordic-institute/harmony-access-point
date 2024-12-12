@@ -20,6 +20,7 @@ import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.message.MessageExchangeConfiguration;
@@ -207,9 +208,9 @@ public abstract class PModeProvider {
 
         issues.addAll(pModeValidationService.validate(configuration));
 
-        //retrieve the persisted configuration before saving (used in dynamic discovery),
-        // so not to lose the dynamically added parties that might have been added on other nodes
-        Configuration persistedConfiguration = this.configurationDAO.readEager();
+
+        // retrieve preexisting dynamic parties before update
+        List<DynamicParty> dynamicParties = onBeforePModeUpdate();
 
         try {
             configurationDAO.updateConfiguration(configuration);
@@ -224,14 +225,17 @@ public abstract class PModeProvider {
         configurationRaw.setDescription(description);
         configurationRawDAO.create(configurationRaw);
 
+        // everything must be flushed before the next refresh
+        configurationDAO.flush();
+
         LOG.info("PMode Configuration successfully updated");
 
         domibusLocalCacheService.clearCache(CacheConstants.DICTIONARY_QUERIES);
 
         this.refresh();
 
-        //let dynamic disc do its job
-        onAfterPModeUpdate(persistedConfiguration);
+        // let dynamic disc provider handle parties
+        onAfterPModeUpdate(dynamicParties);
 
         // Sends a message into the topic queue in order to refresh all the singleton instances of the PModeProvider.
         signalService.signalPModeUpdate();
@@ -239,7 +243,11 @@ public abstract class PModeProvider {
         return issues;
     }
 
-    protected void onAfterPModeUpdate(final Configuration persistedConfiguration) {
+    protected void onAfterPModeUpdate(final List<DynamicParty> data) {
+    }
+
+    protected List<DynamicParty> onBeforePModeUpdate() {
+        return null;
     }
 
     private String validateDescriptionSize(final String description) {
@@ -603,11 +611,6 @@ public abstract class PModeProvider {
 
     public abstract Party getPartyByName(String partyName);
 
-    /**
-     * Removes party from the list of available parties businessProcesses->parties
-     */
-    public abstract Party removeParty(String partyName);
-
     public abstract Service getService(String pModeKey);
 
     public abstract Action getAction(String pModeKey);
@@ -707,6 +710,12 @@ public abstract class PModeProvider {
 
     public abstract int getMaxRetryTimeout();
 
+    public ErrorHandling getDefaultErrorHandling() {
+        return getCurrentConfiguration().getBusinessProcesses().getErrorHandlings().stream()
+                .filter(eh -> BooleanUtils.isTrue(eh.isDefault()))
+                .findFirst()
+                .orElse(null);
+    }
 
     private void logDiagnosticsData(UserMessage userMessage, MSHRole mshRole) {
         if (BooleanUtils.isNotTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
@@ -722,18 +731,13 @@ public abstract class PModeProvider {
 
     public abstract void logCurrentPMode();
 
-    public abstract void addPersistedParty(Configuration persistedConfiguration, Party party);
-
-    public abstract void persist();
-
-    public abstract void removePartiesAndPersist(List<String> partyNamesToDelete);
-
-    public abstract void removeParties(List<String> partyNamesToDelete);
-
-    public ErrorHandling getDefaultErrorHandling() {
-        return getCurrentConfiguration().getBusinessProcesses().getErrorHandlings().stream()
-                .filter(ErrorHandling::isDefault)
-                .findFirst()
-                .orElse(null);
+    public void addAlreadyPersistedParty(String partyName) {
     }
+
+    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
+    }
+
+    public void removeParties(List<String> partyNamesToDelete) {
+    }
+
 }

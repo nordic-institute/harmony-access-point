@@ -27,6 +27,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
 import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
+import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.PModeBeanConfiguration;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
@@ -119,6 +120,10 @@ public class DynamicDiscoveryPModeProviderTest {
 
     @Spy
     ConfigurationDAO configurationDAO;
+
+    @Spy
+    DynamicPartyDao dynamicPartyDao;
+
     @Spy
     SignalService signalService;
     @Mock
@@ -258,7 +263,9 @@ public class DynamicDiscoveryPModeProviderTest {
         Configuration testData = initializeConfiguration(DYNAMIC_DISCOVERY_ENABLED);
         lenient().doReturn(true).when(configurationDAO).configurationExists();
         lenient().doReturn(testData).when(configurationDAO).readEager();
-        lenient().doNothing().when(configurationDAO).persist(any());
+        lenient().doNothing().when(dynamicPartyDao).create(any());
+        lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any(), any());
+        lenient().doNothing().when(dynamicPartyDao).flush();
         lenient().doNothing().when(signalService).signalPModePartyAdded(any());
         lenient().doReturn(2).when(domibusPropertyProvider).getIntegerProperty(DOMIBUS_PMODE_UPDATE_LOCK_OPTIMISTIC_ATTEMPTS_MAX);
         dynamicDiscoveryPModeProvider.init();
@@ -444,9 +451,10 @@ public class DynamicDiscoveryPModeProviderTest {
     public void testUpdateConfigurationParty_new() throws Exception {
         Configuration testData = initializeConfiguration(DYNAMIC_DISCOVERY_ENABLED);
         doReturn(testData).when(configurationDAO).readEager();
+        lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any(), any());
         dynamicDiscoveryPModeProvider.init();
 
-        Party party = dynamicDiscoveryPModeProvider.updateConfigurationParty("Name", null, null);
+        Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty("Name", null, null);
         assertEquals("Name", party.getName());
         assertEquals("msh_endpoint", party.getEndpoint());
         assertTrue(dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().contains(party));
@@ -456,9 +464,10 @@ public class DynamicDiscoveryPModeProviderTest {
     public void testUpdateConfigurationParty_exists() throws Exception {
         Configuration testData = initializeConfiguration(DYNAMIC_DISCOVERY_ENABLED);
         doReturn(testData).when(configurationDAO).readEager();
+        lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any(), any());
         dynamicDiscoveryPModeProvider.init();
 
-        Party party = dynamicDiscoveryPModeProvider.updateConfigurationParty("self", null, null);
+        Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty("self", null, null);
         assertEquals("self", party.getName());
         assertEquals("http://test.domibus.eu/domibus-msh", party.getEndpoint());
         assertTrue(dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().contains(party));

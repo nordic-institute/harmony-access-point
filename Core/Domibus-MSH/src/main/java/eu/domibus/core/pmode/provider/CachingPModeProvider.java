@@ -10,7 +10,6 @@ import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.pmode.PModeException;
-import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileException;
@@ -22,6 +21,7 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.PullProcessValidator;
+import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.CallableMethod;
 import eu.domibus.core.pmode.ProcessPartyExtractorProvider;
 import eu.domibus.core.pmode.ProcessTypePartyExtractor;
@@ -835,8 +835,7 @@ public class CachingPModeProvider extends PModeProvider {
         }
     }
 
-    @Override
-    public synchronized Party removeParty(String partyName) {
+    protected synchronized Party removeParty(String partyName) {
         Party party = doRemoveParty(partyName);
         if (party == null) {
             LOG.info("Could not remove party [{}]", partyName);
@@ -1190,19 +1189,23 @@ public class CachingPModeProvider extends PModeProvider {
             this.pullProcessByMpcCache.clear();
             this.pullProcessesByInitiatorCache.clear();
 
-            if (CollectionUtils.isNotEmpty(pModeEventListeners)) {
-                //we call the pmode event listeners
-                pModeEventListeners.stream().forEach(pModeEventListener -> {
-                    try {
-                        pModeEventListener.onRefreshPMode();
-                    } catch (Exception e) {
-                        LOG.error("Error in PMode event listener [{}]: onRefreshPMode", pModeEventListener.getName(), e);
-                    }
-                });
-            }
+            notifyListeners();
 
             //add here a listener when clearing the pmode cache
             this.init(); //reloads the config
+        }
+    }
+
+    private void notifyListeners() {
+        if (CollectionUtils.isNotEmpty(pModeEventListeners)) {
+            //we call the pmode event listeners
+            pModeEventListeners.stream().forEach(pModeEventListener -> {
+                try {
+                    pModeEventListener.onRefreshPMode();
+                } catch (Exception e) {
+                    LOG.error("Error in PMode event listener [{}]: onRefreshPMode", pModeEventListener.getName(), e);
+                }
+            });
         }
     }
 
@@ -1259,37 +1262,6 @@ public class CachingPModeProvider extends PModeProvider {
         return result;
     }
 
-    @Override
-    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
-        try {
-            synchronizedCall(() -> doRemovePartiesAndPersist(partyNamesToDelete));
-        } catch (EbMS3Exception ignored) {
-            LOG.trace("Ignored exception ", ignored);
-        }
-    }
-
-    /**
-     * Delete the provided parties from the PMode party list businessProcesses->parties and from each process initiator and responder parties
-     */
-    @Override
-    public void removeParties(List<String> partyNames) {
-        for (String partyName : partyNames) {
-            final Domain currentDomain = domainProvider.getCurrentDomain();
-            LOG.info("Deleting from the PMode the party with alias [{}] for domain [{}]", partyName, currentDomain);
-
-            removeParty(partyName);
-        }
-    }
-
-    private void doRemovePartiesAndPersist(List<String> partyNamesToDelete) {
-        removeParties(partyNamesToDelete);
-
-        persist();
-
-        LOG.debug("Signaling deleted parties [{}] from pMode", partyNamesToDelete);
-        signalService.signalDeletePmodeParties(partyNamesToDelete);
-    }
-
     /**
      * Calls a method that tries to persist the pMode by using optimistic locking; needed for synchronization between nodes in the cluster
      * If more than one node tries to add some parties, the last one overrites the parties added by others
@@ -1313,7 +1285,7 @@ public class CachingPModeProvider extends PModeProvider {
                     LOG.trace("Executed method [{}] at attempt no [{}]", method.getClass(), attemptNo);
                     return attemptNo;
                 } catch (OptimisticLockException | ObjectOptimisticLockingFailureException ex) {
-                    // checks here to avoind unnecessary refresh
+                    // checks here to avoid unnecessary refresh
                     if (attemptNo == maxAttempts - 1) {
                         throw new DomibusSynchronizationException("Could not persist pMode after " + maxAttempts + " retrials", ex);
                     }
@@ -1680,16 +1652,6 @@ public class CachingPModeProvider extends PModeProvider {
         }
 
         LOG.info("Current PMode content: \n[{}]", sb);
-    }
-
-    @Override
-    public void addPersistedParty(Configuration persistedConfiguration, Party party) {
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void persist() {
-        configurationDAO.persist(this.configuration);
     }
 
 }

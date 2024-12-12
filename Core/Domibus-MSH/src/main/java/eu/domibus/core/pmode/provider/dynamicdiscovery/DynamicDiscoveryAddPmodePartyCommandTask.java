@@ -33,11 +33,11 @@ public class DynamicDiscoveryAddPmodePartyCommandTask implements CommandTask {
 
     @Override
     public void execute(Map<String, String> properties) {
-        LOGGER.debug("Add PMode party command");
+        LOGGER.debug("Executing Add Party to PMode command");
 
         final String pmodePartyName = properties.get(CommandProperty.PMODE_PARTY_NAME);
         if (StringUtils.isEmpty(pmodePartyName)) {
-            LOGGER.debug("PMode party is empty. Nothing to add");
+            LOGGER.warn("Invalid command: PMode party is empty. Nothing to add");
             return;
         }
 

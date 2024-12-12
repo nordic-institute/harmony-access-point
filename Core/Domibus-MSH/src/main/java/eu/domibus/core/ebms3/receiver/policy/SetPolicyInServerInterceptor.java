@@ -11,10 +11,12 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Security;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.receiver.interceptor.CheckEBMSHeaderInterceptor;
+import eu.domibus.core.ebms3.receiver.interceptor.HeaderLoggingInterceptor;
 import eu.domibus.core.ebms3.receiver.interceptor.SOAPMessageBuilderInterceptor;
 import eu.domibus.core.ebms3.receiver.leg.LegConfigurationExtractor;
 import eu.domibus.core.ebms3.receiver.leg.ServerInMessageLegConfigurationFactory;
@@ -28,6 +30,8 @@ import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.io.IOUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.Fault;
+import org.apache.cxf.phase.PhaseInterceptorChain;
+import org.apache.cxf.transport.http.AbstractHTTPDestination;
 import org.apache.cxf.ws.policy.PolicyConstants;
 import org.apache.cxf.ws.security.SecurityConstants;
 import org.apache.neethi.Policy;
@@ -60,6 +64,8 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
     protected final Ebms3Converter ebms3Converter;
 
+    private final HeaderLoggingInterceptor headerLoggingInterceptor;
+
     protected final UserMessageErrorCreator userMessageErrorCreator;
 
     protected final SecurityProfileService securityProfileService;
@@ -71,10 +77,12 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
     public SetPolicyInServerInterceptor(ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory,
                                         TestMessageValidator testMessageValidator, Ebms3Converter ebms3Converter,
                                         UserMessageErrorCreator userMessageErrorCreator, SecurityProfileService securityProfileService,
-                                        DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider) {
+                                        DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider,
+                                        HeaderLoggingInterceptor headerLoggingInterceptor) {
         this.serverInMessageLegConfigurationFactory = serverInMessageLegConfigurationFactory;
         this.testMessageValidator = testMessageValidator;
         this.ebms3Converter = ebms3Converter;
+        this.headerLoggingInterceptor = headerLoggingInterceptor;
         this.userMessageErrorCreator = userMessageErrorCreator;
         this.securityProfileService = securityProfileService;
         this.domibusPropertyProvider = domibusPropertyProvider;
@@ -125,11 +133,15 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             saveRawMessageMessageContext(message);
 
         } catch (EbMS3Exception ex) {
+            headerLoggingInterceptor.handleMessage(PhaseInterceptorChain.getCurrentMessage());
+
             setBindingOperation(message);
             LOG.debug("", ex); // Those errors are expected (no PMode found, therefore DEBUG)
             logIncomingMessagingException(message, ex);
             throw new Fault(ex);
         } catch (IOException | JAXBException e) {
+            headerLoggingInterceptor.handleMessage(PhaseInterceptorChain.getCurrentMessage());
+
             setBindingOperation(message);
             LOG.businessError(DomibusMessageCode.BUS_SECURITY_POLICY_INCOMING_NOT_FOUND, e, policyName); // Those errors are not expected
             throw new Fault(EbMS3ExceptionBuilder.getInstance()

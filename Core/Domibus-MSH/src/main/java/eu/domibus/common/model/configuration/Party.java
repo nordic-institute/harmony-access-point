@@ -52,9 +52,6 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @XmlType(name = "", propOrder = "identifiers")
 @Entity
 @Table(name = "TB_PM_PARTY")
-@NamedQueries({
-        @NamedQuery(name = "Party.deleteByName", query = "delete from Party p where p.name = :NAME")
-})
 @Audited(withModifiedFlag = true)
 @RevisionLogicalName(value = "Party", auditOrder = 1)
 public class Party extends AbstractBaseEntity {
@@ -268,5 +265,10 @@ public class Party extends AbstractBaseEntity {
             result = 31 * result + name.hashCode();
         }
         return result;
+    }
+
+    @Override
+    public String toString() {
+        return "Party(entityId=" + this.getEntityId() + ", name=" + this.getName() + ", endpoint=" + this.getEndpoint() + ", dynamic=" + this.isDynamic() + ")";
     }
 }

@@ -1,7 +1,5 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.ConsoleAppender;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.SignalService;
@@ -15,8 +13,6 @@ import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.api.security.TrustStoreEntry;
-import eu.domibus.common.MessageSendFailedEvent;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.core.certificate.CertificateTestUtils;
@@ -31,7 +27,6 @@ import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
 import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ProcessingType;
 import eu.domibus.test.common.PKIUtil;
@@ -44,24 +39,20 @@ import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.apache.neethi.Policy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.mockito.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.jms.Topic;
-import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.net.URI;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
-import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -147,8 +138,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 //    private ArgumentCaptor<ILoggingEvent> logCaptor;
 
     private void initializePmodeAndProperties(String pmodeFilePath) throws XmlProcessingException, IOException {
-        deleteCurrentPMode();
-
         uploadPMode(SERVICE_PORT, pmodeFilePath, null);
 
         domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
@@ -555,7 +544,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     @Test
     public void deleteDDCCertificatesNotDiscoveredInTheLastPeriod() throws EbMS3Exception, KeyStoreException, XmlProcessingException, IOException {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
-
         //uncomment to access the H2 console in the browser; JDBC URL is jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=false
         //Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
 
@@ -1025,76 +1013,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         }
     }
 
-    @Test
-    public void triggerOptimisticLockExceptionAndVerifyAllPartiesAreAdded() throws XmlProcessingException, IOException {
-        deleteCurrentPMode();
-
-        uploadPMode(SERVICE_PORT, DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION, null);
-
-        List<Party> initialParties = pModeProvider.findAllParties();
-        int initialNumberOfParties = 1;
-        assertEquals(initialNumberOfParties, initialParties.size());
-
-        Domain domain = domainContextProvider.getCurrentDomainSafely();
-        final int numberOfThreads = 5;
-        final AtomicBoolean retriesDetected = new AtomicBoolean(false);
-
-        LOG.info("Starting [{}] threads", numberOfThreads);
-        List<Thread> threads = new ArrayList<>();
-        for (int index = 0; index < numberOfThreads; index++) {
-            final String partyName = String.format(PARTY_NAME_MULTIPLE_THREADS_FORMAT, index);
-            final Thread thread = new Thread(() -> {
-                try {
-                    domainContextProvider.setCurrentDomain(domain);
-
-                    // Note:
-                    // Each thread uses its own pModeProvider instance.
-                    // This is intended, so this test tests a scenario were multiple nodes in the cluster
-                    // are updating the pmode at the same time.
-                    pModeProvider = pModeProviderFactory.createDomainPModeProvider(domain);
-                    DynamicDiscoveryPModeProvider pMode = (DynamicDiscoveryPModeProvider) pModeProvider;
-                    pMode.getConfiguration();
-
-                    final long millisecondsToSleep = RandomUtils.nextLong(10, 20);
-                    try {
-                        Thread.sleep(millisecondsToSleep);
-                    } catch (InterruptedException e) {
-                        LOG.error("Error sleeping");
-                        throw new RuntimeException(e);
-                    }
-                    //perform logic
-                    int attempts = pMode.synchronizedCall(() -> addPartyAndUpdate(pMode, partyName));
-                    if (attempts > 0) {
-                        LOG.info("Optimistic lock was detected, attemots = [{}]", attempts);
-                        retriesDetected.set(true);
-                    } else {
-                        LOG.info("No optimistic lock was detected");
-                    }
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            });
-            thread.start();
-            threads.add(thread);
-        }
-
-        LOG.info("Waiting for threads to finish");
-        for (Thread thread : threads) {
-            try {
-                thread.join();
-            } catch (InterruptedException e) {
-                LOG.error("Error joining thread [{}]", thread);
-                throw new RuntimeException(e);
-            }
-        }
-
-        pModeProvider.refresh();
-        List<Party> parties = pModeProvider.findAllParties();
-        // we check that all parties were added so no one was overwritten by other updates
-//        assertEquals(numberOfThreads + initialNumberOfParties, parties.size());
-        assertTrue(retriesDetected.get(), "The optimistic lock mechanism should have been triggered at least once");
-    }
-
 //    @Test
 //    public void testMethodVerifyIfReceiverPublicCertificateIsInTheTruststoreNotCalledBecauseReceiverPartyIsStatic() throws MessagingProcessingException, EbMS3Exception, IOException {
 //        setUpTest();
@@ -1130,10 +1048,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 //        Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
 //                .thenReturn(backendConnectorMock);
 //
-//        setUpLoggetForTesting();
+//        setUpLoggerForTesting();
 //    }
 
-//    private void setUpLoggetForTesting() {
+//    private void setUpLoggerForTesting() {
 //        // setup logging for testing:
 //        MockitoAnnotations.openMocks(this);
 //        ch.qos.logback.classic.Logger rootLogger = (ch.qos.logback.classic.Logger)
@@ -1143,17 +1061,4 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 //    }
 
 
-    private void addPartyAndUpdate(DynamicDiscoveryPModeProvider pMode, String partyName) {
-        LOG.info("start addPartyAndUpdate [{}]", partyName);
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-        List<Party> parties1 = pMode.findAllParties();
-        LOG.info("Number of parties before persisting=[{}]", parties1.size());
-        pMode.updateConfigurationParty(partyName, partyName + "IdType", partyName + "endpoint");
-        pMode.persist();
-        LOG.info("end addPartyAndUpdate [{}] [{}] [{}]", partyName, pMode.getConfiguration().getVersion(), pMode.getConfiguration().getEntityId());
-    }
 }
