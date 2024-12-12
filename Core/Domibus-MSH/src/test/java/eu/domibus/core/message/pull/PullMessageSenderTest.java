@@ -134,10 +134,6 @@ class PullMessageSenderTest {
             Party receiverParty = new Party();
             pModeProvider.getReceiverParty(pModeKey);
             result = receiverParty;
-
-            policyService.getPolicy(legConfiguration);
-            Policy policy = new Policy();
-            result = policy;
         }};
 
         pullMessageSender.processPullRequest(map);

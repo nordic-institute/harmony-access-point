@@ -66,13 +66,6 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractDynamicDiscoveryService.class);
 
-    protected static final Map<SecurityProfile, String> SECURITY_PROFILE_TRANSPORT_PROFILE_MAP = new HashMap<>();
-
-    static {
-        SECURITY_PROFILE_TRANSPORT_PROFILE_MAP.put(SecurityProfile.RSA, "bdxr-transport-ebms3-as4-v1p0");
-        SECURITY_PROFILE_TRANSPORT_PROFILE_MAP.put(SecurityProfile.ECC, "bdxr-transport-ebms3-as4-EC-sample");
-    }
-
     private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("^(?<scheme>.+?)::(?<value>.+)$");
 
     @Autowired
@@ -181,7 +174,7 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
             List<String> transportProfiles = dynamicDiscoveryUtil.retrieveTransportProfilesFromProcesses(smpEndpoints);
 
             //retrieve the transport profile available for the highest ranking Security Profile
-            String transportProfile = dynamicDiscoveryUtil.getAvailableTransportProfileForHighestRankingSecurityProfile(transportProfiles, SECURITY_PROFILE_TRANSPORT_PROFILE_MAP);
+            String transportProfile = dynamicDiscoveryUtil.getAvailableTransportProfileForHighestRankingSecurityProfile(transportProfiles);
             LOG.debug("Getting the endpoint for [{}]", transportProfile);
 
             final SMPEndpoint endpoint = getEndpoint(smpEndpoints, processId, processIdScheme, transportProfile);

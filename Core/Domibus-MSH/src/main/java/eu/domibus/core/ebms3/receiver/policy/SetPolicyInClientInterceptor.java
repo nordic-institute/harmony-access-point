@@ -2,6 +2,7 @@ package eu.domibus.core.ebms3.receiver.policy;
 
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.receiver.interceptor.CheckEBMSHeaderInterceptor;
@@ -37,18 +38,18 @@ public class SetPolicyInClientInterceptor extends SetPolicyInInterceptor {
 
     @Override
     public void handleMessage(SoapMessage message) throws Fault {
-        Policy policy = (Policy) message.getExchange().get(PolicyConstants.POLICY_OVERRIDE);
-        if (policy == null) {
-            throwFault(message, ErrorCode.EbMS3ErrorCode.EBMS_0010, "No valid security policy found");
+        SecurityProfileConfiguration securityProfileConfiguration = (SecurityProfileConfiguration) message.getExchange().get(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
+        if (securityProfileConfiguration == null) {
+            throwFault(message, ErrorCode.EbMS3ErrorCode.EBMS_0010, "No valid security configuration found");
         }
-        message.put(PolicyConstants.POLICY_OVERRIDE, policy);
+//        message.put(PolicyConstants.POLICY_OVERRIDE, policy);
 
-        if (policyService.isNoSecurityPolicy(policy) == false) {
-            final String securityAlgorithm = (String) message.getExchange().get(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM);
-            if (StringUtils.isBlank(securityAlgorithm)) {
-                throwFault(message, ErrorCode.EbMS3ErrorCode.EBMS_0004, "No security algorithm found");
-            }
-            message.put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
+        if (policyService.isNoSecurityPolicy(securityProfileConfiguration) == false) {
+//            final String securityAlgorithm = (String) message.getExchange().get(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM);
+//            if (StringUtils.isBlank(securityAlgorithm)) {
+//                throwFault(message, ErrorCode.EbMS3ErrorCode.EBMS_0004, "No security algorithm found");
+//            }
+//            message.put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
         }
 
         String pModeKeyContextProperty = (String) message.getExchange().get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);

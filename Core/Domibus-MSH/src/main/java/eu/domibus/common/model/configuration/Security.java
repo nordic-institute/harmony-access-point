@@ -45,10 +45,11 @@ public class Security extends AbstractBaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "SIGNATURE_METHOD")
     protected AsymmetricSignatureAlgorithm signatureMethod;
+
     @XmlAttribute(name = "profile", required = true)
     @Enumerated(EnumType.STRING)
     @Column(name = "PROFILE")
-    protected SecurityProfile profile;
+    protected String securityProfile;
 
     /**
      * Gets the value of the name property.
@@ -110,12 +111,12 @@ public class Security extends AbstractBaseEntity {
         this.signatureMethod = value;
     }
 
-    public SecurityProfile getProfile() {
-        return profile;
+    public String getSecurityProfile() {
+        return securityProfile;
     }
 
-    public void setProfile(SecurityProfile securityProfile) {
-        this.profile = securityProfile;
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
     }
 
     public void init(final Configuration configuration) {

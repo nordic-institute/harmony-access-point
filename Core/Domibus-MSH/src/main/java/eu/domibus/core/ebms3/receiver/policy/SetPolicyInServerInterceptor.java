@@ -13,6 +13,7 @@ import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -30,9 +31,7 @@ import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.io.IOUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.Fault;
-import org.apache.cxf.ws.security.SecurityConstants;
 import org.apache.neethi.builders.converters.ConverterException;
-import org.apache.wss4j.common.ConfigurationConstants;
 import org.springframework.stereotype.Service;
 
 import javax.xml.bind.JAXBException;
@@ -40,9 +39,9 @@ import javax.xml.transform.TransformerException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Map;
 
 import static eu.domibus.api.exceptions.DomibusCoreErrorCode.DOM_006;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES;
 import static eu.domibus.messaging.MessageConstants.RAW_MESSAGE_XML;
 
 
@@ -69,10 +68,13 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
     protected final DomainContextProvider domainContextProvider;
 
+    protected SecurityProfileHelper securityProfileHelper;
+
     public SetPolicyInServerInterceptor(ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory,
                                         TestMessageValidator testMessageValidator, Ebms3Converter ebms3Converter,
                                         UserMessageErrorCreator userMessageErrorCreator, SecurityProfileService securityProfileService,
-                                        DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider) {
+                                        DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider,
+                                        SecurityProfileHelper securityProfileHelper) {
         this.serverInMessageLegConfigurationFactory = serverInMessageLegConfigurationFactory;
         this.testMessageValidator = testMessageValidator;
         this.ebms3Converter = ebms3Converter;
@@ -80,6 +82,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
         this.securityProfileService = securityProfileService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domainContextProvider = domainContextProvider;
+        this.securityProfileHelper = securityProfileHelper;
     }
 
     @Override
@@ -107,7 +110,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             /*if (areMultipleLegsSupported && securityProfile == null) {
                 securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
             }*/
-            legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
+//            legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
 
             LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_INCOMING_USE, securityProfile);
 
@@ -116,12 +119,14 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
             final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
-            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityAlgorithm(currentDomain, securityProfile.getCode());
-            message.put(ConfigurationConstants.ACTION, getActions(securityProfileConfiguration.isSignatureEnabled(), securityProfileConfiguration.isEncryptionEnabled()));
+            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityProfileConfiguration(currentDomain, securityProfile.getCode());
+            final Map<String, Object> incomingSecurityConfigurationAsMap = securityProfileHelper.getIncomingSecurityConfigurationAsMap(securityProfileConfiguration);
+            LOG.debug("Using the security profile configuration for the incoming message [{}]", incomingSecurityConfigurationAsMap);
+            message.putAll(incomingSecurityConfigurationAsMap);
 
-            message.put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
-            message.getExchange().put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
-            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_INCOMING_USE, securityAlgorithm);
+            /*message.put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
+            message.getExchange().put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);*/
+//            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_INCOMING_USE, securityAlgorithm);
 
             saveRawMessageMessageContext(message);
 
@@ -143,28 +148,10 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
         }
     }
 
-    protected String getActions(boolean signatureEnabled, boolean encryptionEnable) {
-        String result = "";
-        if(signatureEnabled) {
-            result += ConfigurationConstants.SIGNATURE;
-        }
-        if(encryptionEnable) {
-            result += " " + ConfigurationConstants.ENCRYPTION;
-        }
-        return result;
-    }
 
     private SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
-        SecurityProfile securityProfile = null;
-        boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-        if (areMultipleLegsSupported) {
-            SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
-            if (securityProfileMetadata != null) {
-                //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
-                securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
-                        securityProfileMetadata.getEncryptionMethod());
-            }
-        }
+        SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
+        SecurityProfile securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata);
         return securityProfile;
     }
 

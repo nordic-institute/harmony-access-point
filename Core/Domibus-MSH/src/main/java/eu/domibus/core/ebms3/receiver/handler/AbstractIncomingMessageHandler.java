@@ -145,8 +145,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
             SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
             if (securityProfileMetadata != null) {
                 //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
-                securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
-                        securityProfileMetadata.getEncryptionMethod());
+                securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
             }
             legConfiguration = pModeProvider.getLegConfiguration(pmodeKey, securityProfile);
         } else {

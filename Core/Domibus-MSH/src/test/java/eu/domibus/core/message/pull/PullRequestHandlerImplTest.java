@@ -11,6 +11,7 @@ import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.security.ChainCertificateInvalidException;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Security;
@@ -18,6 +19,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.retry.RetryService;
+import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.PartInfoDao;
@@ -75,6 +77,9 @@ public class PullRequestHandlerImplTest {
 
     @Injectable
     UserMessageDao userMessageDao;
+
+    @Injectable
+    PolicyService policyService;
 
     @Injectable
     PartInfoDao partInfoDao;
@@ -178,16 +183,18 @@ public class PullRequestHandlerImplTest {
     public void testHandlePullRequestWithInvalidSenderCertificate(
             @Injectable final UserMessage userMessage,
             @Injectable final LegConfiguration legConfiguration,
-            @Injectable final PullContext pullContext) throws EbMS3Exception {
+            @Injectable final PullContext pullContext,
+            @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws EbMS3Exception {
 
         final String messageId = "whatEverId";
 
         new Expectations() {{
             Security security = legConfiguration.getSecurity();
-            securityProfileService.isSecurityPolicySet(security.getPolicy(), security.getProfile(), legConfiguration.getName());
+
+            policyService.isSecurityPolicySet(securityProfileConfiguration);
             result = true;
 
-            messageExchangeService.verifySenderCertificate(legConfiguration, pullContext.getResponder().getName());
+            messageExchangeService.verifySenderCertificate(securityProfileConfiguration, legConfiguration, pullContext.getResponder().getName());
             result = new DomibusCertificateException("test");
         }};
 
@@ -215,16 +222,22 @@ public class PullRequestHandlerImplTest {
     public void testHandlePullRequestConfigurationException(
             @Injectable final LegConfiguration legConfiguration,
             @Injectable final UserMessage userMessage,
-            @Injectable final PullContext pullContext) throws EbMS3Exception {
+            @Injectable final PullContext pullContext,
+            @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws EbMS3Exception {
 
         final String messageId = "whatEverId";
 
         new Expectations() {{
             Security security = legConfiguration.getSecurity();
-            securityProfileService.isSecurityPolicySet(security.getPolicy(), security.getProfile(), legConfiguration.getName());
+
+            policyService.isSecurityPolicySet(securityProfileConfiguration);
             result = true;
 
-            messageExchangeService.verifySenderCertificate(legConfiguration, pullContext.getResponder().getName());
+            messageExchangeService.verifySenderCertificate(securityProfileConfiguration, legConfiguration, pullContext.getResponder().getName());
+            result = new ConfigurationException();
+
+
+            messageExchangeService.verifySenderCertificate(securityProfileConfiguration, legConfiguration, pullContext.getResponder().getName());
             result = new ConfigurationException();
         }};
         pullRequestHandler.handleRequest(messageId, pullContext);
@@ -251,15 +264,17 @@ public class PullRequestHandlerImplTest {
     public void testHandlePullRequestWithInvalidReceiverCertificate(
             @Injectable final UserMessage userMessage,
             @Injectable final LegConfiguration legConfiguration,
-            @Injectable final PullContext pullContext) throws EbMS3Exception {
+            @Injectable final PullContext pullContext,
+            @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws EbMS3Exception {
 
         final String messageId = "whatEverID";
         new Expectations() {{
             Security security = legConfiguration.getSecurity();
-            securityProfileService.isSecurityPolicySet(security.getPolicy(), security.getProfile(), legConfiguration.getName());
+
+            policyService.isSecurityPolicySet(securityProfileConfiguration);
             result = true;
 
-            messageExchangeService.verifyReceiverCertificate(legConfiguration, pullContext.getInitiator().getName());
+            messageExchangeService.verifySenderCertificate(securityProfileConfiguration, legConfiguration, pullContext.getResponder().getName());
             result = new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, "invalid certificate");
         }};
 

@@ -11,6 +11,7 @@ import eu.domibus.api.model.splitandjoin.MessageFragmentEntity;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -344,7 +345,7 @@ public class SplitAndJoinDefaultServiceTest {
     void sendSignalMessage(@Injectable SOAPMessage soapMessage,
                                   @Injectable LegConfiguration legConfiguration,
                                   @Injectable Party receiverParty,
-                                  @Injectable Policy policy
+                                  @Injectable SecurityProfileConfiguration securityProfileConfiguration
     ) throws EbMS3Exception {
         String pModeKey = "mykey";
         String endpoint = "http://localhost/msh";
@@ -358,15 +359,12 @@ public class SplitAndJoinDefaultServiceTest {
 
             receiverParty.getEndpoint();
             result = endpoint;
-
-            policyService.getPolicy(legConfiguration);
-            result = policy;
         }};
 
         splitAndJoinDefaultService.sendSignalMessage(soapMessage, pModeKey);
 
         new Verifications() {{
-            mshDispatcher.dispatch(soapMessage, endpoint, policy, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, pModeKey);
         }};
     }
 

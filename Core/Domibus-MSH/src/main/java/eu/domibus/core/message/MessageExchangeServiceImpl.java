@@ -18,6 +18,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.Identifier;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -211,36 +212,18 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
             return;
         }
 
-        initiateSendPullRequestForMpc(validPullProcesses,mpc, initiator);
+        initiateSendPullRequestForMpc(validPullProcesses, mpc, initiator);
     }
 
     private void initiateSendPullRequestForMpc(final List<Process> validPullProcesses, String mpc, Party initiator) {
-        SecurityProfile securityProfile = null;
-        boolean areMultipleLegsDifferentSecurityProfilesSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-        if (areMultipleLegsDifferentSecurityProfilesSupported) {
-            securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
-        }
-        SecurityProfile finalSecurityProfile = securityProfile;
-        if (areMultipleLegsDifferentSecurityProfilesSupported) {
-            validPullProcesses.forEach(pullProcess ->
-                    pullProcess.getLegs().stream().
-                            forEach(legConfiguration ->
-                            {
-                                if (legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(finalSecurityProfile)) {
-                                    LOG.debug("Pull request initiated with multiple legs support for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}], security [{}], and security profile [{}]  ",
-                                            mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName(), finalSecurityProfile);
-                                    sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
-                                }
-                            }));
-            return;
-        }
         validPullProcesses.forEach(pullProcess ->
                 pullProcess.getLegs().stream().filter(distinctByKey(LegConfiguration::getDefaultMpc)).
                         forEach(legConfiguration ->
-                                {
-                                    LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
-                                            mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName());
-                                    sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);}));
+                        {
+                            LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
+                                    mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName());
+                            sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
+                        }));
     }
 
     private List<Process> getValidProcesses(List<Process> pullProcesses) {
@@ -346,15 +329,13 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
     }
 
     @Override
-    public void verifyReceiverCertificate(final LegConfiguration legConfiguration, String receiverName) {
-        SecurityProfile securityProfile = legConfiguration.getSecurity().getProfile();
-        Policy policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), securityProfile);
-        if (policyService.isNoSecurityPolicy(policy) || policyService.isNoEncryptionPolicy(policy)) {
+    public void verifyReceiverCertificate(SecurityProfileConfiguration securityProfileConfiguration, final LegConfiguration legConfiguration, String receiverName) {
+        if (policyService.isNoSecurityPolicy(securityProfileConfiguration) || policyService.isNoEncryptionPolicy(securityProfileConfiguration)) {
             LOG.debug("Validation of the receiver certificate is skipped.");
             return;
         }
 
-        String alias = securityProfileService.getCertificateAliasForPurpose(receiverName, securityProfile, CertificatePurpose.ENCRYPT);
+        String alias = securityProfileService.getCertificateAliasForPurpose(receiverName, securityProfileConfiguration.getSecurityProfile(), CertificatePurpose.ENCRYPT);
 
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING)) {
             String chainExceptionMessage = "Cannot send message: receiver certificate is not valid or it has been revoked [" + alias + "]";
@@ -391,15 +372,13 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
     }
 
     @Override
-    public void verifySenderCertificate(final LegConfiguration legConfiguration, String senderName) {
-        SecurityProfile securityProfile = legConfiguration.getSecurity().getProfile();
-        Policy policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), securityProfile);
-        if (policyService.isNoSecurityPolicy(policy)) {
+    public void verifySenderCertificate(SecurityProfileConfiguration securityProfileConfiguration, final LegConfiguration legConfiguration, String senderName) {
+        if (policyService.isNoSecurityPolicy(securityProfileConfiguration)) {
             LOG.debug("Validation of the sender certificate is skipped.");
             return;
         }
 
-        String alias = securityProfileService.getCertificateAliasForPurpose(senderName, securityProfile, CertificatePurpose.SIGN);
+        String alias = securityProfileService.getCertificateAliasForPurpose(senderName, securityProfileConfiguration.getSecurityProfile(), CertificatePurpose.SIGN);
 
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING)) {
             String chainExceptionMessage = "Cannot send message: sender certificate is not valid or it has been revoked [" + alias + "]";

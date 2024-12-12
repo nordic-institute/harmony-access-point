@@ -13,6 +13,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
 import eu.domibus.core.message.UserMessagePayloadService;
 import eu.domibus.core.message.dictionary.MshRoleDao;
+import eu.domibus.core.multitenancy.DomainContextProviderImpl;
 import eu.domibus.core.security.AuthorizationServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -45,17 +46,19 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
     protected final MshRoleDao mshRoleDao;
 
     protected final UserMessagePayloadService userMessagePayloadService;
+    private final DomainContextProviderImpl domainContextProviderImpl;
 
     public IncomingUserMessageHandler(AttachmentCleanupService attachmentCleanupService,
                                       AuthorizationServiceImpl authorizationService,
                                       UserMessageValidatorSpiService userMessageValidatorSpiService,
                                       MshRoleDao mshRoleDao,
-                                      UserMessagePayloadService userMessagePayloadService) {
+                                      UserMessagePayloadService userMessagePayloadService, DomainContextProviderImpl domainContextProviderImpl) {
         this.attachmentCleanupService = attachmentCleanupService;
         this.authorizationService = authorizationService;
         this.userMessageValidatorSpiService = userMessageValidatorSpiService;
         this.mshRoleDao = mshRoleDao;
         this.userMessagePayloadService = userMessagePayloadService;
+        this.domainContextProviderImpl = domainContextProviderImpl;
     }
 
     @Override
@@ -81,7 +84,8 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
             userMessage.setMessageFragment(true);
         }
 
-        SecurityProfile securityProfile = legConfiguration.getSecurity().getProfile();
+        String securityProfileValue = legConfiguration.getSecurity().getSecurityProfile();
+        SecurityProfile securityProfile = securityProfileService.getSecurityProfileByName(domainContextProviderImpl.getCurrentDomain(), securityProfileValue);
         authorizationService.authorizeUserMessage(request, userMessage, securityProfile);
         final SOAPMessage response = userMessageHandlerService.handleNewUserMessage(legConfiguration, pmodeKey, request, userMessage, ebms3MessageFragmentType, partInfoList, testMessage);
         attachmentCleanupService.cleanAttachments(request);

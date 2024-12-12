@@ -7,6 +7,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Security;
@@ -18,7 +19,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.binding.soap.SoapFault;
 import org.apache.cxf.message.Message;
-import org.apache.neethi.Policy;
 import org.apache.wss4j.common.ext.WSSecurityException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -64,14 +64,21 @@ public class MSHDispatcher {
 
     @Timer(clazz = MSHDispatcher.class, value = "dispatch")
     @Counter(clazz = MSHDispatcher.class, value = "dispatch")
-    public SOAPMessage dispatch(final SOAPMessage soapMessage, String endpoint, final Policy policy, final LegConfiguration legConfiguration, final String pModeKey) throws EbMS3Exception {
+    public SOAPMessage dispatch(final SOAPMessage soapMessage,
+                                String endpoint,
+                                final SecurityProfileConfiguration securityProfileConfiguration,
+                                final LegConfiguration legConfiguration,
+                                final String pModeKey) throws EbMS3Exception {
         LOG.debug("Dispatching message to endpoint [{}]", endpoint);
 
         boolean cacheable = isDispatchClientCacheActivated();
         Domain domain = domainContextProvider.getCurrentDomain();
-        Security security = legConfiguration.getSecurity();
-        final Dispatch<SOAPMessage> dispatch = dispatchClientProvider.
-                getClient(domain.getCode(), endpoint, securityProfileService.getSecurityAlgorithm(security.getPolicy(), security.getProfile(), legConfiguration.getName()), policy, pModeKey, cacheable).get();
+        final Dispatch<SOAPMessage> dispatch = dispatchClientProvider.getClient(
+                domain.getCode(),
+                endpoint,
+                securityProfileConfiguration,
+                pModeKey,
+                cacheable).get();
 
         final SOAPMessage result;
         try {

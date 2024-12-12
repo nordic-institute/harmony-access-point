@@ -4,14 +4,15 @@ import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.DomibusCacheConstants;
+import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.cxf.DomibusHTTPConduitFactory;
 import eu.domibus.core.ehcache.IgnoreSizeOfWrapper;
 import eu.domibus.core.proxy.ProxyCxfUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.BooleanUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.Bus;
 import org.apache.cxf.configuration.jsse.TLSClientParameters;
 import org.apache.cxf.endpoint.Client;
@@ -22,8 +23,6 @@ import org.apache.cxf.transport.http.HTTPConduitFactory;
 import org.apache.cxf.transport.local.LocalConduit;
 import org.apache.cxf.transports.http.configuration.ConnectionType;
 import org.apache.cxf.transports.http.configuration.HTTPClientPolicy;
-import org.apache.cxf.ws.policy.PolicyConstants;
-import org.apache.neethi.Policy;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.DependsOn;
@@ -34,6 +33,7 @@ import javax.xml.namespace.QName;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.Dispatch;
 import javax.xml.ws.soap.SOAPBinding;
+import java.util.Map;
 import java.util.concurrent.Executor;
 
 import static eu.domibus.api.cache.DomibusLocalCacheService.DISPATCH_CLIENT;
@@ -77,17 +77,22 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
 
     protected final DomibusHTTPConduitFactory domibusHTTPConduitFactory;
 
+    protected SecurityProfileHelper securityProfileHelper;
+
     public DispatchClientDefaultProvider(TLSMshCertificateManager tlsMshCertificateManager,
                                          @Qualifier("taskExecutor") Executor executor,
                                          DomibusPropertyProvider domibusPropertyProvider,
                                          @Qualifier("domibusProxyService") DomibusProxyService domibusProxyService,
-                                         ProxyCxfUtil proxyUtil, DomibusHTTPConduitFactory domibusHTTPConduitFactory) {
+                                         ProxyCxfUtil proxyUtil,
+                                         DomibusHTTPConduitFactory domibusHTTPConduitFactory,
+                                         SecurityProfileHelper securityProfileHelper) {
         this.tlsMshCertificateManager = tlsMshCertificateManager;
         this.executor = executor;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusProxyService = domibusProxyService;
         this.proxyUtil = proxyUtil;
         this.domibusHTTPConduitFactory = domibusHTTPConduitFactory;
+        this.securityProfileHelper = securityProfileHelper;
     }
 
     /**
@@ -103,14 +108,18 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
 
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DISPATCH_CLIENT, key = "#domain + #endpoint + #pModeKey", condition = "#cacheable")
     @Override
-    public IgnoreSizeOfWrapper<Dispatch<SOAPMessage>> getClient(String domain, String endpoint, String algorithm, Policy policy, final String pModeKey, boolean cacheable) {
+    public IgnoreSizeOfWrapper<Dispatch<SOAPMessage>> getClient(String domain, String endpoint, SecurityProfileConfiguration securityProfileConfiguration, final String pModeKey, boolean cacheable) {
         LOG.debug("Getting the dispatch client for endpoint [{}] on domain [{}]", endpoint, domain);
 
         final Dispatch<SOAPMessage> dispatch = createWSServiceDispatcher(endpoint);
-        dispatch.getRequestContext().put(PolicyConstants.POLICY_OVERRIDE, policy);
-        if (StringUtils.isNotBlank(algorithm)) {
-            dispatch.getRequestContext().put(ASYMMETRIC_SIG_ALGO_PROPERTY, algorithm);
-        }
+
+       /* final Map<String, Object> securityConfigurationAsMap = securityProfileHelper.getSecurityConfigurationAsMap(securityProfileConfiguration);
+        LOG.debug("Using the security profile configuration [{}]", securityConfigurationAsMap);
+        for (Map.Entry<String, Object> entry : securityConfigurationAsMap.entrySet()) {
+            dispatch.getRequestContext().put(entry.getKey(), entry.getValue());
+        }*/
+
+        dispatch.getRequestContext().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
         dispatch.getRequestContext().put(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, pModeKey);
         final Client client = ((DispatchImpl<SOAPMessage>) dispatch).getClient();
         client.getEndpoint().getEndpointInfo().setProperty(HTTPConduitFactory.class.getName(), domibusHTTPConduitFactory);
@@ -132,7 +141,6 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
 
         return new IgnoreSizeOfWrapper<>(dispatch);
     }
-
 
     @Override
     public Dispatch<SOAPMessage> getLocalClient(String domain, String endpoint) {

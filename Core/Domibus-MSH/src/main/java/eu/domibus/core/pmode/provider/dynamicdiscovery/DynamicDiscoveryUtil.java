@@ -1,14 +1,19 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.core.crypto.SecurityProfileHelper;
+import eu.domibus.core.multitenancy.DomainContextProviderImpl;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import eu.europa.ec.dynamicdiscovery.model.SMPEndpoint;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4;
 import static org.apache.commons.lang3.StringUtils.trim;
@@ -22,13 +27,19 @@ import static org.apache.commons.lang3.StringUtils.trim;
 @Service
 public class DynamicDiscoveryUtil {
 
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryUtil.class);
+
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
     protected final SecurityProfileService securityProfileService;
+    private final DomainContextProviderImpl domainContextProviderImpl;
+    private final SecurityProfileHelper securityProfileHelper;
 
-    public DynamicDiscoveryUtil(DomibusPropertyProvider domibusPropertyProvider, SecurityProfileService securityProfileService) {
+    public DynamicDiscoveryUtil(DomibusPropertyProvider domibusPropertyProvider, SecurityProfileService securityProfileService, DomainContextProviderImpl domainContextProviderImpl, SecurityProfileHelper securityProfileHelper) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.securityProfileService = securityProfileService;
+        this.domainContextProviderImpl = domainContextProviderImpl;
+        this.securityProfileHelper = securityProfileHelper;
     }
 
     /**
@@ -47,40 +58,30 @@ public class DynamicDiscoveryUtil {
      * If the priority list is not defined the transport profile value defined in the property file will be read.
      *
      * @param transportProfiles list of available transport profiles that are received from the SMP endpoint
-     * @param securityProfileTransportProfileMap mapping between Security Profiles and Transport Profiles
      * @return the available Transport Profile matching the highest ranking priority Security Profile
      */
-    public String getAvailableTransportProfileForHighestRankingSecurityProfile(List<String> transportProfiles,
-                                                                               Map<SecurityProfile, String> securityProfileTransportProfileMap) {
-        List<SecurityProfile> securityProfilesPriorities = securityProfileService.getSecurityProfilesPriorityList();
+    public String getAvailableTransportProfileForHighestRankingSecurityProfile(List<String> transportProfiles) {
+        final Domain currentDomain = domainContextProviderImpl.getCurrentDomain();
+        List<SecurityProfile> securityProfilesPriorities = securityProfileService.getSecurityProfilesPriorityList(currentDomain);
         if (securityProfilesPriorities == null) {
             return getTrimmedDomibusProperty(DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4);
         }
 
         //find the Security Profile with the highest priority ranking that matches an available Transport Profile
-        SecurityProfile matchingSecurityProfile = securityProfilesPriorities.stream()
-                .filter(securityProfile -> transportProfiles.contains(getTransportProfileMatchingSecurityProfile(securityProfile, transportProfiles, securityProfileTransportProfileMap)))
-                .findFirst()
-                .orElse(null);
-
-        return securityProfileTransportProfileMap.get(matchingSecurityProfile);
-    }
-
-    /**
-     * Returns the Transport Profile matching a specific Security Profile according to the SECURITY_PROFILE_TRANSPORT_PROFILE_MAP
-     * If no match is found it returns null.
-     *
-     * @param securityProfile the Security Profile for which the matching Transport Profile is retrieved
-     * @param transportProfiles list of available transport profiles returned by SMP
-     * @param securityProfileTransportProfileMap mapping between Security Profiles and Transport Profiles
-     *
-     * @return the matching Security Profile
-     */
-    public String getTransportProfileMatchingSecurityProfile(SecurityProfile securityProfile,
-                                                             List<String> transportProfiles,
-                                                             Map<SecurityProfile, String> securityProfileTransportProfileMap) {
-        return transportProfiles.stream()
-                .filter(transportProfile -> securityProfileTransportProfileMap.get(securityProfile).equalsIgnoreCase(transportProfile))
+        //the available security profiles are already sorted by priority
+        return securityProfilesPriorities.stream()
+                .filter(securityProfile -> {
+                    final String securityProfileTransportProfile = securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "transportProfile");
+                    if (StringUtils.isBlank(securityProfileTransportProfile)) {
+                        return false;
+                    }
+                    final boolean contains = transportProfiles.contains(securityProfileTransportProfile);
+                    if (contains) {
+                        LOG.debug("Found the transport profile [{}] for the highest ranking security profile [{}]", securityProfileTransportProfile, securityProfile.getCode());
+                    }
+                    return contains;
+                })
+                .map(securityProfile -> securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "transportProfile"))
                 .findFirst()
                 .orElse(null);
     }

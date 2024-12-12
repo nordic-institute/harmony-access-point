@@ -5,6 +5,7 @@ import eu.domibus.api.model.ReceiptEntity;
 import eu.domibus.api.model.SignalMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -92,7 +93,7 @@ public class PullReceiptListenerTest {
         pullReceiptListener.onMessage(message);
 
         new Verifications() {{
-            pullReceiptSender.sendReceipt((SOAPMessage) any, anyString, (Policy) any,
+            pullReceiptSender.sendReceipt((SOAPMessage) any, anyString, (SecurityProfileConfiguration) any,
                     (LegConfiguration) any, "pModeKey", "refToMessageId", "mydomain");
             times = 0;
 
@@ -126,7 +127,7 @@ public class PullReceiptListenerTest {
         pullReceiptListener.onMessage(message);
 
         new Verifications() {{
-            pullReceiptSender.sendReceipt((SOAPMessage) any, anyString, (Policy) any,
+            pullReceiptSender.sendReceipt((SOAPMessage) any, anyString, (SecurityProfileConfiguration) any,
                     (LegConfiguration) any, "pModeKey", "refToMessageId", "mydomain");
             times = 1;
 
@@ -155,7 +156,7 @@ public class PullReceiptListenerTest {
         new Verifications() {{
             userMessageService.scheduleSendingPullReceipt("refToMessageId", "pModeKey", 1);
             times = 1;
-            pullReceiptSender.sendReceipt((SOAPMessage) any, anyString, (Policy) any,
+            pullReceiptSender.sendReceipt((SOAPMessage) any, anyString, (SecurityProfileConfiguration) any,
                     (LegConfiguration) any, "pModeKey", "refToMessageId", "mydomain");
             times = 0;
         }};

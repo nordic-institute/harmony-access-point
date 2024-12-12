@@ -2,14 +2,10 @@ package eu.domibus.core.ebms3.sender.interceptor;
 
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeConstants;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.CertificatePurpose;
-import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.Party;
-import eu.domibus.common.model.configuration.Security;
-import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
+import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -20,15 +16,14 @@ import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.binding.soap.interceptor.AbstractSoapInterceptor;
 import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.phase.Phase;
-import org.apache.cxf.ws.policy.PolicyConstants;
 import org.apache.cxf.ws.policy.PolicyOutInterceptor;
 import org.apache.cxf.ws.policy.PolicyVerificationOutInterceptor;
 import org.apache.cxf.ws.security.SecurityConstants;
-import org.apache.neethi.Policy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.xml.soap.SOAPMessage;
+import java.util.Map;
 
 /**
  * This interceptor is responsible for discovery and setup of WS-Security Policies for outgoing messages
@@ -47,7 +42,7 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
     private PolicyService policyService;
 
     @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
+    protected SecurityProfileHelper securityProfileHelper;
 
     @Autowired
     protected SecurityProfileService securityProfileService;
@@ -73,41 +68,24 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
         message.getExchange().put(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, pModeKey);
         message.getInterceptorChain().add(new PrepareAttachmentInterceptor());
 
-        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+        final SecurityProfileConfiguration securityProfileConfiguration = (SecurityProfileConfiguration) message.getContextualProperty(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
 
-        Security security = legConfiguration.getSecurity();
-        SecurityProfile securityProfile = security.getProfile();
-        String policyFromSecurity = security.getPolicy();
-        Policy policy;
-        try {
-            policy = policyService.parsePolicy("policies/" + policyFromSecurity, securityProfile);
-            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_OUTGOING_USE, policyFromSecurity);
-        } catch (final ConfigurationException e) {
-            LOG.businessError(DomibusMessageCode.BUS_SECURITY_POLICY_OUTGOING_NOT_FOUND, e, policyFromSecurity);
-            throw new Fault(EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
-                    .message("Could not find policy file " + domibusConfigurationService.getConfigLocation() + "/" + legConfiguration.getSecurity())
-                    .build());
-        }
+        final Map<String, Object> securityConfigurationAsMap = securityProfileHelper.getOutgoingSecurityConfigurationAsMap(securityProfileConfiguration);
+        LOG.debug("Using the security profile configuration [{}]", securityConfigurationAsMap);
+        message.putAll(securityConfigurationAsMap);
 
-        if (!policyService.isNoSecurityPolicy(policy)) {
+        if (!policyService.isNoSecurityPolicy(securityProfileConfiguration)) {
             message.put(SecurityConstants.USE_ATTACHMENT_ENCRYPTION_CONTENT_ONLY_TRANSFORM, true);
 
-            final String securityAlgorithm = securityProfileService.getSecurityAlgorithm(policyFromSecurity, securityProfile, legConfiguration.getName());
-            message.put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
-            message.getExchange().put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
-
-            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_OUTGOING_USE, securityAlgorithm);
+            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_OUTGOING_USE, securityProfileConfiguration);
 
             String receiverPartyName = extractReceiverPartyName(pModeKey);
-            String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(receiverPartyName, securityProfile, CertificatePurpose.ENCRYPT);
+
+            String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(receiverPartyName, securityProfileConfiguration.getSecurityProfile(), CertificatePurpose.ENCRYPT);
 
             message.put(SecurityConstants.ENCRYPT_USERNAME, encryptionAlias);
             LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_USER_OUTGOING_USE, encryptionAlias);
         }
-
-        message.put(PolicyConstants.POLICY_OVERRIDE, policy);
-        message.getExchange().put(PolicyConstants.POLICY_OVERRIDE, policy);
     }
 
     protected String extractReceiverPartyName(String pModeKey) {

@@ -4,6 +4,7 @@ import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -54,13 +55,20 @@ public class PullEbms3ReceiptSenderTest {
     }
 
     @Test
-    public void sendReceiptOKTest(@Mocked SOAPMessage soapMessage, @Mocked String endpoint, @Mocked Policy policy, @Mocked LegConfiguration legConfiguration, @Mocked String pModeKey, @Mocked String messsageId, @Mocked String domainCode) throws EbMS3Exception {
+    public void sendReceiptOKTest(@Mocked SOAPMessage soapMessage,
+                                  @Mocked String endpoint,
+                                  @Mocked Policy policy,
+                                  @Mocked LegConfiguration legConfiguration,
+                                  @Mocked String pModeKey,
+                                  @Mocked String messsageId,
+                                  @Mocked String domainCode,
+                                  @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws EbMS3Exception {
         new Expectations() {{
-            mshDispatcher.dispatch(soapMessage, endpoint, policy, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, pModeKey);
             result = null; // expected response for a pull receipt is null
         }};
 
-        pullReceiptSender.sendReceipt(soapMessage, endpoint, policy, legConfiguration, pModeKey, messsageId, domainCode);
+        pullReceiptSender.sendReceipt(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, pModeKey, messsageId, domainCode);
 
         new Verifications() {{
             domainContextProvider.setCurrentDomain(domainCode);
@@ -70,7 +78,7 @@ public class PullEbms3ReceiptSenderTest {
 
     @Test
     void sendReceiptNotSignalTest(@Mocked SOAPMessage soapMessage, @Mocked String endpoint, @Mocked Policy policy, @Mocked LegConfiguration legConfiguration, @Mocked String pModeKey,
-                                         @Mocked String domainCode) throws Exception {
+                                         @Mocked String domainCode, @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws Exception {
         final String messsageId = "123123123123@domibus.eu";
         Ebms3SignalMessage signalMessage = new Ebms3SignalMessage();
         Ebms3Error error = new Ebms3Error();
@@ -82,7 +90,7 @@ public class PullEbms3ReceiptSenderTest {
         messaging.setSignalMessage(signalMessage);
 
         new Expectations() {{
-            mshDispatcher.dispatch(soapMessage, endpoint, policy, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, pModeKey);
             result = messageFactory.createMessage();
 
             messageUtil.getMessage((SOAPMessage) any);
@@ -90,7 +98,7 @@ public class PullEbms3ReceiptSenderTest {
         }};
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> pullReceiptSender.sendReceipt(soapMessage, endpoint, policy, legConfiguration, pModeKey, messsageId, domainCode));
+                () -> pullReceiptSender.sendReceipt(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, pModeKey, messsageId, domainCode));
 
         new Verifications() {{
             domainContextProvider.setCurrentDomain(domainCode);
@@ -100,19 +108,19 @@ public class PullEbms3ReceiptSenderTest {
 
     @Test
     public void sendReceiptNullSignalTest(@Mocked SOAPMessage soapMessage, @Mocked String endpoint, @Mocked Policy policy, @Mocked LegConfiguration legConfiguration, @Mocked String pModeKey, @Mocked String messsageId,
-                                          @Mocked String domainCode) throws Exception {
+                                          @Mocked String domainCode, @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws Exception {
         Ebms3Messaging messaging = new Ebms3Messaging();
         messaging.setSignalMessage(null); // test it doesn't crash when null
 
         new Expectations() {{
-            mshDispatcher.dispatch(soapMessage, endpoint, policy, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, pModeKey);
             result = messageFactory.createMessage();
 
             messageUtil.getMessage((SOAPMessage) any);
             result = messaging;
         }};
 
-        pullReceiptSender.sendReceipt(soapMessage, endpoint, policy, legConfiguration, pModeKey, messsageId, domainCode);
+        pullReceiptSender.sendReceipt(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, pModeKey, messsageId, domainCode);
 
         new Verifications() {{
             domainContextProvider.setCurrentDomain(domainCode);

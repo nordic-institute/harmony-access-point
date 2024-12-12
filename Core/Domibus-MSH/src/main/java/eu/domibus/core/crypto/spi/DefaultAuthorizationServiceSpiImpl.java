@@ -12,7 +12,6 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.RegexUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
-import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.crypto.spi.model.AuthorizationError;
 import eu.domibus.core.crypto.spi.model.AuthorizationException;
 import eu.domibus.core.crypto.spi.model.UserMessagePmodeData;
@@ -75,21 +74,17 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
     @Autowired
     protected SecurityProfileService securityProfileService;
 
-    @Autowired
-    protected DomibusCoreMapper domibusCoreMapper;
-
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public void authorize(List<X509Certificate> signingCertificateTrustChain, X509Certificate signingCertificate,
-                          UserMessageDTO userMessageDTO, SecurityProfileDTO securityProfileDTO, UserMessagePmodeData userMessagePmodeData)
-            throws AuthorizationException {
-        SecurityProfile securityProfile = null;
-        if (securityProfileDTO != null && securityProfileDTO.getProfile() != null) {
-            securityProfile = SecurityProfile.valueOf(securityProfileDTO.getProfile());
-        }
+    public void authorize(List<X509Certificate> signingCertificateTrustChain,
+                          X509Certificate signingCertificate,
+                          UserMessageDTO userMessageDTO,
+                          SecurityProfileDTO securityProfileDTO,
+                          UserMessagePmodeData userMessagePmodeData) throws AuthorizationException {
+        SecurityProfile securityProfile = new SecurityProfile(securityProfileDTO.getCode(), securityProfileDTO.getName(), securityProfileDTO.getOrder());
         String alias = securityProfileService.getCertificateAliasForPurpose(userMessagePmodeData.getPartyName(), securityProfile, CertificatePurpose.SIGN);
         doAuthorize(signingCertificate, alias);
     }
@@ -129,7 +124,8 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
         SecurityProfile securityProfile = null;
         Set<LegConfiguration> legConfigurations = pullContext.getProcess().getLegs();
         if (legConfigurations.iterator().hasNext()) {
-            securityProfile = legConfigurations.iterator().next().getSecurity().getProfile();
+            String securityProfileValue = legConfigurations.iterator().next().getSecurity().getSecurityProfile();
+            securityProfile = securityProfileService.getSecurityProfileByName(domainProvider.getCurrentDomain(), securityProfileValue);
         }
 
         String alias = securityProfileService.getCertificateAliasForPurpose(initiatorName, securityProfile, CertificatePurpose.SIGN);

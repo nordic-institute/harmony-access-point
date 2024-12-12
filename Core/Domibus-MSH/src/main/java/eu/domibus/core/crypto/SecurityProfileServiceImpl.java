@@ -1,6 +1,5 @@
 package eu.domibus.core.crypto;
 
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.DomibusCertificateException;
@@ -10,15 +9,12 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.*;
 import eu.domibus.api.util.SoapElementsExtractorUtil;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.neethi.Policy;
-import org.apache.wss4j.common.WSS4JConstants;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Node;
 
@@ -50,36 +46,36 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
+    protected SecurityProfileHelper securityProfileHelper;
+
     public SecurityProfileServiceImpl(PolicyService policyService,
                                       PModeProvider pModeProvider,
                                       DomainContextProvider domainContextProvider,
                                       SoapElementsExtractorUtil soapElementsExtractorUtil,
-                                      DomibusPropertyProvider domibusPropertyProvider) {
+                                      DomibusPropertyProvider domibusPropertyProvider,
+                                      SecurityProfileHelper securityProfileHelper) {
         this.policyService = policyService;
         this.pModeProvider = pModeProvider;
         this.domainContextProvider = domainContextProvider;
         this.soapElementsExtractorUtil = soapElementsExtractorUtil;
         this.domibusPropertyProvider = domibusPropertyProvider;
+        this.securityProfileHelper = securityProfileHelper;
     }
 
     @Override
-    public boolean isSecurityPolicySet(String policyFromSecurity, SecurityProfile securityProfile, String legName) throws PModeException {
-        Policy policy;
-        try {
-            policy = policyService.parsePolicy("policies/" + policyFromSecurity, securityProfile);
-        } catch (final ConfigurationException e) {
-            String message = String.format("Error retrieving policy for leg [%s]", legName);
-            throw new PModeException(DomibusCoreErrorCode.DOM_002, message);
+    public SecurityProfileConfiguration getSecurityAlgorithmWithRSAAsDefault(Domain domain, String securityProfileCode) throws PModeException {
+        if (StringUtils.isBlank(securityProfileCode)) {
+            LOG.debug("No security profile configuration found: provided code is null");
+            return getDefaultRSASecurityProfileAliasConfiguration();
         }
-
-        return !policyService.isNoSecurityPolicy(policy);
+        return getSecurityProfileConfiguration(domain, securityProfileCode);
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public SecurityProfileConfiguration getSecurityAlgorithm(Domain domain, String securityProfileCode) throws PModeException {
+    public SecurityProfileConfiguration getSecurityProfileConfiguration(Domain domain, String securityProfileCode) throws SecurityProfileException {
         if (StringUtils.isBlank(securityProfileCode)) {
             throw new SecurityProfileException("No security profile configuration found: provided code is null");
         }
@@ -132,9 +128,10 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
      * {@inheritDoc}
      */
     @Override
-    public SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(String signatureAlgorithm, String encryptionAlgorithm) throws SecurityProfileException {
-        //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
-        if (signatureAlgorithm.equalsIgnoreCase(WSS4JConstants.RSA_SHA256) &&
+    public SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(SecurityProfileMetadata securityProfileMetadata) throws SecurityProfileException {
+        //TODO determine profile based on securityProfileMetadata
+        return new SecurityProfile("rsa", "RSA", 1);
+        /*if (signatureAlgorithm.equalsIgnoreCase(WSS4JConstants.RSA_SHA256) &&
                 encryptionAlgorithm.equalsIgnoreCase(SoapElementsExtractorUtil.ENCRYPTION_METHOD_ALGORITHM_RSA)) {
             return SecurityProfile.RSA;
         } else if (signatureAlgorithm.equalsIgnoreCase(WSS4JConstants.ECDSA_SHA256) &&
@@ -145,7 +142,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
                     signatureAlgorithm, encryptionAlgorithm);
             throw new SecurityProfileException("No Security Profile can be determined for signature algorithm: " + signatureAlgorithm +
                     " and encryption algorithm: " + encryptionAlgorithm);
-        }
+        }*/
     }
 
     /**
@@ -323,6 +320,18 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
         return result;
     }
 
+    @Override
+    public SecurityProfile getSecurityProfileByName(Domain domain, String securityProfileName) {
+        if(StringUtils.isBlank(securityProfileName)) {
+            return null;
+        }
+
+        final List<SecurityProfile> definedSecurityProfiles = getDefinedSecurityProfiles(domain);
+        return definedSecurityProfiles.stream()
+                .filter(securityProfile -> securityProfile.getCode().equalsIgnoreCase(securityProfileName))
+                .findFirst()
+                .orElse(null);
+    }
 
     /**
      * {@inheritDoc}
@@ -346,12 +355,11 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
 
         final List<SecurityProfile> securityProfiles = securityProfileNames.stream()
                 .map(securityProfile -> {
-                            String propertyNameSecurityProfile = getSecurityProfilePropertyName(securityProfile);
-                            String propertyNameSecurityProfileIsEnabled = propertyNameSecurityProfile + ".enabled";
+                            String propertyNameSecurityProfileIsEnabled = securityProfileHelper.getSecurityProfilePropertyName(securityProfile, "enabled");
                             final String securityProfileIsEnabled = domibusPropertyProvider.getProperty(propertyNameSecurityProfileIsEnabled);
                             if (BooleanUtils.isTrue(Boolean.valueOf(securityProfileIsEnabled))) {
                                 LOG.debug("The security profile [{}] is enabled", securityProfile);
-                                String propertyNameSecurityProfileOrder = propertyNameSecurityProfile + ".order";
+                                String propertyNameSecurityProfileOrder = securityProfileHelper.getSecurityProfilePropertyName(securityProfile, "order");
                                 final Integer securityProfileOrder = domibusPropertyProvider.getIntegerProperty(propertyNameSecurityProfileOrder);
                                 return new SecurityProfile(securityProfile, securityProfile, securityProfileOrder);
                             } else {
@@ -372,6 +380,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
     protected String getSecurityProfilePropertyName(String securityProfileCode) {
         return DOMIBUS_SECURITY_PROFILE + "." + securityProfileCode;
     }
+
 
     /**
      * {@inheritDoc}

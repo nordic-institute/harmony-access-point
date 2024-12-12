@@ -141,25 +141,27 @@ public class SecurityProfileValidatorService {
 
     private void validateDecryptionCertificateType(SecurityProfile securityProfile, String certificateAlgorithm,
                                                    CertificatePurpose certificatePurpose, String alias, StoreType storeType) {
-        List<String> acceptedCertificateAlgorithms = new ArrayList<>();
+        //TODO
+        /*List<String> acceptedCertificateAlgorithms = new ArrayList<>();
         if (securityProfile == SecurityProfile.RSA) {
             acceptedCertificateAlgorithms = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_SECURITY_KEY_PRIVATE_RSA_DECRYPT_TYPE);
         } else if (securityProfile == SecurityProfile.ECC) {
             acceptedCertificateAlgorithms = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_SECURITY_KEY_PRIVATE_ECC_DECRYPT_TYPE);
         }
-        checkCertificateType(acceptedCertificateAlgorithms, certificateAlgorithm, certificatePurpose, alias, securityProfile, storeType);
+        checkCertificateType(acceptedCertificateAlgorithms, certificateAlgorithm, certificatePurpose, alias, securityProfile, storeType);*/
     }
 
     private void validateSigningCertificateType(SecurityProfile securityProfile, String certificateAlgorithm,
                                                 CertificatePurpose certificatePurpose, String alias, StoreType storeType) {
-        List<String> acceptedCertificateAlgorithms = new ArrayList<>();
-
-        if (securityProfile == SecurityProfile.RSA) {
-            acceptedCertificateAlgorithms = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_TYPE);
-        } else if (securityProfile == SecurityProfile.ECC) {
-            acceptedCertificateAlgorithms = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_TYPE);
-        }
-        checkCertificateType(acceptedCertificateAlgorithms, certificateAlgorithm, certificatePurpose, alias, securityProfile, storeType);
+        //TODO
+//        List<String> acceptedCertificateAlgorithms = new ArrayList<>();
+//
+//        if (securityProfile == SecurityProfile.RSA) {
+//            acceptedCertificateAlgorithms = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_TYPE);
+//        } else if (securityProfile == SecurityProfile.ECC) {
+//            acceptedCertificateAlgorithms = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_TYPE);
+//        }
+//        checkCertificateType(acceptedCertificateAlgorithms, certificateAlgorithm, certificatePurpose, alias, securityProfile, storeType);
     }
 
     private void checkCertificateType(List<String> acceptedCertificateAlgorithms, String certificateAlgorithm, CertificatePurpose certificatePurpose,

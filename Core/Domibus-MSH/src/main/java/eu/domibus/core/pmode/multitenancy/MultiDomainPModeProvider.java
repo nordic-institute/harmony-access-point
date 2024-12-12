@@ -57,11 +57,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
         getCurrentPModeProvider().refresh();
     }
 
-    @Override
-    public SecurityProfile determineSecurityProfileForMultipleLegsSupport() {
-        return getCurrentPModeProvider().determineSecurityProfileForMultipleLegsSupport();
-    }
-
     public PModeProvider getCurrentPModeProvider() {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
         LOG.debug("Get domain PMode provider for domain [{}]", currentDomain);

@@ -5,6 +5,7 @@ import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxy;
 import eu.domibus.api.proxy.DomibusProxyService;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.core.cxf.DomibusBus;
 import eu.domibus.core.cxf.DomibusHTTPConduitFactory;
 import eu.domibus.core.proxy.ProxyCxfUtil;
@@ -110,7 +111,8 @@ public class DispatchClientDefaultProviderTest {
                               @Injectable DispatchImpl<SOAPMessage> dispatch,
                               @Injectable Client client,
                               @Injectable HTTPConduit httpConduit,
-                              @Injectable HTTPClientPolicy httpClientPolicy) throws EndpointException {
+                              @Injectable HTTPClientPolicy httpClientPolicy,
+                              @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws EndpointException {
 
         Map<String, Object> requestContext = new HashMap<>();
         Endpoint clientEndpoint = new org.apache.cxf.endpoint.EndpointImpl(new DomibusBus(), new ServiceImpl(), new EndpointInfo());
@@ -161,7 +163,7 @@ public class DispatchClientDefaultProviderTest {
 
         }};
 
-        Dispatch<SOAPMessage> result = dispatchClientDefaultProvider.getClient(domain, endpoint, algorithm, policy, pModeKey, false).get();
+        Dispatch<SOAPMessage> result = dispatchClientDefaultProvider.getClient(domain, endpoint, securityProfileConfiguration, pModeKey, false).get();
 
         new FullVerifications() {{
 

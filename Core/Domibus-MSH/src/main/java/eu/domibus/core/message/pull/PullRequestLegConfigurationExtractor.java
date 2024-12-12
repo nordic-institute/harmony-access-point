@@ -96,7 +96,7 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
     }
 
     private Boolean isSecurityProfileProfileEqualInsideTheLegConfiguration(SecurityProfile securityProfile, LegConfiguration legConfiguration) {
-        return legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(securityProfile);
+        return legConfiguration.getSecurity().getSecurityProfile() != null && legConfiguration.getSecurity().getSecurityProfile().equals(securityProfile);
     }
 
     @Override

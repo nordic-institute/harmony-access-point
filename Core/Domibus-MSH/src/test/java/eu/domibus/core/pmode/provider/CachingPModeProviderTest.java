@@ -14,7 +14,6 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
@@ -31,6 +30,7 @@ import eu.domibus.core.pmode.validation.PModeValidationHelperImpl;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.test.common.PojoInstaciatorUtil;
 import mockit.Expectations;
 import mockit.FullVerifications;
@@ -692,7 +692,7 @@ public class CachingPModeProviderTest {
         }};
 
         try {
-            cachingPModeProvider.findPullLegName("agreementName", "senderParty", "receiverParty", "service", "action", "mpc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
+            cachingPModeProvider.findPullLegName("agreementName", "senderParty", "receiverParty", "service", "action", "mpc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
             fail();
         } catch (EbMS3Exception exc) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
@@ -712,11 +712,11 @@ public class CachingPModeProviderTest {
             result = true;
             cachingPModeProvider.matchResponder((Process) any, anyString);
             result = true;
-            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, SecurityProfile.RSA);
+            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, MessageTestUtility.SECURITY_PROFILE_RSA);
             result = true;
         }};
 
-        String legName = cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
+        String legName = cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
         Assertions.assertNotNull(legName);
     }
 
@@ -732,7 +732,7 @@ public class CachingPModeProviderTest {
         }};
 
         try {
-            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
+            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
             fail();
         } catch (EbMS3Exception exc) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
@@ -752,12 +752,12 @@ public class CachingPModeProviderTest {
             result = true;
             cachingPModeProvider.matchResponder((Process) any, anyString);
             result = true;
-            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, SecurityProfile.RSA);
+            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, MessageTestUtility.SECURITY_PROFILE_RSA);
             result = false;
         }};
 
         try {
-            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
+            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
             fail();
         } catch (EbMS3Exception exc) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
@@ -854,13 +854,13 @@ public class CachingPModeProviderTest {
     @Test
     public void testCandidateMatches() {
         LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-        Assertions.assertTrue(cachingPModeProvider.candidateMatches(candidate, "s1", "a1", "mpc_qn", SecurityProfile.RSA));
+        Assertions.assertTrue(cachingPModeProvider.candidateMatches(candidate, "s1", "a1", "mpc_qn", MessageTestUtility.SECURITY_PROFILE_RSA));
     }
 
     @Test
     public void testCandidateNotMatches() {
         LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-        Assertions.assertFalse(cachingPModeProvider.candidateMatches(candidate, "s2", "a2", "mpc_qn", SecurityProfile.RSA));
+        Assertions.assertFalse(cachingPModeProvider.candidateMatches(candidate, "s2", "a2", "mpc_qn", MessageTestUtility.SECURITY_PROFILE_RSA));
     }
 
     @Test

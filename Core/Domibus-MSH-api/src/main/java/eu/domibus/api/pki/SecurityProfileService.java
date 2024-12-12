@@ -14,17 +14,24 @@ import java.util.List;
  * @since 5.2
  */
 public interface SecurityProfileService {
-    boolean isSecurityPolicySet(String policyFromSecurityProfile, SecurityProfile securityProfile, String legName) throws PModeException;
 
     /**
-     * Retrieves the Asymmetric Signature Algorithm corresponding to the security profile, defaulting to RSA_SHA256
-     * correspondent if no security profile is defined
+     * Retrieves the security profile configuration corresponding to the security profile defaulting to RSA if the security profile code is null
      *
      * @param securityProfileCode the security profile code eg rsa
-     * @throws PModeException thrown when the legConfiguration contains an invalid security profile
-     * @return the Asymmetric Signature Algorithm
+     * @throws SecurityProfileException thrown when the there is no security profile configuration for the given security profile code
+     * @return the security profile configuration
      */
-    SecurityProfileConfiguration getSecurityAlgorithm(Domain domain, String securityProfileCode) throws PModeException;
+    SecurityProfileConfiguration getSecurityAlgorithmWithRSAAsDefault(Domain domain, String securityProfileCode) throws PModeException;
+
+    /**
+     * Retrieves the security profile configuration corresponding to the security profile
+     *
+     * @param securityProfileCode the security profile code eg rsa
+     * @throws SecurityProfileException thrown when the there is no security profile configuration for the given security profile code or when the securityProfileCode is null
+     * @return the security profile configuration
+     */
+    SecurityProfileConfiguration getSecurityProfileConfiguration(Domain domain, String securityProfileCode) throws PModeException;
 
     /**
      * Creates the certificate alias in the form: partyName_securityProfile_certificatePurpose if security profiles are configured.
@@ -49,7 +56,7 @@ public interface SecurityProfileService {
      * @throws SecurityProfileException is thrown when the signature algorithm and encryption algorithm do not match with a security profile
      * @return the determined Security Profile
      */
-    SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(String signatureAlgorithm, String encryptionAlgorithm) throws SecurityProfileException;
+    SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(SecurityProfileMetadata securityProfileMetadata) throws SecurityProfileException;
 
     /**
      * Retrieves the Security Profile Metadata from the security header node of the cxf SoapMessage. The SecurityProfile inside
@@ -67,6 +74,8 @@ public interface SecurityProfileService {
      * @return a list of ordered Security Profiles
      */
     List<SecurityProfile> getSecurityProfilesPriorityList(Domain domain);
+
+    SecurityProfile getSecurityProfileByName(Domain domain, String securityProfileName);
 
     /**
      * Returns the Security Profiles defined in the properties file

@@ -6,6 +6,7 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Configuration;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -137,7 +138,8 @@ public class MSHDispatcherTest {
     @Test
     public void testDispatch_DoNothingSecurityPolicy_HappyFlow(@Injectable final SOAPMessage requestSoapMessage,
                                                                @Injectable final Policy policy,
-                                                               @Injectable final Dispatch<SOAPMessage> dispatch) throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException, EbMS3Exception, IOException, ParserConfigurationException, SAXException {
+                                                               @Injectable final Dispatch<SOAPMessage> dispatch,
+                                                               @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException, EbMS3Exception, IOException, ParserConfigurationException, SAXException {
         final String endPoint = "http://localhost";
         final String algorithm = "RSA";
         final String pModeKey = "myPmodeKey";
@@ -152,14 +154,14 @@ public class MSHDispatcherTest {
             result = cacheable;
 
             Security security = legConfiguration.getSecurity();
-            securityProfileService.getSecurityAlgorithm(security.getPolicy(), security.getProfile(), legConfiguration.getName());
-            result = algorithm;
+            securityProfileService.getSecurityProfileConfiguration(domain, security.getSecurityProfile());
+            result = securityProfileConfiguration;
 
-            dispatchClientProvider.getClient(domain.getCode(), endPoint, algorithm, policy, pModeKey, cacheable).get();
+            dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
             result = dispatch;
         }};
 
-        mshDispatcher.dispatch(requestSoapMessage, endPoint, policy, legConfiguration, pModeKey);
+        mshDispatcher.dispatch(requestSoapMessage, endPoint, securityProfileConfiguration, legConfiguration, pModeKey);
 
         new Verifications() {{
             dispatch.invoke(requestSoapMessage);
@@ -184,7 +186,8 @@ public class MSHDispatcherTest {
     @Test
     public void testDispatch_ExceptionDuringDispatch(@Injectable final SOAPMessage requestSoapMessage,
                                                      @Injectable final Policy policy,
-                                                     @Injectable final Dispatch<SOAPMessage> dispatch) throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException, EbMS3Exception, IOException, ParserConfigurationException, SAXException {
+                                                     @Injectable final Dispatch<SOAPMessage> dispatch,
+                                                     @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException, EbMS3Exception, IOException, ParserConfigurationException, SAXException {
         final String endPoint = "http://localhost";
         final String algorithm = "RSA";
         final String pModeKey = "myPmodeKey";
@@ -195,19 +198,19 @@ public class MSHDispatcherTest {
             domainContextProvider.getCurrentDomain();
             result = domain;
 
-            dispatchClientProvider.getClient(domain.getCode(), endPoint, algorithm, policy, pModeKey, cacheable).get();
-            result = dispatch;
-
             Security security = legConfiguration.getSecurity();
-            securityProfileService.getSecurityAlgorithm(security.getPolicy(), security.getProfile(), legConfiguration.getName());
-            result = algorithm;
+            securityProfileService.getSecurityProfileConfiguration(domain, security.getSecurityProfile());
+            result = securityProfileConfiguration;
+
+            dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
+            result = dispatch;
 
             dispatch.invoke(requestSoapMessage);
             result = new WebServiceException();
         }};
 
         try {
-            mshDispatcher.dispatch(requestSoapMessage, endPoint, policy, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(requestSoapMessage, endPoint, securityProfileConfiguration, legConfiguration, pModeKey);
             Assertions.fail("Webservice Exception was expected");
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof EbMS3Exception);
@@ -221,7 +224,8 @@ public class MSHDispatcherTest {
     public void testDispatch_WSSecurityExceptionDuringDispatch(@Injectable final SOAPMessage requestSoapMessage,
                                                                @Injectable final Policy policy,
                                                                @Injectable final Dispatch<SOAPMessage> dispatch,
-                                                               @Injectable SOAPFault soapFault) {
+                                                               @Injectable SOAPFault soapFault,
+                                                               @Injectable SecurityProfileConfiguration securityProfileConfiguration) {
         final String endPoint = "http://localhost";
         final String algorithm = "algorithm";
         final String pModeKey = "myPmodeKey";
@@ -233,18 +237,18 @@ public class MSHDispatcherTest {
             domainContextProvider.getCurrentDomain();
             result = domain;
 
-            dispatchClientProvider.getClient(domain.getCode(), endPoint, algorithm, policy, pModeKey, cacheable).get();
-            result = dispatch;
-
             legConfiguration.getSecurity().getSignatureMethod().getAlgorithm();
-            result = algorithm;
+            result = securityProfileConfiguration;
+
+            dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
+            result = dispatch;
 
             dispatch.invoke(requestSoapMessage);
             result = exception;
         }};
 
         try {
-            mshDispatcher.dispatch(requestSoapMessage, endPoint, policy, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(requestSoapMessage, endPoint, securityProfileConfiguration, legConfiguration, pModeKey);
             Assertions.fail("Webservice Exception was expected");
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof EbMS3Exception);
@@ -258,7 +262,8 @@ public class MSHDispatcherTest {
     public void testDispatch_SoapFaultDuringDispatch(@Injectable final SOAPMessage requestSoapMessage,
                                                      @Injectable final Policy policy,
                                                      @Injectable final Dispatch<SOAPMessage> dispatch,
-                                                     @Injectable SOAPFault soapFault) {
+                                                     @Injectable SOAPFault soapFault,
+                                                     @Injectable SecurityProfileConfiguration securityProfileConfiguration) {
         final String endPoint = "http://localhost";
         final String algorithm = "algorithm";
         final String pModeKey = "myPmodeKey";
@@ -270,18 +275,15 @@ public class MSHDispatcherTest {
             domainContextProvider.getCurrentDomain();
             result = domain;
 
-            dispatchClientProvider.getClient(domain.getCode(), endPoint, algorithm, policy, pModeKey, cacheable).get();
+            dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
             result = dispatch;
-
-            legConfiguration.getSecurity().getSignatureMethod().getAlgorithm();
-            result = algorithm;
 
             dispatch.invoke(requestSoapMessage);
             result = exception;
         }};
 
         try {
-            mshDispatcher.dispatch(requestSoapMessage, endPoint, policy, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(requestSoapMessage, endPoint, securityProfileConfiguration, legConfiguration, pModeKey);
             Assertions.fail("Webservice Exception was expected");
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof EbMS3Exception);

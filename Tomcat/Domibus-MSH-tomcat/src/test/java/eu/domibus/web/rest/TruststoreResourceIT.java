@@ -1,6 +1,5 @@
 package eu.domibus.web.rest;
 
-import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
@@ -11,14 +10,16 @@ import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.crypto.MultiDomainCryptoServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.web.rest.ro.TrustStoreRO;
 import org.apache.commons.io.IOUtils;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
@@ -188,7 +189,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
         MultipartFile multiPartFile = getMultipartFile();
         if (areSecurityProfilesUsed) {
-            truststoreResource.addDomibusCertificate(multiPartFile, "green_gw", SecurityProfile.RSA, CertificatePurpose.ENCRYPT);
+            truststoreResource.addDomibusCertificate(multiPartFile, "green_gw", MessageTestUtility.SECURITY_PROFILE_RSA, CertificatePurpose.ENCRYPT);
         } else {
             truststoreResource.addDomibusCertificate(multiPartFile, alias);
         }
@@ -199,7 +200,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
         try {
             if (areSecurityProfilesUsed) {
-                truststoreResource.addDomibusCertificate(multiPartFile, "green_gw", SecurityProfile.RSA, CertificatePurpose.ENCRYPT);
+                truststoreResource.addDomibusCertificate(multiPartFile, "green_gw", MessageTestUtility.SECURITY_PROFILE_RSA, CertificatePurpose.ENCRYPT);
             } else {
                 truststoreResource.addDomibusCertificate(multiPartFile, alias);
             }
@@ -228,7 +229,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
         if (areSecurityProfilesUsed) {
             MultipartFile multiPartFile = getMultipartFile();
-            truststoreResource.addDomibusCertificate(multiPartFile, "red_gw", SecurityProfile.RSA, CertificatePurpose.ENCRYPT);
+            truststoreResource.addDomibusCertificate(multiPartFile, "red_gw", MessageTestUtility.SECURITY_PROFILE_RSA, CertificatePurpose.ENCRYPT);
         }
 
         String res = truststoreResource.removeDomibusCertificate(alias);

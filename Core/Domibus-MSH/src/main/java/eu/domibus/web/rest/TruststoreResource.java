@@ -103,7 +103,7 @@ public class TruststoreResource extends TruststoreResourceBase {
 
     @GetMapping(value = {"/securityProfiles"})
     public List<SecurityProfile> getSecurityProfiles() {
-        return Arrays.asList(SecurityProfile.values());
+        return securityProfileService.getDefinedSecurityProfiles(domainContextProvider.getCurrentDomain());
     }
 
     @GetMapping(value = {"/certificatePurposes"})

@@ -9,6 +9,7 @@ import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import org.apache.cxf.binding.soap.SoapMessage;
 
@@ -45,8 +46,8 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
         //TODO: EDELIVERY-13848: update DynamicDiscoveryPModeProvider.findUserMessageExchangeContext() to implement the method containing the SecurityProfile parameter as well
         //until then temporarily disable the support for multiple legs with same configuration but different security profiles
-        return this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING).getPmodeKey(); // FIXME: This does not work for signalmessages
-//        return this.pModeProvider.findUserMessageExchangeContext(userMessage, securityProfile, MSHRole.RECEIVING).getPmodeKey(); // FIXME: This does not work for signalmessages
+        final MessageExchangeConfiguration userMessageExchangeContext = this.pModeProvider.findUserMessageExchangeContext(userMessage, securityProfile, MSHRole.RECEIVING); // FIXME: This does not work for signalmessages
+        return userMessageExchangeContext.getPmodeKey();
     }
 
     @Override

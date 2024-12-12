@@ -10,9 +10,13 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.party.PartyNotReachableException;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.security.ChainCertificateInvalidException;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
@@ -21,10 +25,8 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.error.ErrorLogService;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.PartInfoDao;
-import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
@@ -37,7 +39,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusMessageCode;
 import org.apache.commons.lang3.Validate;
 import org.apache.cxf.interceptor.Fault;
-import org.apache.neethi.Policy;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.xml.soap.SOAPMessage;
@@ -103,10 +104,13 @@ public abstract class AbstractUserMessageSender implements MessageSender {
     MessageSenderService messageSenderService;
 
     @Autowired
-    UserMessageLogDao userMessageLogDao;
+    DomainContextProvider domainContextProvider;
 
     @Autowired
     SignalMessageSoapEnvelopeSpiDelegate signalMessageSoapEnvelopeSpiDelegate;
+
+    @Autowired
+    SecurityProfileService securityProfileService;
 
     @Override
     @Timer(clazz = AbstractUserMessageSender.class, value = "outgoing_user_message")
@@ -154,13 +158,13 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 return;
             }
 
-            Policy policy;
+            SecurityProfileConfiguration securityProfileConfiguration = null;
             try {
-                policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
-            } catch (final ConfigurationException e) {
+                securityProfileConfiguration = securityProfileService.getSecurityAlgorithmWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+            } catch (final SecurityProfileException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("Policy configuration invalid")
+                        .message("Not security configuration found")
                         .mshRole(MSHRole.SENDING)
                         .cause(e)
                         .build();
@@ -172,10 +176,10 @@ public abstract class AbstractUserMessageSender implements MessageSender {
             Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
             Validate.notNull(receiverParty, "Responder party was not found");
 
-            if (!policyService.isNoSecurityPolicy(policy)) {
+            if (!policyService.isNoSecurityPolicy(securityProfileConfiguration)) {
                 try {
-                    messageExchangeService.verifyReceiverCertificate(legConfiguration, receiverParty.getName());
-                    messageExchangeService.verifySenderCertificate(legConfiguration, sendingParty.getName());
+                    messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, legConfiguration, receiverParty.getName());
+                    messageExchangeService.verifySenderCertificate(securityProfileConfiguration, legConfiguration, sendingParty.getName());
                 } catch (ChainCertificateInvalidException cciEx) {
                     getLog().securityError(DomibusMessageCode.SEC_INVALID_X509CERTIFICATE, cciEx);
                     attempt.setError(cciEx.getMessage());
@@ -193,7 +197,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
 
             String receiverUrl = pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), userMessageServiceHelper.getFinalRecipientValue(userMessage));
             requestSoapMessage = userMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(requestSoapMessage);
-            responseSoapMessage = mshDispatcher.dispatch(requestSoapMessage, receiverUrl, policy, legConfiguration, pModeKey);
+            responseSoapMessage = mshDispatcher.dispatch(requestSoapMessage, receiverUrl, securityProfileConfiguration, legConfiguration, pModeKey);
             signalMessageSoapEnvelopeSpiDelegate.afterReceiving(responseSoapMessage);
 
             requestRawXMLMessage = soapUtil.getRawXMLMessage(requestSoapMessage);
