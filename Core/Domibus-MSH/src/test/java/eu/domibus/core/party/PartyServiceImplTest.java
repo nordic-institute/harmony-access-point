@@ -106,7 +106,7 @@ public class PartyServiceImplTest {
     SignalService signalService;
 
     @Injectable
-    PartyDao partyDao;
+    DynamicPartyDao dynamicPartyDao;
 
     @Before
     public void setUp() {

@@ -3240,4 +3240,13 @@
             </column>
         </addColumn>
     </changeSet>
+
+    <changeSet dbms="h2" author="perpion" id="EDELIVERY-14266">
+        <addColumn tableName="TB_PM_JOIN_PROCESS_INIT_PARTY">
+            <column name="ID_PK" type="BIGINT" autoIncrement="true"/>
+        </addColumn>
+        <addColumn tableName="TB_PM_JOIN_PROCESS_RESP_PARTY">
+            <column name="ID_PK" type="BIGINT" autoIncrement="true"/>
+        </addColumn>
+    </changeSet>
 </databaseChangeLog>

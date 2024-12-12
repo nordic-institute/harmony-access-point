@@ -10,8 +10,6 @@ import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.user.User;
 import eu.domibus.api.user.UserState;
 import eu.domibus.common.JPAConstants;
-import eu.domibus.common.model.configuration.Configuration;
-import eu.domibus.common.model.configuration.ConfigurationRaw;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
 import eu.domibus.core.message.UserMessageDao;
@@ -94,7 +92,7 @@ public abstract class AbstractIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractIT.class);
 
-    protected static final int SERVICE_PORT = 8892;
+    public static final int SERVICE_PORT = 8892;
 
     public static final String TEST_ADMIN_USERNAME = "admin";
 
@@ -141,6 +139,9 @@ public abstract class AbstractIT {
 
     @Autowired
     protected ConfigurationRawDAO configurationRawDAO;
+
+    @Autowired
+    protected PModeTestService pModeTestService;
 
     @Autowired
     protected DomainContextProvider domainContextProvider;
@@ -338,43 +339,11 @@ public abstract class AbstractIT {
     }
 
     protected void uploadPMode(Integer redHttpPort, String pModeFilepath, Map<String, String> toReplace) throws IOException, XmlProcessingException {
-        deleteCurrentPMode();
-
-        final InputStream inputStream = new ClassPathResource(pModeFilepath).getInputStream();
-
-        String pmodeText = IOUtils.toString(inputStream, UTF_8);
-        if (toReplace != null) {
-            pmodeText = replace(pmodeText, toReplace);
-        }
-        if (redHttpPort != null) {
-            LOG.info("Using wiremock http port [{}]", redHttpPort);
-            pmodeText = pmodeText.replace(String.valueOf(SERVICE_PORT), String.valueOf(redHttpPort));
-        }
-
-        byte[] bytes = pmodeText.getBytes(UTF_8);
-        final Configuration pModeConfiguration = pModeProvider.getPModeConfiguration(bytes);
-        configurationDAO.updateConfiguration(pModeConfiguration);
-        final ConfigurationRaw configurationRaw = new ConfigurationRaw();
-        configurationRaw.setConfigurationDate(Calendar.getInstance().getTime());
-        configurationRaw.setXml(bytes);
-        configurationRaw.setDescription("upload Pmode for testing on port: " + redHttpPort);
-        configurationRawDAO.create(configurationRaw);
-
-        pModeProvider.refresh();
+        pModeTestService.uploadPMode(redHttpPort, pModeFilepath, toReplace);
     }
 
     public void deleteCurrentPMode() {
-        try {
-            if (configurationDAO.configurationExists()) {
-                configurationDAO.delete(configurationDAO.read());
-            }
-            ConfigurationRaw currentRawConfiguration = configurationRawDAO.getCurrentRawConfiguration();
-            if (currentRawConfiguration != null) {
-                configurationRawDAO.deleteById(currentRawConfiguration.getEntityId());
-            }
-        } catch (Exception ex) {
-            LOG.info("Could not delete current pmode");
-        }
+        pModeTestService.deleteCurrentPMode();
     }
 
     protected void uploadPMode() throws IOException, XmlProcessingException {
@@ -385,7 +354,6 @@ public abstract class AbstractIT {
         Resource userMessageTemplate = new ClassPathResource("dataset/messages/UserMessageTemplate.json");
         String jsonStr = new String(IOUtils.toByteArray(userMessageTemplate.getInputStream()), UTF_8);
         return new ObjectMapper().readValue(jsonStr, UserMessage.class);
-
     }
 
 
