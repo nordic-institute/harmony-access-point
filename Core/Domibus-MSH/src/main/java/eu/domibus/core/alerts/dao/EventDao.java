@@ -1,9 +1,11 @@
 package eu.domibus.core.alerts.dao;
 
-import eu.domibus.core.dao.BasicDao;
 import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.model.persist.Event;
+import eu.domibus.core.dao.BasicDao;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
 import javax.persistence.TypedQuery;
 
 /**
@@ -17,12 +19,19 @@ public class EventDao extends BasicDao<Event> {
         super(Event.class);
     }
 
+    @Transactional(readOnly = true)
     public Event findWithTypeAndPropertyValue(EventType type, String property, String value) {
         TypedQuery<Event> namedQuery = em.createNamedQuery("AbstractEventProperty.findWithTypeAndPropertyValue", Event.class);
         namedQuery.setParameter("TYPE", type);
         namedQuery.setParameter("PROPERTY", property);
         namedQuery.setParameter("VALUE", value);
-        return namedQuery.getResultList().stream().findFirst().orElse(null);
+        return namedQuery.getResultList().stream().findFirst().map(EventDao::init).orElse(null);
+    }
+
+    @SuppressWarnings("ResultOfMethodCallIgnored")
+    private static Event init(Event event) {
+        event.getProperties();
+        return event;
     }
 
 }
