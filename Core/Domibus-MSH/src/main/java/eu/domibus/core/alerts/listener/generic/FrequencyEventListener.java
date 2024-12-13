@@ -68,7 +68,7 @@ public class FrequencyEventListener {
 
         eu.domibus.core.alerts.model.persist.Event entity = eventService.getOrCreatePersistedEvent(event);
         if (!eventService.shouldCreateAlert(entity, configuration.getFrequency())) {
-            LOG.info("No alert is created for event [{}] with entity [{}] and frequuency [{}]", event, entity, configuration.getFrequency());
+            LOG.info("No alert is created for event [{}] with entity [{}] and frequency [{}]", event, entity, configuration.getFrequency());
             return;
         }
 
