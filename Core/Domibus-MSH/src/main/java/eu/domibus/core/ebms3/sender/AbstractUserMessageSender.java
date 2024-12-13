@@ -160,7 +160,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
 
             SecurityProfileConfiguration securityProfileConfiguration = null;
             try {
-                securityProfileConfiguration = securityProfileService.getSecurityAlgorithmWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+                securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
             } catch (final SecurityProfileException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)

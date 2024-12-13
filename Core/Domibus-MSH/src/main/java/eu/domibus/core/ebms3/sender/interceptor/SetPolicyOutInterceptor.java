@@ -72,7 +72,9 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
 
         final Map<String, Object> securityConfigurationAsMap = securityProfileHelper.getOutgoingSecurityConfigurationAsMap(securityProfileConfiguration);
         LOG.debug("Using the security profile configuration [{}]", securityConfigurationAsMap);
-        message.putAll(securityConfigurationAsMap);
+        for (Map.Entry<String, Object> entry : securityConfigurationAsMap.entrySet()) {
+            message.put(entry.getKey(), entry.getValue());
+        }
 
         if (!policyService.isNoSecurityPolicy(securityProfileConfiguration)) {
             message.put(SecurityConstants.USE_ATTACHMENT_ENCRYPTION_CONTENT_ONLY_TRANSFORM, true);
@@ -81,7 +83,7 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
 
             String receiverPartyName = extractReceiverPartyName(pModeKey);
 
-            String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(receiverPartyName, securityProfileConfiguration.getSecurityProfile(), CertificatePurpose.ENCRYPT);
+            String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(receiverPartyName, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
 
             message.put(SecurityConstants.ENCRYPT_USERNAME, encryptionAlias);
             LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_USER_OUTGOING_USE, encryptionAlias);

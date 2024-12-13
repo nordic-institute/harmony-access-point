@@ -335,7 +335,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
             return;
         }
 
-        String alias = securityProfileService.getCertificateAliasForPurpose(receiverName, securityProfileConfiguration.getSecurityProfile(), CertificatePurpose.ENCRYPT);
+        String alias = securityProfileService.getCertificateAliasForPurpose(receiverName, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
 
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING)) {
             String chainExceptionMessage = "Cannot send message: receiver certificate is not valid or it has been revoked [" + alias + "]";
@@ -378,7 +378,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
             return;
         }
 
-        String alias = securityProfileService.getCertificateAliasForPurpose(senderName, securityProfileConfiguration.getSecurityProfile(), CertificatePurpose.SIGN);
+        String alias = securityProfileService.getCertificateAliasForPurpose(senderName, securityProfileConfiguration, CertificatePurpose.SIGN);
 
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING)) {
             String chainExceptionMessage = "Cannot send message: sender certificate is not valid or it has been revoked [" + alias + "]";

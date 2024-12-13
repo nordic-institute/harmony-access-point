@@ -777,6 +777,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             }
             checkIfEncryptionAliasIsDuplicated(encryptionAliasValue, description);
         }
+        securityProfileAliasConfigurations.add(configuration);
     }
 
     private void checkIfSignatureAliasIsDuplicated(String aliasValue, String aliasDescription) {
@@ -815,15 +816,16 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         //without Security Profiles
         boolean legacySingleAliasKeystore = securityProfileValidatorService.isLegacySingleAliasKeystoreDefined(domain);
         if (legacySingleAliasKeystore) {
-            final SecurityProfileConfiguration defaultRSASecurityProfileAliasConfiguration = securityProfileServiceImpl.getDefaultRSASecurityProfileAliasConfiguration();
+            final SecurityProfileConfiguration defaultRSASecurityProfileAliasConfiguration = securityProfileServiceImpl.getDefaultRSASecurityProfileAliasConfiguration(domain);
 
             addSecurityProfileAliasConfiguration(defaultRSASecurityProfileAliasConfiguration, "RSA");
+        } else {
+            final List<SecurityProfileConfiguration> securityProfileAliasConfigurationsList = securityProfileServiceImpl.getSecurityProfileAliasConfigurations(domain);
+            for (SecurityProfileConfiguration securityProfileAliasConfiguration : securityProfileAliasConfigurationsList) {
+                addSecurityProfileAliasConfiguration(securityProfileAliasConfiguration, securityProfileAliasConfiguration.getSecurityProfile().getName());
+            }
         }
 
-        final List<SecurityProfileConfiguration> securityProfileAliasConfigurationsList = securityProfileServiceImpl.getSecurityProfileAliasConfigurations(domain);
-        for (SecurityProfileConfiguration securityProfileAliasConfiguration : securityProfileAliasConfigurationsList) {
-            addSecurityProfileAliasConfiguration(securityProfileAliasConfiguration, securityProfileAliasConfiguration.getSecurityProfile().getName());
-        }
 
         if (legacySingleAliasKeystore && securityProfileAliasConfigurations.size() > 1) {
             LOG.error("Both legacy single keystore alias and security profiles are defined for domain [{}]. Please define only legacy single keystore alias" +

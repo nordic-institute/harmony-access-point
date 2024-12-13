@@ -1,9 +1,11 @@
 package eu.domibus.ext.rest;
 
 import eu.domibus.api.exceptions.RequestValidationException;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.api.validators.SkipWhiteListed;
@@ -70,13 +72,16 @@ public class TLSMshTrustStoreExtResource {
 
     final DomibusExtMapper domibusExtMapper;
 
+    protected DomainContextProvider domainContextProvider;
+
     public TLSMshTrustStoreExtResource(TLSMshTrustStoreExtService tlsMshTruststoreExtService,
                                        ExtExceptionHelper extExceptionHelper,
                                        MultiPartFileUtil multiPartFileUtil,
                                        DomainContextExtService domainContextExtService,
                                        DomibusConfigurationExtService domibusConfigurationExtService,
                                        SecurityProfileService securityProfileService,
-                                       DomibusExtMapper domibusExtMapper) {
+                                       DomibusExtMapper domibusExtMapper,
+                                       DomainContextProvider domainContextProvider) {
         this.tlsMshTruststoreExtService = tlsMshTruststoreExtService;
         this.extExceptionHelper = extExceptionHelper;
         this.multiPartFileUtil = multiPartFileUtil;
@@ -84,6 +89,7 @@ public class TLSMshTrustStoreExtResource {
         this.domibusConfigurationExtService = domibusConfigurationExtService;
         this.securityProfileService = securityProfileService;
         this.domibusExtMapper = domibusExtMapper;
+        this.domainContextProvider = domainContextProvider;
     }
 
     @ExceptionHandler(CryptoExtException.class)
@@ -158,7 +164,8 @@ public class TLSMshTrustStoreExtResource {
                                     @RequestParam("certificatePurpose") @NotNull CertificatePurposeDTO certificatePurposeDTO) throws RequestValidationException {
         SecurityProfile securityProfile = domibusExtMapper.securityProfileDTOToApi(securityProfileDTO);
         CertificatePurpose certificatePurpose = domibusExtMapper.certificatePurposeDTOToApi(certificatePurposeDTO);
-        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfile, certificatePurpose);
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfileDTO.getCode());
+        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfileConfiguration, certificatePurpose);
         return doAddCertificate(certificateFile, alias);
     }
 
@@ -179,7 +186,7 @@ public class TLSMshTrustStoreExtResource {
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @DeleteMapping(value = "/entries/{alias:.+}")
     public String removeTLSCertificate(@ValidString @PathVariable String alias) throws RequestValidationException {
-       return doRemoveCertificate(alias);
+        return doRemoveCertificate(alias);
     }
 
     @Operation(summary = "Remove Certificate", description = "Remove Certificate from the TLS truststore",
@@ -188,9 +195,10 @@ public class TLSMshTrustStoreExtResource {
     public String removeTLSCertificate(@ValidString @PathVariable String partyName,
                                        @RequestParam("securityProfile") @NotNull SecurityProfileDTO securityProfileDTO,
                                        @RequestParam("certificatePurpose") @NotNull CertificatePurposeDTO certificatePurposeDTO) throws RequestValidationException {
-       SecurityProfile securityProfile = domibusExtMapper.securityProfileDTOToApi(securityProfileDTO);
+        SecurityProfile securityProfile = domibusExtMapper.securityProfileDTOToApi(securityProfileDTO);
         CertificatePurpose certificatePurpose = domibusExtMapper.certificatePurposeDTOToApi(certificatePurposeDTO);
-        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfile, certificatePurpose);
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfileDTO.getCode());
+        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfileConfiguration, certificatePurpose);
         return doRemoveCertificate(alias);
     }
 

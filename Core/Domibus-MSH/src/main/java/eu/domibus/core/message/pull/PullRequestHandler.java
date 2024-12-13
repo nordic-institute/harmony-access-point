@@ -16,14 +16,12 @@ import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
-import eu.domibus.core.ebms3.ws.policy.PolicyServiceImpl;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.PartInfoDao;
@@ -132,7 +130,7 @@ public class PullRequestHandler {
 
                 SecurityProfileConfiguration securityProfileConfiguration = null;
                 try {
-                    securityProfileConfiguration = securityProfileService.getSecurityAlgorithmWithRSAAsDefault(domainContextProvider.getCurrentDomain(), leg.getSecurity().getSecurityProfile());
+                    securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), leg.getSecurity().getSecurityProfile());
                 } catch (final SecurityProfileException e) {
                     throw EbMS3ExceptionBuilder.getInstance()
                             .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)

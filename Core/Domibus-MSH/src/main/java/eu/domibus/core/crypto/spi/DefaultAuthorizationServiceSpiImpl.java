@@ -9,6 +9,7 @@ import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.util.RegexUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
@@ -74,6 +75,9 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
     @Autowired
     protected SecurityProfileService securityProfileService;
 
+    @Autowired
+    protected DomainContextProvider domainContextProvider;
+
 
     /**
      * {@inheritDoc}
@@ -84,8 +88,8 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
                           UserMessageDTO userMessageDTO,
                           SecurityProfileDTO securityProfileDTO,
                           UserMessagePmodeData userMessagePmodeData) throws AuthorizationException {
-        SecurityProfile securityProfile = new SecurityProfile(securityProfileDTO.getCode(), securityProfileDTO.getName(), securityProfileDTO.getOrder());
-        String alias = securityProfileService.getCertificateAliasForPurpose(userMessagePmodeData.getPartyName(), securityProfile, CertificatePurpose.SIGN);
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfileDTO.getCode());
+        String alias = securityProfileService.getCertificateAliasForPurpose(userMessagePmodeData.getPartyName(), securityProfileConfiguration, CertificatePurpose.SIGN);
         doAuthorize(signingCertificate, alias);
     }
 
@@ -128,7 +132,8 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
             securityProfile = securityProfileService.getSecurityProfileByName(domainProvider.getCurrentDomain(), securityProfileValue);
         }
 
-        String alias = securityProfileService.getCertificateAliasForPurpose(initiatorName, securityProfile, CertificatePurpose.SIGN);
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(domainProvider.getCurrentDomain(), securityProfile.getCode());
+        String alias = securityProfileService.getCertificateAliasForPurpose(initiatorName, securityProfileConfiguration, CertificatePurpose.SIGN);
 
         doAuthorize(signingCertificate, alias);
     }

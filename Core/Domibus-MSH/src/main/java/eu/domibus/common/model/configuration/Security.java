@@ -47,7 +47,6 @@ public class Security extends AbstractBaseEntity {
     protected AsymmetricSignatureAlgorithm signatureMethod;
 
     @XmlAttribute(name = "profile", required = true)
-    @Enumerated(EnumType.STRING)
     @Column(name = "PROFILE")
     protected String securityProfile;
 

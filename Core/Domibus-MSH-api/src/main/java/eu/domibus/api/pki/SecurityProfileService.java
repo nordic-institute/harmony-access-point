@@ -22,7 +22,7 @@ public interface SecurityProfileService {
      * @throws SecurityProfileException thrown when the there is no security profile configuration for the given security profile code
      * @return the security profile configuration
      */
-    SecurityProfileConfiguration getSecurityAlgorithmWithRSAAsDefault(Domain domain, String securityProfileCode) throws PModeException;
+    SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(Domain domain, String securityProfileCode) throws PModeException;
 
     /**
      * Retrieves the security profile configuration corresponding to the security profile
@@ -38,11 +38,11 @@ public interface SecurityProfileService {
      * If no security profiles are configured then the alias consists only of the partyName, this being considered as a legacy alias
      *
      * @param partyName the party name
-     * @param securityProfile the configured security profile, or null if no security profile is configured
+     * @param securityProfileConfiguration the configured security profile, or null if no security profile is configured
      * @param certificatePurpose can be SIGN, ENCRYPT, DECRYPT
      * @return the alias created as described above
      */
-    String getCertificateAliasForPurpose(String partyName, SecurityProfile securityProfile, CertificatePurpose certificatePurpose);
+    String getCertificateAliasForPurpose(String partyName, SecurityProfileConfiguration securityProfileConfiguration, CertificatePurpose certificatePurpose);
 
     CertificatePurpose extractCertificatePurpose(String alias);
 

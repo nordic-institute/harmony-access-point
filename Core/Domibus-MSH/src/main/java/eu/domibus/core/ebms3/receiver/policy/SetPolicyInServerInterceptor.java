@@ -119,10 +119,12 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
             final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
-            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityProfileConfiguration(currentDomain, securityProfile.getCode());
+            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(currentDomain, securityProfile.getCode());
             final Map<String, Object> incomingSecurityConfigurationAsMap = securityProfileHelper.getIncomingSecurityConfigurationAsMap(securityProfileConfiguration);
             LOG.debug("Using the security profile configuration for the incoming message [{}]", incomingSecurityConfigurationAsMap);
-            message.putAll(incomingSecurityConfigurationAsMap);
+            for (Map.Entry<String, Object> entry : incomingSecurityConfigurationAsMap.entrySet()) {
+                message.put(entry.getKey(), entry.getValue());
+            }
 
             /*message.put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
             message.getExchange().put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);*/

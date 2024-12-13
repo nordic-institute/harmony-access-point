@@ -1,7 +1,9 @@
 package eu.domibus.core.crypto;
 
 import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.core.ebms3.receiver.SimpleKeystorePasswordCallback;
 import org.apache.wss4j.common.ConfigurationConstants;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -11,6 +13,9 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
 
 @Service
 public class SecurityProfileHelper {
+
+    @Autowired
+    SimpleKeystorePasswordCallback simpleKeystorePasswordCallback;
 
     public String getSecurityProfilePropertyName(String propertySuffix, String securityProfileCode) {
         return getSecurityProfilePropertyNamePrefix(securityProfileCode) + "." + propertySuffix;
@@ -62,24 +67,24 @@ public class SecurityProfileHelper {
         final boolean signatureEnabled = securityProfileConfiguration.isSignatureEnabled();
         final boolean encryptionEnabled = securityProfileConfiguration.isEncryptionEnabled();
         result.put(ConfigurationConstants.ACTION, getSecurityActions(signatureEnabled, encryptionEnabled));
+        result.put(ConfigurationConstants.PW_CALLBACK_REF, simpleKeystorePasswordCallback);
+
 
         //TODO
         //result.put(WSHandlerConstants.USE_SINGLE_CERTIFICATE, "false");//uncomment to use PKIPath
-
-        //TODO check if this is needed
-//        result.put(ConfigurationConstants.USER, signAlias);
-        // ------------------------------------------
-        // encryption configuration
-//        outProperties.put(ConfigurationConstants.ENCRYPTION_USER, encAlias);
 
         if (signatureEnabled) {
             result.put(ConfigurationConstants.SIG_ALGO, securityProfileConfiguration.getSignatureOutSignatureAlgorithm());
             result.put(ConfigurationConstants.SIG_KEY_ID, securityProfileConfiguration.getSignatureOutKeyIdentifier());
             result.put(ConfigurationConstants.SIGNATURE_PARTS, securityProfileConfiguration.getSignatureOutSignedParts());
             result.put(ConfigurationConstants.SIG_DIGEST_ALGO, securityProfileConfiguration.getSignatureOutDigestAlgorithm());
+            result.put(ConfigurationConstants.SIGNATURE_USER, securityProfileConfiguration.getSignaturePrivateKeyAlias());
+            result.put(ConfigurationConstants.USER, securityProfileConfiguration.getSignaturePrivateKeyAlias());
         }
 
         if (encryptionEnabled) {
+            result.put(ConfigurationConstants.ENCRYPTION_USER, securityProfileConfiguration.getEncryptionPrivateKeyAlias());
+
             result.put(ConfigurationConstants.ENC_SYM_ALGO, securityProfileConfiguration.getEncryptionOutSymAlgorithm());
             result.put(ConfigurationConstants.ENC_KEY_ID, securityProfileConfiguration.getEncryptionOutKeyIdentifier());
             result.put(ConfigurationConstants.ENCRYPTION_PARTS, securityProfileConfiguration.getEncryptionOutEncryptionParts());

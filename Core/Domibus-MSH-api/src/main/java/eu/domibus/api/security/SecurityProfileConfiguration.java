@@ -10,6 +10,8 @@ import org.apache.wss4j.common.crypto.Merlin;
  * @since 5.1
  */
 public class SecurityProfileConfiguration {
+    protected boolean isLegacyConfiguration;
+
     protected String signaturePrivateKeyAlias;
 
     protected String signaturePrivateKeyPassword;
@@ -17,7 +19,7 @@ public class SecurityProfileConfiguration {
     protected String encryptionPrivateKeyAlias;
     protected String encryptionPrivateKeyPassword;
 
-    protected Merlin merlin;
+    protected Merlin merlin = new Merlin();
 
     protected SecurityProfile securityProfile;
 
@@ -190,6 +192,15 @@ public class SecurityProfileConfiguration {
     public SecurityProfileConfiguration encryptionInKeyDerivationFunction(String encryptionInKeyDerivationFunction) {
         this.encryptionInKeyDerivationFunction = encryptionInKeyDerivationFunction;
         return this;
+    }
+
+    public SecurityProfileConfiguration legacyConfiguration(boolean isLegacyConfiguration) {
+        this.isLegacyConfiguration = isLegacyConfiguration;
+        return this;
+    }
+
+    public boolean isLegacyConfiguration() {
+        return isLegacyConfiguration;
     }
 
     public String getSignaturePrivateKeyAlias() {
