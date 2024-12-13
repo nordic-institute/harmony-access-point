@@ -43,13 +43,13 @@ class EventDaoIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void findWithTypeAndPropertyValue() {
         createEvent("blue_gw");
 
-        Event withTypeAndPropertyValue = eventDao.findWithTypeAndPropertyValue(EventType.MSG_STATUS_CHANGED, FROM_PARTY, "blue_gw");
-        assertNotNull(withTypeAndPropertyValue);
-        assertEquals(1, withTypeAndPropertyValue.getProperties().size());
+        Event event = eventDao.findWithTypeAndPropertyValue(EventType.MSG_STATUS_CHANGED, FROM_PARTY, "blue_gw");
+        assertNotNull(event);
+        assertNotNull(event.toString());
+        assertEquals(1, event.getProperties().size());
     }
 
 }

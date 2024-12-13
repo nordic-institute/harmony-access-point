@@ -31,7 +31,6 @@ public class EventDao extends BasicDao<Event> {
 
     private static Event init(Event event) {
         Hibernate.initialize(event.getProperties());
-        Hibernate.initialize(event.getAlerts());
         return event;
     }
 
