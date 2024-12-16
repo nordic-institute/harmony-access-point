@@ -628,6 +628,15 @@ public abstract class PModeProvider {
      */
     public abstract LegConfiguration getLegConfiguration(String pModeKey);
 
+    /**
+     * Retrieves the LegConfiguration for a specific PModeKey and Security Profile defined in the business process
+     *
+     * @param pModeKey        the PModeKey used to identify the process
+     * @param securityProfile the Security profile defined in the process
+     * @return the determined Leg configuration
+     */
+    public abstract LegConfiguration getLegConfiguration(String pModeKey, SecurityProfile securityProfile);
+
     public LegConfiguration getLegConfiguration(UserMessage userMessage, MSHRole role) {
         String pModeKey;
         LegConfiguration legConfiguration = null;
@@ -639,14 +648,6 @@ public abstract class PModeProvider {
             return null;
         }
         LOG.debug("PMode key found: [{}]", pModeKey);
-    /**
-     * Retrieves the LegConfiguration for a specific PModeKey and Security Profile defined in the business process
-     *
-     * @param pModeKey        the PModeKey used to identify the process
-     * @param securityProfile the Security profile defined in the process
-     * @return the determined Leg configuration
-     */
-    public abstract LegConfiguration getLegConfiguration(String pModeKey, SecurityProfile securityProfile);
 
         try {
             legConfiguration = getLegConfiguration(pModeKey);
