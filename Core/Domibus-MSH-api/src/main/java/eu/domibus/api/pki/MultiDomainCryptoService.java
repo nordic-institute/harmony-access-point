@@ -3,6 +3,7 @@ package eu.domibus.api.pki;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainsAware;
 import eu.domibus.api.security.TrustStoreEntry;
+import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
 
@@ -47,6 +48,8 @@ public interface MultiDomainCryptoService extends DomainsAware {
     KeyStore getKeyStore(Domain domain);
 
     KeyStore getTrustStore(Domain domain);
+
+    Crypto getCrypto(Domain domain);
 
     boolean isCertificateChainValid(Domain domain, String alias) throws DomibusCertificateException;
 

@@ -69,7 +69,12 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
         message.getInterceptorChain().add(new PrepareAttachmentInterceptor());
 
         final SecurityProfileConfiguration securityProfileConfiguration = (SecurityProfileConfiguration) message.getContextualProperty(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
+        message.getExchange().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
 
+        setSecurityPropertiesOnMessage(message, securityProfileConfiguration, pModeKey);
+    }
+
+    protected void setSecurityPropertiesOnMessage(SoapMessage message, SecurityProfileConfiguration securityProfileConfiguration, String pModeKey) {
         final Map<String, Object> securityConfigurationAsMap = securityProfileHelper.getOutgoingSecurityConfigurationAsMap(securityProfileConfiguration);
         LOG.debug("Using the security profile configuration [{}]", securityConfigurationAsMap);
         for (Map.Entry<String, Object> entry : securityConfigurationAsMap.entrySet()) {

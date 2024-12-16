@@ -222,7 +222,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         SecurityProfileConfiguration securityProfileConfiguration = null;
         try {
-            securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
         } catch (final SecurityProfileException e) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
@@ -484,7 +484,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         String alias = cn;
         if (securityProfile != null) {
-            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfile.getCode());
+            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfile.getCode());
             alias = securityProfileService.getCertificateAliasForPurpose(cn, securityProfileConfiguration, certificatePurpose);
         }
 

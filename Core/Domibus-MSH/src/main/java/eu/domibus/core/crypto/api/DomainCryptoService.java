@@ -5,6 +5,7 @@ import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.security.TrustStoreEntry;
+import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
 
@@ -51,6 +52,8 @@ public interface DomainCryptoService {
     KeyStore getKeyStore();
 
     KeyStore getTrustStore();
+
+    Crypto getCrypto();
 
     X509Certificate getCertificateFromKeyStore(String alias) throws KeyStoreException;
 

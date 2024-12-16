@@ -10,12 +10,12 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -88,7 +88,7 @@ public class PullMessageSender {
     private PolicyService policyService;
 
     @Autowired
-    SecurityProfileService securityProfileService;
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Autowired
     private DomibusStatusService domibusStatusService;
@@ -161,7 +161,7 @@ public class PullMessageSender {
 
             SecurityProfileConfiguration securityProfileConfiguration = null;
             try {
-                securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
             } catch (final SecurityProfileException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)

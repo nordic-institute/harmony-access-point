@@ -16,6 +16,7 @@ import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
@@ -78,6 +79,9 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Autowired
     protected SecurityProfileService securityProfileService;
+
+    @Autowired
+    protected SecurityProfileProviderImpl securityProfileProvider;
 
     //pull processes cache.
     private final Map<Party, List<Process>> pullProcessesByInitiatorCache = new HashMap<>();
@@ -908,10 +912,12 @@ public class CachingPModeProvider extends PModeProvider {
         throw new ConfigurationException("no matching agreement found with name: " + agreementKey);
     }
 
-    private LegConfiguration getLegConfigurationWithoutMultipleLegsSupport(final String pModeKey) {
+    private LegConfiguration getLegConfigurationWithoutConfiguredSecurityProfile(final String pModeKey) {
         final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
+        LOG.debug("Finding leg configuration with name [{}]", legKey);
         for (final LegConfiguration legConfiguration : this.doGetConfiguration().getBusinessProcesses().getLegConfigurations()) {
             if (equalsIgnoreCase(legConfiguration.getName(), legKey)) {
+                LOG.debug("Found legConfiguration [{}]", legKey);
                 return legConfiguration;
             }
         }
@@ -921,14 +927,24 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public LegConfiguration getLegConfiguration(final String pModeKey, SecurityProfile securityProfile) {
         if (securityProfile == null) {
-            return getLegConfigurationWithoutMultipleLegsSupport(pModeKey);
+            throw new ConfigurationException("Could not get the legConfiguration with for PMode key " + pModeKey + ": security profile is null");
         }
 
         final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
+        final LegConfiguration legConfigurationWithConfiguredSecurityProfile = getLegConfigurationWithConfiguredSecurityProfile(legKey, securityProfile);
+        if (legConfigurationWithConfiguredSecurityProfile != null) {
+            LOG.debug("Found legConfiguration [{}] with security profile [{}]", legKey, securityProfile);
+            return legConfigurationWithConfiguredSecurityProfile;
+        }
+
+        return getLegConfigurationWithoutConfiguredSecurityProfile(pModeKey);
+    }
+
+    private LegConfiguration getLegConfigurationWithConfiguredSecurityProfile(final String legKey, SecurityProfile securityProfile) {
         return this.getConfiguration().getBusinessProcesses().getLegConfigurations().stream()
                 .filter(legConf -> equalsIgnoreCase(legConf.getName(), legKey) && isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
                 .findFirst()
-                .orElseThrow(() -> new ConfigurationException("No matching legConfiguration found with name: " + legKey + " and with security profile: " + securityProfile));
+                .orElse(null);
     }
 
     /**
@@ -936,7 +952,8 @@ public class CachingPModeProvider extends PModeProvider {
      */
     @Override
     public LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
-        return getLegConfigurationWithoutMultipleLegsSupport(pModeKey);
+        //TODO remove this method and replace it with getLegConfiguration(final String pModeKey, SecurityProfile securityProfile)
+        return getLegConfigurationWithoutConfiguredSecurityProfile(pModeKey);
     }
 
     @Override

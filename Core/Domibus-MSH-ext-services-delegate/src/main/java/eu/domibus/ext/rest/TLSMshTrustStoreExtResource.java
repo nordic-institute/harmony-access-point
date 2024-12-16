@@ -2,6 +2,7 @@ package eu.domibus.ext.rest;
 
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
@@ -70,6 +71,8 @@ public class TLSMshTrustStoreExtResource {
 
     final SecurityProfileService securityProfileService;
 
+    final SecurityProfileProvider securityProfileProvider;
+
     final DomibusExtMapper domibusExtMapper;
 
     protected DomainContextProvider domainContextProvider;
@@ -81,7 +84,8 @@ public class TLSMshTrustStoreExtResource {
                                        DomibusConfigurationExtService domibusConfigurationExtService,
                                        SecurityProfileService securityProfileService,
                                        DomibusExtMapper domibusExtMapper,
-                                       DomainContextProvider domainContextProvider) {
+                                       DomainContextProvider domainContextProvider,
+                                       SecurityProfileProvider securityProfileProvider) {
         this.tlsMshTruststoreExtService = tlsMshTruststoreExtService;
         this.extExceptionHelper = extExceptionHelper;
         this.multiPartFileUtil = multiPartFileUtil;
@@ -90,6 +94,7 @@ public class TLSMshTrustStoreExtResource {
         this.securityProfileService = securityProfileService;
         this.domibusExtMapper = domibusExtMapper;
         this.domainContextProvider = domainContextProvider;
+        this.securityProfileProvider = securityProfileProvider;
     }
 
     @ExceptionHandler(CryptoExtException.class)
@@ -162,9 +167,8 @@ public class TLSMshTrustStoreExtResource {
                                     @RequestParam("partyName") @ValidString @NotNull String partyName,
                                     @RequestParam("securityProfile") @NotNull SecurityProfileDTO securityProfileDTO,
                                     @RequestParam("certificatePurpose") @NotNull CertificatePurposeDTO certificatePurposeDTO) throws RequestValidationException {
-        SecurityProfile securityProfile = domibusExtMapper.securityProfileDTOToApi(securityProfileDTO);
         CertificatePurpose certificatePurpose = domibusExtMapper.certificatePurposeDTOToApi(certificatePurposeDTO);
-        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfileDTO.getCode());
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfileDTO.getCode());
         String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfileConfiguration, certificatePurpose);
         return doAddCertificate(certificateFile, alias);
     }
@@ -197,7 +201,7 @@ public class TLSMshTrustStoreExtResource {
                                        @RequestParam("certificatePurpose") @NotNull CertificatePurposeDTO certificatePurposeDTO) throws RequestValidationException {
         SecurityProfile securityProfile = domibusExtMapper.securityProfileDTOToApi(securityProfileDTO);
         CertificatePurpose certificatePurpose = domibusExtMapper.certificatePurposeDTOToApi(certificatePurposeDTO);
-        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileService.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfileDTO.getCode());
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfileDTO.getCode());
         String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfileConfiguration, certificatePurpose);
         return doRemoveCertificate(alias);
     }

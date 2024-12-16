@@ -11,6 +11,7 @@ import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Configuration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Security;
+import eu.domibus.core.crypto.SecurityProfileServiceImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
@@ -116,7 +117,7 @@ public class MSHDispatcherTest {
     DomainContextProvider domainContextProvider;
 
     @Injectable
-    SecurityProfileService securityProfileService;
+    SecurityProfileServiceImpl securityProfileService;
 
     @Tested
     MSHDispatcher mshDispatcher;

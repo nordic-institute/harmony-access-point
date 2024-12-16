@@ -1,5 +1,6 @@
 package eu.domibus.core.crypto;
 
+import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.core.ebms3.receiver.SimpleKeystorePasswordCallback;
 import org.apache.wss4j.common.ConfigurationConstants;
@@ -14,8 +15,12 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
 @Service
 public class SecurityProfileHelper {
 
+    public static final String DOMIBUS_CRYPTO = "domibusCrypto";
     @Autowired
     SimpleKeystorePasswordCallback simpleKeystorePasswordCallback;
+
+    @Autowired
+    MultiDomainCryptoService multiDomainCryptoService;
 
     public String getSecurityProfilePropertyName(String propertySuffix, String securityProfileCode) {
         return getSecurityProfilePropertyNamePrefix(securityProfileCode) + "." + propertySuffix;
@@ -80,6 +85,8 @@ public class SecurityProfileHelper {
             result.put(ConfigurationConstants.SIG_DIGEST_ALGO, securityProfileConfiguration.getSignatureOutDigestAlgorithm());
             result.put(ConfigurationConstants.SIGNATURE_USER, securityProfileConfiguration.getSignaturePrivateKeyAlias());
             result.put(ConfigurationConstants.USER, securityProfileConfiguration.getSignaturePrivateKeyAlias());
+            result.put(ConfigurationConstants.SIG_PROP_REF_ID, DOMIBUS_CRYPTO);
+            result.put(DOMIBUS_CRYPTO, multiDomainCryptoService.getCrypto(securityProfileConfiguration.getDomain()));
         }
 
         if (encryptionEnabled) {
@@ -95,6 +102,9 @@ public class SecurityProfileHelper {
             result.put(ConfigurationConstants.ENC_MGF_ALGO, securityProfileConfiguration.getEncryptionOutMGFAlgorithm());
             result.put(ConfigurationConstants.ENC_DIGEST_ALGO, securityProfileConfiguration.getEncryptionOutDigestAlgorithm());
             //end RSA
+
+            result.put(ConfigurationConstants.ENC_PROP_REF_ID, DOMIBUS_CRYPTO);
+            result.put(DOMIBUS_CRYPTO, multiDomainCryptoService.getCrypto(securityProfileConfiguration.getDomain()));
 
             //start - for x25519 use the following; uncomment when upgrading to the latest CXF version
 //            result.put(ConfigurationConstants.ENC_KEY_AGREEMENT_METHOD, keyAgreementMethod);

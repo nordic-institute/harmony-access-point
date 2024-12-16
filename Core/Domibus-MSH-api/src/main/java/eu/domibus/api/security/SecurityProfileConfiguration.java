@@ -1,6 +1,6 @@
 package eu.domibus.api.security;
 
-import org.apache.wss4j.common.crypto.Merlin;
+import eu.domibus.api.multitenancy.Domain;
 
 
 /**
@@ -10,6 +10,8 @@ import org.apache.wss4j.common.crypto.Merlin;
  * @since 5.1
  */
 public class SecurityProfileConfiguration {
+
+    protected Domain domain;
     protected boolean isLegacyConfiguration;
 
     protected String signaturePrivateKeyAlias;
@@ -18,8 +20,6 @@ public class SecurityProfileConfiguration {
 
     protected String encryptionPrivateKeyAlias;
     protected String encryptionPrivateKeyPassword;
-
-    protected Merlin merlin = new Merlin();
 
     protected SecurityProfile securityProfile;
 
@@ -53,6 +53,11 @@ public class SecurityProfileConfiguration {
 
 
     //create builder methods for all fields
+    public SecurityProfileConfiguration domain(Domain domain) {
+        this.domain = domain;
+        return this;
+    }
+
     public SecurityProfileConfiguration signaturePrivateKeyAlias(String alias) {
         this.signaturePrivateKeyAlias = alias;
         return this;
@@ -70,11 +75,6 @@ public class SecurityProfileConfiguration {
 
     public SecurityProfileConfiguration encryptionPrivateKeyPassword(String password) {
         this.encryptionPrivateKeyPassword = password;
-        return this;
-    }
-
-    public SecurityProfileConfiguration merlin(Merlin merlin) {
-        this.merlin = merlin;
         return this;
     }
 
@@ -211,10 +211,6 @@ public class SecurityProfileConfiguration {
         return signaturePrivateKeyPassword;
     }
 
-    public Merlin getMerlin() {
-        return merlin;
-    }
-
     public SecurityProfile getSecurityProfile() {
         return securityProfile;
     }
@@ -317,5 +313,9 @@ public class SecurityProfileConfiguration {
 
     public String getEncryptionPrivateKeyPassword() {
         return encryptionPrivateKeyPassword;
+    }
+
+    public Domain getDomain() {
+        return domain;
     }
 }

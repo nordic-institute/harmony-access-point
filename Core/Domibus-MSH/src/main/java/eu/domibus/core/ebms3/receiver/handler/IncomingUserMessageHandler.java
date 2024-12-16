@@ -46,23 +46,21 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
     protected final MshRoleDao mshRoleDao;
 
     protected final UserMessagePayloadService userMessagePayloadService;
-    private final DomainContextProviderImpl domainContextProviderImpl;
 
     public IncomingUserMessageHandler(AttachmentCleanupService attachmentCleanupService,
                                       AuthorizationServiceImpl authorizationService,
                                       UserMessageValidatorSpiService userMessageValidatorSpiService,
                                       MshRoleDao mshRoleDao,
-                                      UserMessagePayloadService userMessagePayloadService, DomainContextProviderImpl domainContextProviderImpl) {
+                                      UserMessagePayloadService userMessagePayloadService) {
         this.attachmentCleanupService = attachmentCleanupService;
         this.authorizationService = authorizationService;
         this.userMessageValidatorSpiService = userMessageValidatorSpiService;
         this.mshRoleDao = mshRoleDao;
         this.userMessagePayloadService = userMessagePayloadService;
-        this.domainContextProviderImpl = domainContextProviderImpl;
     }
 
     @Override
-    protected SOAPMessage processMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging ebms3Messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException {
+    protected SOAPMessage processMessage(SecurityProfile securityProfile, LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging ebms3Messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException {
         LOG.debug("Processing UserMessage");
 
         UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
@@ -84,8 +82,6 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
             userMessage.setMessageFragment(true);
         }
 
-        String securityProfileValue = legConfiguration.getSecurity().getSecurityProfile();
-        SecurityProfile securityProfile = securityProfileService.getSecurityProfileByName(domainContextProviderImpl.getCurrentDomain(), securityProfileValue);
         authorizationService.authorizeUserMessage(request, userMessage, securityProfile);
         final SOAPMessage response = userMessageHandlerService.handleNewUserMessage(legConfiguration, pmodeKey, request, userMessage, ebms3MessageFragmentType, partInfoList, testMessage);
         attachmentCleanupService.cleanAttachments(request);

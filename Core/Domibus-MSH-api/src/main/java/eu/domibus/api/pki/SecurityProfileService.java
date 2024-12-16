@@ -1,7 +1,6 @@
 package eu.domibus.api.pki;
 
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.security.*;
 import org.w3c.dom.Node;
 
@@ -15,23 +14,6 @@ import java.util.List;
  */
 public interface SecurityProfileService {
 
-    /**
-     * Retrieves the security profile configuration corresponding to the security profile defaulting to RSA if the security profile code is null
-     *
-     * @param securityProfileCode the security profile code eg rsa
-     * @throws SecurityProfileException thrown when the there is no security profile configuration for the given security profile code
-     * @return the security profile configuration
-     */
-    SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(Domain domain, String securityProfileCode) throws PModeException;
-
-    /**
-     * Retrieves the security profile configuration corresponding to the security profile
-     *
-     * @param securityProfileCode the security profile code eg rsa
-     * @throws SecurityProfileException thrown when the there is no security profile configuration for the given security profile code or when the securityProfileCode is null
-     * @return the security profile configuration
-     */
-    SecurityProfileConfiguration getSecurityProfileConfiguration(Domain domain, String securityProfileCode) throws PModeException;
 
     /**
      * Creates the certificate alias in the form: partyName_securityProfile_certificatePurpose if security profiles are configured.
@@ -51,12 +33,11 @@ public interface SecurityProfileService {
     /**
      * Retrieves the Security Profile based on the Signature and Encryption Algorithms from the SoapMessage
      *
-     * @param signatureAlgorithm the signatureAlgorithm from the message
-     * @param encryptionAlgorithm the encryptionAlgorithm from the message
+     * @param securityProfileMetadata the signature and encryption details from the message
      * @throws SecurityProfileException is thrown when the signature algorithm and encryption algorithm do not match with a security profile
      * @return the determined Security Profile
      */
-    SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(SecurityProfileMetadata securityProfileMetadata) throws SecurityProfileException;
+    SecurityProfile getSecurityProfileBasedOnWSSecurityMetadata(SecurityProfileMetadata securityProfileMetadata) throws SecurityProfileException;
 
     /**
      * Retrieves the Security Profile Metadata from the security header node of the cxf SoapMessage. The SecurityProfile inside
@@ -74,6 +55,10 @@ public interface SecurityProfileService {
      * @return a list of ordered Security Profiles
      */
     List<SecurityProfile> getSecurityProfilesPriorityList(Domain domain);
+
+    List<SecurityProfileConfiguration> getSecurityProfileAliasConfigurations(Domain domain);
+
+    SecurityProfileConfiguration getDefaultRSASecurityProfileAliasConfiguration(Domain domain);
 
     SecurityProfile getSecurityProfileByName(Domain domain, String securityProfileName);
 

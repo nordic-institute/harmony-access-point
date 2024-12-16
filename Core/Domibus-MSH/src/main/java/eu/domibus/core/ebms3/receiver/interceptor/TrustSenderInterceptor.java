@@ -98,6 +98,8 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
     @Autowired
     private TokenReferenceExtractor tokenReferenceExtractor;
 
+
+
     public TrustSenderInterceptor() {
         super(false);
     }

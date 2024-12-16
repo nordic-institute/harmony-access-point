@@ -62,7 +62,6 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
         this.securityProfileHelper = securityProfileHelper;
     }
 
-    @Override
     public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(Domain domain, String securityProfileCode) throws PModeException {
         if (StringUtils.isBlank(securityProfileCode)) {
             LOG.debug("No security profile configuration found: provided code is null");
@@ -74,7 +73,6 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
     /**
      * {@inheritDoc}
      */
-    @Override
     public SecurityProfileConfiguration getSecurityProfileConfiguration(Domain domain, String securityProfileCode) throws SecurityProfileException {
         if (StringUtils.isBlank(securityProfileCode)) {
             throw new SecurityProfileException("No security profile configuration found: provided code is null");
@@ -129,7 +127,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
      * {@inheritDoc}
      */
     @Override
-    public SecurityProfile getSecurityProfileBasedOnMessageAlgorithms(SecurityProfileMetadata securityProfileMetadata) throws SecurityProfileException {
+    public SecurityProfile getSecurityProfileBasedOnWSSecurityMetadata(SecurityProfileMetadata securityProfileMetadata) throws SecurityProfileException {
         //TODO determine profile based on securityProfileMetadata
         return new SecurityProfile("rsa", "RSA", 1);
         /*if (signatureAlgorithm.equalsIgnoreCase(WSS4JConstants.RSA_SHA256) &&
@@ -218,6 +216,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
     }
 
 
+    @Override
     public List<SecurityProfileConfiguration> getSecurityProfileAliasConfigurations(Domain domain) {
         List<SecurityProfileConfiguration> result = new ArrayList<>();
 
@@ -232,9 +231,11 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
     }
 
 
-    protected SecurityProfileConfiguration getDefaultRSASecurityProfileAliasConfiguration(Domain domain) {
+    @Override
+    public SecurityProfileConfiguration getDefaultRSASecurityProfileAliasConfiguration(Domain domain) {
         SecurityProfileConfiguration result = new SecurityProfileConfiguration();
         result.legacyConfiguration(true);
+        result.domain(domain);
 
         //for the default profile we get the default values from the default RSA profile configuration
         final String securityProfilePropertyName = getSecurityProfilePropertyName("rsa");
@@ -283,6 +284,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
     protected SecurityProfileConfiguration getSecurityProfileConfiguration(Domain domain, SecurityProfile definedSecurityProfile) {
         SecurityProfileConfiguration result = new SecurityProfileConfiguration();
         result.securityProfile(definedSecurityProfile);
+        result.domain(domain);
 
         final String securityProfilePropertyName = getSecurityProfilePropertyName(definedSecurityProfile.getCode());
 

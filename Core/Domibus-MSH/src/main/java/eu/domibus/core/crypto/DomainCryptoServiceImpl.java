@@ -18,6 +18,7 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
 
@@ -206,6 +207,10 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
         return iamProvider.getTrustStore();
     }
 
+    @Override
+    public Crypto getCrypto() {
+        return iamProvider.getCrypto();
+    }
 
     @Override
     public boolean isCertificateChainValid(String alias) throws DomibusCertificateException {

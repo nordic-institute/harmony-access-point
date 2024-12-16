@@ -59,9 +59,10 @@ public class TruststoreResource extends TruststoreResourceBase {
                               DomibusConfigurationService domibusConfigurationService,
                               CertificateHelper certificateHelper,
                               KeystorePersistenceService keystorePersistenceService,
-                              SecurityProfileService securityProfileService) {
+                              SecurityProfileService securityProfileService,
+                              SecurityProfileProvider securityProfileProvider) {
         super(partyConverter, errorHandlerService, multiPartFileUtil, auditService, domainContextProvider, domibusConfigurationService,
-                certificateHelper, keystorePersistenceService, securityProfileService);
+                certificateHelper, keystorePersistenceService, securityProfileProvider, securityProfileService);
 
         this.multiDomainCertificateProvider = multiDomainCertificateProvider;
         this.domainProvider = domainProvider;
