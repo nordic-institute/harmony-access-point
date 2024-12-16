@@ -139,7 +139,7 @@ public class PayloadProfileValidator {
                 break;
             }
         }
-        if(payloadWithRegex.isPresent()){
+        if (profiled == null && payloadWithRegex.isPresent()) {
             Payload payload = payloadWithRegex.get();
             String payloadCid = StringUtils.trimToEmpty(payload.getCid());
             if (equalsIgnoreCaseAndRegex(payloadCid, cid)) {
