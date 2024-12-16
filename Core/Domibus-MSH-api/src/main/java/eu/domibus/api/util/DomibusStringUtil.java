@@ -1,12 +1,16 @@
 package eu.domibus.api.util;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SEND_MESSAGE_MESSAGE_ID_PATTERN;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_VALID_STRING_PATTERN;
+
 /**
  * @author Soumya Chandran
  * @since 5.1
  */
 public interface DomibusStringUtil {
 
-
+    String VALID_STRING_REGEX = DOMIBUS_VALID_STRING_PATTERN;
+    String MESSAGE_ID_PATTERN = DOMIBUS_SEND_MESSAGE_MESSAGE_ID_PATTERN;
     String unCamelCase(String str);
 
     boolean isStringLengthLongerThanDefaultMaxLength(String testString);
@@ -22,5 +26,9 @@ public interface DomibusStringUtil {
      * @return sanitized fileName
      */
     String sanitizeFileName(String fileName);
+
+    boolean isValidString(String name);
+
+    boolean isValidMessageId(String messageId);
 
 }

@@ -22,11 +22,7 @@ export class LandingPageGuard {
       return;
     }
 
-    const isAuthenticated = await this.securityService.isAuthenticated();
-    if (!isAuthenticated) {
-      return false;
-    }
-
+    // console.log('LandingPageGuard')
     const useMessagesPage = await this.propertiesService.useMessageLogLandingPage();
     if (useMessagesPage) {
       return true;

@@ -14,6 +14,29 @@ Release checklist:
 
 
 # Domibus upgrade information
+## Domibus 5.2 (from 5.1.6)
+                - Use new property domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS Msh requests
+                - Use new property domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests
+                - The property default.domibus.cacerts.download.enabled is no longer used
+                - Run the appropriate DB migration script(mysql-5.1-to-5.2-upgrade.ddl for MySQL or oracle-5.1-to-5.2-upgrade.ddl for Oracle)
+                - For multi-tenancy, run the appropriate DB migration script(mysql-5.1-to-5.2-multi-tenancy-upgrade.ddl for MySQL or oracle-5.1-to-5.2-multi-tenancy-upgrade.ddl for Oracle)
+                - In all eDeliveryAS4Policy xml files, the hardcoded algorithm suite name defined in AsymmetricBinding/Policy/AlgorithSuite/ (e.g Basic128GCMSha256MgfSha256) was replaced with the placeholder: ${algorithmSuitePlaceholder} which will be automatically replaced in code according to the security setup
+                - Replace/update all policy files that have the AsymmetricBinding/Policy/AlgorithSuite tag defined(e.g. eDeliveryAS4Policy.xml, eDeliveryAS4Policy_BST.xml, eDeliveryAS4Policy_BST_PKIP.xml,eDeliveryAS4Policy_IS.xml, signOnly.xml etc.) to accomodate this change
+                The policy xml config files can be found in the Domibus distribution inside the file domibus-msh-distribution-5.1.1-application_server_name-configuration.zip under the folder /policies or inside the file domibus-msh-distribution-5.1.1-application_server_name-full.zip under the folder domibus/conf/domibus/policies
+                - In case you have configured `clientAuthentication.xml` file you need to migrate the configuration in `dombus.properties` file under the properties starting with `domibus.security.tls` 
+                - In the pMode, Payload profile MaxSize refers now to the max size (in kB) of the sum of ALL payloads (now optional). 
+                    Payload size can be limited with Payload.maxSize (in kB). 
+                    Attachments in PayloadProfile are now optional. 
+                    Cid and MimeType allow regex value (ex: 'regex((cid):([A-Za-z0-9._-])*)') and only one Payload with regex definition is allowed per PayloadProfile
+                    Update your Payload profile and Payload in the pMode if needed.
+#### DSS only
+                - Replace the default DSS extension jar into "/domibus/conf/domibus/extensions/lib"
+                - The TLS truststore settings were moved in Domibus
+                    - Use domibus.security.tls.generic.truststore.location from domibus.properties instead of domibus.dss.ssl.trust.store.path from authentication-dss-extension.properties
+                    - Use domibus.security.tls.generic.truststore.password from domibus.properties instead of domibus.dss.ssl.trust.store.password from authentication-dss-extension.properties
+                    - Use domibus.security.tls.generic.truststore.type from domibus.properties instead of domibus.dss.ssl.trust.store.type from authentication-dss-extension.properties
+                    - Be sure domibus property domibus.security.tls.generic.use.cacerts is set to true to allow use of cacerts together with the TLS
+                    - Move any trusted certificates from DSS dss-tls-truststore.p12 to Domibus TLS Generic truststore 
 ## Domibus 5.1.6 (from 5.1.5)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
@@ -27,7 +50,6 @@ Release checklist:
                      wlstapi.cmd ../scripts/remove.py --property ../5.1.4-to-5.1.5-WeblogicRemoveJDBCDatasource.properties
                 - Execute the WLST API script import.py (from "/conf/domibus/scripts/upgrades") 5.1.4-to-5.1.5-WeblogicSingleServer.properties or 5.1.4-to-5.1.5-WeblogicCluster.properties to add the eDeliveryDs datasource with new configuration: 
                      wlstapi.cmd ../scripts/import.py --property ../5.1.4-to-5.1.5-WeblogicCluster.properties
-
 ## Domibus 5.1.4 (from 5.1.3)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Run the appropriate DB upgrade script (mysql-5.1.2-to-5.1.4-upgrade.ddl for MySQL or oracle-5.1.2-to-5.1.4-upgrade.ddl for Oracle)
@@ -708,4 +730,3 @@ Release checklist:
                 - Replace the Domibus war
                 - Replace the default plugins property files and jars into "conf/domibus/plugins/config" respectively into "/conf/domibus/plugins/lib"
                 - Replace the default dss extention jar into  "/conf/domibus/extensions/lib"
- 

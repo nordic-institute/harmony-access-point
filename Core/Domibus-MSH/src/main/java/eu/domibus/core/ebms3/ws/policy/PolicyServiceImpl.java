@@ -5,9 +5,13 @@ import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResourceType;
 import eu.domibus.core.cxf.DomibusBus;
 import eu.domibus.core.ebms3.ws.algorithm.DomibusAlgorithmSuite;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -24,7 +28,6 @@ import org.xml.sax.SAXException;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.*;
 import java.nio.charset.Charset;
-import java.nio.file.Files;
 import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -32,7 +35,7 @@ import java.util.stream.Collectors;
 /**
  * @author Arun Raj
  * @since 3.3
- *
+ * <p>
  * JIRA: EDELIVERY-6671 showed the {@link PolicyServiceImpl} has a runtime dependency to the bean algorithmSuiteLoader
  * ({@link eu.domibus.core.ebms3.ws.algorithm.DomibusAlgorithmSuiteLoader}).
  */
@@ -55,7 +58,7 @@ public class PolicyServiceImpl implements PolicyService {
     /**
      * To retrieve the domibus security policy xml from the specified location and create the Security Policy object.
      *
-     * @param location the policy xml file location
+     * @param location        the policy xml file location
      * @param securityProfile the current security profile
      * @return the security policy
      * @throws ConfigurationException if the policy xml cannot be read or parsed from the file
@@ -64,12 +67,17 @@ public class PolicyServiceImpl implements PolicyService {
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "policyCache", key = "#location + #securityProfile", sync = true)
     public Policy parsePolicy(final String location, final SecurityProfile securityProfile) throws ConfigurationException {
         final PolicyBuilder pb = domibusBus.getExtension(PolicyBuilder.class);
-        try (InputStream inputStream = Files.newInputStream(new File(domibusConfigurationService.getConfigLocation(), location).toPath());
-             InputStream inputStreamWithUpdatedPolicy = getAlgorithmSuiteInPolicy(inputStream, securityProfile)) {
+
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+        final DomibusResource policyResource = domibusConfigurationProvider.getResource(location, DomibusResourceType.DOMIBUS_SECURITY_POLICY);
+
+        try (final InputStream policyResourceInputStream = policyResource.getInputStream();
+             InputStream inputStreamWithUpdatedPolicy = getAlgorithmSuiteInPolicy(policyResourceInputStream, securityProfile)) {
             return pb.getPolicy(inputStreamWithUpdatedPolicy);
         } catch (IOException | ParserConfigurationException | SAXException e) {
             throw new ConfigurationException(e);
         }
+
     }
 
     private InputStream getAlgorithmSuiteInPolicy(InputStream inputStream, final SecurityProfile securityProfile) {

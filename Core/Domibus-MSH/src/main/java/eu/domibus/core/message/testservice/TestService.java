@@ -5,13 +5,13 @@ import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
 import eu.domibus.api.party.PartyService;
-import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.Agreement;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.error.ErrorLogEntry;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
+import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.monitoring.ConnectionMonitoringHelper;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -29,6 +29,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import javax.activation.DataHandler;
@@ -56,6 +57,8 @@ public class TestService {
 
     public static final String BACKEND_NAME = "TestService";
 
+    public static final String NO_PARTY_FOUND_WITH_ID_VALUE = "No Party found with id value [{}]";
+
     private final PModeProvider pModeProvider;
 
     private final MessageSubmitter messageSubmitter;
@@ -68,7 +71,7 @@ public class TestService {
 
     private final ErrorLogService errorLogService;
 
-    private final UserMessageService userMessageService;
+    private final UserMessageDeletionService deletionService;
 
     private final ConnectionMonitoringHelper connectionMonitoringHelper;
 
@@ -76,14 +79,14 @@ public class TestService {
 
     public TestService(PModeProvider pModeProvider, MessageSubmitter messageSubmitter, UserMessageLogDao userMessageLogDao,
                        UserMessageDao userMessageDao, SignalMessageDao signalMessageDao, ErrorLogService errorLogService,
-                       UserMessageService userMessageService, ConnectionMonitoringHelper connectionMonitoringHelper, PartyService partyService) {
+                       UserMessageDeletionService deletionService, ConnectionMonitoringHelper connectionMonitoringHelper, PartyService partyService) {
         this.pModeProvider = pModeProvider;
         this.messageSubmitter = messageSubmitter;
         this.userMessageLogDao = userMessageLogDao;
         this.userMessageDao = userMessageDao;
         this.signalMessageDao = signalMessageDao;
         this.errorLogService = errorLogService;
-        this.userMessageService = userMessageService;
+        this.deletionService = deletionService;
         this.connectionMonitoringHelper = connectionMonitoringHelper;
         this.partyService = partyService;
     }
@@ -136,6 +139,7 @@ public class TestService {
      * @return TestServiceMessageInfoRO
      * @throws TestServiceException
      */
+    @Transactional(readOnly = true)
     public TestServiceMessageInfoRO getLastTestSentWithErrors(String senderPartyId, String partyId) throws TestServiceException {
         TestServiceMessageInfoRO result = getLastTestSent(senderPartyId, partyId);
         if (result == null) {
@@ -159,17 +163,18 @@ public class TestService {
      * @return TestServiceMessageInfoRO
      * @throws TestServiceException
      */
+    @Transactional(readOnly = true)
     public TestServiceMessageInfoRO getLastTestSent(String senderPartyId, String partyId) {
         LOG.debug("Getting last sent test message for partyId [{}]", partyId);
 
         PartyId senderParty = partyService.getPartyIdByValue(senderPartyId);
         if (senderParty == null) {
-            LOG.debug("No Party found with id value [{}]", senderPartyId);
+            LOG.debug(NO_PARTY_FOUND_WITH_ID_VALUE, senderPartyId);
             return null;
         }
         PartyId party = partyService.getPartyIdByValue(partyId);
         if (party == null) {
-            LOG.debug("No Party found with id value [{}]", partyId);
+            LOG.debug(NO_PARTY_FOUND_WITH_ID_VALUE, partyId);
             return null;
         }
         UserMessage userMessage = userMessageDao.findLastTestMessageFromPartyToParty(senderParty, party);
@@ -192,6 +197,7 @@ public class TestService {
      * @return TestServiceMessageInfoRO
      * @throws TestServiceException
      */
+    @Transactional(readOnly = true)
     public TestServiceMessageInfoRO getLastTestReceivedWithErrors(String senderPartyId, String partyId, String userMessageId) throws TestServiceException {
         TestServiceMessageInfoRO result = getLastTestReceived(senderPartyId, partyId, userMessageId);
         if (result == null) {
@@ -211,6 +217,7 @@ public class TestService {
      * @param senderPartyId
      * @return TestServiceMessageInfoRO
      */
+    @Transactional(readOnly = true)
     public TestServiceMessageInfoRO getLastTestReceived(String senderPartyId, String partyId, String userMessageId) {
         LOG.debug("Getting last received signal for a test message from partyId [{}]", partyId);
 
@@ -226,12 +233,12 @@ public class TestService {
         } else {
             PartyId senderParty = partyService.getPartyIdByValue(senderPartyId);
             if (senderParty == null) {
-                LOG.debug("No Party found with id value [{}]", senderPartyId);
+                LOG.debug(NO_PARTY_FOUND_WITH_ID_VALUE, senderPartyId);
                 return null;
             }
             PartyId party = partyService.getPartyIdByValue(partyId);
             if (party == null) {
-                LOG.debug("No Party found with id value [{}]", partyId);
+                LOG.debug(NO_PARTY_FOUND_WITH_ID_VALUE, partyId);
                 return null;
             }
             signalMessage = signalMessageDao.findLastTestMessage(senderParty, party);
@@ -255,6 +262,7 @@ public class TestService {
         }
     }
 
+    @Transactional(readOnly = true)
     public TestErrorsInfoRO getErrorsDetails(String userMessageId) {
         TestErrorsInfoRO result;
         TestErrorsInfoRO errorDetails = getErrorsForMessage(userMessageId);
@@ -319,7 +327,7 @@ public class TestService {
         }
         return new TestErrorsInfoRO(
                 errorLogEntries.stream()
-                        .map(err -> new TestMessageErrorRo(err.getErrorCode().getErrorCodeName(), err.getErrorDetail()))
+                        .map(err -> new TestMessageErrorRo(err.getErrorCode(), err.getErrorDetail()))
                         .collect(Collectors.toList())
         );
     }
@@ -443,7 +451,7 @@ public class TestService {
                 .map(AbstractBaseEntity::getEntityId)
                 .collect(Collectors.toList());
         LOG.debug("Deleting messages with ids [{}]", toDelete);
-        userMessageService.deleteMessagesWithIDs(toDelete);
+        deletionService.deleteMessagesWithIDs(toDelete);
     }
 
 }

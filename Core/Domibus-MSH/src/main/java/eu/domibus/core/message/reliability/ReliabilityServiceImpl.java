@@ -4,6 +4,7 @@ import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -80,6 +81,8 @@ public class ReliabilityServiceImpl implements ReliabilityService {
     @Autowired
     protected NonRepudiationService nonRepudiationService;
 
+    @Autowired
+    protected SecurityProfileService securityProfileService;
 
     /**
      * {@inheritDoc}
@@ -88,8 +91,6 @@ public class ReliabilityServiceImpl implements ReliabilityService {
     @Transactional(propagation = Propagation.REQUIRED)
     public void handleReliability(UserMessage userMessage, UserMessageLog userMessageLog, final ReliabilityChecker.CheckResult reliabilityCheckResult, String requestRawXMLMessage, SOAPMessage responseSoapMessage, final ResponseResult responseResult, final LegConfiguration legConfiguration, final MessageAttempt attempt) {
         LOG.debug("Handling reliability");
-
-        final Boolean isTestMessage = userMessage.isTestMessage();
 
         switch (reliabilityCheckResult) {
             case OK:

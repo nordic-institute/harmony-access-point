@@ -1,9 +1,14 @@
 <?xml version="1.1" encoding="UTF-8" standalone="no"?>
 <databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.15.xsd">
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
     <!-- IMPORTANT: this is the full script, add your changes inside in the right section -->
+
+    <!--
+        IMPORTANT:
+            This file is used for the integration tests (H2 database). Make the same changes in the domibus-sql repo.
+    -->
 
     <!-- properties - to be used in column definitions -->
     <include file="common/changelog-properties-v2.xml" relativeToChangelogFile="true"/>
@@ -45,6 +50,7 @@
             <column name="MESSAGE_ID" type="VARCHAR(255)">
                 <constraints nullable="false"/>
             </column>
+            <column name="MESSAGE_ENTITY_ID" type="BIGINT"/>
             <column name="CONVERSATION_ID" type="VARCHAR(255)"/>
             <column name="REF_TO_MESSAGE_ID" type="VARCHAR(255)"/>
             <column name="FROM_PARTY_ID" type="VARCHAR(255)"/>
@@ -81,7 +87,7 @@
                 <constraints nullable="true"/>
             </column>
             <column name="MESSAGE_ENTITY_ID" type="BIGINT">
-                <constraints nullable="true"/>
+                <constraints nullable="false"/>
             </column>
             <column name="FINAL_RECIPIENT" type="VARCHAR(255)"/>
             <column name="ORIGINAL_SENDER" type="VARCHAR(255)"/>
@@ -760,6 +766,7 @@
             <column name="ID_PK" type="BIGINT" autoIncrement="true">
                 <constraints primaryKey="true" primaryKeyName="PK_PART_INFO"/>
             </column>
+            <column name="PAYLOAD_MANAGER_SPI" type="VARCHAR(255)"/>
             <column name="BINARY_DATA" type="LONGBLOB"/>
             <column name="DESCRIPTION_LANG" type="VARCHAR(255)"/>
             <column name="DESCRIPTION_VALUE" type="VARCHAR(255)"/>
@@ -1365,6 +1372,9 @@
             <column name="PASSWORD" type="VARCHAR(255)"/>
             <column name="USERNAME" type="VARCHAR(255)"/>
             <column name="FK_BUSINESSPROCESS" type="BIGINT"/>
+            <column name="DYNAMIC" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
@@ -1381,7 +1391,7 @@
         <createIndex indexName="IDX_FK_PARTY_BP" tableName="TB_PM_PARTY">
             <column name="FK_BUSINESSPROCESS"/>
         </createIndex>
-
+        <addUniqueConstraint columnNames="NAME" constraintName="UK_PM_PARTY_NAME" tableName="TB_PM_PARTY"/>
 
         <createTable tableName="TB_PM_CONFIGURATION">
             <column name="ID_PK" type="BIGINT" autoIncrement="true">
@@ -1389,6 +1399,10 @@
             </column>
             <column name="FK_BUSINESSPROCESSES" type="BIGINT"/>
             <column name="FK_PARTY" type="BIGINT"/>
+            <column name="VERSION" type="INT" defaultValueNumeric="0" remarks="Used for optimistic locking mechanism" >
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSION_SUPPORT" type="VARCHAR(255)" remarks="Used for optimistic locking mechanism"/>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
@@ -1492,6 +1506,7 @@
             </column>
             <column name="MODIFICATION_TIME" type="TIMESTAMP"/>
             <column name="MODIFIED_BY" type="VARCHAR(255)"/>
+            <column name="DEFAULT_ERROR_HANDLING" type="BOOLEAN"/>
         </createTable>
         <addForeignKeyConstraint baseColumnNames="FK_BUSINESSPROCESS" baseTableName="TB_PM_ERROR_HANDLING"
                                  constraintName="FK_ERROR_HANDLING_BP" deferrable="false"
@@ -1742,7 +1757,7 @@
                                  referencedColumnNames="ID_PK" referencedTableName="TB_PM_PROCESS"/>
         <addForeignKeyConstraint baseColumnNames="PARTY_FK" baseTableName="TB_PM_JOIN_PROCESS_INIT_PARTY"
                                  constraintName="FK_JOIN_INIT_PARTY" deferrable="false"
-                                 initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"
+                                 initiallyDeferred="false" onDelete="CASCADE" onUpdate="RESTRICT"
                                  referencedColumnNames="ID_PK" referencedTableName="TB_PM_PARTY"/>
         <createIndex indexName="IDX_FK_JOIN_INIT_PARTY_PRS" tableName="TB_PM_JOIN_PROCESS_INIT_PARTY">
             <column name="PROCESS_FK"/>
@@ -1867,6 +1882,12 @@
             <column name="RETENTION_UNDOWNLOADED" type="INT"/>
             <column name="RETENTION_SENT"
                     remarks="Retention time for sent messages (both send success and send failure)" type="INT"
+                    defaultValueNumeric="-1"/>
+            <column name="RETENTION_SENT_SUCCESS"
+                    remarks="Retention time for sent success (acknowledged) messages" type="INT"
+                    defaultValueNumeric="-1"/>
+            <column name="RETENTION_SENT_FAILURE"
+                    remarks="Retention time for sent failure messages" type="INT"
                     defaultValueNumeric="-1"/>
             <column name="DELETE_MESSAGE_METADATA"
                     remarks="Specifies whether the message metadata should be deleted or not." type="BOOLEAN"
@@ -2093,7 +2114,7 @@
         </createTable>
         <addForeignKeyConstraint baseColumnNames="PARTY_FK" baseTableName="TB_PM_JOIN_PROCESS_RESP_PARTY"
                                  constraintName="FK_JOIN_PROC_RESP_PARTY" deferrable="false"
-                                 initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"
+                                 initiallyDeferred="false" onDelete="CASCADE" onUpdate="RESTRICT"
                                  referencedColumnNames="ID_PK" referencedTableName="TB_PM_PARTY"/>
         <addForeignKeyConstraint baseColumnNames="PROCESS_FK" baseTableName="TB_PM_JOIN_PROCESS_RESP_PARTY"
                                  constraintName="FK_JN_PROC_RESP_PRT_PROC" deferrable="false"
@@ -2217,6 +2238,8 @@
             <column name="PASSWORD_MOD" type="BOOLEAN"/>
             <column name="USERNAME" type="VARCHAR(255)"/>
             <column name="USERNAME_MOD" type="BOOLEAN"/>
+            <column name="DYNAMIC" type="BOOLEAN"/>
+            <column name="DYNAMIC_MOD" type="BOOLEAN"/>
         </createTable>
         <addForeignKeyConstraint baseColumnNames="REV" baseTableName="TB_PM_PARTY_AUD" constraintName="FK_PARTY_AUD_REV"
                                  deferrable="false" initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"
@@ -2267,7 +2290,7 @@
         </createTable>
         <addForeignKeyConstraint baseColumnNames="FK_PARTY" baseTableName="TB_PM_PARTY_IDENTIFIER"
                                  constraintName="FK_PARTY_IDENT_PARTY" deferrable="false"
-                                 initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"
+                                 initiallyDeferred="false" onDelete="CASCADE" onUpdate="RESTRICT"
                                  referencedColumnNames="ID_PK" referencedTableName="TB_PM_PARTY"/>
         <addForeignKeyConstraint baseColumnNames="FK_PARTY_ID_TYPE" baseTableName="TB_PM_PARTY_IDENTIFIER"
                                  constraintName="FK_PARTY_IDENT_ID_TYPE" deferrable="false"
@@ -3156,6 +3179,12 @@
             /
             ALTER TABLE TB_VERSION
                 ADD CONSTRAINT PK_TB_VERSION PRIMARY KEY (ID_PK)
+            /
+            ALTER TABLE TB_USER_ROLES_AUD
+                ADD ID_PK NUMBER(38, 0) GENERATED BY DEFAULT ON NULL AS IDENTITY
+            /
+            ALTER TABLE TB_USER_ROLES_AUD
+                ADD CONSTRAINT PK_TB_USER_ROLES_AUD PRIMARY KEY (ID_PK)
         </sql>
     </changeSet>
 
@@ -3205,6 +3234,20 @@
             <column name="ID_PK" type="BIGINT" autoIncrement="true">
                 <constraints primaryKey="true" primaryKeyName="PK_TB_VERSION"/>
             </column>
+        </addColumn>
+        <addColumn tableName="TB_USER_ROLES_AUD">
+            <column name="ID_PK" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="PK_TB_USER_ROLES_AUD"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet dbms="h2" author="perpion" id="EDELIVERY-14266">
+        <addColumn tableName="TB_PM_JOIN_PROCESS_INIT_PARTY">
+            <column name="ID_PK" type="BIGINT" autoIncrement="true"/>
+        </addColumn>
+        <addColumn tableName="TB_PM_JOIN_PROCESS_RESP_PARTY">
+            <column name="ID_PK" type="BIGINT" autoIncrement="true"/>
         </addColumn>
     </changeSet>
 </databaseChangeLog>

@@ -16,10 +16,9 @@ import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.ParameterMode;
-import javax.persistence.Query;
-import javax.persistence.StoredProcedureQuery;
-import javax.persistence.TypedQuery;
+import javax.persistence.*;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -33,9 +32,13 @@ public class UserMessageDao extends BasicDao<UserMessage> {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageDao.class);
 
     private static final String GROUP_ID = "GROUP_ID";
+    public static final String PARTY_ID = "PARTY_ID";
+    public static final String SENDER_PARTY_ID = "SENDER_PARTY_ID";
+    public static final String ACTION_ID = "ACTION_ID";
 
     public static final String MSH_ROLE = "MSH_ROLE";
     public static final String PARTIES = "PARTIES";
+
 
     private final MessageStatusDao messageStatusDao;
 
@@ -50,7 +53,7 @@ public class UserMessageDao extends BasicDao<UserMessage> {
         this.partyIdDao = partyIdDao;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public UserMessage findByEntityId(Long entityId) {
         final UserMessage userMessage = super.read(entityId);
 
@@ -87,7 +90,8 @@ public class UserMessageDao extends BasicDao<UserMessage> {
 
         final TypedQuery<UserMessage> query = this.em.createNamedQuery("UserMessage.findByMessageIdAndRole", UserMessage.class);
         query.setParameter("MESSAGE_ID", messageId);
-        query.setParameter(MSH_ROLE, mshRoleDao.findByValue(mshRole));
+        MSHRoleEntity roleEntity = mshRoleDao.findByValue(mshRole);
+        query.setParameter("MSH_ROLE", roleEntity);
         final UserMessage userMessage = DataAccessUtils.singleResult(query.getResultList());
         if (userMessage != null) {
             initializeChildren(userMessage);
@@ -121,9 +125,11 @@ public class UserMessageDao extends BasicDao<UserMessage> {
         return DataAccessUtils.singleResult(query.getResultList());
     }
 
-    public List<UserMessage> findUserMessageByGroupId(final String groupId) {
+    public List<UserMessage> findUserMessageByGroupId(final String groupId, MSHRole mshRole) {
         final TypedQuery<UserMessage> query = this.em.createNamedQuery("UserMessage.findUserMessageByGroupId", UserMessage.class);
         query.setParameter(GROUP_ID, groupId);
+        MSHRoleEntity roleEntity = mshRoleDao.findByValue(mshRole);
+        query.setParameter(MSH_ROLE, roleEntity);
         return query.getResultList();
     }
 
@@ -149,12 +155,29 @@ public class UserMessageDao extends BasicDao<UserMessage> {
         return partitions;
     }
 
+ @Transactional
+ public List<String> findEmptyPartitionNames(List<String> partitionNames) {
+     List<String> emptyPartitionNames = new ArrayList<>();
+     for (String partitionName : partitionNames) {
+         String sqlString = "SELECT COUNT(*) FROM TB_USER_MESSAGE PARTITION ($PARTITION) ";
+         sqlString = sqlString.replace("$PARTITION", partitionName);
+         final Query countQuery = em.createNativeQuery(sqlString);
+         int count = ((BigDecimal) countQuery.getSingleResult()).intValue();
+         if (count == 0) {
+             LOG.debug("Partition [{}] is empty", partitionName);
+             emptyPartitionNames.add(partitionName);
+         }
+     }
+     return emptyPartitionNames;
+ }
+
+
     @Timer(clazz = UserMessageDao.class, value = "dropPartition")
     @Counter(clazz = UserMessageDao.class, value = "dropPartition")
     @Transactional
     public void dropPartitions(String partitionNames) {
         // enhanced method to use a string containing a comma separated list of partition to be dropped
-        StoredProcedureQuery query = em.createStoredProcedureQuery("DROP_PARTITION")
+        StoredProcedureQuery query = em.createStoredProcedureQuery("PARTITIONS_TSID.DROP_PARTITION")
                 .registerStoredProcedureParameter(
                         "partition_name",
                         String.class,
@@ -250,4 +273,17 @@ public class UserMessageDao extends BasicDao<UserMessage> {
         return query;
     }
 
+    /**
+     * Update the message id of the user messages with the old message id
+     * This method is only used for the test cases
+     */
+    @Transactional
+    public int updateMessageId(String oldMessageId, MSHRole mshRole, String newMessageId) {
+        final Query query = em.createNamedQuery("UserMessage.updateMessageId");
+        MSHRoleEntity roleEntity = mshRoleDao.findByValue(mshRole);
+        query.setParameter("MSH_ROLE_ID_FK", roleEntity.getEntityId());
+        query.setParameter("OLD_MESSAGE_ID", oldMessageId);
+        query.setParameter("NEW_MESSAGE_ID", newMessageId);
+        return query.executeUpdate();
+    }
 }

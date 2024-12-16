@@ -1,19 +1,17 @@
 package eu.domibus.ext.rest;
 
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.MessageDaoTestUtil;
-import eu.domibus.core.payload.persistence.DatabasePayloadPersistence;
 import eu.domibus.core.spi.validation.UserMessageValidatorSpi;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -26,6 +24,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
+import static eu.domibus.core.spi.payload.DomibusPayloadManagerSpi.DOMIBUS_DATABASE_SPI;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -33,7 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 
-public class UserMessagePayloadExtResourceIT extends AbstractIT {
+public class UserMessagePayloadExtResourceIT extends AbstractTomcatTestIT {
 
     public static final String TEST_ENDPOINT_DOWNLOAD_PAYLOAD_IDS = "/ext/messages/ids/{messageEntityId}/payloads/{cid}";
     public static final String TEST_ENDPOINT_DOWNLOAD_PAYLOAD_MESSAGE_IDS = "/ext/messages/{messageId}/payloads/{cid}";
@@ -52,8 +51,8 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
     @Autowired
     private WebApplicationContext webAppContext;
 
-    @Autowired
-    DatabasePayloadPersistence databasePayloadPersistence;
+   /* @Autowired
+    NotUsedDatabasePayloadPersistence databasePayloadPersistence;*/
 
     @Autowired
     UserMessageService userMessageService;
@@ -61,9 +60,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
     @Autowired
     PartInfoService partInfoService;
 
-    public ObjectMapper objectMapper = new ObjectMapper();
-
-    @Before
+    @BeforeEach
     public void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(webAppContext)
                 .build();
@@ -80,7 +77,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
 
         mockMvc.perform(multipart("/ext/messages/payloads/validation")
                         .file(file)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
@@ -94,25 +91,26 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
         String cid = "message";
         String content = "hello world";
 
-        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageLog("myMessage", new Date());
+        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog("myMessage", new Date());
         UserMessage userMessage = userMessageService.getByMessageEntityId(userMessageLog.getEntityId());
 
         PartInfo partInfo = new PartInfo();
         partInfo.setHref("cid:" + cid);
         partInfo.setBinaryData(content.getBytes(StandardCharsets.UTF_8));
         partInfo.setMime("application/text");
+        partInfo.setPayloadManagerSPI(DOMIBUS_DATABASE_SPI);
         partInfo.loadBinary();
         partInfoService.create(partInfo, userMessage);
 
 
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_DOWNLOAD_PAYLOAD_MESSAGE_IDS, userMessage.getMessageId(), cid)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
         String resultContent = result.getResponse().getContentAsString();
-        Assert.assertEquals(content, resultContent);
+        Assertions.assertEquals(content, resultContent);
     }
 
     @Test
@@ -122,7 +120,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
         String cid = "message";
 
         mockMvc.perform(get(TEST_ENDPOINT_DOWNLOAD_PAYLOAD_MESSAGE_IDS, "notFound", cid)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().isNotFound())
                 .andReturn();
@@ -135,25 +133,26 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
         String cid = "message";
         String content = "hello world";
 
-        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageLog("myMessage", new Date());
+        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog("myMessage", new Date());
         UserMessage userMessage = userMessageService.getByMessageEntityId(userMessageLog.getEntityId());
 
         PartInfo partInfo = new PartInfo();
         partInfo.setHref("cid:" + cid);
         partInfo.setBinaryData(content.getBytes(StandardCharsets.UTF_8));
         partInfo.setMime("application/text");
+        partInfo.setPayloadManagerSPI(DOMIBUS_DATABASE_SPI);
         partInfo.loadBinary();
         partInfoService.create(partInfo, userMessage);
 
 
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_DOWNLOAD_PAYLOAD_IDS, userMessage.getEntityId(), cid)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
         String resultContent = result.getResponse().getContentAsString();
-        Assert.assertEquals(content, resultContent);
+        Assertions.assertEquals(content, resultContent);
     }
 
     @Test
@@ -163,7 +162,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
         String cid = "message";
 
         mockMvc.perform(get(TEST_ENDPOINT_DOWNLOAD_PAYLOAD_IDS, 16546546L, cid)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().isNotFound())
                 .andReturn();
@@ -176,7 +175,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
         String cid = "message";
         String content = "hello world";
 
-        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageLog("myMessage", new Date());
+        final UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog("myMessage", new Date());
         UserMessage userMessage = userMessageService.getByMessageEntityId(userMessageLog.getEntityId());
 
         PartInfo partInfo = new PartInfo();
@@ -188,14 +187,14 @@ public class UserMessagePayloadExtResourceIT extends AbstractIT {
 
 
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_DOWNLOAD_PAYLOAD_IDS, userMessage.getEntityId(), cid)
-                        .with(httpBasic("user", TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic("user", TEST_ADMIN_PASSWORD))
                 )
                 .andExpect(status().is4xxClientError())
                 .andReturn();
         // then
         String contentResult = result.getResponse().getContentAsString();
         Exception resultList = objectMapper.readValue(contentResult, Exception.class);
-        Assert.assertTrue(resultList.getMessage()
+        Assertions.assertTrue(resultList.getMessage()
                 .contains("You are not allowed to handle this message [myMessage]. You are authorized as [urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1]"));
     }
 }

@@ -1,12 +1,12 @@
 package eu.domibus.common.dao.security;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.user.ui.User;
 import eu.domibus.core.user.ui.UserDao;
 import eu.domibus.core.user.ui.UserRole;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,13 +21,13 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Thomas Dussart, Ion Perpegel
  * @since 3.3
  */
-public class UserDaoImplTestIT extends AbstractIT {
+public class UserDaoImplTestIT extends AbstractTomcatTestIT {
     @Autowired
     private UserDao userDao;
 

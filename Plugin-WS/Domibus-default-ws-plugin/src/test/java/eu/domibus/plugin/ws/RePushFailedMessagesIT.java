@@ -1,18 +1,21 @@
 package eu.domibus.plugin.ws;
 
 
+import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
+import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.MessagingService;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ws.generated.RePushFailedMessagesFault;
 import eu.domibus.plugin.ws.generated.body.RePushFailedMessagesRequest;
+import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
 import eu.domibus.test.DomibusConditionUtil;
 import eu.domibus.test.PModeUtil;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,12 +23,14 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.DOMAIN_ENABLED;
+
 /**
  * @author Soumya Chandran
  * @since 5.1
  */
 @Transactional
-public class RePushFailedMessagesIT extends AbstractBackendWSIT {
+public class RePushFailedMessagesIT extends AbstractWSPluginTestIT {
 
     @Autowired
     MessagingService messagingService;
@@ -42,10 +47,13 @@ public class RePushFailedMessagesIT extends AbstractBackendWSIT {
     @Autowired
     SoapSampleUtil soapSampleUtil;
 
-    @Before
-    public void before() throws IOException, XmlProcessingException {
+    @Autowired
+    WSPluginPropertyManager wsPluginPropertyManager;
+
+    @BeforeEach
+    public void before(WireMockRuntimeInfo wmRuntimeInfo) throws IOException, XmlProcessingException {
         domibusConditionUtil.waitUntilDatabaseIsInitialized();
-        pModeUtil.uploadPmode(wireMockRule.port());
+        pModeUtil.uploadPmode(wmRuntimeInfo.getHttpPort());
     }
 
     @Test
@@ -56,10 +64,10 @@ public class RePushFailedMessagesIT extends AbstractBackendWSIT {
         RePushFailedMessagesRequest rePushRequest = createRePushFailedMessagesRequest(messageIds);
         try {
             webServicePluginInterface.rePushFailedMessages(rePushRequest);
-            Assert.fail();
+            Assertions.fail();
         } catch (RePushFailedMessagesFault rePushFault) {
             String message = "Invalid Message Id. ";
-            Assert.assertEquals(message, rePushFault.getMessage());
+            Assertions.assertEquals(message, rePushFault.getMessage());
         }
     }
 
@@ -71,10 +79,10 @@ public class RePushFailedMessagesIT extends AbstractBackendWSIT {
         RePushFailedMessagesRequest rePushRequest = createRePushFailedMessagesRequest(messageIds);
         try {
             webServicePluginInterface.rePushFailedMessages(rePushRequest);
-            Assert.fail();
+            Assertions.fail();
         } catch (RePushFailedMessagesFault rePushFault) {
             String message = "Message ID is empty";
-            Assert.assertEquals(message, rePushFault.getMessage());
+            Assertions.assertEquals(message, rePushFault.getMessage());
         }
     }
 
@@ -86,10 +94,10 @@ public class RePushFailedMessagesIT extends AbstractBackendWSIT {
         RePushFailedMessagesRequest rePushRequest = createRePushFailedMessagesRequest(messageIds);
         try {
             webServicePluginInterface.rePushFailedMessages(rePushRequest);
-            Assert.fail();
+            Assertions.fail();
         } catch (RePushFailedMessagesFault rePushFault) {
             String message = "Invalid Message Id. ";
-            Assert.assertEquals(message, rePushFault.getMessage());
+            Assertions.assertEquals(message, rePushFault.getMessage());
         }
     }
 
@@ -97,5 +105,16 @@ public class RePushFailedMessagesIT extends AbstractBackendWSIT {
         RePushFailedMessagesRequest rePushRequest = new RePushFailedMessagesRequest();
         rePushRequest.getMessageID().addAll(messageIds);
         return rePushRequest;
+    }
+
+    @Test
+    public void testDisableDomain() {
+        try {
+            wsPluginPropertyManager.setKnownPropertyValue(DOMAIN_ENABLED, "false");
+            Assertions.fail();
+        } catch (DomibusPropertyException ex) {
+            Assertions.assertEquals("Cannot disable the plugin [backendWSPlugin] on domain [default] because there won't remain any enabled plugins.",
+                    ex.getCause().getMessage());
+        }
     }
 }

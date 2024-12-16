@@ -64,7 +64,7 @@ public class MessageStatusDao extends SingleValueDictionaryDao<MessageStatusEnti
                 .collect(Collectors.toList());
     }
 
-    private MessageStatusEntity getEntity(Object messageStatus) {
+    public MessageStatusEntity getEntity(Object messageStatus) {
         TypedQuery<MessageStatusEntity> query = em.createNamedQuery("MessageStatusEntity.findByStatus", MessageStatusEntity.class);
         query.setParameter("MESSAGE_STATUS", messageStatus);
         query.setParameter("DOMAIN", domainProvider.getCurrentDomain().getCode());

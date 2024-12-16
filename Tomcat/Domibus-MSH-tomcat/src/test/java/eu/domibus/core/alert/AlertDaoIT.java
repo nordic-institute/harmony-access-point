@@ -1,8 +1,11 @@
 package eu.domibus.core.alert;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.alerts.AlertLevel;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.common.ErrorCode;
 import eu.domibus.core.alerts.dao.AlertDao;
 import eu.domibus.core.alerts.dao.EventDao;
 import eu.domibus.core.alerts.model.common.AlertCriteria;
@@ -14,26 +17,27 @@ import eu.domibus.core.alerts.model.persist.Event;
 import eu.domibus.core.alerts.model.persist.StringEventProperty;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * @author Thomas Dussart
  * @since 4.0
  */
 @Transactional
-public class AlertDaoIT extends AbstractIT {
+public class AlertDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(AlertDaoIT.class);
 
@@ -46,7 +50,7 @@ public class AlertDaoIT extends AbstractIT {
     @Autowired
     private DateUtil dateUtil;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         createAlert("blue_gw", "red_gw", false, null);
         createAlert("blue_gw", "red_gw", true, null);

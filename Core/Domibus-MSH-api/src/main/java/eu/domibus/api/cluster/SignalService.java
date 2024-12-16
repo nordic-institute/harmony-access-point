@@ -1,5 +1,6 @@
 package eu.domibus.api.cluster;
 
+import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 
 import java.util.List;
@@ -75,9 +76,14 @@ public interface SignalService {
     void signalClear2LCCaches();
 
     /**
-     * Signals the change of the TLS truststore
+     * Signals the change of the TLS MSH truststore
      */
-    void signalTLSTrustStoreUpdate(Domain currentDomain);
+    void signalTLSTrustStoreUpdate(Domain domain);
+
+    /**
+     * Signals the change of the TLS Generic truststore
+     */
+    void signalTLSGenericTrustStoreUpdate(Domain domain);
 
     /**
      * signals that domains were added to other servers in the cluster
@@ -87,4 +93,6 @@ public interface SignalService {
     void signalKeyStoreUpdate(Domain domain);
 
     void signalDomainsRemoved(String domainCode);
+
+    void signalPModePartyAdded(String name);
 }

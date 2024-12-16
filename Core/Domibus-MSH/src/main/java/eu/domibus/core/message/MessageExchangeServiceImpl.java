@@ -4,41 +4,44 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.jms.JMSManager;
-import eu.domibus.api.jms.JMSMessageBuilder;
-import eu.domibus.api.model.*;
+import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.MessageStatusEntity;
+import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.reliability.ReliabilityException;
+import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.ChainCertificateInvalidException;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.usermessage.UserMessageService;
+import eu.domibus.common.model.configuration.Identifier;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.generator.id.MessageIdGenerator;
-import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
-import eu.domibus.core.message.pull.*;
+import eu.domibus.core.message.pull.MpcService;
+import eu.domibus.core.message.pull.PullContext;
+import eu.domibus.core.message.pull.PullMessageService;
+import eu.domibus.core.message.pull.PullProcessValidator;
+import eu.domibus.core.metrics.Counter;
+import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.core.pulling.PullRequest;
-import eu.domibus.core.pulling.PullRequestDao;
-import eu.domibus.core.crypto.SecurityProfileService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.neethi.Policy;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.Queue;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
@@ -50,10 +53,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING;
-import static eu.domibus.core.message.pull.PullContext.*;
-import static eu.domibus.jms.spi.InternalJMSConstants.PULL_MESSAGE_QUEUE;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
  * @author Thomas Dussart
@@ -66,61 +66,59 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageExchangeServiceImpl.class);
 
-    @Autowired
-    UserMessageDao userMessageDao;
+    private final UserMessageService userMessageService;
 
-    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    @Autowired
-    @Qualifier(PULL_MESSAGE_QUEUE)
-    private Queue pullMessageQueue;
+    private final PullProcessValidator pullProcessValidator;
 
-    @Autowired
-    protected JMSManager jmsManager;
+    private final PModeProvider pModeProvider;
 
-    @Autowired
-    private UserMessageRawEnvelopeDao rawEnvelopeLogDao;
+    private final PolicyService policyService;
 
-    @Autowired
-    private PullProcessValidator pullProcessValidator;
+    protected final MultiDomainCryptoService multiDomainCertificateProvider;
 
-    @Autowired
-    private PModeProvider pModeProvider;
+    protected final CertificateService certificateService;
 
-    @Autowired
-    private PolicyService policyService;
+    protected final DomainContextProvider domainProvider;
 
-    @Autowired
-    protected MultiDomainCryptoService multiDomainCertificateProvider;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    @Autowired
-    protected CertificateService certificateService;
+    private final PullMessageService pullMessageService;
 
-    @Autowired
-    protected DomainContextProvider domainProvider;
+    private final MpcService mpcService;
 
-    @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
+    protected final MessageStatusDao messageStatusDao;
 
-    @Autowired
-    private PullMessageService pullMessageService;
+    protected final MessageIdGenerator messageIdGenerator;
 
-    @Autowired
-    private MpcService mpcService;
+    protected final SecurityProfileService securityProfileService;
 
-    @Autowired
-    private PullFrequencyHelper pullFrequencyHelper;
-
-    @Autowired
-    protected MessageStatusDao messageStatusDao;
-
-    @Autowired
-    protected PullRequestDao pullRequestDao;
-
-    @Autowired
-    protected MessageIdGenerator messageIdGenerator;
-
-    @Autowired
-    protected SecurityProfileService securityProfileService;
+    public MessageExchangeServiceImpl(PModeProvider pModeProvider,
+                                      UserMessageService userMessageService,
+                                      PullProcessValidator pullProcessValidator,
+                                      PolicyService policyService,
+                                      MultiDomainCryptoService multiDomainCertificateProvider,
+                                      CertificateService certificateService,
+                                      MessageIdGenerator messageIdGenerator,
+                                      DomainContextProvider domainProvider,
+                                      DomibusPropertyProvider domibusPropertyProvider,
+                                      SecurityProfileService securityProfileService,
+                                      PullMessageService pullMessageService,
+                                      MpcService mpcService,
+                                      MessageStatusDao messageStatusDao) {
+        this.pModeProvider = pModeProvider;
+        this.userMessageService = userMessageService;
+        this.pullProcessValidator = pullProcessValidator;
+        this.policyService = policyService;
+        this.multiDomainCertificateProvider = multiDomainCertificateProvider;
+        this.certificateService = certificateService;
+        this.messageIdGenerator = messageIdGenerator;
+        this.domainProvider = domainProvider;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.securityProfileService = securityProfileService;
+        this.pullMessageService = pullMessageService;
+        this.mpcService = mpcService;
+        this.messageStatusDao = messageStatusDao;
+    }
 
     /**
      * {@inheritDoc}
@@ -161,11 +159,11 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
      * {@inheritDoc}
      */
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public MessageStatusEntity retrieveMessageRestoreStatus(final String messageId, MSHRole role) {
-        final UserMessage userMessage = userMessageDao.findByMessageId(messageId, role);
+        final UserMessage userMessage = userMessageService.getByMessageId(messageId, role);
         try {
-            if (forcePullOnMpc(userMessage)) {
+            if (pullMessageService.isPull(userMessage)) {
                 return messageStatusDao.findOrCreate(MessageStatus.READY_TO_PULL);
             }
             MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
@@ -181,6 +179,8 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
      */
     @Override
     @Transactional
+    @Timer(clazz = MessageExchangeServiceImpl.class, value = "initiatePullRequest")
+    @Counter(clazz = MessageExchangeServiceImpl.class, value = "initiatePullRequest")
     public void initiatePullRequest() {
         initiatePullRequest(null);
     }
@@ -204,19 +204,43 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
         }
 
         final List<Process> validPullProcesses = getValidProcesses(pullProcesses);
-        final Set<String> mpcNames = validPullProcesses.stream()
-                .flatMap(pullProcess -> pullProcess.getLegs().stream().map(leg -> leg.getDefaultMpc().getName()))
-                .collect(Collectors.toSet());
-        pullFrequencyHelper.setMpcNames(mpcNames);
 
-        final Integer maxPullRequestNumber = pullFrequencyHelper.getTotalPullRequestNumberPerJobCycle();
-        if (pause(maxPullRequestNumber)) {
+        pullMessageService.addMpcToFrequencyHelper(validPullProcesses);
+
+        if (pullMessageService.pausePullingSystem()) {
+            return;
+        }
+
+        initiateSendPullRequestForMpc(validPullProcesses,mpc, initiator);
+    }
+
+    private void initiateSendPullRequestForMpc(final List<Process> validPullProcesses, String mpc, Party initiator) {
+        SecurityProfile securityProfile = null;
+        boolean areMultipleLegsDifferentSecurityProfilesSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (areMultipleLegsDifferentSecurityProfilesSupported) {
+            securityProfile = securityProfileService.getHighestRankingConfiguredSecurityProfile();
+        }
+        SecurityProfile finalSecurityProfile = securityProfile;
+        if (areMultipleLegsDifferentSecurityProfilesSupported) {
+            validPullProcesses.forEach(pullProcess ->
+                    pullProcess.getLegs().stream().
+                            forEach(legConfiguration ->
+                            {
+                                if (legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(finalSecurityProfile)) {
+                                    LOG.debug("Pull request initiated with multiple legs support for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}], security [{}], and security profile [{}]  ",
+                                            mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName(), finalSecurityProfile);
+                                    sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
+                                }
+                            }));
             return;
         }
         validPullProcesses.forEach(pullProcess ->
                 pullProcess.getLegs().stream().filter(distinctByKey(LegConfiguration::getDefaultMpc)).
                         forEach(legConfiguration ->
-                                preparePullRequestForMpc(mpc, initiator, pullProcess, legConfiguration)));
+                                {
+                                    LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
+                                            mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName());
+                                    sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);}));
     }
 
     private List<Process> getValidProcesses(List<Process> pullProcesses) {
@@ -232,17 +256,14 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
         return validPullProcesses;
     }
 
-    private void preparePullRequestForMpc(String mpc, Party initiator, Process pullProcess, LegConfiguration legConfiguration) {
+    private void sendPullRequestForMpc(String mpc, Party initiator, Process pullProcess, LegConfiguration legConfiguration) {
         for (Party responder : pullProcess.getResponderParties()) {
             String mpcQualifiedName = legConfiguration.getDefaultMpc().getQualifiedName();
             if (mpc != null && !mpc.equals(mpcQualifiedName)) {
                 continue;
             }
-            //@thom remove the pullcontext from here.
-            PullContext pullContext = new PullContext(pullProcess,
-                    responder,
-                    mpcQualifiedName);
-            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(pullContext.getAgreement(),
+            String agreement = getAgreement(pullProcess);
+            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(agreement,
                     responder.getName(),
                     initiator.getName(),
                     legConfiguration.getService().getName(),
@@ -250,44 +271,25 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
                     legConfiguration.getName());
             LOG.debug("messageExchangeConfiguration:[{}]", messageExchangeConfiguration);
             String mpcName = legConfiguration.getDefaultMpc().getName();
-            Integer pullRequestNumberForResponder = pullFrequencyHelper.getPullRequestNumberForMpc(mpcName);
+            Integer pullRequestNumberForResponder = pullMessageService.getPullRequestNumberForMpc(mpcName);
             LOG.debug("Sending:[{}] pull request for mpcFQN:[{}] to mpc:[{}]", pullRequestNumberForResponder, mpcQualifiedName, mpcName);
             for (int i = 0; i < pullRequestNumberForResponder; i++) {
-                PullRequest pullRequest = new PullRequest();
-                String uuid = messageIdGenerator.generatePullRequestId();
-                pullRequest.setUuid(uuid);
-                pullRequest.setMpc(mpcQualifiedName);
-                LOG.trace("Sending pull request with UUID:[{}], MPC:[{}]", pullRequest.getUuid(), pullRequest.getMpc());
-                pullRequestDao.savePullRequest(pullRequest);
-                jmsManager.sendMapMessageToQueue(JMSMessageBuilder.create()
-                        .property(MPC, mpcQualifiedName)
-                        .property(PULL_REQUEST_ID, uuid)
-                        .property(PMODE_KEY, messageExchangeConfiguration.getReversePmodeKey())
-                        .property(PullContext.NOTIFY_BUSINNES_ON_ERROR, String.valueOf(legConfiguration.getErrorHandling().isBusinessErrorNotifyConsumer()))
-                        .build(), pullMessageQueue);
+                pullMessageService.sendPullMessage(legConfiguration, messageExchangeConfiguration);
             }
-
         }
+    }
+
+    public String getAgreement(Process pullProcess) {
+        if (pullProcess.getAgreement() != null) {
+            return pullProcess.getAgreement().getName();
+        }
+        return "";
     }
 
     protected <T> Predicate<T> distinctByKey(
             Function<? super T, ?> keyExtractor) {
         Map<Object, Boolean> mcpMap = new ConcurrentHashMap<>();
         return t -> mcpMap.putIfAbsent(keyExtractor.apply(t), Boolean.TRUE) == null;
-    }
-
-    private boolean pause(Integer maxPullRequestNumber) {
-        LOG.trace("Checking if the system should pause the pulling mechanism.");
-        final long ongoingPullRequestNumber = pullRequestDao.countPendingPullRequest();
-
-        final boolean shouldPause = ongoingPullRequestNumber > maxPullRequestNumber;
-
-        if (shouldPause) {
-            LOG.debug("[PULL]:Size of the pulling queue:[{}] is higher then the number of pull requests to send:[{}]. Pause adding to the queue so the system can consume the requests.", ongoingPullRequestNumber, maxPullRequestNumber);
-        } else {
-            LOG.trace("[PULL]:Size of the pulling queue:[{}], the number of pull requests to send:[{}].", ongoingPullRequestNumber, maxPullRequestNumber);
-        }
-        return shouldPause;
     }
 
     @Override
@@ -305,7 +307,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
 
     protected Set<String> getPartyIds(String mpc, Party initiator) {
         if (initiator != null && CollectionUtils.isNotEmpty(initiator.getIdentifiers())) {
-            Set<String> collect = initiator.getIdentifiers().stream().map(identifier -> identifier.getPartyId()).collect(Collectors.toSet());
+            Set<String> collect = initiator.getIdentifiers().stream().map(Identifier::getPartyId).collect(Collectors.toSet());
             LOG.trace("Retrieving party id(s), initiator list with size:[{}] found", collect.size());
             return collect;
         }
@@ -343,46 +345,16 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
         }
     }
 
-
-    @Override
-    public RawEnvelopeDto findPulledMessageRawXmlByMessageId(final String messageId, MSHRole role) {
-        final RawEnvelopeDto rawXmlByMessageId = rawEnvelopeLogDao.findRawXmlByMessageIdAndRole(messageId, role);
-        if (rawXmlByMessageId == null) {
-            throw new ReliabilityException(DomibusCoreErrorCode.DOM_004, "There should always have a raw message for message " + messageId);
-        }
-        return rawXmlByMessageId;
-    }
-
-    /**
-     * This method is a bit weird as we delete and save a xml message for the same message id.
-     * Saving the raw xml message in the case of the pull is occurring on the last outgoing interceptor in order
-     * to have all the cxf message modification saved (reliability check.) Unfortunately this saving is not done in the
-     * same transaction.
-     *  @param rawXml    the soap envelope
-     * @param messageId the user message
-     * @param mshRole
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED)
-    public void saveRawXml(String rawXml, String messageId, MSHRole mshRole) {
-        LOG.debug("Saving rawXML for message [{}]", messageId);
-
-        UserMessageRaw newRawEnvelopeLog = new UserMessageRaw();
-        newRawEnvelopeLog.setRawXML(rawXml);
-        UserMessage userMessage = userMessageDao.findByMessageId(messageId, mshRole);
-        newRawEnvelopeLog.setUserMessage(userMessage);
-        rawEnvelopeLogDao.create(newRawEnvelopeLog);
-    }
-
     @Override
     public void verifyReceiverCertificate(final LegConfiguration legConfiguration, String receiverName) {
-        Policy policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
+        SecurityProfile securityProfile = legConfiguration.getSecurity().getProfile();
+        Policy policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), securityProfile);
         if (policyService.isNoSecurityPolicy(policy) || policyService.isNoEncryptionPolicy(policy)) {
             LOG.debug("Validation of the receiver certificate is skipped.");
             return;
         }
 
-        String alias = securityProfileService.getAliasForEncrypting(legConfiguration, receiverName);
+        String alias = securityProfileService.getCertificateAliasForPurpose(receiverName, securityProfile, CertificatePurpose.ENCRYPT);
 
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING)) {
             String chainExceptionMessage = "Cannot send message: receiver certificate is not valid or it has been revoked [" + alias + "]";
@@ -420,13 +392,14 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
 
     @Override
     public void verifySenderCertificate(final LegConfiguration legConfiguration, String senderName) {
-        Policy policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
+        SecurityProfile securityProfile = legConfiguration.getSecurity().getProfile();
+        Policy policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), securityProfile);
         if (policyService.isNoSecurityPolicy(policy)) {
             LOG.debug("Validation of the sender certificate is skipped.");
             return;
         }
 
-        String alias = securityProfileService.getAliasForSigning(legConfiguration, senderName);
+        String alias = securityProfileService.getCertificateAliasForPurpose(senderName, securityProfile, CertificatePurpose.SIGN);
 
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING)) {
             String chainExceptionMessage = "Cannot send message: sender certificate is not valid or it has been revoked [" + alias + "]";

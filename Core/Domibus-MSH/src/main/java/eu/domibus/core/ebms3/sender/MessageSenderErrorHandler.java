@@ -13,7 +13,6 @@ import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.MDCKey;
-import org.apache.commons.lang3.math.NumberUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ErrorHandler;
 
@@ -24,7 +23,7 @@ import java.sql.Timestamp;
  * @since 4.2.2
  */
 
-@Service("messageSenderErrorHandler")
+@Service
 public class MessageSenderErrorHandler implements ErrorHandler {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageSenderErrorHandler.class);
@@ -50,6 +49,10 @@ public class MessageSenderErrorHandler implements ErrorHandler {
         LOG.warn("Handling dispatch error for message [{}]", messageId, t);
 
         final UserMessage userMessage = userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
+        if (userMessage == null) {
+            LOG.error("Could not find the user message with message id [{}]", messageId);
+            return;
+        }
 
         MessageAttempt attempt = new MessageAttempt();
         attempt.setMessageId(messageId);
@@ -66,7 +69,14 @@ public class MessageSenderErrorHandler implements ErrorHandler {
         }
 
         LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-        LOG.warn("Updating the retry logging for message " + messageId);
-        updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, attempt);
+        LOG.warn("Updating the retry logging for message [{}]", messageId);
+        try {
+            updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, attempt);
+        } catch (Exception e) {
+            // NOTE: just log the exception here
+            // we don't want the errorHandler of a Message listener container to fail:
+            // if it fails, the listener gets recreated while potentially processing another message
+            LOG.error("Could not update the retry logging for message [{}]", messageId, e);
+        }
     }
 }

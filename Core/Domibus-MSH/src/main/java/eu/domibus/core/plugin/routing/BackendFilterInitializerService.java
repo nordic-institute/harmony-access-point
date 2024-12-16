@@ -1,9 +1,6 @@
 package eu.domibus.core.plugin.routing;
 
-import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
-import eu.domibus.api.multitenancy.DomainsAware;
+import eu.domibus.api.multitenancy.*;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
@@ -29,14 +26,14 @@ public class BackendFilterInitializerService implements DomainsAware {
     protected DomibusConfigurationService domibusConfigurationService;
     protected BackendConnectorProvider backendConnectorProvider;
     protected AuthUtils authUtils;
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
     protected DomainService domainService;
     protected RoutingService routingService;
 
     public BackendFilterInitializerService(DomibusConfigurationService domibusConfigurationService,
                                            BackendConnectorProvider backendConnectorProvider,
                                            AuthUtils authUtils,
-                                           DomainTaskExecutor domainTaskExecutor,
+                                           DomibusTaskExecutor domainTaskExecutor,
                                            DomainService domainService,
                                            RoutingService routingService) {
         this.domibusConfigurationService = domibusConfigurationService;
@@ -93,13 +90,13 @@ public class BackendFilterInitializerService implements DomainsAware {
         Runnable wrappedCreateBackendFilters = () -> authUtils.runWithDomibusSecurityContext(routingService::createBackendFilters, AuthRole.ROLE_AP_ADMIN, true);
         //wait 3 minutes to complete the task; the actual execution of the business logic is fast but
         //sometime at server startup it might take a while to have enough threads available
-        domainTaskExecutor.submit(wrappedCreateBackendFilters, domain, true, 3L, TimeUnit.MINUTES);
+        domainTaskExecutor.submit(wrappedCreateBackendFilters, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
 
         LOG.debug("Finished checking and updating the configured plugins for domain [{}]", domain);
     }
 
     protected void removeBackendFilters(Domain domain) {
         Runnable task = () -> authUtils.runWithDomibusSecurityContext(routingService::removeBackendFilters, AuthRole.ROLE_AP_ADMIN, true);
-        domainTaskExecutor.submit(task, domain, true, 3L, TimeUnit.MINUTES);
+        domainTaskExecutor.submit(task, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
     }
 }

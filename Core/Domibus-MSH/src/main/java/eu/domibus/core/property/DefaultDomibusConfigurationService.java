@@ -1,9 +1,11 @@
 package eu.domibus.core.property;
 
-import eu.domibus.api.cache.CacheConstants;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.*;
+import eu.domibus.api.property.DataBaseEngine;
+import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyException;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -42,13 +44,14 @@ public class DefaultDomibusConfigurationService implements DomibusConfigurationS
 
     @Override
     public String getConfigLocation() {
-        return propertyRetrieveManager.getInternalProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION);
+        return DomibusConfigLocationProvider.getDomibusConfigLocation();
     }
 
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "multitenantCache")
     @Override
     public boolean isMultiTenantAware() {
-        return StringUtils.isNotBlank(propertyRetrieveManager.getInternalProperty(DomainService.GENERAL_SCHEMA_PROPERTY));
+        String internalProperty = propertyRetrieveManager.getInternalProperty(DomainService.GENERAL_SCHEMA_PROPERTY);
+        return StringUtils.isNotBlank(internalProperty);
     }
 
     @Override
@@ -127,11 +130,11 @@ public class DefaultDomibusConfigurationService implements DomibusConfigurationS
 
     protected Boolean getBooleanProperty(Domain domain, String propertyName) {
         String domainValue = propertyRetrieveManager.getInternalProperty(domain, propertyName);
-        return primitivePropertyTypesManager.getBooleanInternal(propertyName, domainValue);
+        return primitivePropertyTypesManager.getBooleanValue(propertyName, domainValue);
     }
 
     protected Boolean getBooleanProperty(String propertyName) {
         String value = propertyRetrieveManager.getInternalProperty(propertyName);
-        return primitivePropertyTypesManager.getBooleanInternal(propertyName, value);
+        return primitivePropertyTypesManager.getBooleanValue(propertyName, value);
     }
 }

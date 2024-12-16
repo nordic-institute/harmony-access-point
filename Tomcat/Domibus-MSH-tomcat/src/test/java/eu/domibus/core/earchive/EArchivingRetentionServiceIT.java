@@ -1,11 +1,8 @@
 package eu.domibus.core.earchive;
 
 import com.codahale.metrics.MetricRegistry;
-import eu.domibus.test.AbstractIT;
-import eu.domibus.api.earchive.EArchiveBatchFilter;
-import eu.domibus.api.earchive.EArchiveBatchRequestDTO;
-import eu.domibus.api.earchive.EArchiveBatchStatus;
-import eu.domibus.api.earchive.EArchiveRequestType;
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.earchive.*;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -24,10 +21,10 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.apache.commons.vfs2.FileObject;
 import org.apache.commons.vfs2.FileType;
 import org.apache.commons.vfs2.VFS;
-import org.junit.After;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -51,7 +48,7 @@ import static java.util.Collections.singletonList;
  * @since 5.0
  */
 @Transactional
-public class EArchivingRetentionServiceIT extends AbstractIT {
+public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchivingRetentionServiceIT.class);
 
@@ -102,9 +99,8 @@ public class EArchivingRetentionServiceIT extends AbstractIT {
         }
     }
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
-
         temp = Files.createTempDirectory(Paths.get("target"), "tmpDirPrefix").toFile();
         LOG.info("temp folder created: [{}]", temp.getAbsolutePath());
 
@@ -122,7 +118,7 @@ public class EArchivingRetentionServiceIT extends AbstractIT {
 
         Date currentDate = Calendar.getInstance().getTime();
 
-        batch1 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch1 = EArchiveTestUtils.createEArchiveBatchEntity(
                 UUID.randomUUID().toString(),
                 EArchiveRequestType.CONTINUOUS,
                 EArchiveBatchStatus.EXPORTED,
@@ -130,9 +126,10 @@ public class EArchivingRetentionServiceIT extends AbstractIT {
                 2110100000000011L,
                 2110100000000020L,
                 1,
-                "/tmp/batch"));
+                "/tmp/batch");
+        eArchiveBatchDao.create(batch1);
 
-        batch2 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch2 = EArchiveTestUtils.createEArchiveBatchEntity(
                 UUID.randomUUID().toString(),
                 EArchiveRequestType.CONTINUOUS,
                 EArchiveBatchStatus.STARTED,
@@ -140,9 +137,10 @@ public class EArchivingRetentionServiceIT extends AbstractIT {
                 2110100000000011L,
                 2110100000000020L,
                 1,
-                "/tmp/batch"));
+                "/tmp/batch");
+        eArchiveBatchDao.create(batch2);
 
-        batch3 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch3 = EArchiveTestUtils.createEArchiveBatchEntity(
                 UUID.randomUUID().toString(),
                 EArchiveRequestType.CONTINUOUS,
                 EArchiveBatchStatus.EXPORTED,
@@ -150,9 +148,10 @@ public class EArchivingRetentionServiceIT extends AbstractIT {
                 2110100000000021L,
                 2110100000000030L,
                 1,
-                "/tmp/batch"));
+                "/tmp/batch");
+        eArchiveBatchDao.create(batch3);
 
-        batch4 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch4 = EArchiveTestUtils.createEArchiveBatchEntity(
                 UUID.randomUUID().toString(),
                 EArchiveRequestType.CONTINUOUS,
                 EArchiveBatchStatus.QUEUED,
@@ -160,11 +159,12 @@ public class EArchivingRetentionServiceIT extends AbstractIT {
                 2110100000000021L,
                 2110100000000030L,
                 1,
-                "/tmp/batch"));
+                "/tmp/batch");
+        eArchiveBatchDao.create(batch4);
 
-        uml1 = messageDaoTestUtil.createUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
-        uml2 = messageDaoTestUtil.createUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
-        uml3 = messageDaoTestUtil.createUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
+        uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
+        uml2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
+        uml3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
 
         eArchiveBatchUserMessageDao.create(batch4, Arrays.asList(
                 new EArchiveBatchUserMessage(uml1.getEntityId(), uml1.getUserMessage().getMessageId()),
@@ -172,8 +172,8 @@ public class EArchivingRetentionServiceIT extends AbstractIT {
                 new EArchiveBatchUserMessage(uml3.getEntityId(), uml3.getUserMessage().getMessageId())));
     }
 
-    @After
-    public void tearDown() throws IOException {
+    @AfterEach
+public void tearDown() throws IOException {
         FileUtils.deleteDirectory(temp);
         LOG.info("temp folder deleted: [{}]", temp.getAbsolutePath());
     }
@@ -186,7 +186,7 @@ public class EArchivingRetentionServiceIT extends AbstractIT {
         EArchiveBatchFilter filter = new EArchiveBatchFilter(singletonList(EXPIRED), null, null, null, null, null, null, null, null);
         List<EArchiveBatchRequestDTO> batchRequestsCount = eArchivingService.getBatchRequestList(filter);
         // Only one expired
-        Assert.assertEquals(1, batchRequestsCount.size());
+        Assertions.assertEquals(1, batchRequestsCount.size());
     }
 
     @Test
@@ -203,8 +203,8 @@ public class EArchivingRetentionServiceIT extends AbstractIT {
         // check exported successfully
         try (FileObject batchDirectory = VFS.getManager().resolveFile(storageProvider.getCurrentStorage().getStorageDirectory(), eArchiveBatch.getBatchId())) {
             final FileObject[] children = batchDirectory.getChildren();
-            Assert.assertEquals(2, children.length);
-            Assert.assertNotNull(batchDirectory.getChild("METS.xml"));
+            Assertions.assertEquals(2, children.length);
+            Assertions.assertNotNull(batchDirectory.getChild("METS.xml"));
         } catch (Exception e) {
             LOG.error("Error reading eark structure for batch [{}]", eArchiveBatch.getBatchId(), e);
         }
@@ -216,11 +216,11 @@ public class EArchivingRetentionServiceIT extends AbstractIT {
         EArchiveBatchFilter filter = new EArchiveBatchFilter(singletonList(DELETED), null, null, null, null, null, null, null, null);
         List<EArchiveBatchRequestDTO> batchRequestsCount = eArchivingService.getBatchRequestList(filter);
         // Only one deleted
-        Assert.assertEquals(1, batchRequestsCount.size());
+        Assertions.assertEquals(1, batchRequestsCount.size());
 
         // check nothing left
         try (FileObject batchDirectory = VFS.getManager().resolveFile(storageProvider.getCurrentStorage().getStorageDirectory(), eArchiveBatch.getBatchId())) {
-            Assert.assertEquals(FileType.IMAGINARY, batchDirectory.getType());
+            Assertions.assertEquals(FileType.IMAGINARY, batchDirectory.getType());
         } catch (Exception e) {
             LOG.error("Error reading eark structure for batch [{}]", eArchiveBatch.getBatchId(), e);
         }

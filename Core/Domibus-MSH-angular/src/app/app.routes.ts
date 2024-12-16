@@ -25,6 +25,7 @@ import {PropertiesComponent} from './properties/properties.component';
 import {ConnectionsComponent} from './testservice/connections.component';
 import {AuthInternalProviderGuard} from './common/guards/auth-internal-provider.guard';
 import {TLSTruststoreComponent} from './truststore/tls.truststore.component';
+import {TLSGenericTruststoreComponent} from './truststore/tls.generic.truststore.component';
 import {TruststoreComponent} from './truststore/truststore.component';
 import {KeystoreComponent} from './truststore/keystore.component';
 import {DomainsComponent} from './domains/domains.component';
@@ -119,6 +120,16 @@ export const appRoutes: Routes = [
   {
     path: 'tlstruststore',
     component: TLSTruststoreComponent,
+    canActivate: [AuthenticatedAuthorizedGuard, DefaultPasswordGuard],
+    data: {
+      checkRoles: SecurityService.ADMIN_ROLES,
+      helpPage: 'Truststore'
+    },
+    runGuardsAndResolvers: 'always'
+  },
+  {
+    path: 'tlsgenerictruststore',
+    component: TLSGenericTruststoreComponent,
     canActivate: [AuthenticatedAuthorizedGuard, DefaultPasswordGuard],
     data: {
       checkRoles: SecurityService.ADMIN_ROLES,
@@ -273,7 +284,7 @@ export const appRoutes: Routes = [
 
 ];
 
-export const routing = RouterModule.forRoot(appRoutes, {onSameUrlNavigation: 'reload'});
+export const routing = RouterModule.forRoot(appRoutes, { onSameUrlNavigation: 'reload' });
 
 export function checkRoles(stRoles, mtRoles) {
   return () => SecurityService.getAllowedRolesForSTandMT(stRoles, mtRoles);

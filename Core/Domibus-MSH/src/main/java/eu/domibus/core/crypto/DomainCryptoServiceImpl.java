@@ -181,7 +181,11 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     @Override
-    public void replaceKeyStore(eu.domibus.api.pki.KeyStoreContentInfo storeInfo) {
+    public void replaceKeyStore(KeyStoreContentInfo storeInfo) {
+        if (storeInfo.isReadOnly()) {
+            LOG.warn("Will skip replacing the KeyStore because it is read-only");
+            return;
+        }
         try {
             KeyStoreContentInfoDTO keyStoreContentInfoDTO = coreMapper.keyStoreContentInfoToKeyStoreContentInfoDTO(storeInfo);
             iamProvider.replaceKeyStore(keyStoreContentInfoDTO);
@@ -228,10 +232,15 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     @Override
-    public eu.domibus.api.pki.KeyStoreContentInfo getKeyStoreContent() {
+    public KeyStoreContentInfo getKeyStoreContent() {
         KeyStore store = iamProvider.getKeyStore();
         KeystorePersistenceInfo persistenceInfo = keystorePersistenceService.getKeyStorePersistenceInfo();
         return certificateService.getStoreContent(store, persistenceInfo.getName(), persistenceInfo.getPassword());
+    }
+
+    @Override
+    public KeystorePersistenceInfo getKeyStorePersistenceInfo() {
+        return keystorePersistenceService.getKeyStorePersistenceInfo();
     }
 
     @Override
@@ -241,7 +250,7 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     @Override
-    public eu.domibus.api.pki.KeyStoreContentInfo getTrustStoreContent() {
+    public KeyStoreContentInfo getTrustStoreContent() {
         KeyStore store = iamProvider.getTrustStore();
         KeystorePersistenceInfo persistenceInfo = keystorePersistenceService.getTrustStorePersistenceInfo();
         return certificateService.getStoreContent(store, persistenceInfo.getName(), persistenceInfo.getPassword());
@@ -302,13 +311,13 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     protected void getIAMProvider() {
-        String spiIdentifier = getSpiIdentifier();
-        if (DEFAULT_AUTHENTICATION_SPI.equals(spiIdentifier) && domainCryptoServiceSpiList.size() > 1) {
+        String identifier = getIamAuthenticationIdentifier();
+        if (DEFAULT_AUTHENTICATION_SPI.equals(identifier) && domainCryptoServiceSpiList.size() > 1) {
             LOG.warn("A custom authentication implementation has been provided but property:[{}}] is configured with default value:[{}]",
-                    DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER, spiIdentifier);
+                    DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER, identifier);
         }
         final List<DomainCryptoServiceSpi> providerList = domainCryptoServiceSpiList.stream().
-                filter(domainCryptoServiceSpi -> StringUtils.equals(spiIdentifier, domainCryptoServiceSpi.getIdentifier())).
+                filter(domainCryptoServiceSpi -> StringUtils.equals(identifier, domainCryptoServiceSpi.getIdentifier())).
                 collect(Collectors.toList());
 
         if (LOG.isDebugEnabled()) {
@@ -317,10 +326,10 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
         }
 
         if (providerList.size() > 1) {
-            throw new IllegalStateException(String.format("More than one authentication service provider for identifier:[%s]", spiIdentifier));
+            throw new IllegalStateException(String.format("More than one authentication service provider for identifier:[%s]", identifier));
         }
         if (providerList.isEmpty()) {
-            throw new IllegalStateException(String.format("No authentication service provider found for given identifier:[%s]", spiIdentifier));
+            throw new IllegalStateException(String.format("No authentication service provider found for given identifier:[%s]", identifier));
         }
 
         iamProvider = providerList.get(0);
@@ -329,7 +338,7 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
         LOG.info("Active IAM provider identifier:[{}] for domain:[{}]", iamProvider.getIdentifier(), domain.getName());
     }
 
-    protected String getSpiIdentifier() {
+    protected String getIamAuthenticationIdentifier() {
         return domibusPropertyProvider.getProperty(domain, DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER);
     }
 

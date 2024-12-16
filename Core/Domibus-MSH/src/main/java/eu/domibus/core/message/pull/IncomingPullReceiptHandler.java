@@ -1,6 +1,7 @@
 package eu.domibus.core.message.pull;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
 import eu.domibus.api.reliability.ReliabilityException;
@@ -12,7 +13,6 @@ import eu.domibus.core.ebms3.receiver.handler.IncomingMessageHandler;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.ResponseResult;
-import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
@@ -47,7 +47,6 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(IncomingPullReceiptHandler.class);
 
-    private final MessageExchangeService messageExchangeService;
     private final ReliabilityChecker reliabilityChecker;
     private final ReliabilityMatcher pullReceiptMatcher;
     private final PullMessageService pullMessageService;
@@ -61,7 +60,6 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
     protected PartInfoDao partInfoDao;
 
     public IncomingPullReceiptHandler(
-            MessageExchangeService messageExchangeService,
             ReliabilityChecker reliabilityChecker,
             ReliabilityMatcher pullReceiptMatcher,
             PullMessageService pullMessageService,
@@ -73,7 +71,6 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
             MessageUtil messageUtil,
             SoapUtil soapUtil,
             PartInfoDao partInfoDao) {
-        this.messageExchangeService = messageExchangeService;
         this.reliabilityChecker = reliabilityChecker;
         this.pullReceiptMatcher = pullReceiptMatcher;
         this.pullMessageService = pullMessageService;
@@ -90,8 +87,10 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
     @Override
     @Timer(clazz = IncomingPullReceiptHandler.class, value = "incoming_pull_request_receipt")
     @Counter(clazz = IncomingPullReceiptHandler.class, value = "incoming_pull_request_receipt")
-    public SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging ebms3Messaging) {
+    public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         LOG.trace("before pull receipt.");
+
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
 
         String messageId = ebms3Messaging.getSignalMessage().getMessageInfo().getRefToMessageId();
         final SOAPMessage soapMessage = handlePullRequestReceipt(request, messageId);
@@ -167,7 +166,7 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
     protected SOAPMessage getSoapMessage(String messageId, LegConfiguration legConfiguration, UserMessage userMessage) throws EbMS3Exception {
         SOAPMessage soapMessage;
         if (pullReceiptMatcher.matchReliableReceipt(legConfiguration.getReliability()) && legConfiguration.getReliability().isNonRepudiation()) {
-            RawEnvelopeDto rawEnvelopeDto = messageExchangeService.findPulledMessageRawXmlByMessageId(messageId, userMessage.getMshRole().getRole());
+            RawEnvelopeDto rawEnvelopeDto = pullMessageService.findPulledMessageRawXmlByMessageId(messageId, userMessage.getMshRole().getRole());
             try {
                 final String rawXml = rawEnvelopeDto.getRawXmlMessage();
                 soapMessage = soapUtil.createSOAPMessage(rawXml);

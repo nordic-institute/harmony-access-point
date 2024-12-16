@@ -5,14 +5,15 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
-import eu.domibus.core.crypto.SecurityProfileService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.binding.soap.SoapFault;
@@ -67,9 +68,10 @@ public class MSHDispatcher {
         LOG.debug("Dispatching message to endpoint [{}]", endpoint);
 
         boolean cacheable = isDispatchClientCacheActivated();
-        Domain domain = domainContextProvider.getCurrentDomain();
+        Domain currentDomain = domainContextProvider.getCurrentDomain();
+        Security security = legConfiguration.getSecurity();
         final Dispatch<SOAPMessage> dispatch = dispatchClientProvider.
-                getClient(domain.getCode(), endpoint, securityProfileService.getSecurityAlgorithm(legConfiguration), policy, pModeKey, cacheable).get();
+                getClient(currentDomain.getCode(), endpoint, securityProfileService.getSecurityAlgorithm(security.getPolicy(), security.getProfile(), legConfiguration.getName()), policy, pModeKey, cacheable).get();
 
         final SOAPMessage result;
         try {
@@ -99,14 +101,14 @@ public class MSHDispatcher {
     }
 
     public SOAPMessage dispatchLocal(final UserMessage userMessage, final SOAPMessage soapMessage, LegConfiguration legConfiguration) throws EbMS3Exception {
-        Domain domain = domainContextProvider.getCurrentDomain();
+        Domain currentDomain = domainContextProvider.getCurrentDomain();
         String endpoint = LOCAL_MSH_ENDPOINT;
 
-        final Dispatch<SOAPMessage> dispatch = dispatchClientProvider.getLocalClient(domain.getCode(), endpoint);
+        final Dispatch<SOAPMessage> dispatch = dispatchClientProvider.getLocalClient(currentDomain.getCode(), endpoint);
 
         Map<String, List<String>> headers = new HashMap<>();
         headers.put(HEADER_DOMIBUS_MESSAGE_ID, Arrays.asList(userMessage.getMessageId()));
-        headers.put(DomainContextProvider.HEADER_DOMIBUS_DOMAIN, Arrays.asList(domain.getCode()));
+        headers.put(DomainContextProvider.HEADER_DOMIBUS_DOMAIN, Arrays.asList(currentDomain.getCode()));
         if (legConfiguration.getSplitting() != null && legConfiguration.getSplitting().getCompression()) {
             headers.put(HEADER_DOMIBUS_SPLITTING_COMPRESSION, Arrays.asList("true"));
 

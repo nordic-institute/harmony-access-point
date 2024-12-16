@@ -8,14 +8,15 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.core.ebms3.sender.retry.RetryDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -26,7 +27,7 @@ import java.util.List;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGES_STUCK_IGNORE_RECENT_MINUTES;
 import static java.util.concurrent.TimeUnit.MINUTES;
 
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class UnsentMessageSanitizingWorkerTest {
 
     @Injectable
@@ -49,6 +50,9 @@ public class UnsentMessageSanitizingWorkerTest {
 
     @Injectable
     private DomainService domainService;
+
+    @Injectable
+    protected RetryDefaultService retryDefaultService;
 
     @Injectable
     protected DomainContextProvider domainContextProvider;
@@ -76,7 +80,9 @@ public class UnsentMessageSanitizingWorkerTest {
             dateUtil.getDateMinutesAgo(360);
             result = delayedDate;
 
-            dateUtil.getMaxEntityId(MINUTES.toSeconds(420));
+//            dateUtil.getMaxEntityId(MINUTES.toSeconds(420));
+//            result = maxEntityId;
+            retryDefaultService.createMaxEntityId((int)MINUTES.toSeconds(420));
             result = maxEntityId;
 
             userMessageLogDao.findUnsentMessageIds(delayedDate, maxEntityId);
@@ -107,7 +113,7 @@ public class UnsentMessageSanitizingWorkerTest {
         unsentMessageSanitizingWorker.sanitize();
 
         new FullVerifications() {{
-            dateUtil.getMaxEntityId(anyLong);
+            retryDefaultService.createMaxEntityId(anyInt);
             times = 0;
             userMessageLogDao.findUnsentMessageIds((Date) any, anyLong);
             times = 0;

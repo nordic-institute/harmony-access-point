@@ -1,6 +1,6 @@
 package eu.domibus.core.ebms3.receiver.handler;
 
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
 import eu.domibus.common.ErrorCode;
@@ -87,9 +87,9 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
     @Override
     @Timer(clazz = IncomingUserMessageReceiptHandler.class, value = "incoming_user_message_receipt")
     @Counter(clazz = IncomingUserMessageReceiptHandler.class, value = "incoming_user_message_receipt")
-    public SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging ebms3Messaging) {
+    public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         LOG.debug("Processing UserMessage receipt");
-        SignalMessageResult signalMessageResult = ebms3Converter.convertFromEbms3(ebms3Messaging);
+        SignalMessageResult signalMessageResult = ebms3Converter.convertFromEbms3(ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging());
         return handleUserMessageReceipt(request, signalMessageResult.getSignalMessage());
     }
 
@@ -115,6 +115,15 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
         UserMessage sentUserMessage = null;
         try {
             sentUserMessage = userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
+            if(sentUserMessage == null){
+                LOG.error("Couldn't find sent user message with message ID [{}]", messageId);
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
+                        .message("Couldn't find sent user message with message ID [" + messageId + "]")
+                        .refToMessageId(messageId)
+                        .mshRole(MSHRole.SENDING)
+                        .build();
+            }
             String pModeKey = pModeProvider.findUserMessageExchangeContext(sentUserMessage, MSHRole.SENDING).getPmodeKey();
             LOG.debug("PMode key found : {}", pModeKey);
 
@@ -134,11 +143,13 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
             LOG.error("EbMS3 exception occurred when handling receipt for message with ID [{}]", messageId, e);
             reliabilityChecker.handleEbms3Exception(e, sentUserMessage);
         } finally {
-            reliabilityService.handleReliability(sentUserMessage, userMessageLog, reliabilityCheckSuccessful, null, request, responseResult, legConfiguration, null);
-            if (ReliabilityChecker.CheckResult.OK == reliabilityCheckSuccessful) {
-                final Boolean isTestMessage = sentUserMessage.isTestMessage();
-                LOG.businessInfo(isTestMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_SEND_SUCCESS : DomibusMessageCode.BUS_MESSAGE_SEND_SUCCESS,
-                        sentUserMessage.getPartyInfo().getFromParty(), sentUserMessage.getPartyInfo().getToParty());
+            if(sentUserMessage != null) {
+                reliabilityService.handleReliability(sentUserMessage, userMessageLog, reliabilityCheckSuccessful, null, request, responseResult, legConfiguration, null);
+                if (ReliabilityChecker.CheckResult.OK == reliabilityCheckSuccessful) {
+                    final boolean isTestMessage = sentUserMessage.isTestMessage();
+                    LOG.businessInfo(isTestMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_SEND_SUCCESS : DomibusMessageCode.BUS_MESSAGE_SEND_SUCCESS,
+                            sentUserMessage.getPartyInfo().getFromParty(), sentUserMessage.getPartyInfo().getToParty());
+                }
             }
         }
         return null;

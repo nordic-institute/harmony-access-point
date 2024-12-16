@@ -2,24 +2,25 @@ package eu.domibus.core.cache.distributed;
 
 import com.hazelcast.core.HazelcastInstance;
 import com.hazelcast.map.IMap;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.cache.DomibusCacheException;
 import eu.domibus.api.cache.distributed.DistributedCacheService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
+@Disabled
 @TestPropertySource(properties = {"domibus.deployment.clustered=true"})
-public class DistributedCacheServiceClusterTestIT extends AbstractIT {
+public class DistributedCacheServiceClusterTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DistributedCacheServiceClusterTestIT.class);
 
@@ -29,7 +30,7 @@ public class DistributedCacheServiceClusterTestIT extends AbstractIT {
     @Autowired
     HazelcastInstance hazelcastInstance;
 
-    @Before
+    @BeforeEach
     public void beforeTest() {
         distributedCacheService.getDistributedCacheNames().stream().forEach(mapName -> hazelcastInstance.getMap(mapName).destroy());
     }

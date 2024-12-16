@@ -4,7 +4,7 @@ import com.codahale.metrics.MetricRegistry;
 import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.core.earchive.BatchEArchiveDTO;
 import eu.domibus.core.earchive.BatchEArchiveDTOBuilder;
-import eu.domibus.core.earchive.EArchiveBatchUserMessage;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.core.earchive.alerts.EArchivingEventService;
 import eu.domibus.core.earchive.storage.EArchiveFileStorage;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
@@ -16,10 +16,10 @@ import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import org.apache.commons.io.FileUtils;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.roda_project.commons_ip2.model.IPConstants;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -35,7 +35,7 @@ import static eu.domibus.core.earchive.eark.EArchivingFileService.SOAP_ENVELOPE_
 import static java.util.Arrays.asList;
 import static org.apache.commons.lang3.StringUtils.contains;
 import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author François Gautier
@@ -84,7 +84,7 @@ public class FileSystemEArchivePersistenceIT {
     private long entityId2;
     private List<EArchiveBatchUserMessage> userMessageEntityIds;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         batchId = UUID.randomUUID().toString();
         msg1 = UUID.randomUUID().toString();
@@ -109,9 +109,8 @@ public class FileSystemEArchivePersistenceIT {
      * <p>
      * SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
      * mshWebserviceTest.invoke(soapMessage);
-     *
      */
-    @After
+    @AfterEach
     public void tearDown() throws IOException {
         FileUtils.deleteDirectory(temp);
         LOG.info("temp folder deleted: [{}]", temp.getAbsolutePath());
@@ -119,11 +118,11 @@ public class FileSystemEArchivePersistenceIT {
 
     @SuppressWarnings("ConstantConditions")
     @Test
-    @Ignore //EDELIVERY-11860
+    @Disabled("EDELIVERY-11860")
     public void createEArkSipStructure(@Injectable EArchiveFileStorage eArchiveFileStorage) {
         EARKSIPFileService value = new EARKSIPFileService();
-        ReflectionTestUtils.setField(fileSystemEArchivePersistence,"eArkSipBuilderService", value);
-        ReflectionTestUtils.setField(value,"xmlUtil", xmlUtil);
+        ReflectionTestUtils.setField(fileSystemEArchivePersistence, "eArkSipBuilderService", value);
+        ReflectionTestUtils.setField(value, "xmlUtil", xmlUtil);
 
         Map<String, ArchivingFileDTO> messageId1 = new HashMap<>();
         putRaw(messageId1, "test1");
@@ -147,10 +146,10 @@ public class FileSystemEArchivePersistenceIT {
             eArchivingFileService.getBatchFileJson(batchEArchiveDTO);
             result = new ByteArrayInputStream("batch.json content".getBytes(StandardCharsets.UTF_8));
 
-            fileServiceUtil.URLEncode(userMessageEntityIds.get(0).getMessageId());
+            fileServiceUtil.urlEncode(userMessageEntityIds.get(0).getMessageId());
             result = userMessageEntityIds.get(0).getMessageId();
 
-            fileServiceUtil.URLEncode(userMessageEntityIds.get(1).getMessageId());
+            fileServiceUtil.urlEncode(userMessageEntityIds.get(1).getMessageId());
             result = userMessageEntityIds.get(1).getMessageId();
 
             eArchivingFileService.getArchivingFiles(entityId1);
@@ -171,7 +170,7 @@ public class FileSystemEArchivePersistenceIT {
         File[] files = temp.listFiles();
         File batchFolder = files[0];
         File representation = Arrays.stream(batchFolder.listFiles()).sorted().collect(Collectors.toList()).get(1);
-        File mets = Arrays.stream(batchFolder.listFiles()).sorted().collect(Collectors.toList()).get(0);        
+        File mets = Arrays.stream(batchFolder.listFiles()).sorted().collect(Collectors.toList()).get(0);
         File representation1 = representation.listFiles()[0];
         File data = representation1.listFiles()[0];
 

@@ -3,8 +3,13 @@
 <databaseChangeLog
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
-        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.4.xsd">
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
     <!-- IMPORTANT: this is the full script, add your changes inside in the right section -->
+
+    <!--
+        IMPORTANT:
+            This file is used for the integration tests (H2 database). Make the same changes in the domibus-sql repo.
+    -->
 
     <!-- properties - to be used in column definitions -->
     <include file="common/changelog-properties-v2.xml" relativeToChangelogFile="true"/>
@@ -50,25 +55,24 @@
             <column name="LOCK_KEY" value="scheduler-synchronization.lock"/>
         </insert>
     </changeSet>
+    <changeSet author="ion perpegel" id="EDELIVERY-11248">
+        <insert tableName="TB_LOCK">
+            <column name="ID_PK" value="${default_id_pk}0000000003" type="BIGINT"/>
+            <column name="LOCK_KEY" value="keystore-synchronization.lock"/>
+        </insert>
+    </changeSet>
 
     <changeSet id="insert_last_pk_in_TB_EARCHIVE_START" author="gautifr">
         <!-- DO NOT CHANGE ID of entries the values 1 and 2 have special meaning in code! -->
         <insert tableName="TB_EARCHIVE_START">
             <column name="ID_PK" value="1"/>
-            <column name="LAST_PK_USER_MESSAGE" value="000101000000000000"/>
+            <column name="LAST_PK_USER_MESSAGE" value="0"/> <!-- 0 means 2020-01-01 -->
             <column name="DESCRIPTION" value ="START ID_PK FOR CONTINUOUS EXPORT"/>
         </insert>
         <insert tableName="TB_EARCHIVE_START">
             <column name="ID_PK" value="2"/>
-            <column name="LAST_PK_USER_MESSAGE" value="000101000000000000"/>
+            <column name="LAST_PK_USER_MESSAGE" value="0"/> <!-- 0 means 2020-01-01 -->
             <column name="DESCRIPTION" value ="START ID_PK FOR SANITY EXPORT"/>
-        </insert>
-    </changeSet>
-
-    <changeSet author="Cosmin Baciu" id="EDELIVERY-11903">
-        <insert tableName="TB_LOCK">
-            <column name="ID_PK" value="${default_id_pk}0000000003" type="BIGINT"/>
-            <column name="LOCK_KEY" value="keystore-synchronization.lock"/>
         </insert>
     </changeSet>
 

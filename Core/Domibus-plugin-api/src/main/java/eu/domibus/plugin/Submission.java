@@ -619,7 +619,7 @@ public class Submission {
      * </ol>
      *
      * @param contentId          a string that is the [RFC2392] Content-ID URI of the payload object referenced
-     * @param payloadDatahandler a DataHandler containing a DataSource for the paload.
+     * @param payloadDatahandler a DataHandler containing a DataSource for the payload.
      * @param payloadProperties  a {@link java.util.Properties} object representing the properties of this payload
      * @param inBody             if {@code true} the payload will be the content of the soap body.If {@code false} it will be handled as an attachment of the soap message according to SwA specification
      * @param description        a string representing a description property
@@ -722,6 +722,9 @@ public class Submission {
     public static class Payload {
         //TODO: Validation not supported yet
         private final String schemaLocation;
+
+        private Long payloadEntityId;
+
         private final String contentId;
         private final Description description;
         private final DataHandler payloadDatahandler;
@@ -785,7 +788,13 @@ public class Submission {
             this.filepath = filepath;
         }
 
+        public Long getPayloadEntityId() {
+            return payloadEntityId;
+        }
 
+        public void setPayloadEntityId(Long payloadEntityId) {
+            this.payloadEntityId = payloadEntityId;
+        }
 
         @Override
         public boolean equals(final Object o) {

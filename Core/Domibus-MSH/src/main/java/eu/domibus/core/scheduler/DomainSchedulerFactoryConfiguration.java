@@ -31,7 +31,7 @@ import eu.domibus.core.monitoring.ConnectionMonitoringJob;
 import eu.domibus.core.monitoring.ConnectionMonitoringSelfJob;
 import eu.domibus.core.monitoring.DeleteReceivedTestMessageHistoryJob;
 import eu.domibus.core.payload.temp.TemporaryPayloadCleanerJob;
-import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupsJob;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryPartiesCleanupJob;
 import eu.domibus.core.user.multitenancy.ActivateSuspendedSuperUsersJob;
 import eu.domibus.core.user.plugin.job.ActivateSuspendedPluginUsersJob;
 import eu.domibus.core.user.ui.job.ActivateSuspendedUsersJob;
@@ -687,16 +687,16 @@ public class DomainSchedulerFactoryConfiguration {
             return null;
         }
         CronTriggerFactoryBean obj = new CronTriggerFactoryBean();
-        obj.setJobDetail(dynamicDiscoveryCertificatesCleanupJob().getObject());
+        obj.setJobDetail(dynamicDiscoveryPartiesCleanupJob().getObject());
         obj.setCronExpression(domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_CRON));
         obj.setStartDelay(JOB_START_DELAY_IN_MS);
         return obj;
     }
 
     @Bean
-    public JobDetailFactoryBean dynamicDiscoveryCertificatesCleanupJob() {
+    public JobDetailFactoryBean dynamicDiscoveryPartiesCleanupJob() {
         JobDetailFactoryBean obj = new JobDetailFactoryBean();
-        obj.setJobClass(DynamicDiscoveryLookupsJob.class);
+        obj.setJobClass(DynamicDiscoveryPartiesCleanupJob.class);
         obj.setDurability(true);
         return obj;
     }

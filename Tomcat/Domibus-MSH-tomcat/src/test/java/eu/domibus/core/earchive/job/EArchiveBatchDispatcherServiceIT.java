@@ -1,6 +1,6 @@
 package eu.domibus.core.earchive.job;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.EArchiveBatchStatus;
 import eu.domibus.api.earchive.EArchiveRequestType;
 import eu.domibus.api.jms.JMSManager;
@@ -12,22 +12,22 @@ import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.earchive.EArchiveBatchDao;
-import eu.domibus.core.earchive.EArchiveBatchEntity;
-import eu.domibus.core.earchive.EArchiveBatchUserMessage;
+import eu.domibus.api.earchive.EArchiveBatchEntity;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.core.earchive.EArchiveBatchUserMessageDao;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -41,14 +41,13 @@ import java.util.List;
 import java.util.UUID;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static org.mockito.ArgumentMatchers.anyString;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
 @Transactional
-public class EArchiveBatchDispatcherServiceIT extends AbstractIT {
+public class EArchiveBatchDispatcherServiceIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveBatchDispatcherServiceIT.class);
 
@@ -72,9 +71,6 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractIT {
     @Autowired
     private BackendConnectorProvider backendConnectorProvider;
 
-    @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;
-
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
@@ -91,14 +87,12 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractIT {
     @Autowired
     private EArchiveBatchUserMessageDao eArchiveBatchUserMessageDao;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
-        payloadFileStorageProvider.initialize();
-
-        Mockito.when(backendConnectorProvider.getBackendConnector(anyString()))
-                .thenReturn(new BackendConnectorMock("name"));
+        Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
+                .thenReturn(backendConnectorMock);
         domain = new Domain("default", "default");
-        uploadPmode(SERVICE_PORT);
+        uploadPMode(SERVICE_PORT);
 
         messageId1 = UUID.randomUUID().toString();
         mshWebserviceTest.invoke(soapSampleUtil.createSOAPMessage("SOAPMessage4.xml", messageId1));
@@ -118,27 +112,37 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractIT {
 
     @Test
     public void startBatch() {
-        ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", jmsManager);
-        eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.CONTINUOUS);
-        Assert.assertTrue(jmsManagerTriggered);
+        Object saveField = ReflectionTestUtils.getField(eArchiveBatchDispatcherService, "jmsManager");
 
-        jmsManagerTriggered = false;
+        try {
+            ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", jmsManager);
 
-        UserMessageLog byMessageId = userMessageLogDao.findByMessageId(messageId1, MSHRole.RECEIVING);
-        byMessageId.setExported(null);
-        //All UserMessageLog are now available for archiving again
-        eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.SANITIZER);
-        //Only 1 new batch created because START_DATE of continuous forbid the sanitizer to pick up the last message
-        List<EArchiveBatchEntity> batchesByStatus = userMessageDao.findBatchesByStatus(Arrays.asList(EArchiveBatchStatus.values()), 10000);
-        for (EArchiveBatchEntity byStatus : batchesByStatus) {
-            List<EArchiveBatchUserMessage> batchMessageList = eArchiveBatchUserMessageDao.getBatchMessageList(byStatus.getEntityId(), 0, 1000);
-            for (EArchiveBatchUserMessage eArchiveBatchUserMessage : batchMessageList) {
-                if (StringUtils.equals(eArchiveBatchUserMessage.getMessageId(), messageId1)) {
-                    LOG.info(eArchiveBatchUserMessage.toString());
-                    userMessageFound++;
+
+            eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.CONTINUOUS);
+            Assertions.assertTrue(jmsManagerTriggered);
+
+            jmsManagerTriggered = false;
+
+            UserMessageLog byMessageId = userMessageLogDao.findByMessageId(messageId1, MSHRole.RECEIVING);
+            byMessageId.setExported(null);
+            //All UserMessageLog are now available for archiving again
+            eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.SANITIZER);
+            //Only 1 new batch created because START_DATE of continuous forbid the sanitizer to pick up the last message
+            List<EArchiveBatchEntity> batchesByStatus = userMessageDao.findBatchesByStatus(Arrays.asList(EArchiveBatchStatus.values()), 10000);
+            for (EArchiveBatchEntity byStatus : batchesByStatus) {
+                List<EArchiveBatchUserMessage> batchMessageList = eArchiveBatchUserMessageDao.getBatchMessageList(byStatus.getEntityId(), 0, 1000);
+                for (EArchiveBatchUserMessage eArchiveBatchUserMessage : batchMessageList) {
+                    if (StringUtils.equals(eArchiveBatchUserMessage.getMessageId(), messageId1)) {
+                        LOG.info(eArchiveBatchUserMessage.toString());
+                        userMessageFound++;
+                    }
                 }
             }
+            Assertions.assertEquals(1, userMessageFound);
+        } finally {
+            //put the real manager back
+            ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", saveField);
         }
-        Assert.assertEquals(1, userMessageFound);
+
     }
 }

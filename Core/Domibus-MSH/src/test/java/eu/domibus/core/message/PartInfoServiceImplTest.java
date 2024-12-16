@@ -4,36 +4,41 @@ import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.PartProperty;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.PayloadPersistenceHelper;
-import mockit.Expectations;
-import mockit.FullVerifications;
-import mockit.Injectable;
-import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.*;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.*;
 
 import static java.util.Arrays.asList;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class PartInfoServiceImplTest {
 
     private static final String STRING_TYPE = "string";
 
     @Tested
     private PartInfoServiceImpl partInfoService;
+
+    @Injectable
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
 
     @Injectable
     private DomibusPropertyProvider domibusPropertyProvider;
@@ -75,7 +80,7 @@ public class PartInfoServiceImplTest {
 
         partInfoService.clearPayloadData(1L);
 
-        new FullVerifications() {
+        new Verifications() {
         };
     }
 
@@ -97,9 +102,9 @@ public class PartInfoServiceImplTest {
         }};
 
         final boolean scheduleSourceMessagePayloads = partInfoService.scheduleSourceMessagePayloads(partInfos);
-        Assert.assertTrue(scheduleSourceMessagePayloads);
+        Assertions.assertTrue(scheduleSourceMessagePayloads);
 
-        new FullVerifications() {{
+        new Verifications() {{
         }};
     }
 
@@ -108,7 +113,7 @@ public class PartInfoServiceImplTest {
 
 
         final boolean scheduleSourceMessagePayloads = partInfoService.scheduleSourceMessagePayloads(null);
-        Assert.assertFalse(scheduleSourceMessagePayloads);
+        Assertions.assertFalse(scheduleSourceMessagePayloads);
 
         new FullVerifications() {{
         }};
@@ -130,10 +135,10 @@ public class PartInfoServiceImplTest {
             partInfoService.checkPartInfoCharset(userMessage, Collections.singletonList(partInfo));
             fail("EBMS3Exception was expected!!");
         } catch (EbMS3Exception e) {
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getErrorCode());
+            Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
         }
 
-        new FullVerifications() {
+        new Verifications() {
         };
     }
 

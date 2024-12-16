@@ -6,14 +6,16 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.messaging.MessagingException;
 import eu.domibus.api.model.*;
+import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.hamcrest.CoreMatchers;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -31,15 +33,16 @@ import javax.xml.transform.TransformerException;
 import java.util.*;
 
 import static eu.domibus.core.util.MessageUtil.*;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.Is.is;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Soumya Chandran
  * @since 4.2
  */
-@SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@SuppressWarnings({"ResultOfMethodCallIgnored", "UnusedAssignment"})
+@ExtendWith(JMockitExtension.class)
 public class MessageUtilTest {
 
     public static final String RESULT = "RESULT";
@@ -60,6 +63,12 @@ public class MessageUtilTest {
 
     @Injectable
     SoapUtil soapUtil;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
+    SecurityProfileService securityProfileService;
 
     @Test
     public void getMessaging(@Injectable SOAPMessage soapMessage,
@@ -82,7 +91,7 @@ public class MessageUtilTest {
             result = expectedMessaging;
         }};
 
-        Assert.assertEquals(expectedMessaging, messageUtil.getMessaging(soapMessage));
+        Assertions.assertEquals(expectedMessaging, messageUtil.getMessaging(soapMessage));
 
         new FullVerifications() {{
             reader.close();
@@ -109,14 +118,8 @@ public class MessageUtilTest {
     }
 
     @Test
-    public void getMessagingWithDom_soapException() throws EbMS3Exception {
-
-        try {
-            messageUtil.getMessagingWithDom((Node) null);
-            fail();
-        } catch (SOAPException e) {
-            // nothing to check
-        }
+    public void getMessagingWithDom_soapException() {
+        assertThrows(eu.domibus.api.message.UserMessageException.class, () -> messageUtil.getMessagingWithDom((Node) null));
     }
 
     @Test
@@ -608,8 +611,7 @@ public class MessageUtilTest {
 
     @Test
     public void createErrors_null(@Injectable Node signalNode,
-                                  @Injectable Node errorNode,
-                                  @Injectable Error error) {
+                                  @Injectable Node errorNode) {
         final List<Node> errorNodeList = new ArrayList<>();
 
         new Expectations(messageUtil) {{
@@ -667,7 +669,7 @@ public class MessageUtilTest {
             result = textContent;
         }};
 
-        Assert.assertEquals(textContent, messageUtil.getErrorDetail(errorNode));
+        Assertions.assertEquals(textContent, messageUtil.getErrorDetail(errorNode));
     }
 
     @Test
@@ -716,7 +718,8 @@ public class MessageUtilTest {
 
         assertThat(messageUtil.getAttribute(referenceNode, attributeName), is(RESULT));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -730,7 +733,8 @@ public class MessageUtilTest {
 
         assertNull(messageUtil.getAttribute(referenceNode, attributeName));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -747,7 +751,8 @@ public class MessageUtilTest {
 
         messageUtil.getAttribute(referenceNode, attributeName);
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -793,7 +798,8 @@ public class MessageUtilTest {
 
         assertThat(messageUtil.getNonRepudiationInformationFromReceipt(receiptNode), is(NON_REPUDIATION_INFORMATION));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -807,12 +813,13 @@ public class MessageUtilTest {
 
         assertNull(messageUtil.getNonRepudiationInformationFromReceipt(receiptNode));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
-    @Test(expected = SOAPException.class)
-    public void getNonRepudiationInformationFromReceipt_exception(@Injectable Node nonRepudiationInformationNode,
-                                                                  @Injectable Node receiptNode) throws TransformerException, SOAPException {
+    @Test
+    void getNonRepudiationInformationFromReceipt_exception(@Injectable Node nonRepudiationInformationNode,
+                                                           @Injectable Node receiptNode) throws TransformerException {
 
         new Expectations(messageUtil) {{
             messageUtil.getFirstChild(receiptNode, NON_REPUDIATION_INFORMATION);
@@ -821,9 +828,10 @@ public class MessageUtilTest {
             result = new TransformerException("Error when transform Node to String");
         }};
 
-        messageUtil.getNonRepudiationInformationFromReceipt(receiptNode);
+        Assertions.assertThrows(SOAPException.class, () -> messageUtil.getNonRepudiationInformationFromReceipt(receiptNode));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -839,7 +847,8 @@ public class MessageUtilTest {
 
         assertThat(messageUtil.getUserMessageFromReceipt(receiptNode), is(USER_MESSAGE));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -852,12 +861,13 @@ public class MessageUtilTest {
 
         assertNull(messageUtil.getUserMessageFromReceipt(receiptNode));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
-    @Test(expected = SOAPException.class)
-    public void getUserMessageFromReceipt(@Injectable Node userMessageNode,
-                                          @Injectable Node receiptNode) throws TransformerException, SOAPException {
+    @Test
+    void getUserMessageFromReceipt(@Injectable Node userMessageNode,
+                                   @Injectable Node receiptNode) throws TransformerException {
 
         new Expectations(messageUtil) {{
             messageUtil.getFirstChild(receiptNode, USER_MESSAGE);
@@ -866,9 +876,10 @@ public class MessageUtilTest {
             result = new TransformerException("Error when transform Node to String");
         }};
 
-        messageUtil.getUserMessageFromReceipt(receiptNode);
+        Assertions.assertThrows(SOAPException.class, () -> messageUtil.getUserMessageFromReceipt(receiptNode));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -884,7 +895,8 @@ public class MessageUtilTest {
         }};
 
         assertNotNull(messageUtil.createPullRequest(signalNode));
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -897,7 +909,8 @@ public class MessageUtilTest {
         }};
 
         assertNull(messageUtil.createPullRequest(signalNode));
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -925,7 +938,8 @@ public class MessageUtilTest {
 
         assertNotNull(messageUtil.createMessageInfo(signalNode));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -937,27 +951,23 @@ public class MessageUtilTest {
         }};
 
         assertNull(messageUtil.createMessageInfo(signalNode));
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
     public void getMessageFragment(@Injectable SOAPMessage soapMessage,
                                    @Injectable XMLStreamReader reader,
-                                   @Injectable Iterator iterator,
                                    @Injectable Node messagingXml,
                                    @Injectable Unmarshaller unmarshaller,
                                    @Injectable JAXBElement<Ebms3MessageFragmentType> root) throws SOAPException, JAXBException, XMLStreamException, TransformerException {
         final QName _MessageFragment_QNAME = new QName("http://docs.oasis-open.org/ebxml-msg/ns/v3.0/mf/2010/04/", "MessageFragment");
-
+        Iterator<Node> iterator = Collections.singletonList(messagingXml).iterator();
         new Expectations(messageUtil) {{
             xmlUtil.getXmlStreamReaderFromNode(messagingXml);
             result = reader;
             soapMessage.getSOAPHeader().getChildElements(_MessageFragment_QNAME);
             result = iterator;
-            iterator.hasNext();
-            result = true;
-            iterator.next();
-            result = messagingXml;
             jaxbContextMessageFragment.createUnmarshaller();
             result = unmarshaller;
             unmarshaller.unmarshal(reader);
@@ -975,26 +985,23 @@ public class MessageUtilTest {
 
     @Test
     public void getMessageFragment_null(@Injectable SOAPMessage soapMessage,
-                                        @Injectable QName qName,
-                                        @Injectable Iterator iterator) throws SOAPException {
+                                        @Injectable QName qName) throws SOAPException {
         final QName _MessageFragment_QNAME = new QName("http://docs.oasis-open.org/ebxml-msg/ns/v3.0/mf/2010/04/", "MessageFragment");
-
+        Iterator<Node> iterator = Collections.emptyIterator();
         new Expectations(messageUtil) {{
             soapMessage.getSOAPHeader().getChildElements(_MessageFragment_QNAME);
             result = iterator;
-            iterator.hasNext();
-            result = false;
         }};
 
         assertNull(messageUtil.getMessageFragment(soapMessage));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
     public void getMessageFragment_exception(@Injectable SOAPMessage soapMessage,
-                                             @Injectable QName qName,
-                                             @Injectable Iterator iterator) throws SOAPException {
+                                             @Injectable QName qName) throws SOAPException {
         final QName _MessageFragment_QNAME = new QName("http://docs.oasis-open.org/ebxml-msg/ns/v3.0/mf/2010/04/", "MessageFragment");
 
         new Expectations(messageUtil) {{
@@ -1009,7 +1016,8 @@ public class MessageUtilTest {
             // Nothing to check
         }
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -1021,14 +1029,10 @@ public class MessageUtilTest {
             result = new JAXBException("Error marshalling the message", "DOM_001");
         }};
 
-        try {
-            messageUtil.getMessage(request);
-            fail();
-        } catch (MessagingException e) {
-            e.printStackTrace();
-        }
+        assertThrows(MessagingException.class, () -> messageUtil.getMessage(request));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
 
     }
 
@@ -1043,7 +1047,8 @@ public class MessageUtilTest {
 
         assertNotNull(messageUtil.getMessage(request));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -1060,7 +1065,8 @@ public class MessageUtilTest {
 
         assertThat(messageUtil.getFirstChildValue(parent, childName), is(RESULT));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -1076,7 +1082,8 @@ public class MessageUtilTest {
 
         assertNull(messageUtil.getFirstChildValue(parent, childName));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -1094,7 +1101,8 @@ public class MessageUtilTest {
 
         assertThat(messageUtil.getFirstChild(parent, childName), is(firstChild));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -1110,7 +1118,8 @@ public class MessageUtilTest {
 
         assertNull(messageUtil.getFirstChild(parent, childName));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -1132,7 +1141,8 @@ public class MessageUtilTest {
 
         assertThat(messageUtil.getChildren(parent, childName), CoreMatchers.hasItem(child));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -1150,7 +1160,8 @@ public class MessageUtilTest {
 
         assertTrue(messageUtil.getChildren(parent, childName).isEmpty());
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test

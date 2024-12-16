@@ -122,7 +122,7 @@ export class AuditComponent extends mix(BaseListComponent)
   }
 
   protected get GETUrl(): string {
-    return 'rest/audit/list';
+    return AuditService.BASE_URL + '/list';
   }
 
   public setServerResults(result: AuditResponseRo[]) {
@@ -206,7 +206,7 @@ export class AuditComponent extends mix(BaseListComponent)
   }
 
   get csvUrl(): string {
-    return 'rest/audit/csv?' + this.createAndSetParameters();
+    return AuditService.BASE_URL + '/csv?' + this.createAndSetParameters();
   }
 
 }

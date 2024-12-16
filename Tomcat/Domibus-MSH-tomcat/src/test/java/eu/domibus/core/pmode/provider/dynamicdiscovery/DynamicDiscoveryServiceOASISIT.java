@@ -1,6 +1,6 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.exception.ConfigurationException;
@@ -10,9 +10,10 @@ import eu.europa.ec.dynamicdiscovery.model.SMPServiceMetadata;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,7 +31,7 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTS
  * @version 5.1
  * @since 27-12-22
  */
-public class DynamicDiscoveryServiceOASISIT extends AbstractIT {
+public class DynamicDiscoveryServiceOASISIT extends AbstractTomcatTestIT {
 
 
     private static SMPServiceMetadata serviceMetadata;
@@ -66,7 +67,7 @@ public class DynamicDiscoveryServiceOASISIT extends AbstractIT {
     @Autowired
     private DynamicDiscoveryServiceOASIS dynamicDiscoveryServiceOASIS;
 
-    @BeforeClass
+    @BeforeAll
     public static void beforeClass() throws Exception {
 
         PKIUtil pkiUtil = new PKIUtil();
@@ -87,30 +88,37 @@ public class DynamicDiscoveryServiceOASISIT extends AbstractIT {
                 "participantId_empty_cert");
     }
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
-        uploadPmode(SERVICE_PORT);
+        uploadPMode(SERVICE_PORT);
         createStore(DOMIBUS_TRUSTSTORE_NAME, "keystores/gateway_truststore.jks");
         createStore(DOMIBUS_KEYSTORE_NAME, "keystores/gateway_keystore.jks");
     }
 
-    @Test(expected = AuthenticationException.class)
+    @Test
     public void lookupInformation_expired() throws EbMS3Exception {
-        dynamicDiscoveryServiceOASIS.lookupInformation("domain",
-                "participantId_expired",
-                "participantIdScheme",
-                "scheme::value",
-                "urn:epsosPatientService::List",
-                "ehealth-procid-qns");
+        Assertions.assertThrows(AuthenticationException.class, () -> {
+            dynamicDiscoveryServiceOASIS.lookupInformation("domain",
+                    "participantId_expired",
+                    "participantIdScheme",
+                    "scheme::value",
+                    "urn:epsosPatientService::List",
+                    "ehealth-procid-qns");
+        });
+
+
     }
 
-    @Test(expected = ConfigurationException.class)
+    @Test
     public void lookupInformation_emptyCert() throws EbMS3Exception {
-        dynamicDiscoveryServiceOASIS.lookupInformation("domain",
-                "participantId_empty_cert",
-                "participantIdScheme",
-                "scheme::value",
-                "urn:epsosPatientService::List",
-                "ehealth-procid-qns");
+        Assertions.assertThrows(ConfigurationException.class, () -> {
+            dynamicDiscoveryServiceOASIS.lookupInformation("domain",
+                    "participantId_empty_cert",
+                    "participantIdScheme",
+                    "scheme::value",
+                    "urn:epsosPatientService::List",
+                    "ehealth-procid-qns");
+        });
     }
+
 }

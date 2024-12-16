@@ -3,11 +3,12 @@ package eu.domibus.core.metrics;
 import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Snapshot;
 import com.codahale.metrics.Timer;
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.test.AbstractIT;
 import org.hamcrest.MatcherAssert;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.concurrent.TimeUnit;
@@ -17,7 +18,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.junit.Assert.*;
 
-public class MetricsConfigurationIT extends AbstractIT {
+public class MetricsConfigurationIT extends AbstractTomcatTestIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MetricsConfigurationIT.class);
 
     private Thread threadExecutingMethodToTime;

@@ -1,6 +1,6 @@
 package eu.domibus.core.pmode;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.security.AuthRole;
@@ -13,9 +13,8 @@ import eu.domibus.web.rest.PModeResource;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.Validate;
-import org.hamcrest.MatcherAssert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.mock.web.MockMultipartFile;
@@ -35,7 +34,8 @@ import java.util.*;
 
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.containsString;
-import static org.junit.Assert.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 
 
 /**
@@ -46,7 +46,7 @@ import static org.junit.Assert.*;
  */
 @SuppressWarnings("ConstantConditions")
 @Transactional
-public class UploadPModeIT extends AbstractIT {
+public class UploadPModeIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UploadPModeIT.class);
 
@@ -79,7 +79,7 @@ public class UploadPModeIT extends AbstractIT {
     @Autowired
     ConfigurationRawDAO configurationRawDAO;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         Locale.setDefault(Locale.ENGLISH);
         SecurityContextHolder.getContext()
@@ -87,6 +87,7 @@ public class UploadPModeIT extends AbstractIT {
                         "domibus",
                         "domibus",
                         Collections.singleton(new SimpleGrantedAuthority(AuthRole.ROLE_ADMIN.name()))));
+        deleteCurrentPMode();
     }
 
     /**
@@ -271,19 +272,20 @@ public class UploadPModeIT extends AbstractIT {
     }
 
     /**
-     * Tests that the PMode is not saved in the DB because there is a validation error (maxSize overflow value).
+     * Tests that the PMode is not saved in the DB because there is a validation error (two regex in payloadProfile).
      */
     @Test
-    public void testSavePModeValidationError_MaxSize_Negative() throws IOException {
-        String pmodeName = "domibus-configuration-maxsize-negative.xml";
+    public void testSavePModeValidationError_TwoRegexInPayloadProfile() throws IOException {
+        String pmodeName = "domibus-configuration-two-regex-in-payloadProfile.xml";
         InputStream is = getClass().getClassLoader().getResourceAsStream("samplePModes/" + pmodeName);
-        MultipartFile pModeContent = new MockMultipartFile("domibus-configuration-maxsize-negative", pmodeName, "text/xml", IOUtils.toByteArray(is));
+        MultipartFile pModeContent = new MockMultipartFile("domibus-configuration-two-regex-in-payloadProfile", pmodeName, "text/xml", IOUtils.toByteArray(is));
         try {
             adminGui.uploadPMode(pModeContent, "description");
             fail("exception expected");
         } catch (PModeValidationException ex) {
-            assertEquals(1, ex.getIssues().size());
-            assertTrue(ex.getIssues().get(0).getMessage().contains("the maxSize value [-4089446453400] of payload profile [MessageProfile] should be neither negative neither a positive value greater than 9223372036854775807"));
+            assertEquals(2, ex.getIssues().size());
+            assertTrue(ex.getIssues().get(0).getMessage().contains("Only one payload is allowed with regex value in the cid AND/OR mimeType."));
+            assertTrue(ex.getIssues().get(1).getMessage().contains("Only one payload is allowed with regex value in the cid AND/OR mimeType."));
         }
     }
 
@@ -336,7 +338,7 @@ public class UploadPModeIT extends AbstractIT {
             fail("exception expected");
         } catch (PModeValidationException ex) {
             assertTrue(ex.getIssues().get(1).getMessage().contains("Duplicate unique value [http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC]"));
-            MatcherAssert.assertThat(ex.getIssues().get(2).getMessage(), allOf(containsString("[defaultInitiatorRole] declared for identity constraint"), containsString("of element \"roles\"")));
+            assertThat(ex.getIssues().get(2).getMessage(), allOf(containsString("[defaultInitiatorRole] declared for identity constraint"), containsString("of element \"roles\"")));
             assertTrue(ex.getIssues().get(3).getMessage().contains("Duplicate unique value [partyTypeUrn]"));
             assertTrue(ex.getIssues().get(4).getMessage().contains("Duplicate unique value [urn:oasis:names:tc:ebcore:partyid-type:unregistered]"));
             assertTrue(ex.getIssues().get(5).getMessage().contains("Duplicate unique value [red_gw]"));

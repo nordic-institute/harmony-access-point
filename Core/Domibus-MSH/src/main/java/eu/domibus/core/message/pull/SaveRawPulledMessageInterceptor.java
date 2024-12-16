@@ -4,7 +4,6 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageType;
 import eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
-import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -34,7 +33,7 @@ public class SaveRawPulledMessageInterceptor extends AbstractSoapInterceptor {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SaveRawPulledMessageInterceptor.class);
 
     @Autowired
-    private MessageExchangeService messageExchangeService;
+    private PullMessageService pullMessageService;
 
     @Autowired
     protected SoapUtil soapUtil;
@@ -56,7 +55,7 @@ public class SaveRawPulledMessageInterceptor extends AbstractSoapInterceptor {
         try {
             SOAPMessage soapContent = message.getContent(SOAPMessage.class);
             String rawXMLMessage = soapUtil.getRawXMLMessage(soapContent);
-            messageExchangeService.saveRawXml(rawXMLMessage, messageId.toString(), MSHRole.valueOf(messageRole.toString()));
+            pullMessageService.saveRawXml(rawXMLMessage, messageId.toString(), MSHRole.valueOf(messageRole.toString()));
         } catch (TransformerException e) {
             throw new WebServiceException(new IllegalArgumentException(e));
         }

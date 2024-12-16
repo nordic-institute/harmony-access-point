@@ -1,15 +1,19 @@
 package eu.domibus.core.earchive;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.EArchiveRequestType;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.MessageDaoTestUtil;
+import eu.domibus.core.earchive.EArchiveBatchDao;
+import eu.domibus.api.earchive.EArchiveBatchEntity;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
+import eu.domibus.core.earchive.EArchiveBatchUserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +28,7 @@ import java.util.UUID;
  * @since 5.0
  */
 @Transactional
-public class EArchiveBatchUserMessageDaoIT extends AbstractIT {
+public class EArchiveBatchUserMessageDaoIT extends AbstractTomcatTestIT {
 
     @Autowired
     EArchiveBatchUserMessageDao eArchiveBatchUserMessageDao;
@@ -49,7 +53,7 @@ public class EArchiveBatchUserMessageDaoIT extends AbstractIT {
     private UserMessageLog msg3;
     private EArchiveBatchEntity eArchiveBatch;
 
-    @Before
+    @BeforeEach
     public void setup() {
         eArchiveBatch = new EArchiveBatchEntity();
         eArchiveBatch.setBatchId(UUID.randomUUID().toString());
@@ -75,6 +79,6 @@ public class EArchiveBatchUserMessageDaoIT extends AbstractIT {
 
         List<EArchiveBatchUserMessage> all = em.createQuery("SELECT eaum FROM EArchiveBatchUserMessage eaum", EArchiveBatchUserMessage.class)
                 .getResultList();
-        Assert.assertEquals(3, all.size());
+        Assertions.assertEquals(3, all.size());
     }
 }

@@ -22,6 +22,9 @@ export class PageFooterComponent implements OnInit {
   @Input()
   isEditVisible: boolean = true;
 
+  @Input()
+  editText = 'Edit'
+
   async ngOnInit() {
   }
 

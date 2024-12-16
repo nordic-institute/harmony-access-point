@@ -3,6 +3,8 @@ package eu.domibus.plugin.ws.webservice;
 import eu.domibus.common.ErrorResult;
 import eu.domibus.common.MSHRole;
 import eu.domibus.ext.domain.DomainDTO;
+import eu.domibus.ext.domain.metrics.Counter;
+import eu.domibus.ext.domain.metrics.Timer;
 import eu.domibus.ext.exceptions.AuthenticationExtException;
 import eu.domibus.ext.exceptions.MessageAcknowledgeExtException;
 import eu.domibus.ext.services.*;
@@ -12,6 +14,7 @@ import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.DuplicateMessageException;
 import eu.domibus.messaging.MessageNotFoundException;
 import eu.domibus.messaging.MessagingProcessingException;
+import eu.domibus.plugin.handler.MessageSubmitResult;
 import eu.domibus.plugin.ws.backend.WSBackendMessageLogEntity;
 import eu.domibus.plugin.ws.backend.WSBackendMessageLogService;
 import eu.domibus.plugin.ws.connector.WSPluginImpl;
@@ -31,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.activation.DataHandler;
 import javax.activation.URLDataSource;
+import javax.xml.bind.JAXBElement;
 import javax.xml.ws.BindingType;
 import javax.xml.ws.Holder;
 import javax.xml.ws.soap.SOAPBinding;
@@ -129,6 +133,9 @@ public class WebServiceImpl implements WebServicePluginInterface {
      */
     @SuppressWarnings("ValidExternallyBoundObject")
     @Override
+    @Timer(clazz = WebServiceImpl.class, value = "submitMessage")
+    @Counter(clazz = WebServiceImpl.class, value = "submitMessage")
+    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     public SubmitResponse submitMessage(SubmitRequest submitRequest, Messaging ebMSHeaderInfo) throws SubmitMessageFault {
         LOG.debug("Received message");
 
@@ -147,16 +154,17 @@ public class WebServiceImpl implements WebServicePluginInterface {
             }
         }
 
-        final String messageId;
+        MessageSubmitResult messageSubmitResult = null;
         try {
-            messageId = wsPlugin.submit(ebMSHeaderInfo);
+            messageSubmitResult = wsPlugin.submitMessage(ebMSHeaderInfo);
         } catch (final MessagingProcessingException mpEx) {
             LOG.error(MESSAGE_SUBMISSION_FAILED, mpEx);
             throw new SubmitMessageFault(MESSAGE_SUBMISSION_FAILED, generateFaultDetail(mpEx));
         }
-        LOG.info("Received message from backend with messageID [{}]", messageId);
+        LOG.info("Received message from backend with messageID [{}] and message entity id [{}]", messageSubmitResult.getAs4MessageId(), messageSubmitResult.getMessageEntityId());
         final SubmitResponse response = WEBSERVICE_OF.createSubmitResponse();
-        response.getMessageID().add(messageId);
+        response.getMessageID().add(messageSubmitResult.getAs4MessageId());
+        response.getMessageEntityID().add(messageSubmitResult.getMessageEntityId());
         return response;
     }
 
@@ -165,7 +173,7 @@ public class WebServiceImpl implements WebServicePluginInterface {
         try {
             userMessage = wsPlugin.downloadMessage(messageId, null);
         } catch (final WSMessageLogNotFoundException wsmlnfEx) {
-            LOG.warn("WSMessageLog not found for messageId [{}]", messageId);
+           LOG.warn("WSMessageLog not found for messageId [{}]", messageId, wsmlnfEx);
             throw new WSPluginException(MESSAGE_NOT_FOUND_ID + messageId + "]", wsmlnfEx);
         } catch (final MessageNotFoundException mnfEx) {
             throw new WSPluginException(MESSAGE_NOT_FOUND_ID + messageId + "]");
@@ -225,6 +233,7 @@ public class WebServiceImpl implements WebServicePluginInterface {
                 throw new SubmitMessageFault("Invalid filepath property", generateDefaultFaultDetail(ErrorCode.WS_PLUGIN_0005, filepath), e);
             }
             extendedPartInfo.setPayloadDatahandler(dataHandler);
+            extendedPartInfo.getPartProperties().getProperty().remove(filepathProperty.get());
         }
 
         if (!foundPayload && !filepathProperty.isPresent()) {
@@ -258,6 +267,23 @@ public class WebServiceImpl implements WebServicePluginInterface {
         final LargePayloadType bodyload = submitRequest.getBodyload();
         if (bodyload != null && StringUtils.isNotBlank(bodyload.getPayloadId())) {
             throw new SubmitMessageFault(INVALID_REQUEST, generateDefaultFaultDetail(ErrorCode.WS_PLUGIN_0005, "Attribute 'payloadId' must not appear on element 'bodyload'"));
+        }
+
+        validateUniquePayloadId(submitRequest);
+    }
+
+    private void validateUniquePayloadId(SubmitRequest submitRequest) throws SubmitMessageFault {
+        Set<String> set = new HashSet<>();
+        Set<String> duplicate = new HashSet<>();
+
+        for (LargePayloadType t : submitRequest.getPayload()) {
+            if (!set.add(t.getPayloadId())) {
+                duplicate.add(t.getPayloadId());
+            }
+        }
+
+        if (CollectionUtils.isNotEmpty(duplicate)) {
+            throw new SubmitMessageFault(INVALID_REQUEST, generateDefaultFaultDetail(ErrorCode.WS_PLUGIN_0005, "Payload payloadId(s) is not unique [" + duplicate + "]"));
         }
     }
 
@@ -345,6 +371,7 @@ public class WebServiceImpl implements WebServicePluginInterface {
 
         List<WSMessageLogEntity> pending = wsMessageLogService.findAllWithFilter(
                 listPendingMessagesRequest.getMessageId(),
+                listPendingMessagesRequest.getMessageEntityID(),
                 listPendingMessagesRequest.getFromPartyId(),
                 listPendingMessagesRequest.getConversationId(),
                 listPendingMessagesRequest.getRefToMessageId(),
@@ -490,24 +517,62 @@ public class WebServiceImpl implements WebServicePluginInterface {
                                         Holder<MarkMessageAsDownloadedResponse> markMessageAsDownloadedResponse,
                                         Holder<Messaging> ebMSHeaderInfo) throws MarkMessageAsDownloadedFault {
 
-        String messageID = markMessageAsDownloadedRequest.getMessageID();
-        if (StringUtils.isEmpty(messageID)) {
-            LOG.error(MESSAGE_ID_EMPTY);
-            throw new MarkMessageAsDownloadedFault(MESSAGE_ID_EMPTY, webServicePluginExceptionFactory.createFault(ErrorCode.WS_PLUGIN_0007, MESSAGE_ID_EMPTY));
+        final JAXBElement<String> messageIDElement = markMessageAsDownloadedRequest.getMessageID();
+        String messageID = null;
+        if (messageIDElement != null) {
+            messageID = messageIDElement.getValue();
         }
 
+        final JAXBElement<Long> messageEntityIDElement = markMessageAsDownloadedRequest.getMessageEntityID();
+        Long messageEntityID = null;
+        if (messageEntityIDElement != null) {
+            messageEntityID = messageEntityIDElement.getValue();
+        }
+
+        validateMessageIdForMarkMessageAsDownloaded(messageID, messageEntityID);
+
         String trimmedMessageId = messageExtService.cleanMessageIdentifier(messageID);
-        WSMessageLogEntity wsMessageLogEntity = wsMessageLogService.findByMessageId(trimmedMessageId);
+
+        WSMessageLogEntity wsMessageLogEntity = getWSMessageLogEntity(trimmedMessageId, messageEntityID);
         if (wsMessageLogEntity == null) {
             LOG.businessError(BUS_MSG_NOT_FOUND, trimmedMessageId);
             throw new MarkMessageAsDownloadedFault(MESSAGE_NOT_FOUND_ID + trimmedMessageId + "]", webServicePluginExceptionFactory.createFaultMessageIdNotFound(trimmedMessageId));
         }
-        markMessageAsDownloaded(trimmedMessageId);
+        markMessageAsDownloaded(trimmedMessageId, wsMessageLogEntity.getMessageEntityId());
 
         markMessageAsDownloadedResponse.value = WEBSERVICE_OF.createMarkMessageAsDownloadedResponse();
         markMessageAsDownloadedResponse.value.setMessageID(trimmedMessageId);
+        markMessageAsDownloadedResponse.value.setMessageEntityID(messageEntityID);
 
         wsMessageLogService.delete(wsMessageLogEntity);
+    }
+
+    protected WSMessageLogEntity getWSMessageLogEntity(String messageId, Long messageEntityId) {
+        if (messageEntityId != null) {
+            LOG.debug("Getting WSMessageLogEntity based on message entity id [{}]", messageEntityId);
+            return wsMessageLogService.findByMessageEntityId(messageEntityId);
+        }
+
+        LOG.debug("Getting WSMessageLogEntity based on message id [{}]", messageId);
+        return wsMessageLogService.findByMessageId(messageId);
+    }
+
+    protected void validateMessageIdForMarkMessageAsDownloaded(String messageId, Long messageEntityId) throws MarkMessageAsDownloadedFault {
+        if (StringUtils.isEmpty(messageId) && messageEntityId == null) {
+            final String errorMessage = "Please provide message id or message entity id";
+            LOG.error(errorMessage);
+            throw new MarkMessageAsDownloadedFault(errorMessage, webServicePluginExceptionFactory.createFault(ErrorCode.WS_PLUGIN_0007, errorMessage));
+        }
+        if (messageEntityId != null) {
+            LOG.debug("Found message entity id");
+            return;
+        }
+
+        //validating message id
+        if (StringUtils.isEmpty(messageId)) {
+            LOG.error(MESSAGE_ID_EMPTY);
+            throw new MarkMessageAsDownloadedFault(MESSAGE_ID_EMPTY, webServicePluginExceptionFactory.createFault(ErrorCode.WS_PLUGIN_0007, MESSAGE_ID_EMPTY));
+        }
     }
 
     /**
@@ -516,20 +581,37 @@ public class WebServiceImpl implements WebServicePluginInterface {
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW, timeout = 300, rollbackFor = RetrieveMessageFault.class)
     @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID}, cleanOnStart = true)
+    @Timer(clazz = WebServiceImpl.class, value = "retrieveMessage")
+    @Counter(clazz = WebServiceImpl.class, value = "retrieveMessage")
     public void retrieveMessage(RetrieveMessageRequest retrieveMessageRequest,
                                 Holder<RetrieveMessageResponse> retrieveMessageResponse,
                                 Holder<Messaging> ebMSHeaderInfo) throws RetrieveMessageFault {
-        UserMessage userMessage;
-        boolean messageIdNotEmpty = StringUtils.isNotEmpty(retrieveMessageRequest.getMessageID());
 
-        if (!messageIdNotEmpty) {
-            LOG.error(MESSAGE_ID_EMPTY);
-            throw new RetrieveMessageFault(MESSAGE_ID_EMPTY, webServicePluginExceptionFactory.createFault(ErrorCode.WS_PLUGIN_0007, "MessageId is empty"));
+        final JAXBElement<Long> messageEntityIDElement = retrieveMessageRequest.getMessageEntityID();
+        Long messageEntityID = null;
+        if (messageEntityIDElement != null) {
+            messageEntityID = messageEntityIDElement.getValue();
         }
 
-        String trimmedMessageId = messageExtService.cleanMessageIdentifier(retrieveMessageRequest.getMessageID());
+        final JAXBElement<String> messageIDElement = retrieveMessageRequest.getMessageID();
+        String messageId = null;
+        if (messageIDElement != null) {
+            messageId = messageIDElement.getValue();
+        }
+        validateMessageIdForRetrieveMessage(messageId, messageEntityID);
+
+        String trimmedMessageId = messageExtService.cleanMessageIdentifier(messageId);
         boolean markAsDownloaded = toBooleanDefaultIfNull(toBooleanObject(retrieveMessageRequest.getMarkAsDownloaded()), true);  //workaround jaxws bug
-        userMessage = downloadUserMessage(trimmedMessageId, markAsDownloaded);
+
+        WSMessageLogEntity wsMessageLogEntity = getWSMessageLogEntity(trimmedMessageId, messageEntityID);
+
+        if (markAsDownloaded && wsMessageLogEntity == null) {
+            Object messageIdentifier = trimmedMessageId != null ? trimmedMessageId : messageEntityID;
+            LOG.businessError(BUS_MSG_NOT_FOUND, messageIdentifier);
+            throw new RetrieveMessageFault(MESSAGE_NOT_FOUND_ID + messageIdentifier + "]", webServicePluginExceptionFactory.createFaultMessageIdNotFound(messageIdentifier + ""));
+        }
+
+        UserMessage userMessage = downloadUserMessage(trimmedMessageId, messageEntityID, markAsDownloaded);
 
         // To avoid blocking errors during the Header's response validation
         if (userMessage.getCollaborationInfo().getAgreementRef() != null && StringUtils.isEmpty(userMessage.getCollaborationInfo().getAgreementRef().getValue())) {
@@ -552,14 +634,39 @@ public class WebServiceImpl implements WebServicePluginInterface {
         }
     }
 
-    private UserMessage downloadUserMessage(String trimmedMessageId, boolean markAsAcknowledged) throws
+    protected void validateMessageIdForRetrieveMessage(String messageId, Long messageEntityId) throws RetrieveMessageFault {
+        if (StringUtils.isEmpty(messageId) && messageEntityId == null) {
+            final String errorMessage = "Please provide message id or message entity id";
+            LOG.error(errorMessage);
+            throw new RetrieveMessageFault(errorMessage, webServicePluginExceptionFactory.createFault(ErrorCode.WS_PLUGIN_0007, errorMessage));
+        }
+
+        if (messageEntityId != null) {
+            LOG.debug("Found message entity id");
+            return;
+        }
+
+        //validating message id
+        boolean messageIdNotEmpty = StringUtils.isNotEmpty(messageId);
+        if (!messageIdNotEmpty) {
+            LOG.error(MESSAGE_ID_EMPTY);
+            throw new RetrieveMessageFault(MESSAGE_ID_EMPTY, webServicePluginExceptionFactory.createFault(ErrorCode.WS_PLUGIN_0007, "MessageId is empty"));
+        }
+    }
+
+    private UserMessage downloadUserMessage(String trimmedMessageId, Long messageEntityId, boolean markAsAcknowledged) throws
             RetrieveMessageFault {
         UserMessage userMessage;
         try {
-            userMessage = wsPlugin.downloadMessage(trimmedMessageId, null, markAsAcknowledged);
+            if (messageEntityId != null) {
+                userMessage = wsPlugin.downloadMessage(messageEntityId, null, markAsAcknowledged);
+            } else {
+                userMessage = wsPlugin.downloadMessage(trimmedMessageId, null, markAsAcknowledged);
+            }
         } catch (WSMessageLogNotFoundException wsmlnfEx) {
             LOG.businessError(BUS_MSG_NOT_FOUND, trimmedMessageId);
             throw new RetrieveMessageFault(MESSAGE_NOT_FOUND_ID + trimmedMessageId + "]", webServicePluginExceptionFactory.createFaultMessageIdNotFound(trimmedMessageId));
+
         } catch (final MessageNotFoundException mnfEx) {
             if (LOG.isDebugEnabled()) {
                 LOG.debug(MESSAGE_NOT_FOUND_ID + trimmedMessageId + "]", mnfEx);
@@ -575,15 +682,19 @@ public class WebServiceImpl implements WebServicePluginInterface {
         return userMessage;
     }
 
-    private void markMessageAsDownloaded(String trimmedMessageId) throws MarkMessageAsDownloadedFault {
+    private void markMessageAsDownloaded(String messageId, Long messageEntityId) throws MarkMessageAsDownloadedFault {
         try {
-            wsPlugin.markMessageAsDownloaded(trimmedMessageId);
+            if (messageEntityId != null) {
+                wsPlugin.markMessageAsDownloaded(messageEntityId);
+            } else {//if entity id is null we use the message id to consume WS Plugin messages which were downloaded before the column message entity id was saved in the WS_PLUGIN_TB_MESSAGE_LOG
+                wsPlugin.markMessageAsDownloaded(messageId);
+            }
         } catch (final MessageNotFoundException mnfEx) {
             if (LOG.isDebugEnabled()) {
-                LOG.debug(MESSAGE_NOT_FOUND_ID + trimmedMessageId + "]", mnfEx);
+                LOG.debug(MESSAGE_NOT_FOUND_ID + messageEntityId + "]", mnfEx);
             }
-            LOG.businessError(BUS_MSG_NOT_FOUND, trimmedMessageId);
-            throw new MarkMessageAsDownloadedFault(MESSAGE_NOT_FOUND_ID + trimmedMessageId + "]", webServicePluginExceptionFactory.createDownloadMessageFault(mnfEx));
+            LOG.businessError(BUS_MSG_NOT_FOUND, messageEntityId);
+            throw new MarkMessageAsDownloadedFault(MESSAGE_NOT_FOUND_ID + messageEntityId + "]", webServicePluginExceptionFactory.createDownloadMessageFault(mnfEx));
         }
     }
 
@@ -632,15 +743,17 @@ public class WebServiceImpl implements WebServicePluginInterface {
      * @param statusRequest
      * @return returns eu.domibus.plugin.ws.generated.body.MessageStatus
      * @throws StatusFault
-     * @deprecated since 5.1 Use instead {@link #getStatusWithAccessPointRole(StatusRequestWithAccessPointRole statusRequestWithAccessPointRole)}
      */
-    @Deprecated
     @Override
     public MessageStatus getStatus(final StatusRequest statusRequest) throws StatusFault {
         String trimmedMessageId = messageExtService.cleanMessageIdentifier(statusRequest.getMessageID());
+        final Long messageEntityID = statusRequest.getMessageEntityID();
+
+        validateMessageIdAndMessageEntityIdForGetStatus(trimmedMessageId, messageEntityID);
+
         try {
-            validateMessageId(trimmedMessageId);
-            return MessageStatus.fromValue(wsPlugin.getMessageRetriever().getStatus(trimmedMessageId).name());
+            final eu.domibus.common.MessageStatus messageStatus = getMessageStatus(trimmedMessageId, messageEntityID);
+            return MessageStatus.fromValue(messageStatus.name());
         } catch (final DuplicateMessageException exception) {
             if (LOG.isDebugEnabled()) {
                 LOG.debug(DUPLICATE_MESSAGE_ID + trimmedMessageId + "]", exception);
@@ -648,6 +761,17 @@ public class WebServiceImpl implements WebServicePluginInterface {
             LOG.error(DUPLICATE_MESSAGE_ID + trimmedMessageId + "]");
             throw new StatusFault(DUPLICATE_MESSAGE_ID + trimmedMessageId + "]", webServicePluginExceptionFactory.createFault(ErrorCode.WS_PLUGIN_0007, exception.getMessage()));
         }
+    }
+
+    protected eu.domibus.common.MessageStatus getMessageStatus(String messageId, Long messageEntityId) throws DuplicateMessageException {
+        //message entity id has priority
+        if (messageEntityId != null) {
+            LOG.debug("Getting message status for message entity id [{}]", messageEntityId);
+            return wsPlugin.getMessageRetriever().getStatus(messageEntityId);
+        }
+
+        LOG.debug("Getting message status for message id [{}]", messageId);
+        return wsPlugin.getMessageRetriever().getStatus(messageId);
     }
 
     /**
@@ -658,13 +782,26 @@ public class WebServiceImpl implements WebServicePluginInterface {
     @Override
     public MessageStatus getStatusWithAccessPointRole(StatusRequestWithAccessPointRole statusRequestWithAccessPointRole) throws StatusFault {
         String trimmedMessageId = messageExtService.cleanMessageIdentifier(statusRequestWithAccessPointRole.getMessageID());
-        validateMessageId(trimmedMessageId);
+        validateMessageIdForGetStatus(trimmedMessageId);
         validateAccessPointRole(statusRequestWithAccessPointRole.getAccessPointRole());
         MSHRole role = MSHRole.valueOf(statusRequestWithAccessPointRole.getAccessPointRole().name());
         return MessageStatus.fromValue(wsPlugin.getMessageRetriever().getStatus(trimmedMessageId, role).name());
     }
 
-    protected void validateMessageId(String messageId) throws StatusFault {
+    protected void validateMessageIdAndMessageEntityIdForGetStatus(String messageId, Long messageEntityId) throws StatusFault {
+        if (StringUtils.isEmpty(messageId) && messageEntityId == null) {
+            final String errorMessage = "Please provide message id or message entity id";
+            LOG.error(errorMessage);
+            throw new StatusFault(errorMessage, webServicePluginExceptionFactory.createFault(ErrorCode.WS_PLUGIN_0007, errorMessage));
+        }
+        if (messageEntityId != null) {
+            LOG.debug("Found message entity id");
+            return;
+        }
+        validateMessageIdForGetStatus(messageId);
+    }
+
+    protected void validateMessageIdForGetStatus(String messageId) throws StatusFault {
         boolean isMessageIdEmpty = StringUtils.isEmpty(messageId);
         if (isMessageIdEmpty) {
             LOG.error(MESSAGE_ID_EMPTY);
@@ -686,10 +823,14 @@ public class WebServiceImpl implements WebServicePluginInterface {
     public ErrorResultImplArray getMessageErrors(final GetErrorsRequest messageErrorsRequest) throws
             GetMessageErrorsFault {
         List<? extends ErrorResult> errorsForMessage;
+
         String messageId = messageExtService.cleanMessageIdentifier(messageErrorsRequest.getMessageID());
-        validateMessageIdForGetMessageErrors(messageId);
+        final Long messageEntityID = messageErrorsRequest.getMessageEntityID();
+
+        validateMessageIdForGetMessageErrors(messageId, messageEntityID);
+
         try {
-            errorsForMessage = wsPlugin.getMessageRetriever().getErrorsForMessage(messageId);
+            errorsForMessage = getErrorsForMessage(messageId, messageEntityID);
         } catch (MessageNotFoundException exception) {
             LOG.businessError(BUS_MSG_NOT_FOUND, messageId);
             LOG.debug(MESSAGE_NOT_FOUND_ID + messageId + "]", exception);
@@ -706,6 +847,17 @@ public class WebServiceImpl implements WebServicePluginInterface {
         return transformFromErrorResults(errorsForMessage);
     }
 
+    protected List<? extends ErrorResult> getErrorsForMessage(String messageId, Long messageEntityId) throws MessageNotFoundException, DuplicateMessageException {
+        //message entity id has priority
+        if (messageEntityId != null) {
+            LOG.debug("Getting message errors for message entity id [{}]", messageEntityId);
+            return wsPlugin.getMessageRetriever().getErrorsForMessage(messageEntityId);
+        }
+
+        LOG.debug("Getting message errors for message with id [{}]", messageId);
+        return wsPlugin.getMessageRetriever().getErrorsForMessage(messageId);
+    }
+
     /**
      * @param messageErrorsRequestWithAccessPointRole
      * @return returns eu.domibus.plugin.ws.generated.body.ErrorResultImplArray
@@ -715,7 +867,7 @@ public class WebServiceImpl implements WebServicePluginInterface {
     public ErrorResultImplArray getMessageErrorsWithAccessPointRole(GetErrorsRequestWithAccessPointRole messageErrorsRequestWithAccessPointRole) throws GetMessageErrorsFault {
         List<? extends ErrorResult> errorsForMessage;
         String messageId = messageExtService.cleanMessageIdentifier(messageErrorsRequestWithAccessPointRole.getMessageID());
-        validateMessageIdForGetMessageErrors(messageId);
+        validateMessageIdForGetMessageErrors(messageId, null);
 
         if (messageErrorsRequestWithAccessPointRole.getAccessPointRole() == null) {
             LOG.error(INVALID_ACCESS_POINT_ROLE);
@@ -734,7 +886,18 @@ public class WebServiceImpl implements WebServicePluginInterface {
         return transformFromErrorResults(errorsForMessage);
     }
 
-    protected void validateMessageIdForGetMessageErrors(String messageId) throws GetMessageErrorsFault {
+    protected void validateMessageIdForGetMessageErrors(String messageId, Long messageEntityId) throws GetMessageErrorsFault {
+        if (StringUtils.isEmpty(messageId) && messageEntityId == null) {
+            final String errorMessage = "Please provide message id or message entity id";
+            LOG.error(errorMessage);
+            throw new GetMessageErrorsFault(errorMessage, webServicePluginExceptionFactory.createFault(ErrorCode.WS_PLUGIN_0007, errorMessage));
+        }
+        if (messageEntityId != null) {
+            LOG.debug("Found message entity id");
+            return;
+        }
+
+        //validating message id
         if (StringUtils.isEmpty(messageId)) {
             LOG.error(MESSAGE_ID_EMPTY);
             throw new GetMessageErrorsFault(MESSAGE_ID_EMPTY, webServicePluginExceptionFactory.createFault(ErrorCode.WS_PLUGIN_0007, MESSAGE_ID_EMPTY));

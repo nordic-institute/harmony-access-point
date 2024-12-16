@@ -6,6 +6,7 @@ import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.jms.JmsMessage;
+import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusConfigurationService;
@@ -200,6 +201,12 @@ public class SignalServiceImpl implements SignalService {
     }
 
     @Override
+    public void signalTLSGenericTrustStoreUpdate(Domain domain) {
+        String domainCode = domain == null ? null : domain.getCode();
+        signalOperation(domainCode, Command.RELOAD_TLS_GENERIC_TRUSTSTORE);
+    }
+
+    @Override
     public void signalDomainsAdded(String domainCode) {
         signalDomainOperation(domainCode, Command.DOMAIN_ADDED);
     }
@@ -207,6 +214,23 @@ public class SignalServiceImpl implements SignalService {
     @Override
     public void signalDomainsRemoved(String domainCode) {
         signalDomainOperation(domainCode, Command.DOMAIN_REMOVED);
+    }
+
+    @Override
+    public void signalPModePartyAdded(String partyName) {
+        if (StringUtils.isEmpty(partyName)) {
+            LOG.debug("Skip signaling of Pmode party added: party name parameter is empty");
+            return;
+        }
+
+        LOG.debug("Signaling adding of party [{}] to Pmode for [{}] domain", partyName, domainContextProvider.getCurrentDomain().getCode());
+
+        Map<String, String> commandProperties = new HashMap<>();
+        commandProperties.put(Command.COMMAND, Command.ADD_PMODE_PARTY);
+        commandProperties.put(CommandProperty.PMODE_PARTY_NAME, partyName);
+        commandProperties.put(MessageConstants.DOMAIN, domainContextProvider.getCurrentDomain().getCode());
+
+        sendMessage(commandProperties);
     }
 
     private void signalOperation(String domainCode, String command) {

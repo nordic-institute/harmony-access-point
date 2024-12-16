@@ -9,9 +9,9 @@ import eu.domibus.api.pmode.domain.LegConfiguration;
 import eu.domibus.api.pmode.domain.ReceptionAwareness;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.message.UserMessageDao;
-import eu.domibus.core.message.pull.MpcService;
+import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
@@ -20,7 +20,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,28 +34,37 @@ public class PModeDefaultService implements PModeService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PModeDefaultService.class);
 
-    @Autowired
-    UserMessageDao userMessageDao;
+    private final UserMessageService userMessageService;
 
-    @Autowired
-    private PModeProvider pModeProvider;
+    private final PullMessageService pullMessageService;
 
-    @Autowired
-    private MpcService mpcService;
+    private final PModeProvider pModeProvider;
 
-    @Autowired
-    PModeValidationHelper pModeValidationHelper;
+    private final PModeValidationHelper pModeValidationHelper;
 
-    @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    @Autowired
-    DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
+    private final DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
+
+    public PModeDefaultService(UserMessageService userMessageService,
+                               PullMessageService pullMessageService,
+                               PModeProvider pModeProvider,
+                               PModeValidationHelper pModeValidationHelper,
+                               DomibusPropertyProvider domibusPropertyProvider,
+                               DynamicDiscoveryLookupService dynamicDiscoveryLookupService) {
+        this.userMessageService = userMessageService;
+        this.pullMessageService = pullMessageService;
+        this.pModeProvider = pModeProvider;
+        this.pModeValidationHelper = pModeValidationHelper;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.dynamicDiscoveryLookupService = dynamicDiscoveryLookupService;
+    }
 
     @Override
+    @Transactional
     public LegConfiguration getLegConfiguration(Long messageEntityId) {
-        final UserMessage userMessage = userMessageDao.findByEntityId(messageEntityId);
-        boolean isPull = mpcService.forcePullOnMpc(userMessage);
+        final UserMessage userMessage = userMessageService.getByMessageEntityId(messageEntityId);
+        boolean isPull = pullMessageService.isPull(userMessage);
         String pModeKey;
         try {
             pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, isPull).getPmodeKey();

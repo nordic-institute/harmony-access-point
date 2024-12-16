@@ -10,20 +10,20 @@ import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.util.Map;
+import java.util.HashMap;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * @author Cosmin Baciu
  * @since 4.2
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class ReloadPModeCommandTaskTest {
 
     @Tested
@@ -52,14 +52,13 @@ public class ReloadPModeCommandTaskTest {
     }
 
     @Test
-    public void execute(@Injectable Map<String, String> properties,
-                        @Injectable Domain domain) {
+    public void execute(@Injectable Domain domain) {
         new Expectations() {{
             domainContextProvider.getCurrentDomain();
             result = domain;
         }};
 
-        reloadPModeCommandTask.execute(properties);
+        reloadPModeCommandTask.execute(new HashMap<>());
 
         new Verifications() {{
             pModeProvider.refresh();

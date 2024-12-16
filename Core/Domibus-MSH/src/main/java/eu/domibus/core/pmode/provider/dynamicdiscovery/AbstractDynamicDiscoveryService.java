@@ -14,13 +14,16 @@ import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.UserMessageServiceHelper;
+import eu.domibus.core.crypto.TLSGenericSSLContextImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;
 import eu.europa.ec.dynamicdiscovery.DynamicDiscoveryBuilder;
 import eu.europa.ec.dynamicdiscovery.core.extension.IExtension;
 import eu.europa.ec.dynamicdiscovery.core.fetcher.impl.DefaultURLFetcher;
+import eu.europa.ec.dynamicdiscovery.core.locator.IMetadataLocator;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.DefaultBDXRLocator;
+import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
 import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultProvider;
 import eu.europa.ec.dynamicdiscovery.core.reader.impl.DefaultBDXRReader;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.DefaultProxy;
@@ -41,7 +44,10 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 
+import javax.net.ssl.SSLContext;
+import java.security.KeyManagementException;
 import java.security.KeyStore;
+import java.security.NoSuchAlgorithmException;
 import java.security.cert.X509Certificate;
 import java.time.OffsetDateTime;
 import java.util.*;
@@ -104,6 +110,9 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
     private X509CertificateService x509CertificateService;
 
     @Autowired
+    protected TLSGenericSSLContextImpl tlsGenericSSLContext;
+
+    @Autowired
     protected ObjectProvider<SMPDocumentIdentifier> documentIdentifiers;
 
     @Autowired
@@ -111,6 +120,9 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
     @Autowired
     protected ObjectProvider<DefaultProxy> proxies;
+
+    @Autowired
+    protected ObjectProvider<StaticMapMetadataLocator> staticMapMetadataLocators;
 
     @Autowired
     protected ObjectProvider<DefaultBDXRLocator> bdxrLocators;
@@ -217,12 +229,6 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
     }
 
     protected DynamicDiscovery createDynamicDiscoveryClient() {
-        final String smlInfo = domibusPropertyProvider.getProperty(DOMIBUS_SMLZONE);
-        if (StringUtils.isBlank(smlInfo)) {
-            throw new ConfigurationException("SML Zone missing. Configure property [" + DOMIBUS_SMLZONE + "] in domibus configuration!");
-        }
-
-
         final String regexCertificateSubjectValidationPropertyName = getRegexCertificateSubjectValidationPropertyName();
         final String certRegex = domibusPropertyProvider.getProperty(regexCertificateSubjectValidationPropertyName);
         if (StringUtils.isBlank(certRegex)) {
@@ -238,13 +244,11 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
             DomibusCertificateValidator domibusSMPCertificateValidator = domibusCertificateValidators.getObject(certificateService, trustStore, certRegex, allowedCertificatePolicyIDs);
 
             LOG.debug("Creating SMP client [{}] proxy.", (defaultProxy != null ? "with" : "without"));
-            final List<DNSLookupType> dnsLookupTypes = getDnsLookupTypes();
-            if (CollectionUtils.isEmpty(dnsLookupTypes)) {
-                throw new ConfigurationException("DNS lookup types must be specified");
-            }
 
-            final DefaultBDXRLocator bdxrLocators = this.bdxrLocators.getObject(smlInfo, dnsLookupTypes);
-            final DefaultURLFetcher urlFetcher = urlFetchers.getObject(domibusHttpRoutePlanner, defaultProxy);
+            final IMetadataLocator metadataLocator = createMetadataLocator();
+            SSLContext sslContext = tlsGenericSSLContext.getNewTLSGenericSSLContext();
+            String[] supportedProtocols = tlsGenericSSLContext.getSupportedProtocols();
+            final DefaultURLFetcher urlFetcher = urlFetchers.getObject(domibusHttpRoutePlanner, defaultProxy, sslContext, supportedProtocols);
 
             final List<IExtension> smpDocumentExtensions = getSMPDocumentExtensions();
             LOG.debug("Using SMP document extensions [{}]", smpDocumentExtensions);
@@ -256,13 +260,41 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
             final DefaultProvider defaultProvider = defaultProviders.getObject(urlFetcher, metadataReader, wildcardDocumentSchemes);
             return DynamicDiscoveryBuilder.newInstance()
                     .fetcher(urlFetcher)
-                    .locator(bdxrLocators)
+                    .locator(metadataLocator)
                     .reader(metadataReader)
                     .provider(defaultProvider)
                     .build();
-        } catch (TechnicalException exc) {
+        } catch (TechnicalException | NoSuchAlgorithmException | KeyManagementException exc) {
             throw new ConfigurationException("Could not create smp client to fetch metadata from SMP", exc);
         }
+    }
+
+    protected IMetadataLocator createMetadataLocator() {
+        LOG.debug("Getting the dynamic discovery metadata locator");
+        final String smpUrl = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_URL);
+        if (StringUtils.isNotBlank(smpUrl)) {
+            LOG.debug("Getting the dynamic discovery static metadata locator");
+            return createStaticMapMetadataLocator(smpUrl);
+        }
+        LOG.debug("Getting the dynamic discovery  metadata locator");
+        return createDefaultBDXRLocator();
+    }
+
+    protected StaticMapMetadataLocator createStaticMapMetadataLocator(String smpUrl) {
+        return this.staticMapMetadataLocators.getObject(smpUrl);
+    }
+
+    protected DefaultBDXRLocator createDefaultBDXRLocator() {
+        final List<String> smlInfoList = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_SMLZONE);
+        if (CollectionUtils.isEmpty(smlInfoList)) {
+            throw new ConfigurationException("SML Zone missing. Configure property [" + DOMIBUS_SMLZONE + "] in domibus configuration!");
+        }
+        final List<DNSLookupType> dnsLookupTypes = getDnsLookupTypes();
+        if (CollectionUtils.isEmpty(dnsLookupTypes)) {
+            throw new ConfigurationException("DNS lookup types must be specified");
+        }
+        final DefaultBDXRLocator bdxrLocator = this.bdxrLocators.getObject(smlInfoList, dnsLookupTypes);
+        return bdxrLocator;
     }
 
     protected SMPDocumentIdentifier createDocumentIdentifier(String documentId) {

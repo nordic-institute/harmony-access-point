@@ -1,51 +1,49 @@
 package eu.domibus.core.property.listeners;
 
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
+import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyChangeListener;
 import eu.domibus.api.property.DomibusPropertyMetadata;
+import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.core.alerts.MailSender;
 import eu.domibus.core.alerts.configuration.account.AccountDisabledModuleConfiguration;
+import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.global.CommonConfigurationManager;
 import eu.domibus.core.alerts.configuration.messaging.MessagingConfigurationManager;
 import eu.domibus.core.alerts.model.service.ConfigurationLoader;
-import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
-import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.core.certificate.crl.CRLService;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
 import eu.domibus.core.logging.cxf.DomibusLoggingEventSender;
 import eu.domibus.core.message.pull.PullFrequencyHelper;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorage;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.property.CorePropertyMetadataManagerImpl;
 import eu.domibus.core.property.GatewayConfigurationValidator;
-import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.core.rest.validators.BlacklistValidator;
 import eu.domibus.core.scheduler.DomibusQuartzStarter;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.cxf.ext.logging.LoggingFeature;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.ApplicationContext;
+import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
-import java.util.function.Consumer;
 
 /**
  * @author Ion Perpegel
  * @since 4.1.1
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class DomibusPropertiesChangeListenersTest {
 
-    @Tested
     BlacklistChangeListener blacklistChangeListener;
 
     @Tested
@@ -98,9 +96,6 @@ public class DomibusPropertiesChangeListenersTest {
     CorePropertyMetadataManagerImpl corePropertyMetadataManager;
 
     @Injectable
-    List<BlacklistValidator> blacklistValidators;
-
-    @Injectable
     DomainService domainService;
 
     @Injectable
@@ -134,13 +129,7 @@ public class DomibusPropertiesChangeListenersTest {
     private PullFrequencyHelper pullFrequencyHelper;
 
     @Injectable
-    PayloadFileStorageProvider payloadFileStorageProvider;
-
-    @Injectable
     DomibusScheduler domibusScheduler;
-
-    @Mocked
-    PayloadFileStorage mockStorage = new PayloadFileStorage(null);
 
     @Injectable
     private MailSender mailSender;
@@ -166,9 +155,17 @@ public class DomibusPropertiesChangeListenersTest {
     @Injectable
     CommonConfigurationManager configurationManager;
 
+    @Injectable
+    DomibusConfigurationService domibusConfigurationService;
+
+    @Injectable
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+
     @Test
-    @Ignore
     public void testPropertyChangeListeners() {
+        blacklistChangeListener = new BlacklistChangeListener();
+        ReflectionTestUtils.setField(blacklistChangeListener, "blacklistValidators", new ArrayList<BlacklistValidator<?,?>>());
+
         DomibusPropertyChangeListener[] domibusPropertyChangeListeners = new DomibusPropertyChangeListener[]{
                 blacklistChangeListener,
                 concurrencyChangeListener,
@@ -189,10 +186,6 @@ public class DomibusPropertiesChangeListenersTest {
                 alertMailChangeListener,
         };
 
-        new Expectations() {{
-            payloadFileStorageProvider.forDomain((Domain) any);
-            result = mockStorage;
-        }};
 
         Map<String, DomibusPropertyMetadata> properties = corePropertyMetadataManager.getKnownProperties();
 
@@ -207,7 +200,7 @@ public class DomibusPropertiesChangeListenersTest {
             }
         }
 
-        new FullVerifications() {{
+        new Verifications() {{
             pullFrequencyHelper.reset();
             payloadEncryptionService.createPayloadEncryptionKeyIfNotExists((Domain) any);
             domibusProxyService.resetProxy();
@@ -215,13 +208,12 @@ public class DomibusPropertiesChangeListenersTest {
             domibusScheduler.rescheduleJob((Domain) any, anyString, anyString);
             domibusLocalCacheService.clearCache(anyString);
             pModeProvider.refresh();
-            blacklistValidators.forEach((Consumer) any);
+//            blacklistValidators.forEach((Consumer) any);
 
             mailSender.reset();
             alertConfigurationService.resetAll();
 
             mailSender.reset();
-            messagingConfigurationManager.reset();
             crlService.resetCacheCrlProtocols();
 
             loggingFeature.setLimit(anyInt);

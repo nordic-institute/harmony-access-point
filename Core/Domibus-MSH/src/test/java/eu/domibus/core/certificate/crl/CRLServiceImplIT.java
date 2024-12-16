@@ -13,9 +13,10 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.PKIUtil;
 import org.apache.commons.io.FileUtils;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cache.CacheManager;
@@ -24,7 +25,7 @@ import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.io.File;
 import java.math.BigInteger;
@@ -45,7 +46,7 @@ import static org.mockito.Mockito.*;
  * @author Catalin Enache
  * @since 4.1.2
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 public class CRLServiceImplIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CRLServiceImplIT.class);
@@ -132,6 +133,9 @@ public class CRLServiceImplIT {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
+    @Autowired
+    private CRLUtil crlUtil;
+
     private PKIUtil pkiUtil = new PKIUtil();
 
     private X509Certificate certificate;
@@ -142,7 +146,8 @@ public class CRLServiceImplIT {
     @Qualifier(DomibusCacheConstants.CACHE_MANAGER)
     private CacheManager cacheManager;
 
-    @Before
+
+    @BeforeEach
     public void setUp() throws Exception {
 
         Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());

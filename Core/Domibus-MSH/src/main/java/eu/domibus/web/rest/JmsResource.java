@@ -23,7 +23,7 @@ import java.util.SortedMap;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping(value = "/rest/jms")
+@RequestMapping(value = "/rest/internal/admin/jms")
 @Validated
 public class JmsResource extends BaseResource {
 

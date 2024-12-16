@@ -2,9 +2,14 @@ package eu.domibus.core.ebms3.receiver.handler;
 
 import com.codahale.metrics.MetricRegistry;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -29,6 +34,7 @@ import java.io.IOException;
 import java.util.Optional;
 
 import static com.codahale.metrics.MetricRegistry.name;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES;
 
 /**
  * Common behaviour for handling incoming AS4 messages
@@ -40,7 +46,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractIncomingMessageHandler.class);
 
-    private final static String INCOMING_TEST_MESSAGE ="incoming-test-message";
+    private static final String INCOMING_TEST_MESSAGE ="incoming-test-message";
 
     @Autowired
     protected BackendNotificationService backendNotificationService;
@@ -63,10 +69,16 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
     @Autowired
     protected MetricRegistry metricRegistry;
 
+    @Autowired
+    protected SecurityProfileService securityProfileService;
+
+    @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
     @Override
     @Timer(clazz = AbstractIncomingMessageHandler.class, value = "processMessage")
     @Counter(clazz = AbstractIncomingMessageHandler.class, value = "processMessage")
-    public SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging ebms3Messaging) {
+    public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         String pmodeKey = null;
         try {
             pmodeKey = (String) request.getProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
@@ -75,6 +87,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
             LOG.error("Cannot find PModeKey property for incoming Message", soapEx);
             assert false;
         }
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
         boolean testMessage = userMessage.isTestMessage();
         if(testMessage) {
@@ -86,7 +99,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
                             try {
                                 testMessageCounter= metricRegistry.counter(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "counter"));
                                 testMessageCounter.inc();
-                                return processMessage(request, ebms3Messaging, finalPmodeKey, userMessage, true);
+                                return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, finalPmodeKey, userMessage, true);
                             } finally {
                                 Optional.ofNullable(testMessageCounter).ifPresent(com.codahale.metrics.Counter::dec);
                             }
@@ -95,35 +108,51 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
             } catch (RuntimeException e) {
                 throw e;
             } catch (Exception e){
-                new WebServiceException("Unexpected exception", e);    //should never happen
+                throw new WebServiceException("Unexpected exception", e);    //should never happen
             }
         }
-        return processMessage(request, ebms3Messaging, pmodeKey, userMessage, false);
+        return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, pmodeKey, userMessage, false);
     }
 
-    private SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging ebms3Messaging, String pmodeKey, UserMessage userMessage, Boolean testMessage) {
+    private SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata, String pmodeKey, UserMessage userMessage, Boolean testMessage) {
         SOAPMessage responseMessage;
         LOG.info("Using pmodeKey {}", pmodeKey);
-        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
+
+        LegConfiguration legConfiguration = getLegConfiguration(ebms3MessagingWithSecurityProfileMetadata, pmodeKey);
+
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         try {
             responseMessage = processMessage(legConfiguration, pmodeKey, request, ebms3Messaging, testMessage);
-            LOG.businessInfo(testMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,
+            LOG.businessInfo(Boolean.TRUE.equals(testMessage) ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,
                     ebms3Messaging.getUserMessage().getFromFirstPartyId(), ebms3Messaging.getUserMessage().getToFirstPartyId());
 
             LOG.debug("Ping message {}", testMessage);
         } catch (TransformerException | SOAPException | JAXBException | IOException e) {
             throw new UserMessageException(e);
         } catch (final EbMS3Exception e) {
-            try {
-                if (legConfiguration.getErrorHandling().isBusinessErrorNotifyConsumer()) {
-                    backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(e));
-                }
-            } catch (Exception ex) {
-                LOG.businessError(DomibusMessageCode.BUS_BACKEND_NOTIFICATION_FAILED, ex, ebms3Messaging.getUserMessage().getMessageInfo().getMessageId());
-            }
+            LOG.debug("Caught an exception when receiving the message (to be handled in the FaultInHandler)", e);
             throw new WebServiceException(e);
         }
         return responseMessage;
+    }
+
+    private LegConfiguration getLegConfiguration(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata, String pmodeKey) {
+        LegConfiguration legConfiguration;
+
+        final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (areMultipleLegsSupported) {
+            SecurityProfile securityProfile = null;
+            SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
+            if (securityProfileMetadata != null) {
+                //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
+                securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
+                        securityProfileMetadata.getEncryptionMethod());
+            }
+            legConfiguration = pModeProvider.getLegConfiguration(pmodeKey, securityProfile);
+        } else {
+            legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
+        }
+        return legConfiguration;
     }
 
     protected abstract SOAPMessage processMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;

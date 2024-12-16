@@ -42,6 +42,10 @@ public final class MessageConstants {
     public static final String COMPRESSION_PROPERTY_KEY = "CompressionType";
     public static final String COMPRESSION_PROPERTY_VALUE = "application/gzip";
 
+    public static final String HTTP_CONTENT_TYPE = "DOMIBUS_CONTENT_TYPE";
+    public static final String HTTP_PROTOCOL_HEADERS = "DOMIBUS_PROTOCOL_HEADERS";
+    public static final String HTTP_MESSAGE_PROPERTIES = "DOMIBUS_HTTP_MESSAGE_PROPERTIES";
+
 
     /**
      * we used this attribute name and not FileName to avoid name collision with Domibus core class SubmissionAS4Transformer
@@ -55,4 +59,9 @@ public final class MessageConstants {
      * transmit details to plugins in case of early faults)
      */
     public static final String EMBS3_MESSAGING_OBJECT = "ebms3.messaging.obj";
+
+    /**
+     * User Message envelope content
+     */
+    public static final String RAW_MESSAGE_XML = "RAW_MESSAGE_XML";
 }

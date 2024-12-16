@@ -248,6 +248,12 @@ public class MultiDomainCryptoServiceImpl implements MultiDomainCryptoService {
     }
 
     @Override
+    public KeystorePersistenceInfo getKeyStorePersistenceInfo(Domain domain) {
+        final DomainCryptoService domainCertificateProvider = getDomainCertificateProvider(domain);
+        return domainCertificateProvider.getKeyStorePersistenceInfo();
+    }
+
+    @Override
     public List<TrustStoreEntry> getTrustStoreEntries(Domain domain) {
         final DomainCryptoService domainCertificateProvider = getDomainCertificateProvider(domain);
         return domainCertificateProvider.getTrustStoreEntries();

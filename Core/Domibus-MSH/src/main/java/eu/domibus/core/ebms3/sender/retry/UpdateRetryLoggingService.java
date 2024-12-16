@@ -164,7 +164,6 @@ public class UpdateRetryLoggingService {
 
         try {
             legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-            LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
         } catch (ConfigurationException e) {
             LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
         }
@@ -175,6 +174,11 @@ public class UpdateRetryLoggingService {
     protected void updateRetryLogging(final UserMessage userMessage, final LegConfiguration legConfiguration, MessageStatus messageStatus, final MessageAttempt messageAttempt) {
         LOG.debug("Updating retry for message");
         UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(userMessage.getEntityId());
+        if (userMessageLog == null) {
+            LOG.error("User message log [{}] not found, could not update retry logging", userMessage.getEntityId());
+            return;
+        }
+
         userMessageLog.setSendAttempts(userMessageLog.getSendAttempts() + 1);
         LOG.debug("Updating sendAttempts to [{}]", userMessageLog.getSendAttempts());
         userMessageLog.setNextAttempt(getScheduledStartDate(userMessageLog)); // this is needed for the first computation of "next attempt" if receiver is down
@@ -225,7 +229,7 @@ public class UpdateRetryLoggingService {
         final long userMessageEntityId = userMessage.getEntityId();
         LOG.debug("Setting the SourceMessage [{}] as failed", userMessageEntityId);
 
-        final UserMessageLog messageLog = userMessageLogDao.findByEntityIdSafely(userMessageEntityId);
+        final UserMessageLog messageLog = userMessageLogDao.findByEntityId(userMessageEntityId);
         if (messageLog == null) {
             LOG.error("UserMessageLogEntity not found for message with entity id [{}] and message id [{}]: could not mark the message as failed", userMessageEntityId, userMessage.getMessageId());
             return;

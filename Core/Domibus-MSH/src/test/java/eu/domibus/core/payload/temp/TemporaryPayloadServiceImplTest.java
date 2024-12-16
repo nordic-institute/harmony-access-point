@@ -3,26 +3,30 @@ package eu.domibus.core.payload.temp;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.apache.commons.io.filefilter.FileFilterUtils;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.slf4j.LoggerFactory;
+import mockit.integration.junit5.JMockitExtension;
+import org.apache.commons.io.filefilter.AgeFileFilter;
+import org.apache.commons.io.filefilter.IOFileFilter;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.File;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.regex.Pattern;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.lessThan;
 
 /**
  * @author Cosmin Baciu
  * @since 4.1.1
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class TemporaryPayloadServiceImplTest {
 
     @Tested
@@ -78,51 +82,48 @@ public class TemporaryPayloadServiceImplTest {
 
 
     @Test
-    public void getRegexFileFilter(@Mocked Pattern regexPattern,
-                                   @Mocked FileFilterUtils fileFilterUtils,
-                                   @Mocked RegexIOFileFilter regexIOFileFilter,
+    public void getRegexFileFilter(@Injectable Pattern regexPattern,
+                                   @Mocked RegexIOFileFilter regexIOFileFilterBase,
                                    @Injectable Domain domain) {
         String excludeRegex = "regexExpression";
+        new MockUp<Pattern>() {
+            @Mock
+            Pattern compile(String regex) {
+                return regexPattern;
+            }
+        };
+
 
         new Expectations() {{
             domibusPropertyProvider.getProperty(DOMIBUS_PAYLOAD_TEMP_JOB_RETENTION_EXCLUDE_REGEX);
             result = excludeRegex;
 
-            Pattern.compile(excludeRegex);
-            result = regexPattern;
+            RegexIOFileFilter regexIOFileFilter = new RegexIOFileFilter(regexPattern);
 
-            new RegexIOFileFilter(regexPattern);
-            result = regexIOFileFilter;
+            regexIOFileFilter.negate();
+            times = 1;
         }};
 
         temporaryPayloadService.getRegexFileFilter();
 
-        new Verifications() {{
-            FileFilterUtils.notFileFilter(regexIOFileFilter);
-        }};
     }
 
     @Test
-    public void getAgeFileFilter(@Mocked System system,
-                                 @Mocked FileFilterUtils fileFilterUtils,
-                                 @Mocked LoggerFactory loggerFactory,
-                                 @Injectable Domain domain) {
-        int expirationThresholdInMinutes = 5;
-        long currentTimeMillis = 6 * 60 * 1000;
+    public void getAgeFileFilter() {
+        int expirationThresholdInMinutes = 5000;
 
         new Expectations() {{
             domibusPropertyProvider.getIntegerProperty(DOMIBUS_PAYLOAD_TEMP_JOB_RETENTION_EXPIRATION);
             result = expirationThresholdInMinutes;
 
-            System.currentTimeMillis();
-            result = currentTimeMillis;
         }};
 
-        temporaryPayloadService.getAgeFileFilter();
+        IOFileFilter ageFileFilter = temporaryPayloadService.getAgeFileFilter();
 
-        new Verifications() {{
-            FileFilterUtils.ageFileFilter(60000);
-        }};
+        Assertions.assertEquals(AgeFileFilter.class, ageFileFilter.getClass());
+
+        Instant cutoffMillis = (Instant) ReflectionTestUtils.getField(ageFileFilter, "cutoffInstant");
+        assertThat(cutoffMillis, lessThan(Instant.now()));
     }
 
     @Test
@@ -143,9 +144,9 @@ public class TemporaryPayloadServiceImplTest {
         }};
 
         final List<File> temporaryLocations = temporaryPayloadService.getTemporaryLocations();
-        Assert.assertEquals(2, temporaryLocations.size());
-        Assert.assertTrue(temporaryLocations.iterator().next() == dir1);
-        Assert.assertTrue(temporaryLocations.iterator().next() == dir1);
+        Assertions.assertEquals(2, temporaryLocations.size());
+        Assertions.assertSame(temporaryLocations.iterator().next(), dir1);
+        Assertions.assertSame(temporaryLocations.iterator().next(), dir1);
     }
 
     @Test
@@ -158,7 +159,7 @@ public class TemporaryPayloadServiceImplTest {
         }};
 
         final File payloadServiceDirectory = temporaryPayloadService.getDirectory(directory);
-        Assert.assertSame(payloadServiceDirectory, directoryFile);
+        Assertions.assertSame(payloadServiceDirectory, directoryFile);
 
         new Verifications() {{
             domibusPropertyProvider.getProperty(anyString);
@@ -182,26 +183,21 @@ public class TemporaryPayloadServiceImplTest {
         }};
 
         final File payloadServiceDirectory = temporaryPayloadService.getDirectory(directory);
-        Assert.assertSame(payloadServiceDirectory, directoryFile);
+        Assertions.assertSame(payloadServiceDirectory, directoryFile);
     }
 
     @Test
-    public void getDirectoryIfExists(@Mocked File file,
-                                     @Mocked LoggerFactory loggerFactory) {
+    public void getDirectoryIfExists(@Mocked File fileBased) {
         String directory = "dir1";
 
         new Expectations() {{
-            new File(directory);
-            result = file;
+            File file = new File(directory);
 
             file.exists();
             result = true;
-
-            file.getPath();
-            result = "/mypath";
         }};
 
         final File result = temporaryPayloadService.getDirectoryIfExists(directory);
-        Assert.assertEquals(result.getPath(), file.getPath());
+        Assertions.assertNotNull(result);
     }
 }

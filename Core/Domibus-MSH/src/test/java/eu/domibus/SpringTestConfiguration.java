@@ -21,7 +21,7 @@ import eu.domibus.core.property.encryption.PasswordEncryptionContextFactory;
 import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.core.proxy.DomibusProxyServiceImpl;
 import eu.domibus.core.proxy.ProxyUtil;
-import eu.domibus.core.util.DomibusX509TrustManager;
+import eu.domibus.core.crypto.TLSGenericTrustManager;
 import eu.domibus.core.util.HttpUtilImpl;
 import org.mockito.Mockito;
 import org.springframework.context.annotation.Bean;
@@ -55,8 +55,8 @@ public class SpringTestConfiguration {
     }
 
     @Bean
-    DomibusX509TrustManager domibusX509TrustManager() {
-        return Mockito.mock(DomibusX509TrustManager.class);
+    TLSGenericTrustManager domibusX509TrustManager() {
+        return Mockito.mock(TLSGenericTrustManager.class);
     }
 
     @Bean

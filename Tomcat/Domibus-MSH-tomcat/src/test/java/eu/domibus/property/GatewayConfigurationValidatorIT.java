@@ -1,19 +1,19 @@
 package eu.domibus.property;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.core.property.GatewayConfigurationValidator;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * @author François Gautier
  * @since 5.1
  */
-public class GatewayConfigurationValidatorIT extends AbstractIT {
+public class GatewayConfigurationValidatorIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(GatewayConfigurationValidatorIT.class);
 
@@ -27,6 +27,6 @@ public class GatewayConfigurationValidatorIT extends AbstractIT {
     public void validateCertificates() {
         gatewayConfigurationValidator.validateCertificates();
 
-        Assert.assertNull(LOG.getMDC(DomibusLogger.MDC_DOMAIN));
+        Assertions.assertNull(LOG.getMDC(DomibusLogger.MDC_DOMAIN));
     }
 }

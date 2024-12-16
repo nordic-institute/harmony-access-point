@@ -1,16 +1,17 @@
 package eu.domibus.plugin.ws.backend;
 
-import eu.domibus.plugin.ws.AbstractBackendWSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import eu.domibus.plugin.ws.exception.WSPluginException;
-import org.hamcrest.MatcherAssert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.Date;
 
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.Is.is;
 
 /**
@@ -18,7 +19,7 @@ import static org.hamcrest.core.Is.is;
  * @since 5.0
  */
 @Transactional
-public class WSBackendMessageLogServiceIT extends AbstractBackendWSIT {
+public class WSBackendMessageLogServiceIT extends AbstractWSPluginTestIT {
 
     @Autowired
     private WSBackendMessageLogService wsBackendMessageLogService;
@@ -27,7 +28,7 @@ public class WSBackendMessageLogServiceIT extends AbstractBackendWSIT {
     private WSBackendMessageLogEntity entityFailed2022;
 
 
-    @Before
+    @BeforeEach
     public void setUp() {
         entityFailed2021 = create(WSBackendMessageStatus.SEND_FAILURE);
         entityFailed2022 = create(WSBackendMessageStatus.SEND_FAILURE);
@@ -44,15 +45,16 @@ public class WSBackendMessageLogServiceIT extends AbstractBackendWSIT {
 
         em.refresh(entityFailed2022);
         em.refresh(entityFailed2021);
-        MatcherAssert.assertThat(entityFailed2022.getSendAttempts(), is(1));
-        MatcherAssert.assertThat(entityFailed2021.getSendAttempts(), is(1));
-        MatcherAssert.assertThat(entityFailed2021.getMessageStatus().name(), is(WSBackendMessageStatus.WAITING_FOR_RETRY.name()));
-        MatcherAssert.assertThat(entityFailed2022.getMessageStatus().name(), is(WSBackendMessageStatus.WAITING_FOR_RETRY.name()));
+        assertThat(entityFailed2022.getSendAttempts(), is(1));
+        assertThat(entityFailed2021.getSendAttempts(), is(1));
+        assertThat(entityFailed2021.getMessageStatus().name(), is(WSBackendMessageStatus.WAITING_FOR_RETRY.name()));
+        assertThat(entityFailed2022.getMessageStatus().name(), is(WSBackendMessageStatus.WAITING_FOR_RETRY.name()));
     }
 
-    @Test(expected = WSPluginException.class)
-    public void updateForRetry_error() {
-        wsBackendMessageLogService.updateForRetry(Arrays.asList("notFound", entityFailed2021.getMessageId(),
-                entityFailed2022.getMessageId(), "notFound2"));
+    @Test
+    void updateForRetry_error() {
+        Assertions.assertThrows(WSPluginException. class,
+        () -> wsBackendMessageLogService.updateForRetry(Arrays.asList("notFound", entityFailed2021.getMessageId(),
+                entityFailed2022.getMessageId(), "notFound2")));
     }
 }

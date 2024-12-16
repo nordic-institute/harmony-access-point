@@ -1,15 +1,20 @@
 package eu.domibus.core.message;
 
-import eu.domibus.api.datasource.AutoCloseFileDataSource;
+import eu.domibus.api.datasource.AutoCloseDataSource;
 import eu.domibus.api.model.*;
 import eu.domibus.api.model.splitandjoin.MessageFragmentEntity;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.core.message.dictionary.*;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinDefaultService;
+import eu.domibus.core.message.splitandjoin.SplitAndJoinFragmentMetadata;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
+import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import org.springframework.stereotype.Service;
 
 import javax.activation.DataHandler;
-import java.io.File;
+import java.io.InputStream;
 import java.util.*;
 
 /**
@@ -35,8 +40,21 @@ public class UserMessageDefaultFactory implements UserMessageFactory {
     protected ServiceDictionaryService serviceDictionaryService;
     protected ActionDictionaryService actionDictionaryService;
     protected MpcDictionaryService mpcDictionaryService;
+    protected DomainContextProvider domainContextProvider;
 
-    public UserMessageDefaultFactory(PartPropertyDictionaryService partPropertyDictionaryService, MessagePropertyDictionaryService messagePropertyDictionaryService, PartyIdDictionaryService partyIdDictionaryService, PartyRoleDictionaryService partyRoleDictionaryService, AgreementDictionaryService agreementDictionaryService, ServiceDictionaryService serviceDictionaryService, ActionDictionaryService actionDictionaryService, MpcDictionaryService mpcDictionaryService) {
+    protected DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+
+    public UserMessageDefaultFactory(PartPropertyDictionaryService partPropertyDictionaryService,
+                                     MessagePropertyDictionaryService messagePropertyDictionaryService,
+                                     PartyIdDictionaryService partyIdDictionaryService,
+                                     PartyRoleDictionaryService partyRoleDictionaryService,
+                                     AgreementDictionaryService agreementDictionaryService,
+                                     ServiceDictionaryService serviceDictionaryService,
+                                     ActionDictionaryService actionDictionaryService,
+                                     MpcDictionaryService mpcDictionaryService,
+                                     DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider,
+                                     DomainContextProvider domainContextProvider
+    ) {
         this.partPropertyDictionaryService = partPropertyDictionaryService;
         this.messagePropertyDictionaryService = messagePropertyDictionaryService;
         this.partyIdDictionaryService = partyIdDictionaryService;
@@ -45,6 +63,8 @@ public class UserMessageDefaultFactory implements UserMessageFactory {
         this.serviceDictionaryService = serviceDictionaryService;
         this.actionDictionaryService = actionDictionaryService;
         this.mpcDictionaryService = mpcDictionaryService;
+        this.domibusPayloadManagerSpiProvider = domibusPayloadManagerSpiProvider;
+        this.domainContextProvider = domainContextProvider;
     }
 
     @Override
@@ -92,16 +112,29 @@ public class UserMessageDefaultFactory implements UserMessageFactory {
     }
 
     @Override
-    public PartInfo createMessageFragmentPartInfo(String fragmentFile, Long fragmentNumber) {
+    public PartInfo createMessageFragmentPartInfo(SplitAndJoinFragmentMetadata splitAndJoinFragmentMetadata, Long fragmentNumber) {
         final PartInfo partInfo = new PartInfo();
         partInfo.setInBody(false);
-        partInfo.setPayloadDatahandler(new DataHandler(new AutoCloseFileDataSource(fragmentFile)));
         partInfo.setHref(CID_FRAGMENT + fragmentNumber);
-        partInfo.setFileName(fragmentFile);
-        partInfo.setLength(new File(fragmentFile).length());
-        partInfo.setMime(APPLICATION_OCTET_STREAM);
+        final String mimeType = APPLICATION_OCTET_STREAM;
 
-        PartProperty partProperty = partPropertyDictionaryService.findOrCreatePartProperty(Property.MIME_TYPE, APPLICATION_OCTET_STREAM, null);
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        final String domainCode = currentDomain.getCode();
+
+        final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+        final String payloadManagerSpiForCurrentDomainIdentifier = domibusPayloadManagerSpiForCurrentDomain.getIdentifier();
+
+        //SPI get absolute location
+        final String absolutePayloadLocation = domibusPayloadManagerSpiForCurrentDomain.getAbsolutePayloadLocation(domainCode, splitAndJoinFragmentMetadata.getFragmentFileName());
+        final InputStream inputStream = domibusPayloadManagerSpiForCurrentDomain.readPayload(domainCode, absolutePayloadLocation);
+        partInfo.setPayloadDatahandler(new DataHandler(new AutoCloseDataSource(splitAndJoinFragmentMetadata.getFragmentFileName(), mimeType, inputStream)));
+
+        partInfo.setFileName(absolutePayloadLocation);
+        partInfo.setLength(splitAndJoinFragmentMetadata.getBytesLength());
+        partInfo.setMime(mimeType);
+        partInfo.setPayloadManagerSPI(payloadManagerSpiForCurrentDomainIdentifier);
+
+        PartProperty partProperty = partPropertyDictionaryService.findOrCreatePartProperty(Property.MIME_TYPE, mimeType, null);
         Set<PartProperty> partProperties = new HashSet<>();
         partProperties.add(partProperty);
         partInfo.setPartProperties(partProperties);

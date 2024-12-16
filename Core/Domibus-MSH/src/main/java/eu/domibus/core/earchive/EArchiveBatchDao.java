@@ -1,8 +1,6 @@
 package eu.domibus.core.earchive;
 
-import eu.domibus.api.earchive.EArchiveBatchFilter;
-import eu.domibus.api.earchive.EArchiveBatchStatus;
-import eu.domibus.api.earchive.EArchiveRequestType;
+import eu.domibus.api.earchive.*;
 import eu.domibus.api.model.AbstractBaseEntity;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.MessageStatusEntity;
@@ -77,6 +75,7 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
         query.executeUpdate();
     }
 
+    @Transactional
     public List<EArchiveBatchEntity> findBatchesByStatus(List<EArchiveBatchStatus> statuses, Integer pageSize) {
         TypedQuery<EArchiveBatchEntity> query = this.em.createNamedQuery("EArchiveBatchEntity.findByStatus", EArchiveBatchEntity.class);
         query.setParameter("STATUSES", statuses);

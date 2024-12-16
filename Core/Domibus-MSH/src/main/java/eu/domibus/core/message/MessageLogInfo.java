@@ -36,6 +36,8 @@ public class MessageLogInfo {
 
     private Long mshRoleId;
 
+    private Date downloaded;
+
     private MSHRole mshRole;
 
     private int sendAttempts;
@@ -89,8 +91,6 @@ public class MessageLogInfo {
     private Date archived;
 
     private Date exported;
-
-    private Date downloaded;
 
     private Date acknowledged;
 
@@ -164,6 +164,7 @@ public class MessageLogInfo {
 
         this.messageType = MessageType.USER_MESSAGE;
         this.notificationStatusId = notificationStatusId;
+        this.notificationStatus = notificationStatus;
         this.sendAttempts = sendAttempts;
         this.sendAttemptsMax = sendAttemptsMax;
         this.nextAttempt = nextAttempt;
@@ -488,6 +489,7 @@ public class MessageLogInfo {
                 .append(messageStatus, that.messageStatus)
                 .append(notificationStatus, that.notificationStatus)
                 .append(received, that.received)
+                .append(downloaded, that.downloaded)
                 .append(mshRole, that.mshRole)
                 .append(nextAttempt, that.nextAttempt)
                 .append(nextAttemptTimezoneId, that.nextAttemptTimezoneId)
@@ -521,6 +523,7 @@ public class MessageLogInfo {
                 .append(messageStatus)
                 .append(notificationStatus)
                 .append(received)
+                .append(downloaded)
                 .append(mshRole)
                 .append(sendAttempts)
                 .append(sendAttemptsMax)

@@ -241,6 +241,15 @@ public class BackendNotificationService {
             createMessageDeleteBatchEvent(backend, individualMessageDeletedEvents);
         });
     }
+    protected List<MessageDeletedEvent> getAllMessageIdsForBackend(String backend, final List<UserMessageLogDto> userMessageLogs) {
+        List<MessageDeletedEvent> messageIds = userMessageLogs
+                .stream()
+                .filter(userMessageLog -> StringUtils.equals(userMessageLog.getBackend(), backend))
+                .map(this::getMessageDeletedEvent)
+                .collect(toList());
+        LOG.debug("There are [{}] delete messages to notify for backend [{}]", messageIds.size(), backend);
+        return messageIds;
+    }
 
     public void notifyMessageDeleted(UserMessage userMessage, UserMessageLog userMessageLog) {
         String backend = userMessageLog.getBackend();
@@ -443,7 +452,7 @@ public class BackendNotificationService {
     protected List<MessageDeletedEvent> getMessageDeletedEventsForBackend(String backend, final List<UserMessageLogDto> userMessageLogs) {
         List<MessageDeletedEvent> individualMessageDeletedEvents = userMessageLogs
                 .stream()
-                .filter(userMessageLog -> StringUtils.equals(userMessageLog.getBackend(), backend))
+                .filter(userMessageLog -> StringUtils.equalsIgnoreCase(userMessageLog.getBackend(), backend))
                 .map(this::getMessageDeletedEvent)
                 .collect(toList());
         LOG.debug("There are [{}] delete messages to notify for backend [{}]", individualMessageDeletedEvents.size(), backend);
@@ -617,6 +626,9 @@ public class BackendNotificationService {
         final String messageId = userMessage.getMessageId();
         if (StringUtils.isNotBlank(messageId)) {
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+            if (userMessage.getEntityId() != 0L) {
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
+            }
             if (userMessage.getMshRole() != null && userMessage.getMshRole().getRole() != null) {
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
             } else {

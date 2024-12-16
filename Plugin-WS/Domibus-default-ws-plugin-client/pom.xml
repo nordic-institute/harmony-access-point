@@ -7,7 +7,7 @@
     <parent>
         <artifactId>plugin-ws</artifactId>
         <groupId>eu.domibus</groupId>
-        <version>5.1.7-SNAPSHOT</version>
+        <version>5.2-SNAPSHOT</version>
     </parent>
 
     <artifactId>Domibus-default-ws-plugin-client</artifactId>
@@ -51,8 +51,8 @@
         </dependency>
 
         <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
         </dependency>
         <dependency>
             <groupId>javax.xml.ws</groupId>
@@ -65,6 +65,7 @@
         <dependency>
             <groupId>javax.activation</groupId>
             <artifactId>activation</artifactId>
+<!--            <scope>test</scope>-->
         </dependency>
 <!--        TEST-->
         <dependency>
@@ -73,5 +74,20 @@
             <version>${jaxws-rt.version}</version>
         </dependency>
     </dependencies>
-
+    <profiles>
+        <profile>
+            <id>license-generate-notice</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>license-maven-plugin</artifactId>
+                        <configuration>
+                            <licenseResolver>${project.baseUri}../../license</licenseResolver>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

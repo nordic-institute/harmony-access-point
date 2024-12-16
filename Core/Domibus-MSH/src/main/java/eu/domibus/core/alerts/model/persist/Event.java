@@ -109,8 +109,8 @@ public class Event extends AbstractBaseEntity {
                 "id="+getEntityId()+
                 "  type='" + type + '\'' +
                 ", reportingTime=" + reportingTime +
+                ", lastAlertDate=" + lastAlertDate +
                 ", properties=" + properties +
-                ", alerts=" + alerts +
                 '}';
     }
 

@@ -128,6 +128,7 @@ public interface DomainCryptoServiceSpi {
     /**
      * @deprecated use {@link #resetKeyStore()} instead
      */
+    @Deprecated
     void refreshKeyStore();
 
     void resetKeyStore();

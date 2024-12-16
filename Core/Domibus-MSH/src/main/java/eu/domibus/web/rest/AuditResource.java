@@ -11,7 +11,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.ro.AuditFilterRequestRO;
 import eu.domibus.web.rest.ro.AuditResponseRo;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,23 +31,22 @@ import java.util.stream.Collectors;
  * Rest entry point to retrieve the audit logs.
  */
 @RestController
-@RequestMapping(value = "/rest/audit")
+@RequestMapping(value = "/rest/internal/admin/audit")
 @Validated
 public class AuditResource extends BaseResource {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AuditResource.class);
 
-    @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
-    @Autowired
-    private AuditLogCoreMapper auditLogCoreMapper;
+    private final AuditLogCoreMapper auditLogCoreMapper;
 
-    @Autowired
-    private AuditService auditService;
+    private final AuditService auditService;
 
-    @Autowired
-    DateUtil dateUtil;
+    public AuditResource(AuditLogCoreMapper auditLogCoreMapper, AuditService auditService) {
+        this.auditLogCoreMapper = auditLogCoreMapper;
+        this.auditService = auditService;
+    }
 
     /**
      * Entry point of the Audit rest service to list the system audit logs.

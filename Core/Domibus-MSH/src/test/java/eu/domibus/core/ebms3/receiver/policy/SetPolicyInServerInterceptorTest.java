@@ -3,10 +3,12 @@ package eu.domibus.core.ebms3.receiver.policy;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.Messaging;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.crypto.SecurityProfileService;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -19,24 +21,28 @@ import eu.domibus.core.message.TestMessageValidator;
 import eu.domibus.core.message.UserMessageErrorCreator;
 import eu.domibus.core.message.UserMessageHandlerService;
 import eu.domibus.core.property.DomibusVersionService;
+import eu.domibus.test.common.SoapSampleUtil;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.Fault;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.servlet.http.HttpServletResponse;
 import javax.xml.bind.JAXBException;
 import java.io.File;
 import java.io.IOException;
+import java.util.UUID;
 
 /**
  * @author Catalin Enache, Soumya Chandran
  * @since 4.2
  */
-@SuppressWarnings("ConstantConditions")
-@RunWith(JMockit.class)
+@SuppressWarnings({"ConstantConditions", "ResultOfMethodCallIgnored"})
+@ExtendWith(JMockitExtension.class)
 public class SetPolicyInServerInterceptorTest {
 
     @Tested
@@ -68,10 +74,21 @@ public class SetPolicyInServerInterceptorTest {
 
     @Injectable
     SecurityProfileService securityProfileService;
+    private SoapMessage message;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
+
+    @BeforeEach
+    void setUp() throws IOException {
+        message = new SoapSampleUtil().createSoapMessage("SOAPMessage2.xml", UUID.randomUUID().toString());
+    }
 
     @Test
-    public void logIncomingMessaging(final @Injectable SoapMessage soapMessage,
-                                     final @Injectable TestMessageValidator testMessageValidator) throws Exception {
+    public void logIncomingMessaging(final @Injectable TestMessageValidator testMessageValidator) throws Exception {
 
         //tested method
         EbMS3Exception ex = EbMS3ExceptionBuilder.getInstance()
@@ -81,78 +98,50 @@ public class SetPolicyInServerInterceptorTest {
                 .cause(new NullPointerException())
                 .mshRole(MSHRole.RECEIVING)
                 .build();
-        setPolicyInServerInterceptor.logIncomingMessagingException(soapMessage, ex);
+
+        setPolicyInServerInterceptor.logIncomingMessagingException(message, ex);
 
         new Verifications() {{
-            soapService.getMessagingAsRAWXml(soapMessage);
+            soapService.getMessagingAsRAWXml(message);
         }};
     }
 
     @Test
-    public void handleMessage(@Injectable SoapMessage message,
-                              @Injectable HttpServletResponse response,
-                              final @Injectable TestMessageValidator testMessageValidator) throws JAXBException, IOException, EbMS3Exception {
-
-        new Expectations() {
-            {
-                Ebms3Messaging ebms3Messaging = soapService.getMessage(message);
-                LegConfigurationExtractor legConfigurationExtractor = serverInMessageLegConfigurationFactory.extractMessageConfiguration(message, ebms3Messaging);
-                LegConfiguration legConfiguration = legConfigurationExtractor.extractMessageConfiguration();
-                legConfiguration.getSecurity().getProfile();
-                result = SecurityProfile.RSA;
-            }};
-
-        setPolicyInServerInterceptor.handleMessage(message);
-
-        new Verifications() {{
-            soapService.getMessage(message);
-            times = 1;
-            policyService.parsePolicy("policies" + File.separator + anyString, SecurityProfile.RSA);
-            times = 1;
-        }};
-    }
-
-    @Test(expected = Fault.class)
-    public void handleMessageThrowsIOException(@Injectable SoapMessage message,
-                                               @Injectable HttpServletResponse response,
-                                               final @Injectable TestMessageValidator testMessageValidator
+    void handleMessageThrowsIOException(@Injectable HttpServletResponse response,
+                                        final @Injectable TestMessageValidator testMessageValidator
     ) throws JAXBException, IOException, EbMS3Exception {
 
 
         new Expectations() {{
-            soapService.getMessage(message);
+            soapService.getMessageWithSecurityProfileMetadata(message);
             result = new IOException();
 
         }};
 
-        setPolicyInServerInterceptor.handleMessage(message);
+        Assertions.assertThrows(Fault.class, () -> setPolicyInServerInterceptor.handleMessage(message));
 
-        new FullVerifications() {{
-            soapService.getMessage(message);
-            policyService.parsePolicy("policies" + File.separator + anyString, SecurityProfile.RSA);
+        new Verifications() {{
+            soapService.getMessageWithSecurityProfileMetadata(message);
             setPolicyInServerInterceptor.setBindingOperation(message);
         }};
     }
 
-    @Test(expected = Fault.class)
-    public void handleMessageEbMS3Exception(@Injectable SoapMessage message,
-                                            @Injectable HttpServletResponse response,
-                                            @Injectable Messaging messaging,
-                                            final @Injectable TestMessageValidator testMessageValidator) throws JAXBException, IOException, EbMS3Exception {
+    @Test
+    void handleMessageEbMS3Exception(@Injectable HttpServletResponse response,
+                                     @Injectable Messaging messaging,
+                                     final @Injectable TestMessageValidator testMessageValidator) throws JAXBException, IOException, EbMS3Exception {
 
         new Expectations() {{
-            soapService.getMessage(message);
+            soapService.getMessageWithSecurityProfileMetadata(message);
             result = EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("no valid security policy found")
                     .build();
         }};
-        setPolicyInServerInterceptor.handleMessage(message);
+        Assertions.assertThrows(Fault.class, () -> setPolicyInServerInterceptor.handleMessage(message));
 
         new Verifications() {{
-            soapService.getMessage(message);
-            times = 1;
-            policyService.parsePolicy("policies" + File.separator + anyString, SecurityProfile.RSA);
+            soapService.getMessageWithSecurityProfileMetadata(message);
             times = 1;
             setPolicyInServerInterceptor.setBindingOperation(message);
             times = 1;

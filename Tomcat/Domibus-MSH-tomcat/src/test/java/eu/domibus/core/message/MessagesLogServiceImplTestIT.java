@@ -1,15 +1,19 @@
 package eu.domibus.core.message;
 
-import eu.domibus.test.AbstractIT;
-import eu.domibus.api.model.*;
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.test.ITTestsService;
+import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.MessageType;
+import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.web.rest.ro.MessageLogResultRO;
-import org.apache.commons.lang3.StringUtils;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.platform.commons.util.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +33,7 @@ import static org.junit.Assert.*;
  * @since 5.0
  */
 @Transactional
-public class MessagesLogServiceImplTestIT extends AbstractIT {
+public class MessagesLogServiceImplTestIT extends AbstractTomcatTestIT {
     public static final String MPC = "UserMessageLogDaoITMpc";
 
     @Autowired
@@ -65,13 +69,12 @@ public class MessagesLogServiceImplTestIT extends AbstractIT {
     private UserMessageLog msg2;
     private UserMessageLog msg3;
 
-    @Before
-    @Transactional
+    @BeforeEach
     public void before() throws IOException, XmlProcessingException {
-        uploadPmode();
+        uploadPMode();
 
         addMessages();
-   }
+    }
 
     private void addMessages() {
         before = dateUtil.fromString("2019-01-01T12:00:00Z");
@@ -79,23 +82,23 @@ public class MessagesLogServiceImplTestIT extends AbstractIT {
         after = dateUtil.fromString("2021-01-01T12:00:00Z");
         old = Date.from(before.toInstant().minusSeconds(60 * 60 * 24)); // one day older than "before"
 
-        msg1 = messageDaoTestUtil.createUserMessageLog("msg1-" + UUID.randomUUID(), timeT);
-        msg2 = messageDaoTestUtil.createUserMessageLog("msg2-" + randomUUID(), timeT);
-        msg3 = messageDaoTestUtil.createUserMessageLog("msg3-" + UUID.randomUUID(), old);
+        msg1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("msg1-" + UUID.randomUUID(), timeT);
+        msg2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("msg2-" + randomUUID(), timeT);
+        msg3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("msg3-" + UUID.randomUUID(), old);
 
-        messageDaoTestUtil.createUserMessageLog(testDate, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()), MSHRole.RECEIVING, MessageStatus.NOT_FOUND, true, MPC, new Date());
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(testDate, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()), MSHRole.RECEIVING, MessageStatus.NOT_FOUND, true, MPC, new Date());
 
-        messageDaoTestUtil.createUserMessageLog(deletedNoProperties, timeT, MSHRole.SENDING, MessageStatus.DELETED, false, MPC, new Date());
-        messageDaoTestUtil.createUserMessageLog(receivedNoProperties, timeT, MSHRole.SENDING, RECEIVED, false, MPC, new Date());
-        messageDaoTestUtil.createUserMessageLog(downloadedNoProperties, timeT, MSHRole.SENDING, MessageStatus.DOWNLOADED, false, MPC, new Date());
-        messageDaoTestUtil.createUserMessageLog(waitingForRetryNoProperties, timeT, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, false, MPC, new Date());
-        messageDaoTestUtil.createUserMessageLog(sendFailureNoProperties, timeT, MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, MPC, new Date());
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(deletedNoProperties, timeT, MSHRole.SENDING, MessageStatus.DELETED, false, MPC, new Date());
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(receivedNoProperties, timeT, MSHRole.SENDING, RECEIVED, false, MPC, new Date());
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(downloadedNoProperties, timeT, MSHRole.SENDING, MessageStatus.DOWNLOADED, false, MPC, new Date());
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(waitingForRetryNoProperties, timeT, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, false, MPC, new Date());
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(sendFailureNoProperties, timeT, MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, MPC, new Date());
 
-        messageDaoTestUtil.createUserMessageLog(deletedWithProperties, timeT, MSHRole.SENDING, MessageStatus.DELETED, "sender1", "recipient1");
-        messageDaoTestUtil.createUserMessageLog(receivedWithProperties, timeT, MSHRole.SENDING, RECEIVED, "sender1", "recipient1");
-        messageDaoTestUtil.createUserMessageLog(downloadedWithProperties, timeT, MSHRole.SENDING, MessageStatus.DOWNLOADED, "sender1", "recipient1");
-        messageDaoTestUtil.createUserMessageLog(waitingForRetryWithProperties, timeT, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, "sender1", "recipient1");
-        messageDaoTestUtil.createUserMessageLog(sendFailureWithProperties, timeT, MSHRole.SENDING, MessageStatus.SEND_FAILURE, "sender1", "recipient1");
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(deletedWithProperties, timeT, MSHRole.SENDING, MessageStatus.DELETED, "sender1", "recipient1");
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(receivedWithProperties, timeT, MSHRole.SENDING, RECEIVED, "sender1", "recipient1");
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(downloadedWithProperties, timeT, MSHRole.SENDING, MessageStatus.DOWNLOADED, "sender1", "recipient1");
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(waitingForRetryWithProperties, timeT, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, "sender1", "recipient1");
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(sendFailureWithProperties, timeT, MSHRole.SENDING, MessageStatus.SEND_FAILURE, "sender1", "recipient1");
     }
 
     @Test
@@ -107,6 +110,13 @@ public class MessagesLogServiceImplTestIT extends AbstractIT {
 
         long count = messagesLogService.countMessages(MessageType.USER_MESSAGE, filters);
         assertEquals(12, count);
+    }
+
+    @Test
+    public void countMessages2() {
+        final HashMap<String, Object> filters = new HashMap<>();
+        filters.put("receivedTo", new Date());
+        messagesLogService.countMessages(MessageType.USER_MESSAGE, filters);
     }
 
     @Test

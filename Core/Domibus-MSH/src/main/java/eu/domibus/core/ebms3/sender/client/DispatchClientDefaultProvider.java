@@ -1,5 +1,6 @@
 package eu.domibus.core.ebms3.sender.client;
 
+import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
@@ -49,6 +50,7 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DispatchClientDefaultProvider.class);
 
     public static final String MESSAGING_KEY_CONTEXT_PROPERTY = "MESSAGING_KEY_CONTEXT_PROPERTY";
+    public static final String MESSAGING_WITH_SECURITY_PROFILE_METADATA = "MESSAGING_WITH_SECURITY_PROFILE_METADATA";
 
     public static final String ASYMMETRIC_SIG_ALGO_PROPERTY = "ASYMMETRIC_SIG_ALGO_PROPERTY";
     public static final String MESSAGE_ID = "MESSAGE_ID";
@@ -63,7 +65,7 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
     public static final String DOMIBUS_DISPATCHER_ALLOWCHUNKING = DOMIBUS_DISPATCHER_ALLOW_CHUNKING;
     public static final String DOMIBUS_DISPATCHER_CHUNKINGTHRESHOLD = DOMIBUS_DISPATCHER_CHUNKING_THRESHOLD;
 
-    private final TLSReaderServiceImpl tlsReader;
+    private final TLSMshCertificateManager tlsMshCertificateManager;
 
     private final Executor executor;
 
@@ -75,12 +77,12 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
 
     protected final DomibusHTTPConduitFactory domibusHTTPConduitFactory;
 
-    public DispatchClientDefaultProvider(TLSReaderServiceImpl tlsReader,
+    public DispatchClientDefaultProvider(TLSMshCertificateManager tlsMshCertificateManager,
                                          @Qualifier("taskExecutor") Executor executor,
                                          DomibusPropertyProvider domibusPropertyProvider,
                                          @Qualifier("domibusProxyService") DomibusProxyService domibusProxyService,
                                          ProxyCxfUtil proxyUtil, DomibusHTTPConduitFactory domibusHTTPConduitFactory) {
-        this.tlsReader = tlsReader;
+        this.tlsMshCertificateManager = tlsMshCertificateManager;
         this.executor = executor;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusProxyService = domibusProxyService;
@@ -101,8 +103,8 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
 
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DISPATCH_CLIENT, key = "#domain + #endpoint + #pModeKey", condition = "#cacheable")
     @Override
-    public IgnoreSizeOfWrapper<Dispatch<SOAPMessage>> getClient(String domain, String endpoint, String algorithm, Policy policy, final String pModeKey, boolean cacheable) {
-        LOG.debug("Getting the dispatch client for endpoint [{}] on domain [{}]", endpoint, domain);
+    public IgnoreSizeOfWrapper<Dispatch<SOAPMessage>> getClient(String currentDomainCode, String endpoint, String algorithm, Policy policy, final String pModeKey, boolean cacheable) {
+        LOG.debug("Getting the dispatch client for endpoint [{}] on domain [{}]", endpoint, currentDomainCode);
 
         final Dispatch<SOAPMessage> dispatch = createWSServiceDispatcher(endpoint);
         dispatch.getRequestContext().put(PolicyConstants.POLICY_OVERRIDE, policy);
@@ -119,14 +121,14 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
         setHttpClientPolicy(httpClientPolicy);
 
         if (endpoint.startsWith("https://")) {
-            final TLSClientParameters params = tlsReader.getTlsClientParameters(domain);
+            final TLSClientParameters params = tlsMshCertificateManager.getTlsClientParameters(currentDomainCode);
             if (params != null) {
                 httpConduit.setTlsClientParameters(params);
             }
         }
 
         proxyUtil.configureProxy(httpClientPolicy, httpConduit);
-        LOG.debug("END Getting the dispatch client for endpoint [{}] on domain [{}]", endpoint, domain);
+        LOG.debug("END Getting the dispatch client for endpoint [{}] on domain [{}]", endpoint, currentDomainCode);
 
         return new IgnoreSizeOfWrapper<>(dispatch);
     }

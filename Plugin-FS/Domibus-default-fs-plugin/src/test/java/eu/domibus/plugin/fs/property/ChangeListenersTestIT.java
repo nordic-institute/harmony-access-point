@@ -5,25 +5,22 @@ import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.ext.domain.DomainDTO;
-import eu.domibus.ext.exceptions.DomibusServiceExtException;
-import eu.domibus.ext.services.BackendConnectorProviderExtService;
 import eu.domibus.ext.services.DomainExtService;
 import eu.domibus.ext.services.DomibusSchedulerExtService;
+import eu.domibus.plugin.fs.AbstractFSPluginTestIT;
 import eu.domibus.plugin.fs.FSPluginImpl;
 import eu.domibus.plugin.fs.property.listeners.FSPluginEnabledChangeListener;
 import eu.domibus.plugin.fs.property.listeners.OutQueueConcurrencyChangeListener;
 import eu.domibus.plugin.fs.property.listeners.TriggerChangeListener;
 import eu.domibus.plugin.fs.queue.FSSendMessageListenerContainer;
-import eu.domibus.test.AbstractIT;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 
-import static eu.domibus.plugin.fs.FSPluginImpl.PLUGIN_NAME;
 import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.*;
 
 /**
@@ -31,7 +28,7 @@ import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImp
  * @author Catalin Enache
  * @since 4.2
  */
-public class ChangeListenersTestIT extends AbstractIT {
+public class ChangeListenersTestIT extends AbstractFSPluginTestIT {
 
     @Autowired
     private DomibusSchedulerExtService domibusSchedulerExt;
@@ -55,10 +52,10 @@ public class ChangeListenersTestIT extends AbstractIT {
     private FSPluginProperties fsPluginProperties;
 
     @Autowired
-    BackendConnectorProviderExtService backendConnectorProviderExtService;
+    DomibusScheduler domibusScheduler;
 
     @Autowired
-    DomibusScheduler domibusScheduler;
+    FSPluginImpl fsPlugin;
 
     @Configuration
     static class ContextConfiguration {
@@ -86,13 +83,13 @@ public class ChangeListenersTestIT extends AbstractIT {
     @Test
     public void testTriggerChangeListener() {
         boolean handlesWorkerInterval = triggerChangeListener.handlesProperty(SEND_WORKER_INTERVAL);
-        Assert.assertTrue(handlesWorkerInterval);
+        Assertions.assertTrue(handlesWorkerInterval);
 
         try {
             triggerChangeListener.propertyValueChanged("default", SEND_WORKER_INTERVAL, "wrong-value");
-            Assert.fail("Expected exception not raised");
+            Assertions.fail("Expected exception not raised");
         } catch (IllegalArgumentException e) {
-            Assert.assertTrue(e.getMessage().contains("Invalid"));
+            Assertions.assertTrue(e.getMessage().contains("Invalid"));
         }
 
         triggerChangeListener.propertyValueChanged("default", SEND_WORKER_INTERVAL, "3000");
@@ -106,7 +103,7 @@ public class ChangeListenersTestIT extends AbstractIT {
     public void testOutQueueConcurrencyChangeListener() {
 
         boolean handlesProperty = outQueueConcurrencyChangeListener.handlesProperty(OUT_QUEUE_CONCURRENCY);
-        Assert.assertTrue(handlesProperty);
+        Assertions.assertTrue(handlesProperty);
 
         DomainDTO aDefault = domainExtService.getDomain("default");
 
@@ -114,12 +111,16 @@ public class ChangeListenersTestIT extends AbstractIT {
         Mockito.verify(messageListenerContainer, Mockito.times(1)).updateMessageListenerContainerConcurrency(aDefault, "1-2");
     }
 
-    @Test(expected = DomibusPropertyException.class)
+    @Test
     public void testEnabledChangeListenerException() {
         boolean handlesProperty = enabledChangeListener.handlesProperty(DOMAIN_ENABLED);
-        Assert.assertTrue(handlesProperty);
+        Assertions.assertTrue(handlesProperty);
 
-        fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "false");
+        try {
+            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "false");
+            Assertions.fail();
+        } catch (DomibusPropertyException ex) {
+        }
     }
 
     @Test
@@ -128,15 +129,20 @@ public class ChangeListenersTestIT extends AbstractIT {
         Domain domain = new Domain(domainCode, domainCode);
 
         boolean handlesProperty = enabledChangeListener.handlesProperty(DOMAIN_ENABLED);
-        Assert.assertTrue(handlesProperty);
+        Assertions.assertTrue(handlesProperty);
 
-        if (!fsPluginProperties.getDomainEnabled(domainCode)) {
-            Mockito.verify(domibusScheduler, Mockito.times(1)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
-            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "true");
-            Mockito.verify(domibusScheduler, Mockito.times(0)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
-        } else {
-            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "true");
-            Mockito.verify(domibusScheduler, Mockito.times(0)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
+        Assertions.assertFalse(fsPlugin.isEnabled(domainCode));
+        fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "true");
+        Assertions.assertTrue(fsPlugin.isEnabled(domainCode));
+        Mockito.verify(domibusScheduler, Mockito.times(1)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
+
+        try {
+            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "false");
+            Assertions.fail();
+        } catch (Exception ex) {
+            Assertions.assertTrue(ex instanceof DomibusPropertyException);
+            ex.getCause().getMessage().contains("Cannot disable the plugin [backendFSPlugin] on domain [default] because there won't remain any enabled");
         }
+        Assertions.assertTrue(fsPlugin.isEnabled(domainCode));
     }
 }

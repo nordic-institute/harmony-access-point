@@ -12,14 +12,13 @@ import {PropertiesService, PropertyModel} from '../../properties/support/propert
 @Injectable()
 export class ConnectionsMonitorService {
 
-  static readonly ALL_PARTIES_URL: string = 'rest/party/list?pageSize=0';
+  static readonly ALL_PARTIES_URL: string = 'rest/internal/admin/party/list?pageSize=0';
 
-  static readonly TEST_SERVICE_URL: string = 'rest/testservice';
-  static readonly TEST_SERVICE_PARTIES_URL: string = ConnectionsMonitorService.TEST_SERVICE_URL + '/parties';
-  static readonly TEST_SERVICE_SENDER_URL: string = ConnectionsMonitorService.TEST_SERVICE_URL + '/sender';
-  static readonly CONNECTION_MONITOR_URL: string = ConnectionsMonitorService.TEST_SERVICE_URL + '/connectionmonitor';
-  static readonly TEST_SERVICE_ERRORS_URL: string = ConnectionsMonitorService.TEST_SERVICE_URL + '/errors';
-
+  static readonly TESTING_URL: string = 'rest/internal/admin/testing';
+  static readonly TESTING_PARTIES_URL: string = ConnectionsMonitorService.TESTING_URL + '/parties';
+  static readonly TESTING_SENDER_URL: string = ConnectionsMonitorService.TESTING_URL + '/sender';
+  static readonly CONNECTION_MONITOR_URL: string = ConnectionsMonitorService.TESTING_URL + '/connectionmonitor';
+  static readonly TESTING_ERRORS_URL: string = ConnectionsMonitorService.TESTING_URL + '/errors';
 
   constructor(private http: HttpClient, private alertService: AlertService, private propertiesService: PropertiesService) {
   }
@@ -31,7 +30,7 @@ export class ConnectionsMonitorService {
       return [];
     }
 
-    let parties = await this.http.get<any[]>(ConnectionsMonitorService.TEST_SERVICE_PARTIES_URL).toPromise();
+    let parties = await this.http.get<any[]>(ConnectionsMonitorService.TESTING_PARTIES_URL).toPromise();
 
     if (!parties || !parties.length) {
       const error = 'Could not find testable parties. Self-party could not be an initiator of the test process.';
@@ -73,12 +72,12 @@ export class ConnectionsMonitorService {
   }
 
   getSenderParty(): Promise<PartyResponseRo> {
-    return this.http.get<PartyResponseRo>(ConnectionsMonitorService.TEST_SERVICE_SENDER_URL).toPromise();
+    return this.http.get<PartyResponseRo>(ConnectionsMonitorService.TESTING_SENDER_URL).toPromise();
   }
 
   async sendTestMessage(receiverPartyId: string, senderPartyId: String) {
     const payload = {sender: senderPartyId, receiver: receiverPartyId};
-    return await this.http.post<string>(ConnectionsMonitorService.TEST_SERVICE_URL, payload).toPromise();
+    return await this.http.post<string>(ConnectionsMonitorService.TESTING_URL, payload).toPromise();
   }
 
   async setMonitorState(senderPartyId: string, partyId: string, enabled: boolean) {
@@ -92,7 +91,7 @@ export class ConnectionsMonitorService {
   }
 
   private async setState(senderPartyId: string, enabled: boolean, partyId: string, propName: string) {
-    let testableParties = await this.http.get<string[]>(ConnectionsMonitorService.TEST_SERVICE_PARTIES_URL).toPromise();
+    let testableParties = await this.http.get<string[]>(ConnectionsMonitorService.TESTING_PARTIES_URL).toPromise();
     if (!testableParties || !testableParties.length) {
       throw new Error('The test service is not properly configured.');
     }

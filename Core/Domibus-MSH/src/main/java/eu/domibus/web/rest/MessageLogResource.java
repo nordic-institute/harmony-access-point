@@ -21,8 +21,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.validation.Valid;
+import java.lang.reflect.Field;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static eu.domibus.core.message.MessageLogInfoFilter.*;
 
@@ -31,7 +34,7 @@ import static eu.domibus.core.message.MessageLogInfoFilter.*;
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/messagelog")
+@RequestMapping(value = "/rest")
 @Validated
 public class MessageLogResource extends BaseResource {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageLogResource.class);
@@ -77,7 +80,7 @@ public class MessageLogResource extends BaseResource {
         this.messagesLogService = messagesLogService;
     }
 
-    @GetMapping
+    @GetMapping("/internal/user/messagelog")
     public MessageLogResultRO getMessageLog(@Valid MessageLogFilterRequestRO request) {
         LOG.debug("Getting message log");
 
@@ -93,9 +96,12 @@ public class MessageLogResource extends BaseResource {
 
         // return also the current messageType to be shown in GUI
         filters.put(PROPERTY_MESSAGE_TYPE, request.getMessageType());
-        // remove
-        filters.remove(PROPERTY_MIN_ENTITY_ID);
-        filters.remove(PROPERTY_MAX_ENTITY_ID);
+        // remove the filters so that they don't show up in the UI
+        Date minEntityId = (Date)filters.remove(PROPERTY_MIN_ENTITY_ID);
+        Date maxEntityId = (Date) filters.remove(PROPERTY_MAX_ENTITY_ID);
+        // add the filters so that they show up in the UI
+        filters.put(PROPERTY_RECEIVED_FROM, minEntityId);
+        filters.put(PROPERTY_RECEIVED_TO, maxEntityId);
 
         result.setFilter(filters);
         result.setMshRoles(MSHRole.values());
@@ -113,7 +119,7 @@ public class MessageLogResource extends BaseResource {
      *
      * @return CSV file with the contents of Messages table
      */
-    @GetMapping(path = "/csv")
+    @GetMapping(path = "/internal/user/messagelog/csv")
     public ResponseEntity<String> getCsv(@Valid final MessageLogFilterRequestRO request) {
         HashMap<String, Object> filters = requestFilterUtils.createFilterMap(request);
 
@@ -132,13 +138,13 @@ public class MessageLogResource extends BaseResource {
     }
 
     /**
-     * This method gets the last send UserMessage for the given party Id
+     * This method gets the last sent UserMessage for the given party Id
      *
      * @param request
      * @return ResposeEntity of TestServiceMessageInfoRO
      * @throws TestServiceException
      */
-    @GetMapping(value = "test/outgoing/latest")
+    @GetMapping(value = "/internal/admin/messagelog/test/outgoing/latest")
     public ResponseEntity<TestServiceMessageInfoRO> getLastTestSent(@Valid LatestOutgoingMessageRequestRO request) throws TestServiceException {
         TestServiceMessageInfoRO testServiceMessageInfoRO = testService.getLastTestSentWithErrors(request.getSenderPartyId(), request.getPartyId());
         return ResponseEntity.ok().body(testServiceMessageInfoRO);
@@ -152,26 +158,16 @@ public class MessageLogResource extends BaseResource {
      * @return ResposeEntity of TestServiceMessageInfoRO
      * @throws TestServiceException
      */
-    @GetMapping(value = "test/incoming/latest")
+    @GetMapping(value = "/internal/admin/messagelog/test/incoming/latest")
     public ResponseEntity<TestServiceMessageInfoRO> getLastTestReceived(@Valid LatestIncomingMessageRequestRO request) throws TestServiceException {
         TestServiceMessageInfoRO testServiceMessageInfoRO = testService.getLastTestReceivedWithErrors(request.getSenderPartyId(), request.getPartyId(), request.getUserMessageId());
         return ResponseEntity.ok().body(testServiceMessageInfoRO);
     }
 
     private List<String> getExcludedProperties(List<String> displayedFields) {
-        final List<String> excludedProperties = Lists.newArrayList(PROPERTY_SOURCE_MESSAGE, PROPERTY_MESSAGE_FRAGMENT,
-                PROPERTY_NEXT_ATTEMPT_TIMEZONEID, PROPERTY_NEXT_ATTEMPT_OFFSET, "testMessage", "pluginType", "partLength",
-                "messageStatusId","notificationStatusId", "mshRoleId", "nextAttemptTimezonePk", "fromPartyIdPk", "toPartyIdPk",
-                "actionId", "serviceId");
-        List<String> optionalFields = Lists.newArrayList(PROPERTY_ORIGINAL_SENDER, PROPERTY_FINAL_RECIPIENT, MESSAGE_ACTION,
-                MESSAGE_SERVICE_TYPE, MESSAGE_SERVICE_VALUE, PROPERTY_MESSAGE_STATUS, PROPERTY_MSH_ROLE, PROPERTY_NOTIFICATION_STATUS,
-                PROPERTY_NEXT_ATTEMPT_TIMEZONEID, PROPERTY_FROM_PARTY_ID, PROPERTY_TO_PARTY_ID);
-        optionalFields.forEach(field -> {
-            if (!displayedFields.contains(field)) {
-                excludedProperties.add(field);
-            }
-        });
-        LOG.debug("Found properties to exclude from the generated CSV file: {}", excludedProperties);
-        return excludedProperties;
+        return getCsvService().getAllFields(MessageLogInfo.class).stream()
+                .map(Field::getName)
+                .filter(field -> !displayedFields.contains(field))
+                .collect(Collectors.toList());
     }
 }

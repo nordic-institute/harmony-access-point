@@ -6,7 +6,7 @@ import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.UserMessageDao;
@@ -18,23 +18,17 @@ import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.messaging.MessageConstants;
-import mockit.Expectations;
-import mockit.FullVerifications;
-import mockit.Injectable;
-import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.*;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.jms.Queue;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author Ioana Dragusanu,
@@ -42,7 +36,7 @@ import static org.junit.Assert.assertEquals;
  * @author Cosmin Baciu
  * @since 4.1
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class RetryDefaultServiceTest {
 
     public static final String MESSAGE_ID_1 = "queued123@domibus.eu";
@@ -56,6 +50,9 @@ public class RetryDefaultServiceTest {
 
     @Injectable
     private BackendNotificationService backendNotificationService;
+
+    @Injectable
+    TsidUtil tsidUtil;
 
     @Injectable
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -93,9 +90,6 @@ public class RetryDefaultServiceTest {
     @Injectable
     UpdateRetryLoggingService updateRetryLoggingService;
 
-    @Injectable
-    DateUtil dateUtil;
-
     private List<JmsMessage> getQueuedMessages() {
         List<JmsMessage> jmsMessages = new ArrayList<>();
         for (String messageId : QUEUED_MESSAGEIDS) {
@@ -111,33 +105,14 @@ public class RetryDefaultServiceTest {
         List<Long> retryMessageIds = Arrays.asList(123L, 456L, 789L);
 
         new Expectations(retryService) {{
-            pModeProvider.getMaxRetryTimeout();
-            result = 12;
             userMessageLogDao.findRetryMessages(anyLong, anyLong);
             result = new ArrayList<>(retryMessageIds);
-
-            userMessageLogDao.findByEntityId(123L);
-            result = getUserMessageLog(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(5));
-            userMessageLogDao.findByEntityId(456L);
-            result = getUserMessageLog(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(10));
-            userMessageLogDao.findByEntityId(789L);
-            result = getUserMessageLog(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(15));
         }};
 
         List<Long> result = retryService.getMessagesNotAlreadyScheduled();
-        assertEquals(2, result.size());
+        assertEquals(3, result.size());
 
-        assertEquals(result, Arrays.asList(123L, 456L));
-    }
-
-    private UserMessageLog getUserMessageLog(ZonedDateTime localDateTime) {
-        UserMessageLog userMessageLog = new UserMessageLog();
-        userMessageLog.setCreationTime(asDate(localDateTime));
-        return userMessageLog;
-    }
-
-    private Date asDate(ZonedDateTime zonedDateTime) {
-        return Date.from(zonedDateTime.toInstant());
+        assertEquals(result, retryMessageIds);
     }
 
     @Test
@@ -152,7 +127,7 @@ public class RetryDefaultServiceTest {
             userMessage.getMessageId();
             result = messageId;
 
-            userMessageDao.findByEntityId(messageEntityId);
+            userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
 
             updateRetryLoggingService.getLegConfiguration(userMessage);
@@ -188,7 +163,7 @@ public class RetryDefaultServiceTest {
             userMessage.getMessageId();
             result = messageId;
 
-            userMessageDao.findByEntityId(messageEntityId);
+            userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
 
             updateRetryLoggingService.getLegConfiguration(userMessage);
@@ -200,7 +175,7 @@ public class RetryDefaultServiceTest {
             updateRetryLoggingService.failIfExpired(userMessage, legConfiguration);
             result = false;
 
-            userMessageLogDao.findByEntityIdSafely(messageEntityId);
+            userMessageLogDao.findByEntityId(messageEntityId);
             result = userMessageLog;
 
             userMessage.isSourceMessage();

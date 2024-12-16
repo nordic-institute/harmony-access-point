@@ -1,6 +1,6 @@
 package eu.domibus.core.message;
 
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.ebms3.model.ObjectFactory;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
@@ -54,7 +54,7 @@ public class SoapServiceImpl implements SoapService {
     protected XMLUtil xmlUtil;
 
 
-    public Ebms3Messaging getMessage(final SoapMessage message) throws IOException, EbMS3Exception {
+    public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(final SoapMessage message) throws IOException, EbMS3Exception {
         final Node messagingNode = getMessagingNode(message);
         if (messagingNode == null) {
             throw EbMS3ExceptionBuilder.getInstance()
@@ -64,7 +64,7 @@ public class SoapServiceImpl implements SoapService {
         }
 
         try {
-            return messageUtil.getMessagingWithDom(messagingNode);
+            return messageUtil.getMessagingAndSecurityProfileMetadataWithDom(messagingNode);
         } catch (SOAPException e) {
             LOG.error("Error unmarshalling Messaging header", e);
             throw EbMS3ExceptionBuilder.getInstance()

@@ -5,13 +5,14 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.RegexUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.converter.DomibusCoreMapper;
-import eu.domibus.core.crypto.SecurityProfileService;
 import eu.domibus.core.crypto.spi.model.AuthorizationError;
 import eu.domibus.core.crypto.spi.model.AuthorizationException;
 import eu.domibus.core.crypto.spi.model.UserMessagePmodeData;
@@ -89,7 +90,7 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
         if (securityProfileDTO != null && securityProfileDTO.getProfile() != null) {
             securityProfile = SecurityProfile.valueOf(securityProfileDTO.getProfile());
         }
-        String alias = securityProfileService.getAliasForSigning(securityProfile, userMessagePmodeData.getPartyName());
+        String alias = securityProfileService.getCertificateAliasForPurpose(userMessagePmodeData.getPartyName(), securityProfile, CertificatePurpose.SIGN);
         doAuthorize(signingCertificate, alias);
     }
 
@@ -131,7 +132,7 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
             securityProfile = legConfigurations.iterator().next().getSecurity().getProfile();
         }
 
-        String alias = securityProfileService.getAliasForSigning(securityProfile, initiatorName);
+        String alias = securityProfileService.getCertificateAliasForPurpose(initiatorName, securityProfile, CertificatePurpose.SIGN);
 
         doAuthorize(signingCertificate, alias);
     }
@@ -180,7 +181,7 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
         }
     }
 
-    protected void authorizeAgainstCertificateSubjectExpression(X509Certificate signingCertificate) {
+    public void authorizeAgainstCertificateSubjectExpression(X509Certificate signingCertificate) {
         LOG.debug("Authorize against certificate subject");
         if (signingCertificate == null) {
             LOG.debug("Signing certificate is not provided.");
@@ -188,13 +189,20 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
         }
 
         String subject = signingCertificate.getSubjectDN().getName();
-        String certSubjectExpression = domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+        String certSubjectExpression = trimToEmpty(domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION));
         if (StringUtils.isEmpty(certSubjectExpression)) {
             LOG.debug("[{}] is empty, verification is disabled.", DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
             return;
         }
+
+        List<String> certSubjectExpressionList = new ArrayList<>(Arrays.asList(certSubjectExpression.split("\\s*,\\s*")));
+
         LOG.debug("Property [{}], value [{}]", DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION, certSubjectExpression);
-        if (!regexUtil.matches(certSubjectExpression, subject)) {
+
+        boolean noMatchedCertSubjectExpression = certSubjectExpressionList.stream()
+                .noneMatch(regex -> regexUtil.matches(regex, subject));
+
+        if (noMatchedCertSubjectExpression) {
             String excMessage = String.format("Certificate subject [%s] does not match the regular expression configured [%s]", subject, certSubjectExpression);
             LOG.error(excMessage);
             throw new AuthorizationException(AuthorizationError.AUTHORIZATION_REJECTED, excMessage);

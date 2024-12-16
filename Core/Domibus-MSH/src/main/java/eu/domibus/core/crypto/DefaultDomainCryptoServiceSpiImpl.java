@@ -5,19 +5,25 @@ import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.DomibusCryptoType;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
-import eu.domibus.api.multitenancy.lock.SynchronizationService;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificateException;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.api.util.FileServiceUtil;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResourceType;
+import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.certificate.CertificateHelper;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.crypto.spi.*;
+import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.multitenancy.lock.SynchronizationService;
+import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -29,7 +35,6 @@ import org.apache.wss4j.common.crypto.Merlin;
 import org.apache.wss4j.common.ext.WSSecurityException;
 import org.cryptacular.util.CertUtil;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
@@ -46,6 +51,7 @@ import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -61,20 +67,20 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTS
  * <p>
  * Default authentication implementation of the SPI. Cxf-Merlin.
  */
-@Component
+@Component(AbstractCryptoServiceSpi.DEFAULT_AUTHENTICATION_SPI)
 @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-@Qualifier(AbstractCryptoServiceSpi.DEFAULT_AUTHENTICATION_SPI)
 public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DefaultDomainCryptoServiceSpiImpl.class);
 
     /**
-     * the following locks are used for performing changes to the keystore/truststore in a synchronized way; see also {@link eu.domibus.api.multitenancy.lock.SynchronizationService}
+     * the following locks are used for performing changes to the keystore/truststore in a synchronized way; see also {@link SynchronizationService}
      */
 
     private static final String JAVA_CHANGE_LOCK = "changeLock";
 
     private static final String DB_SYNC_LOCK_KEY = "keystore-synchronization.lock";
+    private static final String PRIVATE_KEY_SUFFIX_FOR_HSM = "_key";
 
     protected Domain domain;
 
@@ -86,7 +92,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     protected final DomibusCoreMapper coreMapper;
 
-    protected final DomainTaskExecutor domainTaskExecutor;
+    protected final DomibusTaskExecutor domainTaskExecutor;
 
     protected List<SecurityProfileAliasConfiguration> securityProfileAliasConfigurations = new ArrayList<>();
 
@@ -98,25 +104,23 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     private final CertificateHelper certificateHelper;
 
-    private final FileServiceUtil fileServiceUtil;
     private final ObjectProvider<DomibusCryptoType> domibusCryptoTypes;
     private final PartyService partyService;
 
-    private final SynchronizationService synchronizationService;
+    private final AuditService auditService;
 
     public DefaultDomainCryptoServiceSpiImpl(DomibusPropertyProvider domibusPropertyProvider,
                                              CertificateService certificateService,
                                              SignalService signalService,
                                              DomibusCoreMapper coreMapper,
-                                             DomainTaskExecutor domainTaskExecutor,
+                                             DomibusTaskExecutor domainTaskExecutor,
                                              SecurityUtilImpl securityUtil,
                                              SecurityProfileValidatorService securityProfileValidatorService,
                                              KeystorePersistenceService keystorePersistenceService,
                                              CertificateHelper certificateHelper,
-                                             FileServiceUtil fileServiceUtil,
+                                             AuditService auditService,
                                              ObjectProvider<DomibusCryptoType> domibusCryptoTypes,
-                                             PartyService partyService,
-                                             SynchronizationService synchronizationService) {
+                                             PartyService partyService) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateService = certificateService;
         this.signalService = signalService;
@@ -126,22 +130,26 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         this.securityProfileValidatorService = securityProfileValidatorService;
         this.keystorePersistenceService = keystorePersistenceService;
         this.certificateHelper = certificateHelper;
-        this.fileServiceUtil = fileServiceUtil;
+        this.auditService = auditService;
         this.domibusCryptoTypes = domibusCryptoTypes;
         this.partyService = partyService;
-        this.synchronizationService = synchronizationService;
     }
 
     public void init() {
         LOG.debug("Initializing the certificate provider for domain [{}]", domain);
 
-        createSecurityProfileAliasConfigurations();
+        try {
+            createSecurityProfileAliasConfigurations();
+        } catch (Exception ex) {
+            LOG.error("Exception while trying to create the security profile alias configurations", ex);
+        }
 
         try {
             initTrustStore();
         } catch (Exception ex) {
             LOG.error("Exception while trying to initialize the domibus truststore", ex);
         }
+
         try {
             initKeyStore();
         } catch (Exception ex) {
@@ -293,6 +301,10 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                 }
                 logLocalCertificate(certificate);
             }
+            if(!keystorePersistenceService.getKeyStorePersistenceInfo().isDownloadable()) {
+                LOG.debug("Adding a suffix to the sender's private key alias to support HSM key stores");
+                identifier = identifier + PRIVATE_KEY_SUFFIX_FOR_HSM;
+            }
             return merlin.getPrivateKey(identifier, password);
         }
         LOG.error("Could not get private key for identifier(alias) [{}] on domain [{}]", identifier, domain);
@@ -438,26 +450,22 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     @Override
     public void refreshTrustStore() {
-        executeWithLock(this::doResetTrustStore);
+        executeWithLock(this::reloadTrustStore);
     }
 
     @Override
     public void refreshKeyStore() {
-        executeWithLock(this::doReloadKeyStore);
+        executeWithLock(this::reloadKeyStore);
     }
 
     @Override
     public void resetKeyStore() {
-        executeWithLock(this::doReloadKeyStore);
+        executeWithLock(this::reloadKeyStore);
     }
 
     @Override
     public void resetTrustStore() {
-        executeWithLock(this::doResetTrustStore);
-    }
-
-    protected void doResetTrustStore() {
-        doReloadTrustStore();
+        executeWithLock(this::reloadTrustStore);
     }
 
     @Override
@@ -469,45 +477,56 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     @Override
     public void replaceTrustStore(byte[] storeContent, String storeFileName, String storePassword) throws CryptoSpiException {
         executeWithLock(() ->
-                doReplaceTrustStore(storeContent, storeFileName, storePassword)
+                replaceStore(storeContent, storeFileName, storePassword, false, DOMIBUS_TRUSTSTORE_NAME,
+                        keystorePersistenceService::getTrustStorePersistenceInfo, this::reloadTrustStore,
+                        null, this::getTrustStore)
         );
     }
 
-    private void doReplaceTrustStore(byte[] storeContent, String storeFileName, String storePassword) {
-        replaceStore(storeContent, storeFileName, storePassword, DOMIBUS_TRUSTSTORE_NAME,
-                keystorePersistenceService::getTrustStorePersistenceInfo, this::doReloadTrustStore, this::getTrustStore, this::validateTrustStoreCertificateTypes);
+    @Override
+    public void replaceTrustStore(KeyStoreContentInfoDTO storeContentInfoDTO) {
+        executeWithLock(() ->
+                replaceStore(storeContentInfoDTO.getContent(), storeContentInfoDTO.getFileName(), storeContentInfoDTO.getPassword(),
+                        storeContentInfoDTO.isAllowChangingDiskStoreProps(), DOMIBUS_TRUSTSTORE_NAME,
+                        keystorePersistenceService::getTrustStorePersistenceInfo, this::reloadTrustStore,
+                        null, this::getTrustStore)
+        );
+
     }
 
     @Override
     public void replaceKeyStore(byte[] storeContent, String storeFileName, String storePassword) throws CryptoSpiException {
         executeWithLock(() ->
-                doReplaceKeyStore(storeContent, storeFileName, storePassword)
+                replaceStore(storeContent, storeFileName, storePassword, false, DOMIBUS_KEYSTORE_NAME,
+                        keystorePersistenceService::getKeyStorePersistenceInfo, this::reloadKeyStore,
+                        this::validateKeyStoreCertificateTypes, this::getKeyStore)
         );
     }
 
-    private void doReplaceKeyStore(byte[] storeContent, String storeFileName, String storePassword) {
-        replaceStore(storeContent, storeFileName, storePassword, DOMIBUS_KEYSTORE_NAME,
-                keystorePersistenceService::getKeyStorePersistenceInfo, this::doReloadKeyStore, this::getKeyStore, this::validateKeyStoreCertificateTypes);
+    @Override
+    public void replaceKeyStore(KeyStoreContentInfoDTO storeContentInfoDTO) {
+        executeWithLock(() ->
+                replaceStore(storeContentInfoDTO.getContent(), storeContentInfoDTO.getFileName(), storeContentInfoDTO.getPassword(),
+                        storeContentInfoDTO.isAllowChangingDiskStoreProps(), DOMIBUS_KEYSTORE_NAME,
+                        keystorePersistenceService::getKeyStorePersistenceInfo, this::reloadKeyStore,
+                        this::validateKeyStoreCertificateTypes, this::getKeyStore)
+        );
     }
 
     @Override
     public void replaceTrustStore(String storeFileLocation, String storePassword) throws CryptoSpiException {
-        executeWithLock(() -> {
-            Path path = Paths.get(storeFileLocation);
-            String storeName = path.getFileName().toString();
-            byte[] storeContent = getContentFromFile(storeFileLocation);
-            doReplaceTrustStore(storeContent, storeName, storePassword);
-        });
+        Path path = Paths.get(storeFileLocation);
+        String storeName = path.getFileName().toString();
+        byte[] storeContent = getContentFromFile(storeFileLocation, DomibusResourceType.DOMIBUS_TRUSTSTORE);
+        replaceTrustStore(storeContent, storeName, storePassword);
     }
 
     @Override
     public void replaceKeyStore(String storeFileLocation, String storePassword) {
-        executeWithLock(() -> {
-            Path path = Paths.get(storeFileLocation);
-            String storeName = path.getFileName().toString();
-            byte[] storeContent = getContentFromFile(storeFileLocation);
-            doReplaceKeyStore(storeContent, storeName, storePassword);
-        });
+        Path path = Paths.get(storeFileLocation);
+        String storeName = path.getFileName().toString();
+        byte[] storeContent = getContentFromFile(storeFileLocation, DomibusResourceType.DOMIBUS_KEYSTORE);
+        replaceKeyStore(storeContent, storeName, storePassword);
     }
 
     @Override
@@ -520,14 +539,14 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     @Override
     public boolean addCertificate(X509Certificate certificate, String alias, boolean overwrite) {
         List<CertificateEntry> certificates = Collections.singletonList(new CertificateEntry(alias, certificate));
-        return addCertificates(overwrite, certificates);
+        return addCertificates(certificates, overwrite);
     }
 
     @Override
     public void addCertificate(List<CertificateEntrySpi> certs, boolean overwrite) {
         List<CertificateEntry> certificates = certs.stream().map(el -> new CertificateEntry(el.getAlias(), el.getCertificate()))
                 .collect(Collectors.toList());
-        addCertificates(overwrite, certificates);
+        addCertificates(certificates, overwrite);
     }
 
     @Override
@@ -561,40 +580,61 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         return certificateService.isStoreChangedOnDisk(getKeyStore(), keystorePersistenceService.getKeyStorePersistenceInfo());
     }
 
-    protected boolean addCertificates(boolean overwrite, List<CertificateEntry> certificates) {
-        return executeWithLock(() -> {
-            boolean added = certificateService.addCertificates(keystorePersistenceService.getTrustStorePersistenceInfo(), certificates, overwrite);
-            if (added) {
-                doResetTrustStore();
-            }
-            return added;
-        });
+    private boolean addCertificates(List<CertificateEntry> certificates, boolean overwrite) {
+        return executeWithLock(() -> doAddCertificates(certificates, overwrite));
     }
 
-    private byte[] getContentFromFile(String location) {
-        try {
-            return fileServiceUtil.getContentFromFile(location);
-        } catch (IOException e) {
-            throw new DomibusCertificateException("Could not read store from [" + location + "]");
+    private boolean doAddCertificates(List<CertificateEntry> certificates, boolean overwrite) {
+        BiFunction<KeystorePersistenceInfo, KeyStore, Boolean> storeChanger =
+                (persistenceInfo, diskStore) -> certificateService.addCertificates(diskStore, certificates, overwrite);
+        Consumer<KeystorePersistenceInfo> auditer = persistenceInfo -> auditService.addCertificateAddedAudit(persistenceInfo.getName());
+        return changeCertificates(storeChanger, auditer);
+    }
+
+    private boolean removeCertificates(List<String> aliases) {
+        return executeWithLock(() -> doRemoveCertificates(aliases));
+    }
+
+    private boolean doRemoveCertificates(List<String> aliases) {
+        BiFunction<KeystorePersistenceInfo, KeyStore, Boolean> storeChanger =
+                (persistenceInfo, diskStore) -> certificateService.removeCertificates(diskStore, aliases);
+        Consumer<KeystorePersistenceInfo> auditer = persistenceInfo -> auditService.addCertificateRemovedAudit(persistenceInfo.getName());
+        return changeCertificates(storeChanger, auditer);
+    }
+
+    private boolean changeCertificates(BiFunction<KeystorePersistenceInfo, KeyStore, Boolean> storeChanger, Consumer<KeystorePersistenceInfo> auditer) {
+        KeystorePersistenceInfo persistenceInfo = keystorePersistenceService.getTrustStorePersistenceInfo();
+        String storeName = persistenceInfo.getName();
+
+        KeyStore diskStore = certificateService.getStore(persistenceInfo);
+
+        boolean outcome = storeChanger.apply(persistenceInfo, diskStore);
+        KeyStore newStore = diskStore;
+
+        boolean identical = securityUtil.areKeystoresIdentical(getTrustStore(), newStore);
+
+        if (!identical) {
+            LOG.info("Current store [{}] is different from the persisted one.", storeName);
+
+            LOG.debug("Saving store [{}] to disk.", storeName);
+            keystorePersistenceService.saveStore(newStore, persistenceInfo);
+
+            auditer.accept(persistenceInfo);
+
+            LOG.info("Reloading store [{}].", storeName);
+            reloadTrustStore();
+        } else {
+            LOG.info("Current store [{}] is identical with the persisted one, no reloading.", storeName);
         }
+        return outcome;
     }
 
-    protected boolean removeCertificates(List<String> aliases) {
-        return executeWithLock(() -> {
-            boolean removed = certificateService.removeCertificates(keystorePersistenceService.getTrustStorePersistenceInfo(), aliases);
-            if (removed) {
-                doResetTrustStore();
-            }
-            return removed;
-        });
-    }
+    protected boolean replaceStore(byte[] storeContent, String storeFileName, String storePassword, boolean allowChangingDiskStoreProps,
+                                   String storeName, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
+                                   Runnable storeReloader, Consumer<KeyStore> certificateTypeValidator,
+                                   Supplier<KeyStore> storeGetter) throws CryptoSpiException {
 
-    protected void replaceStore(byte[] storeContent, String storeFileName, String storePassword,
-                                String storeName, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
-                                Runnable storeReloader, Supplier<KeyStore> storeGetter,
-                                Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
-
-        KeyStoreContentInfo storeContentInfo = certificateHelper.createStoreContentInfo(storeName, storeFileName, storeContent, storePassword);
+        KeyStoreContentInfo storeContentInfo = certificateHelper.createStoreContentInfo(storeName, storeFileName, storeContent, storePassword, allowChangingDiskStoreProps);
         KeyStore newStore = certificateService.loadStore(storeContentInfo);
         try {
             KeyStore currentStore = storeGetter.get();
@@ -612,7 +652,9 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
 
         try {
-            certificateTypeValidator.accept(newStore);
+            if (certificateTypeValidator != null) {
+                certificateTypeValidator.accept(newStore);
+            }
 
             KeystorePersistenceInfo persistenceInfo = persistenceInfoGetter.get();
             certificateService.replaceStore(storeContentInfo, persistenceInfo, false);
@@ -622,15 +664,12 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
         LOG.debug("Store [{}] successfully replaced with entries [{}].", storeName, certificateService.getStoreEntries(newStore));
         storeReloader.run();
-    }
-
-    protected void validateTrustStoreCertificateTypes(KeyStore trustStore) {
-        LOG.debug("No certificate type validation is done for the [{}] since security profiles are not supported in this version of Domibus", trustStore.getType());
+        return true;
     }
 
     protected void initTrustStore() {
         initStore(DOMIBUS_TRUSTSTORE_NAME, this::loadTrustStoreProperties, keystorePersistenceService::getTrustStorePersistenceInfo,
-                (keyStore, profileConfiguration) -> profileConfiguration.getMerlin().setTrustStore(keyStore), this::validateTrustStoreCertificateTypes);
+                (trustStore, profileConfiguration) -> profileConfiguration.getMerlin().setTrustStore(trustStore), null);
     }
 
     protected void loadTrustStoreProperties() {
@@ -653,6 +692,17 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                 profileConfiguration -> storePropertiesLoader.accept(persistenceInfo, profileConfiguration));
     }
 
+    private byte[] getContentFromFile(String location, String name) {
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+        try {
+            final DomibusResource resource = domibusConfigurationProvider.getResource(location, name);
+            DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
+            return domibusResourceUtil.domibusResourceToByteArray(resource);
+        } catch (Exception e) {
+            throw new DomibusCertificateException("Could not read store [" + name + "] from [" + location + "]");
+        }
+    }
+
     private void loadTrustStorePropertiesForMerlin(KeystorePersistenceInfo persistenceInfo, SecurityProfileAliasConfiguration profileAliasConfiguration) {
         try {
             profileAliasConfiguration.getMerlin()
@@ -664,7 +714,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     protected void validateKeyStoreCertificateTypes(KeyStore keystore) {
-        LOG.debug("No certificate type validation is done for the [{}] since security profiles are not supported in this version of Domibus", keystore.getType());
+        securityProfileValidatorService.validateConfiguredCertificates(securityProfileAliasConfigurations, keystore, StoreType.KEYSTORE);
     }
 
     protected void initKeyStore() {
@@ -682,7 +732,9 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             KeyStore store = certificateService.getStore(persistenceInfoGetter.get());
 
             try {
-                certificateTypeValidator.accept(store);
+                if (certificateTypeValidator != null) {
+                    certificateTypeValidator.accept(store);
+                }
             } catch (CertificateException e) {
                 LOG.error("Error validating store [{}]: {}", storeName, e.getMessage());
             }
@@ -815,36 +867,38 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         return result;
     }
 
-    private void doReloadKeyStore() throws CryptoSpiException {
-        reloadStore(keystorePersistenceService::getKeyStorePersistenceInfo, this::getKeyStore, this::loadKeyStoreProperties,
+    private boolean reloadKeyStore() throws CryptoSpiException {
+        return reloadStore(keystorePersistenceService::getKeyStorePersistenceInfo, this::getKeyStore, this::loadKeyStoreProperties,
                 (keyStore, securityProfileConfiguration) -> securityProfileConfiguration.getMerlin().setKeyStore(keyStore),
                 signalService::signalKeyStoreUpdate, this::validateKeyStoreCertificateTypes);
     }
 
-    private void doReloadTrustStore() throws CryptoSpiException {
-        reloadStore(keystorePersistenceService::getTrustStorePersistenceInfo, this::getTrustStore, this::loadTrustStoreProperties,
+    private boolean reloadTrustStore() throws CryptoSpiException {
+        return reloadStore(keystorePersistenceService::getTrustStorePersistenceInfo, this::getTrustStore, this::loadTrustStoreProperties,
                 (keyStore, securityProfileConfiguration) -> securityProfileConfiguration.getMerlin().setTrustStore(keyStore),
-                signalService::signalTrustStoreUpdate, this::validateTrustStoreCertificateTypes);
+                signalService::signalTrustStoreUpdate, null);
     }
 
-    private void reloadStore(Supplier<KeystorePersistenceInfo> persistenceGetter,
-                             Supplier<KeyStore> storeGetter,
-                             Runnable storePropertiesLoader,
-                             BiConsumer<KeyStore, SecurityProfileAliasConfiguration> storeSetter,
-                             Consumer<Domain> signaller,
-                             Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
+    private boolean reloadStore(Supplier<KeystorePersistenceInfo> persistenceGetter,
+                                Supplier<KeyStore> storeGetter,
+                                Runnable storePropertiesLoader,
+                                BiConsumer<KeyStore, SecurityProfileAliasConfiguration> storeSetter,
+                                Consumer<Domain> signaller,
+                                Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
         KeystorePersistenceInfo persistenceInfo = persistenceGetter.get();
         String storeLocation = persistenceInfo.getFileLocation();
         try {
             final KeyStore newStore = certificateService.getStore(persistenceInfo);
             String storeName = persistenceInfo.getName();
-            certificateTypeValidator.accept(newStore);
+            if (certificateTypeValidator != null) {
+                certificateTypeValidator.accept(newStore);
+            }
 
             try {
                 KeyStore currentStore = storeGetter.get();
                 if (securityUtil.areKeystoresIdentical(currentStore, newStore)) {
                     LOG.info("[{}] on disk and in memory are identical, so no reloading.", storeName);
-                    return;
+                    return false;
                 }
 
                 LOG.info("Replacing the current [{}] with entries [{}] with the one from the file [{}] with entries [{}] on domain [{}].",
@@ -861,26 +915,18 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             });
 
             signaller.accept(domain);
+            return true;
         } catch (CryptoException ex) {
             throw new CryptoSpiException("Error while replacing the keystore from file " + storeLocation, ex);
         }
     }
 
-    private void executeWithLock(Runnable task) {
-        try {
-            synchronizationService.execute(task, DB_SYNC_LOCK_KEY, JAVA_CHANGE_LOCK);
-        } catch (DomibusSynchronizationException ex) {
-            Throwable cause = ExceptionUtils.getRootCause(ex);
-            if (cause instanceof CryptoSpiException) {
-                throw (CryptoSpiException) cause;
-            }
-            throw new CryptoSpiException(cause);
-        }
-    }
-
     private <R> R executeWithLock(Callable<R> task) {
         try {
-            return synchronizationService.execute(task, DB_SYNC_LOCK_KEY, JAVA_CHANGE_LOCK);
+            return domainTaskExecutor.executeWithLock(
+                    task,
+                    DB_SYNC_LOCK_KEY,
+                    JAVA_CHANGE_LOCK);
         } catch (DomibusSynchronizationException ex) {
             Throwable cause = ExceptionUtils.getRootCause(ex);
             if (cause instanceof CryptoSpiException) {

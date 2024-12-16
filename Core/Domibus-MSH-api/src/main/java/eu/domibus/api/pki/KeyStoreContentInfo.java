@@ -1,9 +1,16 @@
 package eu.domibus.api.pki;
 
+import eu.domibus.api.crypto.CryptoException;
+import eu.domibus.core.certificate.CertificateHelper;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.security.KeyStore;
+
 public class KeyStoreContentInfo {
+    private final CertificateHelper certificateHelper;
     private String name;
 
     private String type;
@@ -13,6 +20,16 @@ public class KeyStoreContentInfo {
     protected byte[] content;
 
     private String fileName;
+
+    private boolean allowChangingDiskStoreProps;
+
+    public KeyStoreContentInfo() {
+        certificateHelper = new CertificateHelper();
+    }
+
+    public KeyStoreContentInfo(CertificateHelper certificateHelper) {
+        this.certificateHelper = certificateHelper;
+    }
 
     public String getName() {
         return name;
@@ -54,6 +71,22 @@ public class KeyStoreContentInfo {
         this.fileName = fileName;
     }
 
+    public boolean isAllowChangingDiskStoreProps() {
+        return allowChangingDiskStoreProps;
+    }
+
+    public void setAllowChangingDiskStoreProps(boolean allowChangingDiskStoreProps) {
+        this.allowChangingDiskStoreProps = allowChangingDiskStoreProps;
+    }
+
+    /**
+     * @see KeystorePersistenceInfo#isReadOnly()
+     * @return true if KeyStore is readonly
+     */
+    public boolean isReadOnly(){
+        return false;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -82,5 +115,15 @@ public class KeyStoreContentInfo {
                 .append(content)
                 .append(fileName)
                 .toHashCode();
+    }
+
+    public KeyStore loadKeyStore() {
+        try (InputStream contentStream = new ByteArrayInputStream(getContent())) {
+            KeyStore keystore = certificateHelper.getNewKeystore(getType());
+            keystore.load(contentStream, getPassword().toCharArray());
+            return keystore;
+        } catch (Exception ex) {
+            throw new CryptoException("Could not load store named " + getName(), ex);
+        }
     }
 }

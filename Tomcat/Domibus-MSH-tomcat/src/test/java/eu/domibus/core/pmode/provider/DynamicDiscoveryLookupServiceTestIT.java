@@ -1,16 +1,17 @@
 package eu.domibus.core.pmode.provider;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.dynamicdyscovery.DynamicDiscoveryLookupEntity;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupDao;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupHelper;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.PKIUtil;
 import org.apache.commons.lang3.time.DateUtils;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +28,7 @@ import static org.junit.Assert.*;
  * @author Cosmin Baciu
  * @since 5.1.1
  */
-public class DynamicDiscoveryLookupServiceTestIT extends AbstractIT {
+public class DynamicDiscoveryLookupServiceTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryLookupServiceTestIT.class);
 
@@ -37,12 +38,15 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractIT {
     @Autowired
     protected DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
 
-    @Before
+    @Autowired
+    protected DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper;
+
+    @BeforeEach
     public void initialize() {
         deleteAllEntriesFromDB();
     }
 
-    @After
+    @AfterEach
     public void clean() {
         deleteAllEntriesFromDB();
     }
@@ -63,7 +67,7 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractIT {
 
         final PKIUtil pkiUtil = new PKIUtil();
         final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(certificateSerialNumber), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU");
-        dynamicDiscoveryLookupService.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
 
         final List<DynamicDiscoveryLookupEntity> dynamicDiscoveryLookupEntities = dynamicDiscoveryLookupDao.findAll();
         assertEquals(1, dynamicDiscoveryLookupEntities.size());
@@ -143,7 +147,7 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractIT {
 
         final PKIUtil pkiUtil = new PKIUtil();
         final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(certificateSerialNumber), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU");
-        dynamicDiscoveryLookupService.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
 
         //we check that the final recipient URL is saved in the cache
         assertEquals(endpointUrl, dynamicDiscoveryLookupService.getFinalRecipientAccessPointUrls().get(finalRecipient));

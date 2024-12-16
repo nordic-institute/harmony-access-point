@@ -1,4 +1,4 @@
-﻿import {Component, OnInit} from '@angular/core';
+﻿import {AfterViewInit, Component, OnInit} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {AlertService} from 'app/common/alert/alert.service';
 import {MatDialog} from '@angular/material/dialog';
@@ -10,6 +10,9 @@ import {DialogsService} from '../../common/dialogs/dialogs.service';
 import {ApplicationContextService} from '../../common/application-context.service';
 import {DomainService} from '../../security/domain.service';
 import {Domain} from '../../security/domain';
+import 'brace';
+import 'brace/mode/xml';
+import 'brace/theme/chrome';
 
 @Component({
   templateUrl: 'currentPMode.component.html',
@@ -20,8 +23,8 @@ import {Domain} from '../../security/domain';
 /**
  * PMode Component Typescript
  */
-export class CurrentPModeComponent implements OnInit, DirtyOperations {
-  static readonly PMODE_URL: string = 'rest/pmode';
+export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperations {
+  static readonly PMODE_URL: string = 'rest/internal/admin/pmode';
   static readonly PMODE_CSV_URL: string = CurrentPModeComponent.PMODE_URL + '/csv';
 
   private ERROR_PMODE_EMPTY = 'As PMode is empty, no file was downloaded.';
@@ -29,12 +32,33 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
   public pModeExists = false;
   private pModeContents = '';
   private pModeContentsDirty = false;
+  private isLoaded = false;
 
   current: any;
 
   deleteList = [];
 
   currentDomain: Domain;
+
+
+  /**
+   * Downloader for the XML file
+   * @param data
+   * @param date
+   * @param domain
+   */
+  private static downloadFile(data: any, date: string, domain: string) {
+    const blob = new Blob([data], {type: 'text/xml'});
+    let filename = 'PMode';
+    if (domain) {
+      filename += '-' + domain;
+    }
+    if (date !== '') {
+      filename += '-' + date;
+    }
+    filename += '.xml';
+    FileSaver.saveAs(blob, filename);
+  }
 
   /**
    * Constructor
@@ -50,14 +74,21 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
    * NgOnInit method
    */
   ngOnInit() {
+    this.pModeExists = false;
+
     this.getCurrentEntry();
     this.domainService.getCurrentDomain().subscribe((domain: Domain) => this.currentDomain = domain);
+  }
+
+  ngAfterViewInit() {
+
   }
 
   /**
    * Gets the current PMode entry
    */
   getCurrentEntry() {
+    this.isLoaded = false;
     this.pModeContentsDirty = false;
     this.http.get(CurrentPModeComponent.PMODE_URL + '/current').subscribe(res => {
       if (res) {
@@ -84,6 +115,10 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
         if (res.status === HTTP_OK) {
           this.pModeExists = true;
           this.pModeContents = res.body;
+
+          setTimeout(() => this.isLoaded = true, 200);
+        } else {
+          this.pModeExists = false;
         }
       }, () => {
         this.pModeExists = false;
@@ -188,28 +223,13 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
   /**
    * Method called when the pmode text is changed by the user
    */
-  textChanged() {
+  textChanged($event) {
+    if (!this.isLoaded) {
+      return;
+    }
+
+    console.debug('textChanged ' + $event?.length);
     this.pModeContentsDirty = true;
-  }
-
-
-  /**
-   * Downloader for the XML file
-   * @param data
-   * @param date
-   * @param domain
-   */
-  private static downloadFile(data: any, date: string, domain: string) {
-    const blob = new Blob([data], {type: 'text/xml'});
-    let filename = 'PMode';
-    if (domain) {
-      filename += '-' + domain;
-    }
-    if (date !== '') {
-      filename += '-' + date;
-    }
-    filename += '.xml';
-    FileSaver.saveAs(blob, filename);
   }
 
   /**

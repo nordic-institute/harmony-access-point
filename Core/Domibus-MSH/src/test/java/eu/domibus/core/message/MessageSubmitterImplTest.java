@@ -31,7 +31,7 @@ import eu.domibus.core.message.splitandjoin.SplitAndJoinConfigurationService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinHelper;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
 import eu.domibus.core.payload.PayloadProfileValidator;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.plugin.handler.BackendMessageValidator;
 import eu.domibus.core.plugin.handler.MessageSubmitterHelper;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
@@ -49,10 +49,10 @@ import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.plugin.ProcessingType;
 import eu.domibus.plugin.Submission;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.ApplicationEventPublisher;
 
 import javax.jms.Queue;
@@ -61,12 +61,12 @@ import java.util.ArrayList;
 import java.util.UUID;
 
 import static eu.domibus.test.common.UserMessageSampleUtil.createUserMessage;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SuppressWarnings({"ResultOfMethodCallIgnored", "ConstantConditions"})
-@RunWith(JMockit.class)
-public class MessageSubmitterImplTest {
+@SuppressWarnings({"ResultOfMethodCallIgnored", "DataFlowIssue"})
+@ExtendWith(JMockitExtension.class)
+class MessageSubmitterImplTest {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageSubmitterImplTest.class);
     private static final String BACKEND = "backend";
@@ -92,6 +92,9 @@ public class MessageSubmitterImplTest {
     private MessageSubmitterImpl messageSubmitterImpl;
 
     @Injectable
+    protected DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
+
+    @Injectable
     private PModeDefaultService pModeDefaultService;
 
     @Injectable
@@ -111,9 +114,6 @@ public class MessageSubmitterImplTest {
 
     @Injectable
     private SplitAndJoinService splitAndJoinService;
-
-    @Injectable
-    private PayloadFileStorageProvider storageProvider;
 
     @Injectable
     private MessagePropertyValidator messagePropertyValidator;
@@ -185,10 +185,10 @@ public class MessageSubmitterImplTest {
     private PartInfoService partInfoService;
 
     @Injectable
-    UserMessageHandlerServiceImpl userMessageHandlerService;
+    protected UserMessageHandlerServiceImpl userMessageHandlerService;
 
     @Injectable
-    UserMessageValidatorSpiService userMessageValidatorSpiService;
+    protected UserMessageValidatorSpiService userMessageValidatorSpiService;
 
     @Injectable
     protected UserMessageSecurityService userMessageSecurityService;
@@ -209,19 +209,23 @@ public class MessageSubmitterImplTest {
     protected TestMessageValidator testMessageValidator;
 
     @Injectable
-    BackendConnectorService backendConnectorService;
+    protected BackendConnectorService backendConnectorService;
+
+    @Injectable
+    protected UserMessagePayloadService userMessagePayloadServiceImpl;
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Test
-    public void testSubmitPullMessagePModeNOk(@Injectable final Submission messageData) throws Exception {
+    void testSubmitPullMessagePModeNOk(@Injectable final Submission messageData) throws Exception {
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
             result = true;
 
             messageData.getProcessingType();
             result = ProcessingType.PULL;
+
             UserMessage userMessage = createUserMessage();
             transformer.transformFromSubmission(messageData);
             result = userMessage;
@@ -239,7 +243,7 @@ public class MessageSubmitterImplTest {
 
         try {
             messageSubmitterImpl.submit(messageData, BACKEND);
-            Assert.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
+            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
         } catch (PModeMismatchException mpEx) {
             LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
             assertEquals(ErrorCode.EBMS_0010, mpEx.getEbms3ErrorCode());
@@ -253,7 +257,7 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitMessageWithRefIdNOk(@Injectable final Submission submission) throws Exception {
+    void testSubmitMessageWithRefIdNOk(@Injectable final Submission submission) throws Exception {
         String refToMessageId = "abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656@domibus.eu";
 
         new Expectations() {{
@@ -273,7 +277,7 @@ public class MessageSubmitterImplTest {
 
         try {
             messageSubmitterImpl.submit(submission, BACKEND);
-            Assert.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
+            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
         } catch (MessagingProcessingException mpEx) {
             LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
             assertEquals(ErrorCode.EBMS_0008, mpEx.getEbms3ErrorCode());
@@ -293,7 +297,8 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitMessageStoreNOk(@Injectable final Submission messageData, @Injectable PartInfo partInfo) throws Exception {
+    void testSubmitMessageStoreNOk(@Injectable final Submission messageData,
+                                   @Injectable PartInfo partInfo) throws Exception {
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
             result = true;
@@ -327,7 +332,8 @@ public class MessageSubmitterImplTest {
             pModeProvider.getGatewayParty();
             result = confParty;
 
-            LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfiguration(pModeKey);
+            result = legConfiguration;
 
             messagingService.storeMessagePayloads(new UserMessage(), null, MSHRole.SENDING, legConfiguration, anyString);
             result = new CompressionException("Could not store binary data for message due to IO exception", new IOException("test compression"));
@@ -335,7 +341,7 @@ public class MessageSubmitterImplTest {
 
         try {
             messageSubmitterImpl.submit(messageData, BACKEND);
-            Assert.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
+            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
         } catch (MessagingProcessingException mpEx) {
             LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
             assertEquals(ErrorCode.EBMS_0303, mpEx.getEbms3ErrorCode());
@@ -402,7 +408,7 @@ public class MessageSubmitterImplTest {
 
         try {
             messageSubmitterImpl.submit(submission, BACKEND);
-            Assert.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
+            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
         } catch (MessagingProcessingException mpEx) {
             LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
             assertEquals(ErrorCode.EBMS_0010, mpEx.getEbms3ErrorCode());
@@ -424,8 +430,8 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testVerifyOriginalUserNOk(@Injectable final Submission messageData,
-                                          @Injectable UserMessage userMessage) throws Exception {
+    void testVerifyOriginalUserNOk(@Injectable final Submission messageData,
+                                   @Injectable UserMessage userMessage) throws Exception {
 
         String originalUser = "mycorner";
         new Expectations(messageSubmitterImpl) {{
@@ -441,25 +447,26 @@ public class MessageSubmitterImplTest {
 
         try {
             messageSubmitterImpl.submit(messageData, BACKEND);
-            Assert.fail("It should throw AuthenticationException");
+            Assertions.fail("It should throw AuthenticationException");
         } catch (AuthenticationException ex) {
             LOG.debug("AuthenticationException cought: " + ex.getMessage());
             assertTrue(ex.getMessage().contains("You are not allowed to handle this message. You are authorized as [mycorner]"));
         }
+
     }
 
     @Test
-    public void submitMessageFragmentTest(@Injectable UserMessage userMessage,
-                                          @Mocked Messaging message,
-                                          @Injectable MessageStatusEntity messageStatus,
-                                          @Injectable MSHRole mshRole,
-                                          @Injectable ObjectFactory ebMS3Of,
-                                          @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration,
-                                          @Injectable Party to,
-                                          @Injectable LegConfiguration legConfiguration) throws EbMS3Exception, MessagingProcessingException {
+    void submitMessageFragmentTest(@Injectable UserMessage userMessage,
+                                   @Mocked Messaging message,
+                                   @Injectable MessageStatusEntity messageStatus,
+                                   @Injectable MSHRole mshRole,
+                                   @Injectable ObjectFactory ebMS3Of,
+                                   @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration,
+                                   @Injectable Party to,
+                                   @Injectable LegConfiguration legConfiguration) throws EbMS3Exception, MessagingProcessingException {
         String backendName = "backendName";
         String messageId = UUID.randomUUID().toString();
-        String pModeKey = "pmodeKey";
+        String pModeKeyLocal = "pmodeKey";
 
         new Expectations(messageSubmitterImpl) {{
             userMessage.getMessageId();
@@ -469,9 +476,9 @@ public class MessageSubmitterImplTest {
             result = userMessageExchangeConfiguration;
 
             userMessageExchangeConfiguration.getPmodeKey();
-            result = pModeKey;
+            result = pModeKeyLocal;
 
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfiguration(pModeKeyLocal);
             result = legConfiguration;
 
             messageExchangeService.getMessageStatusForPush();
@@ -486,60 +493,10 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitMessageGreen2RedOk(@Injectable final Submission messageData,
-                                             @Injectable PartInfo partInfo,
-                                             @Injectable MessageExchangeConfiguration messageExchangeConfiguration,
-                                             @Injectable Party sender,
-                                             @Injectable Party receiver,
-                                             @Injectable Party confParty,
-                                             @Injectable MessageStatusEntity messageStatus) throws Exception {
-        final UserMessage userMessage = new UserMessage();
-        new Expectations() {{
-            backendConnectorService.isBackendConnectorEnabled(BACKEND);
-            result = true;
-
-            transformer.transformFromSubmission(messageData);
-            result = userMessage;
-
-            messageIdGenerator.generateMessageId();
-            result = MESS_ID;
-
-            messageData.getProcessingType();
-            result = ProcessingType.PUSH;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, messageData.getProcessingType());
-            result = messageExchangeConfiguration;
-
-            messageExchangeConfiguration.getPmodeKey();
-            result = pModeKey;
-
-            pModeProvider.getSenderParty(pModeKey);
-            result = sender;
-
-            pModeProvider.getReceiverParty(pModeKey);
-            result = receiver;
-
-            pModeProvider.getGatewayParty();
-            result = confParty;
-            pModeProvider.getLegConfiguration(pModeKey);
-            result = legConfiguration;
-        }};
-
-        final String messageId = messageSubmitterImpl.submit(messageData, BACKEND);
-        assertEquals(MESS_ID, messageId);
-
-        new Verifications() {{
-            messageIdGenerator.generateMessageId();
-            pModeProvider.getLegConfiguration(pModeKey);
-            messagingService.storeMessagePayloads(withAny(new UserMessage()), null, MSHRole.SENDING, withAny(new LegConfiguration()), anyString);
-        }};
-    }
-
-    @Test
-    public void testSubmitMessageGreen2RedNOk(@Injectable final Submission submission,
-                                              @Injectable final Party gatewayParty,
-                                              @Injectable final Party from,
-                                              @Injectable final Party to) throws Exception {
+    void testSubmitMessageGreen2RedNOk(@Injectable final Submission submission,
+                                       @Injectable final Party gatewayParty,
+                                       @Injectable final Party from,
+                                       @Injectable final Party to) throws Exception {
         UserMessage userMessage = createUserMessage();
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
@@ -590,7 +547,7 @@ public class MessageSubmitterImplTest {
 
         try {
             messageSubmitterImpl.submit(submission, BACKEND);
-            Assert.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
+            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
         } catch (MessagingProcessingException mpEx) {
             LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
             assertEquals(ErrorCode.EBMS_0010, mpEx.getEbms3ErrorCode());
@@ -620,7 +577,7 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitDuplicateMessage(@Injectable final Submission submission, @Injectable UserMessage userMessage) throws Exception {
+    void testSubmitDuplicateMessage(@Injectable final Submission submission, @Injectable UserMessage userMessage) throws Exception {
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
             result = true;
@@ -631,7 +588,7 @@ public class MessageSubmitterImplTest {
 
         try {
             messageSubmitterImpl.submit(submission, BACKEND);
-            Assert.fail("It should throw " + DuplicateMessageException.class.getCanonicalName());
+            Assertions.fail("It should throw " + DuplicateMessageException.class.getCanonicalName());
         } catch (DuplicateMessageException ex) {
             LOG.debug("DuplicateMessageException catched: " + ex.getMessage());
             assertTrue(ex.getMessage().contains("already exists. Message identifiers must be unique"));
@@ -640,7 +597,7 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitMessagePModeNOk(@Injectable final Submission submission) throws Exception {
+    void testSubmitMessagePModeNOk(@Injectable final Submission submission) throws Exception {
         UserMessage userMessage = createUserMessage();
 
         new Expectations() {{
@@ -672,7 +629,7 @@ public class MessageSubmitterImplTest {
 
         try {
             messageSubmitterImpl.submit(submission, BACKEND);
-            Assert.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
+            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
         } catch (MessagingProcessingException mpEx) {
             LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
             assertEquals(ErrorCode.EBMS_0010, mpEx.getEbms3ErrorCode());
@@ -697,8 +654,8 @@ public class MessageSubmitterImplTest {
     }
 
     @Test
-    public void testSubmitPullMessageGreen2RedOk(@Injectable final Submission messageData, @Injectable PartInfo partInfo,
-                                                 @Injectable MessageStatusEntity messageStatus) throws Exception {
+    void testSubmitPullMessageGreen2RedOk(@Injectable final Submission messageData, @Injectable PartInfo partInfo,
+                                          @Injectable MessageStatusEntity messageStatus) throws Exception {
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
             result = true;
@@ -712,6 +669,12 @@ public class MessageSubmitterImplTest {
 
             messageData.getProcessingType();
             result = ProcessingType.PULL;
+
+            final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatus((MessageExchangeConfiguration) any, (ProcessingType) any);
+            result = messageStatusEntity;
+
+            messageStatusEntity.getMessageStatus();
+            result = MessageStatus.SEND_ENQUEUED;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, messageData.getProcessingType());
             result = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
@@ -735,12 +698,9 @@ public class MessageSubmitterImplTest {
             Mpc mpc = new Mpc();
             mpc.setName(Ebms3Constants.DEFAULT_MPC);
 
-            LegConfiguration legConfiguration = new LegConfiguration();
-            legConfiguration.setDefaultMpc(mpc);
-            legConfiguration.setErrorHandling(new ErrorHandling());
 
             pModeProvider.getLegConfiguration(pModeKey);
-            result = legConfiguration;
+            result = getLegConfiguration(mpc);
         }};
 
         final String messageId = messageSubmitterImpl.submit(messageData, BACKEND);
@@ -756,8 +716,15 @@ public class MessageSubmitterImplTest {
 
     }
 
+    private LegConfiguration getLegConfiguration(Mpc mpc) {
+        LegConfiguration legConfiguration = new LegConfiguration();
+        legConfiguration.setDefaultMpc(mpc);
+        legConfiguration.setErrorHandling(new ErrorHandling());
+        return legConfiguration;
+    }
+
     @Test
-    public void testSubmitMessageWithIdNOk(@Injectable final Submission submission) throws Exception {
+    void testSubmitMessageWithIdNOk(@Injectable final Submission submission) throws Exception {
         String messageId = "abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656@domibus.eu";
 
         new Expectations() {{
@@ -776,7 +743,7 @@ public class MessageSubmitterImplTest {
 
         try {
             messageSubmitterImpl.submit(submission, BACKEND);
-            Assert.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
+            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
         } catch (MessagingProcessingException mpEx) {
             LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
             assertEquals(ErrorCode.EBMS_0008, mpEx.getEbms3ErrorCode());

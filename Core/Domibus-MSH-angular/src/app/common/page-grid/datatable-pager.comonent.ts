@@ -73,6 +73,7 @@ export class DataTablePagerComponent {
 
   @Input()
   set page(val: number) {
+    // console.log('set page param to', val)
     this._page = val;
     this.pages = this.calcPages();
   }
@@ -101,6 +102,7 @@ export class DataTablePagerComponent {
   }
 
   nextPage(): void {
+    // console.log('nextPage=', this.page + 1)
     this.selectPage(this.page + 1);
   }
 
@@ -110,8 +112,8 @@ export class DataTablePagerComponent {
     }
 
     if (page > 0 && page <= this.totalPages && page !== this.page) {
+      // console.log('change page event emit=', page)
       this.page = page;
-
       this.change.emit({
         page
       });

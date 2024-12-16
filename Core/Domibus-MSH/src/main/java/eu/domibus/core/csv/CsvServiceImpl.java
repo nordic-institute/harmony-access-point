@@ -49,7 +49,7 @@ public class CsvServiceImpl implements CsvService {
     public String exportToCSV(List<?> list, Class<?> theClass,
                               Map<String, String> customColumnNames, List<String> excludedColumns) {
         StringWriter result = new StringWriter();
-        CSVWriter csvBuilder = new CSVWriter(result, ',', '\'', '"', "\n");
+        CSVWriter csvBuilder = new CSVWriter(result);
 
         List<Field> activeFields = getExportedFields(list, theClass, excludedColumns);
 
@@ -119,13 +119,14 @@ public class CsvServiceImpl implements CsvService {
         return fields;
     }
 
-    private List<Field> getAllFields(Class<?> clazz) {
+    @Override
+    public List<Field> getAllFields(Class<?> clazz) {
         List<Field> fields = new ArrayList<>();
         return getAllFields(fields, clazz);
     }
 
     protected void writeCSVRow(CSVWriter csvBuilder, List<String> values) {
-        csvBuilder.writeNext(values.toArray(new String[0]), true);
+        csvBuilder.writeNext(values.toArray(new String[0]), false);
     }
 
     protected void createCSVColumnHeader(CSVWriter csvBuilder, List<Field> fields,

@@ -16,6 +16,7 @@ import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.plugin.exception.TransformationException;
 import eu.domibus.plugin.handler.MessagePuller;
 import eu.domibus.plugin.handler.MessageRetriever;
+import eu.domibus.plugin.handler.MessageSubmitResult;
 import eu.domibus.plugin.handler.MessageSubmitter;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -25,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import static java.lang.String.valueOf;
 
 /**
  * Base class for implementing plugins
@@ -65,12 +68,19 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
 
     @Override
     public String submit(final U message) throws MessagingProcessingException {
+        final MessageSubmitResult messageSubmitResult = submitMessage(message);
+        return messageSubmitResult.getAs4MessageId();
+    }
+
+    @Override
+    public MessageSubmitResult submitMessage(U message) throws MessagingProcessingException {
         try {
             final Submission messageData = getMessageSubmissionTransformer().transformToSubmission(message);
-            final String messageId = messageSubmitter.submit(messageData, this.getName());
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+            final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(messageData, this.getName());
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageSubmitResult.getAs4MessageId());
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, valueOf(messageSubmitResult.getMessageEntityId()));
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SUBMITTED, messageData.getFirstFromPartyId(), messageData.getFirstToPartyId());
-            return messageId;
+            return messageSubmitResult;
         } catch (IllegalArgumentException iaEx) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, iaEx);
             throw new TransformationException(iaEx);
@@ -83,36 +93,6 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
         }
     }
 
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED)
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
-    public T downloadMessage(final Long messageEntityId, final T target) throws MessageNotFoundException {
-        LOG.debug("Downloading message [{}]", messageEntityId);
-        if (messageEntityId != null) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
-        }
-
-        try {
-            MessageStatus status = messageRetriever.getStatus(messageEntityId);
-            if (MessageStatus.NOT_FOUND == status) {
-                LOG.debug("Message with id [{}] was not found", messageEntityId);
-                throw new MessageNotFoundException(String.format("Message with id [%s] was not found", messageEntityId));
-            }
-            if (MessageStatus.DOWNLOADED == status) {
-                LOG.debug("Message with id [{}] was already downloaded", messageEntityId);
-                throw new MessageNotFoundException(String.format("Message with id [%s] was already downloaded", messageEntityId));
-            }
-
-            Submission submission = messageRetriever.downloadMessage(messageEntityId);
-            T t = this.getMessageRetrievalTransformer().transformFromSubmission(submission, target);
-
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_RETRIEVED);
-            return t;
-        } catch (Exception ex) {
-            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, ex);
-            throw ex;
-        }
-    }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED)
@@ -138,6 +118,51 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, ex);
             throw ex;
         }
+    }
+
+    @Override
+    public void markMessageAsDownloaded(Long messageEntityId) throws MessageNotFoundException {
+        LOG.debug("Downloading message using entity id [{}]", messageEntityId);
+        if (messageEntityId != null) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, valueOf(messageEntityId));
+        }
+
+        try {
+            validateMessageStatus(messageEntityId, true);
+            messageRetriever.markMessageAsDownloaded(messageEntityId);
+            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_STATUS_CHANGED);
+        } catch (Exception ex) {
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, ex);
+            throw ex;
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED)
+    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
+    public T downloadMessage(Long messageEntityId, T target, boolean markAsDownloaded) throws MessageNotFoundException {
+        LOG.debug("Downloading message [{}]", messageEntityId);
+        if (messageEntityId != null) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, valueOf(messageEntityId));
+        }
+        try {
+            validateMessageStatus(messageEntityId, markAsDownloaded);
+            Submission submission = messageRetriever.downloadMessage(messageEntityId);
+            T t = this.getMessageRetrievalTransformer().transformFromSubmission(submission, target);
+
+            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_RETRIEVED);
+            return t;
+        } catch (Exception ex) {
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, ex);
+            throw ex;
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED)
+    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
+    public T downloadMessage(final Long messageEntityId, final T target) throws MessageNotFoundException {
+        return downloadMessage(messageEntityId, target, true);
     }
 
     @Override
@@ -172,6 +197,18 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
         if (markAsDownloaded && MessageStatus.DOWNLOADED == status) {
             LOG.debug("Message with id [{}] was already downloaded", messageId);
             throw new MessageNotFoundException(String.format("Message with id [%s] was already downloaded", messageId));
+        }
+    }
+
+    private void validateMessageStatus(Long messageEntityId, boolean markAsDownloaded) throws MessageNotFoundException {
+        MessageStatus status = messageRetriever.getStatus(messageEntityId);
+        if (MessageStatus.NOT_FOUND == status) {
+            LOG.debug("Message with entity id [{}] was not found", messageEntityId);
+            throw new MessageNotFoundException(String.format("Message with entity id [%s] was not found", messageEntityId));
+        }
+        if (markAsDownloaded && MessageStatus.DOWNLOADED == status) {
+            LOG.debug("Message with entity id [{}] was already downloaded", messageEntityId);
+            throw new MessageNotFoundException(String.format("Message with entity id [%s] was already downloaded", messageEntityId));
         }
     }
 
@@ -302,18 +339,32 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
     }
 
     protected boolean doIsEnabled(String domainCode) {
-        DomibusPropertyManagerExt propertyManager = getPropertyManager();
-        String domainEnabledPropertyName = getDomainEnabledPropertyName();
-        if (propertyManager != null) {
-            String value = propertyManager.getKnownPropertyValue(domainCode, domainEnabledPropertyName);
-            LOG.debug("Checking plugin property manager: reading property [{}]=[{}] to see if the plugin is enabled.", domainEnabledPropertyName, value);
-            return BooleanUtils.toBoolean(value);
+        //first check the domain property
+        String domainEnabled = getDomainEnabledPropertyValue(domainCode);
+        if (StringUtils.isNotBlank(domainEnabled)) {
+            LOG.info("Plugin [{}] enabled property on domain [{}] is set to [{}]", getName(), domainCode, domainEnabled);
+            return BooleanUtils.toBoolean(domainEnabled);
         }
-        // fallback to the domibus property provider delegate
-        DomainDTO domain = domainExtService.getDomain(domainCode);
-        String value = domibusPropertyExtService.getProperty(domain, domainEnabledPropertyName);
-        LOG.debug("Checking domibus property manager: reading property [{}]=[{}] to see if the plugin is enabled.", domainEnabledPropertyName, value);
-        return BooleanUtils.toBoolean(value);
+
+        // if not set, check the global disabled property
+        String disabledDomains = getDomainsDisabledPropertyValue();
+        if (StringUtils.isBlank(disabledDomains)) {
+            //by default, if not explicitly disabled, it is enabled
+            LOG.info("Plugin [{}] enabled on domain [{}] (disabled domains global property is not set)", getName(), domainCode);
+            return true;
+        }
+
+        String[] domainsExp = disabledDomains.split(",");
+        for (String domainExp : domainsExp) {
+            if (domainCode.matches(domainExp.trim())) {
+                LOG.info("Plugin [{}] disabled on domain [{}] (disabled domains global property value expression [{}] matches domain code)", getName(), domainCode, domainExp);
+                return false;
+            }
+        }
+
+        //by default, if not explicitly disabled, it is enabled
+        LOG.info("Plugin [{}] enabled on domain [{}] (disabled domains global property value [{}] does not matche domain code)", getName(), domainCode, disabledDomains);
+        return true;
     }
 
     @Override
@@ -347,4 +398,20 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
             throw new DomibusServiceExtException(DomibusErrorCode.DOM_001, String.format("Plugin is disabled for domain [%s]", currentDomain));
         }
     }
+
+    private String getDomainEnabledPropertyValue(String domainCode) {
+        String propertyName = getDomainEnabledPropertyName();
+        DomainDTO domain = domainExtService.getDomain(domainCode);
+        String value = domibusPropertyExtService.getProperty(domain, propertyName);
+        LOG.info("Checking domibus property manager: reading domain property [{}]=[{}] to see if the plugin is enabled.", propertyName, value);
+        return value;
+    }
+
+    private String getDomainsDisabledPropertyValue() {
+        String propertyName = getDomainsDisabledPropertyName();
+        String value = domibusPropertyExtService.getProperty(propertyName);
+        LOG.info("Checking domibus property manager: reading global property [{}]=[{}] to see if the plugin is disabled.", propertyName, value);
+        return value;
+    }
+
 }

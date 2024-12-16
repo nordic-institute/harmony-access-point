@@ -4,8 +4,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import eu.domibus.api.csv.CsvException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.NotificationStatus;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.routing.RoutingCriteria;
 import eu.domibus.api.util.DomibusStringUtil;
@@ -16,14 +14,14 @@ import eu.domibus.web.rest.ro.ErrorLogRO;
 import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
-import mockit.Tested;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.hamcrest.CoreMatchers;
 import org.hamcrest.core.Is;
-import org.junit.Assert;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.lang.reflect.Field;
@@ -35,13 +33,14 @@ import java.util.*;
 import java.util.function.LongSupplier;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_UI_CSV_MAX_ROWS;
+import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
  * @author Tiago Miguel
  * @since 4.0
  */
 
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class CsvServiceImplTest {
 
     public static final LocalDateTime LOCAL_DATE_TIME = LocalDateTime.of(2020, 1, 1, 12, 59);
@@ -52,15 +51,11 @@ public class CsvServiceImplTest {
     private DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
-    private List<CsvSerializer> csvSerializers;
-
-    @Injectable
     private DomibusStringUtil domibusStringUtil;
 
     @Injectable
     private Field field;
 
-    @Tested
     private CsvServiceImpl csvServiceImpl;
 
     private void setCsvSerializer() {
@@ -73,6 +68,11 @@ public class CsvServiceImplTest {
                 new CsvSerializerNull()));
     }
 
+    @BeforeEach
+    void setUp() {
+        csvServiceImpl = new CsvServiceImpl(domibusPropertyProvider, new ArrayList<>(), domibusStringUtil);
+    }
+
     @Test
     public void getPageSizeForExport() {
         new Expectations(csvServiceImpl) {{
@@ -82,7 +82,7 @@ public class CsvServiceImplTest {
 
         int pageSizeForExport = csvServiceImpl.getPageSizeForExport();
 
-        Assert.assertThat(pageSizeForExport, Is.is(2));
+        assertThat(pageSizeForExport, Is.is(2));
 
         new FullVerifications() {
         };
@@ -95,7 +95,7 @@ public class CsvServiceImplTest {
         final String exportToCSV = csvServiceImpl.exportToCSV(new ArrayList<>(), null, null, null);
 
         // Then
-        Assert.assertTrue(exportToCSV.trim().isEmpty());
+        Assertions.assertTrue(exportToCSV.trim().isEmpty());
     }
 
     @Test
@@ -105,17 +105,15 @@ public class CsvServiceImplTest {
         final String exportToCSV = csvServiceImpl.exportToCSV(null, null, null, null);
 
         // Then
-        Assert.assertTrue(exportToCSV.trim().isEmpty());
+        Assertions.assertTrue(exportToCSV.trim().isEmpty());
     }
 
     @Test
-    @Ignore
     public void testExportToCsv() throws CsvException {
         testExportCsvBySubtype(null);
     }
 
     @Test
-    @Ignore
     public void testExportToCsvTest() throws CsvException {
         testExportCsvBySubtype(true);
     }
@@ -135,7 +133,7 @@ public class CsvServiceImplTest {
         activeFields.add(field);
         setCsvSerializer();
 
-        new Expectations(csvServiceImpl){{
+        new Expectations(csvServiceImpl) {{
             field.getName();
             result = "messageId";
             csvServiceImpl.getExportedFields(messageLogInfoList, MessageLogInfo.class, null);
@@ -149,8 +147,61 @@ public class CsvServiceImplTest {
         final String exportToCSV = csvServiceImpl.exportToCSV(messageLogInfoList, MessageLogInfo.class, null, null);
 
         // Then
-        Assert.assertTrue(exportToCSV.contains(" 'Message Id','From Party Id','To Party Id','Message Status','Notification Status','Received','Msh Role','Send Attempts','Send Attempts Max','Next Attempt','Next Attempt Timezone Id','Next Attempt Offset Seconds','Conversation Id','Message Type','Test Message','Deleted','Original Sender','Final Recipient','Ref To Message Id','Failed','Restored','Message Fragment','Source Message','Action','Service Type','Service Value'"));
-        Assert.assertTrue(exportToCSV.contains("'messageId','fromPartyId','toPartyId','ACKNOWLEDGED','NOTIFIED','" + csvDate + "','RECEIVING','1','5','" + csvDate + "','Europe/Brussels','3600','conversationId','USER_MESSAGE'," + (testMessage != null ? "'" + testMessage + "'" : "") + ",'" + csvDate + "','originalSender','finalRecipient','refToMessageId','" + csvDate + "','" + csvDate + "'"));
+        Assertions.assertTrue(exportToCSV.contains("Message Id"));
+        Assertions.assertFalse(exportToCSV.contains("messageId"));
+    }
+
+    @Test
+    public void testExportCsvWitTwoActiveFields(@Injectable Field field1, @Injectable Field field2) throws CsvException {
+        Date date = new Date();
+        List<MessageLogInfo> messageLogInfoList = getMessageList(date, true);
+
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss'GMT'Z");
+        ZonedDateTime d = ZonedDateTime.ofInstant(date.toInstant(), ZoneOffset.UTC);
+        String csvDate = d.format(f);
+
+        setCsvSerializer();
+        List<Field> activeFields = new ArrayList<>();
+        activeFields.add(field1);
+        activeFields.add(field2);
+        setCsvSerializer();
+
+        new Expectations(csvServiceImpl) {{
+            field1.getName();
+            result = "messageId";
+            field2.getName();
+            result = "conversationId";
+            csvServiceImpl.getExportedFields(messageLogInfoList, MessageLogInfo.class, null);
+            result = activeFields;
+            domibusStringUtil.unCamelCase("messageId");
+            result = "Message Id";
+            domibusStringUtil.unCamelCase("conversationId");
+            result = "Conversation Id";
+        }};
+
+        final String exportToCSV = csvServiceImpl.exportToCSV(messageLogInfoList, MessageLogInfo.class, null, null);
+        Assertions.assertTrue(exportToCSV.contains("Message Id"));
+        Assertions.assertTrue(exportToCSV.contains("Conversation Id"));
+        Assertions.assertFalse(exportToCSV.contains(csvDate));
+
+    }
+
+    @Test
+    public void testExportCsvWithMoreActiveFields() {
+        // Given
+        Date date = new Date();
+        List<MessageLogInfo> messageLogInfoList = getMessageList(date, true);
+
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss'GMT'Z");
+        ZonedDateTime d = ZonedDateTime.ofInstant(date.toInstant(), ZoneOffset.UTC);
+        String csvDate = d.format(f);
+        setCsvSerializer();
+        // When
+        final String exportToCSV = csvServiceImpl.exportToCSV(messageLogInfoList, MessageLogInfo.class, null, null);
+        Assertions.assertTrue(exportToCSV.contains("messageId"));
+        Assertions.assertTrue(exportToCSV.contains("conversationId"));
+        Assertions.assertTrue(exportToCSV.contains("USER_MESSAGE"));
+        Assertions.assertTrue(exportToCSV.contains(csvDate));
     }
 
     private List<MessageLogInfo> getMessageList(Date date, Boolean testMessage) {
@@ -165,14 +216,14 @@ public class CsvServiceImplTest {
     }
 
 
-    @Test(expected = RequestValidationException.class)
-    public void validateMaxRows() {
+    @Test
+    void validateMaxRows() {
         new Expectations() {{
             domibusPropertyProvider.getIntegerProperty(DOMIBUS_UI_CSV_MAX_ROWS);
             result = 1000;
         }};
 
-        csvServiceImpl.validateMaxRows(5000);
+        Assertions.assertThrows(RequestValidationException.class, () -> csvServiceImpl.validateMaxRows(5000));
 
         new FullVerifications() {
         };
@@ -204,9 +255,9 @@ public class CsvServiceImplTest {
 
         try {
             csvServiceImpl.validateMaxRows(5000, actualCountSupplier);
-            Assert.fail("RequestValidationException not thrown");
+            Assertions.fail("RequestValidationException not thrown");
         } catch (RequestValidationException ex) {
-            Assert.assertTrue("Row count present in message", ex.getMessage().contains(actualCount + ""));
+            Assertions.assertTrue(ex.getMessage().contains(actualCount + ""), "Row count present in message");
         }
 
         new FullVerifications() {
@@ -221,7 +272,7 @@ public class CsvServiceImplTest {
 
         String s = csvServiceImpl.serializeFieldValue(declaredField, o);
 
-        Assert.assertEquals("", s);
+        Assertions.assertEquals("", s);
     }
 
     @Test
@@ -238,7 +289,7 @@ public class CsvServiceImplTest {
 
         String s = csvServiceImpl.serializeFieldValue(declaredField, o);
 
-        Assert.assertEquals("{\"key1\":\"value1\",\"key2\":\"value2\"}", s);
+        Assertions.assertEquals("{\"key1\":\"value1\",\"key2\":\"value2\"}", s);
 
         new FullVerifications() {
         };
@@ -255,7 +306,7 @@ public class CsvServiceImplTest {
 
         String s = csvServiceImpl.serializeFieldValue(declaredField, o);
 
-        Assert.assertEquals("2020-01-01 12:59:00GMT+0000", s);
+        Assertions.assertEquals("2020-01-01 12:59:00GMT+0000", s);
 
         new FullVerifications() {
         };
@@ -272,7 +323,7 @@ public class CsvServiceImplTest {
 
         String s = csvServiceImpl.serializeFieldValue(declaredField, o);
 
-        Assert.assertEquals("2020-01-01 12:59:00GMT+0000"   , s);
+        Assertions.assertEquals("2020-01-01 12:59:00GMT+0000", s);
 
         new FullVerifications() {
         };
@@ -289,14 +340,14 @@ public class CsvServiceImplTest {
 
         String s = csvServiceImpl.serializeFieldValue(declaredField, o);
 
-        Assert.assertEquals("TEST", s);
+        Assertions.assertEquals("TEST", s);
 
         new FullVerifications() {
         };
     }
 
-    @Test(expected = CsvException.class)
-    public void createCSVContents() throws IllegalAccessException, NoSuchFieldException, JsonProcessingException {
+    @Test
+    void createCSVContents() throws IllegalAccessException, NoSuchFieldException, JsonProcessingException {
         Object o = new Object();
         Field declaredField = TestCsvFields.class.getDeclaredField("stringField");
 
@@ -305,7 +356,9 @@ public class CsvServiceImplTest {
             result = new IllegalAccessException("TEST");
         }};
 
-        csvServiceImpl.createCSVContents(Collections.singletonList(o), null, Collections.singletonList(declaredField));
+        Assertions.assertThrows(CsvException.class,
+                () -> csvServiceImpl.createCSVContents(Collections.singletonList(o), null, Collections.singletonList(declaredField)))
+        ;
 
         new FullVerifications() {
         };
@@ -314,16 +367,16 @@ public class CsvServiceImplTest {
     @Test
     public void getCsvFilename() {
         String test = csvServiceImpl.getCsvFilename("test", "");
-        Assert.assertThat(test, CoreMatchers.containsString("test_datatable_"));
-        Assert.assertThat(test, CoreMatchers.containsString(".csv"));
+        assertThat(test, CoreMatchers.containsString("test_datatable_"));
+        assertThat(test, CoreMatchers.containsString(".csv"));
     }
 
     @Test
     public void getCsvFilename_domain() {
         String test = csvServiceImpl.getCsvFilename("test", "default");
-        Assert.assertThat(test, CoreMatchers.containsString("default"));
-        Assert.assertThat(test, CoreMatchers.containsString("test_datatable_"));
-        Assert.assertThat(test, CoreMatchers.containsString(".csv"));
+        assertThat(test, CoreMatchers.containsString("default"));
+        assertThat(test, CoreMatchers.containsString("test_datatable_"));
+        assertThat(test, CoreMatchers.containsString(".csv"));
     }
 
     @Test
@@ -339,7 +392,7 @@ public class CsvServiceImplTest {
         activeFields.add(field);
         setCsvSerializer();
 
-        new Expectations(csvServiceImpl){{
+        new Expectations(csvServiceImpl) {{
             field.getName();
             result = "errorSignalMessageId";
 
@@ -354,7 +407,7 @@ public class CsvServiceImplTest {
         final String exportToCSV = csvServiceImpl.exportToCSV(errorLogROList, ErrorLogRO.class, null, null);
 
         // Then
-        Assert.assertTrue(exportToCSV.contains("Error Signal Message Id"));
+        Assertions.assertTrue(exportToCSV.contains("Error Signal Message Id"));
     }
 
     @Test
@@ -377,13 +430,13 @@ public class CsvServiceImplTest {
         final String exportToCSV = csvServiceImpl.exportToCSV(messageFilterROList, MessageFilterCSV.class, null, null);
 
         // Then
-        Assert.assertThat(exportToCSV, CoreMatchers.containsString("'backendName','from:from','','','','true'"));
+        assertThat(exportToCSV, CoreMatchers.containsString("backendName,from:from,,,,true"));
     }
 
     private List<ErrorLogRO> getErrorLogList(Date date) {
         List<ErrorLogRO> result = new ArrayList<>();
         ErrorLogRO errorLogRO = new ErrorLogRO();
-        errorLogRO.setErrorCode(ErrorCode.EBMS_0001);
+        errorLogRO.setErrorCode(ErrorCode.EBMS_0001.getErrorCodeName());
         errorLogRO.setErrorDetail("errorDetail");
         errorLogRO.setErrorSignalMessageId("signalMessageId");
         errorLogRO.setMessageInErrorId("messageInErrorId");

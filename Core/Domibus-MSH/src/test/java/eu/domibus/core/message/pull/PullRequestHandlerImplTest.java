@@ -1,20 +1,22 @@
 package eu.domibus.core.message.pull;
 
 import eu.domibus.api.ebms3.model.Ebms3Error;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
-import eu.domibus.api.model.*;
+import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.PartInfo;
+import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.pki.DomibusCertificateException;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.crypto.SecurityProfileService;
+import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
-import eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider;
-import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.sender.retry.RetryService;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeService;
@@ -25,23 +27,26 @@ import eu.domibus.core.message.reliability.ReliabilityMatcher;
 import eu.domibus.core.message.reliability.ReliabilityService;
 import eu.domibus.test.common.MessageTestUtility;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
+import org.apache.cxf.message.Message;
+import org.apache.cxf.message.MessageImpl;
 import org.apache.cxf.phase.PhaseInterceptorChain;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.xml.soap.SOAPMessage;
 import java.util.List;
 
-import static org.junit.Assert.assertNull;
+import static eu.domibus.core.ebms3.receiver.MSHWebServiceTest.getMessage;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * @author Thomas Dussart
  * @since 3.3
  */
 @SuppressWarnings({"ResultOfMethodCallIgnored", "unchecked", "ConstantConditions", "unused"})
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class PullRequestHandlerImplTest {
 
     @Injectable
@@ -82,7 +87,6 @@ public class PullRequestHandlerImplTest {
 
     @Test
     public void testHandlePullRequestMessageFoundWithError(
-            @Mocked final PhaseInterceptorChain pi,
             @Injectable final LegConfiguration legConfiguration,
             @Injectable final PullContext pullContext) throws EbMS3Exception {
         final UserMessage userMessage = new MessageTestUtility().createSampleUserMessage();
@@ -117,12 +121,18 @@ public class PullRequestHandlerImplTest {
 
     @Test
     public void testHandlePullRequestMessageFound(
-            @Mocked final PhaseInterceptorChain pi,
             @Injectable final LegConfiguration legConfiguration,
             @Injectable final UserMessage userMessage,
-            @Injectable final PullContext pullContext) throws EbMS3Exception {
+            @Injectable final PullContext pullContext,
+            @Injectable Ebms3MessagingWithSecurityProfileMetadata messaging) throws EbMS3Exception {
         final String messageId = "messageId";
-
+        MessageImpl message = getMessage(messaging);
+        new MockUp<PhaseInterceptorChain>() {
+            @Mock
+            Message getCurrentMessage() {
+                return message;
+            }
+        };
         new Expectations() {{
             userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
             result = userMessage;
@@ -142,12 +152,6 @@ public class PullRequestHandlerImplTest {
 
         new Verifications() {{
 
-            PhaseInterceptorChain.getCurrentMessage().getExchange().put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.USER_MESSAGE);
-            times = 1;
-
-            PhaseInterceptorChain.getCurrentMessage().getExchange().put(DispatchClientDefaultProvider.MESSAGE_ID, messageId);
-            times = 1;
-
             messageBuilder.buildSOAPMessage(userMessage, (List<PartInfo>) any, legConfiguration);
             times = 1;
 
@@ -166,7 +170,7 @@ public class PullRequestHandlerImplTest {
 
             EbMS3Exception exception;
             messageBuilder.getSoapMessage(exception = withCapture());
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0006, exception.getErrorCode());
+            Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0006, exception.getEbMS3ErrorCode());
         }};
     }
 
@@ -179,7 +183,8 @@ public class PullRequestHandlerImplTest {
         final String messageId = "whatEverId";
 
         new Expectations() {{
-            securityProfileService.isSecurityPolicySet(legConfiguration);
+            Security security = legConfiguration.getSecurity();
+            securityProfileService.isSecurityPolicySet(security.getPolicy(), security.getProfile(), legConfiguration.getName());
             result = true;
 
             messageExchangeService.verifySenderCertificate(legConfiguration, pullContext.getResponder().getName());
@@ -192,11 +197,11 @@ public class PullRequestHandlerImplTest {
             EbMS3Exception e;
             reliabilityChecker.handleEbms3Exception(e = withCapture(), userMessage);
             times = 1;
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0101, e.getErrorCode());
+            Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0101, e.getEbMS3ErrorCode());
             Ebms3Error faultInfo;
             messageBuilder.buildSOAPFaultMessage(faultInfo = withCapture());
             times = 1;
-            Assert.assertEquals("EBMS:0101", faultInfo.getErrorCode());
+            Assertions.assertEquals("EBMS:0101", faultInfo.getErrorCode());
 
             pullMessageService.updatePullMessageAfterRequest(userMessage, messageId, legConfiguration, ReliabilityChecker.CheckResult.PULL_FAILED);
             times = 1;
@@ -208,14 +213,15 @@ public class PullRequestHandlerImplTest {
 
     @Test
     public void testHandlePullRequestConfigurationException(
-            @Mocked final LegConfiguration legConfiguration,
-            @Mocked final UserMessage userMessage,
-            @Mocked final PullContext pullContext) throws EbMS3Exception {
+            @Injectable final LegConfiguration legConfiguration,
+            @Injectable final UserMessage userMessage,
+            @Injectable final PullContext pullContext) throws EbMS3Exception {
 
         final String messageId = "whatEverId";
 
         new Expectations() {{
-            securityProfileService.isSecurityPolicySet(legConfiguration);
+            Security security = legConfiguration.getSecurity();
+            securityProfileService.isSecurityPolicySet(security.getPolicy(), security.getProfile(), legConfiguration.getName());
             result = true;
 
             messageExchangeService.verifySenderCertificate(legConfiguration, pullContext.getResponder().getName());
@@ -226,11 +232,11 @@ public class PullRequestHandlerImplTest {
             EbMS3Exception e;
             reliabilityChecker.handleEbms3Exception(e = withCapture(), userMessage);
             times = 1;
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, e.getErrorCode());
+            Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, e.getEbMS3ErrorCode());
             Ebms3Error faultInfo;
             messageBuilder.buildSOAPFaultMessage(faultInfo = withCapture());
             times = 1;
-            Assert.assertEquals("EBMS:0010", faultInfo.getErrorCode());
+            Assertions.assertEquals("EBMS:0010", faultInfo.getErrorCode());
 
             pullMessageService.updatePullMessageAfterRequest(userMessage, messageId, legConfiguration, ReliabilityChecker.CheckResult.PULL_FAILED);
             times = 1;
@@ -243,13 +249,14 @@ public class PullRequestHandlerImplTest {
 
     @Test
     public void testHandlePullRequestWithInvalidReceiverCertificate(
-            @Mocked final UserMessage userMessage,
-            @Mocked final LegConfiguration legConfiguration,
-            @Mocked final PullContext pullContext) throws EbMS3Exception {
+            @Injectable final UserMessage userMessage,
+            @Injectable final LegConfiguration legConfiguration,
+            @Injectable final PullContext pullContext) throws EbMS3Exception {
 
         final String messageId = "whatEverID";
         new Expectations() {{
-            securityProfileService.isSecurityPolicySet(legConfiguration);
+            Security security = legConfiguration.getSecurity();
+            securityProfileService.isSecurityPolicySet(security.getPolicy(), security.getProfile(), legConfiguration.getName());
             result = true;
 
             messageExchangeService.verifyReceiverCertificate(legConfiguration, pullContext.getInitiator().getName());

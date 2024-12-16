@@ -12,8 +12,8 @@ import {PropertiesService} from '../properties/support/properties.service';
 import {SessionService} from './session.service';
 import {SessionState} from './SessionState';
 import {instanceOfModifiableList} from '../common/mixins/type.utils';
-import {Router} from '@angular/router';
 import {DefaultPasswordDialogComponent} from './default-password-dialog/default-password-dialog.component';
+import {Router} from '@angular/router';
 
 @Injectable()
 export class SecurityService {
@@ -32,9 +32,14 @@ export class SecurityService {
 
   private initialiseAppPromise: Promise<User>;
 
+  private securityPublicUrl = 'rest/public/security';
+  private securityPrivateUrl = 'rest/internal/user/security';
+  private appUrl = 'rest/internal/user/application';
+  private userUrl = 'rest/internal/user/security/user';
+
   public static async getAllowedRolesForSTandMT(stRoles, mtRoles) {
     let domainService = SecurityService.injector.get<DomainService>(DomainService);
-    let isMulti = await domainService.isMultiDomain().toPromise();
+    let isMulti = await domainService.isMultiDomain();
     return isMulti ? mtRoles : stRoles;
   }
 
@@ -58,6 +63,7 @@ export class SecurityService {
       await this.initialiseApp(getUserFn);
       this.sessionService.clearSessionStorage();
       this.handleDefaultPassword(password, returnUrl);
+      this.securityEventService.notifyLoginSuccessEvent();
     } catch (error) {
       console.log('Login error:', error);
       this.securityEventService.notifyLoginErrorEvent(error);
@@ -78,7 +84,7 @@ export class SecurityService {
   }
 
   private async doLogin(username: string, password: string): Promise<User> {
-    const user = await this.http.post<User>('rest/security/authentication', {
+    const user = await this.http.post<User>(this.securityPublicUrl + '/authentication', {
       username: username,
       password: password
     }).toPromise();
@@ -95,8 +101,8 @@ export class SecurityService {
     }
 
     this.clearAppData(SessionState.EXPIRED_LOGGED_OUT);
-    return this.http.delete('rest/security/authentication').subscribe((res) => {
-        console.log('logged out')
+    return this.http.delete(this.securityPrivateUrl + '/authentication').subscribe((res) => {
+        // console.log('logged out')
         this.securityEventService.notifyLogoutSuccessEvent(res);
       },
       (error: any) => {
@@ -105,6 +111,7 @@ export class SecurityService {
   }
 
   clearAppData(sessionState: SessionState) {
+    console.log('clearAppData')
     // did we have a valid session previously?
     if (this.hasUser()) {
       this.alertService.close();
@@ -116,14 +123,13 @@ export class SecurityService {
   }
 
   async canLogout(): Promise<boolean> {
-
     const currentComponent = this.applicationService.getCurrentComponent();
     return this.canAbandonUnsavedChanges(currentComponent);
   }
 
   getPluginPasswordPolicy(): Promise<PasswordPolicyRO> {
     if (!this.pluginPasswordPolicy) {
-      this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>('rest/application/pluginPasswordPolicy')
+      this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>(this.appUrl + '/pluginPasswordPolicy')
         .map(this.formatValidationMessage)
         .toPromise();
     }
@@ -151,11 +157,11 @@ export class SecurityService {
   }
 
   private isUserConnected(): Promise<string> {
-    return this.http.get<string>('rest/security/user/connected').toPromise();
+    return this.http.get<string>(this.userUrl + '/connected').toPromise();
   }
 
   getCurrentUserFromServer(): Promise<User> {
-    return this.http.get<User>('rest/security/user').toPromise();
+    return this.http.get<User>(this.userUrl).toPromise();
   }
 
   async isAuthenticated(): Promise<boolean> {
@@ -202,7 +208,7 @@ export class SecurityService {
   }
 
   getPasswordPolicy(forDomain: boolean = true): Promise<PasswordPolicyRO> {
-    return this.http.get<PasswordPolicyRO>('rest/application/passwordPolicy?forDomain=' + forDomain)
+    return this.http.get<PasswordPolicyRO>(this.appUrl + '/passwordPolicy?forDomain=' + forDomain)
       .map(this.formatValidationMessage)
       .toPromise();
   }
@@ -242,7 +248,7 @@ export class SecurityService {
   }
 
   async changePassword(params): Promise<any> {
-    const res = this.http.put('rest/security/user/password', params).toPromise();
+    const res = this.http.put(this.userUrl + '/password', params).toPromise();
     await res;
 
     const currentUser = this.getCurrentUser();
@@ -262,7 +268,6 @@ export class SecurityService {
   }
 
   async canAbandonUnsavedChanges(component: any) {
-
     if (!component) {
       return true;
     }
@@ -292,12 +297,7 @@ export class SecurityService {
       return true;
     }
 
-    let isAuthenticated = false;
-    try {
-      isAuthenticated = await this.isAuthenticated();
-    } catch (ex) {
-      console.log('Error calling isAuthenticated()')
-    }
+    const isAuthenticated = await this.isAuthenticated();
     if (!isAuthenticated) {
       return true;
     }
@@ -307,6 +307,7 @@ export class SecurityService {
     return this.getCurrentUser() != null;
   }
 
+  // needs revising
   async isAppInitialized(): Promise<boolean> {
     if (this.initialiseAppPromise) {
       try {
@@ -320,8 +321,10 @@ export class SecurityService {
     return false;
   }
 
+  // needs revising
   initialiseApp(getUserFn: () => Promise<User>): Promise<User> {
     this.initialiseAppPromise = new Promise((resolve, reject) => {
+      console.log('initialiseApp')
       this.sessionService.resetCurrentSession();
       this.clearSession();
       getUserFn().then((user: User) => {

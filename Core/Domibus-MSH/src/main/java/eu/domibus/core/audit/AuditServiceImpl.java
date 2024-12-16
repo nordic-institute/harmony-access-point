@@ -5,7 +5,7 @@ import eu.domibus.api.audit.envers.RevisionLogicalName;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.common.DomibusCacheConstants;
@@ -63,13 +63,13 @@ public class AuditServiceImpl implements AuditService {
     private DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
-    private DomainTaskExecutor domainTaskExecutor;
+    private DomibusTaskExecutor domainTaskExecutor;
 
     /**
      * {@inheritDoc}
      */
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true) 
     public List<AuditLog> listAudit(final Set<String> auditTargets, final Set<String> actions, final Set<String> users,
                                     final Date from, final Date to, final int start, final int max, boolean domain) {
         List<Audit> auditList;
@@ -85,7 +85,7 @@ public class AuditServiceImpl implements AuditService {
      * {@inheritDoc}
      */
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true) 
     public Long countAudit(final Set<String> auditTargetName,
                            final Set<String> action,
                            final Set<String> user,
@@ -103,7 +103,7 @@ public class AuditServiceImpl implements AuditService {
      */
     @Override
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "auditTarget")
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true) 
     public List<String> listAuditTarget() {
         Set<Class<?>> typesAnnotatedWith = getFiltereAuditTargets();
         return typesAnnotatedWith.stream().

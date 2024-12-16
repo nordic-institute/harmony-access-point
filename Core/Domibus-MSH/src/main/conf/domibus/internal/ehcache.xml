@@ -27,6 +27,7 @@
     <cache alias="policyCache" uses-template="ttl-3600-heap-5000"/>
     <cache alias="backendFilterCache" uses-template="ttl-3600-heap-5000"/>
     <cache alias="tlsCache" uses-template="ttl-3600-heap-5000"/>
+    <cache alias="tlsGenericCache" uses-template="ttl-3600-heap-5000" />
     <cache alias="certValidationByAlias" uses-template="ttl-3600-heap-5000"/>
     <cache alias="crlByCert" uses-template="ttl-3600-heap-5000"/>
     <cache alias="dispatchClient" uses-template="ttl-3600-heap-5000"/>
@@ -46,6 +47,12 @@
             <class>eu.domibus.core.cache.DomibusCacheDynamicExpiryPolicy</class>
         </expiry>
         <heap>5000</heap>
+    </cache>
+    <cache alias="dss-cache">
+        <expiry>
+            <ttl>600</ttl>
+        </expiry>
+        <heap unit="entries">5000</heap>
     </cache>
     <cache alias="jmsDestinations">
         <expiry>

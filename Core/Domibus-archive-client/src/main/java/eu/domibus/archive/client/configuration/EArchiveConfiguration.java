@@ -1,6 +1,7 @@
 package eu.domibus.archive.client.configuration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.domibus.api.crypto.TLSGenericSSLContext;
 import eu.domibus.api.earchive.DomibusEArchiveException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -17,6 +18,7 @@ import org.apache.http.auth.AuthScope;
 import org.apache.http.auth.UsernamePasswordCredentials;
 import org.apache.http.client.CredentialsProvider;
 import org.apache.http.client.config.RequestConfig;
+import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
 import org.apache.http.impl.client.BasicCredentialsProvider;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
@@ -28,6 +30,9 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.web.client.RestTemplate;
+
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
 
 import static eu.domibus.api.property.DomibusGeneralConstants.JSON_MAPPER_BEAN;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -53,20 +58,25 @@ public class EArchiveConfiguration {
 
     private final DomainContextProvider domainContextProvider;
 
+    private final TLSGenericSSLContext tlsGenericSSLContext;
+
     public EArchiveConfiguration(DomibusPropertyProvider domibusPropertyProvider,
                                  DomibusProxyService domibusProxyService,
-                                 @Qualifier(JSON_MAPPER_BEAN) ObjectMapper objectMapper, DomainContextProvider domainContextProvider) {
+                                 @Qualifier(JSON_MAPPER_BEAN) ObjectMapper objectMapper,
+                                 DomainContextProvider domainContextProvider,
+                                 TLSGenericSSLContext tlsGenericSSLContext) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusProxyService = domibusProxyService;
         this.objectMapper = objectMapper;
         this.domainContextProvider = domainContextProvider;
+        this.tlsGenericSSLContext = tlsGenericSSLContext;
     }
 
     // EDELIVERY-10563 to tro to get rid ofprimary annotation
     @Bean(EARCHIVING_CLIENT_BEAN)
     @Scope(SCOPE_PROTOTYPE)
     @Primary
-    public ArchiveWebhookApi getEarchivingClientApi() {
+    public ArchiveWebhookApi getEarchivingClientApi() throws NoSuchAlgorithmException, KeyManagementException {
         String restUrl = domibusPropertyProvider.getProperty(DOMIBUS_EARCHIVE_NOTIFICATION_URL);
         Boolean isEarchiveActive = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_ACTIVE);
         if (BooleanUtils.isTrue(isEarchiveActive) && StringUtils.isBlank(restUrl)) {
@@ -93,7 +103,7 @@ public class EArchiveConfiguration {
     // EDELIVERY-10563 to tro to remove the bean annotation altogether
     @Bean(EARCHIVING_REST_TEMPLATE_BEAN)
     @Scope(SCOPE_PROTOTYPE)
-    public RestTemplate restTemplate() {
+    public RestTemplate restTemplate() throws NoSuchAlgorithmException, KeyManagementException {
         if (domainContextProvider.getCurrentDomainSafely() == null) {
             return new RestTemplate();
         }
@@ -105,7 +115,11 @@ public class EArchiveConfiguration {
                 .setSocketTimeout(timeout)
                 .build();
 
-        HttpClientBuilder clientBuilder = HttpClientBuilder.create().setDefaultRequestConfig(config);
+        final SSLConnectionSocketFactory sslConnectionSocketFactory = tlsGenericSSLContext.getNewSSLConnectionSocketFactory();
+        HttpClientBuilder clientBuilder = HttpClientBuilder.create()
+                .setSSLSocketFactory(sslConnectionSocketFactory)
+                .setDefaultRequestConfig(config);
+
 
         Boolean useProxy = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_NOTIFICATION_USEPROXY);
         if (useProxy && domibusProxyService.useProxy()) {

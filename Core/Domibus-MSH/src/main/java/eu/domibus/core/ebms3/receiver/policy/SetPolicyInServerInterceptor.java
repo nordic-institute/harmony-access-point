@@ -1,10 +1,17 @@
 package eu.domibus.core.ebms3.receiver.policy;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.crypto.SecurityProfileService;
+import eu.domibus.common.model.configuration.Security;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -20,7 +27,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.MessageConstants;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.io.IOUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.phase.PhaseInterceptorChain;
@@ -31,12 +38,15 @@ import org.apache.neethi.Policy;
 import org.apache.neethi.builders.converters.ConverterException;
 import org.springframework.stereotype.Service;
 
-import javax.servlet.http.HttpServletResponse;
-import javax.ws.rs.HttpMethod;
 import javax.xml.bind.JAXBException;
 import javax.xml.transform.TransformerException;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+
+import static eu.domibus.api.exceptions.DomibusCoreErrorCode.DOM_006;
+import static eu.domibus.messaging.MessageConstants.RAW_MESSAGE_XML;
 
 
 /**
@@ -46,7 +56,6 @@ import java.io.IOException;
  */
 @Service
 public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
-
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SetPolicyInServerInterceptor.class);
 
     protected final ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory;
@@ -59,54 +68,51 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
     protected final UserMessageErrorCreator userMessageErrorCreator;
 
-    private final SecurityProfileService securityProfileService;
+    protected final SecurityProfileService securityProfileService;
+
+    protected final DomibusPropertyProvider domibusPropertyProvider;
+
+    protected final DomainContextProvider domainContextProvider;
 
     public SetPolicyInServerInterceptor(ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory,
-                                        TestMessageValidator testMessageValidator,
-                                        Ebms3Converter ebms3Converter,
-                                        HeaderLoggingInterceptor headerLoggingInterceptor,
-                                        UserMessageErrorCreator userMessageErrorCreator,
-                                        SecurityProfileService securityProfileService) {
+                                        TestMessageValidator testMessageValidator, Ebms3Converter ebms3Converter,
+                                        UserMessageErrorCreator userMessageErrorCreator, SecurityProfileService securityProfileService,
+                                        DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider,
+                                        HeaderLoggingInterceptor headerLoggingInterceptor) {
         this.serverInMessageLegConfigurationFactory = serverInMessageLegConfigurationFactory;
         this.testMessageValidator = testMessageValidator;
         this.ebms3Converter = ebms3Converter;
         this.headerLoggingInterceptor = headerLoggingInterceptor;
         this.userMessageErrorCreator = userMessageErrorCreator;
         this.securityProfileService = securityProfileService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.domainContextProvider = domainContextProvider;
     }
 
     @Override
     public void handleMessage(SoapMessage message) throws Fault {
-        final String httpMethod = (String) message.get("org.apache.cxf.request.method");
-        //TODO add the below logic to a separate interceptor
-        if (StringUtils.containsIgnoreCase(httpMethod, HttpMethod.GET)) {
-            LOG.debug("Detected GET request on MSH: aborting the interceptor chain");
-            message.getInterceptorChain().abort();
-
-            final HttpServletResponse response = (HttpServletResponse) message.get(AbstractHTTPDestination.HTTP_RESPONSE);
-            response.setStatus(HttpServletResponse.SC_OK);
-            try {
-                response.getWriter().println(domibusVersionService.getBuildDetails());
-            } catch (IOException ex) {
-                throw new Fault(ex);
-            }
-            return;
-        }
-
         String policyName = null;
         String messageId = null;
-        LegConfiguration legConfiguration = null;
+        LegConfiguration legConfiguration;
         Ebms3Messaging ebms3Messaging = null;
 
         try {
-            ebms3Messaging = soapService.getMessage(message);
+            Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(message);
+
+            ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
+
             message.getExchange().put(MessageConstants.EMBS3_MESSAGING_OBJECT, ebms3Messaging);
+            message.put(DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA, ebms3MessagingWithSecurityProfileMetadata);
             message.put(DispatchClientDefaultProvider.MESSAGING_KEY_CONTEXT_PROPERTY, ebms3Messaging);
-
             LegConfigurationExtractor legConfigurationExtractor = serverInMessageLegConfigurationFactory.extractMessageConfiguration(message, ebms3Messaging);
-            if (legConfigurationExtractor == null) return;
+            if (legConfigurationExtractor == null) {
+                return;
+            }
 
-            legConfiguration = legConfigurationExtractor.extractMessageConfiguration();
+            SecurityProfile securityProfile = securityProfileService.getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
+
+            legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
+
             policyName = legConfiguration.getSecurity().getPolicy();
             Policy policy = policyService.parsePolicy("policies" + File.separator + policyName, legConfiguration.getSecurity().getProfile());
 
@@ -117,11 +123,14 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             message.getInterceptorChain().add(new CheckEBMSHeaderInterceptor());
             message.getInterceptorChain().add(new SOAPMessageBuilderInterceptor());
 
-            String securityAlgorithm = securityProfileService.getSecurityAlgorithm(legConfiguration);
+            Security security = legConfiguration.getSecurity();
+            String securityAlgorithm = securityProfileService.getSecurityAlgorithm(security.getPolicy(), security.getProfile(), legConfiguration.getName());
 
             message.put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
             message.getExchange().put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
             LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_INCOMING_USE, securityAlgorithm);
+
+            saveRawMessageMessageContext(message);
 
         } catch (EbMS3Exception ex) {
             headerLoggingInterceptor.handleMessage(PhaseInterceptorChain.getCurrentMessage());
@@ -142,6 +151,19 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                     .cause(e)
                     .mshRole(MSHRole.RECEIVING)
                     .build());
+        }
+    }
+
+    protected void saveRawMessageMessageContext(SoapMessage message) throws IOException {
+        final InputStream inputStream = message.getContent(InputStream.class);
+        if (inputStream instanceof ByteArrayInputStream) {
+            LOG.trace("Saving the raw message envelope content (to have the encrypted data section)");
+            String rawXMLMessage = IOUtils.toString(inputStream, "UTF-8");
+            ((ByteArrayInputStream) inputStream).reset();
+
+            message.getExchange().put(RAW_MESSAGE_XML, rawXMLMessage);
+        } else {
+            throw new DomibusCoreException(DOM_006, "Could not get the message content since it is not a byteArray stream.");
         }
     }
 

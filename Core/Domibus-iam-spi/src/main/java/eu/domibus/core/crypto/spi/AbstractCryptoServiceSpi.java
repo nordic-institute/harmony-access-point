@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 public abstract class AbstractCryptoServiceSpi implements DomainCryptoServiceSpi {
 
     public static final String DEFAULT_AUTHENTICATION_SPI = "DEFAULT_AUTHENTICATION_SPI";
+    public static final String KEYSTORE_PERSISTENCE_TYPE_PKCS11 = "PKCS11";
 
     private DomainCryptoServiceSpi defaultDomainCryptoService;
 

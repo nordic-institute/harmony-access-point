@@ -3,9 +3,10 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.CommandProperty;
 import eu.domibus.core.clustering.CommandTask;
+import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.ArrayUtils;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
@@ -22,11 +23,10 @@ public class DynamicDiscoveryDeletePmodePartiesCommandTask implements CommandTas
 
     private static final DomibusLogger LOGGER = DomibusLoggerFactory.getLogger(DynamicDiscoveryDeletePmodePartiesCommandTask.class);
 
+    protected final PModeProvider pModeProvider;
 
-    protected DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
-
-    public DynamicDiscoveryDeletePmodePartiesCommandTask(DynamicDiscoveryLookupService dynamicDiscoveryLookupService) {
-        this.dynamicDiscoveryLookupService = dynamicDiscoveryLookupService;
+    public DynamicDiscoveryDeletePmodePartiesCommandTask(PModeProvider pModeProvider) {
+        this.pModeProvider = pModeProvider;
     }
 
     @Override
@@ -39,12 +39,11 @@ public class DynamicDiscoveryDeletePmodePartiesCommandTask implements CommandTas
         LOGGER.debug("Deleting PMode parties command");
 
         final String pmodePartyNamesValue = properties.get(CommandProperty.PMODE_PARTY_NAMES);
-        final String[] pmodePartyNamesArray = StringUtils.split(pmodePartyNamesValue, ",");
-        if (ArrayUtils.isEmpty(pmodePartyNamesArray)) {
-            LOGGER.debug("PMode parties are empty. Nothing to delete");
+        final List<String> pmodePartyNames = Arrays.asList(StringUtils.split(pmodePartyNamesValue, ","));
+        if (CollectionUtils.isEmpty(pmodePartyNames)) {
+            LOGGER.warn("PMode parties are empty. Nothing to delete");
             return;
         }
-        final List<String> pmodePartyNames = Arrays.asList(pmodePartyNamesArray);
-        dynamicDiscoveryLookupService.deletePartiesFromPMode(pmodePartyNames);
+        pModeProvider.removeParties(pmodePartyNames);
     }
 }

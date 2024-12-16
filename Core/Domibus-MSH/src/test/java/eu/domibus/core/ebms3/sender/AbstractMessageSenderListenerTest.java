@@ -5,14 +5,14 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.logging.DomibusLogger;
-import mockit.Expectations;
-import mockit.FullVerifications;
-import mockit.Injectable;
-import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.*;
+import mockit.integration.junit5.JMockitExtension;
+import org.apache.cxf.common.i18n.Exception;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.jms.JMSException;
 import javax.jms.Message;
@@ -25,7 +25,8 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @author Sebastian-Ion TINCU
  * @since 5.1.4
  */
-@RunWith(JMockit.class)
+@SuppressWarnings("ResultOfMethodCallIgnored")
+@ExtendWith(JMockitExtension.class)
 public class AbstractMessageSenderListenerTest {
 
     @Tested(availableDuringSetup = true)
@@ -52,7 +53,7 @@ public class AbstractMessageSenderListenerTest {
     @Injectable
     private Message message;
 
-    @Before
+    @BeforeEach
     public void setup() {
         new Expectations() {{
             abstractMessageSenderListener.getLogger();
@@ -61,7 +62,7 @@ public class AbstractMessageSenderListenerTest {
     }
 
     @Test
-    public void validateEnqueuedMessageDuration_debugLogDisabled() throws Exception {
+    public void validateEnqueuedMessageDuration_debugLogDisabled() throws JMSException {
         new Expectations() {{
             domibusLogger.isDebugEnabled();
             result = false;
@@ -80,7 +81,7 @@ public class AbstractMessageSenderListenerTest {
     }
 
     @Test
-    public void validateEnqueuedMessageDuration_zeroMinutesDuration() throws Exception {
+    public void validateEnqueuedMessageDuration_zeroMinutesDuration() throws JMSException {
         new Expectations() {{
             domibusLogger.isDebugEnabled();
             result = true;
@@ -101,7 +102,7 @@ public class AbstractMessageSenderListenerTest {
     }
 
     @Test
-    public void validateEnqueuedMessageDuration_negativeDuration() throws Exception {
+    public void validateEnqueuedMessageDuration_negativeDuration() throws JMSException {
         new Expectations() {{
             domibusLogger.isDebugEnabled();
             result = true;
@@ -122,7 +123,7 @@ public class AbstractMessageSenderListenerTest {
     }
 
     @Test
-    public void validateEnqueuedMessageDuration_JMSException() throws Exception {
+    public void validateEnqueuedMessageDuration_JMSException() throws JMSException {
         final JMSException jmsException = new JMSException("");
         new Expectations() {{
             domibusLogger.isDebugEnabled();
@@ -144,7 +145,7 @@ public class AbstractMessageSenderListenerTest {
     }
 
     @Test
-    public void validateEnqueuedMessageDuration_zeroJMSTimestamp() throws Exception {
+    public void validateEnqueuedMessageDuration_zeroJMSTimestamp() throws JMSException {
         new Expectations() {{
             domibusLogger.isDebugEnabled();
             result = true;
@@ -164,7 +165,7 @@ public class AbstractMessageSenderListenerTest {
     }
 
     @Test
-    public void validateEnqueuedMessageDuration_negativeJMSTimestamp() throws Exception {
+    public void validateEnqueuedMessageDuration_negativeJMSTimestamp() throws JMSException {
         new Expectations() {{
             domibusLogger.isDebugEnabled();
             result = true;
@@ -185,7 +186,7 @@ public class AbstractMessageSenderListenerTest {
 
 
     @Test
-    public void validateEnqueuedMessageDuration_messageEnqueuedForLessThanConfiguredDuration() throws Exception {
+    public void validateEnqueuedMessageDuration_messageEnqueuedForLessThanConfiguredDuration() throws JMSException {
         final Date now = new Date();
         new Expectations() {{
             domibusLogger.isDebugEnabled();
@@ -208,7 +209,7 @@ public class AbstractMessageSenderListenerTest {
     }
 
     @Test
-    public void validateEnqueuedMessageDuration_messageEnqueuedForExactlySameConfiguredDuration() throws Exception {
+    public void validateEnqueuedMessageDuration_messageEnqueuedForExactlySameConfiguredDuration() throws JMSException {
         final Date now = new Date();
         new Expectations() {{
             domibusLogger.isDebugEnabled();
@@ -231,7 +232,7 @@ public class AbstractMessageSenderListenerTest {
     }
 
     @Test
-    public void validateEnqueuedMessageDuration_messageEnqueuedForMoreThanConfiguredDuration() throws Exception {
+    public void validateEnqueuedMessageDuration_messageEnqueuedForMoreThanConfiguredDuration() throws JMSException {
         final Date now = new Date();
         new Expectations() {{
             domibusLogger.isDebugEnabled();

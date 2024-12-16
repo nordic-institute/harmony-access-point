@@ -1,7 +1,7 @@
 import {Component, OnInit} from '@angular/core';
 import {ResolveEnd, Router} from '@angular/router';
-import {isNullOrUndefined} from '@swimlane/ngx-datatable';
 import {DomibusInfoService} from '../appinfo/domibusinfo.service';
+import {isNullOrUndefined} from '@swimlane/ngx-datatable';
 
 @Component({
   selector: 'page-helper',
@@ -18,7 +18,17 @@ export class PageHelperComponent implements OnInit {
   }
 
   async ngOnInit() {
-    await this.setHelpPages();
+    try {
+      await this.setHelpPages();
+    } catch (ex) {
+      // retrieving the domibus info may fail if the session is invalid (expired, logged out in a different tab, invalidated server-side, etc.)
+      if (ex.status == 403) {
+        console.log('Invalid session.');
+        return;
+      } else {
+        throw ex;
+      }
+    }
 
     this.router.events.subscribe(event => this.processRouteChange(event));
   }
@@ -40,6 +50,7 @@ export class PageHelperComponent implements OnInit {
   private async setHelpPages() {
     const domibusInfo = await this.domibusInfoService.getDomibusInfo();
     const MAIN_HELP_PAGE = `https://ec.europa.eu/digital-building-blocks/wikis/display/DIGITAL/Domibus+v${domibusInfo.versionNumber}+Admin+Console+Help`;
+
     const VERSION_SPECIFIC_PAGE = `#Domibusv${domibusInfo.versionNumber}AdminConsoleHelp-`;
 
     const routes = this.router.config;

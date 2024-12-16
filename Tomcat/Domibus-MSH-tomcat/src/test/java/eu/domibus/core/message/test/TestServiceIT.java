@@ -1,31 +1,28 @@
 package eu.domibus.core.message.test;
 
-import eu.domibus.api.model.PartyId;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.core.message.dictionary.PartyIdDao;
 import eu.domibus.core.message.testservice.TestService;
 import eu.domibus.core.message.testservice.TestServiceException;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.test.AbstractIT;
 import eu.domibus.web.rest.ro.TestServiceMessageInfoRO;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @Transactional
-public class TestServiceIT extends AbstractIT {
-
-    private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(TestServiceIT.class);
+public class TestServiceIT extends AbstractTomcatTestIT {
 
     @Autowired
     private TestService testService;
@@ -33,9 +30,9 @@ public class TestServiceIT extends AbstractIT {
     @Autowired
     PartyIdDao partyIdDao;
 
-    @Before
+    @BeforeEach
     public void before() throws XmlProcessingException, IOException {
-        uploadPmode();
+        uploadPMode();
     }
 
     @Test
@@ -60,7 +57,7 @@ public class TestServiceIT extends AbstractIT {
         Map<String, String> toReplace = new HashMap<>();
         toReplace.put("partyIdType name=\"partyTypeUrn\" value=\"urn:oasis:names:tc:ebcore:partyid-type:unregistered\"",
                 "partyIdType name=\"partyTypeUrn\" value=\"urn:oasis:names:tc:ebcore:partyid-type:eudamed\"");
-        uploadPmode(SERVICE_PORT, toReplace);
+        uploadPMode(SERVICE_PORT, toReplace);
 
         assertThrows(TestServiceException.class, () -> testService.getLastTestSentWithErrors(senderParty, receiverParty));
     }

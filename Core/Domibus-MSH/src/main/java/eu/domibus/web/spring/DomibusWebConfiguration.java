@@ -30,13 +30,14 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(defaultPasswordInterceptor())
                 .addPathPatterns("/rest/**")
-                .excludePathPatterns("/rest/security/user")
-                .excludePathPatterns("/rest/security/user/connected")
-                .excludePathPatterns("/rest/security/authentication")
-                .excludePathPatterns("/rest/security/user/domain")
-                .excludePathPatterns("/rest/security/user/password")
-                .excludePathPatterns("/rest/userdomains")
-                .excludePathPatterns("/rest/application/**");
+                .excludePathPatterns("/rest/public/**")
+                .excludePathPatterns("/rest/internal/user/security/user/connected")
+                .excludePathPatterns("/rest/internal/user/application/info")
+                .excludePathPatterns("/rest/internal/user/application/multitenancy")
+                .excludePathPatterns("/rest/internal/user/application/passwordPolicy")
+                .excludePathPatterns("/rest/internal/user/security/user")
+                .excludePathPatterns("/rest/internal/user/security/user/password")
+        ;
 
         registry.addInterceptor(restQueryParamsValidationInterceptor())
                 .addPathPatterns("/rest/**");
@@ -48,7 +49,7 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        registry.addViewController("/").setViewName("forward:/index.html");
+        registry.addViewController("/console").setViewName("forward:/console/index.html");
     }
 
     @Override
@@ -58,7 +59,7 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(final ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/**").addResourceLocations("/");
+        registry.addResourceHandler("/console/**").addResourceLocations("/");
     }
 
     @Bean

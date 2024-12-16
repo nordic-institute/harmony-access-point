@@ -16,7 +16,6 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryServicePEPPOLConfigurationMockup.DOMAIN;
 import static org.junit.Assert.*;
-import static org.junit.Assert.assertEquals;
 
 @Service
 public class DynamicDiscoveryAssertionUtil {

@@ -5,6 +5,7 @@ import eu.europa.ec.dynamicdiscovery.core.extension.IExtension;
 import eu.europa.ec.dynamicdiscovery.core.fetcher.IMetadataFetcher;
 import eu.europa.ec.dynamicdiscovery.core.fetcher.impl.DefaultURLFetcher;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.DefaultBDXRLocator;
+import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
 import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultProvider;
 import eu.europa.ec.dynamicdiscovery.core.reader.IMetadataReader;
 import eu.europa.ec.dynamicdiscovery.core.reader.impl.DefaultBDXRReader;
@@ -21,6 +22,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Scope;
 
+import javax.net.ssl.SSLContext;
+import java.net.URISyntaxException;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.util.List;
@@ -42,11 +45,17 @@ public class DynamicDiscoveryConfig {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public DefaultBDXRLocator bdxrLocator(String smlInfo, List<DNSLookupType> dnsLookupTypes) {
+    public DefaultBDXRLocator bdxrLocator(List<String> smlInfoList, List<DNSLookupType> dnsLookupTypes) {
         return new DefaultBDXRLocator.Builder()
                 .addDnsLookupTypes(dnsLookupTypes)
-                .addTopDnsDomain(smlInfo)
+                .addTopDnsDomains(smlInfoList)
                 .build();
+    }
+
+    @Bean
+    @Scope(BeanDefinition.SCOPE_PROTOTYPE)
+    public StaticMapMetadataLocator staticBdxrLocator(String smpUrl) throws URISyntaxException {
+        return new StaticMapMetadataLocator(smpUrl);
     }
 
     @Bean
@@ -61,8 +70,15 @@ public class DynamicDiscoveryConfig {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public DefaultURLFetcher urlFetcher(DomibusHttpRoutePlanner domibusHttpRoutePlanner, DefaultProxy proxy) {
-        return new DefaultURLFetcher(domibusHttpRoutePlanner, proxy);
+    public DefaultURLFetcher urlFetcher(DomibusHttpRoutePlanner domibusHttpRoutePlanner,
+                                        DefaultProxy proxy,
+                                        SSLContext sslContext,
+                                        String[] supportedSSLProtocols) {
+        DefaultURLFetcher.Builder builder = new DefaultURLFetcher.Builder(sslContext)
+                .routePlanner(domibusHttpRoutePlanner)
+                .tlsVersions(supportedSSLProtocols)
+                .proxyConfiguration(proxy);
+        return builder.build();
     }
 
     @Bean

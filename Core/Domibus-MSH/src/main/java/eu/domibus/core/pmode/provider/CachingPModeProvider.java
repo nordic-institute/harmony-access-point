@@ -6,9 +6,13 @@ import eu.domibus.api.model.AgreementRefEntity;
 import eu.domibus.api.model.PartyId;
 import eu.domibus.api.model.ServiceEntity;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeEventListener;
-import eu.domibus.api.pmode.PModeValidationException;
+import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.ValidationIssue;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
@@ -17,8 +21,11 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.PullProcessValidator;
+import eu.domibus.core.party.DynamicPartyDao;
+import eu.domibus.core.pmode.CallableMethod;
 import eu.domibus.core.pmode.ProcessPartyExtractorProvider;
 import eu.domibus.core.pmode.ProcessTypePartyExtractor;
+import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -28,10 +35,12 @@ import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Nullable;
+import javax.persistence.OptimisticLockException;
 import java.net.URI;
 import java.util.*;
 import java.util.function.Function;
@@ -39,7 +48,8 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.ebms3.MessageExchangePattern.*;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static org.apache.commons.lang3.StringUtils.*;
+import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
+import static org.apache.commons.lang3.StringUtils.isEmpty;
 
 /**
  * @author Cosmin Baciu, Thomas Dussart, Ioana Dragusanu
@@ -55,6 +65,9 @@ public class CachingPModeProvider extends PModeProvider {
     @Autowired
     private PullProcessValidator pullProcessValidator;
 
+    @Autowired
+    private PModeValidationHelper pModeValidationHelper;
+
     //Don't access directly, use getter instead
     private volatile Configuration configuration;
 
@@ -64,10 +77,13 @@ public class CachingPModeProvider extends PModeProvider {
     @Autowired
     protected List<PModeEventListener> pModeEventListeners;
 
-    //pull processes cache.
-    private Map<Party, List<Process>> pullProcessesByInitiatorCache = new HashMap<>();
+    @Autowired
+    protected SecurityProfileService securityProfileService;
 
-    private Map<String, List<Process>> pullProcessByMpcCache = new HashMap<>();
+    //pull processes cache.
+    private final Map<Party, List<Process>> pullProcessesByInitiatorCache = new HashMap<>();
+
+    private final Map<String, List<Process>> pullProcessByMpcCache = new HashMap<>();
 
     private final Object configurationLock;
 
@@ -76,7 +92,7 @@ public class CachingPModeProvider extends PModeProvider {
         configurationLock = ConfigurationLockContainer.getForDomain(domain);
     }
 
-    public Configuration getConfiguration() {
+    public Configuration doGetConfiguration() {
         if (this.configuration == null) {
             synchronized (configurationLock) {
                 if (this.configuration == null) {
@@ -87,9 +103,14 @@ public class CachingPModeProvider extends PModeProvider {
         return this.configuration;
     }
 
+    @Transactional(readOnly = true)
+    public Configuration getConfiguration() {
+        return this.doGetConfiguration();
+    }
+
     @Override
     public Party getGatewayParty() {
-        return getConfiguration().getParty();
+        return doGetConfiguration().getParty();
     }
 
     @Override
@@ -102,18 +123,18 @@ public class CachingPModeProvider extends PModeProvider {
 
     protected void load() {
         LOG.debug("Initialising the configuration");
-        try {
-            this.configuration = this.configurationDAO.readEager();
-            LOG.info("PMode Configuration initialized: [{}]", this.configuration.getEntityId());
 
-            initPullProcessesCache();
-        } catch (Exception ex) {
-            throw new ConfigurationException("Could not load the pMode. Please ensure there is a pMode uploaded.", ex);
+        this.configuration = this.configurationDAO.readEager();
+        if (this.configuration == null) {
+            throw new ConfigurationException("Could not load the pMode. Please ensure there is a pMode uploaded.");
         }
+        LOG.info("PMode Configuration initialized: [{}]", this.configuration.getEntityId());
+
+        initPullProcessesCache();
     }
 
     private void initPullProcessesCache() {
-        final Set<Mpc> mpcs = getConfiguration().getMpcs();
+        final Set<Mpc> mpcs = doGetConfiguration().getMpcs();
         for (Mpc mpc : mpcs) {
             final String qualifiedName = mpc.getQualifiedName();
             final List<Process> pullProcessByMpc = getPullProcessByMpc(qualifiedName);
@@ -135,9 +156,9 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     protected List<Process> getAllPullProcesses() {
-        final List<Process> processes = getConfiguration().getBusinessProcesses().getProcesses();
+        final List<Process> processes = doGetConfiguration().getBusinessProcesses().getProcesses();
         return processes.stream()
-                .filter(this::isPullProcess)
+                .filter(pModeValidationHelper::isPullProcess)
                 .collect(Collectors.toList());
     }
 
@@ -171,7 +192,6 @@ public class CachingPModeProvider extends PModeProvider {
         return legConfigurations.stream()
                 .anyMatch(legConfiguration -> StringUtils.equals(legConfiguration.getDefaultMpc().getQualifiedName(), mpcQualifiedName));
     }
-
 
     /**
      * The match means that either has an Agreement and its name matches the Agreement name found previously
@@ -262,12 +282,13 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findPullLegName(final String agreementName, final String senderParty,
-                                  final String receiverParty, final String service, final String action, final String mpc, final Role initiatorRole, final Role responderRole) throws EbMS3Exception {
+    public String findPullLegName(final String agreementName, final String senderParty, final String receiverParty,
+                                  final String service, final String action, final String mpc,
+                                  final Role initiatorRole, final Role responderRole, final SecurityProfile securityProfile) throws EbMS3Exception {
         final List<LegConfiguration> candidates = new ArrayList<>();
         ProcessTypePartyExtractor processTypePartyExtractor = processPartyExtractorProvider.getProcessTypePartyExtractor(
                 ONE_WAY_PULL.getUri(), senderParty, receiverParty);
-        List<Process> processes = this.getConfiguration().getBusinessProcesses().getProcesses();
+        List<Process> processes = this.doGetConfiguration().getBusinessProcesses().getProcesses();
         processes = processes.stream().filter(process -> matchAgreement(process, agreementName))
                 .filter(process -> process.getMepBinding() != null && matchMepBinding(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PULL.getUri()))
                 .filter(process -> matchRole(process.getInitiatorRole(), initiatorRole))
@@ -286,7 +307,7 @@ public class CachingPModeProvider extends PModeProvider {
         }
 
         List<LegConfiguration> matchingLegs = candidates.stream()
-                .filter(candidate -> candidateMatches(candidate, service, action, mpc))
+                .filter(candidate -> candidateMatches(candidate, service, action, mpc, securityProfile))
                 .collect(Collectors.toList());
 
         if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
@@ -298,20 +319,45 @@ public class CachingPModeProvider extends PModeProvider {
         if (pullLegName != null) {
             return pullLegName;
         }
-        LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
+        LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, securityProfile, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
         throw EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
                 .message("No matching leg found")
                 .build();
     }
 
-    protected boolean candidateMatches(LegConfiguration candidate, String service, String action, String mpc) {
-        if (equalsIgnoreCase(candidate.getService().getName(), service)
-                && equalsIgnoreCase(candidate.getAction().getName(), action)
-                && equalsIgnoreCase(candidate.getDefaultMpc().getQualifiedName(), mpc)) {
+    protected boolean candidateMatches(LegConfiguration candidate, String service, String action, String mpc, SecurityProfile securityProfile) {
+        if (checkStringEqualityAndLog(candidate.getService().getName(), service, "service")
+                && checkStringEqualityAndLog(candidate.getAction().getName(), action, "action")
+                && checkStringEqualityAndLog(candidate.getDefaultMpc().getQualifiedName(), mpc, "mpc")
+                && isSecurityProfileEqualIfPresent(candidate, securityProfile)) {
             return true;
         }
         return false;
+    }
+
+    protected boolean checkStringEqualityAndLog(String leftString, String rightString, String stringType) {
+        if (!equalsIgnoreCase(leftString, rightString)) {
+            LOG.warn("[{}] [{}] is not equal to [{}]", stringType, leftString, rightString);
+            return false;
+        }
+        return true;
+    }
+
+    protected boolean isSecurityProfileEqualIfPresent(LegConfiguration candidate, SecurityProfile securityProfile) {
+        SecurityProfile candidateSecurityProfile = candidate.getSecurity().getProfile();
+        if (candidateSecurityProfile != null) {
+            if (!candidateSecurityProfile.equals(securityProfile)) {
+                LOG.warn("Security profile [{}] configured in Leg configuration [{}] is not equal to security profile [{}]", candidateSecurityProfile, candidate.getName(), securityProfile);
+                return false;
+            }
+            return true;
+        }
+        return true;
+    }
+
+    public SecurityProfile getHighestRankingConfiguredSecurityProfile() {
+        return securityProfileService.getHighestRankingConfiguredSecurityProfile();
     }
 
     /**
@@ -323,7 +369,9 @@ public class CachingPModeProvider extends PModeProvider {
      */
     @Override
     public String findLegName(final String agreementName, final String senderParty, final String receiverParty,
-                              final String service, final String action, final Role initiatorRole, final Role responderRole, ProcessingType processingType, String mpc) throws EbMS3Exception {
+                              final String service, final String action, final Role initiatorRole, final Role responderRole,
+                              ProcessingType processingType, String mpc, final SecurityProfile securityProfile)
+            throws EbMS3Exception {
 
         LegFilterCriteria legFilterCriteria = new LegFilterCriteria(agreementName, senderParty, receiverParty, initiatorRole, responderRole, service, action, processingType, mpc);
 
@@ -352,13 +400,37 @@ public class CachingPModeProvider extends PModeProvider {
                     .message(errorDetail)
                     .build();
         }
-
         if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
             LOG.info("Multiple matching legs found: [{}]", matchingLegs.stream().map(leg -> leg.getName()).collect(Collectors.joining(",")));
         }
 
-        Optional<LegConfiguration> selectedLeg = matchingLegs.stream().findFirst();
+        Optional<LegConfiguration> selectedLeg = getLegConfiguration(securityProfile, matchingLegs);
+
         return selectedLeg.map(LegConfiguration::getName).orElse(null);
+    }
+
+    private Optional<LegConfiguration> getLegConfiguration(SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) {
+        if (securityProfile == null) {
+            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+            if (!areMultipleLegsSupported) {
+                return matchingLegs.stream().findFirst();
+            }
+            securityProfile = securityProfileService.getHighestRankingConfiguredSecurityProfile();
+            return getLegConfigurationFromBusinessProcesses(securityProfile, matchingLegs);
+        }
+
+        return getLegConfigurationFromBusinessProcesses(securityProfile, matchingLegs);
+    }
+
+    private Optional<LegConfiguration> getLegConfigurationFromBusinessProcesses(SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) {
+        return Optional.ofNullable(matchingLegs.stream()
+                .filter(legConf -> isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
+                .findFirst()
+                .orElseThrow(() -> new ConfigurationException("No matching legConfiguration with Security Profile " + securityProfile + " found")));
+    }
+
+    private Boolean isSecurityProfileProfileEqualInsideTheLegConfiguration(SecurityProfile securityProfile, LegConfiguration legConfiguration) {
+        return legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(securityProfile);
     }
 
     /**
@@ -560,7 +632,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public String findActionName(final String action) throws EbMS3Exception {
-        for (final Action action1 : this.getConfiguration().getBusinessProcesses().getActions()) {
+        for (final Action action1 : this.doGetConfiguration().getBusinessProcesses().getActions()) {
             if (equalsIgnoreCase(action1.getValue(), action)) {
                 return action1.getName();
             }
@@ -573,7 +645,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public Mpc findMpc(final String mpcValue) throws EbMS3Exception {
-        for (final Mpc mpc : this.getConfiguration().getMpcs()) {
+        for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
             if (equalsIgnoreCase(mpc.getQualifiedName(), mpcValue)) {
                 return mpc;
             }
@@ -598,7 +670,7 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     public String findServiceName(String service, String serviceType) throws EbMS3Exception {
-        for (final Service pmodeService : this.getConfiguration().getBusinessProcesses().getServices()) {
+        for (final Service pmodeService : this.doGetConfiguration().getBusinessProcesses().getServices()) {
             if (serviceMatching(service, serviceType, pmodeService))
                 return pmodeService.getName();
         }
@@ -608,10 +680,10 @@ public class CachingPModeProvider extends PModeProvider {
                 .build();
     }
 
-    private boolean serviceMatching(String serviceValue, String serviceType, Service pmodeService) {
-        return equalsIgnoreCase(serviceValue, pmodeService.getValue())
-                &&
-                equalsIgnoreCase(trimToEmpty(serviceType), trimToEmpty(pmodeService.getServiceType()));
+    private boolean serviceMatching(String service, String serviceType, Service pmodeService) {
+        return (equalsIgnoreCase(pmodeService.getServiceType(), serviceType) ||
+                (!StringUtils.isNotEmpty(pmodeService.getServiceType()) && !StringUtils.isNotEmpty(serviceType))) &&
+                equalsIgnoreCase(pmodeService.getValue(), service);
     }
 
     @Override
@@ -624,7 +696,8 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public String findPartyName(String partyId, String partyIdType) throws EbMS3Exception {
-        for (final Party party : this.getConfiguration().getBusinessProcesses().getParties()) {
+        List<Party> parties = new ArrayList<>(this.doGetConfiguration().getBusinessProcesses().getParties());
+        for (final Party party : parties) {
             if (identifiersMatching(partyId, partyIdType, party.getIdentifiers())) {
                 return party.getName();
             }
@@ -688,8 +761,9 @@ public class CachingPModeProvider extends PModeProvider {
             return OPTIONAL_AND_EMPTY; // AgreementRef is optional
         }
 
-        for (final Agreement agreement : this.getConfiguration().getBusinessProcesses().getAgreements()) {
-            if (agreementsMatch(agreementRef, agreement)) {
+        for (final Agreement agreement : this.doGetConfiguration().getBusinessProcesses().getAgreements()) {
+            if ((StringUtils.isEmpty(agreementRef.getType()) || equalsIgnoreCase(agreement.getType(), agreementRef.getType()))
+                    && equalsIgnoreCase(agreementRef.getValue(), agreement.getValue())) {
                 return agreement.getName();
             }
         }
@@ -699,15 +773,9 @@ public class CachingPModeProvider extends PModeProvider {
                 .build();
     }
 
-    private boolean agreementsMatch(AgreementRefEntity agreementRef, Agreement agreement) {
-        return equalsIgnoreCase(agreement.getValue(), agreementRef.getValue())
-                &&
-                equalsIgnoreCase(trimToEmpty(agreement.getType()), trimToEmpty(agreementRef.getType()));
-    }
-
     @Override
     public Party getPartyByIdentifier(String partyIdentifier) {
-        for (final Party party : this.getConfiguration().getBusinessProcesses().getParties()) {
+        for (final Party party : this.doGetConfiguration().getBusinessProcesses().getParties()) {
             final List<Identifier> identifiers = party.getIdentifiers();
             for (Identifier identifier : identifiers) {
                 if (equalsIgnoreCase(identifier.getPartyId(), partyIdentifier)) {
@@ -721,7 +789,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public Party getSenderParty(final String pModeKey) {
         final String partyKey = this.getSenderPartyNameFromPModeKey(pModeKey);
-        for (final Party party : this.getConfiguration().getBusinessProcesses().getParties()) {
+        for (final Party party : this.doGetConfiguration().getBusinessProcesses().getParties()) {
             if (equalsIgnoreCase(party.getName(), partyKey)) {
                 return party;
             }
@@ -739,21 +807,48 @@ public class CachingPModeProvider extends PModeProvider {
         throw new ConfigurationException("No matching receiver party found with name: " + partyKey);
     }
 
-    @Override
+    /**
+     * Removes party from the list of responderParties from all processes->responderParties
+     */
     public synchronized void removeReceiverParty(String partyName) {
+        //Removes party from the list of responderParties from all processes->responderParties
         final List<Process> allProcesses = findAllProcesses();
         for (Process process : allProcesses) {
             final Party removedParty = process.removeResponder(partyName);
             if (removedParty != null) {
-                LOG.info("Removed party [{}] from process [{}] ->responderParties [{}]", partyName, process.getName());
+                LOG.info("Removed party [{}] from process [{}] ->responderParties", partyName, process.getName());
             }
         }
     }
 
-    @Override
-    public synchronized Party removeParty(String partyName) {
+    /**
+     * Removes party from the list of initiatorParties from all processes->initiatorParties
+     */
+    public synchronized void removeInitiatorParty(String partyName) {
+        //Removes party from the list of initiatorParties from all processes->initiatorParties
+        final List<Process> allProcesses = findAllProcesses();
+        for (Process process : allProcesses) {
+            final Party removedParty = process.removeInitiator(partyName);
+            if (removedParty != null) {
+                LOG.info("Removed party [{}] from process [{}] -> initiatorParties", partyName, process.getName());
+            }
+        }
+    }
+
+    protected synchronized Party removeParty(String partyName) {
+        Party party = doRemoveParty(partyName);
+        if (party == null) {
+            LOG.info("Could not remove party [{}]", partyName);
+            return null;
+        }
+        removeReceiverParty(partyName);
+        removeInitiatorParty(partyName);
+        return party;
+    }
+
+    private Party doRemoveParty(String partyName) {
         //remove from businessProcesses->parties
-        final List<Party> partyList = this.getConfiguration().getBusinessProcesses().getParties();
+        final List<Party> partyList = this.doGetConfiguration().getBusinessProcesses().getParties();
         final Iterator<Party> partyIterator = partyList.iterator();
         while (partyIterator.hasNext()) {
             Party party = partyIterator.next();
@@ -763,6 +858,7 @@ public class CachingPModeProvider extends PModeProvider {
                 return party;
             }
         }
+        LOG.debug("Could not find party [{}] to remove in the party list: businessProcesses->parties", partyName);
         return null;
     }
 
@@ -772,7 +868,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public Party getPartyByName(final String partyName) {
         LOG.debug("Finding party by name [{}]", partyName);
-        for (final Party party : this.getConfiguration().getBusinessProcesses().getParties()) {
+        for (final Party party : this.doGetConfiguration().getBusinessProcesses().getParties()) {
             if (equalsIgnoreCase(party.getName(), partyName)) {
                 LOG.debug("Found party by name [{}]", partyName);
                 return party;
@@ -785,7 +881,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public Service getService(final String pModeKey) {
         final String serviceKey = this.getServiceNameFromPModeKey(pModeKey);
-        for (final Service service : this.getConfiguration().getBusinessProcesses().getServices()) {
+        for (final Service service : this.doGetConfiguration().getBusinessProcesses().getServices()) {
             if (equalsIgnoreCase(service.getName(), serviceKey)) {
                 return service;
             }
@@ -796,7 +892,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public Action getAction(final String pModeKey) {
         final String actionKey = this.getActionNameFromPModeKey(pModeKey);
-        for (final Action action : this.getConfiguration().getBusinessProcesses().getActions()) {
+        for (final Action action : this.doGetConfiguration().getBusinessProcesses().getActions()) {
             if (equalsIgnoreCase(action.getName(), actionKey)) {
                 return action;
             }
@@ -807,7 +903,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public Agreement getAgreement(final String pModeKey) {
         final String agreementKey = this.getAgreementRefNameFromPModeKey(pModeKey);
-        for (final Agreement agreement : this.getConfiguration().getBusinessProcesses().getAgreements()) {
+        for (final Agreement agreement : this.doGetConfiguration().getBusinessProcesses().getAgreements()) {
             if (equalsIgnoreCase(agreement.getName(), agreementKey)) {
                 return agreement;
             }
@@ -815,10 +911,9 @@ public class CachingPModeProvider extends PModeProvider {
         throw new ConfigurationException("no matching agreement found with name: " + agreementKey);
     }
 
-    @Override
-    public LegConfiguration getLegConfiguration(final String pModeKey) {
+    private LegConfiguration getLegConfigurationWithoutMultipleLegsSupport(final String pModeKey) {
         final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
-        for (final LegConfiguration legConfiguration : this.getConfiguration().getBusinessProcesses().getLegConfigurations()) {
+        for (final LegConfiguration legConfiguration : this.doGetConfiguration().getBusinessProcesses().getLegConfigurations()) {
             if (equalsIgnoreCase(legConfiguration.getName(), legKey)) {
                 return legConfiguration;
             }
@@ -827,8 +922,80 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
+    public LegConfiguration getLegConfiguration(final String pModeKey, SecurityProfile securityProfile) {
+        if (securityProfile == null) {
+            return getLegConfigurationWithoutMultipleLegsSupport(pModeKey);
+        }
+
+        final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
+        return this.getConfiguration().getBusinessProcesses().getLegConfigurations().stream()
+                .filter(legConf -> equalsIgnoreCase(legConf.getName(), legKey) && isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
+                .findFirst()
+                .orElseThrow(() -> new ConfigurationException("No matching legConfiguration found with name: " + legKey + " and with security profile: " + securityProfile));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
+        LegConfiguration legConfiguration;
+        final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
+        if (areMultipleLegsSupported) {
+            legConfiguration = getLegConfigurationForMultipleLegsSupport(pModeKey);
+        } else {
+            legConfiguration = getLegConfigurationWithoutMultipleLegsSupport(pModeKey);
+            LOG.info("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+        }
+        return legConfiguration;
+    }
+
+    /**
+     * Returns the LegConfiguration for the case when multiple legs support is enabled(in PMode there are multiple legs defined
+     * with the same configuration but with different Security Profiles) and also in domibus.properties there are multiple
+     * Security Profiles defined
+     *
+     * @param pModeKey the PModeKey used to identify the process
+     * @return the determined LegConfiguration when multiple legs support with same configuration but different Security Profile is enabled
+     * @throws SecurityProfileException thrown if no Security Profile can be determined based on the current configuration from domibus.properties
+     */
+    private LegConfiguration getLegConfigurationForMultipleLegsSupport(String pModeKey) throws SecurityProfileException {
+        boolean legacySingleAliasKeystore = securityProfileService.isLegacySingleAliasKeystoreDefined();
+        SecurityProfile determinedSecurityProfile;
+        LegConfiguration legConfiguration;
+
+        if (legacySingleAliasKeystore) {
+            throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
+                    "No Security profile is defined in domibus.properties. Instead, a legacy certificate alias is present.");
+        }
+
+        //get the list of defined SecurityProfiles from domibus.properties
+        List<SecurityProfile> definedSecurityProfiles = securityProfileService.getDefinedSecurityProfiles();
+        int noOfDefinedSecurityProfiles = definedSecurityProfiles.size();
+        if (noOfDefinedSecurityProfiles == 0) {
+            throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
+                    "No Security profile is defined in domibus.properties");
+        }
+        if (noOfDefinedSecurityProfiles == 1) {
+            determinedSecurityProfile = definedSecurityProfiles.get(0);
+            legConfiguration = getLegConfiguration(pModeKey, determinedSecurityProfile);
+            LOG.info("Found leg [{}] for PMode key [{}] and Security Profile: [{}]", legConfiguration.getName(), pModeKey, determinedSecurityProfile.getProfile());
+
+            return legConfiguration;
+        }
+
+        LOG.info("Handling the case of Multiple Legs with the same configuration but different Security Profiles");
+        List<SecurityProfile> securityProfilesOrderList = securityProfileService.getSecurityProfilesPriorityList();
+        determinedSecurityProfile = securityProfileService.getTheHighestRankingDefinedSecurityProfile(definedSecurityProfiles, securityProfilesOrderList);
+        legConfiguration = getLegConfiguration(pModeKey, determinedSecurityProfile);
+        LOG.info("Found leg [{}] for PMode key [{}] and Security Profile: [{}]", legConfiguration.getName(), pModeKey, determinedSecurityProfile.getProfile());
+
+        return legConfiguration;
+    }
+
+    @Override
     public boolean isMpcExistant(final String mpc) {
-        for (final Mpc mpc1 : this.getConfiguration().getMpcs()) {
+        for (final Mpc mpc1 : this.doGetConfiguration().getMpcs()) {
             if (equalsIgnoreCase(mpc1.getName(), mpc)) {
                 return true;
             }
@@ -838,7 +1005,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public int getRetentionDownloadedByMpcName(final String mpcName) {
-        for (final Mpc mpc1 : this.getConfiguration().getMpcs()) {
+        for (final Mpc mpc1 : this.doGetConfiguration().getMpcs()) {
             if (equalsIgnoreCase(mpc1.getName(), mpcName)) {
                 return mpc1.getRetentionDownloaded();
             }
@@ -863,7 +1030,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public int getRetentionUndownloadedByMpcName(final String mpcName) {
-        for (final Mpc mpc1 : this.getConfiguration().getMpcs()) {
+        for (final Mpc mpc1 : this.doGetConfiguration().getMpcs()) {
             if (equalsIgnoreCase(mpc1.getName(), mpcName)) {
                 return mpc1.getRetentionUndownloaded();
             }
@@ -898,6 +1065,30 @@ public class CachingPModeProvider extends PModeProvider {
         return -1;
     }
 
+    @Override
+    public int getRetentionSentSuccessByMpcURI(final String mpcURI) {
+        Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
+        if (mpc.isPresent()) {
+            return mpc.get().getRetentionSentSuccess();
+        }
+
+        LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for acknowledged messages.", mpcURI);
+
+        return -1;
+    }
+
+    @Override
+    public int getRetentionSentFailureByMpcURI(final String mpcURI) {
+        Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
+        if (mpc.isPresent()) {
+            return mpc.get().getRetentionSentFailure();
+        }
+
+        LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for sent failure messages.", mpcURI);
+
+        return -1;
+    }
+
     public int getMetadataRetentionOffsetByMpcURI(String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
         if (mpc.isPresent()) {
@@ -910,7 +1101,7 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     private Optional<Mpc> findMpcByQualifiedName(String mpcURI) {
-        Set<Mpc> mpcSet = getConfiguration().getMpcs();
+        Set<Mpc> mpcSet = doGetConfiguration().getMpcs();
         if (CollectionUtils.isNotEmpty(mpcSet)) {
             return mpcSet.stream()
                     .filter(mpc -> equalsIgnoreCase(mpc.getQualifiedName(), mpcURI))
@@ -921,7 +1112,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public boolean isDeleteMessageMetadataByMpcURI(final String mpcURI) {
-        for (final Mpc mpc1 : this.getConfiguration().getMpcs()) {
+        for (final Mpc mpc1 : this.doGetConfiguration().getMpcs()) {
             if (equalsIgnoreCase(mpc1.getQualifiedName(), mpcURI)) {
                 LOG.debug("Found MPC with name [{}] and isDeleteMessageMetadata [{}]", mpc1.getName(), mpc1.isDeleteMessageMetadata());
                 return mpc1.isDeleteMessageMetadata();
@@ -933,7 +1124,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public int getRetentionMaxBatchByMpcURI(final String mpcURI, final int maxValue) {
-        for (final Mpc mpc1 : this.getConfiguration().getMpcs()) {
+        for (final Mpc mpc1 : this.doGetConfiguration().getMpcs()) {
             if (equalsIgnoreCase(mpc1.getQualifiedName(), mpcURI)) {
                 int maxBatch = mpc1.getMaxBatchDelete();
                 LOG.debug("Found MPC with name [{}] and maxBatchDelete [{}]", mpc1.getName(), maxBatch);
@@ -953,7 +1144,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public List<String> getMpcList() {
         final List<String> result = new ArrayList<>();
-        for (final Mpc mpc : this.getConfiguration().getMpcs()) {
+        for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
             result.add(mpc.getName());
         }
         return result;
@@ -962,7 +1153,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public List<String> getMpcURIList() {
         final List<String> result = new ArrayList<>();
-        for (final Mpc mpc : this.getConfiguration().getMpcs()) {
+        for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
             result.add(mpc.getQualifiedName());
         }
         return result;
@@ -970,7 +1161,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public Role getBusinessProcessRole(String roleValue) throws EbMS3Exception {
-        for (Role role : this.getConfiguration().getBusinessProcesses().getRoles()) {
+        for (Role role : this.doGetConfiguration().getBusinessProcesses().getRoles()) {
             if (equalsIgnoreCase(role.getValue(), roleValue)) {
                 LOG.debug("Found role [{}]", roleValue);
                 return role;
@@ -998,25 +1189,29 @@ public class CachingPModeProvider extends PModeProvider {
             this.pullProcessByMpcCache.clear();
             this.pullProcessesByInitiatorCache.clear();
 
-            if (CollectionUtils.isNotEmpty(pModeEventListeners)) {
-                //we call the pmode event listeners
-                pModeEventListeners.stream().forEach(pModeEventListener -> {
-                    try {
-                        pModeEventListener.onRefreshPMode();
-                    } catch (Exception e) {
-                        LOG.error("Error in PMode event listener [{}]: onRefreshPMode", pModeEventListener.getName(), e);
-                    }
-                });
-            }
+            notifyListeners();
 
             //add here a listener when clearing the pmode cache
             this.init(); //reloads the config
         }
     }
 
+    private void notifyListeners() {
+        if (CollectionUtils.isNotEmpty(pModeEventListeners)) {
+            //we call the pmode event listeners
+            pModeEventListeners.stream().forEach(pModeEventListener -> {
+                try {
+                    pModeEventListener.onRefreshPMode();
+                } catch (Exception e) {
+                    LOG.error("Error in PMode event listener [{}]: onRefreshPMode", pModeEventListener.getName(), e);
+                }
+            });
+        }
+    }
+
     @Override
     public boolean hasLegWithSplittingConfiguration() {
-        final BusinessProcesses businessProcesses = getConfiguration().getBusinessProcesses();
+        final BusinessProcesses businessProcesses = doGetConfiguration().getBusinessProcesses();
         final Set<eu.domibus.common.model.configuration.LegConfiguration> legConfigurations = businessProcesses.getLegConfigurations();
         if (org.apache.commons.collections4.CollectionUtils.isEmpty(legConfigurations)) {
             LOG.debug("No splitting configuration found: no legs found");
@@ -1036,7 +1231,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED)
-    public List<ValidationIssue> updatePModes(final byte[] bytes, String description) throws XmlProcessingException, PModeValidationException {
+    public List<ValidationIssue> updatePModes(final byte[] bytes, String description) throws XmlProcessingException, PModeException {
         return super.updatePModes(bytes, description);
     }
 
@@ -1045,7 +1240,7 @@ public class CachingPModeProvider extends PModeProvider {
         List<Process> allProcesses = findAllProcesses();
         List<Process> result = new ArrayList<>();
         for (Process process : allProcesses) {
-            boolean pullProcess = isPullProcess(process);
+            boolean pullProcess = pModeValidationHelper.isPullProcess(process);
             if (!pullProcess) {
                 continue;
             }
@@ -1067,11 +1262,39 @@ public class CachingPModeProvider extends PModeProvider {
         return result;
     }
 
-    protected boolean isPullProcess(Process process) {
-        if (process.getMepBinding() == null) {
-            return false;
+    /**
+     * Calls a method that tries to persist the pMode by using optimistic locking; needed for synchronization between nodes in the cluster
+     * If more than one node tries to add some parties, the last one overrites the parties added by others
+     *
+     * @param method a method that persists the pMode
+     * @return number of attempts
+     * @throws EbMS3Exception
+     */
+    public int synchronizedCall(CallableMethod method) throws EbMS3Exception {
+        synchronized (configurationLock) {
+            int maxAttempts = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PMODE_UPDATE_LOCK_OPTIMISTIC_ATTEMPTS_MAX);
+            // always try at least once
+            maxAttempts = maxAttempts <= 0 ? 1 : maxAttempts;
+
+            for (int attemptNo = 0; attemptNo < maxAttempts; attemptNo++) {
+                try {
+                    LOG.trace("Executing method [{}] at attempt no [{}]", method.getClass(), attemptNo);
+
+                    method.execute();
+
+                    LOG.trace("Executed method [{}] at attempt no [{}]", method.getClass(), attemptNo);
+                    return attemptNo;
+                } catch (OptimisticLockException | ObjectOptimisticLockingFailureException ex) {
+                    // checks here to avoid unnecessary refresh
+                    if (attemptNo == maxAttempts - 1) {
+                        throw new DomibusSynchronizationException("Could not persist pMode after " + maxAttempts + " retrials", ex);
+                    }
+                    LOG.warn("Could not execute [{}] due to conflict (optimistic locking failed); retrying [{}] time...", method.getClass(), attemptNo + 1, ex);
+                    refresh();
+                }
+            }
+            throw new DomibusSynchronizationException("Could not persist pMode after " + maxAttempts + " attempts");
         }
-        return StringUtils.equals(MessageExchangePattern.ONE_WAY_PULL.getUri(), process.getMepBinding().getValue());
     }
 
     protected boolean hasLeg(Process process, String legName) {
@@ -1112,7 +1335,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public List<Process> findAllProcesses() {
         try {
-            return Lists.newArrayList(getConfiguration().getBusinessProcesses().getProcesses());
+            return Lists.newArrayList(doGetConfiguration().getBusinessProcesses().getProcesses());
         } catch (IllegalArgumentException e) {
             return Lists.newArrayList();
         }
@@ -1121,7 +1344,9 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public List<Party> findAllParties() {
         try {
-            return Lists.newArrayList(getConfiguration().getBusinessProcesses().getParties());
+            List<Party> parties = doGetConfiguration().getBusinessProcesses().getParties();
+            parties.sort(Comparator.comparing(Party::isDynamic));
+            return Lists.newArrayList(parties);
         } catch (IllegalArgumentException e) {
             return Lists.newArrayList();
         }
@@ -1172,7 +1397,7 @@ public class CachingPModeProvider extends PModeProvider {
 
 
     protected List<Process> filterProcessesByMep(final List<MessageExchangePattern> meps) {
-        List<Process> processes = this.getConfiguration().getBusinessProcesses().getProcesses();
+        List<Process> processes = this.doGetConfiguration().getBusinessProcesses().getProcesses();
         processes = processes.stream().filter(process -> isMEPMatch(process, meps)).collect(Collectors.toList());
 
         return processes;
@@ -1200,7 +1425,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public String getPartyIdType(String partyIdentifier) {
-        for (Party party : getConfiguration().getBusinessProcesses().getParties()) {
+        for (Party party : doGetConfiguration().getBusinessProcesses().getParties()) {
             String partyIdTypeHandleParty = getPartyIdTypeHandleParty(party, partyIdentifier);
             if (partyIdTypeHandleParty != null) {
                 return partyIdTypeHandleParty;
@@ -1220,7 +1445,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public String getServiceType(String serviceValue) {
-        for (Service service : getConfiguration().getBusinessProcesses().getServices()) {
+        for (Service service : doGetConfiguration().getBusinessProcesses().getServices()) {
             if (equalsIgnoreCase(service.getValue(), serviceValue)) {
                 return service.getServiceType();
             }
@@ -1230,7 +1455,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     protected List<Process> getProcessFromService(String serviceValue) {
         List<Process> result = new ArrayList<>();
-        for (Process process : getConfiguration().getBusinessProcesses().getProcesses()) {
+        for (Process process : doGetConfiguration().getBusinessProcesses().getProcesses()) {
             for (LegConfiguration legConfiguration : process.getLegs()) {
                 if (equalsIgnoreCase(legConfiguration.getService().getValue(), serviceValue)) {
                     result.add(process);
@@ -1260,7 +1485,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Nullable
     private String getRoleHandleProcess(Process found, String roleType) {
-        for (Process process : getConfiguration().getBusinessProcesses().getProcesses()) {
+        for (Process process : doGetConfiguration().getBusinessProcesses().getProcesses()) {
             if (equalsIgnoreCase(process.getName(), found.getName())) {
                 if (roleType.equalsIgnoreCase("initiator")) {
                     return process.getInitiatorRole().getValue();
@@ -1293,7 +1518,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public LegConfigurationPerMpc getAllLegConfigurations() {
         Map<String, List<LegConfiguration>> result = new HashMap<>();
-        for (LegConfiguration legConfiguration : getConfiguration().getBusinessProcesses().getLegConfigurations()) {
+        for (LegConfiguration legConfiguration : doGetConfiguration().getBusinessProcesses().getLegConfigurations()) {
             List<LegConfiguration> legs = result.computeIfAbsent(legConfiguration.getDefaultMpc().getName(), k -> new ArrayList<>());
             legs.add(legConfiguration);
         }
@@ -1317,7 +1542,7 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public String findMpcUri(final String mpcName) throws EbMS3Exception {
-        for (final Mpc mpc : this.getConfiguration().getMpcs()) {
+        for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
             if (equalsIgnoreCase(mpc.getName(), mpcName)) {
                 return mpc.getQualifiedName();
             }
@@ -1329,7 +1554,7 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     private Agreement getAgreementRefHandleProcess(Process found) {
-        for (Process process : getConfiguration().getBusinessProcesses().getProcesses()) {
+        for (Process process : doGetConfiguration().getBusinessProcesses().getProcesses()) {
             if (equalsIgnoreCase(process.getName(), found.getName())) {
                 Agreement agreement = process.getAgreement();
                 if (agreement != null) {
@@ -1429,4 +1654,5 @@ public class CachingPModeProvider extends PModeProvider {
 
         LOG.info("Current PMode content: \n[{}]", sb);
     }
+
 }

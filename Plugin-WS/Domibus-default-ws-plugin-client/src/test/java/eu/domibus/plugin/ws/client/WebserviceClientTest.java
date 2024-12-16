@@ -8,13 +8,12 @@ import eu.domibus.plugin.ws.generated.StatusFault;
 import eu.domibus.plugin.ws.generated.WebServicePluginInterface;
 import eu.domibus.plugin.ws.generated.body.*;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.*;
 
 import javax.activation.DataHandler;
 import javax.activation.FileDataSource;
+import javax.xml.bind.JAXBElement;
+import javax.xml.namespace.QName;
 import javax.xml.ws.Holder;
 import javax.xml.ws.soap.SOAPFaultException;
 import java.io.FileNotFoundException;
@@ -23,7 +22,7 @@ import java.util.Properties;
 import java.util.UUID;
 
 import static eu.domibus.plugin.ws.client.WebserviceClient.DEFAULT_WEBSERVICE_LOCATION;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Created by muellers on 7/1/16.
@@ -71,7 +70,7 @@ public class WebserviceClientTest {
         }
     }
 
-    @BeforeClass
+    @BeforeAll
     public static void initialize() {
         DataHandler.setDataContentHandlerFactory(stream -> {
             try {
@@ -83,7 +82,7 @@ public class WebserviceClientTest {
         });
     }
 
-    @After
+    @AfterEach
     public void cleanUp() throws Exception {
         ListPendingMessagesResponse listPendingMessagesResponse = webServicePluginInterface.listPendingMessages(new ListPendingMessagesRequest());
 
@@ -91,7 +90,10 @@ public class WebserviceClientTest {
 
         for (String messageIdCurrentMessage : listPendingMessagesResponse.getMessageID()) {
             RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
-            retrieveMessageRequest.setMessageID(messageIdCurrentMessage);
+            retrieveMessageRequest.setMessageID(
+                    new JAXBElement<>(new QName("http://www.w3.org/2003/05/soap-envelope", "Body"),
+
+                            String.class, messageIdCurrentMessage));
 
             Holder<RetrieveMessageResponse> responseHolder = new Holder<>();
             Holder<Messaging> messagingHolder = new Holder<>();
@@ -100,7 +102,7 @@ public class WebserviceClientTest {
         }
     }
 
-    @Before
+    @BeforeEach
     public void prepare() throws Exception {
         sleep(5000);
         LOG.info("Prepare BackendInterface");
@@ -157,7 +159,10 @@ public class WebserviceClientTest {
 
         RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
         //the messageId has been set. In this case, only the messageID corresponding to this messageID must be downloaded
-        retrieveMessageRequest.setMessageID(messageId);
+        retrieveMessageRequest.setMessageID(
+                new JAXBElement<>(new QName("http://www.w3.org/2003/05/soap-envelope", "Body"),
+
+                        String.class, messageId));
 
         //Since this method has two return values the response objects are passed over as method parameters.
         Holder<RetrieveMessageResponse> responseHolder = new Holder<>();
@@ -199,7 +204,10 @@ public class WebserviceClientTest {
     public void testRetrieveMessage_MessageIdEmpty_SOAPFaultExpected() {
         RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
         //the messageId has been set. In this case, only the messageID corresponding to this messageID must be downloaded
-        retrieveMessageRequest.setMessageID("");
+        retrieveMessageRequest.setMessageID(
+                new JAXBElement<>(new QName("http://www.w3.org/2003/05/soap-envelope", "Body"),
+
+                        String.class, ""));
 
         //Since this method has two return values the response objects are passed over as method parameters.
         Holder<RetrieveMessageResponse> responseHolder = new Holder<>();

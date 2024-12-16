@@ -24,6 +24,7 @@ import {
 import {ServerSortableListMixin} from '../common/mixins/sortable-list.mixin';
 
 @Component({
+  // moduleId: module.id,
   templateUrl: 'properties.component.html',
   styleUrls: ['properties.component.css'],
   providers: [PropertiesService]

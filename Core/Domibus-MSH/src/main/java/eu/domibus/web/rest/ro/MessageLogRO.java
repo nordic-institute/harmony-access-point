@@ -34,6 +34,8 @@ public class MessageLogRO implements Serializable {
 
     private Date received;
 
+    private Date downloaded;
+
     private int sendAttempts;
 
     private int sendAttemptsMax;
@@ -77,8 +79,6 @@ public class MessageLogRO implements Serializable {
     private Date archived;
 
     private Date exported;
-
-    private Date downloaded;
 
     private Date acknowledged;
 

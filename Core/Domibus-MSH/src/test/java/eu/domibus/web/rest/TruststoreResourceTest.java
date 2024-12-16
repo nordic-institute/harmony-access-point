@@ -12,20 +12,19 @@ import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.csv.CsvServiceImpl;
 import eu.domibus.web.rest.error.ErrorHandlerService;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.security.KeyStore;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * @author Tiago Miguel
  * @since 3.3
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class TruststoreResourceTest {
 
     @Tested
@@ -67,19 +66,17 @@ public class TruststoreResourceTest {
     @Injectable
     CertificateHelper certificateHelper;
 
-    @Test
-    public void replaceTruststore(@Mocked Domain domain, @Injectable KeyStoreContentInfo storeInfo) {
-        final byte[] fileContent = new byte[]{1, 0, 1};
-        String filename = "filename";
-        String INIT_VALUE_TRUSTSTORE = "truststore";
+    @Injectable
+    SecurityProfileService securityProfileService;
 
+    @Test
+    public void replaceTruststore(@Injectable Domain domain, @Injectable KeyStoreContentInfo storeInfo) {
         new Expectations() {{
             domainProvider.getCurrentDomain();
             result = domain;
         }};
 
         // When
-        String pass = "pass";
         truststoreResource.doUploadStore(storeInfo);
 
         new Verifications() {{
@@ -88,8 +85,8 @@ public class TruststoreResourceTest {
     }
 
     @Test
-    public void getTrustStoreEntries(@Mocked List<TrustStoreEntry> trustStoreEntries) {
-
+    public void getTrustStoreEntries() {
+        List<TrustStoreEntry> trustStoreEntries = new ArrayList<>();
         new Expectations() {{
             multiDomainCertificateProvider.getTrustStoreEntries(domainProvider.getCurrentDomain());
             result = trustStoreEntries;
@@ -97,7 +94,7 @@ public class TruststoreResourceTest {
 
         List<TrustStoreEntry> res = truststoreResource.doGetStoreEntries();
 
-        Assert.assertEquals(trustStoreEntries, res);
+        Assertions.assertEquals(trustStoreEntries, res);
     }
 
 }

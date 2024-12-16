@@ -3,7 +3,6 @@ import {
   AfterViewInit,
   ChangeDetectorRef,
   Component,
-  OnDestroy,
   OnInit,
   TemplateRef,
   ViewChild
@@ -17,10 +16,10 @@ import {ConnectionMonitorEntry, ConnectionsMonitorService} from './support/conne
 import {ConnectionDetailsComponent} from './connection-details/connection-details.component';
 import {ApplicationContextService} from '../common/application-context.service';
 import {ComponentName} from '../common/component-name-decorator';
+import {HttpClient, HttpErrorResponse, HttpParams} from '@angular/common/http';
 import {PartyResponseRo} from '../party/support/party';
 import {MatSelectChange} from '@angular/material/select';
 import {DialogsService} from '../common/dialogs/dialogs.service';
-import {HttpClient, HttpErrorResponse, HttpParams} from '@angular/common/http';
 
 /**
  * @author Ion Perpegel
@@ -29,13 +28,14 @@ import {HttpClient, HttpErrorResponse, HttpParams} from '@angular/common/http';
  * Connections monitor form.
  */
 @Component({
+  // moduleId: module.id,
   templateUrl: 'connections.component.html',
   styleUrls: ['connections.component.css'],
   providers: [ConnectionsMonitorService]
 })
 @ComponentName('Connection Monitoring')
 export class ConnectionsComponent extends mix(BaseListComponent).with(ClientPageableListMixin)
-  implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
+  implements OnInit, AfterViewInit, AfterViewChecked {
 
   @ViewChild('rowActions') rowActions: TemplateRef<any>;
   @ViewChild('monitorStatus') monitorStatusTemplate: TemplateRef<any>;
@@ -50,7 +50,6 @@ export class ConnectionsComponent extends mix(BaseListComponent).with(ClientPage
   allDeleteHistory: boolean;
   currentSenderPartyId: any;
   sender: PartyResponseRo;
-  private refreshMonitorTimer: number;
 
   constructor(private applicationService: ApplicationContextService, private connectionsMonitorService: ConnectionsMonitorService,
               private alertService: AlertService, private changeDetector: ChangeDetectorRef,
@@ -232,8 +231,7 @@ export class ConnectionsComponent extends mix(BaseListComponent).with(ClientPage
     Object.assign(row, refreshedRow);
 
     if (row.status == 'PENDING') {
-      this.resetTimer();
-      this.refreshMonitorTimer = window.setTimeout(() => this.refreshMonitor(row), 1500);
+      window.setTimeout(() => this.refreshMonitor(row), 1500);
     }
   }
 
@@ -318,7 +316,7 @@ export class ConnectionsComponent extends mix(BaseListComponent).with(ClientPage
     try {
       let searchParams = new HttpParams();
       searchParams = searchParams.append('userMessageId', row.lastSent.messageId);
-      let result = await this.http.get<any>(ConnectionsMonitorService.TEST_SERVICE_ERRORS_URL, {params: searchParams}).toPromise();
+      let result = await this.http.get<any>(ConnectionsMonitorService.TESTING_ERRORS_URL, {params: searchParams}).toPromise();
       if (result) {
         let httpErrorResponse = new HttpErrorResponse({error: result});
         this.alertService.exception('', httpErrorResponse);
@@ -330,16 +328,5 @@ export class ConnectionsComponent extends mix(BaseListComponent).with(ClientPage
 
   anyTestable() {
     return this.rows.some(el => el.testable);
-  }
-
-  ngOnDestroy() {
-    this.resetTimer();
-  }
-
-  private resetTimer() {
-    if (this.refreshMonitorTimer) {
-      clearTimeout(this.refreshMonitorTimer);
-      this.refreshMonitorTimer = null;
-    }
   }
 }

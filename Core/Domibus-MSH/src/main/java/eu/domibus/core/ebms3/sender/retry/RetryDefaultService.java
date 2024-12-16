@@ -4,14 +4,14 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.MessagingLock;
 import eu.domibus.core.message.pull.MessagingLockDao;
 import eu.domibus.core.message.pull.PullMessageService;
+import eu.domibus.core.pmode.provider.LegConfigurationPerMpc;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -26,8 +26,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_RETRY_TIMEOUT_DELAY;
-import static java.util.concurrent.TimeUnit.MINUTES;
-import static org.apache.commons.lang3.time.DateUtils.MILLIS_PER_MINUTE;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -49,22 +47,19 @@ public class RetryDefaultService implements RetryService {
     private UserMessageLogDao userMessageLogDao;
 
     @Autowired
-    private UserMessageDao userMessageDao;
-
-    @Autowired
     private PullMessageService pullMessageService;
 
     @Autowired
     private MessagingLockDao messagingLockDao;
 
     @Autowired
-    private PModeProvider pModeProvider;
+    PModeProvider pModeProvider;
 
     @Autowired
-    private UpdateRetryLoggingService updateRetryLoggingService;
+    UpdateRetryLoggingService updateRetryLoggingService;
 
     @Autowired
-    private DateUtil dateUtil;
+    TsidUtil tsidUtil;
 
     /**
      * Tries to enqueue a message to be retried.
@@ -89,14 +84,14 @@ public class RetryDefaultService implements RetryService {
     protected void doEnqueueMessage(long messageEntityId) {
         LOG.trace("Enqueueing message for retrial with entityId [{}]", messageEntityId);
 
-        final UserMessage userMessage = userMessageDao.findByEntityId(messageEntityId);
-        if (userMessage.isSourceMessage()) {
+        final UserMessage userMessage = userMessageService.getMessageEntity(messageEntityId);
+        if(userMessage.isSourceMessage()) {
             LOG.debug("Source message [{}] not scheduled for retry.", userMessage.getMessageId());
             return;
         }
         LOG.trace("Enqueueing message for retrial [{}]", userMessage.getMessageId());
 
-        final LegConfiguration legConfiguration = updateRetryLoggingService.getLegConfiguration(userMessage);
+        final LegConfiguration legConfiguration  = updateRetryLoggingService.getLegConfiguration(userMessage);
 
         boolean invalidConfig = updateRetryLoggingService.failIfInvalidConfig(userMessage, legConfiguration);
         if (invalidConfig) {
@@ -109,25 +104,23 @@ public class RetryDefaultService implements RetryService {
             LOG.debug("Message [{}] was marked as expired", userMessage.getMessageId());
             return;
         }
-        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityIdSafely(messageEntityId);
+        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(messageEntityId);
         userMessageService.scheduleSending(userMessage, userMessageLog);
     }
 
     @Override
+    @Transactional 
     public List<Long> getMessagesNotAlreadyScheduled() {
         List<Long> result = new ArrayList<>();
 
-        int maxRetryTimeout = pModeProvider.getMaxRetryTimeout();
+        int maxRetryTimeout = getMaxRetryTimeout();
         int retryTimeoutDelay = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MSH_RETRY_TIMEOUT_DELAY);
-        LOG.trace("maxRetryTimeout [{}], retryTimeoutDelay [{}]", maxRetryTimeout, retryTimeoutDelay);
 
-        ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
+        LOG.trace("maxRetryTimeout [{}] retryTimeoutDelay [{}]", maxRetryTimeout, retryTimeoutDelay);
+        long minEntityId = createMinEntityId(maxRetryTimeout + retryTimeoutDelay);
+        long maxEntityId = getCurrentTimeMaxEntityId();
 
-        int timeOutMin = maxRetryTimeout + retryTimeoutDelay;
-        long minEntityId = dateUtil.getMinEntityId(MINUTES.toSeconds(timeOutMin));
-        long maxEntityId = dateUtil.getMaxEntityId(0);
-
-        LOG.trace("minEntityId [{}], maxEntityId [{}]", minEntityId, maxEntityId);
+        LOG.trace("minEntityId [{}] maxEntityId [{}]", minEntityId, maxEntityId);
         final List<Long> messageEntityIdsToSend = userMessageLogDao.findRetryMessages(minEntityId, maxEntityId);
         if (messageEntityIdsToSend.isEmpty()) {
             LOG.trace("No message found to be resend");
@@ -135,21 +128,7 @@ public class RetryDefaultService implements RetryService {
         }
         LOG.trace("Found messages to be send [{}]", messageEntityIdsToSend);
 
-        // START - This part should NOT be propagated to 5.2 (TSID is making the filter works correctly)
-        for (Long entityId : messageEntityIdsToSend) {
-            UserMessageLog byEntityId = userMessageLogDao.findByEntityId(entityId);
-
-            long timeout = timeOutMin * MILLIS_PER_MINUTE;
-            if ((byEntityId.getCreationTime().getTime() + timeout) > now.toInstant().toEpochMilli()) {
-                LOG.debug("Add EntityId [{}] creationTime [{}] now [{}] timeout [{} m]", entityId, byEntityId.getCreationTime().toInstant().atOffset(ZoneOffset.UTC), now, timeOutMin);
-                result.add(entityId);
-            } else {
-                LOG.debug("Ignore EntityId [{}] creationTime [{}] now [{}] timeout [{} m]", entityId, byEntityId.getCreationTime().toInstant().atOffset(ZoneOffset.UTC), now, timeOutMin);
-            }
-        }
-        // END - This part should NOT be propagated to 5.2
-
-        return result;
+        return messageEntityIdsToSend;
     }
 
     /**
@@ -166,7 +145,7 @@ public class RetryDefaultService implements RetryService {
 
 
     /**
-     * Method call by job to to expire messages that could not be delivered in the configured time range..
+     * Method call by job to expire messages that could not be delivered in the configured time range.
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -190,4 +169,40 @@ public class RetryDefaultService implements RetryService {
             pullMessageService.deleteInNewTransaction(deletedLock.getMessageId());
         }
     }
+
+    protected int getMaxRetryTimeout() {
+        final LegConfigurationPerMpc legConfigurationPerMpc = pModeProvider.getAllLegConfigurations();
+        int maxRetry = -1;
+        List<LegConfiguration> legConfigurations = new ArrayList<>();
+        legConfigurationPerMpc.entrySet().stream().forEach(r -> legConfigurations.addAll(r.getValue()));
+
+        for(LegConfiguration legConfiguration : legConfigurations) {
+            int retryTimeout = legConfiguration.getReceptionAwareness().getRetryTimeout();
+            if(maxRetry < retryTimeout) {
+                maxRetry = retryTimeout;
+            }
+        }
+
+        LOG.debug("Got max retryTimeout [{}]", maxRetry);
+        return maxRetry;
+    }
+
+    public long createMaxEntityId(int delay) {
+        final ZonedDateTime zonedDateTime = ZonedDateTime
+                .now(ZoneOffset.UTC)
+                .minusMinutes(delay);
+        return tsidUtil.zonedTimeDateToMaxTsid(zonedDateTime);
+    }
+
+    public long createMinEntityId(int delay) {
+        final ZonedDateTime zonedDateTime = ZonedDateTime
+                .now(ZoneOffset.UTC)
+                .minusMinutes(delay);
+        return tsidUtil.zonedTimeDateToTsid(zonedDateTime);
+    }
+
+    public long getCurrentTimeMaxEntityId() {
+        return createMaxEntityId(0);
+    }
+
 }

@@ -2,6 +2,10 @@ package eu.domibus.core.util;
 
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.util.FileServiceUtil;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
+import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FileUtils;
@@ -15,9 +19,6 @@ import org.springframework.stereotype.Service;
 import java.io.*;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 
 import static eu.domibus.api.exceptions.DomibusCoreErrorCode.DOM_001;
 
@@ -37,7 +38,7 @@ public class FileServiceUtilImpl implements FileServiceUtil {
         if (fileName == null) {
             return fileName;
         }
-        final String sanitizedFileName = FilenameUtils.getName(fileName);
+        final String sanitizedFileName = urlEncode(FilenameUtils.getName(fileName));
         if (StringUtils.isBlank(sanitizedFileName)) {
             LOG.warn("Unable to sanitize file name which has the value [{}]", fileName);
             return null;
@@ -60,17 +61,15 @@ public class FileServiceUtilImpl implements FileServiceUtil {
         }
     }
 
-    public byte[] getContentFromFile(String location) throws IOException {
-        File file = new File(location);
-        if (!file.exists()) {
-            throw new IOException(String.format("File with the path [%s] does not exist", location));
-        }
-        Path path = Paths.get(file.getAbsolutePath());
-        return Files.readAllBytes(path);
+    public byte[] getContentFromFile(String location, String name) throws IOException {
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+        final DomibusResource domibusResource = domibusConfigurationProvider.getResource(location, name);
+        DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
+        return domibusResourceUtil.domibusResourceToByteArray(domibusResource);
     }
 
     @Override
-    public String URLEncode(String s) {
+    public String urlEncode(String s) {
         try {
             return URLEncoder.encode(s, StandardCharsets.UTF_8.toString());
         } catch (UnsupportedEncodingException e) {
@@ -81,14 +80,15 @@ public class FileServiceUtilImpl implements FileServiceUtil {
     /**
      * Based on org.apache.commons.io.FileUtils#copyToFile(java.io.InputStream, java.io.File)
      * Remove the checks performed by the copyToFile method because under heavy load the method blocks on java.io.UnixFileSystem.getBooleanAttributes(UnixFileSystem.java:247)
+     *
      * @throws IOException
      */
     @Override
-    public int copyToFile(InputStream in, File out) throws IOException {
+    public long copyToFile(InputStream in, File out) throws IOException {
         FileUtils.forceMkdirParent(out);
         final OutputStream outputStream = new FileOutputStream(out, false);
         try {
-            return IOUtils.copy(in, outputStream);
+            return IOUtils.copyLarge(in, outputStream);
         } finally {
             //close the streams in order
             in.close();

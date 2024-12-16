@@ -2,6 +2,7 @@ package eu.domibus.core.property;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
@@ -42,6 +43,8 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusPropertyProviderImpl.class);
 
+    public static final int  DOMAIN_TITLE_MAX_LENGTH = 50;
+
     private final GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
     private final PropertyProviderDispatcher propertyProviderDispatcher;
@@ -81,13 +84,14 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
 
     @Override
     public String getProperty(String propertyName) throws DomibusPropertyException {
-        return getPropertyValue(propertyName, null);
+        Domain currentDomain = propertyProviderHelper.getCurrentDomain();
+        return getPropertyValue(propertyName, currentDomain);
     }
 
     @Override
     public String getProperty(Domain domain, String propertyName) throws DomibusPropertyException {
         if (domain == null) {
-            throw new DomibusPropertyException("Property " + propertyName + " cannot be retrieved without a domain");
+            throw new DomibusPropertyException("Cannot call method with null domain");
         }
 
         return getPropertyValue(propertyName, domain);
@@ -97,35 +101,35 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
     public Integer getIntegerProperty(String propertyName) {
         checkIntegerProperty(propertyName);
         String value = getProperty(propertyName);
-        return primitivePropertyTypesManager.getIntegerInternal(propertyName, value);
+        return primitivePropertyTypesManager.getIntegerValue(propertyName, value);
     }
 
     @Override
     public Long getLongProperty(String propertyName) {
         checkLongProperty(propertyName);
         String value = getProperty(propertyName);
-        return primitivePropertyTypesManager.getLongInternal(propertyName, value);
+        return primitivePropertyTypesManager.getLongValue(propertyName, value);
     }
 
     @Override
-    public double getDecimalProperty(String propertyName) {
+    public Double getDecimalProperty(String propertyName) {
         checkDecimalProperty(propertyName);
         String value = getProperty(propertyName);
-        return primitivePropertyTypesManager.getDecimalInternal(propertyName, value);
+        return primitivePropertyTypesManager.getDecimalValue(propertyName, value);
     }
 
     @Override
     public Boolean getBooleanProperty(String propertyName) {
         checkBooleanProperty(propertyName);
         String value = getProperty(propertyName);
-        return primitivePropertyTypesManager.getBooleanInternal(propertyName, value);
+        return primitivePropertyTypesManager.getBooleanValue(propertyName, value);
     }
 
     @Override
     public Boolean getBooleanProperty(Domain domain, String propertyName) {
         checkBooleanProperty(propertyName);
         String domainValue = getProperty(domain, propertyName);
-        return primitivePropertyTypesManager.getBooleanInternal(propertyName, domainValue);
+        return primitivePropertyTypesManager.getBooleanValue(propertyName, domainValue);
     }
 
     @Override
@@ -180,7 +184,8 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
             LOG.info("The property [{}] has already the value [{}] on domain [{}]; exiting.", propertyName, propertyValue, null);
             return;
         }
-        propertyProviderDispatcher.setInternalOrExternalProperty(null, propertyName, propertyValue, true);
+        Domain currentDomain = propertyProviderHelper.getCurrentDomain();
+        propertyProviderDispatcher.setInternalOrExternalProperty(currentDomain, propertyName, propertyValue, true);
     }
 
     @Override
@@ -285,11 +290,16 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
         return result;
     }
 
-    private String getDomainTitle(Domain domain) {
+    protected String getDomainTitle(Domain domain) {
         String domainTitle = getProperty(domain, DOMAIN_TITLE);
         if (StringUtils.isEmpty(domainTitle)) {
             domainTitle = domain.getCode();
         }
+        if ((StringUtils.length(domainTitle) > DOMAIN_TITLE_MAX_LENGTH)) {
+            LOG.warn("Cannot change domain title to [{}] because it is greater than the maximum allowed length [{}].", domainTitle, DOMAIN_TITLE_MAX_LENGTH);
+            return StringUtils.left(domainTitle,50);
+        }
+
         return domainTitle;
     }
 
