@@ -1,7 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.core.crypto.SecurityProfileHelper;
@@ -31,13 +31,13 @@ public class DynamicDiscoveryUtil {
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    protected final SecurityProfileService securityProfileService;
+    protected final SecurityProfileProvider securityProfileProvider;
     private final DomainContextProviderImpl domainContextProviderImpl;
     private final SecurityProfileHelper securityProfileHelper;
 
-    public DynamicDiscoveryUtil(DomibusPropertyProvider domibusPropertyProvider, SecurityProfileService securityProfileService, DomainContextProviderImpl domainContextProviderImpl, SecurityProfileHelper securityProfileHelper) {
+    public DynamicDiscoveryUtil(DomibusPropertyProvider domibusPropertyProvider, SecurityProfileProvider securityProfileProvider, DomainContextProviderImpl domainContextProviderImpl, SecurityProfileHelper securityProfileHelper) {
         this.domibusPropertyProvider = domibusPropertyProvider;
-        this.securityProfileService = securityProfileService;
+        this.securityProfileProvider = securityProfileProvider;
         this.domainContextProviderImpl = domainContextProviderImpl;
         this.securityProfileHelper = securityProfileHelper;
     }
@@ -62,7 +62,7 @@ public class DynamicDiscoveryUtil {
      */
     public String getAvailableTransportProfileForHighestRankingSecurityProfile(List<String> transportProfiles) {
         final Domain currentDomain = domainContextProviderImpl.getCurrentDomain();
-        List<SecurityProfile> securityProfilesPriorities = securityProfileService.getSecurityProfilesPriorityList(currentDomain);
+        List<SecurityProfile> securityProfilesPriorities = securityProfileProvider.getSecurityProfilesPriorityList(currentDomain);
         if (securityProfilesPriorities == null) {
             return getTrimmedDomibusProperty(DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4);
         }

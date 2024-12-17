@@ -96,10 +96,10 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findLegName(String agreementRef, String senderParty, String receiverParty, String service, String action,
+    public String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty, String service, String action,
                               Role initiatorRole, Role responderRole, ProcessingType processingType, String mpc, SecurityProfile securityProfile)
             throws EbMS3Exception {
-        return getCurrentPModeProvider().findLegName(agreementRef, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc, securityProfile);
+        return getCurrentPModeProvider().findLegName(mshRole, agreementRef, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc, securityProfile);
     }
 
     @Override
@@ -190,11 +190,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public LegConfiguration getLegConfiguration(String pModeKey) {
         return getCurrentPModeProvider().getLegConfiguration(pModeKey);
-    }
-
-    @Override
-    public LegConfiguration getLegConfiguration(String pModeKey, SecurityProfile securityProfile) {
-        return getCurrentPModeProvider().getLegConfiguration(pModeKey, securityProfile);
     }
 
     @Override

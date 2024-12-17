@@ -1,13 +1,18 @@
 package eu.domibus.api.pki;
 
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
-import eu.domibus.api.security.SecurityProfileException;
+
+import java.util.List;
 
 public interface SecurityProfileProvider {
 
-    SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(Domain domain, String securityProfileCode) throws PModeException;
+    SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(Domain domain, String securityProfileCode);
 
-    SecurityProfileConfiguration getSecurityProfileConfiguration(Domain domain, String securityProfileCode) throws SecurityProfileException;
+    List<SecurityProfile> getSecurityProfilesPriorityList(Domain domain);
+
+    SecurityProfile getSecurityProfileWithHighestPriority(Domain domain);
+
+    List<SecurityProfile> getDefinedSecurityProfiles(Domain currentDomain);
 }

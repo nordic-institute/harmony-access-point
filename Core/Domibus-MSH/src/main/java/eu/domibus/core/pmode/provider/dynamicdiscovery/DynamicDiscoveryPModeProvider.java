@@ -459,7 +459,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
 
         String securityProfileValue = legConfiguration.getSecurity().getSecurityProfile();
-        final SecurityProfile securityProfile = securityProfileService.getSecurityProfileByName(domainContextProvider.getCurrentDomain(), securityProfileValue);
+        final SecurityProfile securityProfile = securityProfileProvider.getSecurityProfileByName(domainContextProvider.getCurrentDomain(), securityProfileValue);
 
         if (securityProfile != null) {
             addCertificate(certificateCn, securityProfile, CertificatePurpose.SIGN, certificate);

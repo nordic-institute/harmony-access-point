@@ -130,14 +130,13 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
 
         Party initiator = pullContext.getProcess().getInitiatorParties().iterator().next();
         String initiatorName = initiator.getName();
-        SecurityProfile securityProfile = null;
+        String securityProfileValue = null;
         Set<LegConfiguration> legConfigurations = pullContext.getProcess().getLegs();
         if (legConfigurations.iterator().hasNext()) {
-            String securityProfileValue = legConfigurations.iterator().next().getSecurity().getSecurityProfile();
-            securityProfile = securityProfileService.getSecurityProfileByName(domainProvider.getCurrentDomain(), securityProfileValue);
+            securityProfileValue = legConfigurations.iterator().next().getSecurity().getSecurityProfile();
         }
 
-        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainProvider.getCurrentDomain(), securityProfile.getCode());
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainProvider.getCurrentDomain(), securityProfileValue);
         String alias = securityProfileService.getCertificateAliasForPurpose(initiatorName, securityProfileConfiguration, CertificatePurpose.SIGN);
 
         doAuthorize(signingCertificate, alias);

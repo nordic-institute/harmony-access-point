@@ -38,7 +38,7 @@ public class DomainCryptoServiceListenerImpl implements DomainCryptoServiceListe
     public void onValidateKeystore(Domain domain, KeyStore keystore) {
         LOG.info("On replacing keystore for domain [{}]", domain);
         final DomainSecurityProfileProvider domainSecurityProfileProvider = securityProfileProvider.getDomainSecurityProfileProvider(domain);
-        final List<SecurityProfileConfiguration> securityProfileAliasConfigurations = domainSecurityProfileProvider.getSecurityProfileAliasConfigurations();
+        final List<SecurityProfileConfiguration> securityProfileAliasConfigurations = domainSecurityProfileProvider.getSecurityProfileConfigurations();
         securityProfileValidatorService.validateConfiguredCertificates(securityProfileAliasConfigurations, keystore, StoreType.KEYSTORE);
 
     }

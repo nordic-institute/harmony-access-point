@@ -3,14 +3,16 @@ package eu.domibus.core.crypto;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
-import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -44,9 +46,30 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     }
 
     @Override
-    public SecurityProfileConfiguration getSecurityProfileConfiguration(Domain domain, String securityProfileCode) throws SecurityProfileException {
+    public List<SecurityProfile> getSecurityProfilesPriorityList(Domain domain) {
         final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
-        return securityProfileProvider.getSecurityProfileConfiguration(securityProfileCode);
+        return securityProfileProvider.getSecurityProfilesPriorityList();
     }
 
+    @Override
+    public SecurityProfile getSecurityProfileWithHighestPriority(Domain domain) {
+        final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
+        final List<SecurityProfile> securityProfilesPriorityList = securityProfileProvider.getSecurityProfilesPriorityList();
+        if(CollectionUtils.isEmpty(securityProfilesPriorityList)) {
+            return null;
+        }
+        //the list is already sorted by priority
+        return securityProfilesPriorityList.get(0);
+    }
+
+    @Override
+    public List<SecurityProfile> getDefinedSecurityProfiles(Domain currentDomain) {
+        final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(currentDomain);
+        return securityProfileProvider.getSecurityProfilesPriorityList();
+    }
+
+    public SecurityProfile getSecurityProfileByName(Domain currentDomain, String securityProfileValue) {
+        final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(currentDomain);
+        return securityProfileProvider.getSecurityProfileByName(securityProfileValue);
+    }
 }

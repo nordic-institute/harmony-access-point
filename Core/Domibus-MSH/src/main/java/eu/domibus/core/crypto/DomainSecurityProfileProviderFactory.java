@@ -2,6 +2,7 @@ package eu.domibus.core.crypto;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,10 +19,16 @@ public class DomainSecurityProfileProviderFactory {
     @Autowired
     SecurityProfileValidatorService securityProfileValidatorService;
 
+    @Autowired
+    DomibusPropertyProvider domibusPropertyProvider;
+
+    @Autowired
+    SecurityProfileHelper securityProfileHelper;
+
     public DomainSecurityProfileProvider domainSecurityProfileProvider(Domain domain) {
         LOG.debug("Instantiating the certificate provider for domain [{}]", domain);
 
-        final DomainSecurityProfileProvider bean = new DomainSecurityProfileProvider(domain, securityProfileService, securityProfileValidatorService);
+        final DomainSecurityProfileProvider bean = new DomainSecurityProfileProvider(domain, securityProfileService, securityProfileValidatorService, domibusPropertyProvider, securityProfileHelper);
         bean.init();
         return bean;
     }

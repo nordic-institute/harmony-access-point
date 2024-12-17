@@ -38,7 +38,7 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
     public LegConfiguration extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
         final String pModeKey = getPModeKey(securityProfile);
         setUpMessage(pModeKey);
-        return this.pModeProvider.getLegConfiguration(pModeKey, securityProfile);
+        return this.pModeProvider.getLegConfiguration(pModeKey);
     }
 
     protected String getPModeKey(SecurityProfile securityProfile) throws EbMS3Exception {

@@ -358,7 +358,7 @@ public abstract class PModeProvider {
             } else {
                 mpc = userMessage.getMpcValue();
                 LOG.debug("UserMessage mpc [{}] ", mpc);
-                leg = findLegName(agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc, securityProfile);
+                leg = findLegName(mshRole, agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc, securityProfile);
             }
             LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, service, action, mpc);
 
@@ -546,7 +546,7 @@ public abstract class PModeProvider {
 
     public abstract String findMpcUri(final String mpcName) throws EbMS3Exception;
 
-    public abstract String findLegName(String agreementRef, String senderParty, String receiverParty, String service,
+    public abstract String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty, String service,
                                        String action, Role initiatorRole, Role responderRole, ProcessingType processingType,
                                        String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
 
@@ -617,14 +617,6 @@ public abstract class PModeProvider {
      */
     public abstract LegConfiguration getLegConfiguration(String pModeKey);
 
-    /**
-     * Retrieves the LegConfiguration for a specific PModeKey and Security Profile defined in the business process
-     *
-     * @param pModeKey        the PModeKey used to identify the process
-     * @param securityProfile the Security profile defined in the process
-     * @return the determined Leg configuration
-     */
-    public abstract LegConfiguration getLegConfiguration(String pModeKey, SecurityProfile securityProfile);
 
     public abstract boolean isMpcExistant(String mpc);
 

@@ -117,7 +117,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         LOG.info("Using pmodeKey {}", pmodeKey);
 
         SecurityProfile securityProfile = securityProfileService.getSecurityProfileBasedOnWSSecurityMetadata(ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
-        LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey, securityProfile);
+        LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
 
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         try {

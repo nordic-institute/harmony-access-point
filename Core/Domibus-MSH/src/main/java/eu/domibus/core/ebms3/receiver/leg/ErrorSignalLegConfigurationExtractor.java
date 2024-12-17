@@ -49,7 +49,7 @@ public class ErrorSignalLegConfigurationExtractor extends AbstractSignalLegConfi
             refToMessageId = ebms3Messaging.getSignalMessage().getMessageInfo().getRefToMessageId();
         }
 
-        final LegConfiguration legConfiguration = this.pModeProvider.getLegConfiguration((String) pmode_key, securityProfile);
+        final LegConfiguration legConfiguration = this.pModeProvider.getLegConfiguration((String) pmode_key);
         if (legConfiguration == null) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)

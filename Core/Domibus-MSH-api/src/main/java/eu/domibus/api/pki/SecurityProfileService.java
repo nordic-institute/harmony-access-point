@@ -28,7 +28,7 @@ public interface SecurityProfileService {
 
     CertificatePurpose extractCertificatePurpose(String alias);
 
-    SecurityProfile extractSecurityProfile(Domain domain, String alias);
+    SecurityProfile extractSecurityProfile(List<SecurityProfile> securityProfiles, String alias);
 
     /**
      * Retrieves the Security Profile based on the Signature and Encryption Algorithms from the SoapMessage
@@ -48,44 +48,6 @@ public interface SecurityProfileService {
      * @return the determined Security Profile metadata
      */
     SecurityProfileMetadata getSecurityProfileMetadata(Node soapSecurityHeader) throws SecurityProfileException;
-
-    /**
-     * Returns a list of Security Profiles in the priority order specified by the domibus.security.profile.order property
-     *
-     * @return a list of ordered Security Profiles
-     */
-    List<SecurityProfile> getSecurityProfilesPriorityList(Domain domain);
-
-    List<SecurityProfileConfiguration> getSecurityProfileAliasConfigurations(Domain domain);
-
-    SecurityProfileConfiguration getDefaultRSASecurityProfileAliasConfiguration(Domain domain);
-
-    SecurityProfile getSecurityProfileByName(Domain domain, String securityProfileName);
-
-    /**
-     * Returns the Security Profiles defined in the properties file
-     *
-     * @return the list of defined Security Profiles
-     */
-    List<SecurityProfile> getDefinedSecurityProfiles(Domain domain);
-
-    /**
-     * Returns the SecurityProfile for the case when multiple legs support is enabled(in PMode there are defined
-     * multiple legs with the same configuration but with different Security Profiles) and in the properties file there are multiple
-     * Security Profiles defined as well
-     *
-     * @throws SecurityProfileException thrown if no Security Profile can be determined based on the current configuration from domibus.properties
-     *
-     * @return the determined SecurityProfile when multiple legs support with same configuration but different Security Profiles is enabled
-     */
-    SecurityProfile determineSecurityProfileForMultipleLegsSupport(Domain domain) throws SecurityProfileException;
-
-    /**
-     * Returns true if at least one Security Profile is defined in the properties file
-     *
-     * @return true if at least one Security Profile is defined the properties file
-     */
-    Boolean areSecurityProfilesConfigured(Domain domain);
 
     /**
      * Returns true if a keystore legacy alias is defined in the properties file

@@ -114,6 +114,8 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         userMessageLog.setFailed(null);
         userMessageLog.setNextAttempt(currentDate);
 
+
+
         Integer newMaxAttempts = computeNewMaxAttempts(userMessageLog);
         LOG.debug("Increasing the max attempts for message [{}] from [{}] to [{}]", messageId, userMessageLog.getSendAttemptsMax(), newMaxAttempts);
         userMessageLog.setSendAttemptsMax(newMaxAttempts);

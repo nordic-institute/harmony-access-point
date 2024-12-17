@@ -4,7 +4,7 @@ import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
-import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
@@ -119,6 +119,9 @@ public class MSHDispatcherTest {
     @Injectable
     SecurityProfileServiceImpl securityProfileService;
 
+    @Injectable
+    SecurityProfileProvider securityProfileProvider;
+
     @Tested
     MSHDispatcher mshDispatcher;
 
@@ -155,7 +158,7 @@ public class MSHDispatcherTest {
             result = cacheable;
 
             Security security = legConfiguration.getSecurity();
-            securityProfileService.getSecurityProfileConfiguration(domain, security.getSecurityProfile());
+            securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domain, security.getSecurityProfile());
             result = securityProfileConfiguration;
 
             dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
@@ -200,7 +203,7 @@ public class MSHDispatcherTest {
             result = domain;
 
             Security security = legConfiguration.getSecurity();
-            securityProfileService.getSecurityProfileConfiguration(domain, security.getSecurityProfile());
+            securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domain, security.getSecurityProfile());
             result = securityProfileConfiguration;
 
             dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
