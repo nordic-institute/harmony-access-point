@@ -301,7 +301,7 @@ public class PartInfoServiceImpl implements PartInfoService {
 
     @Override
     public void deleteAllPayloadFromFileSystem(List<DatabasePartition> toDeletePartition) {
-        LOG.debug("delete All Payload From File System");
+        LOG.debug("delete All Payload From partitions [{}] present in the File System", toDeletePartition);
 
         DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
         if (domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
@@ -318,6 +318,10 @@ public class PartInfoServiceImpl implements PartInfoService {
 
     @Override
     public void movePayloadTempFiles(List<PartInfo> partInfos, long userMessageEntityId) {
+        if(CollectionUtils.isEmpty(partInfos)) {
+            LOG.debug("No payload for userMessageEntityId [{}]", userMessageEntityId);
+            return;
+        }
         DomibusPayloadManagerSpi payloadManager = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
         if (payloadManager.arePayloadsStoredInDomibusDatabase()) {
             LOG.info("Payloads are not from file system");
