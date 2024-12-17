@@ -23,6 +23,7 @@ import eu.domibus.common.model.configuration.*;
 import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
+import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
@@ -635,6 +636,27 @@ public abstract class PModeProvider {
      * @return the determined Leg configuration
      */
     public abstract LegConfiguration getLegConfiguration(String pModeKey, SecurityProfile securityProfile);
+
+    public LegConfiguration getLegConfiguration(UserMessage userMessage, MSHRole role) {
+        String pModeKey;
+        LegConfiguration legConfiguration = null;
+        final String messageId = userMessage.getMessageId();
+        try {
+            pModeKey = findUserMessageExchangeContext(userMessage, role).getPmodeKey();
+        } catch (EbMS3Exception e) {
+            LOG.debug("PMode key not found for message: [{}]", messageId, e);
+            return null;
+        }
+        LOG.debug("PMode key found: [{}]", pModeKey);
+
+        try {
+            legConfiguration = getLegConfiguration(pModeKey);
+            LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+        } catch (ConfigurationException e) {
+            LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
+        }
+        return legConfiguration;
+    }
 
     public abstract boolean isMpcExistant(String mpc);
 
