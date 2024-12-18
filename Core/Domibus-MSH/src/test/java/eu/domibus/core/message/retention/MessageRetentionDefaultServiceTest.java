@@ -24,6 +24,7 @@ import javax.jms.Queue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static eu.domibus.core.message.retention.PartitionService.DEFAULT_PARTITION;
 import static eu.domibus.jms.spi.InternalJMSConstants.RETENTION_MESSAGE_QUEUE;
@@ -89,9 +90,9 @@ public class MessageRetentionDefaultServiceTest {
                 DB_PARTITION_UNTIL_NOW_MINUS_1H
         );
 
-        List<String> expiredPartitionNames = new ArrayList<>();
-        expiredPartitionNames.add("P123");
-        expiredPartitionNames.add("SYS_P111");
+        List<DatabasePartition> expiredPartitionNames = new ArrayList<>();
+        expiredPartitionNames.add(new DatabasePartition("P123", 1L));
+        expiredPartitionNames.add(new DatabasePartition("SYS_P111", 2L));
 
         List<String> emptyPartitions = new ArrayList<>();
         emptyPartitions.add("P123");
@@ -115,7 +116,7 @@ public class MessageRetentionDefaultServiceTest {
             retentionPartitionsService.getExpiredPartitionNames(allPartitionNames);
             result = expiredPartitionNames;
 
-            messageRetentionDefaultService.getEmptyPartitionNames(expiredPartitionNames);
+            messageRetentionDefaultService.getEmptyPartitionNames(expiredPartitionNames.stream().map(DatabasePartition::getPartitionName).collect(Collectors.toList()));
             result = emptyPartitions;
         }};
 

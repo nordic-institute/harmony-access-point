@@ -10,6 +10,7 @@ import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.spring.SpringContextProvider;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -32,7 +33,12 @@ import javax.activation.DataHandler;
 import javax.activation.DataSource;
 import javax.crypto.Cipher;
 import javax.mail.util.ByteArrayDataSource;
+import java.io.IOException;
 import java.io.InputStream;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -62,13 +68,21 @@ public class PartInfoServiceImpl implements PartInfoService {
     private final DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     protected final PayloadPersistenceHelper payloadPersistenceHelper;
+    private final TsidUtil tsidUtil;
 
-    public PartInfoServiceImpl(PartInfoDao partInfoDao, DomainContextProvider domainContextProvider, DomibusPropertyProvider domibusPropertyProvider, DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider, PayloadPersistenceHelper payloadPersistenceHelper) {
+    public PartInfoServiceImpl(
+            PartInfoDao partInfoDao,
+            DomainContextProvider domainContextProvider,
+            DomibusPropertyProvider domibusPropertyProvider,
+            DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider,
+            PayloadPersistenceHelper payloadPersistenceHelper,
+            TsidUtil tsidUtil) {
         this.partInfoDao = partInfoDao;
         this.domainContextProvider = domainContextProvider;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusPayloadManagerSpiProvider = domibusPayloadManagerSpiProvider;
         this.payloadPersistenceHelper = payloadPersistenceHelper;
+        this.tsidUtil = tsidUtil;
     }
 
     @Override
@@ -283,6 +297,83 @@ public class PartInfoServiceImpl implements PartInfoService {
 
         DataSource dataSource = new AutoCloseDataSource(partInfo.getFileName(), partInfo.getMime(), inputStream);
         createPayloadDataHandler(partInfo, dataSource);
+    }
+
+    @Override
+    public void deleteAllPayloadFromFileSystem(List<DatabasePartition> toDeletePartition) {
+        LOG.debug("delete All Payload From partitions [{}] present in the File System", toDeletePartition);
+
+        DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+        if (domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
+            LOG.info("Payloads are not from file system");
+            return;
+        }
+        Domain currentDomain = domainContextProvider.getCurrentDomain();
+        for (DatabasePartition databasePartition : toDeletePartition) {
+            String payloadFolder = getPayloadFolder(databasePartition.getHighValue());
+            //All payload are saved in a unique folder per hour similar to the partition segregation.
+            domibusPayloadManagerSpiForCurrentDomain.deleteFolder(currentDomain.getCode(), payloadFolder);
+        }
+    }
+
+    @Override
+    public void movePayloadTempFiles(List<PartInfo> partInfos, long userMessageEntityId) {
+        if(CollectionUtils.isEmpty(partInfos)) {
+            LOG.debug("No payload for userMessageEntityId [{}]", userMessageEntityId);
+            return;
+        }
+        DomibusPayloadManagerSpi payloadManager = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+        if (payloadManager.arePayloadsStoredInDomibusDatabase()) {
+            LOG.info("Payloads are not from file system");
+            return;
+        }
+        Domain currentDomain = domainContextProvider.getCurrentDomain();
+
+        for (PartInfo partInfo : partInfos) {
+            if (StringUtils.isNotBlank(partInfo.getTempFileName())) {
+                String payloadFolder = getPayloadFolder(userMessageEntityId);
+                try {
+                    partInfo.getPayloadDatahandler().getInputStream().close();
+                } catch (IOException e) {
+                    LOG.error("Could not move file temp file [{}] to folder [{}]", partInfo, payloadFolder, e);
+                    continue;
+                }
+
+                String absolutePayloadLocation = payloadManager.moveFileToFolder(currentDomain.getCode(), partInfo.getTempFileName(), payloadFolder);
+                partInfo.setFileName(absolutePayloadLocation);
+                partInfo.setTempFileName(StringUtils.EMPTY);
+            }
+        }
+    }
+
+    @Override
+    public String getPayloadFolder(long userMessageEntityId) {
+        ZonedDateTime currentDate;
+        Long dateFromTsid = tsidUtil.getDateFromTsid(userMessageEntityId);
+        Date date = new Date(dateFromTsid);
+        Instant instant = date.toInstant();
+        currentDate = ZonedDateTime.ofInstant(instant, ZoneOffset.UTC);
+
+        return getPayloadFolder(currentDate) + "/";
+    }
+
+    @Override
+    public String getPayloadFolder(ZonedDateTime currentDate) {
+        return currentDate.getYear() + "/" +
+                padLeft(currentDate.getMonthValue()) + "/" +
+                padLeft(currentDate.getDayOfMonth()) + "_" +
+                padLeft(currentDate.getHour());
+    }
+
+    /**
+     * 1  -> 01
+     * 12 -> 12
+     *
+     * @param i could be a month, day or hour
+     * @return {@param i} left padded with '0'
+     */
+    protected String padLeft(int i) {
+        return StringUtils.leftPad(i + "", 2, "0");
     }
 
     private void createPayloadDataHandler(PartInfo partInfo, DataSource fsDataSource) {

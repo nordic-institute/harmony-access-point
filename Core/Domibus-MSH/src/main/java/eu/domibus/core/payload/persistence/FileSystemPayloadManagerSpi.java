@@ -6,12 +6,12 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.payload.DomibusPayloadException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
+import eu.domibus.core.spi.payload.DomibusPayloadSpiException;
 import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.*;
@@ -27,9 +27,11 @@ public class FileSystemPayloadManagerSpi implements DomibusPayloadManagerSpi {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FileSystemPayloadManagerSpi.class);
 
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
+    public FileSystemPayloadManagerSpi(DomibusPropertyProvider domibusPropertyProvider) {
+        this.domibusPropertyProvider = domibusPropertyProvider;
+    }
 
     @Override
     public void initialize(String domain) {
@@ -100,7 +102,7 @@ public class FileSystemPayloadManagerSpi implements DomibusPayloadManagerSpi {
         }
     }
 
-    private File getPayloadStorageDirectory(String domain) {
+    protected File getPayloadStorageDirectory(String domain) {
         final Domain domainInstance = new Domain(domain, domain);
         final String location = domibusPropertyProvider.getProperty(domainInstance, DOMIBUS_ATTACHMENT_STORAGE_LOCATION);
         if (StringUtils.isBlank(location)) {
@@ -108,7 +110,7 @@ public class FileSystemPayloadManagerSpi implements DomibusPayloadManagerSpi {
             return null;
         }
 
-        LOG.info("Initializing payload storage directory [" + location + "]");
+        LOG.info("Initializing payload storage directory [{}]", location);
         Path path = createOrGetLocation(location);
         if (path == null) {
             throw new DomibusPayloadException("There was an error initializing the payload folder, so Domibus will be using the database");
@@ -150,5 +152,31 @@ public class FileSystemPayloadManagerSpi implements DomibusPayloadManagerSpi {
             LOG.warn(WarningUtil.warnOutput("The temporary payload folder " + payloadPath.toAbsolutePath() + " has been selected!"));
         }
         return payloadPath;
+    }
+
+    @Override
+    public void deleteFolder(String currentDomain, String absoluteFolderLocation) {
+        String absolutePayloadLocation = getAbsolutePayloadLocation(currentDomain, absoluteFolderLocation);
+        LOG.info("Delete folder [{}]", absolutePayloadLocation);
+        try {
+            FileUtils.deleteDirectory(new File(absolutePayloadLocation));
+        } catch (IOException e) {
+            LOG.error("Folder could not be deleted [{}]", absolutePayloadLocation, e);
+        }
+    }
+
+    @Override
+    public String moveFileToFolder(String currentDomain, String tempPayloadFile, String payloadFolder) {
+        File srcFile = new File(tempPayloadFile);
+        String absolutePayloadLocation = getAbsolutePayloadLocation(currentDomain, payloadFolder + srcFile.getName());
+        try {
+            File destFile = new File(absolutePayloadLocation);
+            FileUtils.forceMkdir(destFile.getParentFile());
+
+            FileUtils.moveFile(srcFile, destFile);
+        } catch (IOException e) {
+            throw new DomibusPayloadSpiException("Could not move file from [" + tempPayloadFile + "] to [" + absolutePayloadLocation + "]", e);
+        }
+        return absolutePayloadLocation;
     }
 }

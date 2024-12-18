@@ -4,6 +4,7 @@ import eu.domibus.api.model.DatabasePartition;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
@@ -18,6 +19,7 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.stereotype.Service;
 
@@ -62,6 +64,8 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
 
     protected final PartitionService partitionService;
 
+    private final PartInfoService partInfoService;
+
     public MessageRetentionPartitionsService(PModeProvider pModeProvider,
                                              UserMessageDao userMessageDao,
                                              UserMessageLogDao userMessageLogDao,
@@ -69,8 +73,10 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
                                              EventService eventService,
                                              DomibusConfigurationService domibusConfigurationService,
                                              DbSchemaUtil dbSchemaUtil,
-                                             DomainContextProvider domainContextProvider, DateUtil dateUtil,
-                                             PartitionService partitionService) {
+                                             DomainContextProvider domainContextProvider,
+                                             DateUtil dateUtil,
+                                             PartitionService partitionService,
+                                             PartInfoService partInfoDao) {
         this.pModeProvider = pModeProvider;
         this.userMessageDao = userMessageDao;
         this.userMessageLogDao = userMessageLogDao;
@@ -81,6 +87,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         this.domainContextProvider = domainContextProvider;
         this.dateUtil = dateUtil;
         this.partitionService = partitionService;
+        this.partInfoService = partInfoDao;
     }
 
     @Override
@@ -100,7 +107,6 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         // We only consider for deletion those partitions older than the maximum retention over all the MPCs defined in the pMode
         int maxRetention = getMaxRetention();
 
-        List<String> toDeletePartitionNames = new ArrayList<>();
 
         List<DatabasePartition> allPartitionNames = getAllPartitionNames();
         LOG.info("Verify if all messages expired for partitions older than [{}] days", maxRetention / 60 / 24);
@@ -111,52 +117,65 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
             maxPartitionsDrop = 1;
         }
 
-        LOG.info("Maximum number of partitions to delete at once is [{}]", maxPartitionsDrop);
-        if (!allPartitionNames.isEmpty()) {
-            List<String> expiredPartitionNames = getExpiredPartitionNames(allPartitionNames);
-
-            for (String partitionName : expiredPartitionNames) {
-                LOG.debug("Verify partition [{}]", partitionName);
-                // To avoid SQL injection issues, check the partition name used in the next checks, inside native SQL queries
-                if (!partitionName.matches(PARTITION_NAME_REGEXP)) {
-                    LOG.error("Partition [{}] has invalid name", partitionName);
-                    continue;
-                }
-
-                // Verify if all messages were archived
-                boolean toDelete = verifyIfAllMessagesAreArchived(partitionName);
-                if (toDelete == false) {
-                    LOG.warn("Partition [{}] will not be deleted because not all messages are archived", partitionName);
-                    enqueuePartitionCheckEvent(partitionName);
-                    continue;
-                }
-
-                // TODO We might consider that, if a message was archived it is already expired (in final status and older than the specified retention for its MPC) and skip the next verifications
-                // Verify if all messages expired
-                toDelete = verifyIfAllMessagesAreExpired(partitionName);
-                if (toDelete == false) {
-                    LOG.warn("Partition [{}] will not be deleted because there are still ongoing messages", partitionName);
-                    enqueuePartitionCheckEvent(partitionName);
-                    continue;
-                }
-
-                LOG.info("Partition to delete [{}]", partitionName);
-                toDeletePartitionNames.add(partitionName);
-                LOG.info("Found expired partition to delete [{}].", partitionName);
-                if(toDeletePartitionNames.size() >= maxPartitionsDrop) {
-                    LOG.info("Reached maximum number of partitions to delete in one round [{}].", toDeletePartitionNames.size());
-                    break;
-                }
-            }
+        if (allPartitionNames.isEmpty()) {
+            LOG.info("No partition found");
+            return;
         }
+        LOG.info("Maximum number of partitions to delete at once is [{}]", maxPartitionsDrop);
 
-        if (toDeletePartitionNames.size() > 0) {
-            String strPartitions = toDeletePartitionNames.stream().collect(Collectors.joining(","));
-            LOG.info("Deleting [{}] partitions [{}]", toDeletePartitionNames.size(), strPartitions);
+        List<DatabasePartition> expiredPartitionNames = getExpiredPartitionNames(allPartitionNames);
+
+        List<DatabasePartition> toDeletePartition = getPartitionsToDelete(expiredPartitionNames, maxPartitionsDrop);
+
+        if (CollectionUtils.isNotEmpty(toDeletePartition)) {
+            String strPartitions = toDeletePartition.stream().map(DatabasePartition::getPartitionName).collect(Collectors.joining(","));
+            LOG.info("Deleting [{}] partitions [{}]", toDeletePartition.size(), strPartitions);
             userMessageDao.dropPartitions(strPartitions);
+
+            partInfoService.deleteAllPayloadFromFileSystem(toDeletePartition);
+
         } else {
             LOG.info("There was no partition to delete.");
         }
+    }
+
+    private List<DatabasePartition> getPartitionsToDelete(List<DatabasePartition> expiredPartitionNames, int maxPartitionsDrop) {
+        List<DatabasePartition> toDeletePartitionNames = new ArrayList<>();
+
+        for (DatabasePartition partition : expiredPartitionNames) {
+            String partitionName = partition.getPartitionName();
+            LOG.debug("Verify partition [{}]", partitionName);
+            // To avoid SQL injection issues, check the partition name used in the next checks, inside native SQL queries
+            if (!partitionName.matches(PARTITION_NAME_REGEXP)) {
+                LOG.error("Partition [{}] has invalid name", partitionName);
+                continue;
+            }
+
+            // Verify if all messages were archived
+            boolean toDelete = verifyIfAllMessagesAreArchived(partitionName);
+            if (toDelete == false) {
+                LOG.warn("Partition [{}] will not be deleted because not all messages are archived", partitionName);
+                enqueuePartitionCheckEvent(partitionName);
+                continue;
+            }
+
+            // TODO We might consider that, if a message was archived it is already expired (in final status and older than the specified retention for its MPC) and skip the next verifications
+            // Verify if all messages expired
+            toDelete = verifyIfAllMessagesAreExpired(partitionName);
+            if (toDelete == false) {
+                LOG.warn("Partition [{}] will not be deleted because there are still ongoing messages", partitionName);
+                enqueuePartitionCheckEvent(partitionName);
+                continue;
+            }
+
+            toDeletePartitionNames.add(partition);
+            LOG.info("Found expired partition to delete [{}].", partitionName);
+            if (toDeletePartitionNames.size() >= maxPartitionsDrop) {
+                LOG.info("Reached maximum number of partitions to delete in one round [{}].", toDeletePartitionNames.size());
+                break;
+            }
+        }
+        return toDeletePartitionNames;
     }
 
     protected void enqueuePartitionCheckEvent(String partitionName) {
@@ -180,7 +199,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
     /**
      * @return the names of the partitions older than this retention, except the DEFAULT_PARTITION and the oldest non default partition
      */
-    protected List<String> getExpiredPartitionNames(List<DatabasePartition> partitions) {
+    protected List<DatabasePartition> getExpiredPartitionNames(List<DatabasePartition> partitions) {
         LOG.debug("There are [{}] partitions.", partitions.size());
 
         // The maximum of all retention values, apart from -1
@@ -189,7 +208,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         int maxRetention = getMaxRetention();
         LOG.debug("Max retention time configured in pMode is [{}] minutes", maxRetention);
 
-        LOG.debug("Verify if all messages expired for partitions older than [{}] days", maxRetention/60/24);
+        LOG.debug("Verify if all messages expired for partitions older than [{}] days", maxRetention / 60 / 24);
 
         Date newestPartitionToCheckDate = DateUtils.addMinutes(dateUtil.getUtcDate(), maxRetention * -1);
         LOG.debug("Date to check partitions expiration: [{}]", newestPartitionToCheckDate);
@@ -204,17 +223,16 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
             return new ArrayList<>();
         }
 
-        List<String> partitionNames =
+        List<DatabasePartition> partitionNames =
                 partitions.stream()
                         .filter(p -> !DEFAULT_PARTITION.equalsIgnoreCase(p.getPartitionName()))
                         .filter(p -> p.getHighValue() < expiredHighValue)
                         .filter(p -> !p.equals(newestNonDefaultPartition))
-                        .map(DatabasePartition::getPartitionName)
                         .collect(Collectors.toList());
         LOG.debug("Found [{}] partitions", partitionNames.size());
         if (LOG.isDebugEnabled()) {
             LOG.debug("Expired Partitions are: ");
-            partitionNames.stream().forEach(p -> LOG.debug("[{}] ", p));
+            partitionNames.stream().forEach(p -> LOG.debug("[{}] ", p.getPartitionName()));
         }
 
         return partitionNames;
