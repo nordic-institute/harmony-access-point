@@ -1,8 +1,10 @@
 package eu.domibus.core.alerts.dao;
 
 import eu.domibus.core.alerts.model.common.EventType;
+import eu.domibus.core.alerts.model.persist.AbstractEventProperty;
 import eu.domibus.core.alerts.model.persist.Event;
 import eu.domibus.core.dao.BasicDao;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +32,9 @@ public class EventDao extends BasicDao<Event> {
 
     @SuppressWarnings("ResultOfMethodCallIgnored")
     private static Event init(Event event) {
-        event.getProperties();
+        for (AbstractEventProperty property : event.getProperties().values()) {
+            Hibernate.initialize(property);
+        }
         return event;
     }
 
