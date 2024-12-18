@@ -44,6 +44,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.util.ReflectionUtils;
 
 import javax.jms.Topic;
 import javax.persistence.EntityManager;
@@ -51,6 +52,7 @@ import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBException;
 import javax.xml.bind.Unmarshaller;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.*;
@@ -809,23 +811,31 @@ public class CachingPModeProviderTest {
     }
 
     @Test
-    public void testMatchInitiatorAllowEmpty() {
+    public void testMatchInitiatorAllowEmpty() throws NoSuchFieldException {
         new Expectations() {{
             pullProcessValidator.allowDynamicInitiatorInPullProcess();
             result = true;
         }};
         Process process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:twoway]");
+        Field dynamicInitiatorField = Process.class.getDeclaredField("dynamicInitiator");
+        dynamicInitiatorField.setAccessible(true);
+        ReflectionUtils.setField(dynamicInitiatorField, process, true);
+
         ProcessTypePartyExtractor processTypePartyExtractor = new PullProcessPartyExtractor(null, "nobodywho");
         Assertions.assertTrue(cachingPModeProvider.matchInitiator(process, processTypePartyExtractor.getSenderParty()));
     }
 
     @Test
-    public void testMatchInitiatorNotAllowEmpty() {
+    public void testMatchInitiatorNotAllowEmpty() throws NoSuchFieldException {
         new Expectations() {{
             pullProcessValidator.allowDynamicInitiatorInPullProcess();
             result = false;
         }};
         Process process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:twoway]");
+        Field dynamicInitiatorField = Process.class.getDeclaredField("dynamicInitiator");
+        dynamicInitiatorField.setAccessible(true);
+        ReflectionUtils.setField(dynamicInitiatorField, process, true);
+
         ProcessTypePartyExtractor processTypePartyExtractor = new PullProcessPartyExtractor(null, "nobodywho");
         Assertions.assertFalse(cachingPModeProvider.matchInitiator(process, processTypePartyExtractor.getSenderParty()));
     }

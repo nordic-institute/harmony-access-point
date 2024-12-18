@@ -53,6 +53,9 @@ class EArchiveListenerTest {
     private DomibusPropertyProvider domibusPropertyProvider;
 
 
+    @Injectable
+    private EArchiveErrorHandler eArchiveErrorHandler;
+
     private String batchId;
 
     private Long entityId;
