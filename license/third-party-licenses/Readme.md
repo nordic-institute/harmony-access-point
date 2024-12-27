@@ -12,5 +12,5 @@ _target/generated-resources/licenses_
 after the maven command below is executed.
 
 ```shell
- mvn clean process-resources -Plicense-generate-notice
+ mvn clean process-resources -P weblogic-ecas,database,tomcat,sample-configuration,weblogic,license-generate-notice,wildfly,distribution,default-plugins,licenses-process
 ```
