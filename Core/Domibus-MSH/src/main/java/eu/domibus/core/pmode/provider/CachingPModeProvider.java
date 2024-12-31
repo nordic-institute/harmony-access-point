@@ -1558,6 +1558,14 @@ public class CachingPModeProvider extends PModeProvider {
                 .build();
     }
 
+    @Override
+    public ErrorHandling getDefaultErrorHandling() {
+        return this.doGetConfiguration().getBusinessProcesses().getErrorHandlings().stream()
+                .filter(eh -> BooleanUtils.isTrue(eh.isDefault()))
+                .findFirst()
+                .orElse(null);
+    }
+
     private Agreement getAgreementRefHandleProcess(Process found) {
         for (Process process : doGetConfiguration().getBusinessProcesses().getProcesses()) {
             if (equalsIgnoreCase(process.getName(), found.getName())) {
