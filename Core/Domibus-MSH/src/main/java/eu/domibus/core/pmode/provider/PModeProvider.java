@@ -145,7 +145,9 @@ public abstract class PModeProvider {
     }
 
     /**
-     * Read latest configuration from PMode
+     * Read latest configuration from PMode.
+     * This deserializes again the xml, instead of using the initialized (and cached) pmode,
+     * so it should be used with caution.
      *
      * @return Configuration object
      */
@@ -732,12 +734,7 @@ public abstract class PModeProvider {
 
     public abstract int getMaxRetryTimeout();
 
-    public ErrorHandling getDefaultErrorHandling() {
-        return getCurrentConfiguration().getBusinessProcesses().getErrorHandlings().stream()
-                .filter(eh -> BooleanUtils.isTrue(eh.isDefault()))
-                .findFirst()
-                .orElse(null);
-    }
+    public abstract ErrorHandling getDefaultErrorHandling();
 
     private void logDiagnosticsData(UserMessage userMessage, MSHRole mshRole) {
         if (BooleanUtils.isNotTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
