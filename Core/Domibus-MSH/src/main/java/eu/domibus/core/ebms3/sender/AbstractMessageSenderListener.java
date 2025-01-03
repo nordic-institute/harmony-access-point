@@ -39,7 +39,7 @@ public abstract class AbstractMessageSenderListener implements MessageListener {
     protected DateUtilImpl dateUtil;
 
     @Override
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(final Message message) {
         String messageId = null;
         Long messageEntityId = null;
@@ -78,6 +78,7 @@ public abstract class AbstractMessageSenderListener implements MessageListener {
         validateEnqueuedMessageDuration(message, messageId);
       
         getLogger().putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+        getLogger().putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
         getLogger().debug("Sending message ID [{}] for domain [{}]", messageId, domainCode);
       
         sendUserMessage(messageId, messageEntityId);

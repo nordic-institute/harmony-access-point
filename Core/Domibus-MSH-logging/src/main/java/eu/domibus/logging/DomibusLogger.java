@@ -20,6 +20,7 @@ import java.util.Map;
 public class DomibusLogger extends CategoryLogger implements Logger, MDCAccessor {
     public static final String MDC_USER = "user";
     public static final String MDC_MESSAGE_ID = "messageId";
+    public static final String MDC_CONVERSATION_ID = "conversationId";
     public static final String MDC_MESSAGE_ROLE = "messageMSHRole";
     public static final String MDC_MESSAGE_ENTITY_ID = "messageEntityId";
     public static final String MDC_DOMAIN = "domain";

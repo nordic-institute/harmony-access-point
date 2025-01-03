@@ -51,6 +51,8 @@ public class CompositeCallable implements Callable {
                 LOG.error("Error executing task", ex);
                 throw new DomainTaskException("Could not execute task", ex);
             }
+        } finally {
+            LOG.clearCustomKeys();
         }
     }
 
