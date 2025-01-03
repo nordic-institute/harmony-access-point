@@ -1,5 +1,5 @@
 
-Lists of 112 third-party dependencies.
+Lists of 113 third-party dependencies.
      (Apache-2.0) ActiveMQ :: Broker (org.apache.activemq:activemq-broker:5.18.4 - http://activemq.apache.org/activemq-broker)
      (Apache-2.0) ActiveMQ :: Client (org.apache.activemq:activemq-client:5.18.4 - http://activemq.apache.org/activemq-client)
      (Apache-2.0) ActiveMQ :: JAAS (org.apache.activemq:activemq-jaas:5.18.4 - http://activemq.apache.org/activemq-jaas)
@@ -24,6 +24,7 @@ Lists of 112 third-party dependencies.
      (Apache-2.0) Apache CXF Runtime WS Security (org.apache.cxf:cxf-rt-ws-security:3.5.9 - https://cxf.apache.org)
      (Apache-2.0) Apache CXF Spring Boot Starter JAX-WS (org.apache.cxf:cxf-spring-boot-starter-jaxws:3.5.9 - https://cxf.apache.org)
      (Apache-2.0) Apache FreeMarker (org.freemarker:freemarker:2.3.33 - https://freemarker.apache.org/)
+     (Apache-2.0) Apache Geronimo JMS Spec 2.0 (org.apache.geronimo.specs:geronimo-jms_2.0_spec:1.0-alpha-2 - http://geronimo.apache.org/maven/specs/geronimo-jms_2.0_spec/1.0-alpha-2)
      (Apache-2.0) Apache HttpClient (org.apache.httpcomponents:httpclient:4.5.14 - http://hc.apache.org/httpcomponents-client-ga)
      (Apache-2.0) Apache HttpCore (org.apache.httpcomponents:httpcore:4.4.16 - http://hc.apache.org/httpcomponents-core-ga)
      (Apache-2.0) Apache Tika core (org.apache.tika:tika-core:2.9.2 - https://tika.apache.org/)
