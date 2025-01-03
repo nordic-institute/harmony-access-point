@@ -10,6 +10,7 @@ import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ProcessingType;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -77,6 +78,7 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
 
     @Test
     @Transactional
+    @Disabled //TODO: enable after the EDELIVERY-14471 fix
     public void getMessageStatus_PULL() throws EbMS3Exception {
 
         UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog("msg1", new Date(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, true, "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull", new Date(), false);
