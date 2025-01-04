@@ -41,6 +41,7 @@ import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
+import org.junit.Assert;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.jms.Topic;
-import javax.validation.constraints.AssertTrue;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.net.URI;
@@ -1066,7 +1066,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     DynamicPartyDao dynamicPartyDao;
 
     @Test
-    public void testDynamicPartyPersisting() throws EbMS3Exception, XmlProcessingException, IOException {
+    public void testDynamicPartyPersisted() throws EbMS3Exception, XmlProcessingException, IOException {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 
         //clean up
@@ -1089,6 +1089,77 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //double-check it is in db
         DynamicParty dynamicParty = dynamicPartyDao.findDynamicParty("party1");
         assertNotNull(dynamicParty);
+    }
+
+    @Test
+    public void deleteDynamicPartiesNotDiscoveredInTheLastPeriod() throws EbMS3Exception, KeyStoreException, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+
+        //clean up
+        cleanBeforeLookup();
+
+        //we check the number of parties in the Pmode before running the test
+        dynamicDiscoveryAssertionUtil.verifyListOfPartiesFromPmodeSize(1);
+
+        final String finalRecipient1 = FINAL_RECIPIENT1;//party1
+        final String finalRecipient2 = FINAL_RECIPIENT2;//party1
+        final String finalRecipient3 = FINAL_RECIPIENT3;//party2
+        //we skip finalRecipient4 because it's configured with party3 which has an expired certificate
+        final String finalRecipient5 = FINAL_RECIPIENT5;//party4
+        String partyName1 = PARTY_NAME1;
+        String partyName2 = PARTY_NAME2;
+        String partyName4 = PARTY_NAME4;
+
+        //---finalRecipient1, party1, certificate1
+
+        //we expect the party and the certificate are added in the PMode and truststore
+        doLookupForFinalRecipient(finalRecipient1, partyName1, 3, 2, 1, 1);
+
+        //we set the DDC time for the finalRecipient1 to 25h ago
+        Date ddcTimeFinalRecipient1 = DateUtils.addHours(new Date(), 25 * -1);
+        setDynamicDiscoveryTime(finalRecipient1, ddcTimeFinalRecipient1);
+
+        //---finalRecipient2, party1, certificate1
+        //we expect the party and the certificate are not added in the PMode and truststore
+        doLookupForFinalRecipient(finalRecipient2, partyName1, 3, 2, 1, 2);
+        //we set the DDC time for the finalRecipient2 to 2h ago
+        Date ddcTimeFinalRecipient2 = DateUtils.addHours(new Date(), 2 * -1);
+        setDynamicDiscoveryTime(finalRecipient2, ddcTimeFinalRecipient2);
+
+        //finalRecipient3, party2, certificate2
+        //we expect the party and the certificate are added in the PMode and truststore
+        doLookupForFinalRecipient(finalRecipient3, partyName2, 4, 3, 2, 3);
+        //we set the DDC time for the finalRecipient3 to 4h ago
+        Date ddcTimeFinalRecipient3 = DateUtils.addHours(new Date(), 4 * -1);
+        setDynamicDiscoveryTime(finalRecipient3, ddcTimeFinalRecipient3);
+
+        //finalRecipient5, party4, certificate4
+        //we expect the party and the certificate are added in the PMode and truststore
+        doLookupForFinalRecipient(finalRecipient5, partyName4, 5, 4, 3, 4);
+        //we keep the final recipient5 discovery time to the current time
+
+        //we expect 5 entries in the truststore and 4 entries the Pmode
+        dynamicDiscoveryAssertionUtil.verifyListOfPartiesFromPmodeSize(4);
+        dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(5);
+
+        //we verify that de party2 is persisted
+        DynamicParty dynamicParty2 = dynamicPartyDao.findDynamicParty(partyName2);
+        assertNotNull(dynamicParty2);
+
+        //we set the retention to 3h and start clean up
+        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(3);
+
+        //we verify that de party2 was deleted from the db
+        dynamicParty2 = dynamicPartyDao.findDynamicParty(partyName2);
+        assertNull(dynamicParty2);
+
+        //we expect 4 entries in the truststore and 3 entries the Pmode: party 2 was deleted from the Pmode and certificate 2 deleted from the truststore
+        dynamicDiscoveryAssertionUtil.verifyListOfPartiesFromPmodeSize(3);
+
+        List<DynamicParty> all =  dynamicPartyDao.findAll();
+        Assert.assertEquals(3, all.size());
+        Assert.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName1)));
+        Assert.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName4)));
     }
 
 }
