@@ -8,7 +8,10 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.party.Identifier;
+import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
+import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthenticationException;
@@ -39,6 +42,7 @@ import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
 import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.junit.Assert;
@@ -47,10 +51,12 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.jms.Topic;
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigInteger;
 import java.net.URI;
 import java.security.KeyStoreException;
@@ -131,6 +137,12 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     NotificationStatusDao notificationStatusDao;
+
+    @Autowired
+    DynamicPartyDao dynamicPartyDao;
+
+    @Autowired
+    PModeService pModeService;
 
 //    @Mock
 //    private ConsoleAppender<ILoggingEvent> mockAppender;
@@ -1061,10 +1073,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 //        rootLogger.addAppender(mockAppender);
 //    }
 
-
-    @Autowired
-    DynamicPartyDao dynamicPartyDao;
-
     @Test
     public void testDynamicPartyPersisted() throws EbMS3Exception, XmlProcessingException, IOException {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
@@ -1083,12 +1091,50 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         //we prove it is not lost
         final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
-        Boolean exists = dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().stream().anyMatch(party -> party.getName().equals("party1"));
+        Boolean exists = dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().stream()
+                .anyMatch(party -> party.getName().equals("party1"));
         assertTrue(exists);
 
         //double-check it is in db
         DynamicParty dynamicParty = dynamicPartyDao.findDynamicParty("party1");
         assertNotNull(dynamicParty);
+    }
+
+    @Test
+    public void testDynamicPartyNotLostWhenUploadingPmode() throws EbMS3Exception, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+
+        //clean up
+        cleanBeforeLookup();
+
+        //check dynamic party is added in db
+        DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        assertNull(dynamicParty1);
+
+        final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
+        //it triggers dynamic discovery lookup in SMP  because toParty is empty
+        //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, ProcessingType.PUSH));
+
+        //check dynamic party is added in db
+        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        assertNotNull(dynamicParty1);
+
+        //we upload pmode again
+        final InputStream inputStream = new ClassPathResource("dataset/pmode/PModeTemplate.xml").getInputStream();
+        pModeService.updatePModeFile(IOUtils.toByteArray(inputStream), "PModeTemplate.xml");
+
+        //verify that the dynamic party is still in the db
+        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        assertNotNull(dynamicParty1);
+
+        refreshPmode();
+        //we prove it is not lost
+        final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
+        Boolean exists = dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().stream()
+                .anyMatch(party -> party.getName().equals("party1"));
+        assertTrue(exists);
+
     }
 
     @Test
@@ -1156,7 +1202,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //we expect 4 entries in the truststore and 3 entries the Pmode: party 2 was deleted from the Pmode and certificate 2 deleted from the truststore
         dynamicDiscoveryAssertionUtil.verifyListOfPartiesFromPmodeSize(3);
 
-        List<DynamicParty> all =  dynamicPartyDao.findAll();
+        List<DynamicParty> all = dynamicPartyDao.findAll();
         Assert.assertEquals(3, all.size());
         Assert.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName1)));
         Assert.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName4)));
