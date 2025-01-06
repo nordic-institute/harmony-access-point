@@ -19,7 +19,6 @@ import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.certificate.CertificateTestUtils;
-import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.MessageSenderErrorHandler;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
@@ -143,6 +142,9 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     PModeService pModeService;
+
+    @Autowired
+    PartyService partyService;
 
 //    @Mock
 //    private ConsoleAppender<ILoggingEvent> mockAppender;
@@ -1139,10 +1141,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Test
     public void testRemoveDynamicParty() throws EbMS3Exception, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+
 //        final InputStream inputStream = new ClassPathResource(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION).getInputStream();
 //        pModeService.updatePModeFile(IOUtils.toByteArray(inputStream), "PModeTemplate.xml");
-
-        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 
         //clean up
         cleanBeforeLookup();
@@ -1156,34 +1158,29 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
         assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, ProcessingType.PUSH));
 
+        List<DynamicParty> all = dynamicPartyDao.findAll();
+        Assert.assertEquals(2, all.size());
+
         //check dynamic party is added in db
         dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
         assertNotNull(dynamicParty1);
 
-        //we upload pmode again
-        DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
-        List<Party> parties = dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties();
-        List<eu.domibus.api.party.Party> clonedParties = partyCoreMapper.configurationPartyListToPartyList(parties);
-        clonedParties.removeIf(party -> party.getName().equals("party1"));
-        partyService.updateParties(clonedParties, new HashMap<>());
+        //remove the dynamic party and update the parties
+        List<eu.domibus.api.party.Party> parties = partyService.getParties(null, null, null, null, null, 0, 1000);
+        parties.removeIf(party -> party.getName().equals("party1"));
+        partyService.updateParties(parties, new HashMap<>());
 
-        //verify that the dynamic party is still in the db
+        //verify that the dynamic party is removed from the db
         dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
         assertNull(dynamicParty1);
 
         refreshPmode();
-        //we prove it is not lost
-        dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
+        //double check
+        DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
         Boolean exists = dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().stream()
                 .anyMatch(party -> party.getName().equals("party1"));
         assertFalse(exists);
     }
-
-    @Autowired
-    PartyService partyService;
-
-    @Autowired
-    PartyCoreMapper partyCoreMapper;
 
     @Test
     public void deleteDynamicPartiesNotDiscoveredInTheLastPeriod() throws EbMS3Exception, KeyStoreException, XmlProcessingException, IOException {
