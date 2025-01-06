@@ -100,7 +100,10 @@ public abstract class TruststoreResourceBase extends BaseResource {
 
         KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(
                 getStoreName(), storeFile.getOriginalFilename(), storeFileContent, password, allowChangingDiskStoreProps);
+
         doUploadStore(storeInfo);
+
+        auditService.addStoreReplacedAudit(storeInfo.getName());
     }
 
     protected abstract void doUploadStore(KeyStoreContentInfo storeInfo);
