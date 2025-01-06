@@ -35,10 +35,7 @@ import javax.crypto.Cipher;
 import javax.mail.util.ByteArrayDataSource;
 import java.io.IOException;
 import java.io.InputStream;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
-import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -348,12 +345,7 @@ public class PartInfoServiceImpl implements PartInfoService {
 
     @Override
     public String getPayloadFolder(long userMessageEntityId) {
-        ZonedDateTime currentDate;
-        Long dateFromTsid = tsidUtil.getDateFromTsid(userMessageEntityId);
-        Date date = new Date(dateFromTsid);
-        Instant instant = date.toInstant();
-        currentDate = ZonedDateTime.ofInstant(instant, ZoneOffset.UTC);
-
+        ZonedDateTime currentDate = tsidUtil.getZonedDateTimeFromTsid(userMessageEntityId);
         return getPayloadFolder(currentDate) + "/";
     }
 

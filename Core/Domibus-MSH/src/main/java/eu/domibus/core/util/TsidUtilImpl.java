@@ -37,6 +37,11 @@ public class TsidUtilImpl implements TsidUtil {
     }
 
     @Override
+    public ZonedDateTime getZonedDateTimeFromTsid(Long tsid) {
+       return ZonedDateTime.ofInstant(new Date(getDateFromTsid(tsid)).toInstant(), ZoneOffset.UTC);
+    }
+
+    @Override
     public Long dateToTsid(Date date) {
         if (date == null) {
             return null;

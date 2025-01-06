@@ -23,6 +23,8 @@ public interface TsidUtil {
 
     Long getDateFromTsid(Long tsid);
 
+    ZonedDateTime getZonedDateTimeFromTsid(Long tsid);
+
     Long dateToTsid(Date date);
 
     Long localDateTimeToTsid(LocalDateTime date);

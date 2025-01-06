@@ -4,6 +4,8 @@ import eu.domibus.api.util.TsidUtil;
 import eu.domibus.ext.services.TsidUtilExtService;
 import org.springframework.stereotype.Service;
 
+import java.time.ZonedDateTime;
+
 /**
  * @author François Gautier
  * @since 5.2
@@ -17,7 +19,7 @@ public class TsidUtilDelegate implements TsidUtilExtService {
         this.tsidUtil = tsidUtil;
     }
 
-    public Long getDateFromTsid(Long tsid) {
-        return tsidUtil.getDateFromTsid(tsid);
+    public ZonedDateTime getZonedDateTimeFromTsid(Long tsid) {
+        return tsidUtil.getZonedDateTimeFromTsid(tsid);
     }
 }

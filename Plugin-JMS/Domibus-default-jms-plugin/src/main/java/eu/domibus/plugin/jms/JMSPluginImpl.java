@@ -32,10 +32,8 @@ import org.springframework.jms.support.destination.JndiDestinationResolver;
 
 import javax.jms.*;
 import java.text.MessageFormat;
-import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Date;
 import java.util.List;
 
 import static eu.domibus.logging.DomibusMessageCode.DUPLICATE_MESSAGEID;
@@ -185,7 +183,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         LOG.putMDC(DomibusLogger.MDC_FROM, from);
         final String to = event.getProps().get(MessageConstants.TO_PARTY_ID);
         LOG.putMDC(DomibusLogger.MDC_TO, to);
-        ZonedDateTime creationDateTime = ZonedDateTime.ofInstant(new Date(tsidUtilExtService.getDateFromTsid(messageEntityId)).toInstant(), ZoneOffset.UTC);
+        ZonedDateTime creationDateTime = tsidUtilExtService.getZonedDateTimeFromTsid(messageEntityId);
 
         LOG.businessInfo(DomibusMessageCode.BUS_MSG_DELIVERED_TO_JMS_OUT_QUEUE, messageId, messageEntityId,creationDateTime.format(DEFAULT_FORMATTER), conversationId);
         LOG.debug("Delivering message with id [{}], message entity id [{}] for final recipient [{}]", messageId, messageEntityId, event.getProps().get(MessageConstants.FINAL_RECIPIENT));
