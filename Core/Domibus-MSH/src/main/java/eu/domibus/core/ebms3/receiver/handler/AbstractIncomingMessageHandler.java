@@ -5,7 +5,8 @@ import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
@@ -68,7 +69,10 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
     protected MetricRegistry metricRegistry;
 
     @Autowired
-    protected SecurityProfileService securityProfileService;
+    protected SecurityProfileProvider securityProfileProvider;
+
+    @Autowired
+    protected DomainContextProvider domainContextProvider;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -114,9 +118,9 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
 
     private SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata, String pmodeKey, UserMessage userMessage, Boolean testMessage) {
         SOAPMessage responseMessage;
-        LOG.info("Using pmodeKey {}", pmodeKey);
+        LOG.info("Using PModeKey {}", pmodeKey);
 
-        SecurityProfile securityProfile = securityProfileService.getSecurityProfileBasedOnWSSecurityMetadata(ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
+        SecurityProfile securityProfile = securityProfileProvider.determineSecurityProfile(domainContextProvider.getCurrentDomain(), ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
         LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
 
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();

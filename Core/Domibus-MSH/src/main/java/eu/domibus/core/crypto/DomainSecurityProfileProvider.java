@@ -190,6 +190,10 @@ public class DomainSecurityProfileProvider {
 
         final String securityProfilePropertyName = getSecurityProfilePropertyName(definedSecurityProfile.getCode());
 
+        final String matchExpressionValue = domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".expression");
+        final Map<String, String> matchExpresionToMap = matchExpresionToMap(matchExpressionValue);
+        result.matchExpression(matchExpresionToMap);
+
         final Boolean signatureEnabled = domibusPropertyProvider.getBooleanProperty(domain, securityProfilePropertyName + ".signature.enabled");
         if (signatureEnabled) {
             LOG.debug("Signature is enabled for security profile [{}]", definedSecurityProfile.getCode());
@@ -230,6 +234,23 @@ public class DomainSecurityProfileProvider {
                     .encryptionInKeyAgreementMethod(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.keyAgreementMethod"))
                     .encryptionInKeyDerivationFunction(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.keyDerivationFunction"))
             ;
+        }
+        return result;
+    }
+
+    private Map<String, String> matchExpresionToMap(String matchExpression) {
+        Map<String, String> result = new HashMap<>();
+        if (StringUtils.isBlank(matchExpression)) {
+            return result;
+        }
+        String[] split = matchExpression.split(";");
+        for (String value : split) {
+            String[] keyValue = value.split("=");
+            if (keyValue.length == 2) {
+                result.put(keyValue[0], keyValue[1]);
+            } else {
+                LOG.warn("Invalid key/value [{}] for matchExpression [{}]", keyValue, matchExpression);
+            }
         }
         return result;
     }

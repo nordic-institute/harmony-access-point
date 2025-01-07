@@ -3,6 +3,7 @@ package eu.domibus.core.message;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.model.Ebms3MessageInfo;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
@@ -10,6 +11,7 @@ import eu.domibus.api.message.SoapMessageMetadata;
 import eu.domibus.api.model.*;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.routing.BackendFilter;
+import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.common.NotificationType;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.jms.JMSManagerImpl;
@@ -54,6 +56,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.UUID;
 
+import static eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class MshWebServiceTestIT extends AbstractTomcatTestIT {
@@ -214,6 +217,16 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+
+        final Ebms3MessagingWithSecurityProfileMetadata messagingWithSecurityProfileMetadata = messageUtil.getMessagingWithSecurityProfileMetadata(soapMessage);
+        SecurityProfileMetadata securityProfileMetadata = new SecurityProfileMetadata();
+        securityProfileMetadata.setSignatureAlgorithm("http://www.w3.org/2001/04/xmldsig-more#rsa-sha256");
+        securityProfileMetadata.setEncryptionKeyTransportAlgorithm("http://www.w3.org/2009/xmlenc11#rsa-oaep");
+        securityProfileMetadata.setEncryptionMGFAlgorithm("http://www.w3.org/2009/xmlenc11#mgf1sha256");
+        securityProfileMetadata.setEncryptionDigestAlgorithm("http://www.w3.org/2001/04/xmlenc#sha256");
+        messagingWithSecurityProfileMetadata.setSecurityProfileMetadata(securityProfileMetadata);
+        soapMessage.setProperty(MESSAGING_WITH_SECURITY_PROFILE_METADATA, messagingWithSecurityProfileMetadata);
+
         final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
 
         final Ebms3Messaging ebms3Messaging = messageUtil.getMessagingWithDom(soapResponse);

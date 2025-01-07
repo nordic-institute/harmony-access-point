@@ -727,7 +727,7 @@ public class MessageUtil {
             Ebms3Messaging ebms3Messaging = getMessaging(request);
             LOG.trace("Getting property [{}] from the message exchange", MESSAGING_WITH_SECURITY_PROFILE_METADATA);
 
-            Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = getEbms3MessagingWithSecurityProfileMetadataFromExchange();
+            Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = getEbms3MessagingWithSecurityProfileMetadataFromExchange(request);
             SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata != null ? ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata() : null;
             return new Ebms3MessagingWithSecurityProfileMetadata(ebms3Messaging, securityProfileMetadata);
         } catch (Exception e) {
@@ -735,8 +735,21 @@ public class MessageUtil {
         }
     }
 
-    private Ebms3MessagingWithSecurityProfileMetadata getEbms3MessagingWithSecurityProfileMetadataFromExchange() {
+    private Ebms3MessagingWithSecurityProfileMetadata getEbms3MessagingWithSecurityProfileMetadataFromExchange(SOAPMessage request) {
         Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = null;
+
+        //we first try to get the ebms3MessagingWithSecurityProfileMetadata from the SOAP message
+        try {
+            final Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadataFromSoapMessage = (Ebms3MessagingWithSecurityProfileMetadata) request.getProperty(MESSAGING_WITH_SECURITY_PROFILE_METADATA);
+            if (ebms3MessagingWithSecurityProfileMetadataFromSoapMessage != null) {
+                LOG.debug("Found property [{}] on the SOAP message", MESSAGING_WITH_SECURITY_PROFILE_METADATA);
+                return ebms3MessagingWithSecurityProfileMetadataFromSoapMessage;
+            }
+        } catch (SOAPException e) {
+            throw new WebServiceException("Error getting value for property " + MESSAGING_WITH_SECURITY_PROFILE_METADATA, e);
+        }
+
+        //if the ebms3MessagingWithSecurityProfileMetadata is not on the SoapMessage we try to get it from the exchange
         if (PhaseInterceptorChain.getCurrentMessage() != null && PhaseInterceptorChain.getCurrentMessage().getExchange() != null) {
             ebms3MessagingWithSecurityProfileMetadata = (Ebms3MessagingWithSecurityProfileMetadata) PhaseInterceptorChain.getCurrentMessage().getExchange().get(MESSAGING_WITH_SECURITY_PROFILE_METADATA);
         }

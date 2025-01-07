@@ -2,6 +2,9 @@ package eu.domibus.api.security;
 
 import eu.domibus.api.multitenancy.Domain;
 
+import java.util.HashMap;
+import java.util.Map;
+
 
 /**
  * Keeps Security Profile data configuration corresponding to a specific alias
@@ -13,6 +16,8 @@ public class SecurityProfileConfiguration {
 
     protected Domain domain;
     protected boolean isLegacyConfiguration;
+
+    protected Map<String, String> matchExpression = new HashMap<>();
 
     protected String signaturePrivateKeyAlias;
 
@@ -110,6 +115,11 @@ public class SecurityProfileConfiguration {
 
     public SecurityProfileConfiguration signatureInSignatureAlgorithm(String signatureInSignatureAlgorithm) {
         this.signatureInSignatureAlgorithm = signatureInSignatureAlgorithm;
+        return this;
+    }
+
+    public SecurityProfileConfiguration matchExpression(Map<String, String> matchExpression) {
+        this.matchExpression = matchExpression;
         return this;
     }
 
@@ -317,5 +327,9 @@ public class SecurityProfileConfiguration {
 
     public Domain getDomain() {
         return domain;
+    }
+
+    public Map<String, String> getMatchExpression() {
+        return matchExpression;
     }
 }

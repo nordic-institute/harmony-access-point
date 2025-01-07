@@ -5,6 +5,7 @@ import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
@@ -40,6 +41,62 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     }
 
     @Override
+    public SecurityProfile determineSecurityProfile(Domain domain, SecurityProfileMetadata securityProfileMetadata) {
+        final Map<String, String> securityProfileMetadataAsMap = securityProfileMetadataToMap(securityProfileMetadata);
+
+        //get all configured security profile configurations
+        final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
+        final List<SecurityProfileConfiguration> securityProfileConfigurations = securityProfileProvider.getSecurityProfileConfigurations();
+        if (CollectionUtils.isEmpty(securityProfileConfigurations)) {
+            LOG.warn("No security profile configurations found for domain [{}]", domain);
+            return null;
+        }
+        if (securityProfileConfigurations.size() == 1) {
+            LOG.debug("Only one security profile configuration found for domain [{}]", domain);
+            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileConfigurations.get(0);
+            if (securityProfileConfiguration.isLegacyConfiguration()) {
+                LOG.debug("Legacy security profile configuration found for domain [{}]", domain);
+                return securityProfileConfiguration.getSecurityProfile();
+            }
+        }
+
+        for (SecurityProfileConfiguration securityProfileConfiguration : securityProfileConfigurations) {
+            final Map<String, String> matchExpression = securityProfileConfiguration.getMatchExpression();
+            if (securityProfileMatchExpressionMatchesSecurityProfileMetadata(matchExpression, securityProfileMetadataAsMap)) {
+                LOG.debug("Security profile [{}] matches metadata [{}]", securityProfileConfiguration.getSecurityProfile().getCode(), securityProfileMetadataAsMap);
+                return securityProfileConfiguration.getSecurityProfile();
+            }
+        }
+
+        LOG.warn("Could not determine security profile for metadata [{}]", securityProfileMetadataAsMap);
+        return null;
+    }
+
+    protected boolean securityProfileMatchExpressionMatchesSecurityProfileMetadata(Map<String, String> securityProfileMatchExpression, Map<String, String> securityProfileMetadataAsMap) {
+        for (Map.Entry<String, String> entry : securityProfileMatchExpression.entrySet()) {
+            final String key = entry.getKey();
+            final String value = entry.getValue();
+            final String metadataValue = securityProfileMetadataAsMap.get(key);
+            if (metadataValue == null || !metadataValue.equals(value)) {
+                return false;
+            }
+        }
+        return true;
+
+    }
+
+    protected Map<String, String> securityProfileMetadataToMap(SecurityProfileMetadata securityProfileMetadata) {
+        Map<String, String> result = new HashMap<>();
+        result.put("signatureAlgorithm", securityProfileMetadata.getSignatureAlgorithm());
+        result.put("encryptionKeyTransportAlgorithm", securityProfileMetadata.getEncryptionKeyTransportAlgorithm());
+        result.put("encryptionMGFAlgorithm", securityProfileMetadata.getEncryptionMGFAlgorithm());
+        result.put("encryptionKeyAgreementMethod", securityProfileMetadata.getEncryptionKeyAgreementMethod());
+        result.put("encryptionKeyDerivationFunction", securityProfileMetadata.getEncryptionKeyDerivationFunction());
+
+        return result;
+    }
+
+    @Override
     public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(Domain domain, String securityProfileCode) throws PModeException {
         final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
         return securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileCode);
@@ -55,7 +112,7 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     public SecurityProfile getSecurityProfileWithHighestPriority(Domain domain) {
         final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
         final List<SecurityProfile> securityProfilesPriorityList = securityProfileProvider.getSecurityProfilesPriorityList();
-        if(CollectionUtils.isEmpty(securityProfilesPriorityList)) {
+        if (CollectionUtils.isEmpty(securityProfilesPriorityList)) {
             return null;
         }
         //the list is already sorted by priority
