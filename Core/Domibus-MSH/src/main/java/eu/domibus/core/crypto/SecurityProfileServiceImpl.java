@@ -1,30 +1,21 @@
 package eu.domibus.core.crypto;
 
-import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.SecurityProfileService;
-import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.*;
-import eu.domibus.api.util.SoapElementsExtractorUtil;
+import eu.domibus.core.ebms3.SoapElementsExtractorUtilImpl;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import org.w3c.dom.Node;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS;
 
 /**
  * Provides services needed by the Security Profiles feature
@@ -42,7 +33,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
 
     protected final DomainContextProvider domainContextProvider;
 
-    protected final SoapElementsExtractorUtil soapElementsExtractorUtil;
+    protected final SoapElementsExtractorUtilImpl soapElementsExtractorUtil;
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
@@ -51,7 +42,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
     public SecurityProfileServiceImpl(PolicyService policyService,
                                       PModeProvider pModeProvider,
                                       DomainContextProvider domainContextProvider,
-                                      SoapElementsExtractorUtil soapElementsExtractorUtil,
+                                      SoapElementsExtractorUtilImpl soapElementsExtractorUtil,
                                       DomibusPropertyProvider domibusPropertyProvider,
                                       SecurityProfileHelper securityProfileHelper) {
         this.policyService = policyService;
@@ -126,62 +117,9 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
      * {@inheritDoc}
      */
     @Override
-    public SecurityProfileMetadata getSecurityProfileMetadata(Node soapSecurityHeader) throws SecurityProfileException {
-        //the Security Profile is determined at a later point based on the algorithms extracted from the Security Header
-        return new SecurityProfileMetadata(null,
-                soapElementsExtractorUtil.getEncryptionAlgorithm(soapSecurityHeader),
-                null,
-                null,
-                soapElementsExtractorUtil.getSignatureAlgorithm(soapSecurityHeader)
-        );
-    }
-
- /*   *//**
-     * {@inheritDoc}
-     *//*
-    @Override
-    public List<SecurityProfile> getSecurityProfilesPriorityList(Domain domain) {
-        return getDefinedSecurityProfiles(domain);
-    }*/
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
     public Boolean isLegacySingleAliasKeystoreDefined() {
         return domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS) != null;
     }
-
-/*    *//**
-     * {@inheritDoc}
-     *//*
-    @Override
-    public SecurityProfile determineSecurityProfileForMultipleLegsSupport(Domain domain) throws SecurityProfileException {
-
-        boolean legacySingleAliasKeystore = isLegacySingleAliasKeystoreDefined();
-        SecurityProfile determinedSecurityProfile;
-
-
-        if (legacySingleAliasKeystore) {
-            throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
-                    "No Security Profile is defined in domibus.properties. Instead, a legacy certificate alias is present.");
-        }
-
-        //get the list of defined SecurityProfiles from domibus.properties
-        List<SecurityProfile> definedSecurityProfiles = getDefinedSecurityProfiles(domain);
-        if (definedSecurityProfiles.size() == 0) {
-            throw new SecurityProfileException("Unable to determine the Security Profile for multiple legs support. " +
-                    "No Security Profile is defined in domibus.properties");
-        } else if (definedSecurityProfiles.size() == 1) {
-            determinedSecurityProfile = definedSecurityProfiles.get(0);
-            return determinedSecurityProfile;
-        }
-
-        List<SecurityProfile> securityProfilesOrderList = getSecurityProfilesPriorityList(domain);
-        determinedSecurityProfile = getTheHighestRankingDefinedSecurityProfile(definedSecurityProfiles, securityProfilesOrderList);
-        LOG.info("Determined Security Profile for multiple legs support is [{}]", determinedSecurityProfile.getCode());
-        return determinedSecurityProfile;
-    }*/
 
     /**
      * {@inheritDoc}

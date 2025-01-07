@@ -8,11 +8,11 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.util.SoapElementsExtractorUtil;
 import eu.domibus.common.ErrorResult;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
+import eu.domibus.core.ebms3.SoapElementsExtractorUtilImpl;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
 import eu.domibus.core.message.*;
@@ -101,7 +101,7 @@ class IncomingUserMessageHandlerTest {
     SoapUtil soapUtil;
 
     @Injectable
-    SoapElementsExtractorUtil soapElementsExtractorUtil;
+    SoapElementsExtractorUtilImpl soapElementsExtractorUtil;
 
     @Injectable
     SecurityProfileService securityProfileService;

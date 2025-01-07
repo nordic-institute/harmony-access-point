@@ -119,14 +119,10 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                 throw new DomibusCoreException("Could not determine leg for the incoming message");
             }
 
-
             securityProfile = getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
+
+            //we need to call this method so that it sets the PModeConstants.PMODE_KEY_CONTEXT_PROPERTY on the message and message exchange
             legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
-//            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-            /*if (areMultipleLegsSupported && securityProfile == null) {
-                securityProfile = securityProfileService.determineSecurityProfileForMultipleLegsSupport();
-            }*/
-//            legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
 
             LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_INCOMING_USE, securityProfile);
 
@@ -172,8 +168,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
     private SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
-        SecurityProfile securityProfile = securityProfileService.getSecurityProfileBasedOnWSSecurityMetadata(securityProfileMetadata);
-        return securityProfile;
+        return securityProfileService.getSecurityProfileBasedOnWSSecurityMetadata(securityProfileMetadata);
     }
 
     protected void saveRawMessageMessageContext(SoapMessage message) throws IOException {

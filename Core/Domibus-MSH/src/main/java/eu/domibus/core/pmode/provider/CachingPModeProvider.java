@@ -957,18 +957,6 @@ public class CachingPModeProvider extends PModeProvider {
         throw new ConfigurationException("no matching agreement found with name: " + agreementKey);
     }
 
-    private LegConfiguration getLegConfigurationWithoutConfiguredSecurityProfile(final String pModeKey) {
-        final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
-        LOG.debug("Finding leg configuration with name [{}]", legKey);
-        for (final LegConfiguration legConfiguration : this.doGetConfiguration().getBusinessProcesses().getLegConfigurations()) {
-            if (equalsIgnoreCase(legConfiguration.getName(), legKey)) {
-                LOG.debug("Found legConfiguration [{}]", legKey);
-                return legConfiguration;
-            }
-        }
-        throw new ConfigurationException("no matching legConfiguration found with name: " + legKey);
-    }
-
     private LegConfiguration getLegConfigurationMatchingSecurityProfile(Set<LegConfiguration> matchingLegs, SecurityProfile securityProfile) {
         return matchingLegs.stream()
                 .filter(legConf -> isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
@@ -981,8 +969,15 @@ public class CachingPModeProvider extends PModeProvider {
      */
     @Override
     public LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
-        //TODO remove this method and replace it with getLegConfiguration(final String pModeKey, SecurityProfile securityProfile)
-        return getLegConfigurationWithoutConfiguredSecurityProfile(pModeKey);
+        final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
+        LOG.debug("Finding leg configuration with name [{}]", legKey);
+        for (final LegConfiguration legConfiguration : this.doGetConfiguration().getBusinessProcesses().getLegConfigurations()) {
+            if (equalsIgnoreCase(legConfiguration.getName(), legKey)) {
+                LOG.debug("Found legConfiguration [{}]", legKey);
+                return legConfiguration;
+            }
+        }
+        throw new ConfigurationException("no matching legConfiguration found with name: " + legKey);
     }
 
     @Override

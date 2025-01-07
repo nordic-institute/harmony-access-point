@@ -40,16 +40,6 @@ public interface SecurityProfileService {
     SecurityProfile getSecurityProfileBasedOnWSSecurityMetadata(SecurityProfileMetadata securityProfileMetadata) throws SecurityProfileException;
 
     /**
-     * Retrieves the Security Profile Metadata from the security header node of the cxf SoapMessage. The SecurityProfile inside
-     * the SecurityProfileMetadata returned object is null and will be set at a later point in time
-     *
-     * @param soapSecurityHeader the Node representing the security header
-     * @throws SecurityProfileException is thrown when the signature algorithm and encryption algorithm do not match with a security profile
-     * @return the determined Security Profile metadata
-     */
-    SecurityProfileMetadata getSecurityProfileMetadata(Node soapSecurityHeader) throws SecurityProfileException;
-
-    /**
      * Returns true if a keystore legacy alias is defined in the properties file
      *
      * @return true if a keystore legacy alias is defined in the properties file

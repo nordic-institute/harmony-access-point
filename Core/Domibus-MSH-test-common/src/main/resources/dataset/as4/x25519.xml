@@ -1,0 +1,202 @@
+<env:Envelope xmlns:env="http://www.w3.org/2003/05/soap-envelope">
+    <env:Header>
+        <wsse:Security xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"
+                       xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"
+                       env:mustUnderstand="true">
+            <wsse:BinarySecurityToken
+                    EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary"
+                    ValueType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509v3"
+                    wsu:Id="G5fca9a37-44d9-42b3-aacc-7ef26b382623">
+                MIIBuTCCAWugAwIBAgIJAP6th7grg+8WMAUGAytlcDBhMQswCQYDVQQGEwJFVTEPMA0GA1UEChMGYXBhY2hlMQ4wDAYDVQQLEwV3c3M0ajEZMBcGA1UECxMQZURlbGl2ZXJ5QVM0LTIuMDEWMBQGA1UEAxMNcmVkLWlzc3Vlci1jYTAeFw0yNDA1MzExMjQzNTlaFw0zNDA1MjkxMjQzNTlaMF8xCzAJBgNVBAYTAkVVMQ8wDQYDVQQKEwZhcGFjaGUxDjAMBgNVBAsTBXdzczRqMRkwFwYDVQQLExBlRGVsaXZlcnlBUzQtMi4wMRQwEgYDVQQDDAtyZWRfZGVjcnlwdDAqMAUGAytlbgMhAJQQWmyqBsmLi/4Pwd4cuQXlg1AXUoCQNxCRYD0iR9w6o0IwQDAdBgNVHQ4EFgQUiaJCwJbSO32VvwOGmNvtiUdBPGIwHwYDVR0jBBgwFoAUkfiqs/INc+00NTb789U5mraEKsQwBQYDK2VwA0EA7F+lUGjLp7LMBiNRQ2e4zF+NsR4mIQ5BLclTr74R+C625/Ya7rD5qr/r0/f6iaXaq83PewhBiBibdlFL4EB5Aw==
+            </wsse:BinarySecurityToken>
+            <xenc:EncryptedKey xmlns:xenc="http://www.w3.org/2001/04/xmlenc#"
+                               Id="EK-ab0d0c5d-f1f5-4cf8-832e-c4c0b0da23e5">
+                <xenc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#kw-aes128"/>
+                <ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+                    <xenc:AgreementMethod xmlns:xenc="http://www.w3.org/2001/04/xmlenc#"
+                                          Algorithm="http://www.w3.org/2021/04/xmldsig-more#x25519">
+                        <xenc11:KeyDerivationMethod xmlns:xenc11="http://www.w3.org/2009/xmlenc11#"
+                                                    Algorithm="http://www.w3.org/2021/04/xmldsig-more#hkdf">
+                            <rfc9231:HKDFParams xmlns:rfc9231="http://www.w3.org/2021/04/xmldsig-more#">
+                                <rfc9231:PRF xmlns:rfc9231="http://www.w3.org/2021/04/xmldsig-more#"
+                                             Algorithm="http://www.w3.org/2001/04/xmldsig-more#hmac-sha256"/>
+                                <rfc9231:Salt xmlns:rfc9231="http://www.w3.org/2021/04/xmldsig-more#">
+                                    1TuMY+h2kzSqoidBMiHWQg==
+                                </rfc9231:Salt>
+                                <rfc9231:KeyLength xmlns:rfc9231="http://www.w3.org/2021/04/xmldsig-more#">16
+                                </rfc9231:KeyLength>
+                            </rfc9231:HKDFParams>
+                        </xenc11:KeyDerivationMethod>
+                        <xenc:OriginatorKeyInfo xmlns:xenc="http://www.w3.org/2001/04/xmlenc#">
+                            <dsig11:DEREncodedKeyValue xmlns:dsig11="http://www.w3.org/2009/xmldsig11#">
+                                MCowBQYDK2VuAyEAX/zKvpnP8wx/+qkc1rtWjUNErCpbgjtlsH1mX4fGOhY=
+                            </dsig11:DEREncodedKeyValue>
+                        </xenc:OriginatorKeyInfo>
+                        <xenc:RecipientKeyInfo xmlns:xenc="http://www.w3.org/2001/04/xmlenc#">
+                            <wsse:SecurityTokenReference>
+                                <wsse:Reference URI="#G5fca9a37-44d9-42b3-aacc-7ef26b382623"
+                                                ValueType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509v3"/>
+                            </wsse:SecurityTokenReference>
+                        </xenc:RecipientKeyInfo>
+                    </xenc:AgreementMethod>
+                </ds:KeyInfo>
+                <xenc:CipherData>
+                    <xenc:CipherValue>SNb3OhFwHLmXYuvIfFa640kCp32DpCjZ</xenc:CipherValue>
+                </xenc:CipherData>
+                <xenc:ReferenceList>
+                    <xenc:DataReference URI="#ED-8e89f895-142f-4c05-81bd-67fd79be469d"/>
+                    <xenc:DataReference URI="#ED-4302db26-8d3a-40b6-8e02-e9f9a91ed3ec"/>
+                </xenc:ReferenceList>
+            </xenc:EncryptedKey>
+            <xenc:EncryptedData xmlns:xenc="http://www.w3.org/2001/04/xmlenc#"
+                                Id="ED-4302db26-8d3a-40b6-8e02-e9f9a91ed3ec" MimeType="text/plain"
+                                Type="http://docs.oasis-open.org/wss/oasis-wss-SwAProfile-1.1#Attachment-Content-Only">
+                <xenc:EncryptionMethod Algorithm="http://www.w3.org/2009/xmlenc11#aes128-gcm"/>
+                <ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+                    <wsse:SecurityTokenReference
+                            xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"
+                            xmlns:wsse11="http://docs.oasis-open.org/wss/oasis-wss-wssecurity-secext-1.1.xsd"
+                            wsse11:TokenType="http://docs.oasis-open.org/wss/oasis-wss-soap-message-security-1.1#EncryptedKey">
+                        <wsse:Reference URI="#EK-ab0d0c5d-f1f5-4cf8-832e-c4c0b0da23e5"/>
+                    </wsse:SecurityTokenReference>
+                </ds:KeyInfo>
+                <xenc:CipherData>
+                    <xenc:CipherReference URI="cid:attachment_id_002">
+                        <xenc:Transforms>
+                            <ds:Transform xmlns:ds="http://www.w3.org/2000/09/xmldsig#"
+                                          Algorithm="http://docs.oasis-open.org/wss/oasis-wss-SwAProfile-1.1#Attachment-Ciphertext-Transform"/>
+                        </xenc:Transforms>
+                    </xenc:CipherReference>
+                </xenc:CipherData>
+            </xenc:EncryptedData>
+            <xenc:EncryptedData xmlns:xenc="http://www.w3.org/2001/04/xmlenc#"
+                                Id="ED-8e89f895-142f-4c05-81bd-67fd79be469d" MimeType="text/plain"
+                                Type="http://docs.oasis-open.org/wss/oasis-wss-SwAProfile-1.1#Attachment-Content-Only">
+                <xenc:EncryptionMethod Algorithm="http://www.w3.org/2009/xmlenc11#aes128-gcm"/>
+                <ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+                    <wsse:SecurityTokenReference
+                            xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"
+                            xmlns:wsse11="http://docs.oasis-open.org/wss/oasis-wss-wssecurity-secext-1.1.xsd"
+                            wsse11:TokenType="http://docs.oasis-open.org/wss/oasis-wss-soap-message-security-1.1#EncryptedKey">
+                        <wsse:Reference URI="#EK-ab0d0c5d-f1f5-4cf8-832e-c4c0b0da23e5"/>
+                    </wsse:SecurityTokenReference>
+                </ds:KeyInfo>
+                <xenc:CipherData>
+                    <xenc:CipherReference URI="cid:attachment_id_001">
+                        <xenc:Transforms>
+                            <ds:Transform xmlns:ds="http://www.w3.org/2000/09/xmldsig#"
+                                          Algorithm="http://docs.oasis-open.org/wss/oasis-wss-SwAProfile-1.1#Attachment-Ciphertext-Transform"/>
+                        </xenc:Transforms>
+                    </xenc:CipherReference>
+                </xenc:CipherData>
+            </xenc:EncryptedData>
+            <wsse:BinarySecurityToken
+                    EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary"
+                    ValueType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509v3"
+                    wsu:Id="X509-a1c487a7-c7f0-4178-bfda-9a519446a2b1">
+                MIIBkjCCAUSgAwIBAgIJAJOeSvoT9RnbMAUGAytlcDBdMQswCQYDVQQGEwJFVTEPMA0GA1UEChMGYXBhY2hlMQ4wDAYDVQQLEwV3c3M0ajEZMBcGA1UECxMQZURlbGl2ZXJ5QVM0LTIuMDESMBAGA1UEAwwJYmx1ZV9zaWduMB4XDTI0MDUzMTEyNDExNloXDTM0MDUyOTEyNDExNlowXTELMAkGA1UEBhMCRVUxDzANBgNVBAoTBmFwYWNoZTEOMAwGA1UECxMFd3NzNGoxGTAXBgNVBAsTEGVEZWxpdmVyeUFTNC0yLjAxEjAQBgNVBAMMCWJsdWVfc2lnbjAqMAUGAytlcAMhANN0kWKNe7ST4+bAtUYKpTzYmfYkgM8Js0Zec0QYezBkoyEwHzAdBgNVHQ4EFgQUoxFUYy8bmTkGhwc+KthmTVFcHOcwBQYDK2VwA0EAd/hFhHEJNrGXi4FdxmEMTUunWseLU07UFqniJVTXIK7QdshvyB7LEN7S2I1YkpW6JNMQvwVuvH9jK2Col10uAw==
+            </wsse:BinarySecurityToken>
+            <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="SIG-e7fffa40-e726-43cf-9449-dd2034e4ebff">
+                <ds:SignedInfo>
+                    <ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#">
+                        <ec:InclusiveNamespaces xmlns:ec="http://www.w3.org/2001/10/xml-exc-c14n#" PrefixList="env"/>
+                    </ds:CanonicalizationMethod>
+                    <ds:SignatureMethod Algorithm="http://www.w3.org/2021/04/xmldsig-more#eddsa-ed25519"/>
+                    <ds:Reference URI="#body_id_840b593a-a40f-40d8-a8fd-89591478e5df">
+                        <ds:Transforms>
+                            <ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+                        </ds:Transforms>
+                        <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+                        <ds:DigestValue>LBZLte8SzzO5KTgTtCHlrPtmjSlXC2qRiv/RcKx3dxw=</ds:DigestValue>
+                    </ds:Reference>
+                    <ds:Reference URI="#messaging_id_210bca51-e9b3-4ee1-81e7-226949ab6ff6">
+                        <ds:Transforms>
+                            <ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+                        </ds:Transforms>
+                        <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+                        <ds:DigestValue>KBs3meMW/Rglnx6GH9dpsbxX6LShrLfZVSxMq8hTKZs=</ds:DigestValue>
+                    </ds:Reference>
+                    <ds:Reference URI="cid:attachment_id_001">
+                        <ds:Transforms>
+                            <ds:Transform
+                                    Algorithm="http://docs.oasis-open.org/wss/oasis-wss-SwAProfile-1.1#Attachment-Content-Signature-Transform"/>
+                        </ds:Transforms>
+                        <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+                        <ds:DigestValue>1G6pN6JiXJXm2WlQKCwpS0KM+vzutSkzPFCz7zSNTu8=</ds:DigestValue>
+                    </ds:Reference>
+                    <ds:Reference URI="cid:attachment_id_002">
+                        <ds:Transforms>
+                            <ds:Transform
+                                    Algorithm="http://docs.oasis-open.org/wss/oasis-wss-SwAProfile-1.1#Attachment-Content-Signature-Transform"/>
+                        </ds:Transforms>
+                        <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+                        <ds:DigestValue>XIf/NteIRhTgQvEouWnij/TlvAJK3NE5+kdX6dSHG5M=</ds:DigestValue>
+                    </ds:Reference>
+                </ds:SignedInfo>
+                <ds:SignatureValue>
+                    g0sp/sWsqkaClkU6BBHnnuovTzrjFcelRsFMJvHjOSAHURBFtpFlytSZWadmZjM+3opBZY0yQqXDZaxdXLFqCg==
+                </ds:SignatureValue>
+                <ds:KeyInfo Id="KI-295a5986-cf5a-4da3-aeb7-57af62dbfd3a">
+                    <wsse:SecurityTokenReference
+                            xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"
+                            xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"
+                            wsu:Id="STR-59340316-05ea-4ef4-9ab7-546aa00aaff9">
+                        <wsse:Reference URI="#X509-a1c487a7-c7f0-4178-bfda-9a519446a2b1"
+                                        ValueType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509v3"/>
+                    </wsse:SecurityTokenReference>
+                </ds:KeyInfo>
+            </ds:Signature>
+        </wsse:Security>
+        <eb:Messaging xmlns:eb="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/"
+                      xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"
+                      env:mustUnderstand="true" wsu:Id="messaging_id_210bca51-e9b3-4ee1-81e7-226949ab6ff6">
+            <eb:UserMessage mpc="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC">
+                <eb:MessageInfo>
+                    <eb:Timestamp>2017-10-24T09:07:36.000Z</eb:Timestamp>
+                    <eb:MessageId>8196c8e2-820f-4aec-a1ca-288a4d1d4020@seller.eu</eb:MessageId>
+                </eb:MessageInfo>
+                <eb:PartyInfo>
+                    <eb:From>
+                        <eb:PartyId type="urn:oasis:names:tc:ebcore:partyid-type:iso6523:0088">1234567890
+                        </eb:PartyId>
+                        <eb:Role>Seller</eb:Role>
+                    </eb:From>
+                    <eb:To>
+                        <eb:PartyId type="urn:oasis:names:tc:ebcore:partyid-type:iso6523:0088">0987654321
+                        </eb:PartyId>
+                        <eb:Role>Buyer</eb:Role>
+                    </eb:To>
+                </eb:PartyInfo>
+                <eb:CollaborationInfo>
+                    <eb:Service>http://edelivery.tech.ec.europa.eu/services/eprocurement/1.0</eb:Service>
+                    <eb:Action>ConfirmOrder</eb:Action>
+                    <eb:ConversationId>E5D7CFEE-E6A9-4855-A67E-6C24403E35E6</eb:ConversationId>
+                </eb:CollaborationInfo>
+                <eb:MessageProperties>
+                    <eb:Property name="originalSender" type="urn:oasis:names:tc:ebcore:partyid-type:iso6523:0088">
+                        5209999001264
+                    </eb:Property>
+                    <eb:Property name="finalRecipient" type="urn:oasis:names:tc:ebcore:partyid-type:iso6523:0088">
+                        5209999001295
+                    </eb:Property>
+                </eb:MessageProperties>
+                <eb:PayloadInfo>
+                    <eb:PartInfo href="cid:attachment_id_001">
+                        <eb:PartProperties>
+                            <eb:Property name="MimeType">text/plain</eb:Property>
+                            <eb:Property name="CompressionType">application/gzip</eb:Property>
+                        </eb:PartProperties>
+                    </eb:PartInfo>
+                    <eb:PartInfo href="cid:attachment_id_002">
+                        <eb:PartProperties>
+                            <eb:Property name="MimeType">text/plain</eb:Property>
+                            <eb:Property name="CompressionType">application/gzip</eb:Property>
+                        </eb:PartProperties>
+                    </eb:PartInfo>
+                </eb:PayloadInfo>
+            </eb:UserMessage>
+        </eb:Messaging>
+    </env:Header>
+    <env:Body xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"
+              wsu:Id="body_id_840b593a-a40f-40d8-a8fd-89591478e5df"/>
+</env:Envelope>
