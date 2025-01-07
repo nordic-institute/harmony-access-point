@@ -488,6 +488,13 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2003 - 2024 Apache Software Foundation (http://www.apache.org)
 
+***org.apache.geronimo.specs:geronimo-jms_2.0_spec:1.0-alpha-2*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2003 - 2024 The Apache Software Foundation (http://www.apache.org)
+
 ***org.apache.geronimo.specs:geronimo-jta_1.1_spec:1.1.1*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt

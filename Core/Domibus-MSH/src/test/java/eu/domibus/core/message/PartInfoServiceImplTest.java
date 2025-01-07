@@ -100,8 +100,8 @@ public class PartInfoServiceImplTest {
             fileSystemPayloadManagerSpi.arePayloadsStoredInDomibusDatabase();
             result = false;
 
-            tsidUtil.getDateFromTsid(p123.getHighValue());
-            result = new TsidUtilImpl().getDateFromTsid(p123.getHighValue());
+            tsidUtil.getZonedDateTimeFromTsid(p123.getHighValue());
+            result = new TsidUtilImpl().getZonedDateTimeFromTsid(p123.getHighValue());
 
             domainContextProvider.getCurrentDomain();
             result = DEFAULT_DOMAIN;

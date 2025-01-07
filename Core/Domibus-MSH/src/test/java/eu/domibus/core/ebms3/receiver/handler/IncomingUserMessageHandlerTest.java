@@ -9,6 +9,7 @@ import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.SoapElementsExtractorUtil;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.ErrorResult;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -51,6 +52,9 @@ class IncomingUserMessageHandlerTest {
 
     @Tested
     IncomingUserMessageHandler incomingUserMessageHandler;
+
+    @Injectable
+    TsidUtil tsidUtil;
 
     @Injectable
     UserMessagePayloadService userMessagePayloadService;
