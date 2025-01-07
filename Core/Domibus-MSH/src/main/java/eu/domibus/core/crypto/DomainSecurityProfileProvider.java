@@ -67,7 +67,7 @@ public class DomainSecurityProfileProvider {
             throw new ConfigurationException("Both legacy single keystore alias and security profiles are defined for domain: " + domain);
         }
 
-        if (securityProfileAliasConfigurations.size() == 0) {
+        if (securityProfileAliasConfigurations.isEmpty()) {
             throw new ConfigurationException("No keystore alias defined for domain: " + domain);
         }
 

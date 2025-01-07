@@ -96,27 +96,6 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
      * {@inheritDoc}
      */
     @Override
-    public SecurityProfile getSecurityProfileBasedOnWSSecurityMetadata(SecurityProfileMetadata securityProfileMetadata) throws SecurityProfileException {
-        //TODO determine profile based on securityProfileMetadata
-        return new SecurityProfile("rsa", "RSA", 1);
-        /*if (signatureAlgorithm.equalsIgnoreCase(WSS4JConstants.RSA_SHA256) &&
-                encryptionAlgorithm.equalsIgnoreCase(SoapElementsExtractorUtil.ENCRYPTION_METHOD_ALGORITHM_RSA)) {
-            return SecurityProfile.RSA;
-        } else if (signatureAlgorithm.equalsIgnoreCase(WSS4JConstants.ECDSA_SHA256) &&
-                encryptionAlgorithm.equalsIgnoreCase(SoapElementsExtractorUtil.ENCRYPTION_METHOD_ALGORITHM_ECC)) {
-            return SecurityProfile.ECC;
-        } else {
-            LOG.error("No Security Profile can be determined for signature algorithm: [{}] and encryption algorithm: [{}]",
-                    signatureAlgorithm, encryptionAlgorithm);
-            throw new SecurityProfileException("No Security Profile can be determined for signature algorithm: " + signatureAlgorithm +
-                    " and encryption algorithm: " + encryptionAlgorithm);
-        }*/
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
     public Boolean isLegacySingleAliasKeystoreDefined() {
         return domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS) != null;
     }

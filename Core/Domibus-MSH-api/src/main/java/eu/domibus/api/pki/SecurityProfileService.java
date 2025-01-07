@@ -31,15 +31,6 @@ public interface SecurityProfileService {
     SecurityProfile extractSecurityProfile(List<SecurityProfile> securityProfiles, String alias);
 
     /**
-     * Retrieves the Security Profile based on the Signature and Encryption Algorithms from the SoapMessage
-     *
-     * @param securityProfileMetadata the signature and encryption details from the message
-     * @throws SecurityProfileException is thrown when the signature algorithm and encryption algorithm do not match with a security profile
-     * @return the determined Security Profile
-     */
-    SecurityProfile getSecurityProfileBasedOnWSSecurityMetadata(SecurityProfileMetadata securityProfileMetadata) throws SecurityProfileException;
-
-    /**
      * Returns true if a keystore legacy alias is defined in the properties file
      *
      * @return true if a keystore legacy alias is defined in the properties file

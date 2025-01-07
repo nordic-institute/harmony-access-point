@@ -6,7 +6,6 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
@@ -69,8 +68,6 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
     protected final SecurityProfileProviderImpl securityProfileProvider;
 
-    protected SecurityProfileService securityProfileService;
-
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
     protected final DomainContextProvider domainContextProvider;
@@ -82,7 +79,6 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
     public SetPolicyInServerInterceptor(ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory,
                                         TestMessageValidator testMessageValidator, Ebms3Converter ebms3Converter,
                                         UserMessageErrorCreator userMessageErrorCreator, SecurityProfileProviderImpl securityProfileProvider,
-                                        SecurityProfileService securityProfileService,
                                         DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider,
                                         SecurityProfileHelper securityProfileHelper,
                                         @Qualifier(CxfInterceptorsConfiguration.WSS4J_IN_INTERCEPTOR)
@@ -95,7 +91,6 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domainContextProvider = domainContextProvider;
         this.securityProfileHelper = securityProfileHelper;
-        this.securityProfileService = securityProfileService;
         this.wss4JInInterceptor = wss4JInInterceptor;
     }
 
@@ -168,7 +163,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
     private SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
-        return securityProfileService.getSecurityProfileBasedOnWSSecurityMetadata(securityProfileMetadata);
+        return securityProfileProvider.determineSecurityProfile(domainContextProvider.getCurrentDomain(), securityProfileMetadata);
     }
 
     protected void saveRawMessageMessageContext(SoapMessage message) throws IOException {
