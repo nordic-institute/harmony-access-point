@@ -8,13 +8,16 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
+import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
+import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.certificate.CertificateTestUtils;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.MessageSenderErrorHandler;
@@ -22,6 +25,7 @@ import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
+import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
 import eu.domibus.core.util.DateUtilImpl;
@@ -37,25 +41,27 @@ import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
 import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
+import org.junit.Assert;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.jms.Topic;
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigInteger;
 import java.net.URI;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.time.OffsetDateTime;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -130,6 +136,15 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     NotificationStatusDao notificationStatusDao;
+
+    @Autowired
+    DynamicPartyDao dynamicPartyDao;
+
+    @Autowired
+    PModeService pModeService;
+
+    @Autowired
+    PartyService partyService;
 
 //    @Mock
 //    private ConsoleAppender<ILoggingEvent> mockAppender;
@@ -1060,5 +1075,182 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 //        rootLogger.addAppender(mockAppender);
 //    }
 
+    @Test
+    public void testDynamicPartyPersisted() throws EbMS3Exception, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+
+        //clean up
+        cleanBeforeLookup();
+
+        final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
+        //it triggers dynamic discovery lookup in SMP  because toParty is empty
+        //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, ProcessingType.PUSH));
+
+        //we clean the Pmode memory
+        //if it hadn't been persisted, the party would have been lost
+        refreshPmode();
+
+        //we prove it is not lost
+        final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
+        Boolean exists = dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().stream()
+                .anyMatch(party -> party.getName().equals("party1"));
+        assertTrue(exists);
+
+        //double-check it is in db
+        DynamicParty dynamicParty = dynamicPartyDao.findDynamicParty("party1");
+        assertNotNull(dynamicParty);
+    }
+
+    @Test
+    public void testDynamicPartyNotLostWhenUploadingPmode() throws EbMS3Exception, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+
+        //clean up
+        cleanBeforeLookup();
+
+        //check dynamic party is added in db
+        DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        assertNull(dynamicParty1);
+
+        final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
+        //it triggers dynamic discovery lookup in SMP  because toParty is empty
+        //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, ProcessingType.PUSH));
+
+        //check dynamic party is added in db
+        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        assertNotNull(dynamicParty1);
+
+        //we upload pmode again
+        final InputStream inputStream = new ClassPathResource("dataset/pmode/PModeTemplate.xml").getInputStream();
+        pModeService.updatePModeFile(IOUtils.toByteArray(inputStream), "PModeTemplate.xml");
+
+        //verify that the dynamic party is still in the db
+        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        assertNotNull(dynamicParty1);
+
+        refreshPmode();
+        //we prove it is not lost
+        final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
+        Boolean exists = dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().stream()
+                .anyMatch(party -> party.getName().equals("party1"));
+        assertTrue(exists);
+
+    }
+
+    @Test
+    public void testRemoveDynamicParty() throws EbMS3Exception, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+
+//        final InputStream inputStream = new ClassPathResource(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION).getInputStream();
+//        pModeService.updatePModeFile(IOUtils.toByteArray(inputStream), "PModeTemplate.xml");
+
+        //clean up
+        cleanBeforeLookup();
+
+        //check dynamic party is added in db
+        DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        assertNull(dynamicParty1);
+
+        final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
+        //it triggers dynamic discovery lookup in SMP  because toParty is empty
+        //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, ProcessingType.PUSH));
+
+        List<DynamicParty> all = dynamicPartyDao.findAll();
+        Assert.assertEquals(2, all.size());
+
+        //check dynamic party is added in db
+        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        assertNotNull(dynamicParty1);
+
+        //remove the dynamic party and update the parties
+        List<eu.domibus.api.party.Party> parties = partyService.getParties(null, null, null, null, null, 0, 1000);
+        parties.removeIf(party -> party.getName().equals("party1"));
+        partyService.updateParties(parties, new HashMap<>());
+
+        //verify that the dynamic party is removed from the db
+        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        assertNull(dynamicParty1);
+
+        refreshPmode();
+        //double check
+        DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
+        Boolean exists = dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().stream()
+                .anyMatch(party -> party.getName().equals("party1"));
+        assertFalse(exists);
+    }
+
+    @Test
+    public void deleteDynamicPartiesNotDiscoveredInTheLastPeriod() throws EbMS3Exception, KeyStoreException, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+
+        //clean up
+        cleanBeforeLookup();
+
+        //we check the number of parties in the Pmode before running the test
+        dynamicDiscoveryAssertionUtil.verifyListOfPartiesFromPmodeSize(1);
+
+        final String finalRecipient1 = FINAL_RECIPIENT1;//party1
+        final String finalRecipient2 = FINAL_RECIPIENT2;//party1
+        final String finalRecipient3 = FINAL_RECIPIENT3;//party2
+        //we skip finalRecipient4 because it's configured with party3 which has an expired certificate
+        final String finalRecipient5 = FINAL_RECIPIENT5;//party4
+        String partyName1 = PARTY_NAME1;
+        String partyName2 = PARTY_NAME2;
+        String partyName4 = PARTY_NAME4;
+
+        //---finalRecipient1, party1, certificate1
+
+        //we expect the party and the certificate are added in the PMode and truststore
+        doLookupForFinalRecipient(finalRecipient1, partyName1, 3, 2, 1, 1);
+
+        //we set the DDC time for the finalRecipient1 to 25h ago
+        Date ddcTimeFinalRecipient1 = DateUtils.addHours(new Date(), 25 * -1);
+        setDynamicDiscoveryTime(finalRecipient1, ddcTimeFinalRecipient1);
+
+        //---finalRecipient2, party1, certificate1
+        //we expect the party and the certificate are not added in the PMode and truststore
+        doLookupForFinalRecipient(finalRecipient2, partyName1, 3, 2, 1, 2);
+        //we set the DDC time for the finalRecipient2 to 2h ago
+        Date ddcTimeFinalRecipient2 = DateUtils.addHours(new Date(), 2 * -1);
+        setDynamicDiscoveryTime(finalRecipient2, ddcTimeFinalRecipient2);
+
+        //finalRecipient3, party2, certificate2
+        //we expect the party and the certificate are added in the PMode and truststore
+        doLookupForFinalRecipient(finalRecipient3, partyName2, 4, 3, 2, 3);
+        //we set the DDC time for the finalRecipient3 to 4h ago
+        Date ddcTimeFinalRecipient3 = DateUtils.addHours(new Date(), 4 * -1);
+        setDynamicDiscoveryTime(finalRecipient3, ddcTimeFinalRecipient3);
+
+        //finalRecipient5, party4, certificate4
+        //we expect the party and the certificate are added in the PMode and truststore
+        doLookupForFinalRecipient(finalRecipient5, partyName4, 5, 4, 3, 4);
+        //we keep the final recipient5 discovery time to the current time
+
+        //we expect 5 entries in the truststore and 4 entries the Pmode
+        dynamicDiscoveryAssertionUtil.verifyListOfPartiesFromPmodeSize(4);
+        dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(5);
+
+        //we verify that de party2 is persisted
+        DynamicParty dynamicParty2 = dynamicPartyDao.findDynamicParty(partyName2);
+        assertNotNull(dynamicParty2);
+
+        //we set the retention to 3h and start clean up
+        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(3);
+
+        //we verify that de party2 was deleted from the db
+        dynamicParty2 = dynamicPartyDao.findDynamicParty(partyName2);
+        assertNull(dynamicParty2);
+
+        //we expect 4 entries in the truststore and 3 entries the Pmode: party 2 was deleted from the Pmode and certificate 2 deleted from the truststore
+        dynamicDiscoveryAssertionUtil.verifyListOfPartiesFromPmodeSize(3);
+
+        List<DynamicParty> all = dynamicPartyDao.findAll();
+        Assert.assertEquals(3, all.size());
+        Assert.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName1)));
+        Assert.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName4)));
+    }
 
 }

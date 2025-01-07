@@ -102,7 +102,7 @@
                               compressPayloads="true"/>
             <legConfiguration name="testServiceCase" reliability="AS4Reliability" security="eDeliveryAS4Policy"
                               receptionAwareness="receptionAwareness" service="testService" action="testAction"
-                              defaultMpc="defaultMpc" propertySet="eDeliveryPropertySet"
+                              defaultMpc="defaultMpc"
                               errorHandling="demoErrorHandling"
                               compressPayloads="true"/>
         </legConfigurations>
