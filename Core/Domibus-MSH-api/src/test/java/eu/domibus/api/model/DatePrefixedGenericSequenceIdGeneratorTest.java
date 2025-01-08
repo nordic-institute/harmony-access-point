@@ -22,11 +22,17 @@ public class DatePrefixedGenericSequenceIdGeneratorTest {
         testGenerateUniqueIds(numberOfThreads, idsPerThread);
     }
 
-
     @Test
     public void testGenerateUniqueIdsAcrossMultipleThreads() throws InterruptedException, ExecutionException { 
         int numberOfThreads = 10;
         int idsPerThread = 1000;
+        testGenerateUniqueIds(numberOfThreads, idsPerThread);
+    }
+
+    @Test
+    public void testGenerateUniqueIdsAcrossLotsOfThreads() throws InterruptedException, ExecutionException { 
+        int numberOfThreads = 200;
+        int idsPerThread = 50;
         testGenerateUniqueIds(numberOfThreads, idsPerThread);
     }
 
