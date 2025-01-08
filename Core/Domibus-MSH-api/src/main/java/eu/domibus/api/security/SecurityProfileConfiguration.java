@@ -30,6 +30,7 @@ public class SecurityProfileConfiguration {
 
     //properties for the signature eg # ----------------------- RSA Signature -----------------------
     protected boolean signatureEnabled;
+    protected boolean usePkiPath;
     protected String signatureOutKeyIdentifier;
     protected String signatureOutSignedParts;
     protected String signatureOutSignatureAlgorithm;
@@ -58,6 +59,11 @@ public class SecurityProfileConfiguration {
 
 
     //create builder methods for all fields
+    public SecurityProfileConfiguration pkiPath(boolean usePkiPath) {
+        this.usePkiPath = usePkiPath;
+        return this;
+    }
+
     public SecurityProfileConfiguration domain(Domain domain) {
         this.domain = domain;
         return this;
@@ -331,5 +337,9 @@ public class SecurityProfileConfiguration {
 
     public Map<String, String> getMatchExpression() {
         return matchExpression;
+    }
+
+    public boolean isUsePkiPath() {
+        return usePkiPath;
     }
 }

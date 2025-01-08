@@ -60,6 +60,7 @@ public interface DomibusPropertyMetadataManagerSPI {
 
     String DOMIBUS_SECURITY_SIGNATURE_ENABLED = "domibus.security.signature.enabled";
     String DOMIBUS_SECURITY_SIGNATURE_KEY_IDENTIFIER = "domibus.security.signature.keyIdentifier";
+    String DOMIBUS_SECURITY_SIGNATURE_PKI_PATH = "domibus.security.signature.pkipath";
     String DOMIBUS_SECURITY_ENCRYPTION_ENABLED = "domibus.security.encryption.enabled";
     String DOMIBUS_SECURITY_ENCRYPTION_KEY_IDENTIFIER = "domibus.security.encryption.keyIdentifier";
     String DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX = "domibus.security.key.private.";

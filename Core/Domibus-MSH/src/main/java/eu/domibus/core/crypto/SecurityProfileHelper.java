@@ -4,6 +4,7 @@ import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.core.ebms3.receiver.SimpleKeystorePasswordCallback;
 import org.apache.wss4j.common.ConfigurationConstants;
+import org.apache.wss4j.dom.handler.WSHandlerConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -74,11 +75,9 @@ public class SecurityProfileHelper {
         result.put(ConfigurationConstants.ACTION, getSecurityActions(signatureEnabled, encryptionEnabled));
         result.put(ConfigurationConstants.PW_CALLBACK_REF, simpleKeystorePasswordCallback);
 
-
-        //TODO
-        //result.put(WSHandlerConstants.USE_SINGLE_CERTIFICATE, "false");//uncomment to use PKIPath
-
         if (signatureEnabled) {
+            result.put(WSHandlerConstants.USE_SINGLE_CERTIFICATE, securityProfileConfiguration.isUsePkiPath());
+
             result.put(ConfigurationConstants.SIG_ALGO, securityProfileConfiguration.getSignatureOutSignatureAlgorithm());
             result.put(ConfigurationConstants.SIG_KEY_ID, securityProfileConfiguration.getSignatureOutKeyIdentifier());
             result.put(ConfigurationConstants.SIGNATURE_PARTS, securityProfileConfiguration.getSignatureOutSignedParts());
