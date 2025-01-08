@@ -447,7 +447,7 @@ public class CachingPModeProvider extends PModeProvider {
                 final SecurityProfile securityProfileWithHighestPriority = securityProfileProvider.getSecurityProfileWithHighestPriority(domain);
                 final LegConfiguration legConfigurationMatchingSecurityProfile = getLegConfigurationMatchingSecurityProfile(matchingLegs, securityProfileWithHighestPriority);
                 if (legConfigurationMatchingSecurityProfile == null) {
-                    throw new ConfigurationException("No candidate legConfigurations [" + getLegNamesAsString(matchingLegs) + "] does not match the security profile [" + securityProfile + "]");
+                    throw new ConfigurationException("No candidate legConfigurations [" + getLegNamesAsString(matchingLegs) + "] match the security profile [" + securityProfile + "]");
                 }
                 return Optional.of(legConfigurationMatchingSecurityProfile);
             }

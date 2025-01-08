@@ -113,12 +113,6 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
 
         final Dispatch<SOAPMessage> dispatch = createWSServiceDispatcher(endpoint);
 
-       /* final Map<String, Object> securityConfigurationAsMap = securityProfileHelper.getSecurityConfigurationAsMap(securityProfileConfiguration);
-        LOG.debug("Using the security profile configuration [{}]", securityConfigurationAsMap);
-        for (Map.Entry<String, Object> entry : securityConfigurationAsMap.entrySet()) {
-            dispatch.getRequestContext().put(entry.getKey(), entry.getValue());
-        }*/
-
         dispatch.getRequestContext().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
         dispatch.getRequestContext().put(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, pModeKey);
         final Client client = ((DispatchImpl<SOAPMessage>) dispatch).getClient();

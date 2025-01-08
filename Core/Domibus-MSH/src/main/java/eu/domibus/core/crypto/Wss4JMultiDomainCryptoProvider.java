@@ -74,7 +74,5 @@ public class Wss4JMultiDomainCryptoProvider extends CryptoBase {
     @Override
     public String getDefaultX509Identifier() throws WSSecurityException {
         throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Default identifier should not be used: a specific alias is required");
-        /*final Domain currentDomain = domainProvider.getCurrentDomain();
-        return certificateProvider.getDefaultX509Identifier(currentDomain);*/
     }
 }
