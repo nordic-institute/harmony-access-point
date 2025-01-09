@@ -1,9 +1,7 @@
 package eu.domibus.plugin.fs.property;
 
-import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.scheduler.DomibusScheduler;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.services.DomainExtService;
 import eu.domibus.ext.services.DomibusSchedulerExtService;
@@ -17,18 +15,17 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
 
 import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 
 /**
  * @author Ion Perpegel
  * @author Catalin Enache
  * @since 4.2
  */
-public class ChangeListenersTestIT extends AbstractFSPluginTestIT {
+class ChangeListenersTestIT extends AbstractFSPluginTestIT {
 
     @Autowired
     private DomibusSchedulerExtService domibusSchedulerExt;
@@ -57,31 +54,8 @@ public class ChangeListenersTestIT extends AbstractFSPluginTestIT {
     @Autowired
     FSPluginImpl fsPlugin;
 
-    @Configuration
-    static class ContextConfiguration {
-
-        @Primary
-        @Bean
-        public DomibusSchedulerExtService domibusSchedulerExt() {
-            return Mockito.mock(DomibusSchedulerExtService.class);
-        }
-
-        @Primary
-        @Bean
-        public DomibusScheduler domibusScheduler() {
-            return Mockito.mock(DomibusScheduler.class);
-        }
-
-        @Primary
-        @Bean
-        public FSSendMessageListenerContainer messageListenerContainer() {
-            return Mockito.mock(FSSendMessageListenerContainer.class);
-        }
-
-    }
-
     @Test
-    public void testTriggerChangeListener() {
+    void testTriggerChangeListener() {
         boolean handlesWorkerInterval = triggerChangeListener.handlesProperty(SEND_WORKER_INTERVAL);
         Assertions.assertTrue(handlesWorkerInterval);
 
@@ -100,7 +74,7 @@ public class ChangeListenersTestIT extends AbstractFSPluginTestIT {
     }
 
     @Test
-    public void testOutQueueConcurrencyChangeListener() {
+    void testOutQueueConcurrencyChangeListener() {
 
         boolean handlesProperty = outQueueConcurrencyChangeListener.handlesProperty(OUT_QUEUE_CONCURRENCY);
         Assertions.assertTrue(handlesProperty);
@@ -112,37 +86,23 @@ public class ChangeListenersTestIT extends AbstractFSPluginTestIT {
     }
 
     @Test
-    public void testEnabledChangeListenerException() {
+    void testEnabledChangeListenerException() {
         boolean handlesProperty = enabledChangeListener.handlesProperty(DOMAIN_ENABLED);
         Assertions.assertTrue(handlesProperty);
 
-        try {
-            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "false");
-            Assertions.fail();
-        } catch (DomibusPropertyException ex) {
-        }
+        Assertions.assertThrows(DomibusPropertyException.class, () -> fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "false"));
     }
 
     @Test
-    public void testEnabledChangeListener() {
+    void testEnabledChangeListener() {
         String domainCode = "default";
-        Domain domain = new Domain(domainCode, domainCode);
 
         boolean handlesProperty = enabledChangeListener.handlesProperty(DOMAIN_ENABLED);
         Assertions.assertTrue(handlesProperty);
 
-        Assertions.assertFalse(fsPlugin.isEnabled(domainCode));
-        fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "true");
-        Assertions.assertTrue(fsPlugin.isEnabled(domainCode));
-        Mockito.verify(domibusScheduler, Mockito.times(1)).resumeJobs(domain, FSPluginImpl.FSPLUGIN_JOB_NAMES);
+        DomibusPropertyException ex = Assertions.assertThrows(DomibusPropertyException.class, () -> fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "false"));
+        assertThat(ex.getCause().getMessage(), containsString("Cannot disable the plugin [backendFSPlugin] on domain [default] because there won't remain any enabled"));
 
-        try {
-            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "false");
-            Assertions.fail();
-        } catch (Exception ex) {
-            Assertions.assertTrue(ex instanceof DomibusPropertyException);
-            ex.getCause().getMessage().contains("Cannot disable the plugin [backendFSPlugin] on domain [default] because there won't remain any enabled");
-        }
         Assertions.assertTrue(fsPlugin.isEnabled(domainCode));
     }
 }

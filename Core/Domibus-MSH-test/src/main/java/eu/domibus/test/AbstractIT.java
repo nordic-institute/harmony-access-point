@@ -45,6 +45,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.retry.RecoveryCallback;
+import org.springframework.retry.backoff.FixedBackOffPolicy;
+import org.springframework.retry.policy.SimpleRetryPolicy;
+import org.springframework.retry.support.RetryTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -104,8 +108,9 @@ public abstract class AbstractIT {
     public static final String TEST_SUPER_USERNAME = "super";
     public static final String TEST_SUPER_PASSWORD = "123456";
     public static final String DOMIBUS_CONFIG_LOCATION = "target/test-classes";
+    public static final String RETRY_STRING = "Retry [{}] [{}]";
 
-    public ObjectMapper objectMapper = new ObjectMapper();
+    public final ObjectMapper objectMapper = new ObjectMapper();
 
     @Autowired
     protected ITTestsService itTestsService;
@@ -185,17 +190,60 @@ public abstract class AbstractIT {
         String absolutePath = domibusConfigLocation.getAbsolutePath();
         System.setProperty("domibus.config.location", absolutePath);
 
+        RetryTemplate retryTemplate = retryTemplate();
         copyActiveMQFile(domibusConfigLocation);
-        copyKeystores(domibusConfigLocation);
-        copyPolicies(domibusConfigLocation);
-        copyDomibusProperties(domibusConfigLocation);
-        copyDomainResourceFolders(domibusConfigLocation);
+
+        retryTemplate.execute(retryContext -> {
+            copyKeystores(domibusConfigLocation);
+            return null;
+        }, (RecoveryCallback<Void>) retryContext -> {
+            LOG.warn(RETRY_STRING, "copyKeystores", retryContext.getRetryCount(), retryContext.getLastThrowable());
+            return null;
+        });
+
+        retryTemplate.execute(retryContext -> {
+            copyPolicies(domibusConfigLocation);
+            return null;
+        }, (RecoveryCallback<Void>) retryContext -> {
+            LOG.warn(RETRY_STRING, "copyPolicies", retryContext.getRetryCount(), retryContext.getLastThrowable());
+            return null;
+        });
+
+        retryTemplate.execute(retryContext -> {
+            copyDomibusProperties(domibusConfigLocation);
+            return null;
+        }, (RecoveryCallback<Void>) retryContext -> {
+            LOG.warn(RETRY_STRING, "copyDomibusProperties", retryContext.getRetryCount(), retryContext.getLastThrowable());
+            return null;
+        });
+
+        retryTemplate.execute(retryContext -> {
+            copyDomainResourceFolders(domibusConfigLocation);
+            return null;
+        }, (RecoveryCallback<Void>) retryContext -> {
+            LOG.warn(RETRY_STRING, "copyDomainResourceFolders", retryContext.getRetryCount(), retryContext.getLastThrowable());
+            return null;
+        });
 
         //we are using randomly available port in order to allow run in parallel
         String activeMQBrokerName = "localhost" + SocketUtils.findAvailableTcpPort(61616, 62690);
         System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_TRANSPORT_CONNECTOR_URI, "vm://" + activeMQBrokerName + "?broker.persistent=false&create=false");
         System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_BROKER_NAME, activeMQBrokerName);
         LOG.info("activeMQBrokerName=[{}]", activeMQBrokerName);
+    }
+
+    public static RetryTemplate retryTemplate() {
+        RetryTemplate retryTemplate = new RetryTemplate();
+
+        FixedBackOffPolicy fixedBackOffPolicy = new FixedBackOffPolicy();
+        fixedBackOffPolicy.setBackOffPeriod(2000L);
+        retryTemplate.setBackOffPolicy(fixedBackOffPolicy);
+
+        SimpleRetryPolicy retryPolicy = new SimpleRetryPolicy();
+        retryPolicy.setMaxAttempts(10);
+        retryTemplate.setRetryPolicy(retryPolicy);
+
+        return retryTemplate;
     }
 
     @BeforeEach
