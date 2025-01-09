@@ -192,6 +192,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
                 tlsClientParameters.setKeyManagers(new KeyManager[]{keyManager});
                 String certAlias = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_SECURITY_TLS_PRIVATE_ALIAS);
                 if (StringUtils.isNotBlank(certAlias)) {
+                    LOG.debug("Setting certAlias to [{}] for domain [{}]", certAlias, currentDomainCode);
                     tlsClientParameters.setCertAlias(certAlias);
                 }
             }
