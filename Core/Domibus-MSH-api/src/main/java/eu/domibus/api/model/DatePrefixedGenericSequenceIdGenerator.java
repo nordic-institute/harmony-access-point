@@ -35,6 +35,11 @@ import java.util.Properties;
  */
 public class DatePrefixedGenericSequenceIdGenerator implements IdentifierGenerator, Configurable {
 
+    protected TSID.Factory tsidFactory = TSID.Factory.builder()
+        .withRandomFunction(TSID.Factory.THREAD_LOCAL_RANDOM_FUNCTION)
+        .build();
+
+
     @Override
     public void configure(Type type, Properties params,
                           ServiceRegistry serviceRegistry) throws MappingException {
@@ -43,13 +48,10 @@ public class DatePrefixedGenericSequenceIdGenerator implements IdentifierGenerat
 
     /**
      * Generates a TSID id. Eg: 477188111301737216
-     * It creates a TSID factory for each generation to minimize the risk of collisions
+     * It reuses the same TSID factory instance for each generation to minimize the risk of collisions
      */
     @Override
     public Serializable generate(SharedSessionContractImplementor session, Object object) throws HibernateException {
-        TSID.Factory tsidFactory = TSID.Factory.builder()
-                .withRandomFunction(TSID.Factory.THREAD_LOCAL_RANDOM_FUNCTION)
-                .build();
         final TSID tsid = tsidFactory.generate();
         final long generatedNumber = tsid.toLong();
         return generatedNumber;
