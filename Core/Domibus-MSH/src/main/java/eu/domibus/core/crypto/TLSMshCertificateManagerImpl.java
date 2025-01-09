@@ -198,12 +198,12 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
         }
 
         if (tlsMshTrustManager != null) {
-            LOG.debug("Adding the trust manager on the TLS Msh client parameters for domain [{}].", currentDomainCode);
+            LOG.debug("Adding the trust manager on the TLS MSH client parameters for domain [{}].", currentDomainCode);
             tlsClientParameters.setTrustManagers(new TrustManager[]{tlsMshTrustManager});
         }
 
         if (keyManager == null && tlsMshTrustManager == null) {
-            LOG.debug("No TLS Msh keyManager and trustManager found for domain [{}].", currentDomainCode);
+            LOG.debug("No TLS MSH keyManager and trustManager found for domain [{}].", currentDomainCode);
             return null;
         }
 

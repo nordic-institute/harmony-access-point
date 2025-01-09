@@ -20,7 +20,7 @@ import java.security.KeyStore;
  * @author Ionut Breaz
  * @since 5.2
  * <p>
- * X509TrustManager with the TLS Msh Truststore configured in Domibus and optionally the cacerts </p>
+ * X509TrustManager with the TLS MSH Truststore configured in Domibus and optionally the cacerts </p>
  * Use this for all https requests that involve communication between access points
  */
 
@@ -58,13 +58,13 @@ public class TLSMshTrustManager extends AbstractTLSTrustManager {
         try {
             final String tlsTruststoreFileLocation = tlsMshTrustStorePersistenceInfoImpl.getFileLocation();
             if (StringUtils.isBlank(tlsTruststoreFileLocation)) {
-                LOG.info("No TLS Msh Truststore defined for domain [{}]", getCurrentDomainCode());
+                LOG.info("No TLS MSH Truststore defined for domain [{}]", getCurrentDomainCode());
                 return null;
             }
-            LOG.info("Getting the TLS Msh truststore from location [{}] for domain [{}].", tlsTruststoreFileLocation, getCurrentDomainCode());
+            LOG.info("Getting the TLS MSH truststore from location [{}] for domain [{}].", tlsTruststoreFileLocation, getCurrentDomainCode());
             return certificateService.getStore(tlsMshTrustStorePersistenceInfoImpl);
         } catch (Exception ex) {
-            LOG.info("Could not load TLS Msh Truststore found for domain [{}]", getCurrentDomainCode(), ex);
+            LOG.info("Could not load TLS MSH Truststore found for domain [{}]", getCurrentDomainCode(), ex);
             return null;
         }
     }
