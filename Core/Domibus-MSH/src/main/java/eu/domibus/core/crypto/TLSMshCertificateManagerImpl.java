@@ -181,6 +181,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
     @Override
     public TLSClientParameters getTlsClientParameters(String currentDomainCode) {
         final TLSClientParameters tlsClientParameters = new TLSClientParameters();
+        final Domain currentDomain = domainService.getDomain(currentDomainCode);
         KeyManager keyManager = null;
         final String tlsKeystoreFileLocation = tlsMshKeystorePersistenceInfo.getFileLocation();
         if (StringUtils.isNotBlank(tlsKeystoreFileLocation)) {
@@ -189,6 +190,10 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             if (keyManager != null) {
                 LOG.debug("Adding the key manager on the TLS client parameters for domain [{}].", currentDomainCode);
                 tlsClientParameters.setKeyManagers(new KeyManager[]{keyManager});
+                String certAlias = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_SECURITY_TLS_PRIVATE_ALIAS);
+                if (StringUtils.isNotBlank(certAlias)) {
+                    tlsClientParameters.setCertAlias(certAlias);
+                }
             }
         }
 
@@ -202,7 +207,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             return null;
         }
 
-        final Domain currentDomain = domainService.getDomain(currentDomainCode);
+
         boolean disableCNCheck = domibusPropertyProvider.getBooleanProperty(currentDomain, DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK);
         LOG.debug("Setting disableCNCheck to [{}] for domain [{}].", disableCNCheck, currentDomainCode);
         tlsClientParameters.setDisableCNCheck(disableCNCheck);
@@ -254,7 +259,11 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
         try {
             KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
             KeyStore keyStore = certificateService.getStore(tlsMshKeystorePersistenceInfo);
-            keyManagerFactory.init(keyStore, tlsMshKeystorePersistenceInfo.getPassword().toCharArray());
+            String keyPassword = tlsMshKeystorePersistenceInfo.getKeyEntryPassword();
+            if (StringUtils.isBlank(keyPassword)) {
+                keyPassword = tlsMshKeystorePersistenceInfo.getPassword();
+            }
+            keyManagerFactory.init(keyStore, keyPassword.toCharArray());
             KeyManager[] keyManagers = keyManagerFactory.getKeyManagers();
             return keyManagers.length > 0 ? keyManagers[0] : null;
         } catch (Exception e) {
