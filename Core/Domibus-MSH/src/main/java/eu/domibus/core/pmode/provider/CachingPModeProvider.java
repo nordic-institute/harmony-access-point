@@ -436,21 +436,21 @@ public class CachingPModeProvider extends PModeProvider {
             return legConfiguration;
         }
 
+        if (matchingLegs.size() == 1) {
+            final Optional<LegConfiguration> legConfiguration = matchingLegs.stream().findFirst();
+            LOG.debug("Returning the only leg found [{}] leg for role [{}]", legConfiguration.get().getName(), mshRole);
+            return legConfiguration;
+        }
+
+        //multiple legs differing only by security profile
         if (MSHRole.SENDING == mshRole) {
-            if (matchingLegs.size() == 1) {
-                final Optional<LegConfiguration> legConfiguration = matchingLegs.stream().findFirst();
-                LOG.debug("Returning the only leg found [{}] leg for role [{}]", legConfiguration.get().getName(), mshRole);
-                return legConfiguration;
+            LOG.debug("Multiple legs [{}] found for role [{}], selecting the one with the highest order security profile", getLegNamesAsString(matchingLegs), mshRole);
+            final SecurityProfile securityProfileWithHighestPriority = securityProfileProvider.getSecurityProfileWithHighestPriority(domain);
+            final LegConfiguration legConfigurationMatchingSecurityProfile = getLegConfigurationMatchingSecurityProfile(matchingLegs, securityProfileWithHighestPriority);
+            if (legConfigurationMatchingSecurityProfile == null) {
+                throw new ConfigurationException("No candidate legConfigurations [" + getLegNamesAsString(matchingLegs) + "] match the security profile [" + securityProfile + "]");
             }
-            if (matchingLegs.size() > 1) {//multiple legs differing only by security profile
-                LOG.debug("Multiple legs [{}] found for role [{}], selecting the one with the highest order security profile", getLegNamesAsString(matchingLegs), mshRole);
-                final SecurityProfile securityProfileWithHighestPriority = securityProfileProvider.getSecurityProfileWithHighestPriority(domain);
-                final LegConfiguration legConfigurationMatchingSecurityProfile = getLegConfigurationMatchingSecurityProfile(matchingLegs, securityProfileWithHighestPriority);
-                if (legConfigurationMatchingSecurityProfile == null) {
-                    throw new ConfigurationException("No candidate legConfigurations [" + getLegNamesAsString(matchingLegs) + "] match the security profile [" + securityProfile + "]");
-                }
-                return Optional.of(legConfigurationMatchingSecurityProfile);
-            }
+            return Optional.of(legConfigurationMatchingSecurityProfile);
         }
 
         if (MSHRole.RECEIVING == mshRole) {
@@ -459,6 +459,7 @@ public class CachingPModeProvider extends PModeProvider {
                 throw new ConfigurationException("Security profile is null for receiving role and candidate legs [" + getLegNamesAsString(matchingLegs) + "]");
             }
 
+            LOG.debug("Multiple legs [{}] found for role [{}], selecting the one matching the profile configured on the leg", getLegNamesAsString(matchingLegs), mshRole);
             final LegConfiguration legConfigurationMatchingSecurityProfile = getLegConfigurationMatchingSecurityProfile(matchingLegs, securityProfile);
             if (legConfigurationMatchingSecurityProfile == null) {
                 throw new ConfigurationException("No matching legConfiguration with Security Profile [" + securityProfile + "] and role " + mshRole + "] found");
@@ -475,7 +476,20 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     private Boolean isSecurityProfileProfileEqualInsideTheLegConfiguration(SecurityProfile securityProfile, LegConfiguration legConfiguration) {
-        return legConfiguration.getSecurity().getSecurityProfile() != null && legConfiguration.getSecurity().getSecurityProfile().equals(securityProfile);
+        final Security legSecurity = legConfiguration.getSecurity();
+        if (legSecurity == null) {
+            LOG.debug("No security details found in leg configuration [{}]", legConfiguration.getName());
+            return false;
+
+        }
+
+        final String legSecurityProfile = legSecurity.getSecurityProfile();
+        if (StringUtils.isEmpty(legSecurityProfile)) {
+            LOG.debug("No security profile found in leg configuration [{}]", legConfiguration.getName());
+            return false;
+        }
+
+        return StringUtils.equalsIgnoreCase(legSecurityProfile, securityProfile.getCode());
     }
 
     /**

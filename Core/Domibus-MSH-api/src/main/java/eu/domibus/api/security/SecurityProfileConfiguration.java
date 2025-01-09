@@ -57,6 +57,41 @@ public class SecurityProfileConfiguration {
     protected String encryptionInKeyAgreementMethod;
     protected String encryptionInKeyDerivationFunction;
 
+    //creates a method named copy that returns a copy of this class
+    public SecurityProfileConfiguration copy() {
+        return new SecurityProfileConfiguration()
+                .domain(domain)
+                .legacyConfiguration(isLegacyConfiguration)
+                .matchExpression(matchExpression)
+                .signaturePrivateKeyAlias(signaturePrivateKeyAlias)
+                .signaturePrivateKeyPassword(signaturePrivateKeyPassword)
+                .encryptionPrivateKeyAlias(encryptionPrivateKeyAlias)
+                .encryptionPrivateKeyPassword(encryptionPrivateKeyPassword)
+                .securityProfile(securityProfile)
+                .signatureEnabled(signatureEnabled)
+                .pkiPath(usePkiPath)
+                .signatureOutKeyIdentifier(signatureOutKeyIdentifier)
+                .signatureOutSignedParts(signatureOutSignedParts)
+                .signatureOutSignatureAlgorithm(signatureOutSignatureAlgorithm)
+                .signatureOutDigestAlgorithm(signatureOutDigestAlgorithm)
+                .signatureInSignatureAlgorithm(signatureInSignatureAlgorithm)
+                .signatureInDigestAlgorithm(signatureInDigestAlgorithm)
+                .encryptionEnabled(encryptionEnabled)
+                .encryptionOutKeyIdentifier(encryptionOutKeyIdentifier)
+                .encryptionOutSymAlgorithm(encryptionOutSymAlgorithm)
+                .encryptionOutKeyTransportAlgorithm(encryptionOutKeyTransportAlgorithm)
+                .encryptionOutMGFAlgorithm(encryptionOutMGFAlgorithm)
+                .encryptionOutDigestAlgorithm(encryptionOutDigestAlgorithm)
+                .encryptionOutEncryptionParts(encryptionOutEncryptionParts)
+                .encryptionInSymAlgorithm(encryptionInSymAlgorithm)
+                .encryptionInKeyTransportAlgorithm(encryptionInKeyTransportAlgorithm)
+                .encryptionInMGFAlgorithm(encryptionInMGFAlgorithm)
+                .encryptionInDigestAlgorithm(encryptionInDigestAlgorithm)
+                .encryptionOutKeyAgreementMethod(encryptionOutKeyAgreementMethod)
+                .encryptionOutKeyDerivationFunction(encryptionOutKeyDerivationFunction)
+                .encryptionInKeyAgreementMethod(encryptionInKeyAgreementMethod)
+                .encryptionInKeyDerivationFunction(encryptionInKeyDerivationFunction);
+    }
 
     //create builder methods for all fields
     public SecurityProfileConfiguration pkiPath(boolean usePkiPath) {

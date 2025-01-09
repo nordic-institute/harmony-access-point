@@ -26,8 +26,10 @@ public class SetPolicyOutInterceptorServer extends SetPolicyOutInterceptor {
         if (MessageType.USER_MESSAGE.equals(messageType)) {
             super.handleMessage(message);
         } else {//Signal with non-repudiation
-            SecurityProfileConfiguration securityProfileConfiguration = (SecurityProfileConfiguration) exchange.get(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
-            securityProfileConfiguration.encryptionEnabled(false);//Signal message are not encrypted.
+            SecurityProfileConfiguration originalSecurityProfileConfiguration = (SecurityProfileConfiguration) exchange.get(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
+            //we make a copy of the configuration because we modify the encryption property and to avoid modifying the original configuration.
+            final SecurityProfileConfiguration securityProfileConfiguration = originalSecurityProfileConfiguration.copy();
+            securityProfileConfiguration.encryptionEnabled(false);//Signal messages are not encrypted.
             final String pModeKey = (String) exchange.get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
             setSecurityPropertiesOnMessage(message, securityProfileConfiguration, pModeKey);
         }

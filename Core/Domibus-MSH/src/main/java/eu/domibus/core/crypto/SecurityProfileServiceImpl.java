@@ -80,7 +80,11 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
 
     @Override
     public CertificatePurpose extractCertificatePurpose(String alias) {
-        return CertificatePurpose.lookupByName(StringUtils.substringAfterLast(alias, "_").toUpperCase());
+        final String purposeValue = StringUtils.substringAfterLast(alias, "_");
+        if(StringUtils.isEmpty(purposeValue)) {
+            throw new DomibusCertificateException("No certificate purpose found for alias [" + alias + "]");
+        }
+        return CertificatePurpose.lookupByName(purposeValue);
     }
 
     @Override

@@ -75,12 +75,21 @@ public class DomainSecurityProfileProvider {
     }
 
     public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(String securityProfileCode) {
+        LOG.debug("Getting security profile configuration for domain [{}] and security profile code [{}]", domain, securityProfileCode);
+
+        //for the sending side it can be that the security profile is not set on the leg in the PMode(for backward compatibility reasons)
         if (StringUtils.isBlank(securityProfileCode)) {
-            LOG.debug("No security profile configuration found: provided code is null");
-            return securityProfileAliasConfigurations.stream()
-                    .filter(SecurityProfileConfiguration::isLegacyConfiguration)
-                    .findFirst()
-                    .orElse(null);
+            //if no security profiles are used we get the default legacy RSA configuration
+            if (securityProfileService.isLegacySingleAliasKeystoreDefined()) {
+                LOG.debug("No security profiles are used: defaulting to RSA profile for domain [{}]", domain);
+                return securityProfileAliasConfigurations.stream()
+                        .filter(SecurityProfileConfiguration::isLegacyConfiguration)
+                        .findFirst()
+                        .orElse(null);
+            } else {//security profiles are used but the security profile is not set in the PMode; we default to RSA profile for backward compatibility reasons
+                LOG.debug("No security profile is set in the PMode: defaulting to RSA profile for domain [{}]", domain);
+                return getSecurityProfileConfiguration(SecurityProfile.RSA);
+            }
         }
         return securityProfileAliasConfigurations.stream()
                 .filter(securityProfileConfiguration -> securityProfileConfiguration.getSecurityProfile().getCode().equalsIgnoreCase(securityProfileCode))
@@ -166,7 +175,11 @@ public class DomainSecurityProfileProvider {
                             if (BooleanUtils.isTrue(Boolean.valueOf(securityProfileIsEnabled))) {
                                 LOG.debug("The security profile [{}] is enabled", securityProfile);
                                 String propertyNameSecurityProfileOrder = securityProfileHelper.getSecurityProfilePropertyName(securityProfile, "order");
-                                final Integer securityProfileOrder = domibusPropertyProvider.getIntegerProperty(propertyNameSecurityProfileOrder);
+                                final String securityProfileOrderValue = domibusPropertyProvider.getProperty(propertyNameSecurityProfileOrder);
+                                if (StringUtils.isEmpty(securityProfileOrderValue)) {
+                                    throw new SecurityProfileException("The security profile order [" + propertyNameSecurityProfileOrder + "] is not set for security profile [" + securityProfile + "]");
+                                }
+                                final int securityProfileOrder = Integer.parseInt(securityProfileOrderValue);
                                 return new SecurityProfile(securityProfile, securityProfile, securityProfileOrder);
                             } else {
                                 LOG.debug("The security profile [{}] is disabled", securityProfile);
@@ -194,12 +207,12 @@ public class DomainSecurityProfileProvider {
         final Map<String, String> matchExpresionToMap = matchExpresionToMap(matchExpressionValue);
         result.matchExpression(matchExpresionToMap);
 
-        final Boolean signatureEnabled = domibusPropertyProvider.getBooleanProperty(domain, securityProfilePropertyName + ".signature.enabled");
+        final boolean signatureEnabled = BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".signature.enabled"));
         if (signatureEnabled) {
             LOG.debug("Signature is enabled for security profile [{}]", definedSecurityProfile.getCode());
             result
                     .signatureEnabled(true)
-                    .pkiPath(domibusPropertyProvider.getBooleanProperty(domain, securityProfilePropertyName + ".signature.pkipath"))
+                    .pkiPath(BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".signature.pkipath")))
                     .signaturePrivateKeyAlias(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.sign.alias"))
                     .signaturePrivateKeyPassword(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.sign.password"))
                     .encryptionPrivateKeyAlias(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.decrypt.alias"))
@@ -212,7 +225,7 @@ public class DomainSecurityProfileProvider {
                     .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"));
         }
 
-        final Boolean encryptionEnabled = domibusPropertyProvider.getBooleanProperty(securityProfilePropertyName + ".encryption.enabled");
+        final boolean encryptionEnabled = BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(securityProfilePropertyName + ".encryption.enabled"));
         if (encryptionEnabled) {
             LOG.debug("Encryption is enabled for security profile [{}]", definedSecurityProfile.getCode());
 

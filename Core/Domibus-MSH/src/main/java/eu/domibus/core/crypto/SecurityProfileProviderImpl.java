@@ -9,6 +9,7 @@ import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -77,7 +78,7 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
             final String key = entry.getKey();
             final String value = entry.getValue();
             final String metadataValue = securityProfileMetadataAsMap.get(key);
-            if (metadataValue == null || !metadataValue.equals(value)) {
+            if (metadataValue == null || !StringUtils.equalsIgnoreCase(metadataValue, value)) {
                 return false;
             }
         }

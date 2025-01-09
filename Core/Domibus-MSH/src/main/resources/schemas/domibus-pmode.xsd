@@ -282,15 +282,7 @@
                                                               type="max255-non-empty-string"
                                                               use="required"/>
                                                 <xs:attribute name="signatureMethod"/>
-                                                <xs:attribute
-                                                        name="profile">
-                                                        <xs:simpleType>
-                                                            <xs:restriction base="xs:string">
-                                                                <xs:enumeration value="RSA" />
-                                                                <xs:enumeration value="ECC" />
-                                                            </xs:restriction>
-                                                        </xs:simpleType>
-                                                </xs:attribute>
+                                                <xs:attribute name="profile"/>
                                             </xs:complexType>
                                         </xs:element>
                                     </xs:sequence>

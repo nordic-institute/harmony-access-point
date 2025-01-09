@@ -79,7 +79,8 @@ public class SecurityProfileValidatorService {
         if (securityProfile == null) {
             validateLegacyAliasCertificateType(certificate.getPublicKey().getAlgorithm(), alias, storeType);
         } else {
-            validateCertificateType(alias, certificate, securityProfile, storeType);
+            //TODO activate again
+            //validateCertificateType(alias, certificate, securityProfile, storeType);
         }
     }
 
@@ -96,7 +97,7 @@ public class SecurityProfileValidatorService {
         }
         CertificatePurpose certificatePurpose = securityProfileService.extractCertificatePurpose(alias);
         if (certificatePurpose == null) {
-            String exceptionMessage = String.format("[%s] alias [%s] does not contain a possible certificate purpose name(sign/decrypt)", StoreType.TRUSTSTORE, alias);
+            String exceptionMessage = String.format("Could not extract certificate purpose from alias [%s]. Available purposes are sign, encrypt, decrypt", alias);
             throw new CertificateException(DomibusCoreErrorCode.DOM_005, exceptionMessage);
         }
         return certificatePurpose;

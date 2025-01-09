@@ -121,6 +121,7 @@ public class GatewayConfigurationValidator implements DomainsAware {
             warnOutput(domain, "CERTIFICATES ARE NOT CONFIGURED PROPERLY - NOT FOR PRODUCTION USAGE");
         }
 
+        //TODO remove hardcoding: validate the certificates for all the profiles
         //check if the aliases defined in domibus.properties exist in the Keystore
         final String privateKeyRsaSignAlias = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_ALIAS);
         final String privateKeyRsaDecryptAlias = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_RSA_DECRYPT_ALIAS);
@@ -139,6 +140,7 @@ public class GatewayConfigurationValidator implements DomainsAware {
             return;
         }
 
+        //TODO remove hardcoding: validate the certificates for all the profiles
         if (privateKeyRsaSignAlias != null) {
             validateAlias(privateKeyRsaSignAlias, keyStore, domain);
         }

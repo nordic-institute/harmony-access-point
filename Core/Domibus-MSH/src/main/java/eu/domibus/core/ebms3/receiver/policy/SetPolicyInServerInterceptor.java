@@ -116,6 +116,10 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
             securityProfile = getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
 
+            if(securityProfile == null) {
+                throw new DomibusCoreException("Could not determine security profile for the incoming message");
+            }
+
             //we need to call this method so that it sets the PModeConstants.PMODE_KEY_CONTEXT_PROPERTY on the message and message exchange
             legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
 

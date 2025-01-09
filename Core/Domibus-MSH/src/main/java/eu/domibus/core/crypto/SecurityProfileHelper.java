@@ -23,7 +23,7 @@ public class SecurityProfileHelper {
     @Autowired
     MultiDomainCryptoService multiDomainCryptoService;
 
-    public String getSecurityProfilePropertyName(String propertySuffix, String securityProfileCode) {
+    public String getSecurityProfilePropertyName(String securityProfileCode, String propertySuffix) {
         return getSecurityProfilePropertyNamePrefix(securityProfileCode) + "." + propertySuffix;
 
     }
@@ -76,7 +76,7 @@ public class SecurityProfileHelper {
         result.put(ConfigurationConstants.PW_CALLBACK_REF, simpleKeystorePasswordCallback);
 
         if (signatureEnabled) {
-            result.put(WSHandlerConstants.USE_SINGLE_CERTIFICATE, securityProfileConfiguration.isUsePkiPath());
+            result.put(WSHandlerConstants.USE_SINGLE_CERTIFICATE, securityProfileConfiguration.isUsePkiPath() + "");
 
             result.put(ConfigurationConstants.SIG_ALGO, securityProfileConfiguration.getSignatureOutSignatureAlgorithm());
             result.put(ConfigurationConstants.SIG_KEY_ID, securityProfileConfiguration.getSignatureOutKeyIdentifier());

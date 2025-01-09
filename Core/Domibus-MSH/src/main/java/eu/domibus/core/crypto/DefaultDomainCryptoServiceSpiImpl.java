@@ -11,6 +11,8 @@ import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificateException;
+import eu.domibus.api.security.CertificatePurpose;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.configuration.spi.DomibusResourceType;
@@ -95,7 +97,9 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     protected final DomibusTaskExecutor domainTaskExecutor;
 
-//    protected List<SecurityProfileConfiguration> securityProfileAliasConfigurations = new ArrayList<>();
+    protected final SecurityProfileService securityProfileService;
+
+    protected final SecurityProfileProvider securityProfileProvider;
 
     protected Merlin merlin = new Merlin();
 
@@ -126,6 +130,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                                              AuditService auditService,
                                              ObjectProvider<DomibusCryptoType> domibusCryptoTypes,
                                              PartyService partyService,
+                                             SecurityProfileService securityProfileService,
+                                             SecurityProfileProvider securityProfileProvider,
                                              @Lazy @Autowired(required = false) List<DomainCryptoServiceListener> domainCryptoServiceListeners) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateService = certificateService;
@@ -140,6 +146,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         this.domibusCryptoTypes = domibusCryptoTypes;
         this.partyService = partyService;
         this.domainCryptoServiceListeners = domainCryptoServiceListeners;
+        this.securityProfileService = securityProfileService;
+        this.securityProfileProvider = securityProfileProvider;
     }
 
     public void init() {
@@ -160,7 +168,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         LOG.debug("Finished initializing the certificate provider for domain [{}]", domain);
 
 
-        if(domainCryptoServiceListeners != null) {
+        if (domainCryptoServiceListeners != null) {
             domainCryptoServiceListeners.forEach(listener -> listener.afterInit(domain));
 
         }
@@ -391,7 +399,30 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     @Override
     public String getPrivateKeyPassword(String alias) {
-        return domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD);
+        if (securityProfileService.isLegacySingleAliasKeystoreDefined()) {
+            LOG.debug("Getting the password for the private key with alias [{}] from the legacy single alias keystore", alias);
+            return domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD);
+        }
+        LOG.debug("Getting the password when using security profiles for the private key with alias [{}] from the keystore", alias);
+
+        final CertificatePurpose certificatePurpose = securityProfileService.extractCertificatePurpose(alias);
+        if (certificatePurpose == null) {
+            throw new CryptoSpiException(String.format("Could not get the password for alias [%s]: could not get the certificate purpose form alias [%s]", alias, alias));
+        }
+
+        final List<SecurityProfile> securityProfilesPriorityList = securityProfileProvider.getSecurityProfilesPriorityList(domain);
+
+        SecurityProfile securityProfile = null;
+        try {
+            securityProfile = securityProfileService.extractSecurityProfile(securityProfilesPriorityList, alias);
+        } catch (Exception e) {
+            throw new CryptoSpiException(String.format("Could not get the password for alias [%s]: could not get the security profile form alias [%s]", alias, alias));
+        }
+
+        String passwordProperty = "domibus.security.profile." + securityProfile.getCode() + ".key.private." + certificatePurpose.getCertificatePurpose() + ".password";
+        LOG.debug("Getting the password for the private key with alias [{}] using the property [{}]", alias, passwordProperty);
+
+        return domibusPropertyProvider.getProperty(domain, passwordProperty);
     }
 
     @Override

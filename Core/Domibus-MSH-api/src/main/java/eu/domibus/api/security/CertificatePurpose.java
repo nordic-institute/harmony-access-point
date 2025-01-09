@@ -1,28 +1,23 @@
 package eu.domibus.api.security;
 
-import com.google.common.collect.Maps;
+import org.apache.commons.lang3.StringUtils;
 
-import java.util.Map;
+import java.util.Arrays;
 
 /**
  * @author Lucian FURCA
  * @since 5.1
  */
 public enum CertificatePurpose {
-    SIGN("SIGN"),
-    ENCRYPT("ENCRYPT"),
-    DECRYPT("DECRYPT");
-
-    private static final Map<String, CertificatePurpose> nameIndex =
-            Maps.newHashMapWithExpectedSize(CertificatePurpose.values().length);
-    static {
-        for (CertificatePurpose certPurpose : CertificatePurpose.values()) {
-            nameIndex.put(certPurpose.name(), certPurpose);
-        }
-    }
+    SIGN("sign"),
+    ENCRYPT("encrypt"),
+    DECRYPT("decrypt");
 
     public static CertificatePurpose lookupByName(String name) {
-        return nameIndex.get(name);
+        return Arrays.stream(values())
+                .filter(certPurpose -> StringUtils.equalsIgnoreCase(certPurpose.name(), name))
+                .findFirst().
+                orElse(null);
     }
 
     private final String certificatePurpose;

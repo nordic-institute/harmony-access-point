@@ -8,6 +8,8 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
  */
 public class SecurityProfile {
 
+    public static final String RSA = "rsa";
+
     protected String code;
     protected String name;
     protected Integer order;
