@@ -54,7 +54,7 @@ public class DatePrefixedGenericSequenceIdGenerator implements IdentifierGenerat
     @Override
     public Serializable generate(SharedSessionContractImplementor session, Object object) throws HibernateException {
         if (tsidFactory == null) {
-            initFactory();
+            tsidFactory  = getFactory();
         }
 
         final TSID tsid = tsidFactory.generate();
@@ -62,20 +62,20 @@ public class DatePrefixedGenericSequenceIdGenerator implements IdentifierGenerat
         return generatedNumber;
     }
 
-    private void initFactory() {
+    private TSID.Factory getFactory() {
         DomibusConfigurationService domibusConfigurationService = SpringContextProvider.getApplicationContext().getBean(DomibusConfigurationService.class);
-        if (!domibusConfigurationService.isClusterDeployment()) {
+        if (domibusConfigurationService.isClusterDeployment()) {
             ClusterNodeIdentifierService clusterNodeIdentifierService = SpringContextProvider.getApplicationContext().getBean(ClusterNodeIdentifierService.class);
-            Integer node = clusterNodeIdentifierService.get();
-            tsidFactory = TSID.Factory.builder()
+            Integer node = clusterNodeIdentifierService.getNodeId();
+            return TSID.Factory.builder()
                     .withRandomFunction(TSID.Factory.THREAD_LOCAL_RANDOM_FUNCTION)
                     .withNode(node)
-                    .withNodeBits(4) // pus prop
-                    .build();
-        } else {
-            tsidFactory = TSID.Factory.builder()
-                    .withRandomFunction(TSID.Factory.THREAD_LOCAL_RANDOM_FUNCTION)
+                    .withNodeBits(clusterNodeIdentifierService.getNodeIdLength())
                     .build();
         }
+        return TSID.Factory.builder()
+                .withRandomFunction(TSID.Factory.THREAD_LOCAL_RANDOM_FUNCTION)
+                .build();
+
     }
 }

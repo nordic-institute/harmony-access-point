@@ -6,7 +6,9 @@ package eu.domibus.api.cluster;
  */
 public interface ClusterNodeIdentifierService {
 
-    public Integer fetchOrCreate();
+    public void fetchOrCreateNodeId();
 
-    public Integer get();
+    public int getNodeId();
+
+    int getNodeIdLength();
 }

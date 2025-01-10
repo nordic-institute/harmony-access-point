@@ -1,6 +1,7 @@
 package eu.domibus.core.clustering;
 
 import eu.domibus.api.cluster.ClusterNodeIdentifierService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.PersistenceException;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CLUSTER_NODE_ID_LENGTH;
 
 /**
  * @author Ion Perpegel
@@ -26,25 +29,32 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
 
     private final ServerInfoService serverInfoService;
 
-    private Integer nodeId;
+    private final DomibusPropertyProvider domibusPropertyProvider;
+
+    private int nodeId;
 
     public ClusterNodeIdentifierServiceImpl(ClusterNodeIdentifierDao clusterNodeIdentifierDao,
-                                            ServerInfoService serverInfoService) {
+                                            ServerInfoService serverInfoService, DomibusPropertyProvider domibusPropertyProvider) {
         this.clusterNodeIdentifierDao = clusterNodeIdentifierDao;
         this.serverInfoService = serverInfoService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
     @Override
     @Transactional
-    public Integer fetchOrCreate() {
+    public void fetchOrCreateNodeId() {
         String nodeName = serverInfoService.getServerName();
         nodeId = getOrCreate(nodeName);
+    }
+
+    @Override
+    public int getNodeId() {
         return nodeId;
     }
 
     @Override
-    public Integer get() {
-        return nodeId;
+    public int getNodeIdLength() {
+        return domibusPropertyProvider.getIntegerProperty(DOMIBUS_CLUSTER_NODE_ID_LENGTH);
     }
 
     private Integer getOrCreate(String nodeName) {
@@ -78,8 +88,8 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
         if (ex.getCause() instanceof ConstraintViolationException) {
             final String constraintName = ((ConstraintViolationException) ex.getCause()).getConstraintName();
             // possible unique constraint names:
-            // test_domain1.uk_cluster_node_name_INDEX_A (in h2)
-            // TB_CLUSTER_NODE_ID.UK_CLUSTER_NODE_NAME (in mysql)
+            // test_domain1.pk_cluster_node_id_INDEX_A (in h2)
+            // TB_CLUSTER_NODE_ID.PK_CLUSTER_NODE_ID (in mysql)
             if (StringUtils.containsIgnoreCase(constraintName, ".PK_CLUSTER")) {
                 if (attemptNo > 10) {
                     throw new IllegalStateException("Could not insert node id [" + nodeId + "] for node [" + nodeName + "] because it already exists. Giving up.", ex);
@@ -92,6 +102,7 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
     }
 
     private int getNewId() {
-        return RandomUtils.nextInt(0, 16);
+        double max = Math.pow(2, getNodeIdLength());
+        return RandomUtils.nextInt(0, (int) max);
     }
 }

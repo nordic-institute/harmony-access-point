@@ -11,7 +11,6 @@ import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.spring.SpringContextProvider;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
 import eu.domibus.core.ebms3.receiver.MSHWebserviceConfiguration;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
@@ -181,7 +180,7 @@ public class DomibusApplicationContextListener {
      * Add code that needs to be executed with regard to other nodes in the cluster
      */
     protected void executeSynchronized(boolean completeInitialization) {
-        clusterNodeIdentifierService.fetchOrCreate();
+        clusterNodeIdentifierService.fetchOrCreateNodeId();
 
         messageDictionaryService.createStaticDictionaryEntries();
         encryptionService.handleEncryption();
