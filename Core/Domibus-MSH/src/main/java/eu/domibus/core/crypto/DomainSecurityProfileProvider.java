@@ -43,7 +43,10 @@ public class DomainSecurityProfileProvider {
         this.securityProfileHelper = securityProfileHelper;
     }
 
-    public void init() {
+    //we synchronize this method because we call the init method at runtime when the security profile properties are changed
+    public synchronized void init() {
+        LOG.info("Initializing security profile alias configurations for domain [{}]", domain);
+
         securityProfileAliasConfigurations.clear();
 
         //without Security Profiles
@@ -58,7 +61,6 @@ public class DomainSecurityProfileProvider {
                 addSecurityProfileAliasConfiguration(securityProfileAliasConfiguration, securityProfileAliasConfiguration.getSecurityProfile().getName());
             }
         }
-
 
         if (legacySingleAliasKeystore && securityProfileAliasConfigurations.size() > 1) {
             LOG.error("Both legacy single keystore alias and security profiles are defined for domain [{}]. Please define only legacy single keystore alias" +
