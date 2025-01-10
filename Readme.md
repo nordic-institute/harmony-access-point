@@ -121,6 +121,38 @@ mvn clean install -Pweblogic-ecas,default-plugins,database,sample-configuration,
 
 How to install and run Domibus can be read in the Quick Start Guide and more advanced documentation is available in the Administration Guide, both available on the [Domibus Release Page](https://ec.europa.eu/digital-building-blocks/wikis/display/CEFDIGITAL/Domibus).
 
+### H2 Configuration
+
+Be aware the use of H2 is not recommended for production. This implementation should be restricted for testing and development.
+
+In the particular case of running a H2 database with Domibus, instead of MySQL or Oracle, here is an example of configuration.
+Only single tenancy had been tested with this configuration.
+
+1. Prepare the files (for example in the folder ${domibus.config.location}/db)
+   - h2-*.jar (from [h2 jar](http://www.h2database.com/html/download.html))
+   - folder `sql-script` containing the files h2-{domibus-version}.ddl and h2-{domibus-version}-data.ddl (available here: [domibus scripts](https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/Domibus+database+installation+and+upgrade+scripts))
+
+2. Create the database file
+    ```shell
+    java -cp h2-2.3.230.jar org.h2.tools.Shell -user edelivery -password edelivery -url "jdbc:h2:file:./domibus_database.h2;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=true;CASE_INSENSITIVE_IDENTIFIERS=TRUE;NON_KEYWORDS=DAY,VALUE;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_LOCK_TIMEOUT=3000;INIT= CREATE SCHEMA IF NOT EXISTS domibus\; SET SCHEMA domibus\; runscript from './sql-scripts/h2-5.2.ddl'\;runscript from './sql-scripts/h2-5.2-data.ddl'"
+    ```
+    Exit the h2 cli interface.
+    ```
+    sql> quit
+    ```
+    
+    the file `domibus_database.h2.mv.db` should be present in the folder `${domibus.config.location}/db` with a size > 200 kb
+
+3. Edit domibus.properties with the following variables
+    ```
+    domibus.database.schema=domibus
+    
+    domibus.datasource.driverClassName=org.h2.Driver
+    domibus.datasource.user=edelivery
+    domibus.datasource.password=edelivery
+    domibus.datasource.url=jdbc:h2:file:./../conf/domibus/db/domibus_database.h2;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=true;CASE_INSENSITIVE_IDENTIFIERS=TRUE;NON_KEYWORDS=DAY,VALUE;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_LOCK_TIMEOUT=3000;IFEXISTS=TRUE;SCHEMA=domibus
+    ```
+
 [Top](#domibus)
 
 ## Testing

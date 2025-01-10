@@ -8,11 +8,12 @@ import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import eu.domibus.plugin.ws.backend.dispatch.WSPluginDispatchClientProvider;
-import eu.domibus.plugin.ws.generated.body.MarkMessageAsDownloadedRequest;
-import eu.domibus.plugin.ws.generated.body.MarkMessageAsDownloadedResponse;
-import eu.domibus.plugin.ws.generated.body.ObjectFactory;
+import eu.domibus.plugin.ws.generated.MarkMessageAsDownloadedFault;
+import eu.domibus.plugin.ws.generated.body.*;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
 import eu.domibus.test.common.SoapSampleUtil;
+import org.apache.commons.lang3.StringUtils;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -27,6 +28,8 @@ import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.Dispatch;
 import javax.xml.ws.Holder;
 import java.io.IOException;
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -77,7 +80,7 @@ public class ReceiveMessageIT extends AbstractWSPluginTestIT {
     }
 
     @Test
-    public void testDeleteBatch() throws SOAPException, IOException, ParserConfigurationException, SAXException, InterruptedException {
+    public void testDeleteBatch() throws SOAPException, IOException, ParserConfigurationException, SAXException, InterruptedException, NoSuchAlgorithmException, KeyManagementException {
         String filename = "SOAPMessage2.xml";
         String messageId = UUID.randomUUID() + "@domibus.eu";
 
@@ -85,7 +88,7 @@ public class ReceiveMessageIT extends AbstractWSPluginTestIT {
         SOAPMessage reply = Mockito.mock(SOAPMessage.class);
         Mockito.when(dispatch.invoke(Mockito.any(SOAPMessage.class)))
                 .thenReturn(reply);
-        Mockito.when(wsPluginDispatchClientProvider.getClient(Mockito.any(String.class), Mockito.any(String.class)))
+        Mockito.when(wsPluginDispatchClientProvider.getClient(Mockito.any(String.class)))
                 .thenReturn(dispatch);
 
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
@@ -122,6 +125,24 @@ public class ReceiveMessageIT extends AbstractWSPluginTestIT {
         webServicePluginInterface.markMessageAsDownloaded(markMessageAsDownloadedRequest, markMessageAsDownloadedResponse, headerInfo);
 
         assertEquals(messageId, markMessageAsDownloadedResponse.value.getMessageID());
+    }
+
+    @Test
+    public void testMarkMessageAsDownloadedUsingTooLongMessageId() {
+        String messageId = StringUtils.repeat("X", 256);
+
+        MarkMessageAsDownloadedRequest markMessageAsDownloadedRequest = new MarkMessageAsDownloadedRequest();
+        markMessageAsDownloadedRequest.setMessageID(new ObjectFactory().createMarkMessageAsDownloadedRequestMessageID(messageId));
+        Holder<MarkMessageAsDownloadedResponse> markMessageAsDownloadedResponse = new Holder(new MarkMessageAsDownloadedResponse());
+        Holder<Messaging> headerInfo = new Holder(new Messaging());
+
+        try {
+            webServicePluginInterface.markMessageAsDownloaded(markMessageAsDownloadedRequest, markMessageAsDownloadedResponse, headerInfo);
+            Assertions.fail();
+        } catch (MarkMessageAsDownloadedFault markMessageAsDownloadedFault) {
+            String message = "Invalid Message Id. ";
+            Assertions.assertEquals(message, markMessageAsDownloadedFault.getMessage());
+        }
     }
 
     @Test

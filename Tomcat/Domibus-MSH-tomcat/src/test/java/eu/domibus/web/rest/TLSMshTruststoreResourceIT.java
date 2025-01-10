@@ -6,13 +6,8 @@ import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.security.CertificatePurpose;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.core.certificate.CertificateHelper;
-import eu.domibus.core.crypto.TLSMshCertificateManagerImpl;
-import eu.domibus.ext.rest.util.RestUtil;
-import eu.domibus.ext.rest.util.RestUtilBase;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.ro.TrustStoreRO;
@@ -40,6 +35,7 @@ import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.UUID;
 
 import static eu.domibus.api.crypto.TLSMshCertificateManager.TLS_MSH_TRUSTSTORE_NAME;
 import static eu.domibus.api.multitenancy.DomainService.DEFAULT_DOMAIN;
@@ -56,13 +52,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @since 5.0
  */
 public class TLSMshTruststoreResourceIT extends BaseResourceIT {
-    public static final String KEYSTORES = "keystores";
-
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSMshTruststoreResourceIT.class);
 
+    public static final String KEYSTORES = "keystores";
+
     public static final String TEST_ENDPOINT_RESOURCE = "/rest/internal/admin/tlstruststore";
-    public static final String TEST_ENDPOINT_ADD_WITH_SECURITY_PROFILES = TEST_ENDPOINT_RESOURCE + "/certificates";
-    public static final String TEST_ENDPOINT_DELETE_WITH_SECURITY_PROFILES = TEST_ENDPOINT_RESOURCE + "/certificates/{partyName:.+}";
 
     @Autowired
     private TLSMshTruststoreResource tlsMshTruststoreResource;
@@ -76,21 +70,14 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
     @Autowired
     CertificateHelper certificateHelper;
 
-    @Autowired
-    TLSMshCertificateManagerImpl tlsMshCertificateManager;
-
-
-    protected RestUtilBase restUtil;
-
     @BeforeEach
     public void before() {
         super.setUp();
         resetInitialTruststore();
-        restUtil = new RestUtil(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD, mockMvc);
     }
 
     @Test
-    public void testTruststoreEntries_ok() throws IOException {
+    public void testTruststoreEntries_ok() {
         List<TrustStoreRO> trustStoreROS = tlsMshTruststoreResource.getTLSTruststoreEntries().getTrustStoreList();
 
         for (TrustStoreRO trustStoreRO : trustStoreROS) {
@@ -152,7 +139,8 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
         final String initialTruststoreLocation = domibusPropertyProvider.getProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION);
 
         //change the truststore location to a non-existing one
-        domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, "keystores/non_existent_gateway_truststore.jks");
+        String nonExistingTruststore = "keystores/non_existent_gateway_truststore_" + UUID.randomUUID() + ".jks";
+        domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, nonExistingTruststore);
 
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore2.jks")) {
             MultipartFile multiPartFile = new MockMultipartFile("gateway_truststore2.jks", "gateway_truststore2.jks",
@@ -200,7 +188,7 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
         MvcResult result;
         result = uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks");
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"TLS truststore file has been successfully replaced.\"", content);
+        Assertions.assertEquals("\"TLS MSH truststore file has been successfully replaced.\"", content);
     }
 
     private static String getAliases(KeyStore keystore) throws KeyStoreException {
@@ -254,11 +242,6 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    void addTLSCertificateWithSecurityProfiles() {
-        Assertions.assertThrows(DomibusCertificateException.class, () -> addTLSCertificate());
-    }
-
-    @Test
     void addTLSCertificateWithoutSecurityProfiles() {
         Assertions.assertThrows(DomibusCertificateException.class, () -> addTLSCertificate());
     }
@@ -270,11 +253,6 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
         tlsMshTruststoreResource.addTLSCertificate(truststoreFile, "tlscert");
     }
 
-
-    @Test
-    void removeTLSCertificateWithSecurityProfiles() {
-        Assertions.assertThrows(DomibusCertificateException.class, () -> removeTLSCertificate());
-    }
 
     @Test
     void removeTLSCertificateWithoutSecurityProfiles() {
@@ -298,7 +276,7 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
             domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, "test123");
 
             KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_MSH_TRUSTSTORE_NAME, KEYSTORES + "/mykeystore.jks", content, storePassword);
-            tlsMshCertificateManager.replaceTrustStore(storeInfo);
+            tlsMshTruststoreResource.doUploadStore(storeInfo);
         } catch (Exception e) {
             LOG.info("Error restoring initial keystore", e);
         }

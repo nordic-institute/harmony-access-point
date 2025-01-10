@@ -16,11 +16,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * @since 5.2
  */
 @ExtendWith(JMockitExtension.class)
-public class Pkcs11InitializerTest {
+public class HsmInitializerTest {
     @Injectable
     private PropertySource propertySource;
     @Tested
-    private Pkcs11Initializer pkcs11Initializer;
+    private HsmInitializer hsmInitializer;
 
     private class ProviderMock extends Provider {
         private boolean configured;
@@ -48,14 +48,14 @@ public class Pkcs11InitializerTest {
         new Expectations() {{
             Security.getProvider(withEqual("AbcProvider"));
             result = null;
-            Security.getProvider(withEqual(Pkcs11Initializer.SUN_PKCS_11));
+            Security.getProvider(withEqual(HsmInitializer.SUN_PKCS_11));
             result = provider;
             Security.addProvider(provider);
             result = 1;
         }};
         assertFalse(provider.isConfigured());
 
-        Provider actualProvider = pkcs11Initializer.register("AbcProvider", "some/path");
+        Provider actualProvider = hsmInitializer.register("AbcProvider", "some/path");
 
         new Verifications() {{
            assertEquals(provider, actualProvider);

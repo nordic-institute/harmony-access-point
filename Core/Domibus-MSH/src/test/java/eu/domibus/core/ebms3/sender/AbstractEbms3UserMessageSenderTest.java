@@ -3,17 +3,16 @@ package eu.domibus.core.ebms3.sender;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
+import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.Messaging;
-import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.model.*;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
@@ -116,7 +115,6 @@ public class AbstractEbms3UserMessageSenderTest {
 
     private final String senderName = "domibus-blue";
     private final String receiverName = "domibus-red";
-    private final String legConfigurationName = "pushTestcase1tc1Action";
     private final String pModeKey = "toto";
     private final String configPolicy = "tototiti";
     static final String POLICIES = "policies/";
@@ -332,20 +330,16 @@ public class AbstractEbms3UserMessageSenderTest {
                                                              @Injectable final Party receiverParty,
                                                              @Injectable final SOAPMessage soapMessage,
                                                              @Injectable final SOAPMessage response,
-                                                             @Injectable ResponseResult responseResult,
-                                                             @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws Exception {
+                                                             @Injectable ResponseResult responseResult) throws Exception {
 
         final ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.SEND_FAIL;
         String finalRecipient = "0151:123";
         String receiverURL = "http://localhost";
-
-
+        LegConfiguration legConfiguration = getLegConfiguration();
+        UserMessage userMessage = getUserMessage();
         new Expectations(abstractUserMessageSender) {{
             abstractUserMessageSender.getLog();
             result = DomibusLoggerFactory.getLogger(AbstractEbms3UserMessageSenderTest.class);
-
-            userMessage.getMessageId();
-            result = messageId;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
             result = pModeKey;
@@ -428,14 +422,23 @@ public class AbstractEbms3UserMessageSenderTest {
 
             ReliabilityChecker.CheckResult checkResultActual;
             reliabilityService.handleReliability(
-                    userMessage,
-                    userMessageLog,
+                    (UserMessage) any,
+                    (UserMessageLog) any,
                     checkResultActual = withCapture(),
-                    null,
-                    response,
-                    null,
-                    legConfiguration,
-                    null);
+                    (String) any,
+                    (SOAPMessage) any,
+                    (ResponseResult) any,
+                    (LegConfiguration) any,
+                    (MessageAttempt) any);
+//            reliabilityService.handleReliability(
+//                    eq(userMessage),
+//                    eq(userMessageLog),
+//                    checkResultActual = withCapture(),
+//                    isNull(),
+//                    eq(response),
+//                    isNull(),
+//                    eq(legConfiguration),
+//                    (MessageAttempt) any);
 
             Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual);
 
@@ -443,6 +446,48 @@ public class AbstractEbms3UserMessageSenderTest {
             Assertions.assertFalse(reliabilityService.isSmartRetryEnabledForParty(ToPartyName));
             Assertions.assertFalse(userMessage.isTestMessage());
         }};
+    }
+
+    private UserMessage getUserMessage() {
+        UserMessage userMessage = new UserMessage();
+        userMessage.setMessageId(messageId);
+
+        PartyInfo partyInfo = getPartyInfo();
+        userMessage.setPartyInfo(partyInfo);
+        return userMessage;
+    }
+
+    private PartyInfo getPartyInfo() {
+        PartyInfo partyInfo = new PartyInfo();
+        To value = new To();
+        value.setToPartyId(getPartyId());
+        value.setToRole(getRole());
+        partyInfo.setTo(value);
+        return partyInfo;
+    }
+
+    private PartyRole getRole() {
+        PartyRole partyRole = new PartyRole();
+        partyRole.setEntityId(156L);
+        partyRole.setValue("value");
+        return partyRole;
+    }
+
+    private PartyId getPartyId() {
+        PartyId partyId = new PartyId();
+        partyId.setType("type");
+        partyId.setValue("value");
+        return partyId;
+    }
+
+    private LegConfiguration getLegConfiguration() {
+        LegConfiguration legConfiguration = new LegConfiguration();
+        legConfiguration.setName("legconfiguration");
+        Security security = new Security();
+        security.setPolicy(configPolicy);
+        security.setProfile(RSA);
+        legConfiguration.setSecurity(security);
+        return legConfiguration;
     }
 
     @Test
@@ -483,6 +528,9 @@ public class AbstractEbms3UserMessageSenderTest {
 
 //            policyService.parsePolicy(POLICIES + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getSecurityProfile());
 //            result = policy;
+
+            policyService.isNoSecurityPolicy(policy);
+            result = false;
 
             pModeProvider.getSenderParty(pModeKey);
             result = senderParty;

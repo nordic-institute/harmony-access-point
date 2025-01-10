@@ -15,7 +15,6 @@ import eu.domibus.api.pki.CertificateEntry;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.pmode.PModeArchiveInfo;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
@@ -94,7 +93,7 @@ public class PartyServiceImpl implements PartyService {
     protected ConfigurationDAO configurationDAO;
 
     @Autowired
-    protected PartyDao partyDao;
+    protected DynamicPartyDao dynamicPartyDao;
 
     @Autowired
     protected SignalService signalService;
@@ -182,21 +181,7 @@ public class PartyServiceImpl implements PartyService {
 
     @Override
     public synchronized void addDynamicParty(String partyName) {
-        //look in the db for it, should be persisted there
-        Configuration persistedConfiguration = this.configurationDAO.readEager();
-        if(persistedConfiguration == null) {
-            LOG.warn("No pMode configuration found, cannot add dynamic party");
-            return;
-        }
-        Optional<eu.domibus.common.model.configuration.Party> theParty = persistedConfiguration.getBusinessProcesses().getParties().stream()
-                .filter(party -> party.getName().equals(partyName))
-                .findAny();
-        if (theParty.isPresent()) {
-            LOG.debug("Find the party named [{}] in the persisted pMode; adding to the in-memory pMode.", partyName);
-            pModeProvider.addPersistedParty(persistedConfiguration, theParty.get());
-        } else {
-            LOG.info("Could not find the party named [{}] in the persisted pMode, so no adding to the in-memory pMode.", partyName);
-        }
+        pModeProvider.addAlreadyPersistedParty(partyName);
     }
 
     /**
@@ -534,7 +519,7 @@ public class PartyServiceImpl implements PartyService {
         partyList.removeIf(Party::isDynamic);
         ReplacementResult replacementResult = replaceParties(partyList, configuration);
 
-        List<ValidationIssue> result = updateConfiguration(configuration.getModificationTime(), replacementResult.getUpdatedConfiguration());
+        List<ValidationIssue> result = updateConfiguration(new Date(), replacementResult.getUpdatedConfiguration());
 
         updatePartyCertificate(partyToCertificateMap, replacementResult);
 
@@ -555,7 +540,7 @@ public class PartyServiceImpl implements PartyService {
                 .collect(toList());
 
         //remove from db directly
-        partiesToremove.forEach(partyName -> partyDao.deleteByName(partyName));
+        partiesToremove.forEach(partyName -> dynamicPartyDao.deleteByName(partyName));
     }
 
     protected void validatePartyCertificates(Map<String, String> partyToCertificateMap) {
@@ -682,7 +667,7 @@ public class PartyServiceImpl implements PartyService {
         //check if party exists
         final String partyName = party.getName();
         boolean partyExists = configuration.getBusinessProcesses().getPartiesXml().getParty().stream()
-                        .anyMatch(p -> p.getName().equalsIgnoreCase(partyName));
+                .anyMatch(p -> StringUtils.equalsIgnoreCase(p.getName(), partyName));
         if (partyExists) {
             throw new PModeException(DomibusCoreErrorCode.DOM_003, "Party with partyName=[" + partyName + "] already exists!");
         }
@@ -716,12 +701,31 @@ public class PartyServiceImpl implements PartyService {
 
     @Override
     public void removeDynamicPartiesOlderThan(Date dateLimit) {
+        Predicate<eu.domibus.common.model.configuration.Party> partyToRemovePredicate = party -> {
+            if (!party.isDynamic()) {
+                return false;
+            }
+            if (party.getModificationTime() != null) {
+                return party.getModificationTime().before(dateLimit);
+            }
+            if (party.getCreationTime() != null) {
+                return party.getCreationTime().before(dateLimit);
+            }
+            LOG.warn("Invalid dynamic party [{}] will be removed - no creation or modification time", party);
+            return true;
+        };
+
         final List<String> partyNames = pModeProvider.findAllParties().stream()
-                .filter(party -> party.isDynamic() && party.getModificationTime() != null && party.getModificationTime().before(dateLimit))
+                .filter(partyToRemovePredicate)
                 .map(eu.domibus.common.model.configuration.Party::getName)
                 .collect(Collectors.toList());
 
-        LOG.debug("Removing dynamic parties [{}] that are older than [{}]", partyNames, dateLimit);
+        if (CollectionUtils.isEmpty(partyNames)) {
+            LOG.debug("No dynamic parties older than [{}] found", dateLimit);
+            return;
+        }
+
+        LOG.debug("Removing [{}] dynamic parties [{}] that are older than [{}]", partyNames.size(), partyNames, dateLimit);
         pModeProvider.removePartiesAndPersist(partyNames);
     }
 

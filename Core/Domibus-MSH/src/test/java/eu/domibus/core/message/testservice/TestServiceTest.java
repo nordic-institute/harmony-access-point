@@ -364,7 +364,7 @@ public class TestServiceTest {
         Assertions.assertTrue(payload.getPayloadProperties().contains(new Submission.TypedProperty("MimeType", "text/xml")), "The 'MimeType' payload property should have been correctly defined");
 
         DataSource dataSource = payload.getPayloadDatahandler().getDataSource();
-        byte[] source = (byte[]) ReflectionTestUtils.getField(dataSource, "source");
+        byte[] source = (byte[]) ReflectionTestUtils.getField(dataSource, "data");
         Assertions.assertArrayEquals("<?xml version=\"1.0\" encoding=\"UTF-8\"?><hello>world</hello>".getBytes(), source, "The payload content should have been correctly defined");
         Assertions.assertEquals("text/xml", dataSource.getContentType(), "The payload content type should have been correctly defined");
     }

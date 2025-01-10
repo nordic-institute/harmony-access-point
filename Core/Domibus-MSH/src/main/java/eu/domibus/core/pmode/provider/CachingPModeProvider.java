@@ -23,6 +23,7 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.PullProcessValidator;
+import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.CallableMethod;
 import eu.domibus.core.pmode.ProcessPartyExtractorProvider;
 import eu.domibus.core.pmode.ProcessTypePartyExtractor;
@@ -77,9 +78,6 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Autowired
     protected List<PModeEventListener> pModeEventListeners;
-
-    @Autowired
-    protected SecurityProfileService securityProfileService;
 
     @Autowired
     protected SecurityProfileProviderImpl securityProfileProvider;
@@ -221,24 +219,29 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     /**
-     * The match means that either there is no initiator and it is allowed
-     * by configuration OR the initiator name matches
+     * The match means that either the process supports dynamic initiators (and this is allowed
+     * by configuration) OR the initiator name matches
+     *
+     * IMPORTANT NOTE: checking that the collection of initiators is empty is not a reliable way of checking
+     * that a process supports dynamic initiators (because an initiator may have been added dynamically);
+     * instead, we need to check the isDynamicInitiator flag on the process, as this is initialized from the xml
+     * configuration and doesn't change when initiators are added dynamically.
      *
      * @param process     the process containing the initiators
      * @param senderParty the senderParty
      */
     protected boolean matchInitiator(final Process process, final String senderParty) {
-        if (CollectionUtils.isEmpty(process.getInitiatorParties())) {
-            if (pullProcessValidator.allowDynamicInitiatorInPullProcess()) {
-                return true;
+        // if the initiator is already present in the process, we don't need to check for dynamic initiator:
+        if (CollectionUtils.isNotEmpty(process.getInitiatorParties())) {
+            for (final Party party : process.getInitiatorParties()) {
+                if (equalsIgnoreCase(party.getName(), senderParty)) {
+                    return true;
+                }
             }
-            return false;
         }
-
-        for (final Party party : process.getInitiatorParties()) {
-            if (equalsIgnoreCase(party.getName(), senderParty)) {
-                return true;
-            }
+        // if the initiator is not explicitly present in the process, we need to check if dynamic initiator is allowed:
+        if (process.isDynamicInitiator() && pullProcessValidator.allowDynamicInitiatorInPullProcess()) {
+            return true;
         }
         return false;
     }
@@ -315,7 +318,9 @@ public class CachingPModeProvider extends PModeProvider {
                 .collect(Collectors.toList());
 
         if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
-            LOG.info("Multiple matching legs found: [{}]", matchingLegs.stream().map(leg -> leg.getName()).collect(Collectors.joining(",")));
+            LOG.info("Multiple matching legs found: [{}]. Matching processes: [{}].",
+                    matchingLegs.stream().map(leg -> leg.getName()).collect(Collectors.joining(",")),
+                    processes.stream().filter(proc -> proc.getLegs().stream().anyMatch(leg -> matchingLegs.contains(leg))).map(proc -> proc.getName()).collect(Collectors.joining(",")));
         }
 
         Optional<LegConfiguration> optional = matchingLegs.stream().findFirst();
@@ -401,7 +406,9 @@ public class CachingPModeProvider extends PModeProvider {
                     .build();
         }
         if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
-            LOG.info("Multiple matching legs found: [{}]", matchingLegs.stream().map(leg -> leg.getName()).collect(Collectors.joining(",")));
+            LOG.info("Multiple matching legs found: [{}]. Matching processes: [{}]",
+                    matchingLegs.stream().map(leg -> leg.getName()).collect(Collectors.joining(",")),
+                    matchingProcesses.stream().filter(proc -> proc.getLegs().stream().anyMatch(leg -> matchingLegs.contains(leg))).map(proc -> proc.getName()).collect(Collectors.joining(",")));
         }
 
         Optional<LegConfiguration> selectedLeg = getMatchingLegConfiguration(mshRole, securityProfile, matchingLegs);
@@ -894,8 +901,7 @@ public class CachingPModeProvider extends PModeProvider {
         }
     }
 
-    @Override
-    public synchronized Party removeParty(String partyName) {
+    protected synchronized Party removeParty(String partyName) {
         Party party = doRemoveParty(partyName);
         if (party == null) {
             LOG.info("Could not remove party [{}]", partyName);
@@ -1190,19 +1196,23 @@ public class CachingPModeProvider extends PModeProvider {
             this.pullProcessByMpcCache.clear();
             this.pullProcessesByInitiatorCache.clear();
 
-            if (CollectionUtils.isNotEmpty(pModeEventListeners)) {
-                //we call the pmode event listeners
-                pModeEventListeners.stream().forEach(pModeEventListener -> {
-                    try {
-                        pModeEventListener.onRefreshPMode();
-                    } catch (Exception e) {
-                        LOG.error("Error in PMode event listener [{}]: onRefreshPMode", pModeEventListener.getName(), e);
-                    }
-                });
-            }
+            notifyListeners();
 
             //add here a listener when clearing the pmode cache
             this.init(); //reloads the config
+        }
+    }
+
+    private void notifyListeners() {
+        if (CollectionUtils.isNotEmpty(pModeEventListeners)) {
+            //we call the pmode event listeners
+            pModeEventListeners.stream().forEach(pModeEventListener -> {
+                try {
+                    pModeEventListener.onRefreshPMode();
+                } catch (Exception e) {
+                    LOG.error("Error in PMode event listener [{}]: onRefreshPMode", pModeEventListener.getName(), e);
+                }
+            });
         }
     }
 
@@ -1259,37 +1269,6 @@ public class CachingPModeProvider extends PModeProvider {
         return result;
     }
 
-    @Override
-    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
-        try {
-            synchronizedCall(() -> doRemovePartiesAndPersist(partyNamesToDelete));
-        } catch (EbMS3Exception ignored) {
-            LOG.trace("Ignored exception ", ignored);
-        }
-    }
-
-    /**
-     * Delete the provided parties from the PMode party list businessProcesses->parties and from each process initiator and responder parties
-     */
-    @Override
-    public void removeParties(List<String> partyNames) {
-        for (String partyName : partyNames) {
-            final Domain currentDomain = domainProvider.getCurrentDomain();
-            LOG.info("Deleting from the PMode the party with alias [{}] for domain [{}]", partyName, currentDomain);
-
-            removeParty(partyName);
-        }
-    }
-
-    private void doRemovePartiesAndPersist(List<String> partyNamesToDelete) {
-        removeParties(partyNamesToDelete);
-
-        persist();
-
-        LOG.debug("Signaling deleted parties [{}] from pMode", partyNamesToDelete);
-        signalService.signalDeletePmodeParties(partyNamesToDelete);
-    }
-
     /**
      * Calls a method that tries to persist the pMode by using optimistic locking; needed for synchronization between nodes in the cluster
      * If more than one node tries to add some parties, the last one overrites the parties added by others
@@ -1313,7 +1292,7 @@ public class CachingPModeProvider extends PModeProvider {
                     LOG.trace("Executed method [{}] at attempt no [{}]", method.getClass(), attemptNo);
                     return attemptNo;
                 } catch (OptimisticLockException | ObjectOptimisticLockingFailureException ex) {
-                    // checks here to avoind unnecessary refresh
+                    // checks here to avoid unnecessary refresh
                     if (attemptNo == maxAttempts - 1) {
                         throw new DomibusSynchronizationException("Could not persist pMode after " + maxAttempts + " retrials", ex);
                     }
@@ -1329,7 +1308,8 @@ public class CachingPModeProvider extends PModeProvider {
         return process.getLegs().stream().anyMatch(leg -> StringUtils.equals(leg.getName(), legName));
     }
 
-    protected boolean hasInitiatorParty(Process process, String partyName) {
+    @Override
+    public boolean hasInitiatorParty(Process process, String partyName) {
         return matchInitiator(process, partyName);
     }
 
@@ -1581,6 +1561,14 @@ public class CachingPModeProvider extends PModeProvider {
                 .build();
     }
 
+    @Override
+    public ErrorHandling getDefaultErrorHandling() {
+        return this.doGetConfiguration().getBusinessProcesses().getErrorHandlings().stream()
+                .filter(eh -> BooleanUtils.isTrue(eh.isDefault()))
+                .findFirst()
+                .orElse(null);
+    }
+
     private Agreement getAgreementRefHandleProcess(Process found) {
         for (Process process : doGetConfiguration().getBusinessProcesses().getProcesses()) {
             if (equalsIgnoreCase(process.getName(), found.getName())) {
@@ -1645,6 +1633,7 @@ public class CachingPModeProvider extends PModeProvider {
                 sb.append("     CompressPayloads: [").append(legConfiguration.isCompressPayloads()).append("]\n");
                 sb.append("     Splitting: [").append(legConfiguration.getSplitting() == null ? "null" : legConfiguration.getSplitting().getName()).append("]\n");
                 sb.append("     ErrorHandling: [").append(legConfiguration.getErrorHandling() == null ? "null" : legConfiguration.getErrorHandling().getName()).append("]\n");
+                sb.append("     AsyncNotification: [").append(legConfiguration.isAsyncNotification() == null ? "null" : (legConfiguration.isAsyncNotification() ? "async" : "sync")).append("]\n");
                 sb.append("     Security: [").append(legConfiguration.getSecurity() == null ? "null" : legConfiguration.getSecurity().getName()).append("]\n");
                 sb.append("     PayloadProfile: [").append(legConfiguration.getPayloadProfile() == null ? "null" : legConfiguration.getPayloadProfile().getName()).append("]\n");
                 sb.append("     PropertySet: [").append(legConfiguration.getPropertySet() == null ? "null" : legConfiguration.getPropertySet().getName()).append("]\n");
@@ -1680,16 +1669,6 @@ public class CachingPModeProvider extends PModeProvider {
         }
 
         LOG.info("Current PMode content: \n[{}]", sb);
-    }
-
-    @Override
-    public void addPersistedParty(Configuration persistedConfiguration, Party party) {
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void persist() {
-        configurationDAO.persist(this.configuration);
     }
 
 }

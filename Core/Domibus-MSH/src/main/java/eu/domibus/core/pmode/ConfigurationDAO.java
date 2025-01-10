@@ -33,8 +33,11 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
     @Transactional
     public boolean configurationExists() {
         final TypedQuery<Long> query = this.em.createNamedQuery("Configuration.count", Long.class);
-
-        return query.getSingleResult() != 0;
+        Long result = query.getSingleResult();
+        if (result > 1) {
+            LOG.warn("More than one configuration found: [{}]", result);
+        }
+        return result != 0;
     }
 
     public Configuration read() {
@@ -107,6 +110,15 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
         }
         businessProcesses.getRoles().size();
         businessProcesses.getServices().size();
+
+        // IMPORTANT NOTE:
+        // This clear() detaches the configuration object from the entity manager.
+        // This configuration object is the in-memory pmode cached by the pmode provider;
+        // it needs to be detached from the entity manager, so that changes made at runtime
+        // on these objects (e.g. adding dynamically discovered parties)
+        // are not automatically persisted to the database
+        this.em.clear();
+
         return configuration;
     }
 
@@ -115,26 +127,20 @@ public class ConfigurationDAO extends BasicDao<Configuration> {
     public void updateConfiguration(final Configuration configuration) {
         if (this.configurationExists()) {
             this.delete(this.read());
-            // we need this here because, when we add a party, after persisting, we call refresh,
-            // which, in turn, calls readEager, which fails on unique constraint violation if we already had some parties in the table
-            // because it seems that hibernate does not delete the existing parties before trying to insert the new ones
-            flush();
         }
         this.create(configuration);
     }
 
-    @Transactional(propagation = Propagation.REQUIRED)
-    public void persist(Configuration configuration) {
-        LOG.trace("Persisting configuration instance [{}]", configuration);
+    @Override
+    @Transactional
+    public void delete(final Configuration configuration) {
+        super.delete(configuration);
 
-        // make sure an UPDATE statement will be generated even when only adding children(ex: party):
-        configuration.setVersionSupport("v" + new Random().nextDouble());
-
-        // we need to retrieve the updated 'version' value from the db, otherwise the optimistic locking will not triggerred:
-        Configuration updatedConfiguration = em.merge(configuration);
-        em.flush();
-        configuration.setVersion(updatedConfiguration.getVersion());
-
-        LOG.trace("Persisted configuration instance [{}]", configuration);
+        // We need these changes (i.e. the deletion) to be flushed before the transaction is committed,
+        // to make sure there is no conflict (unique constraint violation) when a new configuration
+        // (i.e. a new Configuration tree) is created immediately after (but during the same transaction).
+        // Omitting the flush would trigger a unique constraint violation on the parties table.
+        flush();
     }
+
 }

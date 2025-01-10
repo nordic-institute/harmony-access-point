@@ -1,9 +1,11 @@
 package eu.domibus.api.payload;
 
+import eu.domibus.api.model.DatabasePartition;
 import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.PartInfoFileNameSpiDto;
 import eu.domibus.api.model.UserMessage;
 
+import java.time.ZonedDateTime;
 import java.util.List;
 
 /**
@@ -41,4 +43,15 @@ public interface PartInfoService {
     boolean scheduleSourceMessagePayloads(List<PartInfo> partInfos);
 
     void loadBinaryData(PartInfo partInfo);
+
+    void deleteAllPayloadFromFileSystem(List<DatabasePartition> toDeletePartitionNames);
+
+    /**
+     * Move the payload to the according folder structure based on the {@param userMessageEntityId} TSID
+     */
+    void movePayloadTempFiles(List<PartInfo> partInfos, long userMessageEntityId);
+
+    String getPayloadFolder(long entityId);
+
+    String getPayloadFolder(ZonedDateTime currentDate);
 }

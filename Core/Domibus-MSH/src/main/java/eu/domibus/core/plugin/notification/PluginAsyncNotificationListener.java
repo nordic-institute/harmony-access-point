@@ -51,7 +51,7 @@ public class PluginAsyncNotificationListener implements MessageListener {
         this.objectMapper = objectMapper;
     }
 
-    @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID}, cleanOnStart = true)
+    @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_CONVERSATION_ID}, cleanOnStart = true)
     @Timer(clazz = PluginAsyncNotificationListener.class,value = "onMessage")
     @Counter(clazz = PluginAsyncNotificationListener.class,value = "onMessage")
     public void onMessage(final Message message) {
@@ -63,6 +63,9 @@ public class PluginAsyncNotificationListener implements MessageListener {
         try {
             final String messageId = message.getStringProperty(MessageConstants.MESSAGE_ID);
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+
+            final String entityId = message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID);
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, entityId);
 
             final String role = message.getStringProperty(MessageConstants.MSH_ROLE);
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, role);

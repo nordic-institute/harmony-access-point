@@ -8,7 +8,10 @@ import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pmode.*;
+import eu.domibus.api.pmode.PModeArchiveInfo;
+import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
@@ -17,8 +20,10 @@ import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
+import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
@@ -138,7 +143,9 @@ public abstract class PModeProvider {
     }
 
     /**
-     * Read latest configuration from PMode
+     * Read latest configuration from PMode.
+     * This deserializes again the xml, instead of using the initialized (and cached) pmode,
+     * so it should be used with caution.
      *
      * @return Configuration object
      */
@@ -202,9 +209,9 @@ public abstract class PModeProvider {
 
         issues.addAll(pModeValidationService.validate(configuration));
 
-        //retrieve the persisted configuration before saving (used in dynamic discovery),
-        // so not to lose the dynamically added parties that might have been added on other nodes
-        Configuration persistedConfiguration = this.configurationDAO.readEager();
+
+        // retrieve preexisting dynamic parties before update
+        List<DynamicParty> dynamicParties = onBeforePModeUpdate();
 
         try {
             configurationDAO.updateConfiguration(configuration);
@@ -219,14 +226,17 @@ public abstract class PModeProvider {
         configurationRaw.setDescription(description);
         configurationRawDAO.create(configurationRaw);
 
+        // everything must be flushed before the next refresh
+        configurationDAO.flush();
+
         LOG.info("PMode Configuration successfully updated");
 
         domibusLocalCacheService.clearCache(CacheConstants.DICTIONARY_QUERIES);
 
         this.refresh();
 
-        //let dynamic disc do its job
-        onAfterPModeUpdate(persistedConfiguration);
+        // let dynamic disc provider handle parties
+        onAfterPModeUpdate(dynamicParties);
 
         // Sends a message into the topic queue in order to refresh all the singleton instances of the PModeProvider.
         signalService.signalPModeUpdate();
@@ -234,7 +244,11 @@ public abstract class PModeProvider {
         return issues;
     }
 
-    protected void onAfterPModeUpdate(final Configuration persistedConfiguration) {
+    protected void onAfterPModeUpdate(final List<DynamicParty> data) {
+    }
+
+    protected List<DynamicParty> onBeforePModeUpdate() {
+        return null;
     }
 
     private String validateDescriptionSize(final String description) {
@@ -317,6 +331,9 @@ public abstract class PModeProvider {
         //add messageId to MDC map
         if (StringUtils.isNotBlank(messageId)) {
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+        }
+        if (userMessage.getEntityId() != 0L) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
         }
         LOG.putMDC(DomibusLogger.MDC_FROM, userMessage.getPartyInfo().getFrom().getFromPartyId().getValue());
         LOG.putMDC(DomibusLogger.MDC_TO, userMessage.getPartyInfo().getToParty());
@@ -596,11 +613,6 @@ public abstract class PModeProvider {
 
     public abstract Party getPartyByName(String partyName);
 
-    /**
-     * Removes party from the list of available parties businessProcesses->parties
-     */
-    public abstract Party removeParty(String partyName);
-
     public abstract Service getService(String pModeKey);
 
     public abstract Action getAction(String pModeKey);
@@ -617,6 +629,28 @@ public abstract class PModeProvider {
      */
     public abstract LegConfiguration getLegConfiguration(String pModeKey);
 
+
+    //TODO Cosmin check where this is used and if it needs a Security Profile as an extra param
+    public LegConfiguration getLegConfiguration(UserMessage userMessage, MSHRole role) {
+        String pModeKey;
+        LegConfiguration legConfiguration = null;
+        final String messageId = userMessage.getMessageId();
+        try {
+            pModeKey = findUserMessageExchangeContext(userMessage, role).getPmodeKey();
+        } catch (EbMS3Exception e) {
+            LOG.debug("PMode key not found for message: [{}]", messageId, e);
+            return null;
+        }
+        LOG.debug("PMode key found: [{}]", pModeKey);
+
+        try {
+            legConfiguration = getLegConfiguration(pModeKey);
+            LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+        } catch (ConfigurationException e) {
+            LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
+        }
+        return legConfiguration;
+    }
 
     public abstract boolean isMpcExistant(String mpc);
 
@@ -666,6 +700,8 @@ public abstract class PModeProvider {
         return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[5];
     }
 
+    public abstract boolean hasInitiatorParty(Process process, String partyName);
+
     public abstract List<Process> findPullProcessesByMessageContext(final MessageExchangeConfiguration messageExchangeConfiguration);
 
     public abstract List<Process> findPullProcessesByInitiator(final Party party);
@@ -692,6 +728,7 @@ public abstract class PModeProvider {
 
     public abstract int getMaxRetryTimeout();
 
+    public abstract ErrorHandling getDefaultErrorHandling();
 
     private void logDiagnosticsData(UserMessage userMessage, MSHRole mshRole) {
         if (BooleanUtils.isNotTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
@@ -707,12 +744,13 @@ public abstract class PModeProvider {
 
     public abstract void logCurrentPMode();
 
-    public abstract void addPersistedParty(Configuration persistedConfiguration, Party party);
+    public void addAlreadyPersistedParty(String partyName) {
+    }
 
-    public abstract void persist();
+    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
+    }
 
-    public abstract void removePartiesAndPersist(List<String> partyNamesToDelete);
-
-    public abstract void removeParties(List<String> partyNamesToDelete);
+    public void removeParties(List<String> partyNamesToDelete) {
+    }
 
 }

@@ -125,6 +125,8 @@ public class MessagingServiceImpl implements MessagingService {
     @Override
     public void saveUserMessageAndPayloads(UserMessage userMessage, List<PartInfo> partInfoList) {
         userMessageDao.create(userMessage);
+        //In case the payload files were saved before the userMessage creation, they are located in a temp folder.
+        partInfoService.movePayloadTempFiles(partInfoList, userMessage.getEntityId());
 
         setPayloadsContentType(partInfoList);
         partInfoList.forEach(partInfo -> partInfoService.create(partInfo, userMessage));

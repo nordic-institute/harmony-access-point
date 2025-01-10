@@ -69,8 +69,12 @@
           <span>Truststore</span>
         </button>
         <button mat-raised-button class="sideNavButton" [routerLink]="['/tlstruststore']" *ngIf="isAdmin()" id="tls_truststore_id">
-          <mat-icon mat-tooltip="TLS Truststore">https</mat-icon>
-          <span>TLS</span>
+          <mat-icon mat-tooltip="TLS MSH Truststore">https</mat-icon>
+          <span>TLS MSH</span>
+        </button>
+        <button mat-raised-button class="sideNavButton" [routerLink]="['/tlsgenerictruststore']" *ngIf="isAdmin()" id="tls_generic_truststore_id">
+          <mat-icon mat-tooltip="TLS Generic Truststore">https</mat-icon>
+          <span>TLS Generic</span>
         </button>
       </div>
     </mat-expansion-panel>

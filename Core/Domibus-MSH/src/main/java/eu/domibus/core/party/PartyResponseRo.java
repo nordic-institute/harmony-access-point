@@ -5,6 +5,7 @@ import eu.domibus.api.validators.CustomWhiteListed;
 import eu.domibus.api.validators.SkipWhiteListed;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Set;
 
@@ -24,10 +25,7 @@ public class PartyResponseRo {
 
     protected boolean dynamic;
 
-    @JsonIgnore
-    public String getType() {
-        return dynamic ? "DYNAMIC" : "STATIC";
-    }
+    protected Date modificationTime;
 
     /**
      * Custom annotation to add some additional characters to be permitted by black-list/white-list validation
@@ -145,5 +143,13 @@ public class PartyResponseRo {
 
     public void setDynamic(boolean dynamic) {
         this.dynamic = dynamic;
+    }
+
+    public Date getModificationTime() {
+        return modificationTime;
+    }
+
+    public void setModificationTime(Date modificationTime) {
+        this.modificationTime = modificationTime;
     }
 }

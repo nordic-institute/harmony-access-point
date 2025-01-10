@@ -51,8 +51,8 @@
         </dependency>
         <dependency>
             <groupId>org.apache.geronimo.specs</groupId>
-            <artifactId>geronimo-jms_1.1_spec</artifactId>
-            <scope>provided</scope>
+            <artifactId>geronimo-jms_2.0_spec</artifactId>
+            <version>${geronimo-jms_2.0_spec.version}</version>
         </dependency>
         <dependency>
             <groupId>org.apache.activemq</groupId>

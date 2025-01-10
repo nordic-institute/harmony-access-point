@@ -9,6 +9,7 @@ import eu.domibus.ext.domain.metrics.Timer;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomibusPropertyManagerExt;
 import eu.domibus.ext.services.JMSExtService;
+import eu.domibus.ext.services.TsidUtilExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -31,7 +32,10 @@ import org.springframework.jms.support.destination.JndiDestinationResolver;
 
 import javax.jms.*;
 import java.text.MessageFormat;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+
 import static eu.domibus.logging.DomibusMessageCode.DUPLICATE_MESSAGEID;
 import static eu.domibus.plugin.jms.JMSMessageConstants.*;
 
@@ -42,6 +46,7 @@ import static eu.domibus.plugin.jms.JMSMessageConstants.*;
 public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessage> {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(JMSPluginImpl.class);
+    private static final DateTimeFormatter DEFAULT_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
 
     public static final String PLUGIN_NAME = "Jms";
 
@@ -53,6 +58,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     protected final MetricRegistry metricRegistry;
     protected final JndiDestinationResolver jndiDestinationResolver;
     protected final JmsPluginPropertyManager jmsPluginPropertyManager;
+    protected final TsidUtilExtService tsidUtilExtService;
 
     public JMSPluginImpl(MetricRegistry metricRegistry,
                          JMSExtService jmsExtService,
@@ -60,7 +66,9 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
                          JMSPluginQueueService jmsPluginQueueService,
                          JmsOperations mshToBackendTemplate,
                          JMSMessageTransformer jmsMessageTransformer,
-                         JndiDestinationResolver jndiDestinationResolver, JmsPluginPropertyManager jmsPluginPropertyManager) {
+                         JndiDestinationResolver jndiDestinationResolver,
+                         JmsPluginPropertyManager jmsPluginPropertyManager,
+                         TsidUtilExtService tsidUtilExtService) {
         super(PLUGIN_NAME);
         this.jmsExtService = jmsExtService;
         this.domainContextExtService = domainContextExtService;
@@ -70,6 +78,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         this.metricRegistry = metricRegistry;
         this.jndiDestinationResolver = jndiDestinationResolver;
         this.jmsPluginPropertyManager = jmsPluginPropertyManager;
+        this.tsidUtilExtService = tsidUtilExtService;
     }
 
     @Override
@@ -92,7 +101,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
      *
      * @param map The incoming JMS Message
      */
-    @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID}, cleanOnStart = true)
+    @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_CONVERSATION_ID}, cleanOnStart = true)
     @Timer(clazz = JMSPluginImpl.class, value = "receiveMessage")
     @Counter(clazz = JMSPluginImpl.class, value = "receiveMessage")
     public void receiveMessage(final MapMessage map) {
@@ -108,6 +117,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
             final String conversationId = map.getStringProperty(CONVERSATION_ID);
             final String jmsCorrelationID = map.getJMSCorrelationID();
             final String messageType = map.getStringProperty(JMSMessageConstants.JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY);
+            LOG.putMDC(CONVERSATION_ID, conversationId);
             LOG.businessInfo(DomibusMessageCode.BUS_MSG_RECEIVED_FROM_JMS_IN_QUEUE, messageID, conversationId, jmsCorrelationID);
 
             QueueContext queueContext = jmsMessageTransformer.getQueueContext(messageID, null, map);
@@ -161,13 +171,21 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     @Override
     @Timer(clazz = JMSPluginImpl.class, value = "deliverMessage")
     @Counter(clazz = JMSPluginImpl.class, value = "deliverMessage")
+    @MDCKey({DomibusLogger.MDC_CONVERSATION_ID})
     public void deliverMessage(final DeliverMessageEvent event) {
         checkEnabled();
 
         final String messageId = event.getMessageId();
         final Long messageEntityId = event.getMessageEntityId();
         final String conversationId = event.getProps().get(MessageConstants.CONVERSATION_ID);
-        LOG.businessInfo(DomibusMessageCode.BUS_MSG_DELIVERED_TO_JMS_OUT_QUEUE, messageId, messageEntityId, conversationId);
+        LOG.putMDC(DomibusLogger.MDC_CONVERSATION_ID, conversationId);
+        final String from = event.getProps().get(MessageConstants.FROM_PARTY_ID);
+        LOG.putMDC(DomibusLogger.MDC_FROM, from);
+        final String to = event.getProps().get(MessageConstants.TO_PARTY_ID);
+        LOG.putMDC(DomibusLogger.MDC_TO, to);
+        ZonedDateTime creationDateTime = tsidUtilExtService.getZonedDateTimeFromTsid(messageEntityId);
+
+        LOG.businessInfo(DomibusMessageCode.BUS_MSG_DELIVERED_TO_JMS_OUT_QUEUE, messageId, messageEntityId,creationDateTime.format(DEFAULT_FORMATTER), conversationId);
         LOG.debug("Delivering message with id [{}], message entity id [{}] for final recipient [{}]", messageId, messageEntityId, event.getProps().get(MessageConstants.FINAL_RECIPIENT));
 
         QueueContext queueContext = createQueueContext(event);

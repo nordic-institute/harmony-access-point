@@ -30,7 +30,7 @@
         <activemq.version>5.18.4</activemq.version>
         <aspectj.version>1.9.22.1</aspectj.version>
         <slf4j.version>2.0.13</slf4j.version>
-        <logback.version>1.5.6</logback.version>
+        <logback.version>1.5.13</logback.version>
         <httpclient.version>4.5.14</httpclient.version>
         <httpclient5.version>5.3.1</httpclient5.version>
         <commons-lang3.version>3.15.0</commons-lang3.version>
@@ -53,7 +53,7 @@
         <dom4j.version>2.1.4</dom4j.version>
         <tika.version>2.9.2</tika.version>
         <peppol.version>2.4.0</peppol.version>
-        <dynamic.discovery.client.version>2.3</dynamic.discovery.client.version>
+        <dynamic.discovery.client.version>2.4-SNAPSHOT</dynamic.discovery.client.version>
         <javax.validation.version>2.0.1.Final</javax.validation.version>
         <javax.ws.rs-api.version>2.1.1</javax.ws.rs-api.version>
         <jaxws-rt.version>2.3.7</jaxws-rt.version>
@@ -864,6 +864,16 @@
                         <groupId>joda-time</groupId>
                         <artifactId>joda-time</artifactId>
                     </exclusion>
+                    <!-- wss4j 2.4.x uses the geronimo javamail in the
+                        AttachmentUtils.canonizeMimeHeaders(outputStream, getAttachment().getHeaders());
+                        for preparing the mime headers for the signature. This is not needed in our case
+                        and it is causing a conflict with the javamail version used in other the project.
+                        NOTE: Remove this exclusion when wss4j is upgraded to 3.x+
+                     -->
+                    <exclusion>
+                        <groupId>org.apache.geronimo.javamail</groupId>
+                        <artifactId>geronimo-javamail_1.4_mail</artifactId>
+                    </exclusion>
                 </exclusions>
             </dependency>
             <dependency>
@@ -1347,6 +1357,11 @@
                     <version>3.1.0</version>
                 </plugin>
                 <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>exec-maven-plugin</artifactId>
+                    <version>3.5.0</version>
+                </plugin>
+                <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-resources-plugin</artifactId>
                     <version>${maven-resources-plugin.version}</version>
@@ -1762,7 +1777,8 @@
                             <extendedInfo>true</extendedInfo>
                             <cleanLicensesOutputDirectory>false</cleanLicensesOutputDirectory>
                             <removeOrphanLicenseFiles>true</removeOrphanLicenseFiles>
-                            <excludedGroups>^(eu.domibus.*)|(eu.europa.ec.digit.commons.*)|(com.smartbear.*)</excludedGroups>
+                            <excludedGroups>^(eu.domibus.*)|(eu.europa.ec.digit.commons.*)|(com.smartbear.*)
+                            </excludedGroups>
                             <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
                             <excludedScopes>system,test,provided,runtime</excludedScopes>
                             <includeTransitiveDependencies>false</includeTransitiveDependencies>
@@ -1857,7 +1873,10 @@
                             </includedLicenses>
                             <useMissingFile>false</useMissingFile>
                             <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
-                            <excludedArtifacts>spring-test|h2|wiremock|mockito|junit-jupiter-api|domibus-msh-test-common</excludedArtifacts>
+                            <!--                            dynamic-discovery-client is ignored because of the SNAPSHOT version TODO 27/11/2024 5.2 : revert for release -->
+                            <excludedArtifacts>
+                                dynamic-discovery-client|spring-test|h2|wiremock|mockito|junit-jupiter-api|domibus-msh-test-common
+                            </excludedArtifacts>
                             <excludedLicenses>
                                 <excludedLicense>Unknown license</excludedLicense>
                             </excludedLicenses>
@@ -1920,12 +1939,32 @@
                             </dependency>
                         </dependencies>
                     </plugin>
-
                     <plugin>
                         <artifactId>maven-antrun-plugin</artifactId>
                         <inherited>false</inherited>
                         <executions>
                             <execution>
+                                <id>print-file</id>
+                                <phase>process-resources</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <echo message="Printing file THIRD-PARTY.txt generated:"/>
+                                        <exec executable="cat" osfamily="unix" failonerror="false">
+                                            <arg value="${project.build.directory}/generated-sources/license/THIRD-PARTY.txt"/>
+                                        </exec>
+                                        <exec executable="cmd" osfamily="windows" failonerror="false">
+                                            <arg value="/c"/>
+                                            <arg value="type"/>
+                                            <arg value="${project.build.directory}\generated-sources\license\THIRD-PARTY.txt"/>
+                                        </exec>
+                                    </target>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>compare-files</id>
                                 <phase>process-resources</phase>
                                 <goals>
                                     <goal>run</goal>
@@ -1982,7 +2021,9 @@
     <licenses>
         <license>
             <name>EUROPEAN UNION PUBLIC LICENCE v. 1.2</name>
-            <url>https://ec.europa.eu/digital-building-blocks/code/projects/EDELIVERY/repos/domibus/raw/LICENSE.txt?at=refs%2Fheads%2Fdevelopment</url>
+            <url>
+                https://ec.europa.eu/digital-building-blocks/code/projects/EDELIVERY/repos/domibus/raw/LICENSE.txt?at=refs%2Fheads%2Fdevelopment
+            </url>
         </license>
     </licenses>
 </project>

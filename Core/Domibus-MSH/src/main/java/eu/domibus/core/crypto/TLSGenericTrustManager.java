@@ -1,9 +1,8 @@
-package eu.domibus.core.util;
+package eu.domibus.core.crypto;
 
 import eu.domibus.api.crypto.TLSGenericCertificateManager;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.util.AbstractTLSTrustManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.security.KeyStore;

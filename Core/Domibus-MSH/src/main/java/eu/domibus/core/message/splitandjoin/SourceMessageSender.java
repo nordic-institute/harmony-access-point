@@ -104,6 +104,7 @@ public class SourceMessageSender implements MessageSender {
     protected void doSendMessage(final UserMessage userMessage) {
         String messageId = userMessage.getMessageId();
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+        LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
 
         LOG.debug("Sending SourceMessage");
 
@@ -183,6 +184,8 @@ public class SourceMessageSender implements MessageSender {
                 messageAttemptService.create(attempt);
 
                 LOG.debug("Finished sending SourceMessage");
+                LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
+                LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID);
             } catch (Exception ex) {
                 LOG.error("Finally exception when marking message as failed", ex);
             }

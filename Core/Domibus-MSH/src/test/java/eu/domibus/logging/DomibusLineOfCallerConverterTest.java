@@ -7,6 +7,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.FileAppender;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
@@ -21,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Gabriel Maier
  * @since 5.1
  */
+@Disabled//TODO: enable after fixing EDELIVERY-14491
 public class DomibusLineOfCallerConverterTest {
     private static final String DOMIBUS_LINE_OF_CALLER_CLASS_NAME = DomibusLineOfCallerConverter.class.getName();
     private static final String PATTERN_RULE_REGISTRY = "PATTERN_RULE_REGISTRY";

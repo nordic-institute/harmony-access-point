@@ -10,6 +10,4 @@ public interface MDCAccessor {
     String getMDCKey(String key);
 
     void clearCustomKeys();
-
-    void clearAll();
 }

@@ -58,7 +58,7 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
     @Override
     public <T extends Object> T submitWithSecurityContext(Callable<T> task) {
         final Authentication currentAuthentication = SecurityContextHolder.getContext().getAuthentication();
-        final Callable<T> setAuthRunnable = new SetAuthRunnable(currentAuthentication, task);
+        final Callable<T> setAuthRunnable = new SetAuthRunnable<>(currentAuthentication, task);
         return submit(setAuthRunnable);
     }
 
@@ -86,7 +86,7 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
     }
 
     protected <T extends Object> T submitCallable(SchedulingTaskExecutor schedulingTaskExecutor,
-                                                  Callable task,
+                                                  Callable<?> task,
                                                   Domain domain,
                                                   final Authentication currentAuthentication,
                                                   ExecutorWaitPolicy waitPolicy,
@@ -159,7 +159,7 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
 
     @Override
     public void submitWithSecurityContext(Runnable task) {
-        Callable callable = () -> {
+        Callable<Void> callable = () -> {
             task.run();
             return null;
         };
@@ -244,7 +244,7 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
                 null);
     }
 
-    protected Future<?> submitRunnable(SchedulingTaskExecutor taskExecutor,
+    protected Future<Void> submitRunnable(SchedulingTaskExecutor taskExecutor,
                                        Runnable task,
                                        Domain domain,
                                        final Authentication authentication,
@@ -255,7 +255,7 @@ public class DomibusTaskExecutorImpl implements DomibusTaskExecutor {
 
 
         //transform the Runnable into a Callable to reuse the existing method
-        Callable callable = () -> {
+        Callable<Void> callable = () -> {
             task.run();
             return null;
         };

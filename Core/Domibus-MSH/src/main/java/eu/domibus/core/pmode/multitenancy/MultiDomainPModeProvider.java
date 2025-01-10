@@ -6,7 +6,6 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeArchiveInfo;
 import eu.domibus.api.pmode.PModeException;
-import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.xml.UnmarshallerResult;
@@ -124,7 +123,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
 
     @Override
     public String findServiceName(String service, String serviceType) throws EbMS3Exception {
-        return getCurrentPModeProvider().findServiceName(service,serviceType);
+        return getCurrentPModeProvider().findServiceName(service, serviceType);
     }
 
     @Override
@@ -133,13 +132,18 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findPartyName(String partyId,String partyIdType) throws EbMS3Exception {
-        return getCurrentPModeProvider().findPartyName(partyId,partyIdType);
+    public String findPartyName(String partyId, String partyIdType) throws EbMS3Exception {
+        return getCurrentPModeProvider().findPartyName(partyId, partyIdType);
     }
 
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
         return getCurrentPModeProvider().findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType);
+    }
+
+    @Override
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+        return getCurrentPModeProvider().findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType);
     }
 
     @Override
@@ -216,14 +220,17 @@ public class MultiDomainPModeProvider extends PModeProvider {
     public int getRetentionUndownloadedByMpcURI(String mpcURI) {
         return getCurrentPModeProvider().getRetentionUndownloadedByMpcURI(mpcURI);
     }
+
     @Override
     public int getRetentionSentSuccessByMpcURI(final String mpcURI) {
         return getCurrentPModeProvider().getRetentionSentSuccessByMpcURI(mpcURI);
     }
+
     @Override
     public int getRetentionSentFailureByMpcURI(final String mpcURI) {
         return getCurrentPModeProvider().getRetentionSentFailureByMpcURI(mpcURI);
     }
+
     @Override
     public int getRetentionSentByMpcURI(final String mpcURI) {
         return getCurrentPModeProvider().getRetentionSentByMpcURI(mpcURI);
@@ -401,6 +408,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
+    public boolean hasInitiatorParty(Process process, String partyName) {
+        return getCurrentPModeProvider().hasInitiatorParty(process, partyName);
+    }
+
+    @Override
     public boolean hasLegWithSplittingConfiguration() {
         return getCurrentPModeProvider().hasLegWithSplittingConfiguration();
     }
@@ -410,10 +422,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
         return getCurrentPModeProvider().getPartyByName(partyName);
     }
 
-    @Override
-    public Party removeParty(String partyName) {
-        return getCurrentPModeProvider().removeParty(partyName);
-    }
 
     @Override
     public void logCurrentPMode() {
@@ -421,18 +429,13 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public void addPersistedParty(Configuration persistedConfiguration, Party party) {
-        getCurrentPModeProvider().addPersistedParty(persistedConfiguration, party);
-    }
-
-    @Override
-    public void persist() {
-        getCurrentPModeProvider().persist();
+    public void addAlreadyPersistedParty(String partyName) {
+        getCurrentPModeProvider().addAlreadyPersistedParty(partyName);
     }
 
     @Override
     public void removePartiesAndPersist(List<String> partyNamesToDelete) {
-        getCurrentPModeProvider().removeParties(partyNamesToDelete);
+        getCurrentPModeProvider().removePartiesAndPersist(partyNamesToDelete);
     }
 
     @Override
@@ -440,4 +443,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
         getCurrentPModeProvider().removeParties(partyNamesToDelete);
     }
 
+    @Override
+    public ErrorHandling getDefaultErrorHandling() {
+        return getCurrentPModeProvider().getDefaultErrorHandling();
+    }
 }

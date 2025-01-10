@@ -687,14 +687,14 @@ public class DomainSchedulerFactoryConfiguration {
             return null;
         }
         CronTriggerFactoryBean obj = new CronTriggerFactoryBean();
-        obj.setJobDetail(dynamicDiscoveryCertificatesCleanupJob().getObject());
+        obj.setJobDetail(dynamicDiscoveryPartiesCleanupJob().getObject());
         obj.setCronExpression(domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_CRON));
         obj.setStartDelay(JOB_START_DELAY_IN_MS);
         return obj;
     }
 
     @Bean
-    public JobDetailFactoryBean dynamicDiscoveryCertificatesCleanupJob() {
+    public JobDetailFactoryBean dynamicDiscoveryPartiesCleanupJob() {
         JobDetailFactoryBean obj = new JobDetailFactoryBean();
         obj.setJobClass(DynamicDiscoveryPartiesCleanupJob.class);
         obj.setDurability(true);

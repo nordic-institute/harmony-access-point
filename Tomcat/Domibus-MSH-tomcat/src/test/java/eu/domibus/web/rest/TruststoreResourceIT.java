@@ -123,6 +123,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
+    //FIXME: EDELIVERY-14362 - unstable test
     public void replaceStoreWithTheSame() throws IOException {
         String fileName = "gateway_truststore2.jks";
         Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, fileName);

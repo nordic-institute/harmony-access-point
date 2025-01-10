@@ -18,6 +18,10 @@ public class DomibusResourcesUtil {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusResourcesUtil.class);
 
+    private DomibusResourcesUtil() {
+        //Util class
+    }
+
     public static void copyResourceToDisk(File domibusConfigLocation, String resourceFolder, String destFolder) throws IOException {
         LOG.info("Copying from [{}] to [{}]", resourceFolder, destFolder);
 

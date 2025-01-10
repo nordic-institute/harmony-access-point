@@ -58,7 +58,7 @@ public class TLSMshTruststoreResource extends TruststoreResourceBase {
                                           @SkipWhiteListed @RequestParam("password") String password,
                                           @RequestParam("allowChangingDiskStoreProps") Boolean allowChangingDiskStoreProps) throws RequestValidationException {
         uploadStore(file, password, allowChangingDiskStoreProps);
-        return "TLS truststore file has been successfully replaced.";
+        return "TLS MSH truststore file has been successfully replaced.";
     }
 
     @GetMapping(produces = "application/octet-stream")

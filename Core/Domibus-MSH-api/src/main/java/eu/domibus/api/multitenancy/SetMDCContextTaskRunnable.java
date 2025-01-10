@@ -11,7 +11,7 @@ import java.util.Map;
  * @author Cosmin Baciu
  * @since 4.1
  */
-public class SetMDCContextTaskRunnable<T> implements Runnable {
+public class SetMDCContextTaskRunnable implements Runnable {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SetMDCContextTaskRunnable.class);
 

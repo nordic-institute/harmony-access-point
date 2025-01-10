@@ -9,6 +9,7 @@ import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.KeystorePersistenceService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.X509CertificateService;
 import eu.domibus.api.util.xml.UnmarshallerResult;
 import eu.domibus.api.util.xml.XMLUtil;
@@ -26,6 +27,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
 import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
+import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.PModeBeanConfiguration;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
@@ -118,6 +120,10 @@ public class DynamicDiscoveryPModeProviderTest {
 
     @Spy
     ConfigurationDAO configurationDAO;
+
+    @Spy
+    DynamicPartyDao dynamicPartyDao;
+
     @Spy
     SignalService signalService;
     @Mock
@@ -237,8 +243,8 @@ public class DynamicDiscoveryPModeProviderTest {
 
         EndpointInfo testDataEndpoint = buildAS4EndpointWithArguments(null);
 
-        doReturn(UNKNOWN_DYNAMIC_RESPONDER_PARTYID_VALUE).when(userMessageServiceHelper).getFinalRecipientValue(any());;
-        doReturn(UNKNOWN_DYNAMIC_RESPONDER_PARTYID_TYPE).when(userMessageServiceHelper).getFinalRecipientType(any());;
+        doReturn(UNKNOWN_DYNAMIC_RESPONDER_PARTYID_VALUE).when(userMessageServiceHelper).getFinalRecipientValue(any());
+        doReturn(UNKNOWN_DYNAMIC_RESPONDER_PARTYID_TYPE).when(userMessageServiceHelper).getFinalRecipientType(any());
 
         doReturn(testDataEndpoint).when(dynamicDiscoveryServiceOASIS).lookupInformation(any(), any(), any(), any(), any(), any());
         doReturn(testDataEndpoint).when(domibusLocalCacheService).getEntryFromCache(any(), any());
@@ -257,7 +263,9 @@ public class DynamicDiscoveryPModeProviderTest {
         Configuration testData = initializeConfiguration(DYNAMIC_DISCOVERY_ENABLED);
         lenient().doReturn(true).when(configurationDAO).configurationExists();
         lenient().doReturn(testData).when(configurationDAO).readEager();
-        lenient().doNothing().when(configurationDAO).persist(any());
+        lenient().doNothing().when(dynamicPartyDao).create(any());
+        lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any(), any());
+        lenient().doNothing().when(dynamicPartyDao).flush();
         lenient().doNothing().when(signalService).signalPModePartyAdded(any());
         lenient().doReturn(2).when(domibusPropertyProvider).getIntegerProperty(DOMIBUS_PMODE_UPDATE_LOCK_OPTIMISTIC_ATTEMPTS_MAX);
         dynamicDiscoveryPModeProvider.init();
@@ -306,8 +314,36 @@ public class DynamicDiscoveryPModeProviderTest {
 
         lenient().doReturn(DISCOVERY_ZONE).when(domibusPropertyProvider).getProperty(DOMIBUS_SMLZONE);
         lenient().doReturn(true).when(domibusPropertyProvider).getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY);
+        //test without Security Profile
         try {
             classUnderTest.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, null);
+            fail();
+        } catch (EbMS3Exception ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
+            assertEquals("No matching dynamic discovery processes found for message.", ex.getErrorDetail());
+        }
+
+        //test with Security Profile
+        try {
+            classUnderTest.findUserMessageExchangeContext(userMessage, SecurityProfile.RSA, MSHRole.SENDING, false, null);
+            fail();
+        } catch (EbMS3Exception ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
+            assertEquals("No matching dynamic discovery processes found for message.", ex.getErrorDetail());
+        }
+
+        //test with Security Profile
+        try {
+            classUnderTest.findUserMessageExchangeContext(userMessage, SecurityProfile.RSA, MSHRole.SENDING, false, null);
+            fail();
+        } catch (EbMS3Exception ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
+            assertEquals("No matching dynamic discovery processes found for message.", ex.getErrorDetail());
+        }
+
+        //test with Security Profile
+        try {
+            classUnderTest.findUserMessageExchangeContext(userMessage, SecurityProfile.RSA, MSHRole.SENDING, false, null);
             fail();
         } catch (EbMS3Exception ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
@@ -415,9 +451,10 @@ public class DynamicDiscoveryPModeProviderTest {
     public void testUpdateConfigurationParty_new() throws Exception {
         Configuration testData = initializeConfiguration(DYNAMIC_DISCOVERY_ENABLED);
         doReturn(testData).when(configurationDAO).readEager();
+        lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any(), any());
         dynamicDiscoveryPModeProvider.init();
 
-        Party party = dynamicDiscoveryPModeProvider.updateConfigurationParty("Name", null, null);
+        Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty("Name", null, null);
         assertEquals("Name", party.getName());
         assertEquals("msh_endpoint", party.getEndpoint());
         assertTrue(dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().contains(party));
@@ -427,9 +464,10 @@ public class DynamicDiscoveryPModeProviderTest {
     public void testUpdateConfigurationParty_exists() throws Exception {
         Configuration testData = initializeConfiguration(DYNAMIC_DISCOVERY_ENABLED);
         doReturn(testData).when(configurationDAO).readEager();
+        lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any(), any());
         dynamicDiscoveryPModeProvider.init();
 
-        Party party = dynamicDiscoveryPModeProvider.updateConfigurationParty("self", null, null);
+        Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty("self", null, null);
         assertEquals("self", party.getName());
         assertEquals("http://test.domibus.eu/domibus-msh", party.getEndpoint());
         assertTrue(dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().contains(party));

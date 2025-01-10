@@ -341,7 +341,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
-        assertEquals(MessageStatus.DELETED, uml3_failed.getMessageStatus());
+        assertEquals(MessageStatus.DELETED, userMessageLogDao.findByMessageId(uml3_failed.getUserMessage().getMessageId()).getMessageStatus());
     }
 
     @Test

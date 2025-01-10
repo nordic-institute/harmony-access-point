@@ -6,7 +6,7 @@ import eu.domibus.ext.domain.TrustStoreDTO;
 import java.util.List;
 
 /**
- * All operations related to TLS truststore files
+ * All operations related to TLS MSH truststore files
  *
  * @author Soumya Chandran
  * @since 5.1

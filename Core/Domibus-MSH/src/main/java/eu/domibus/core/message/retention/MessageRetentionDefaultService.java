@@ -125,8 +125,8 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         if (databaseUtil.isPartitionable()) {
             List<DatabasePartition> allPartitionNames = retentionPartitionsService.getAllPartitionNames();
             if (!allPartitionNames.isEmpty()) {
-                List<String> expiredPartitionNames = retentionPartitionsService.getExpiredPartitionNames(allPartitionNames);
-                List<String> emptyPartitions = getEmptyPartitionNames(expiredPartitionNames);
+                List<DatabasePartition> expiredPartitionNames = retentionPartitionsService.getExpiredPartitionNames(allPartitionNames);
+                List<String> emptyPartitions = getEmptyPartitionNames(expiredPartitionNames.stream().map(DatabasePartition::getPartitionName).collect(Collectors.toList()));
                 for (String partitionName : emptyPartitions) {
                     LOG.debug("Verify partition [{}]", partitionName);
                     // To avoid SQL injection issues, check the partition name used in the next checks, inside native SQL queries

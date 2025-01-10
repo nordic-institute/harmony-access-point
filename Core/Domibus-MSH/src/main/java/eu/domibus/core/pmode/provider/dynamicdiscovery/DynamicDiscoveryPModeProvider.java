@@ -7,6 +7,7 @@ import eu.domibus.api.model.PartyRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.security.CertificatePurpose;
@@ -16,6 +17,10 @@ import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.common.model.parties.DynamicIdentifier;
+import eu.domibus.common.model.parties.DynamicInitiatorParty;
+import eu.domibus.common.model.parties.DynamicParty;
+import eu.domibus.common.model.parties.DynamicResponderParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
@@ -24,16 +29,19 @@ import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
 import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
+import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ProcessingType;
-import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.naming.InvalidNameException;
 import javax.persistence.PersistenceException;
@@ -107,6 +115,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     @Autowired
     protected PolicyService policyService;
+
+    @Autowired
+    protected DynamicPartyDao dynamicPartyDao;
 
     protected Collection<eu.domibus.common.model.configuration.Process> dynamicResponderProcesses;
     protected Collection<eu.domibus.common.model.configuration.Process> dynamicInitiatorProcesses;
@@ -187,22 +198,46 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY);
     }
 
-    /* Method finds MessageExchangeConfiguration for given user mesage and role. If property domibus.smlzone
+    /* Method finds MessageExchangeConfiguration for given user message and role. If property domibus.smlzone
+     * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
+     */
+    @Override
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+        return findUserMessageExchangeContextWithSecurityProfileHandling(userMessage, securityProfile, mshRole, isPull, processingType);
+    }
+
+    /* Method finds MessageExchangeConfiguration for given user message and role. If property domibus.smlzone
      * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
      */
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        try {
-            final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
+        return findUserMessageExchangeContextWithSecurityProfileHandling(userMessage, null, mshRole, isPull, processingType);
+    }
 
-            if (useDynamicDiscovery()) {
-                //the party was discovered a while ago and is still cached in the PMode memory and found above; we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
-                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
+    private MessageExchangeConfiguration findUserMessageExchangeContextWithSecurityProfileHandling(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+        try {
+            final MessageExchangeConfiguration userMessageExchangeContext =
+                    securityProfile != null ? super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, true)
+                            : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
+
+            if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) {
+                //on the sending side only
+                Party receiverParty = this.getPartyByName(userMessageExchangeContext.getReceiverParty());
+                // only for dynamic parties
+                if (receiverParty.isDynamic()) {
+                    LOG.info("Checking public certificate for dynamic receiver party [{}]", receiverParty.getName());
+                    //the party was discovered a while ago and is still cached in the PMode memory and found above;
+                    // we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
+                    verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
+                } else {
+                    LOG.info("Receiver party [{}] is not dynamic, skipping the verification of the public certificate", receiverParty.getName());
+                }
             }
             return userMessageExchangeContext;
         } catch (final EbMS3Exception e) {
             if (useDynamicDiscovery()) {
-                LOG.info("PmodeKey/receiver public certificate not found, starting the dynamic discovery process: [{}]", e.getMessage());
+                LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
+                        + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
                 doDynamicDiscovery(userMessage, mshRole);
             } else {
                 LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
@@ -210,13 +245,14 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             }
         }
         LOG.debug("Recalling findUserMessageExchangeContext after the dynamic discovery");
-        return super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
+        return securityProfile != null ?
+                super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, false)
+                : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
     }
 
     protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
-        //get the party name eg blue_gw
+        //get the party name eg red_gw
         final String partyToNameValue = userMessageExchangeContext.getReceiverParty();
-
         String pModeKey = userMessageExchangeContext.getPmodeKey();
         LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
 
@@ -280,7 +316,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     private Collection<Process> getCandidateProcesses(UserMessage userMessage, MSHRole mshRole) throws EbMS3Exception {
-        Collection<Process> candidates = findCandidateProcesses(userMessage, mshRole);
+        Collection<Process> candidates = findDynamicCandidateProcesses(userMessage, mshRole);
 
         if (candidates == null || candidates.isEmpty()) {
             throw EbMS3ExceptionBuilder.getInstance()
@@ -296,27 +332,126 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     protected void persistAndSignal(Party configurationParty) {
         try {
-            //we persist the newly added party so that it can be retrieved on any node
-            persist();
+            // we persist the newly added party so that it can be retrieved on any node
+            persistNewParty(configurationParty);
 
-            //signal to the nodes in cluster
+            // make sure the dynamic party is persisted before signaling other nodes (as they'll need to retrieve it from the db);
+            // NOTE: Hibernate doesn't "know" that the DynamicParty entity and the Party entity both share the same
+            // physical representation, but the underlying datasource knows.
+            dynamicPartyDao.flush();
+
+            // signal to the nodes in cluster
             signalService.signalPModePartyAdded(configurationParty.getName());
         } catch (PersistenceException | DataIntegrityViolationException e) {
+            // ignore the exception only if the unique constraint was violated; throw in other cases
             if (e.getCause() instanceof ConstraintViolationException) {
-                LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), e);
-            } else {
-                throw e;
+                final String constraintName = ((ConstraintViolationException) e.getCause()).getConstraintName();
+
+                // possible unique constraint names:
+                // - test_domain1.uk_pm_party_name_INDEX_A (in h2)
+                // - TB_PM_PARTY.UK_PM_PARTY_NAME (in mysql)
+                // (TB_PM_PARTY_IDENTIFIER doesn't have a unique constraint for now)
+                if (StringUtils.containsIgnoreCase(constraintName, ".UK")) {
+                    LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), e);
+                    return;
+                }
             }
+
+            throw e;
         }
+    }
+
+    protected void persistNewParty(Party newParty) {
+        Configuration conf = doGetConfiguration(); // from memory
+
+        DynamicParty dynamicParty = new DynamicParty();
+        dynamicParty.setEndpoint(newParty.getEndpoint());
+        dynamicParty.setName(newParty.getName());
+        dynamicParty.setUserName(newParty.getUserName());
+        dynamicParty.setPassword(newParty.getPassword());
+        dynamicParty.setDynamic(newParty.isDynamic());
+        dynamicParty.setBusinessProcess(conf.getBusinessProcesses().getEntityId());
+        for (Identifier identifier : newParty.getIdentifiers()) {
+            DynamicIdentifier dynamicIdentifier = new DynamicIdentifier();
+            dynamicIdentifier.setPartyId(identifier.getPartyId());
+            dynamicIdentifier.setPartyIdType(identifier.getPartyIdType().getEntityId());
+            dynamicIdentifier.setPartyIdTypeValue(identifier.getPartyIdType().getValue());
+            dynamicParty.getIdentifiers().add(dynamicIdentifier);
+        }
+
+        for (Process process : conf.getBusinessProcesses().getProcesses()) {
+            process.getInitiatorParties().forEach(party -> {
+                if (party.getName().equals(newParty.getName())) {
+                    DynamicInitiatorParty initiator = new DynamicInitiatorParty();
+                    initiator.setProcess(process.getEntityId());
+                    initiator.setParty(dynamicParty);
+                    dynamicParty.getInitiatorList().add(initiator);
+                }
+            });
+            process.getResponderParties().forEach(party -> {
+                if (party.getName().equals(newParty.getName())) {
+                    DynamicResponderParty responder = new DynamicResponderParty();
+                    responder.setProcess(process.getEntityId());
+                    responder.setParty(dynamicParty);
+                    dynamicParty.getResponderList().add(responder);
+                }
+            });
+        }
+
+        dynamicPartyDao.create(dynamicParty);
+    }
+
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
+        if (CollectionUtils.isEmpty(partyNamesToDelete)) {
+            LOG.debug("No parties to delete");
+            return;
+        }
+
+        LOG.info("Preparing to delete the following parties [{}] from pMode", partyNamesToDelete);
+        try {
+            synchronizedCall(() -> doRemovePartiesAndPersist(partyNamesToDelete));
+        } catch (EbMS3Exception ignored) {
+            LOG.trace("Ignored exception ", ignored);
+        } catch (Exception ex) {
+            LOG.error("Error occurred while removing parties and persisting the pMode", ex);
+            throw new DomibusSynchronizationException("Error occurred while removing parties and persisting the pMode", ex);
+        }
+    }
+
+    /**
+     * Remove the provided parties from the PMode party list businessProcesses->parties and from each process initiator and responder parties
+     */
+    @Override
+    public void removeParties(List<String> partyNames) {
+        LOG.info("Preparing to remove the following  parties [{}] from pMode", partyNames);
+        for (String partyName : partyNames) {
+            LOG.info("Removing from the PMode the party with alias [{}]", partyName);
+
+            removeParty(partyName);
+        }
+    }
+
+    private void doRemovePartiesAndPersist(List<String> partyNamesToDelete) {
+        removeParties(partyNamesToDelete);
+
+        for (String partyName : partyNamesToDelete) {
+            dynamicPartyDao.deleteByName(partyName);
+        }
+
+        LOG.info("Signaling deleted parties [{}] from pMode", partyNamesToDelete);
+        signalService.signalDeletePmodeParties(partyNamesToDelete);
     }
 
     private void addReceivingParty(UserMessage userMessage) throws EbMS3Exception {
         Collection<Process> candidates = getCandidateProcesses(userMessage, MSHRole.RECEIVING);
 
-        LOG.info("Found [{}] dynamic discovery candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), MSHRole.RECEIVING);
+        LOG.info("Found [{}] dynamic discovery process candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), MSHRole.RECEIVING);
 
         PartyId fromPartyId = getFromPartyId(userMessage);
-        Party configurationParty = updateConfigurationParty(fromPartyId.getValue(), fromPartyId.getType(), null);
+        Party configurationParty = createOrUpdateParty(fromPartyId.getValue(), fromPartyId.getType(), null);
         updateInitiatorPartiesInPmode(candidates, configurationParty);
 
         //we persist the newly added party so that it can be retrieved on any node
@@ -442,7 +577,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         final String partyName = receiverParty.getValue();
         final String partyType = receiverParty.getType();
 
-        Party configurationParty = updateConfigurationParty(partyName, partyType, partyEndpointInfo.getEndpointUrl());
+        Party configurationParty = createOrUpdateParty(partyName, partyType, partyEndpointInfo.getEndpointUrl());
 
         //party is added in the responder parties only if it doesn't exist; synchronized
         updateToPartyInPmodeResponderParties(processCandidates, configurationParty);
@@ -529,112 +664,168 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     /**
-     * Update party in the Pmode with the latest discovered values
+     * Update party in the in-memory Pmode with the latest discovered values
      */
-    protected synchronized Party updateConfigurationParty(String name, String partyType, String endpoint) {
+    protected synchronized Party createOrUpdateParty(String name, String partyType, String endpoint) {
         LOG.info("Update the configuration party with [{}] [{}] [{}]", name, partyType, endpoint);
         // get the party type from Pmode; add it if party type doesn't exist
         PartyIdType partyIdType = getOrAddPartyIdTypeInPmode(partyType);
 
         // search if the party exists in the pMode
-        Party configurationParty = null;
-        for (final Party party : doGetConfiguration().getBusinessProcesses().getParties()) {
-            if (StringUtils.equalsIgnoreCase(party.getName(), name)) {
-                LOG.debug("Party exists in the pmode: " + party.getName());
-                configurationParty = party;
-                break;
-            }
-        }
+        Party party = doGetConfiguration().getBusinessProcesses().getParties()
+                .stream().filter(p -> StringUtils.equalsIgnoreCase(p.getName(), name))
+                .findFirst().orElse(null);
 
-        // remove party if exists to add it with latest values for address and type
-        if (configurationParty != null) {
-            LOG.debug("Remove party to add with new values " + configurationParty.getName());
-            doGetConfiguration().getBusinessProcesses().removeParty(configurationParty);
-        }
         // set the new endpoint if exists, otherwise copy the old one if exists
         String newEndpoint = endpoint;
         if (newEndpoint == null) {
             newEndpoint = MSH_ENDPOINT;
-            if (configurationParty != null && configurationParty.getEndpoint() != null) {
-                newEndpoint = configurationParty.getEndpoint();
-                LOG.debug("Setting the party endpoint from the Pmode [{}]", newEndpoint);
+            if (party != null && party.getEndpoint() != null) {
+                newEndpoint = party.getEndpoint();
+                LOG.debug("Setting the existing party endpoint from the Pmode [{}]", newEndpoint);
             }
         }
-
-        //add the party in the Pmode
         LOG.debug("New endpoint is [{}]", newEndpoint);
-        Party newConfigurationParty = buildNewConfigurationParty(name, partyIdType, newEndpoint);
-        LOG.debug("Add new configuration party in Pmode [{}]", newConfigurationParty.getName());
-        doGetConfiguration().getBusinessProcesses().addParty(newConfigurationParty);
 
-        return newConfigurationParty;
+        if (party != null) {
+            LOG.debug("Party [{}] exists in the in-memory Pmode", party.getName());
+
+            // update existing PMode party with latest values for address and type
+            final Identifier partyIdentifier = new Identifier();
+            partyIdentifier.setPartyId(name);
+            partyIdentifier.setPartyIdType(partyIdType);
+
+            party.setIdentifiers(Arrays.asList(partyIdentifier));
+            party.setEndpoint(newEndpoint);
+
+            party.setModificationTime(new Date());
+
+            return party;
+        } else {
+            //add the party in the Pmode
+            Party newParty = buildNewDynamicParty(name, partyIdType, newEndpoint);
+            LOG.debug("Add new configuration party in the in-memory Pmode [{}]", newParty.getName());
+            doGetConfiguration().getBusinessProcesses().addParty(newParty);
+            return newParty;
+        }
     }
 
     @Override
-    protected synchronized void onAfterPModeUpdate(final Configuration persistedConfiguration) {
-        if(persistedConfiguration == null){
-            LOG.info("There is no persisted pMode, exit;");
-            return;
-        }
-
-        //take all dynamic parties from persisted pMode and add them to the in-memory pMode (including party identifiers and links to processes)
-        List<Party> dynamicParties = persistedConfiguration.getBusinessProcesses().getParties().stream()
-                .filter(Party::isDynamic)
-                .collect(Collectors.toList());
-
+    protected List<DynamicParty> onBeforePModeUpdate() {
+        List<DynamicParty> dynamicParties = dynamicPartyDao.findDynamicParties();
         if (CollectionUtils.isEmpty(dynamicParties)) {
-            LOG.debug("No dynamic parties in the persisted pMode configuration; exit");
+            LOG.debug("No dynamic parties found in the database before updating pmode");
+            return dynamicParties;
+        }
+
+        Configuration configuration = doGetConfiguration(); // existing in-memory configuration
+        dynamicParties.forEach(dynamicParty -> enrichDynamicParty(dynamicParty, configuration));
+
+        LOG.debug("Found [{}] dynamic parties in the database before updating pmode", dynamicParties.size());
+        return dynamicParties;
+    }
+
+    @Override
+    protected synchronized void onAfterPModeUpdate(final List<DynamicParty> dynamicParties) {
+        //take all dynamic parties re-add them to the db (including party identifiers and links to processes)
+        if (CollectionUtils.isEmpty(dynamicParties)) {
+            LOG.debug("No dynamic parties retrieved from the database before updating pmode");
             return;
         }
 
-        dynamicParties.forEach(party -> this.addPersistedParty(persistedConfiguration, party));
+        LOG.debug("[{}] dynamic parties to be re-added after updating the pmode", dynamicParties.size());
+
+        // add the dynamic parties to the in-memory pmode:
+        List<Party> addedParties = dynamicParties.stream()
+                .map(dynamicParty -> addDynamicParty(dynamicParty))
+                .collect(Collectors.toList());
 
         try {
-            persist();
+            // add the dynamic parties to the db:
+            addedParties.forEach(addedParty -> persistNewParty(addedParty));
+
         } catch (ConstraintViolationException | DataIntegrityViolationException e) {
-            LOG.info("Could not persist parties [{}]", dynamicParties, e);
+            LOG.warn("Could not persist dynamic parties [{}]", dynamicParties, e);
         }
     }
 
+
     @Override
-    public void addPersistedParty(Configuration persistedConfiguration, Party party) {
-        Party newParty = updateConfigurationParty(party.getName(), party.getIdentifiers().get(0).getPartyIdType().getValue(), party.getEndpoint());
-        updateInitiatorsAndResponders(persistedConfiguration, newParty);
+    public void addAlreadyPersistedParty(String partyName) {
+        DynamicParty dynamicParty = dynamicPartyDao.findDynamicParty(partyName);
+        if (dynamicParty == null) {
+            LOG.warn("Dynamic party [{}] is no longer present in the database", partyName);
+            return;
+        }
+
+        Configuration configuration = doGetConfiguration(); // existing in-memory configuration
+        enrichDynamicParty(dynamicParty, configuration);
+
+        addDynamicParty(dynamicParty);
     }
 
-    private void updateInitiatorsAndResponders(Configuration persistedConfiguration, Party newParty) {
-        List<Process> processesWherePartyIsInitiator = persistedConfiguration.getBusinessProcesses().getProcesses().stream()
-                .filter(process -> partyIsInitiator(newParty, process))
-                .collect(Collectors.toList());
-        processesWherePartyIsInitiator.forEach(initProc -> {
-            Optional<Process> destProc = getProcessByName(doGetConfiguration().getBusinessProcesses(), initProc);
+    /**
+     * Add dynamic party to the in-memory pmode
+     */
+    private Party addDynamicParty(DynamicParty dynamicParty) {
+        Configuration configuration = doGetConfiguration(); // existing in-memory configuration
+
+        Party configurationParty = createOrUpdateParty(dynamicParty.getName(), dynamicParty.getIdentifiers().get(0).getPartyIdTypeValue(), dynamicParty.getEndpoint());
+
+        // update the initiator and responder parties in the in-memory processes
+        dynamicParty.getProcessNamesWherePartyIsInitiator().forEach(processName -> {
+            Optional<Process> destProc = getProcessByName(configuration.getBusinessProcesses(), processName);
             destProc.ifPresent(process -> {
-                if (partyIsInitiator(newParty, process)) {
-                    LOG.debug("Party [{}] is already an initiator for process [{}]: no action", newParty, process);
+                if (partyIsInitiator(configurationParty, process)) {
+                    LOG.debug("Party [{}] is already an initiator for process [{}]: no action", configurationParty, process);
                 } else {
-                    process.getInitiatorParties().add(newParty);
+                    process.getInitiatorParties().add(configurationParty);
+                }
+            });
+        });
+        dynamicParty.getProcessNamesWherePartyIsResponder().forEach(processName -> {
+            Optional<Process> destProc = getProcessByName(configuration.getBusinessProcesses(), processName);
+            destProc.ifPresent(process -> {
+                if (partyIsResponder(configurationParty, process)) {
+                    LOG.debug("Party [{}] is already a responder for process [{}]: no action", configurationParty, process);
+                } else {
+                    process.getResponderParties().add(configurationParty);
                 }
             });
         });
 
-        List<Process> processesWherePartyIsResponder = persistedConfiguration.getBusinessProcesses().getProcesses().stream()
-                .filter(process -> partyIsResponder(newParty, process))
+        return configurationParty;
+    }
+
+    private void enrichDynamicParty(DynamicParty dynamicParty, Configuration configuration) {
+        // enrich dynamic parties with names of linked processes:
+        List<String> initiatorProcessNames = configuration.getBusinessProcesses().getProcesses().stream()
+                .filter(process -> process.getInitiatorParties().stream().anyMatch(p -> StringUtils.equalsIgnoreCase(p.getName(), dynamicParty.getName()))
+                        || dynamicParty.getInitiatorList().stream().anyMatch(initiator -> initiator.getProcess() == process.getEntityId()))
+                .map(process -> process.getName())
                 .collect(Collectors.toList());
-        processesWherePartyIsResponder.forEach(respProc -> {
-            Optional<Process> destProc = getProcessByName(doGetConfiguration().getBusinessProcesses(), respProc);
-            destProc.ifPresent(process -> {
-                if (partyIsResponder(newParty, process)) {
-                    LOG.debug("Party [{}] is already a responder for process [{}]: no action", newParty, process);
-                } else {
-                    process.getResponderParties().add(newParty);
-                }
-            });
+        dynamicParty.setProcessNamesWherePartyIsInitiator(initiatorProcessNames);
+
+        List<String> responderProcessNames = configuration.getBusinessProcesses().getProcesses().stream()
+                .filter(process -> process.getResponderParties().stream().anyMatch(p -> StringUtils.equalsIgnoreCase(p.getName(), dynamicParty.getName()))
+                        || dynamicParty.getResponderList().stream().anyMatch(responder -> responder.getProcess() == process.getEntityId()))
+                .map(process -> process.getName())
+                .collect(Collectors.toList());
+        dynamicParty.setProcessNamesWherePartyIsResponder(responderProcessNames);
+
+        // enrich identifiers with the value of the partyIdType:
+        dynamicParty.getIdentifiers().forEach(identifier -> {
+            String partyIdTypeValue = configuration.getBusinessProcesses().getPartyIdTypes().stream()
+                    .filter(partyIdType -> partyIdType.getEntityId() == identifier.getPartyIdType())
+                    .findFirst().get().getValue();
+            identifier.setPartyIdTypeValue(partyIdTypeValue);
         });
     }
 
-    private Optional<Process> getProcessByName(BusinessProcesses processes, Process initProc) {
+    private Optional<Process> getProcessByName(BusinessProcesses processes, String processName) {
         return processes.getProcesses().stream()
-                .filter(process -> process.getName().equals(initProc.getName())).findAny();
+                .filter(process -> StringUtils.equalsIgnoreCase(process.getName(), processName))
+                .findAny();
     }
 
     private boolean partyIsInitiator(Party newParty, Process process) {
@@ -645,45 +836,49 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return process.getInitiatorParties().stream().anyMatch(p -> p.getName().equals(newParty.getName()));
     }
 
-    protected Party buildNewConfigurationParty(String name, PartyIdType configurationType, String endpoint) {
+    protected Party buildNewDynamicParty(String name, PartyIdType configurationType, String endpoint) {
         Party newConfigurationParty = new Party();
         final Identifier partyIdentifier = new Identifier();
         partyIdentifier.setPartyId(name);
         partyIdentifier.setPartyIdType(configurationType);
 
-        newConfigurationParty.setName(partyIdentifier.getPartyId());
+        newConfigurationParty.setName(name);
         newConfigurationParty.getIdentifiers().add(partyIdentifier);
         newConfigurationParty.setEndpoint(endpoint);
 
         newConfigurationParty.setDynamic(true);
+        newConfigurationParty.setCreationTime(new Date());
 
         return newConfigurationParty;
     }
 
     protected PartyIdType getOrAddPartyIdTypeInPmode(String partyType) {
-        Set<PartyIdType> partyIdTypes = doGetConfiguration().getBusinessProcesses().getPartyIdTypes();
+        BusinessProcesses businessProcesses = doGetConfiguration().getBusinessProcesses();
+        Set<PartyIdType> partyIdTypes = businessProcesses.getPartyIdTypes();
         if (partyIdTypes == null) {
             LOG.info("Empty partyIdTypes set");
             partyIdTypes = new HashSet<>();
         }
 
-        PartyIdType configurationType = null;
+        PartyIdType partyIdType = null;
         for (final PartyIdType t : partyIdTypes) {
             if (StringUtils.equalsIgnoreCase(t.getValue(), partyType)) {
                 LOG.debug("PartyIdType exists in the pmode [{}]", partyType);
-                configurationType = t;
+                partyIdType = t;
             }
         }
         // add to partyIdType list
-        if (configurationType == null) {
+        if (partyIdType == null) {
             LOG.debug("Add new PartyIdType [{}]", partyType);
-            configurationType = new PartyIdType();
-            configurationType.setName(partyType);
-            configurationType.setValue(partyType);
-            partyIdTypes.add(configurationType);
-            this.doGetConfiguration().getBusinessProcesses().setPartyIdTypes(partyIdTypes);
+            partyIdType = new PartyIdType();
+            partyIdType.setName(partyType);
+            partyIdType.setValue(partyType);
+            partyIdTypes.add(partyIdType);
+            businessProcesses.setPartyIdTypes(partyIdTypes);
+
+            this.dynamicPartyDao.persistDynamicPartyIdType(businessProcesses, partyIdType);
         }
-        return configurationType;
+        return partyIdType;
     }
 
     //party is added in the responder parties only if it doesn't exist
@@ -693,7 +888,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         for (final Process candidate : candidates) {
             final Party responderParty = findResponderPartyInProcess(candidate, configurationParty.getName());
             if (responderParty == null) {
-                LOG.info("Adding party [{}] in the process responder parties [{}]", configurationParty.getName(), candidate.getName());
+                LOG.info("Adding party [{}] in the process responder parties of candidate process [{}]", configurationParty.getName(), candidate.getName());
                 candidate.getResponderParties().add(configurationParty);
             }
         }
@@ -713,7 +908,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     protected Party findResponderPartyInProcess(eu.domibus.common.model.configuration.Process process, String partyName) {
         for (final Party party : process.getResponderParties()) {
             if (StringUtils.equalsIgnoreCase(partyName, party.getName())) {
-                LOG.debug("Party [{}] found in process [{}]", partyName, process.getName());
+                LOG.debug("Party [{}] found as responder in process [{}]", partyName, process.getName());
                 return party;
             }
         }
@@ -722,18 +917,19 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     protected synchronized void updateInitiatorPartiesInPmode(Collection<eu.domibus.common.model.configuration.Process> candidates, Party configurationParty) {
-        LOG.debug("updateInitiatorPartiesInPmode with party " + configurationParty.getName());
+        LOG.debug("Update InitiatorParties in Pmode with party [{}] for [{}] candidate processes", configurationParty.getName(), candidates.size());
         for (final Process candidate : candidates) {
             boolean partyFound = false;
             for (final Party party : candidate.getInitiatorParties()) {
                 if (StringUtils.equalsIgnoreCase(configurationParty.getName(), party.getName())) {
                     partyFound = true;
-                    LOG.debug("partyFound in candidate: " + candidate.getName());
+                    LOG.debug("Party [{}] already found as initiator in candidate process [{}]", party.getName(), candidate.getName());
                     break;
                 }
             }
             if (!partyFound) {
                 candidate.getInitiatorParties().add(configurationParty);
+                LOG.info("Party [{}] added as initiator in candidate process [{}]", configurationParty.getName(), candidate.getName());
             }
         }
     }
@@ -822,19 +1018,20 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     /*
      * Check all dynamic processes to find candidates for dynamic discovery lookup.
      */
-    protected Collection<eu.domibus.common.model.configuration.Process> findCandidateProcesses(UserMessage userMessage, final MSHRole mshRole) {
-        LOG.debug("Finding candidate processes.");
+    protected Collection<eu.domibus.common.model.configuration.Process> findDynamicCandidateProcesses(UserMessage userMessage, final MSHRole mshRole) {
+        LOG.debug("Finding dynamic candidate processes for msh role [{}]", mshRole);
         Collection<eu.domibus.common.model.configuration.Process> candidates = new HashSet<>();
         Collection<eu.domibus.common.model.configuration.Process> processes = getDynamicProcesses(mshRole);
+        LOG.debug("[{}] dynamic processes for msh role [{}]", CollectionUtils.size(processes), mshRole);
 
         for (final Process process : processes) {
-            if (matchProcess(process, mshRole)) {
-                LOG.debug("Process matched: [{}] [{}]", process.getName(), mshRole);
+            if (matchDynamicProcess(process, mshRole)) {
+                LOG.debug("Dynamic process matched: [{}] [{}]", process.getName(), mshRole);
                 for (final LegConfiguration legConfiguration : process.getLegs()) {
                     if (StringUtils.equalsIgnoreCase(legConfiguration.getService().getValue(), userMessage.getService().getValue()) &&
                             StringUtils.equalsIgnoreCase(legConfiguration.getAction().getValue(), userMessage.getActionValue())) {
-                        LOG.debug("Leg matched, adding process. Leg: " + legConfiguration.getName());
-                        candidates.add(process);
+                        LOG.debug("Leg [{}] of process [{}] matched, adding process.", legConfiguration.getName(), process.getName());
+                        candidates.add(process); // this is a set, so the process is only added once, event if multiple legs happen to match
                     }
                 }
             }
@@ -846,7 +1043,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     /*
      * On the receiving, the initiator is unknown, on the sending side the responder is unknown.
      */
-    protected boolean matchProcess(final Process process, MSHRole mshRole) {
+    protected boolean matchDynamicProcess(final Process process, MSHRole mshRole) {
         if (MSHRole.RECEIVING.equals(mshRole)) {
             return process.isDynamicInitiator() || process.getInitiatorParties().contains(this.doGetConfiguration().getParty());
         } else { // MSHRole.SENDING

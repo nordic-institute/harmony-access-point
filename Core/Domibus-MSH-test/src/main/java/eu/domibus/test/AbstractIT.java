@@ -10,8 +10,6 @@ import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.user.User;
 import eu.domibus.api.user.UserState;
 import eu.domibus.common.JPAConstants;
-import eu.domibus.common.model.configuration.Configuration;
-import eu.domibus.common.model.configuration.ConfigurationRaw;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
 import eu.domibus.core.message.UserMessageDao;
@@ -74,7 +72,6 @@ import java.io.StringWriter;
 import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static eu.domibus.test.common.DomibusMTTestDatasourceConfiguration.ALL_DOMAINS;
@@ -95,7 +92,7 @@ public abstract class AbstractIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractIT.class);
 
-    protected static final int SERVICE_PORT = 8892;
+    public static final int SERVICE_PORT = 8892;
 
     public static final String TEST_ADMIN_USERNAME = "admin";
 
@@ -142,6 +139,9 @@ public abstract class AbstractIT {
 
     @Autowired
     protected ConfigurationRawDAO configurationRawDAO;
+
+    @Autowired
+    protected PModeTestService pModeTestService;
 
     @Autowired
     protected DomainContextProvider domainContextProvider;
@@ -269,7 +269,7 @@ public abstract class AbstractIT {
 
     protected void createSuperUser() {
         final List<User> usersWithFilters = superUserManagementService.findUsersWithFilters(AuthRole.ROLE_AP_ADMIN, TEST_SUPER_USERNAME, null, 0, 10);
-        if (usersWithFilters.size() > 0) {
+        if (!usersWithFilters.isEmpty()) {
             return;
         }
 
@@ -286,7 +286,7 @@ public abstract class AbstractIT {
 
     protected void createUser() {
         final List<User> usersWithFilters = userManagementService.findUsersWithFilters(AuthRole.ROLE_USER, TEST_ROLE_USER_USERNAME, null, 0, 10);
-        if (usersWithFilters.size() > 0) {
+        if (!usersWithFilters.isEmpty()) {
             return;
         }
 
@@ -339,43 +339,11 @@ public abstract class AbstractIT {
     }
 
     protected void uploadPMode(Integer redHttpPort, String pModeFilepath, Map<String, String> toReplace) throws IOException, XmlProcessingException {
-        deleteCurrentPMode();
-
-        final InputStream inputStream = new ClassPathResource(pModeFilepath).getInputStream();
-
-        String pmodeText = IOUtils.toString(inputStream, UTF_8);
-        if (toReplace != null) {
-            pmodeText = replace(pmodeText, toReplace);
-        }
-        if (redHttpPort != null) {
-            LOG.info("Using wiremock http port [{}]", redHttpPort);
-            pmodeText = pmodeText.replace(String.valueOf(SERVICE_PORT), String.valueOf(redHttpPort));
-        }
-
-        byte[] bytes = pmodeText.getBytes(UTF_8);
-        final Configuration pModeConfiguration = pModeProvider.getPModeConfiguration(bytes);
-        configurationDAO.updateConfiguration(pModeConfiguration);
-        final ConfigurationRaw configurationRaw = new ConfigurationRaw();
-        configurationRaw.setConfigurationDate(Calendar.getInstance().getTime());
-        configurationRaw.setXml(bytes);
-        configurationRaw.setDescription("upload Pmode for testing on port: " + redHttpPort);
-        configurationRawDAO.create(configurationRaw);
-
-        pModeProvider.refresh();
+        pModeTestService.uploadPMode(redHttpPort, pModeFilepath, toReplace);
     }
 
     public void deleteCurrentPMode() {
-        try {
-            if(configurationDAO.configurationExists()) {
-                configurationDAO.delete(configurationDAO.read());
-            }
-            ConfigurationRaw currentRawConfiguration = configurationRawDAO.getCurrentRawConfiguration();
-            if(currentRawConfiguration != null) {
-                configurationRawDAO.deleteById(currentRawConfiguration.getEntityId());
-            }
-        } catch (Exception ex) {
-            LOG.info("Could not delete current pmode");
-        }
+        pModeTestService.deleteCurrentPMode();
     }
 
     protected void uploadPMode() throws IOException, XmlProcessingException {
@@ -386,7 +354,6 @@ public abstract class AbstractIT {
         Resource userMessageTemplate = new ClassPathResource("dataset/messages/UserMessageTemplate.json");
         String jsonStr = new String(IOUtils.toByteArray(userMessageTemplate.getInputStream()), UTF_8);
         return new ObjectMapper().readValue(jsonStr, UserMessage.class);
-
     }
 
 
@@ -485,7 +452,7 @@ public abstract class AbstractIT {
         try {
             return objectMapper.writeValueAsString(obj);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new IllegalStateException(e);
         }
     }
 
@@ -498,8 +465,7 @@ public abstract class AbstractIT {
         if (CollectionUtils.isEmpty(userMessages)) {
             return;
         }
-        final List<String> userMessageIds = userMessages.stream().map(userMessage -> userMessage.getMessageId()).collect(Collectors.toList());
-        deleteAllMessages(userMessageIds.toArray(new String[0]));
+        deleteAllMessages(userMessages.stream().map(UserMessage::getMessageId).toArray(String[]::new));
     }
 
     protected byte[] getKeystoreContentForDomainFromClasspath(String resourceName, Domain domain) throws IOException {
@@ -510,7 +476,7 @@ public abstract class AbstractIT {
     protected byte[] getResourceFromClasspath(String resourceClasspathLocation) throws IOException {
         final InputStream contentInputStream = this.getClass().getClassLoader().getResourceAsStream(resourceClasspathLocation);
         if (contentInputStream == null) {
-            throw new RuntimeException("Could not get resource from classpath [" + resourceClasspathLocation + "]");
+            throw new IOException("Could not get resource from classpath [" + resourceClasspathLocation + "]");
         }
         return IOUtils.toByteArray(contentInputStream);
     }

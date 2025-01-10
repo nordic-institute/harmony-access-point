@@ -1,6 +1,7 @@
 package eu.domibus.archive.client.configuration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.domibus.api.crypto.TLSGenericSSLContext;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.archive.client.api.ArchiveWebhookApi;
@@ -17,7 +18,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @ExtendWith(JMockitExtension.class)
-public class EArchiveConfigurationTest {
+class EArchiveConfigurationTest {
     @Tested
     private EArchiveConfiguration eArchiveConfiguration;
 
@@ -29,9 +30,11 @@ public class EArchiveConfigurationTest {
     private ObjectMapper objectMapper;
     @Injectable
     DomainContextProvider domainContextProvider;
+    @Injectable
+    TLSGenericSSLContext tlsGenericSSLContext;
 
     @Test
-    public void initializeEarchivingClientApi() {
+    void initializeEarchivingClientApi() throws Exception {
         new Expectations() {{
             domibusPropertyProvider.getProperty(DOMIBUS_EARCHIVE_NOTIFICATION_URL);
             result = "url";

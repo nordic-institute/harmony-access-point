@@ -92,7 +92,7 @@ export class AppComponent implements OnInit {
   }
 
   private async initializeLocal() {
-    this.isMultiDomain = await this.domainService.isMultiDomain().toPromise();
+    this.isMultiDomain = await this.domainService.isMultiDomain();
     console.log('initializeLocal')
   }
 

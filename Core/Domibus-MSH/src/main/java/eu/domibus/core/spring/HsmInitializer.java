@@ -1,9 +1,7 @@
 package eu.domibus.core.spring;
 
-import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.StringUtils;
 
 import java.security.Provider;
 import java.security.Security;
@@ -12,10 +10,10 @@ import java.util.stream.Collectors;
 
 /**
  * @author G. Maier
- * @since 5/21/24
+ * @since 5.2
  */
-public class Pkcs11Initializer {
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(Pkcs11Initializer.class);
+public class HsmInitializer {
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(HsmInitializer.class);
     static final String SUN_PKCS_11 = "SunPKCS11";
     private static final int PROVIDER_WAS_ALREADY_CONFIGURED = -1;
 

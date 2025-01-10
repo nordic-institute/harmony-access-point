@@ -45,7 +45,7 @@ public class FSSendMessageListener implements MessageListener {
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = {AuthenticationExtException.class}, timeout = 1200)
     // 20 minutes
     @Override
-    @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID}, cleanOnStart = true)
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(Message message) {
         LOG.debug("received message on fsPluginSendQueue");
 
@@ -54,7 +54,7 @@ public class FSSendMessageListener implements MessageListener {
         try {
             domain = message.getStringProperty(MessageConstants.DOMAIN);
             fileName = message.getStringProperty(MessageConstants.FILE_NAME);
-            LOG.debug("received message on fsPluginSendQueue for domain={} and fileName={}", domain, fileName);
+            LOG.debug("received message on fsPluginSendQueue for domain=[{}] and fileName=[{}]", domain, fileName);
         } catch (JMSException e) {
             LOG.error("Unable to extract domainCode or fileName from JMS message", e);
             return;

@@ -9,7 +9,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
  * @author Cosmin Baciu
  * @since 4.0.1
  */
-public class ClearDomainRunnable<T> implements Runnable {
+public class ClearDomainRunnable implements Runnable {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ClearDomainRunnable.class);
 

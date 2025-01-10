@@ -2,6 +2,7 @@ package eu.domibus.web.rest;
 
 import eu.domibus.api.party.PartyService;
 import eu.domibus.core.converter.PartyCoreMapper;
+import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.testservice.TestService;
 import eu.domibus.core.monitoring.ConnectionMonitoringService;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
@@ -48,6 +49,9 @@ public class TestServiceResourceTest {
 
     @Injectable
     PartyCoreMapper partyCoreMapper;
+
+    @Injectable
+    MessageExchangeService messageExchangeService;
 
     @Test
     public void testGetTestParties() {

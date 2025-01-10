@@ -3,6 +3,7 @@ package eu.domibus.core.certificate;
 import com.google.common.collect.Lists;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
+import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
@@ -405,7 +406,7 @@ public class CertificateServiceImpl implements CertificateService {
                 }
                 KeyStore destStore = certificateHelper.getNewKeystore(storeType);
 
-                //get the existing store password
+                //get the existing key password for the store
                 String keyEntryPassword = persistenceInfo.getKeyEntryPassword();
                 //if it's blank it means it is the first time the store is persisted(the user didn't configure it yet in domibus.properties and it uploads the store via the UI)
                 if(StringUtils.isBlank(keyEntryPassword)) {
@@ -421,6 +422,36 @@ public class CertificateServiceImpl implements CertificateService {
             return true;
         } catch (Exception exc) {
             throw new CryptoException("Could not replace store " + storeName, exc);
+        }
+    }
+
+    @Override
+    public void createOrReplaceStore(KeyStoreContentInfo contentInfo, KeystorePersistenceInfo keystorePersistenceInfo) {
+        String storeName = contentInfo.getName();
+        String storeFileName = contentInfo.getFileName();
+        boolean replaced;
+        try {
+            KeystorePersistenceInfo tempKeystorePersistenceInfo = keystorePersistenceInfo;
+            final boolean truststoreExists = keystorePersistenceInfo.exists();
+            if (!truststoreExists) {
+                tempKeystorePersistenceInfo = keystorePersistenceInfo.createDefault(storeFileName, contentInfo.getPassword());
+            }
+
+            replaced = replaceStore(contentInfo, tempKeystorePersistenceInfo, true);
+
+            if (!truststoreExists) {
+                //set Domibus properties
+                keystorePersistenceInfo.updateFileLocation(tempKeystorePersistenceInfo.getFileLocation());
+                keystorePersistenceInfo.updateType(contentInfo.getType());
+                keystorePersistenceInfo.updatePassword(contentInfo.getPassword());
+            }
+        } catch (CryptoException ex) {
+            throw new CryptoException(String.format("Error while replacing the store [%s] with content of the file named [%s].", storeName, storeFileName), ex);
+        }
+        if (!replaced) {
+            throw new SameResourceCryptoException(storeName, storeFileName,
+                    String.format("Current store [%s] was not replaced with the content of the file [%s] because they are identical.",
+                            storeName, storeFileName));
         }
     }
 
