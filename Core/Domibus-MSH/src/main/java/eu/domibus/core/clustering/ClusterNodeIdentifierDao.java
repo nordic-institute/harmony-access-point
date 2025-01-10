@@ -29,6 +29,7 @@ public class ClusterNodeIdentifierDao {
     @Transactional
     public void create(final ClusterNodeIdentifierEntity entity) {
         em.persist(entity);
+        em.flush();
     }
 
 }
