@@ -7,6 +7,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -93,6 +94,7 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
                         throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not insert node id [" + entity.getNodeId() + "] for node [" + entity.getNodeName() + "] because it already exists. Giving up.", ex);
                     }
                     LOG.info("Could not insert node id [{}] for node [{}] because it already exists. Retrying [{}] time.", entity.getNodeId(), entity.getNodeName(), attemptNo + 1, ex);
+                    clusterNodeIdentifierDao.detach(entity);
                     return tryCreate(entity, attemptNo + 1);
                 }
             }
