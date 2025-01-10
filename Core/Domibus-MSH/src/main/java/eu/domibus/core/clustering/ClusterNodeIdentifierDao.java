@@ -1,7 +1,6 @@
 package eu.domibus.core.clustering;
 
 import eu.domibus.common.JPAConstants;
-import eu.domibus.core.dao.BasicDao;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,10 +25,18 @@ public class ClusterNodeIdentifierDao {
         return namedQuery.getResultList().stream().findFirst().orElse(null);
     }
 
-    @Transactional
     public void create(final ClusterNodeIdentifierEntity entity) {
         em.persist(entity);
-        em.flush();
+//        em.flush();
     }
 
+    public int getMaxId() {
+        final TypedQuery<ClusterNodeIdentifierEntity> namedQuery = em.createNamedQuery("ClusterNodeIdentifierEntity.getMaxId",
+                ClusterNodeIdentifierEntity.class);
+        ClusterNodeIdentifierEntity res = namedQuery.getResultList().stream().findFirst().orElse(null);
+        if (res == null) {
+            return 0;
+        }
+        return res.getNodeId();
+    }
 }

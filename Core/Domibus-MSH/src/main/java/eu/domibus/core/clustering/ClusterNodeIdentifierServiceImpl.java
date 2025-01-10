@@ -7,7 +7,6 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -76,42 +75,34 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
         LOG.info("Creating new id for node [{}]", nodeName);
         ClusterNodeIdentifierEntity entity = new ClusterNodeIdentifierEntity();
         entity.setNodeName(nodeName);
-        return createEntity(entity, 0);
+        return tryCreate(entity, 0);
     }
 
-    private Integer createEntity(ClusterNodeIdentifierEntity entity, int attemptNo) {
+    private Integer tryCreate(ClusterNodeIdentifierEntity entity, int attemptNo) {
         try {
             int nodeId = getNewId();
             entity.setNodeId(nodeId);
             clusterNodeIdentifierDao.create(entity);
             return nodeId;
-        } catch (PersistenceException | DataIntegrityViolationException e) {
-            return handlePersistenceException(entity, attemptNo, e);
-        } catch (Exception e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not insert node id [" + nodeId + "] for node [" + entity.getNodeName() + "]", e);
-        }
-    }
-
-    private Integer handlePersistenceException(ClusterNodeIdentifierEntity entity, int attemptNo, RuntimeException ex) {
-        // ignore the exception only if the unique constraint was violated; throw in other cases
-        if (ex.getCause() instanceof ConstraintViolationException) {
-            final String constraintName = ((ConstraintViolationException) ex.getCause()).getConstraintName();
-            // possible unique constraint names:
-            // test_domain1.uk_cluster_node_id_INDEX_A (in h2)
-            // TB_CLUSTER_NODE_ID.UK_CLUSTER_NODE_ID (in mysql)
-            if (StringUtils.containsIgnoreCase(constraintName, ".UK_CLUSTER")) {
-                if (attemptNo > maxRetries) {
-                    throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not insert node id [" + entity.getNodeId() + "] for node [" + entity.getNodeName() + "] because it already exists. Giving up.", ex);
+        } catch (PersistenceException | DataIntegrityViolationException ex) {
+            // ignore the exception only if the unique constraint was violated; throw in other cases
+            if (ex.getCause() instanceof ConstraintViolationException) {
+                final String constraintName = ((ConstraintViolationException) ex.getCause()).getConstraintName();
+                if (StringUtils.containsIgnoreCase(constraintName, ".UK_CLUSTER")) {
+                    if (attemptNo > maxRetries) {
+                        throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not insert node id [" + entity.getNodeId() + "] for node [" + entity.getNodeName() + "] because it already exists. Giving up.", ex);
+                    }
+                    LOG.info("Could not insert node id [{}] for node [{}] because it already exists. Retrying [{}] time.", entity.getNodeId(), entity.getNodeName(), attemptNo + 1, ex);
+                    return tryCreate(entity, attemptNo + 1);
                 }
-                LOG.info("Could not insert node id [{}] for node [{}] because it already exists. Retrying [{}] time.", entity.getNodeId(), entity.getNodeName(), attemptNo + 1, ex);
-                return createEntity(entity, attemptNo + 1);
             }
+            throw ex;
         }
-        throw ex;
     }
 
     private int getNewId() {
-        double max = Math.pow(2, getNodeIdLength()) - 1;
-        return RandomUtils.nextInt(0, (int) max);
+        return clusterNodeIdentifierDao.getMaxId() + 1;
+//        double max = Math.pow(2, getNodeIdLength()) - 1;
+//        return RandomUtils.nextInt(0, (int) max);
     }
 }

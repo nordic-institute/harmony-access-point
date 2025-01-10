@@ -2,7 +2,6 @@ package eu.domibus.core.clustering;
 
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
-import org.hibernate.annotations.GenericGenerator;
 
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
@@ -14,7 +13,8 @@ import javax.validation.constraints.NotNull;
 @Entity
 @Table(name = "TB_CLUSTER_NODE_ID")
 @NamedQueries({
-        @NamedQuery(name = "ClusterNodeIdentifierEntity.findByNodeName", query = "SELECT c FROM ClusterNodeIdentifierEntity c WHERE c.nodeName = :NODE_NAME")
+        @NamedQuery(name = "ClusterNodeIdentifierEntity.findByNodeName", query = "SELECT c FROM ClusterNodeIdentifierEntity c WHERE c.nodeName = :NODE_NAME"),
+        @NamedQuery(name = "ClusterNodeIdentifierEntity.getMaxId", query = "SELECT c FROM ClusterNodeIdentifierEntity c WHERE c.nodeId = (SELECT MAX(c.nodeId) FROM ClusterNodeIdentifierEntity c)"),
 })
 public class ClusterNodeIdentifierEntity {
 
