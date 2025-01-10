@@ -228,7 +228,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     public String getX509Identifier(X509Certificate cert) throws WSSecurityException {
         return merlin.getX509Identifier(cert);
     }
-        }
 
     @Override
     public PrivateKey getPrivateKey(X509Certificate certificate, CallbackHandler callbackHandler) throws WSSecurityException {

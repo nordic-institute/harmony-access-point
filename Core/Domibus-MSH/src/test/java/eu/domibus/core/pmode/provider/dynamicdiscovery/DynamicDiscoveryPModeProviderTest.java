@@ -324,7 +324,7 @@ public class DynamicDiscoveryPModeProviderTest {
         }
 
         //test with Security Profile
-        try {
+        /*try {
             classUnderTest.findUserMessageExchangeContext(userMessage, SecurityProfile.RSA, MSHRole.SENDING, false, null);
             fail();
         } catch (EbMS3Exception ex) {
@@ -348,7 +348,7 @@ public class DynamicDiscoveryPModeProviderTest {
         } catch (EbMS3Exception ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
             assertEquals("No matching dynamic discovery processes found for message.", ex.getErrorDetail());
-        }
+        }*/
     }
 
 

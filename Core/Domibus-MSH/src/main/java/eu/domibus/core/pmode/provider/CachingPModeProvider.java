@@ -68,6 +68,9 @@ public class CachingPModeProvider extends PModeProvider {
     private PullProcessValidator pullProcessValidator;
 
     @Autowired
+    protected SecurityProfileService securityProfileService;
+
+    @Autowired
     private PModeValidationHelper pModeValidationHelper;
 
     //Don't access directly, use getter instead

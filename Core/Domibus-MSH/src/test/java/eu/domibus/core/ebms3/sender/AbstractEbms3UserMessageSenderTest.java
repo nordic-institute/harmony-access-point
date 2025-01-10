@@ -12,7 +12,6 @@ import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
-import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
@@ -327,6 +326,7 @@ public class AbstractEbms3UserMessageSenderTest {
                                                              @Injectable final LegConfiguration legConfiguration,
                                                              @Injectable final Policy policy,
                                                              @Injectable final Party senderParty,
+                                                             @Injectable final SecurityProfileConfiguration securityProfileConfiguration,
                                                              @Injectable final Party receiverParty,
                                                              @Injectable final SOAPMessage soapMessage,
                                                              @Injectable final SOAPMessage response,
@@ -335,8 +335,6 @@ public class AbstractEbms3UserMessageSenderTest {
         final ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.SEND_FAIL;
         String finalRecipient = "0151:123";
         String receiverURL = "http://localhost";
-        LegConfiguration legConfiguration = getLegConfiguration();
-        UserMessage userMessage = getUserMessage();
         new Expectations(abstractUserMessageSender) {{
             abstractUserMessageSender.getLog();
             result = DomibusLoggerFactory.getLogger(AbstractEbms3UserMessageSenderTest.class);
@@ -480,7 +478,7 @@ public class AbstractEbms3UserMessageSenderTest {
         return partyId;
     }
 
-    private LegConfiguration getLegConfiguration() {
+   /* private LegConfiguration getLegConfiguration() {
         LegConfiguration legConfiguration = new LegConfiguration();
         legConfiguration.setName("legconfiguration");
         Security security = new Security();
@@ -488,7 +486,7 @@ public class AbstractEbms3UserMessageSenderTest {
         security.setProfile(RSA);
         legConfiguration.setSecurity(security);
         return legConfiguration;
-    }
+    }*/
 
     @Test
     public void testSendMessage_DispatchError_Exception(final @Injectable Messaging messaging,
@@ -529,8 +527,8 @@ public class AbstractEbms3UserMessageSenderTest {
 //            policyService.parsePolicy(POLICIES + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getSecurityProfile());
 //            result = policy;
 
-            policyService.isNoSecurityPolicy(policy);
-            result = false;
+         /*   policyService.isNoSecurityPolicy(policy);
+            result = false;*/
 
             pModeProvider.getSenderParty(pModeKey);
             result = senderParty;

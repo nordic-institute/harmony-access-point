@@ -1,8 +1,9 @@
 package eu.domibus.api.pki;
 
-import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.security.*;
-import org.w3c.dom.Node;
+import eu.domibus.api.security.CertificatePurpose;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 
 import java.util.List;
 
@@ -13,7 +14,6 @@ import java.util.List;
  * @since 5.2
  */
 public interface SecurityProfileService {
-
 
     /**
      * Creates the certificate alias in the form: partyName_securityProfile_certificatePurpose if security profiles are configured.

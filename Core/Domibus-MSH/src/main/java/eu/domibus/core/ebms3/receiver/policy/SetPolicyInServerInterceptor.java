@@ -34,6 +34,7 @@ import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.io.IOUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.Fault;
+import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.apache.cxf.ws.security.wss4j.WSS4JInInterceptor;
 import org.apache.neethi.builders.converters.ConverterException;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -84,7 +85,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                                         UserMessageErrorCreator userMessageErrorCreator, SecurityProfileProviderImpl securityProfileProvider,
                                         DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider,
                                         SecurityProfileHelper securityProfileHelper,
-                                        HeaderLoggingInterceptor headerLoggingInterceptor
+                                        HeaderLoggingInterceptor headerLoggingInterceptor,
                                         @Qualifier(CxfInterceptorsConfiguration.WSS4J_IN_INTERCEPTOR)
                                         WSS4JInInterceptor wss4JInInterceptor) {
         this.serverInMessageLegConfigurationFactory = serverInMessageLegConfigurationFactory;

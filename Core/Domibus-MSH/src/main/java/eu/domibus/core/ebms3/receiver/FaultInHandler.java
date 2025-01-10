@@ -7,7 +7,7 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.common.ErrorCode;
@@ -103,7 +103,7 @@ public class FaultInHandler extends AbstractFaultHandler {
     protected SoapService soapService;
 
     @Autowired
-    protected SecurityProfileService securityProfileService;
+    protected SecurityProfileProvider securityProfileProvider;
 
     @Autowired
     private PModeProvider pModeProvider;
@@ -413,7 +413,7 @@ public class FaultInHandler extends AbstractFaultHandler {
 
     private SecurityProfile getSecurityProfile(SoapMessage soapMessage) throws IOException, JAXBException, EbMS3Exception {
         Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(soapMessage);
-        return securityProfileService.getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
+        return securityProfileProvider.determineSecurityProfile(domainContextProvider.getCurrentDomain(), ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
     }
 
     public SoapMessage convertToSoapMessage(SOAPMessage soapMessage) {
