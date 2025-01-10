@@ -5,8 +5,9 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomainsAware;
 import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.configuration.spi.DomibusResourceType;
@@ -19,7 +20,10 @@ import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.util.List;
@@ -40,7 +44,7 @@ public class GatewayConfigurationValidator implements DomainsAware {
     private static final String DOMIBUS_PROPERTIES_SHA256 = "domibus.properties.sha256";
 
     @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
+    private SecurityProfileProvider securityProfileProvider;
 
     @Autowired
     protected DomainService domainService;
@@ -121,13 +125,6 @@ public class GatewayConfigurationValidator implements DomainsAware {
             warnOutput(domain, "CERTIFICATES ARE NOT CONFIGURED PROPERLY - NOT FOR PRODUCTION USAGE");
         }
 
-        //TODO remove hardcoding: validate the certificates for all the profiles
-        //check if the aliases defined in domibus.properties exist in the Keystore
-        final String privateKeyRsaSignAlias = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_ALIAS);
-        final String privateKeyRsaDecryptAlias = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_RSA_DECRYPT_ALIAS);
-        final String privateKeyEccSignAlias = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_ALIAS);
-        final String privateKeyEccDecryptAlias = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_ECC_DECRYPT_ALIAS);
-
         KeyStore keyStore = null;
         try {
             keyStore = multiDomainCertificateProvider.getKeyStore(domain);
@@ -140,18 +137,16 @@ public class GatewayConfigurationValidator implements DomainsAware {
             return;
         }
 
-        //TODO remove hardcoding: validate the certificates for all the profiles
-        if (privateKeyRsaSignAlias != null) {
-            validateAlias(privateKeyRsaSignAlias, keyStore, domain);
-        }
-        if (privateKeyRsaDecryptAlias != null) {
-            validateAlias(privateKeyRsaDecryptAlias, keyStore, domain);
-        }
-        if (privateKeyEccSignAlias != null) {
-            validateAlias(privateKeyEccSignAlias, keyStore, domain);
-        }
-        if (privateKeyEccDecryptAlias != null) {
-            validateAlias(privateKeyEccDecryptAlias, keyStore, domain);
+        final List<SecurityProfileConfiguration> securityProfileConfigurations = securityProfileProvider.getSecurityProfileConfigurations(domain);
+        for (SecurityProfileConfiguration securityProfileConfiguration : securityProfileConfigurations) {
+            if (securityProfileConfiguration.isSignatureEnabled()) {
+                final String signaturePrivateKeyAlias = securityProfileConfiguration.getSignaturePrivateKeyAlias();
+                validateAlias(signaturePrivateKeyAlias, keyStore, domain);
+            }
+            if (securityProfileConfiguration.isEncryptionEnabled()) {
+                final String decryptionPrivateKeyAlias = securityProfileConfiguration.getEncryptionPrivateKeyAlias();
+                validateAlias(decryptionPrivateKeyAlias, keyStore, domain);
+            }
         }
     }
 

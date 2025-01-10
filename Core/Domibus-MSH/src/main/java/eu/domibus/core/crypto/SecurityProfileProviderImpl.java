@@ -42,6 +42,12 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     }
 
     @Override
+    public List<SecurityProfileConfiguration> getSecurityProfileConfigurations(Domain domain) {
+        final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
+        return securityProfileProvider.getSecurityProfileConfigurations();
+    }
+
+    @Override
     public SecurityProfile determineSecurityProfile(Domain domain, SecurityProfileMetadata securityProfileMetadata) {
         final Map<String, String> securityProfileMetadataAsMap = securityProfileMetadataToMap(securityProfileMetadata);
 

@@ -40,14 +40,11 @@ public class SecurityProfileHelper {
         result.put(ConfigurationConstants.ACTION, getSecurityActions(signatureEnabled, encryptionEnabled));
 
         if (signatureEnabled) {
-            //TODO make sure the values are null if they are not set in domibus.properties
             result.put(ConfigurationConstants.SIG_ALGO, securityProfileConfiguration.getSignatureInSignatureAlgorithm());
             result.put(ConfigurationConstants.SIG_DIGEST_ALGO, securityProfileConfiguration.getSignatureInDigestAlgorithm());
         }
 
         if (encryptionEnabled) {
-            //TODO make sure the values are null if they are not set in domibus.properties
-
             result.put(ConfigurationConstants.ENC_SYM_ALGO, securityProfileConfiguration.getEncryptionInSymAlgorithm());
             result.put(ConfigurationConstants.ENC_KEY_ID, securityProfileConfiguration.getEncryptionOutKeyIdentifier());
             result.put(ConfigurationConstants.ENCRYPTION_PARTS, securityProfileConfiguration.getEncryptionOutEncryptionParts());

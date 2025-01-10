@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface SecurityProfileProvider {
 
+    List<SecurityProfileConfiguration> getSecurityProfileConfigurations(Domain domain);;
+
     SecurityProfile determineSecurityProfile(Domain domain, SecurityProfileMetadata securityProfileMetadata);
 
     SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(Domain domain, String securityProfileCode);

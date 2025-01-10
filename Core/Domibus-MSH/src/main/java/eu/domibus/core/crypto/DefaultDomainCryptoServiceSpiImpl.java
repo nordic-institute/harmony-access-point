@@ -712,7 +712,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                     certificateTypeValidator.accept(store);
                 }
             } catch (CertificateException e) {
-                LOG.error("Error validating store [{}]: {}", storeName, e.getMessage());
+                LOG.error("Error validating store [{}]: {}", storeName, e.getMessage(), e);
             }
 
             merlinStoreSetter.accept(store);
