@@ -181,6 +181,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
     @Override
     public TLSClientParameters getTlsClientParameters(String currentDomainCode) {
         final TLSClientParameters tlsClientParameters = new TLSClientParameters();
+        final Domain currentDomain = domainService.getDomain(currentDomainCode);
         KeyManager keyManager = null;
         final String tlsKeystoreFileLocation = tlsMshKeystorePersistenceInfo.getFileLocation();
         if (StringUtils.isNotBlank(tlsKeystoreFileLocation)) {
@@ -189,20 +190,25 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             if (keyManager != null) {
                 LOG.debug("Adding the key manager on the TLS client parameters for domain [{}].", currentDomainCode);
                 tlsClientParameters.setKeyManagers(new KeyManager[]{keyManager});
+                String certAlias = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_SECURITY_TLS_PRIVATE_ALIAS);
+                if (StringUtils.isNotBlank(certAlias)) {
+                    LOG.debug("Setting certAlias to [{}] for domain [{}]", certAlias, currentDomainCode);
+                    tlsClientParameters.setCertAlias(certAlias);
+                }
             }
         }
 
         if (tlsMshTrustManager != null) {
-            LOG.debug("Adding the trust manager on the TLS Msh client parameters for domain [{}].", currentDomainCode);
+            LOG.debug("Adding the trust manager on the TLS MSH client parameters for domain [{}].", currentDomainCode);
             tlsClientParameters.setTrustManagers(new TrustManager[]{tlsMshTrustManager});
         }
 
         if (keyManager == null && tlsMshTrustManager == null) {
-            LOG.debug("No TLS Msh keyManager and trustManager found for domain [{}].", currentDomainCode);
+            LOG.debug("No TLS MSH keyManager and trustManager found for domain [{}].", currentDomainCode);
             return null;
         }
 
-        final Domain currentDomain = domainService.getDomain(currentDomainCode);
+
         boolean disableCNCheck = domibusPropertyProvider.getBooleanProperty(currentDomain, DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK);
         LOG.debug("Setting disableCNCheck to [{}] for domain [{}].", disableCNCheck, currentDomainCode);
         tlsClientParameters.setDisableCNCheck(disableCNCheck);
@@ -254,7 +260,11 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
         try {
             KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
             KeyStore keyStore = certificateService.getStore(tlsMshKeystorePersistenceInfo);
-            keyManagerFactory.init(keyStore, tlsMshKeystorePersistenceInfo.getPassword().toCharArray());
+            String keyPassword = tlsMshKeystorePersistenceInfo.getKeyEntryPassword();
+            if (StringUtils.isBlank(keyPassword)) {
+                keyPassword = tlsMshKeystorePersistenceInfo.getPassword();
+            }
+            keyManagerFactory.init(keyStore, keyPassword.toCharArray());
             KeyManager[] keyManagers = keyManagerFactory.getKeyManagers();
             return keyManagers.length > 0 ? keyManagers[0] : null;
         } catch (Exception e) {

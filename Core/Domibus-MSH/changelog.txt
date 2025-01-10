@@ -1,6 +1,6 @@
 Domibus 5.2
 - Removed domibus.cacerts.download.enabled property
-- Added domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS Msh requests
+- Added domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS MSH requests
 - Added domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests
 - Added optional domain specific properties 'domibus.security.tls.generic.truststore.location', 'domibus.security.tls.generic.truststore.type' and 'domibus.security.tls.generic.truststore.password'. These are used to specify a TLS Generic Truststore that is used when Domibus acts as a client making https requests other than c2 to c3 message exchanges
 - Added support for persisting dynamically added parties
