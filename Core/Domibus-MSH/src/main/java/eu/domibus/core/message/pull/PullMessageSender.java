@@ -21,7 +21,6 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
-import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.message.*;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
@@ -83,9 +82,6 @@ public class PullMessageSender {
 
     @Autowired
     private PModeProvider pModeProvider;
-
-    @Autowired
-    private PolicyService policyService;
 
     @Autowired
     SecurityProfileProviderImpl securityProfileProvider;

@@ -10,6 +10,7 @@ import java.util.Map;
  * Keeps Security Profile data configuration corresponding to a specific alias
  *
  * @author Lucian FURCA
+ * @author Cosmin Baciu
  * @since 5.1
  */
 public class SecurityProfileConfiguration {

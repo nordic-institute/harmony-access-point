@@ -27,7 +27,6 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
 public class SecurityProfileServiceImpl implements SecurityProfileService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SecurityProfileServiceImpl.class);
 
-    protected final PolicyService policyService;
 
     protected final PModeProvider pModeProvider;
 
@@ -39,13 +38,11 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
 
     protected SecurityProfileHelper securityProfileHelper;
 
-    public SecurityProfileServiceImpl(PolicyService policyService,
-                                      PModeProvider pModeProvider,
+    public SecurityProfileServiceImpl(PModeProvider pModeProvider,
                                       DomainContextProvider domainContextProvider,
                                       SoapElementsExtractorUtilImpl soapElementsExtractorUtil,
                                       DomibusPropertyProvider domibusPropertyProvider,
                                       SecurityProfileHelper securityProfileHelper) {
-        this.policyService = policyService;
         this.pModeProvider = pModeProvider;
         this.domainContextProvider = domainContextProvider;
         this.soapElementsExtractorUtil = soapElementsExtractorUtil;

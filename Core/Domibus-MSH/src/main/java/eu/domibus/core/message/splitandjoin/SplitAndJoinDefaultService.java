@@ -28,7 +28,6 @@ import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
-import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.*;
 import eu.domibus.core.message.dictionary.MshRoleDao;
@@ -136,9 +135,6 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
 
     @Autowired
     protected IncomingSourceMessageHandler incomingSourceMessageHandler;
-
-    @Autowired
-    protected PolicyService policyService;
 
     @Autowired
     protected MSHDispatcher mshDispatcher;

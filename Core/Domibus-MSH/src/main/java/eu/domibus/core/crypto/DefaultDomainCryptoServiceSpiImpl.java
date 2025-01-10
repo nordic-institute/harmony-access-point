@@ -184,16 +184,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         return (X509Certificate) getTrustStore().getCertificate(alias);
     }
 
-    /*  @Override
-      public X509Certificate[] getX509Certificates(CryptoType cryptoType, String alias) throws WSSecurityException {
-          final Merlin merlin = getMerlinForAlias(alias);
-          if (merlin != null) {
-              return merlin.getX509Certificates(cryptoType);
-          }
-          LOG.error("Could not get certificates for domain [{}]", domain);
-          throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get certificates for domain: " + domain);
-      }
-  */
     @Override
     public X509Certificate[] getX509Certificates(CryptoType cryptoType) throws WSSecurityException {
         LOG.info("Legacy single keystore alias is used for domain [{}] for crypto type [{}]", domain, domibusCryptoTypes.getObject(cryptoType).asString());
@@ -233,32 +223,11 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         logCertificate(certificate, "Found the certificate of the remote entity used during the encryption or the trust verification phase having CN [{}]");
     }
 
-    /*@Override
-    public String getX509Identifier(X509Certificate cert, String alias) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin != null) {
-            return merlin.getX509Identifier(cert);
-        }
-        LOG.error("Could not get identifier(alias) for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get identifier(alias) of the certificate for domain: " + domain);
-    }*/
 
     @Override
     public String getX509Identifier(X509Certificate cert) throws WSSecurityException {
         return merlin.getX509Identifier(cert);
     }
-/*
-
-    @Override
-    public PrivateKey getPrivateKey(X509Certificate certificate, CallbackHandler callbackHandler, String alias) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin != null) {
-            return merlin.getPrivateKey(certificate, callbackHandler);
-        }
-        LOG.error("Could not get private key for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get private key for domain: " + domain);
-    }
-*/
 
     @Override
     public PrivateKey getPrivateKey(X509Certificate certificate, CallbackHandler callbackHandler) throws WSSecurityException {
@@ -268,16 +237,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
         return merlin.getPrivateKey(certificate, callbackHandler);
     }
-
-  /*  @Override
-    public PrivateKey getPrivateKey(PublicKey publicKey, CallbackHandler callbackHandler, String alias) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin != null) {
-            return merlin.getPrivateKey(publicKey, callbackHandler);
-        }
-        LOG.error("Could not get private key for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get private key for domain: " + domain);
-    }*/
 
     @Override
     public PrivateKey getPrivateKey(PublicKey publicKey, CallbackHandler callbackHandler) throws WSSecurityException {
@@ -331,54 +290,18 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                 x509Certificate.getSerialNumber());
     }
 
-  /*  @Override
-    public void verifyTrust(PublicKey publicKey, String alias) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin == null) {
-            LOG.error("Could not verify trust for domain [{}]", domain);
-            throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not verify trust for domain: " + domain);
-        }
-        merlin.verifyTrust(publicKey);
-    }*/
-
     @Override
     public void verifyTrust(PublicKey publicKey) throws WSSecurityException {
         merlin.verifyTrust(publicKey);
     }
-
-  /*  @Override
-    public void verifyTrust(X509Certificate[] certs, boolean enableRevocation, Collection<Pattern> subjectCertConstraints, Collection<Pattern> issuerCertConstraints, String alias)
-            throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin == null) {
-            LOG.error("Could not verify trust for domain [{}]", domain);
-            throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not verify trust for domain: " + domain);
-        }
-        merlin.verifyTrust(certs, enableRevocation, subjectCertConstraints, issuerCertConstraints);
-    }*/
 
     @Override
     public void verifyTrust(X509Certificate[] certs, boolean enableRevocation, Collection<Pattern> subjectCertConstraints, Collection<Pattern> issuerCertConstraints) throws WSSecurityException {
         merlin.verifyTrust(certs, enableRevocation, subjectCertConstraints, issuerCertConstraints);
     }
 
-/*    @Override
-    public String getDefaultX509Identifier(String alias) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin != null) {
-            return merlin.getDefaultX509Identifier();
-        }
-        LOG.error("Could not get default identifier for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get default identifier for domain: " + domain);
-    }*/
-
     @Override
     public String getDefaultX509Identifier() throws WSSecurityException {
-        /*final Merlin merlin = getMerlinForSingleLegacyAlias();
-        if (merlin != null) {
-            return merlin.getDefaultX509Identifier();
-        }
-        LOG.error("Could not get default identifier for domain [{}]", domain);*/
         throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Default identifier should not be used: a specific alias is required for domain: " + domain);
     }
 

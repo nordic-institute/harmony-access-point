@@ -7,6 +7,10 @@ import eu.domibus.api.security.SecurityProfileMetadata;
 
 import java.util.List;
 
+/**
+ * @since 5.2
+ * @author Cosmin Baciu
+ */
 public interface SecurityProfileProvider {
 
     List<SecurityProfileConfiguration> getSecurityProfileConfigurations(Domain domain);;

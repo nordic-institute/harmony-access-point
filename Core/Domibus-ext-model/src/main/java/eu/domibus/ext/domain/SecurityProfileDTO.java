@@ -1,5 +1,9 @@
 package eu.domibus.ext.domain;
 
+/**
+ * @since 5.2
+ * @author Cosmin Baciu
+ */
 public class SecurityProfileDTO {
 
     protected String code;

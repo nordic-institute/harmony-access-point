@@ -10,6 +10,10 @@ import org.springframework.stereotype.Service;
 import java.security.KeyStore;
 import java.util.List;
 
+/**
+ * @since 5.2
+ * @author Cosmin Baciu
+ */
 @Service
 public class DomainCryptoServiceListenerImpl implements DomainCryptoServiceListener {
 

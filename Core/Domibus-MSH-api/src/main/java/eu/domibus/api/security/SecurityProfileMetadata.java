@@ -4,6 +4,7 @@ package eu.domibus.api.security;
  * Keeps all security message data needed to determine the SecurityProfile, together with the determined SecurityProfile
  *
  * @author Lucian FURCA
+ * @author Cosmin Baciu
  * @since 5.2
  */
 public class SecurityProfileMetadata {

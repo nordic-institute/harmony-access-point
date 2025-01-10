@@ -17,6 +17,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * @since 5.2
+ * @author Cosmin Baciu
+ */
 @Service
 public class SecurityProfileProviderImpl implements SecurityProfileProvider {
 

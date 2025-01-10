@@ -8,6 +8,10 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+/**
+ * @since 5.2
+ * @author Cosmin Baciu
+ */
 @Service
 public class DomainSecurityProfileProviderFactory {
 

@@ -18,6 +18,10 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
+/**
+ * @since 5.2
+ * @author Cosmin Baciu
+ */
 public class DomainSecurityProfileProvider {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomainSecurityProfileProvider.class);

@@ -13,6 +13,10 @@ import org.w3c.dom.NodeList;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * @since 5.2
+ * @author Cosmin Baciu
+ */
 @Service
 public class DomibusDomUtil {
 

@@ -13,6 +13,10 @@ import java.util.Map;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_PROFILE;
 
+/**
+ * @since 5.2
+ * @author Cosmin Baciu
+ */
 @Service
 public class SecurityProfileHelper {
 

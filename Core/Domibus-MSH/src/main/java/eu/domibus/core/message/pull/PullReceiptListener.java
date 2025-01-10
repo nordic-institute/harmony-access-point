@@ -20,7 +20,6 @@ import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
-import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.message.ReceiptDao;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
@@ -57,9 +56,6 @@ public class PullReceiptListener implements MessageListener {
 
     @Autowired
     protected PModeProvider pModeProvider;
-
-    @Autowired
-    protected PolicyService policyService;
 
     @Autowired
     protected DomainContextProvider domainContextProvider;

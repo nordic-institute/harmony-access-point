@@ -6,6 +6,10 @@ import org.apache.cxf.ws.security.wss4j.WSS4JOutInterceptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * @since 5.2
+ * @author Cosmin Baciu
+ */
 @Configuration
 public class CxfInterceptorsConfiguration {
 
