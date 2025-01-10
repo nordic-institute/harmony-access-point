@@ -1,5 +1,6 @@
 package eu.domibus.core.spring;
 
+import eu.domibus.api.cluster.ClusterNodeIdentifierService;
 import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.encryption.EncryptionService;
 import eu.domibus.api.multitenancy.DomainTaskException;
@@ -10,6 +11,7 @@ import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.spring.SpringContextProvider;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
 import eu.domibus.core.ebms3.receiver.MSHWebserviceConfiguration;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
@@ -92,6 +94,8 @@ public class DomibusApplicationContextListener {
 
     protected PluginInitializerProvider pluginInitializerProvider;
 
+    private final ClusterNodeIdentifierService clusterNodeIdentifierService;
+
     protected Endpoint mshEndpoint;
 
     public DomibusApplicationContextListener(EncryptionService encryptionService,
@@ -113,7 +117,8 @@ public class DomibusApplicationContextListener {
                                              DomibusQuartzStarter domibusQuartzStarter,
                                              EArchiveFileStorageProvider eArchiveFileStorageProvider,
                                              PluginInitializerProvider pluginInitializerProvider,
-                                             @Qualifier(MSHWebserviceConfiguration.MSH_BEAN_NAME) Endpoint mshEndpoint) {
+                                             @Qualifier(MSHWebserviceConfiguration.MSH_BEAN_NAME) Endpoint mshEndpoint,
+                                             ClusterNodeIdentifierService clusterNodeIdentifierService) {
         this.encryptionService = encryptionService;
         this.backendFilterInitializerService = backendFilterInitializerService;
         this.messageDictionaryService = messageDictionaryService;
@@ -133,6 +138,7 @@ public class DomibusApplicationContextListener {
         this.domibusQuartzStarter = domibusQuartzStarter;
         this.eArchiveFileStorageProvider = eArchiveFileStorageProvider;
         this.pluginInitializerProvider = pluginInitializerProvider;
+        this.clusterNodeIdentifierService = clusterNodeIdentifierService;
         this.mshEndpoint = mshEndpoint;
     }
 
@@ -175,6 +181,8 @@ public class DomibusApplicationContextListener {
      * Add code that needs to be executed with regard to other nodes in the cluster
      */
     protected void executeSynchronized(boolean completeInitialization) {
+        clusterNodeIdentifierService.fetchOrCreate();
+
         messageDictionaryService.createStaticDictionaryEntries();
         encryptionService.handleEncryption();
 

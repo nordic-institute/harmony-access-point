@@ -1,5 +1,8 @@
 package eu.domibus.api.model;
 
+import eu.domibus.api.cluster.ClusterNodeIdentifierService;
+import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.spring.SpringContextProvider;
 import io.hypersistence.tsid.TSID;
 import org.hibernate.HibernateException;
 import org.hibernate.MappingException;
@@ -8,6 +11,7 @@ import org.hibernate.id.Configurable;
 import org.hibernate.id.IdentifierGenerator;
 import org.hibernate.service.ServiceRegistry;
 import org.hibernate.type.Type;
+import org.springframework.stereotype.Component;
 
 import java.io.Serializable;
 import java.util.Properties;
@@ -33,17 +37,14 @@ import java.util.Properties;
  * @author Cosmin Baciu
  * @since 5.0
  */
+@Component
 public class DatePrefixedGenericSequenceIdGenerator implements IdentifierGenerator, Configurable {
 
-    protected TSID.Factory tsidFactory = TSID.Factory.builder()
-        .withRandomFunction(TSID.Factory.THREAD_LOCAL_RANDOM_FUNCTION)
-        .build();
-
+    protected TSID.Factory tsidFactory;
 
     @Override
     public void configure(Type type, Properties params,
                           ServiceRegistry serviceRegistry) throws MappingException {
-        //add initialization logic
     }
 
     /**
@@ -52,8 +53,29 @@ public class DatePrefixedGenericSequenceIdGenerator implements IdentifierGenerat
      */
     @Override
     public Serializable generate(SharedSessionContractImplementor session, Object object) throws HibernateException {
+        if (tsidFactory == null) {
+            initFactory();
+        }
+
         final TSID tsid = tsidFactory.generate();
         final long generatedNumber = tsid.toLong();
         return generatedNumber;
+    }
+
+    private void initFactory() {
+        DomibusConfigurationService domibusConfigurationService = SpringContextProvider.getApplicationContext().getBean(DomibusConfigurationService.class);
+        if (!domibusConfigurationService.isClusterDeployment()) {
+            ClusterNodeIdentifierService clusterNodeIdentifierService = SpringContextProvider.getApplicationContext().getBean(ClusterNodeIdentifierService.class);
+            Integer node = clusterNodeIdentifierService.get();
+            tsidFactory = TSID.Factory.builder()
+                    .withRandomFunction(TSID.Factory.THREAD_LOCAL_RANDOM_FUNCTION)
+                    .withNode(node)
+                    .withNodeBits(4) // pus prop
+                    .build();
+        } else {
+            tsidFactory = TSID.Factory.builder()
+                    .withRandomFunction(TSID.Factory.THREAD_LOCAL_RANDOM_FUNCTION)
+                    .build();
+        }
     }
 }
