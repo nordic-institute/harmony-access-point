@@ -7,12 +7,10 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.PersistenceException;
 
@@ -35,22 +33,21 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
 
     private int nodeId;
 
-    private int maxRetries;
+    private final int maxValue;
 
     public ClusterNodeIdentifierServiceImpl(ClusterNodeIdentifierDao clusterNodeIdentifierDao,
-                                            ServerInfoService serverInfoService, DomibusPropertyProvider domibusPropertyProvider) {
+                                            ServerInfoService serverInfoService,
+                                            DomibusPropertyProvider domibusPropertyProvider) {
         this.clusterNodeIdentifierDao = clusterNodeIdentifierDao;
         this.serverInfoService = serverInfoService;
         this.domibusPropertyProvider = domibusPropertyProvider;
 
-        maxRetries = (int) Math.pow(2, getNodeIdLength());
+        maxValue = (int) Math.pow(2, getNodeIdLength());
     }
 
     @Override
-    @Transactional(noRollbackFor = {PersistenceException.class, DataIntegrityViolationException.class})
     public void fetchOrCreateNodeId() {
-        String nodeName = serverInfoService.getServerName();
-        nodeId = getOrCreate(nodeName);
+        nodeId = getOrCreate();
     }
 
     @Override
@@ -63,48 +60,57 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
         return domibusPropertyProvider.getIntegerProperty(DOMIBUS_CLUSTER_NODE_ID_LENGTH);
     }
 
-    private Integer getOrCreate(String nodeName) {
+    private Integer getOrCreate() {
+        String nodeName = serverInfoService.getServerName();
         ClusterNodeIdentifierEntity entity = clusterNodeIdentifierDao.findByNodeName(nodeName);
         if (entity != null) {
             LOG.debug("Node with name [{}] exists", nodeName);
             return entity.getNodeId();
         }
-        return create(nodeName);
+        return create(0);
     }
 
-    private Integer create(String nodeName) {
+    private Integer create(int attemptNo) {
+        String nodeName = serverInfoService.getServerName();
         LOG.info("Creating new id for node [{}]", nodeName);
+
         ClusterNodeIdentifierEntity entity = new ClusterNodeIdentifierEntity();
         entity.setNodeName(nodeName);
-        return tryCreate(entity, 0);
-    }
-
-    private Integer tryCreate(ClusterNodeIdentifierEntity entity, int attemptNo) {
+        int nodeId = getNewId();
+        entity.setNodeId(nodeId);
         try {
-            int nodeId = getNewId();
-            entity.setNodeId(nodeId);
             clusterNodeIdentifierDao.create(entity);
             return nodeId;
         } catch (PersistenceException | DataIntegrityViolationException ex) {
-            // ignore the exception only if the unique constraint was violated; throw in other cases
-            if (ex.getCause() instanceof ConstraintViolationException) {
-                final String constraintName = ((ConstraintViolationException) ex.getCause()).getConstraintName();
-                if (StringUtils.containsIgnoreCase(constraintName, ".UK_CLUSTER")) {
-                    if (attemptNo > maxRetries) {
-                        throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not insert node id [" + entity.getNodeId() + "] for node [" + entity.getNodeName() + "] because it already exists. Giving up.", ex);
-                    }
-                    LOG.info("Could not insert node id [{}] for node [{}] because it already exists. Retrying [{}] time.", entity.getNodeId(), entity.getNodeName(), attemptNo + 1, ex);
-                    clusterNodeIdentifierDao.detach(entity);
-                    return tryCreate(entity, attemptNo + 1);
+            if (uniqueNodeIdConstraintViolation(ex)) {
+                LOG.info("Could not insert node id [{}] for node [{}] because it already exists. Retrying [{}] time.", nodeId, nodeName, attemptNo + 1, ex);
+                if (attemptNo > maxValue) {
+                    throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not insert node id [" + nodeId + "] for node [" + nodeName + "] because it already exists. Giving up.", ex);
                 }
+                clusterNodeIdentifierDao.detach(entity);
+                return create(attemptNo + 1);
             }
             throw ex;
         }
     }
 
-    private int getNewId() {
-        return clusterNodeIdentifierDao.getMaxId() + 1;
-//        double max = Math.pow(2, getNodeIdLength()) - 1;
-//        return RandomUtils.nextInt(0, (int) max);
+    private boolean uniqueNodeIdConstraintViolation(RuntimeException ex) {
+        // ignore the exception only if the unique constraint was violated; throw in other cases
+        if (ex.getCause() instanceof ConstraintViolationException) {
+            final String constraintName = ((ConstraintViolationException) ex.getCause()).getConstraintName();
+            if (StringUtils.containsIgnoreCase(constraintName, ".UK_CLUSTER")) {
+                return true;
+            }
+        }
+        return false;
     }
+
+    private int getNewId() {
+        int nextId = clusterNodeIdentifierDao.getMaxId() + 1;
+        if (nextId >= maxValue) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not generate new node id. The maximum number of nodes has been reached.");
+        }
+        return nextId;
+    }
+
 }
