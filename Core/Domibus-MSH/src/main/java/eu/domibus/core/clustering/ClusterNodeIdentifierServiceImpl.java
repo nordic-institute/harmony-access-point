@@ -78,7 +78,7 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
 
     private Integer create(int attemptNo) {
         String nodeName = serverInfoService.getServerName();
-        LOG.info("Creating new id for node [{}]", nodeName);
+        LOG.info("Creating new id for node [{}], making the attempt [{}]", nodeName, attemptNo);
 
         ClusterNodeIdentifierEntity entity = new ClusterNodeIdentifierEntity();
         entity.setNodeName(nodeName);
@@ -89,10 +89,10 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
             return nodeId;
         } catch (PersistenceException | DataIntegrityViolationException ex) {
             if (uniqueNodeIdConstraintViolation(ex)) {
-                LOG.info("Could not insert node id [{}] for node [{}] because it already exists. Retrying [{}] time.", nodeId, nodeName, attemptNo + 1, ex);
                 if (attemptNo > maxValue) {
                     throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not insert node id [" + nodeId + "] for node [" + nodeName + "] because it already exists. Giving up.", ex);
                 }
+                LOG.info("Could not insert node id [{}] for node [{}] because it already exists. Retrying [{}] time.", nodeId, nodeName, attemptNo + 1, ex);
                 clusterNodeIdentifierDao.detach(entity);
                 return create(attemptNo + 1);
             }
