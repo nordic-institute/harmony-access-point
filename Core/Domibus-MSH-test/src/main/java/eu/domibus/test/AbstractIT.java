@@ -193,6 +193,7 @@ public abstract class AbstractIT {
         RetryTemplate retryTemplate = retryTemplate();
         copyActiveMQFile(domibusConfigLocation);
 
+        //Retry is performed to avoid failures when running on windows
         retryTemplate.execute(retryContext -> {
             copyKeystores(domibusConfigLocation);
             return null;

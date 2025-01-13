@@ -112,12 +112,13 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
     public void doAfter() throws IOException {
         //restore initial trust store
         if (back != null && location != null) {
-                retryTemplate().execute(retryContext -> {
+            //Retry is performed to avoid failures when running on windows
+            retryTemplate().execute(retryContext -> {
                 Files.copy(Paths.get(back), Paths.get(location), REPLACE_EXISTING);
                 Files.delete(Paths.get(back));
                 return null;
             }, (RecoveryCallback<Void>) retryContext -> {
-                LOG.warn("Retry [{}] [{}]","Files.copy(newTruststorePath, Paths.get(location), REPLACE_EXISTING);", retryContext.getRetryCount(), retryContext.getLastThrowable());
+                LOG.warn("Retry [{}] [{}]", "Files.copy(newTruststorePath, Paths.get(location), REPLACE_EXISTING);", retryContext.getRetryCount(), retryContext.getLastThrowable());
                 return null;
             });
         }
