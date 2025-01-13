@@ -1,20 +1,10 @@
 package eu.domibus.plugin.fs.property;
 
-import eu.domibus.api.cache.DomibusLocalCacheService;
-import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.core.property.DefaultDomibusConfigurationService;
-import eu.domibus.core.property.PropertyProviderHelper;
-import eu.domibus.core.property.PropertyRetrieveManager;
 import eu.domibus.ext.exceptions.DomibusPropertyExtException;
-import eu.domibus.ext.services.DomainExtService;
 import eu.domibus.plugin.fs.AbstractFSPluginTestIT;
-import eu.domibus.test.AbstractIT;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.PropertySource;
 
 import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.LOCATION;
 
@@ -22,7 +12,7 @@ import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImp
  * @author Catalin Enache
  * @since 5.0
  */
-public class FSPluginPropertiesMultitenantIT extends AbstractFSPluginTestIT {
+class FSPluginPropertiesMultitenantIT extends AbstractFSPluginTestIT {
 
     private static final String DOMAIN1 = "default";
     private static final String DOMAIN2 = "red";
@@ -31,70 +21,49 @@ public class FSPluginPropertiesMultitenantIT extends AbstractFSPluginTestIT {
     private static final String DOMAIN1_LOCATION = "/tmp/fs_plugin_data/default";
 
     @Autowired
-    FSPluginPropertiesMetadataManagerImpl fsPluginPropertiesMetadataManager;
-
-    @Autowired
     FSPluginProperties fsPluginProperties;
-    @Autowired
-    PropertyProviderHelper propertyProviderHelper;
-
-    @Autowired
-    DomainExtService domainExtService;
-    @Autowired
-    DomainService domainService;
-    @Autowired
-    PropertyRetrieveManager propertyRetrieveManager;
-    @Autowired
-    DomibusPropertyProvider domibusPropertyProvider;
-    @Autowired
-    DomibusLocalCacheService domibusLocalCacheService;
-    @Autowired
-    DefaultDomibusConfigurationService defaultDomibusConfigurationService;
 
     @Test
-    public void testGetLocation_Domain1() {
+    void testGetLocation_Domain1() {
         String location = fsPluginProperties.getLocation(DOMAIN1);
         Assertions.assertEquals(DOMAIN1_LOCATION, location);
     }
 
     @Test
-    public void testGetLocation_NonExistentDomain() {
-        try {
-            fsPluginProperties.getLocation(NONEXISTENT_DOMAIN);
-            Assertions.fail("Exception expected");
-        } catch (DomibusPropertyExtException e) {
-            Assertions.assertTrue(e.getMessage().contains("Could not find domain with code"));
-        }
+    void testGetLocation_NonExistentDomain() {
+
+        DomibusPropertyExtException e = Assertions.assertThrows(DomibusPropertyExtException.class, () -> fsPluginProperties.getLocation(NONEXISTENT_DOMAIN));
+        Assertions.assertTrue(e.getMessage().contains("Could not find domain with code"));
     }
 
     @Test
-    public void testGetUser() {
+    void testGetUser() {
         String user = fsPluginProperties.getUser(DOMAIN1);
         Assertions.assertEquals("user1", user);
     }
 
     @Test
-    public void testGetPassword() {
+    void testGetPassword() {
         Assertions.assertEquals("pass1", fsPluginProperties.getPassword(DOMAIN1));
     }
 
     @Test
-    public void testGetUser_NotSecured() {
+    void testGetUser_NotSecured() {
         Assertions.assertNull(fsPluginProperties.getUser(DOMAIN2));
     }
 
     @Test
-    public void testGetPayloadId_Domain() {
+    void testGetPayloadId_Domain() {
         Assertions.assertEquals("cid:message", fsPluginProperties.getPayloadId(DOMAIN1));
     }
 
     @Test
-    public void testGetPassword_NotSecured() {
+    void testGetPassword_NotSecured() {
         Assertions.assertNull(fsPluginProperties.getPassword(DOMAIN2));
     }
 
     @Test
-    public void testKnownPropertyValue_multiTenancy() {
+    void testKnownPropertyValue_multiTenancy() {
         final String oldPropertyValue1 = "/tmp/fs_plugin_data/default";
         final String oldPropertyValue2 = "/tmp/fs_plugin_data/red";
         final String newPropertyValue1 = "new-property-value1";

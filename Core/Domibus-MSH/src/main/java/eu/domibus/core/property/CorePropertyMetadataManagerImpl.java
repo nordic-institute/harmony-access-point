@@ -128,6 +128,8 @@ public class CorePropertyMetadataManagerImpl implements DomibusPropertyMetadataM
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION, Type.URI, true, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE, Type.STRING, true, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD, Type.PASSWORD, true, Usage.DOMAIN, true, true),
+            new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_PRIVATE_ALIAS, Type.STRING, true, Usage.DOMAIN, true),
+            new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_PRIVATE_PASSWORD, Type.PASSWORD, true, Usage.DOMAIN, true, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK, Type.BOOLEAN, true, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_SECURE_SOCKET_PROTOCOL, Type.STRING, true, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_CIPHER_SUITES_INCLUDED, Type.STRING, true, Usage.DOMAIN, true),

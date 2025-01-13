@@ -60,6 +60,7 @@ public interface DomibusPropertyMetadataManagerSPI {
 
     String DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX = "domibus.security.key.private.";
     String DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "alias";
+    String DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "password";//NOSONAR
 
     String DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_ALIAS = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "rsa.sign.alias";
     @SuppressWarnings("squid:S2068")
@@ -86,6 +87,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION = "domibus.security.tls.keystore.location";
     String DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE =  "domibus.security.tls.keystore.type";
     String DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD = "domibus.security.tls.keystore.password";//NOSONAR
+    String DOMIBUS_SECURITY_TLS_PRIVATE_ALIAS = "domibus.security.tls.private.alias";
+    String DOMIBUS_SECURITY_TLS_PRIVATE_PASSWORD = "domibus.security.tls.private.password";//NOSONAR
     String DOMIBUS_SECURITY_TLS_USE_CACERTS = "domibus.security.tls.use.cacerts";
 
     String DOMIBUS_SECURITY_TLS_CIPHER_SUITES_INCLUDED = "domibus.security.tls.cipherSuites.included";
@@ -368,7 +371,6 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_CLUSTER_NODE_ID_LENGTH = "domibus.cluster.node.id.length";
     String DOMIBUS_SCHEDULER_BOOTSTRAP_SYNCHRONIZED = "domibus.scheduler.bootstrap.synchronized";
     String DOMIBUS_SYNCHRONIZATION_TIMEOUT = "domibus.synchronization.timeout";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD = "domibus.security.key.private.password";//NOSONAR
     String DOMIBUS_DATABASE_GENERAL_SCHEMA = "domibus.database.general.schema";
     String DOMIBUS_DATABASE_SCHEMA = "domibus.database.schema";
 

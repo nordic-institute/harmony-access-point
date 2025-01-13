@@ -15,7 +15,7 @@ Release checklist:
 
 # Domibus upgrade information
 ## Domibus 5.2 (from 5.1.6)
-                - Use new property domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS Msh requests
+                - Use new property domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS MSH requests
                 - Use new property domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests
                 - The property default.domibus.cacerts.download.enabled is no longer used
                 - Run the appropriate DB migration script(mysql-5.1-to-5.2-upgrade.ddl for MySQL or oracle-5.1-to-5.2-upgrade.ddl for Oracle)

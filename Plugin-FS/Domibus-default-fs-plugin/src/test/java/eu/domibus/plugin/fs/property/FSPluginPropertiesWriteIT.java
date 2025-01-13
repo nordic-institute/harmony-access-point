@@ -1,18 +1,15 @@
 package eu.domibus.plugin.fs.property;
 
+import com.github.jknack.handlebars.internal.lang3.StringUtils;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.core.property.DefaultDomibusConfigurationService;
 import eu.domibus.core.property.PropertyChangeManager;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.plugin.fs.AbstractFSPluginTestIT;
-import eu.domibus.test.AbstractIT;
-import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.PropertySource;
 
 import java.io.File;
 import java.io.IOException;
@@ -26,7 +23,7 @@ import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImp
  * @author Ion Perpegel
  * @since 5.1
  */
-public class FSPluginPropertiesWriteIT extends AbstractFSPluginTestIT {
+class FSPluginPropertiesWriteIT extends AbstractFSPluginTestIT {
 
     @Autowired
     FSPluginProperties fsPluginProperties;
@@ -41,7 +38,7 @@ public class FSPluginPropertiesWriteIT extends AbstractFSPluginTestIT {
     DomainContextExtService domainContextExtService;
 
     @Test
-    public void testKnownPropertyValue() throws IOException {
+    void testKnownPropertyValue() throws IOException {
         final String domainDefault = "default";
         final String propertyName1 = FSPluginPropertiesMetadataManagerImpl.PAYLOAD_ID;
         final String propertyName2 = FSPluginPropertiesMetadataManagerImpl.SENT_ACTION;
@@ -98,13 +95,9 @@ public class FSPluginPropertiesWriteIT extends AbstractFSPluginTestIT {
     }
 
     @Test
-    public void testDisableDomain() {
-        try {
-            fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "false");
-            Assertions.fail();
-        } catch (DomibusPropertyException ex) {
-            Assertions.assertEquals("Cannot disable the plugin [backendFSPlugin] on domain [default] because there won't remain any enabled plugins.",
-                    ex.getCause().getMessage());
-        }
+    void testDisableDomain() {
+        DomibusPropertyException ex = Assertions.assertThrows(DomibusPropertyException.class, () -> fsPluginProperties.setKnownPropertyValue(DOMAIN_ENABLED, "false"));
+        Assertions.assertEquals("Cannot disable the plugin [backendFSPlugin] on domain [default] because there won't remain any enabled plugins.",
+                ex.getCause().getMessage());
     }
 }
