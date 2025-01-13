@@ -2,12 +2,9 @@ package eu.domibus.plugin.fs.property;
 
 import eu.domibus.ext.exceptions.DomibusPropertyExtException;
 import eu.domibus.plugin.fs.AbstractFSPluginTestIT;
-import eu.domibus.test.AbstractIT;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.PropertySource;
 
 import static eu.domibus.plugin.fs.worker.FSSendMessagesService.DEFAULT_DOMAIN;
 
@@ -15,7 +12,7 @@ import static eu.domibus.plugin.fs.worker.FSSendMessagesService.DEFAULT_DOMAIN;
  * @author Catalin Enache
  * @since 5.0
  */
-public class FSPluginPropertiesIT extends AbstractFSPluginTestIT {
+class FSPluginPropertiesIT extends AbstractFSPluginTestIT {
 
     private static final String NONEXISTENT_DOMAIN = "NONEXISTENT_DOMAIN";
 
@@ -25,7 +22,7 @@ public class FSPluginPropertiesIT extends AbstractFSPluginTestIT {
     FSPluginProperties fsPluginProperties;
 
     @Test
-    public void testGetLocation() {
+    void testGetLocation() {
         String location = fsPluginProperties.getLocation(DEFAULT_DOMAIN);
         Assertions.assertEquals(DEFAULT_LOCATION, location);
     }
@@ -36,32 +33,32 @@ public class FSPluginPropertiesIT extends AbstractFSPluginTestIT {
     }
 
     @Test
-    public void testGetSentAction() {
+    void testGetSentAction() {
         Assertions.assertEquals(FSPluginProperties.ACTION_DELETE, fsPluginProperties.getSentAction(DEFAULT_DOMAIN));
     }
 
     @Test
-    public void testGetSentPurgeWorkerCronExpression() {
+    void testGetSentPurgeWorkerCronExpression() {
         Assertions.assertEquals("0 0/1 * * * ?", fsPluginProperties.getSentPurgeWorkerCronExpression(DEFAULT_DOMAIN));
     }
 
     @Test
-    public void testGetSentPurgeExpired() {
+    void testGetSentPurgeExpired() {
         Assertions.assertEquals(Integer.valueOf(600), fsPluginProperties.getSentPurgeExpired(DEFAULT_DOMAIN));
     }
 
     @Test
-    public void testGetFailedPurgeWorkerCronExpression() {
+    void testGetFailedPurgeWorkerCronExpression() {
         Assertions.assertEquals("0 0/1 * * * ?", fsPluginProperties.getFailedPurgeWorkerCronExpression(DEFAULT_DOMAIN));
     }
 
     @Test
-    public void testGetFailedPurgeExpired() {
+    void testGetFailedPurgeExpired() {
         Assertions.assertEquals(Integer.valueOf(600), fsPluginProperties.getFailedPurgeExpired(DEFAULT_DOMAIN));
     }
 
     @Test
-    public void testGetReceivedPurgeExpired() {
+    void testGetReceivedPurgeExpired() {
         Assertions.assertEquals(Integer.valueOf(600), fsPluginProperties.getReceivedPurgeExpired(DEFAULT_DOMAIN));
     }
 
@@ -71,12 +68,12 @@ public class FSPluginPropertiesIT extends AbstractFSPluginTestIT {
     }
 
     @Test
-    public void testGetPayloadId_ok() {
+    void testGetPayloadId_ok() {
         Assertions.assertEquals("cid:message", fsPluginProperties.getPayloadId(DEFAULT_DOMAIN));
     }
 
     @Test
-    public void testKnownPropertyValue_singleTenancy() {
+    void testKnownPropertyValue_singleTenancy() {
         final String domainDefault = "default";
         final String propertyName1 = FSPluginPropertiesMetadataManagerImpl.FAILED_ACTION;
         final String propertyName2 = FSPluginPropertiesMetadataManagerImpl.SENT_ACTION;

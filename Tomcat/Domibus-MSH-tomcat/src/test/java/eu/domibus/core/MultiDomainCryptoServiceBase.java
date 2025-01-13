@@ -21,6 +21,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.retry.RecoveryCallback;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -108,15 +109,18 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
     }
 
     @AfterEach
-    public void doAfter() {
+    public void doAfter() throws IOException {
         //restore initial trust store
         if (back != null && location != null) {
-            try {
+            //Retry is performed to avoid failures when running on windows
+            retryTemplate().execute(retryContext -> {
                 Files.copy(Paths.get(back), Paths.get(location), REPLACE_EXISTING);
                 Files.delete(Paths.get(back));
-            } catch (IOException e) {
-                LOG.error("Error restoring trsustore file", e);
-            }
+                return null;
+            }, (RecoveryCallback<Void>) retryContext -> {
+                LOG.warn("Retry [{}] [{}]", "Files.copy(newTruststorePath, Paths.get(location), REPLACE_EXISTING);", retryContext.getRetryCount(), retryContext.getLastThrowable());
+                return null;
+            });
         }
     }
 
