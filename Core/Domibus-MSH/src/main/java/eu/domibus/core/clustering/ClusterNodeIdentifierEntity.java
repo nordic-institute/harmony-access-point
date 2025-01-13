@@ -13,6 +13,7 @@ import javax.validation.constraints.NotNull;
 @Entity
 @Table(name = "TB_CLUSTER_NODE_ID")
 @NamedQueries({
+        @NamedQuery(name = "ClusterNodeIdentifierEntity.getAllIds", query = "SELECT c.nodeId FROM ClusterNodeIdentifierEntity c"),
         @NamedQuery(name = "ClusterNodeIdentifierEntity.findByNodeName", query = "SELECT c FROM ClusterNodeIdentifierEntity c WHERE c.nodeName = :NODE_NAME"),
         @NamedQuery(name = "ClusterNodeIdentifierEntity.getMaxId", query = "SELECT c FROM ClusterNodeIdentifierEntity c WHERE c.nodeId = (SELECT MAX(c.nodeId) FROM ClusterNodeIdentifierEntity c)"),
 })

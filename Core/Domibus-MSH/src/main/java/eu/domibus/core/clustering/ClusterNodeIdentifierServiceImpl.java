@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 
 import javax.persistence.PersistenceException;
 
+import java.util.List;
+
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CLUSTER_NODE_ID_LENGTH;
 
 /**
@@ -112,9 +114,22 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
     private int getNewId() {
         int nextId = clusterNodeIdentifierDao.getMaxId() + 1;
         if (nextId >= maxValue) {
+            Integer unusedId = getUnusedId();
+            if (unusedId != null) {
+                return unusedId;
+            }
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not generate new node id. The maximum number of nodes has been reached.");
         }
         return nextId;
     }
 
+    private Integer getUnusedId() {
+        List<Integer> all = clusterNodeIdentifierDao.getAllIds();
+        for (int i = 0; i < maxValue; i++) {
+            if (!all.contains(i)) {
+                return i;
+            }
+        }
+        return null;
+    }
 }

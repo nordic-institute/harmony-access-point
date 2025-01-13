@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.persistence.TypedQuery;
+import java.util.List;
 
 /**
  * @author Ion Perpegel
@@ -43,5 +44,10 @@ public class ClusterNodeIdentifierDao {
 
     public void detach(ClusterNodeIdentifierEntity entity) {
         em.detach(entity);
+    }
+
+    public List<Integer> getAllIds() {
+        final TypedQuery<Integer> namedQuery = em.createNamedQuery("ClusterNodeIdentifierEntity.getAllIds", Integer.class);
+        return namedQuery.getResultList();
     }
 }
