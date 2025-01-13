@@ -24,7 +24,7 @@ Release checklist:
                     -- Note: Both single tenancy and multitenancy require the same set of steps as defined here, below;
                     -- Note: Step 2 generates a log file upgrade.log in the current folder; to change this, please edit logger.properties file
                     -- step 1: call UPGRADE_UUID_TO_TSID.PREPARATIONS('<domibus_schema>')
-                    -- step 2 (MySQL only): java -classpath <jdbcdrivers>/mysql-connector-j-8.0.32.jar:hypersistence-tsid-2.1.1.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:mysql://localhost:3306/domibus_schema> <db_user> <db_password>
+                    -- step 2 (MySQL only): java -classpath <jdbcdrivers>/mysql-connector-j-8.0.32.jar:hypersistence-tsid-2.1.1.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:mysql://db_ip:db_port/domibus_schema> <db_user> <db_password>
                     -- step 2 (Oracle only): java -Djava.util.logging.config.file=<path_to_logger.properties> -classpath <jdbcdrivers>/ojdbc8-21.1.0.0.jar:hypersistence-tsid-2.1.1.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:oracle:thin:@//db_ip:db_port/service> <db_user> <db_password>
                     -- step 3: call UPGRADE_UUID_TO_TSID.FINALIZE('<domibus_schema>')
                     -- step 4: When you are sure Domibus 5.2 is working well with the new data you can remove the database tables and procedures that were created for this upgrade; call UPGRADE_UUID_TO_TSID.CLEANUP('<domibus_schema>')
