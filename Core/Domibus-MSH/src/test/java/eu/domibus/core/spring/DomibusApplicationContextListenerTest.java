@@ -1,5 +1,6 @@
 package eu.domibus.core.spring;
 
+import eu.domibus.api.cluster.ClusterNodeIdentifierService;
 import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.encryption.EncryptionService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
@@ -101,6 +102,9 @@ public class DomibusApplicationContextListenerTest {
 
     @Injectable
     Endpoint mshEndpoint;
+
+    @Injectable
+    ClusterNodeIdentifierService clusterNodeIdentifierService;
 
     @Test
     public void onApplicationEventThatShouldBeDiscarded(@Injectable ContextRefreshedEvent event,
