@@ -20,5 +20,5 @@ public interface ClusterNodeIdentifierService {
     /**
      * @return the length of the node id
      */
-    int getNodeIdLength();
+    int getNodeIdBits();
 }

@@ -42,6 +42,8 @@ public class DatePrefixedGenericSequenceIdGenerator implements IdentifierGenerat
 
     protected TSID.Factory tsidFactory;
 
+    protected Boolean isClusterDeployment;
+
     @Override
     public void configure(Type type, Properties params,
                           ServiceRegistry serviceRegistry) throws MappingException {
@@ -54,7 +56,7 @@ public class DatePrefixedGenericSequenceIdGenerator implements IdentifierGenerat
     @Override
     public Serializable generate(SharedSessionContractImplementor session, Object object) throws HibernateException {
         if (tsidFactory == null) {
-            tsidFactory  = getFactory();
+            tsidFactory = getFactory();
         }
 
         final TSID tsid = tsidFactory.generate();
@@ -62,20 +64,27 @@ public class DatePrefixedGenericSequenceIdGenerator implements IdentifierGenerat
         return generatedNumber;
     }
 
-    private TSID.Factory getFactory() {
-        DomibusConfigurationService domibusConfigurationService = SpringContextProvider.getApplicationContext().getBean(DomibusConfigurationService.class);
-        if (domibusConfigurationService.isClusterDeployment()) {
+    protected TSID.Factory getFactory() {
+        if (isClusterDeployment()) {
             ClusterNodeIdentifierService clusterNodeIdentifierService = SpringContextProvider.getApplicationContext().getBean(ClusterNodeIdentifierService.class);
             Integer node = clusterNodeIdentifierService.getNodeId();
+            int nodeIdBits = clusterNodeIdentifierService.getNodeIdBits();
             return TSID.Factory.builder()
                     .withRandomFunction(TSID.Factory.THREAD_LOCAL_RANDOM_FUNCTION)
                     .withNode(node)
-                    .withNodeBits(clusterNodeIdentifierService.getNodeIdLength())
+                    .withNodeBits(nodeIdBits)
                     .build();
         }
         return TSID.Factory.builder()
                 .withRandomFunction(TSID.Factory.THREAD_LOCAL_RANDOM_FUNCTION)
                 .build();
+    }
 
+    protected boolean isClusterDeployment() {
+        if (isClusterDeployment == null) {
+            DomibusConfigurationService domibusConfigurationService = SpringContextProvider.getApplicationContext().getBean(DomibusConfigurationService.class);
+            isClusterDeployment = domibusConfigurationService.isClusterDeployment();
+        }
+        return isClusterDeployment;
     }
 }

@@ -46,7 +46,7 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
         this.serverInfoService = serverInfoService;
         this.domibusPropertyProvider = domibusPropertyProvider;
 
-        maxValue = (int) Math.pow(2, getNodeIdLength());
+        maxValue = (int) Math.pow(2, getNodeIdBits());
     }
 
     @Override
@@ -62,7 +62,7 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
     }
 
     @Override
-    public int getNodeIdLength() {
+    public int getNodeIdBits() {
         return domibusPropertyProvider.getIntegerProperty(DOMIBUS_CLUSTER_NODE_ID_LENGTH);
     }
 
