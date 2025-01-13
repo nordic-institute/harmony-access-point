@@ -2,7 +2,6 @@ package eu.domibus.core.clustering;
 
 import eu.domibus.common.JPAConstants;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
@@ -26,7 +25,7 @@ public class ClusterNodeIdentifierDao {
         return namedQuery.getResultList().stream().findFirst().orElse(null);
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void create(final ClusterNodeIdentifierEntity entity) {
         em.persist(entity);
         em.flush();

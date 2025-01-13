@@ -31,8 +31,10 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
 
     private final DomibusPropertyProvider domibusPropertyProvider;
 
+    // node id is unique for each node in the cluster
     private int nodeId;
 
+    // the maximum value for the node id, calculated based on digit number red from properties
     private final int maxValue;
 
     public ClusterNodeIdentifierServiceImpl(ClusterNodeIdentifierDao clusterNodeIdentifierDao,
@@ -46,6 +48,8 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
     }
 
     @Override
+    // This method is called at initialization stage, in a synchronized manner, to fetch or create a node id for the current node
+    // We call it early to make sure we do not get into stack-overflow issues when calling it from DAO methods
     public void fetchOrCreateNodeId() {
         nodeId = getOrCreate();
     }
