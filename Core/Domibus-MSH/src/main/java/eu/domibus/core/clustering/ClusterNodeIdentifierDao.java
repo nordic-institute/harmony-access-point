@@ -1,6 +1,8 @@
 package eu.domibus.core.clustering;
 
 import eu.domibus.common.JPAConstants;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +17,8 @@ import java.util.List;
  */
 @Repository
 public class ClusterNodeIdentifierDao {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ClusterNodeIdentifierDao.class);
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
@@ -37,12 +41,14 @@ public class ClusterNodeIdentifierDao {
                 ClusterNodeIdentifierEntity.class);
         ClusterNodeIdentifierEntity res = namedQuery.getResultList().stream().findFirst().orElse(null);
         if (res == null) {
+            LOG.debug("No values found for node id in the db. Allocating value: 0");
             return 0;
         }
         return res.getNodeId();
     }
 
     public void detach(ClusterNodeIdentifierEntity entity) {
+        LOG.debug("Detaching entity [{}]", entity);
         em.detach(entity);
     }
 
