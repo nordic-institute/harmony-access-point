@@ -180,7 +180,9 @@ public class DomibusApplicationContextListener {
      * Add code that needs to be executed with regard to other nodes in the cluster
      */
     protected void executeSynchronized(boolean completeInitialization) {
-        clusterNodeIdentifierService.fetchOrCreateNodeId();
+        if(domibusConfigurationService.isClusterDeployment()) {
+            clusterNodeIdentifierService.fetchOrCreateNodeId();
+        }
 
         messageDictionaryService.createStaticDictionaryEntries();
         encryptionService.handleEncryption();
