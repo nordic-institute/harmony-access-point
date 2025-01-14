@@ -17,6 +17,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.PayloadPersistenceHelper;
+import eu.domibus.core.spi.payload.DeleteFolderResult;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -309,7 +310,13 @@ public class PartInfoServiceImpl implements PartInfoService {
         for (DatabasePartition databasePartition : toDeletePartition) {
             String payloadFolder = getPayloadFolder(databasePartition.getHighValue());
             //All payload are saved in a unique folder per hour similar to the partition segregation.
-            domibusPayloadManagerSpiForCurrentDomain.deleteFolder(currentDomain.getCode(), payloadFolder);
+            DeleteFolderResult deleteFolderResult = domibusPayloadManagerSpiForCurrentDomain.deleteFolder(currentDomain.getCode(), payloadFolder);
+            if(deleteFolderResult.getResult() != DeleteFolderResult.Result.OK) {
+                LOG.error("Error while deleting folder for partition [{}]. Failed to delete [{}]/[{}] files", databasePartition.getPartitionName(), deleteFolderResult.getFailed().size(), deleteFolderResult.getTotal());
+                for (String fileFailed : deleteFolderResult.getFailed()) {
+                    LOG.error("File in error [{}]", fileFailed);
+                }
+            }
         }
     }
 

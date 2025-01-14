@@ -72,7 +72,7 @@ public interface DomibusPayloadManagerSpi {
      * @param domain domain The Domibus domain eg default, domain1, etc
      * @param absoluteFolderLocation The absolute folder location
      */
-    void deleteFolder(String domain, String absoluteFolderLocation);
+    DeleteFolderResult deleteFolder(String domain, String absoluteFolderLocation);
 
     /**
      * Move the payload file to a different folder

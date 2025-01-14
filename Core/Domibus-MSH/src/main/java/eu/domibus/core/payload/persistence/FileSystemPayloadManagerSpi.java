@@ -5,6 +5,7 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.payload.DomibusPayloadException;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.core.spi.payload.DeleteFolderResult;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.core.spi.payload.DomibusPayloadSpiException;
 import eu.domibus.core.util.WarningUtil;
@@ -18,6 +19,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ATTACHMENT_STORAGE_LOCATION;
 
@@ -155,14 +157,20 @@ public class FileSystemPayloadManagerSpi implements DomibusPayloadManagerSpi {
     }
 
     @Override
-    public void deleteFolder(String currentDomain, String absoluteFolderLocation) {
+    public DeleteFolderResult deleteFolder(String currentDomain, String absoluteFolderLocation) {
+        DeleteFolderResult deleteFolderResult = new DeleteFolderResult();
+        deleteFolderResult.setTotal(1);//We delete one folder.
         String absolutePayloadLocation = getAbsolutePayloadLocation(currentDomain, absoluteFolderLocation);
         LOG.info("Delete folder [{}]", absolutePayloadLocation);
         try {
             FileUtils.deleteDirectory(new File(absolutePayloadLocation));
+            deleteFolderResult.setResult(DeleteFolderResult.Result.OK);
         } catch (IOException e) {
             LOG.error("Folder could not be deleted [{}]", absolutePayloadLocation, e);
+            deleteFolderResult.setResult(DeleteFolderResult.Result.ERROR);
+            deleteFolderResult.addFailed(List.of(String.format("Folder could not be deleted [%s] [%s] for domain [%s]", absolutePayloadLocation, e.getMessage(), currentDomain)));
         }
+        return deleteFolderResult;
     }
 
     @Override
