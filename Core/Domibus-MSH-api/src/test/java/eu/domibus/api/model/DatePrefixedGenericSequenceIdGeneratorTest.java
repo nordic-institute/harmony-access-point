@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 import java.util.concurrent.*;
 
+import static org.mockito.Mockito.when;
+
 public class DatePrefixedGenericSequenceIdGeneratorTest {
 
     private DatePrefixedGenericSequenceIdGenerator idGenerator;
@@ -15,6 +17,7 @@ public class DatePrefixedGenericSequenceIdGeneratorTest {
     @BeforeEach
     public void setUp() {
         idGenerator = new DatePrefixedGenericSequenceIdGenerator();
+        idGenerator.isClusterDeployment = false;
     }
 
     @Test
