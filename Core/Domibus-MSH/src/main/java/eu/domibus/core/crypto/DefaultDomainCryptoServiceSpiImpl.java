@@ -339,7 +339,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         try {
             securityProfile = securityProfileService.extractSecurityProfile(securityProfilesPriorityList, alias);
         } catch (Exception e) {
-            throw new CryptoSpiException(String.format("Could not get the password for alias [%s]: could not get the security profile form alias [%s]", alias, alias));
+            throw new CryptoSpiException(String.format("Could not get the password for alias [%s]: could not get the security profile form alias [%s]", alias, alias), e);
         }
 
         String passwordProperty = "domibus.security.profile." + securityProfile.getCode() + ".key.private." + certificatePurpose.getCertificatePurpose() + ".password";
