@@ -52,6 +52,7 @@ public class FaultInHandlerIT extends AbstractTomcatTestIT {
     private Ebms3UserMessageMapper ebms3UserMessageMapper;
 
     CxfCurrentMessageService cxfCurrentMessageService = Mockito.mock(CxfCurrentMessageService.class);
+    private CxfCurrentMessageService savedCxfCurrentMessageService;
 
     @Test
     void handles() {
@@ -60,11 +61,14 @@ public class FaultInHandlerIT extends AbstractTomcatTestIT {
 
     @BeforeEach
     void setUp() {
+        savedCxfCurrentMessageService = (CxfCurrentMessageService) ReflectionTestUtils.getField(faultInHandler, "cxfCurrentMessageService");
+        ReflectionTestUtils.setField(faultInHandler, "cxfCurrentMessageService", cxfCurrentMessageService);
         backendConnectorMock.clear();
     }
 
     @AfterEach
     void tearDown() {
+        ReflectionTestUtils.setField(faultInHandler, "cxfCurrentMessageService", savedCxfCurrentMessageService);
         backendConnectorMock.clear();
     }
 
@@ -79,8 +83,6 @@ public class FaultInHandlerIT extends AbstractTomcatTestIT {
         uploadPMode();
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
                 .thenReturn(backendConnectorMock);
-
-        ReflectionTestUtils.setField(faultInHandler, "cxfCurrentMessageService", cxfCurrentMessageService);
 
         MessageImpl message = getMessage();
 
