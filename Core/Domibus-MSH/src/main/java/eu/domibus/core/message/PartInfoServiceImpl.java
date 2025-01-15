@@ -312,9 +312,13 @@ public class PartInfoServiceImpl implements PartInfoService {
             //All payload are saved in a unique folder per hour similar to the partition segregation.
             DeleteFolderResult deleteFolderResult = domibusPayloadManagerSpiForCurrentDomain.deleteFolder(currentDomain.getCode(), payloadFolder);
             if(deleteFolderResult.getResult() != DeleteFolderResult.Result.OK) {
-                LOG.error("Error while deleting folder for partition [{}]. Failed to delete [{}]/[{}] files", databasePartition.getPartitionName(), deleteFolderResult.getFailed().size(), deleteFolderResult.getTotal());
+                LOG.error("Error while deleting folder [{}] for partition [{}]. Failed to delete [{}]/[{}] files",
+                        payloadFolder,
+                        databasePartition.getPartitionName(),
+                        deleteFolderResult.getFailed().size(),
+                        deleteFolderResult.getTotal());
                 for (String fileFailed : deleteFolderResult.getFailed()) {
-                    LOG.error("File in error [{}]", fileFailed);
+                    LOG.debug("File in error [{}]", fileFailed);
                 }
             }
         }
