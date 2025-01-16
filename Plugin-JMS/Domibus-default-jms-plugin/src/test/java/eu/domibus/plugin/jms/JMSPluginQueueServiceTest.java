@@ -49,12 +49,13 @@ public class JMSPluginQueueServiceTest {
         String action = "myAction";
         String defaultQueueProperty = "domibus.defaultQueue";
         String routingQueuePrefixProperty = "domibus.defaultQueue.routing.";
+        String jmsCorrelationId ="myJmsCorrelationId";
 
         new Expectations(jmsPluginQueueService) {{
             jmsPluginQueueService.getJMSQueue((QueueContext) any, anyString, anyString);
         }};
 
-        final QueueContext queueContext = new QueueContext(messageId, null, service, action);
+        final QueueContext queueContext = new QueueContext(messageId, null, service, action, jmsCorrelationId);
         jmsPluginQueueService.getJMSQueue(queueContext, defaultQueueProperty, routingQueuePrefixProperty);
 
         new Verifications() {{
@@ -64,6 +65,7 @@ public class JMSPluginQueueServiceTest {
             Assertions.assertEquals(messageId, queueContext.getMessageId());
             Assertions.assertEquals(service, queueContext.getService());
             Assertions.assertEquals(action, queueContext.getAction());
+            Assertions.assertEquals(jmsCorrelationId, queueContext.getJmsCorrelationId());
         }};
     }
 
