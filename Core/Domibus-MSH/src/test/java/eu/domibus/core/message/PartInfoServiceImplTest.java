@@ -13,9 +13,8 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.FileSystemPayloadManagerSpi;
 import eu.domibus.core.payload.persistence.PayloadPersistenceHelper;
+import eu.domibus.core.spi.payload.DeleteFolderResult;
 import eu.domibus.core.util.TsidUtilImpl;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
@@ -35,8 +34,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 @SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
 public class PartInfoServiceImplTest {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PartInfoServiceImplTest.class);
 
     @Tested
     private PartInfoServiceImpl partInfoService;
@@ -59,6 +56,7 @@ public class PartInfoServiceImplTest {
     @Injectable
     private TsidUtil tsidUtil;
 
+    @SuppressWarnings("squid:S2699")
     @Test
     void clearPayloadData_empty() {
         new Expectations(partInfoService) {{
@@ -73,8 +71,9 @@ public class PartInfoServiceImplTest {
         };
     }
 
+    @SuppressWarnings("squid:S2699")
     @Test
-    void test_deleteAllPayloadFromFileSystem_skipped(@Injectable FileSystemPayloadManagerSpi fileSystemPayloadManagerSpi)    {
+    void test_deleteAllPayloadFromFileSystem_skipped(@Injectable FileSystemPayloadManagerSpi fileSystemPayloadManagerSpi) {
 
         new Expectations() {{
             domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
@@ -84,14 +83,18 @@ public class PartInfoServiceImplTest {
             result = true;
 
         }};
-        partInfoService.deleteAllPayloadFromFileSystem(asList(new DatabasePartition("P123", 230701090000000000L)));
+        partInfoService.deleteAllPayloadFromFileSystem(List.of(new DatabasePartition("P123", 230701090000000000L)));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
+    @SuppressWarnings("squid:S2699")
     @Test
-    void test_deleteAllPayloadFromFileSystem_ok(@Injectable FileSystemPayloadManagerSpi fileSystemPayloadManagerSpi)    {
+    void test_deleteAllPayloadFromFileSystem_ok(@Injectable FileSystemPayloadManagerSpi fileSystemPayloadManagerSpi) {
         DatabasePartition p123 = new DatabasePartition("P123", 230701090000000000L);
+        DeleteFolderResult deleteFolderResult = new DeleteFolderResult();
+        deleteFolderResult.setResult(DeleteFolderResult.Result.OK);
 
         new Expectations(partInfoService) {{
             domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
@@ -105,17 +108,19 @@ public class PartInfoServiceImplTest {
 
             domainContextProvider.getCurrentDomain();
             result = DEFAULT_DOMAIN;
-        }};
-        partInfoService.deleteAllPayloadFromFileSystem(asList(p123));
 
-        new FullVerifications() {{
             fileSystemPayloadManagerSpi.deleteFolder(DEFAULT_DOMAIN.getCode(), "2021/09/28_14/");
+            result = deleteFolderResult;
         }};
+        partInfoService.deleteAllPayloadFromFileSystem(List.of(p123));
+
+        new FullVerifications() {
+        };
     }
 
     @Test
     void clearPayloadData_find2(@Injectable final PartInfo partInfo1,
-                                       @Injectable final PartInfo partInfo2) {
+                                @Injectable final PartInfo partInfo2) {
         List<PartInfo> partInfos = asList(partInfo1, partInfo2);
         new Expectations(partInfoService) {{
             partInfoDao.findPartInfoByUserMessageEntityId(1L);
@@ -136,8 +141,8 @@ public class PartInfoServiceImplTest {
 
     @Test
     void testScheduleSourceMessagePayloads(@Injectable final UserMessage userMessage,
-                                                  @Injectable final Domain domain,
-                                                  @Injectable final PartInfo partInfo) {
+                                           @Injectable final Domain domain,
+                                           @Injectable final PartInfo partInfo) {
 
 
         List<PartInfo> partInfos = new ArrayList<>();
@@ -154,7 +159,8 @@ public class PartInfoServiceImplTest {
         final boolean scheduleSourceMessagePayloads = partInfoService.scheduleSourceMessagePayloads(partInfos);
         Assertions.assertTrue(scheduleSourceMessagePayloads);
 
-        new Verifications() {};
+        new Verifications() {
+        };
     }
 
     @Test
@@ -164,13 +170,14 @@ public class PartInfoServiceImplTest {
         final boolean scheduleSourceMessagePayloads = partInfoService.scheduleSourceMessagePayloads(null);
         Assertions.assertFalse(scheduleSourceMessagePayloads);
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
     void testCheckCharset_HappyFlow() throws EbMS3Exception {
         UserMessage userMessage = new UserMessage();
-        PartInfo partInfo = getPartInfo("MimeType", "text/xml", null);
+        PartInfo partInfo = getPartInfo("MimeType", "text/xml");
 
         partInfoService.checkPartInfoCharset(userMessage, Collections.singletonList(partInfo));
     }
@@ -194,7 +201,7 @@ public class PartInfoServiceImplTest {
         return getPartInfo(name, value, null);
     }
 
-    public static PartInfo getPartInfo(String name, String value, String href) {
+    public PartInfo getPartInfo(String name, String value, String href) {
         PartInfo partInfo = new PartInfo();
 
         Set<PartProperty> partProperties1 = new HashSet<>();

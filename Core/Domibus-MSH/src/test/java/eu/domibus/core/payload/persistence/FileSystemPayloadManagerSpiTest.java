@@ -1,6 +1,7 @@
 package eu.domibus.core.payload.persistence;
 
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.core.spi.payload.DeleteFolderResult;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import mockit.Expectations;
@@ -57,8 +58,9 @@ class FileSystemPayloadManagerSpiTest {
             result = payloadStorageDirectoryForDomain;
         }};
 
-        fileSystemPayloadManagerSpi.deleteFolder(DEFAULT_DOMAIN.getCode(), FOLDER_NAME);
+        DeleteFolderResult deleteFolderResult = fileSystemPayloadManagerSpi.deleteFolder(DEFAULT_DOMAIN.getCode(), FOLDER_NAME);
 
+        Assertions.assertEquals(DeleteFolderResult.Result.OK, deleteFolderResult.getResult());
         Assertions.assertFalse(folderToDelete.exists());
     }
 

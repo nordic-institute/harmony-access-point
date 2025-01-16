@@ -1,6 +1,7 @@
 package eu.domibus.core.payload.persistence;
 
 import eu.domibus.api.payload.DomibusPayloadException;
+import eu.domibus.core.spi.payload.DeleteFolderResult;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -52,7 +53,7 @@ public class DatabasePayloadManagerSpi implements DomibusPayloadManagerSpi {
     }
 
     @Override
-    public void deleteFolder(String domain, String absoluteFolderLocation) {
+    public DeleteFolderResult deleteFolder(String domain, String absoluteFolderLocation) {
         throw new DomibusPayloadException("deleteFolder operation is not supported");
     }
 
