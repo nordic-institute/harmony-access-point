@@ -68,9 +68,13 @@ public interface DomibusPayloadManagerSpi {
     OutputStream getStreamForStoringPayload(String domain, String relativeFileLocation);
 
     /**
-     * Deletes the payload folder with the provided location
+     * Deletes the payload folder with the provided location. The result can be OK, ERROR or PARTIAL.
+     * In case of a PARTIAL deletion, the result will provide the details of the files failing to delete.
+     *
      * @param domain domain The Domibus domain eg default, domain1, etc
      * @param absoluteFolderLocation The absolute folder location
+     *
+     * @return Result of the deletion.
      */
     DeleteFolderResult deleteFolder(String domain, String absoluteFolderLocation);
 
