@@ -67,23 +67,21 @@ public class FileSystemEArchivePersistenceIT extends AbstractTomcatTestIT {
         temp = Files.createTempDirectory("tmpDirPrefix").toFile();
         LOG.info("temp folder created: [{}]", temp.getAbsolutePath());
 
-        domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_STORAGE_LOCATION, temp.getAbsolutePath());
+        domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_STORAGE_LOCATION, "temp.getAbsolutePath()");
         domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_STORAGE_LOCATION, temp.getAbsolutePath());
         domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_ACTIVE, "true");
         domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_ACTIVE, "true");
     }
 
-    /**
-     * String filename = "SOAPMessage2.xml";
-     * String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
-     * <p>
-     * SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-     * mshWebserviceTest.invoke(soapMessage);
-     */
     @AfterEach
     public void tearDown() throws IOException {
         FileUtils.deleteDirectory(temp);
         LOG.info("temp folder deleted: [{}]", temp.getAbsolutePath());
+
+        domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_STORAGE_LOCATION, "empty");
+        domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_STORAGE_LOCATION, "empty");
+        domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_ACTIVE, "false");
+        domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_ACTIVE, "false");
     }
 
     @SuppressWarnings("ConstantConditions")
