@@ -99,7 +99,7 @@ public class JMXHelper {
             JMXConnector connector = JMXConnectorFactory.connect(serviceURL, ctx);
             return connector;
         } catch (Exception e) {
-            throw new InternalJMSException("JMXConnector failed to connect. Please check the values of the properties domibus.jmx.user and domibus.jmx.password .", e);
+            throw new InternalJMSException("JMXConnector failed to connect. Please check the values of the properties domibus.jmx.user and domibus.jmx.password.", e);
         }
     }
 
