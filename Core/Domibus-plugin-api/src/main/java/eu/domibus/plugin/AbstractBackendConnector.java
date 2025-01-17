@@ -73,12 +73,11 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
     }
 
     @Override
+    @MDCKey(cleanOnStart = true)
     public MessageSubmitResult submitMessage(U message) throws MessagingProcessingException {
         try {
             final Submission messageData = getMessageSubmissionTransformer().transformToSubmission(message);
             final MessageSubmitResult messageSubmitResult = messageSubmitter.submitMessage(messageData, this.getName());
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageSubmitResult.getAs4MessageId());
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, valueOf(messageSubmitResult.getMessageEntityId()));
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SUBMITTED, messageData.getFirstFromPartyId(), messageData.getFirstToPartyId());
             return messageSubmitResult;
         } catch (IllegalArgumentException iaEx) {
