@@ -108,7 +108,7 @@ public class FileSystemPayloadManagerSpi implements DomibusPayloadManagerSpi {
         final Domain domainInstance = new Domain(domain, domain);
         final String location = domibusPropertyProvider.getProperty(domainInstance, DOMIBUS_ATTACHMENT_STORAGE_LOCATION);
         if (StringUtils.isBlank(location)) {
-            LOG.warn("No file storage defined. This is fine for small attachments but might lead to database issues when processing large payloads");
+            LOG.warn("No file storage defined. The property 'domibus.attachment.storage.location' is not configured.");
             return null;
         }
 
