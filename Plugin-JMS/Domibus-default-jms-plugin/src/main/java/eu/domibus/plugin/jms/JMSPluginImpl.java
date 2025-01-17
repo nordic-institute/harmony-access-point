@@ -116,6 +116,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
             }
             final String conversationId = map.getStringProperty(CONVERSATION_ID);
             final String jmsCorrelationID = map.getJMSCorrelationID();
+            LOG.putMDC(JMS_CORRELATION_ID, conversationId);
             final String messageType = map.getStringProperty(JMSMessageConstants.JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY);
             LOG.putMDC(CONVERSATION_ID, conversationId);
             LOG.businessInfo(DomibusMessageCode.BUS_MSG_RECEIVED_FROM_JMS_IN_QUEUE, messageID, conversationId, jmsCorrelationID);
@@ -242,9 +243,10 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     private QueueContext createQueueContext(MessageEvent event) {
         final String service = event.getProps().get(MessageConstants.SERVICE);
         final String action = event.getProps().get(MessageConstants.ACTION);
+        final String jmsCorrelationId = LOG.getMDC(JMSMessageConstants.JMS_CORRELATION_ID);
         final String messageId = event.getMessageId();
         final Long messageEntityId = event.getMessageEntityId();
-        QueueContext queueContext = new QueueContext(messageId, messageEntityId, service, action);
+        QueueContext queueContext = new QueueContext(messageId, messageEntityId, service, action, jmsCorrelationId);
         return queueContext;
     }
 
@@ -258,6 +260,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         final JmsMessageDTO jmsMessageDTO = new SignalMessageCreator(event.getMessageEntityId(), event.getMessageId(), NotificationType.MESSAGE_SEND_SUCCESS).createMessage();
 
         QueueContext queueContext = createQueueContext(event);
+        jmsMessageDTO.setJmsCorrelationId(queueContext.getJmsCorrelationId());
         sendJmsMessage(jmsMessageDTO, queueContext, JMSPLUGIN_QUEUE_REPLY, JMSPLUGIN_QUEUE_REPLY_ROUTING);
     }
 
