@@ -73,7 +73,6 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
     }
 
     @Override
-    @MDCKey(cleanOnStart = true)
     public MessageSubmitResult submitMessage(U message) throws MessagingProcessingException {
         try {
             final Submission messageData = getMessageSubmissionTransformer().transformToSubmission(message);
