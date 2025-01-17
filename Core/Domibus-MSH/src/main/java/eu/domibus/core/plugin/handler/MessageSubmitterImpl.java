@@ -360,7 +360,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
             saveMessageFragment(userMessage, messageFragmentEntity, backendName, messageId, partInfos, legConfiguration);
             MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForPush();
-            final UserMessageLog userMessageLog = userMessageLogService.save(userMessage, messageStatus.getMessageStatus().toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
+            final UserMessageLog userMessageLog = userMessageLogService.save(legConfiguration, userMessage, messageStatus.getMessageStatus().toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
                     MSHRole.SENDING.toString(), messageSubmitterHelper.getMaxAttempts(legConfiguration),
                     backendName);
             messageSubmitterHelper.prepareForPushOrPull(userMessage, userMessageLog, pModeKey, messageStatus.getMessageStatus());

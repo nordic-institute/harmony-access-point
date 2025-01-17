@@ -408,6 +408,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
+    public LegConfiguration getLegConfigurationByLegName(String legName) {
+        return getCurrentPModeProvider().getLegConfigurationByLegName(legName);
+    }
+
+    @Override
     public boolean hasInitiatorParty(Process process, String partyName) {
         return getCurrentPModeProvider().hasInitiatorParty(process, partyName);
     }

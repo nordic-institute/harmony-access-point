@@ -61,8 +61,7 @@ import java.io.IOException;
 import java.util.List;
 
 import static com.codahale.metrics.MetricRegistry.name;
-import static eu.domibus.core.message.UserMessageContextKeyProvider.BACKEND_FILTER;
-import static eu.domibus.core.message.UserMessageContextKeyProvider.USER_MESSAGE;
+import static eu.domibus.core.message.UserMessageContextKeyProvider.*;
 import static org.apache.commons.lang3.BooleanUtils.isTrue;
 
 /**
@@ -268,7 +267,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
             LOG.debug("Source message saved: [{}]", messageInfoId);
 
             try {
-                backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage);
+                backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage, legConfiguration.isAsyncNotification());
             } catch (PluginMessageReceiveException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(e.getEbMS3ErrorCode())
@@ -317,10 +316,11 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         // we add this objects for use in out Interceptor to notify when reply is sent; these values must be set before throwing any exception so that they can be available in the interceptor
         userMessageContextKeyProvider.setObjectOnTheCurrentMessage(BACKEND_FILTER, matchingBackendFilter);
         userMessageContextKeyProvider.setObjectOnTheCurrentMessage(USER_MESSAGE, userMessage);
+        userMessageContextKeyProvider.setObjectOnTheCurrentMessage(ASYNC_NOTIFICATION_FOR_LEG, legConfiguration.isAsyncNotification());
 
         String backendName = matchingBackendFilter.getBackendName();
         try {
-            persistReceivedMessage(request, legConfiguration, pmodeKey, userMessage, partInfoList, ebms3MessageFragmentType, backendName, signalMessageResult, () -> notifyMessageReceived(userMessage, messageId, matchingBackendFilter, backendName));
+            persistReceivedMessage(request, legConfiguration, pmodeKey, userMessage, partInfoList, ebms3MessageFragmentType, backendName, signalMessageResult, () -> notifyMessageReceived(legConfiguration, userMessage, messageId, matchingBackendFilter, backendName));
         } catch (PluginMessageReceiveException e) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PLUGIN_RECEIVE_FAILED, backendName);
             throw EbMS3ExceptionBuilder.getInstance()
@@ -338,8 +338,8 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         }
     }
 
-    private void notifyMessageReceived(UserMessage userMessage, String messageId, BackendFilter matchingBackendFilter, String backendName) throws PluginMessageReceiveException {
-        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage);
+    private void notifyMessageReceived(LegConfiguration legConfiguration, UserMessage userMessage, String messageId, BackendFilter matchingBackendFilter, String backendName) throws PluginMessageReceiveException {
+        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage, legConfiguration.isAsyncNotification());
     }
 
     /**
@@ -460,7 +460,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
 
         final UserMessageRaw finalUserMessageRaw = userMessageRaw;
         metricRegistry.timer(name("saveIncomingMessage.timer")).time(
-                () -> userMessagePersistenceService.saveIncomingMessage(userMessage, partInfoList, notificationStatus, backendName, finalUserMessageRaw, signalMessageResult, notifyBackend)
+                () -> userMessagePersistenceService.saveIncomingMessage(legConfiguration, userMessage, partInfoList, notificationStatus, backendName, finalUserMessageRaw, signalMessageResult, notifyBackend)
         );
 
         return userMessage.getMessageId();

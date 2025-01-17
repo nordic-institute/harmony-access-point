@@ -116,7 +116,7 @@ public class ReliabilityServiceImpl implements ReliabilityService {
                         assert false;
                 }
 
-                backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog);
+                backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog, userMessageLog.getAsyncNotificationOverride());
 
                 userMessageLog.setSendAttempts(userMessageLog.getSendAttempts() + 1);
                 messageRetentionService.deletePayloadOnSendSuccess(userMessage, userMessageLog);

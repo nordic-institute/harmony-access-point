@@ -15,16 +15,13 @@ import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.pull.PullRequestSenderService;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.ChainCertificateInvalidException;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.usermessage.UserMessageService;
-import eu.domibus.common.model.configuration.Identifier;
-import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.common.model.configuration.Mpc;
-import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
+import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.generator.id.MessageIdGenerator;
@@ -40,7 +37,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.neethi.Policy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,7 +52,8 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING;
 
 /**
  * @author Thomas Dussart
@@ -65,7 +62,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  */
 
 @Service
-public class MessageExchangeServiceImpl implements MessageExchangeService {
+public class MessageExchangeServiceImpl implements MessageExchangeService, PullRequestSenderService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageExchangeServiceImpl.class);
 
@@ -188,11 +185,42 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
         initiatePullRequest(null);
     }
 
+    public void initiatePullRequest(String legName, String responder) {
+        if (!pModeProvider.isConfigurationLoaded()) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_003, "No pmode configuration found");
+        }
+        Party initiator = pModeProvider.getGatewayParty();
+        final LegConfiguration legConfigurationByLegName = pModeProvider.getLegConfigurationByLegName(legName);
+        if (legConfigurationByLegName == null) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_003, "No leg configuration with name [" + legName + "] found ");
+        }
+        final Party partyByName = pModeProvider.getPartyByName(responder);
+        if (partyByName == null) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_003, "Could not find responder party with name [" + responder + "] found ");
+        }
+        sendPullRequestForMpc(initiator, partyByName, legConfigurationByLegName);
+    }
+
+    private void sendPullRequestForMpc(Party initiator,  Party responder, LegConfiguration legConfiguration) {
+        MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(null,
+                responder.getName(),
+                initiator.getName(),
+                legConfiguration.getService().getName(),
+                legConfiguration.getAction().getName(),
+                legConfiguration.getName());
+        LOG.debug("sendPullRequestForMpc messageExchangeConfiguration:[{}]", messageExchangeConfiguration);
+        String mpcName = legConfiguration.getDefaultMpc().getName();
+
+        String mpcQualifiedName = legConfiguration.getDefaultMpc().getQualifiedName();
+        LOG.debug("Sending pull request for mpcFQN:[{}] to mpc:[{}]", mpcQualifiedName, mpcName);
+
+        pullMessageService.sendPullMessage(legConfiguration, messageExchangeConfiguration);
+    }
+
     /**
      * {@inheritDoc}
      */
     @Override
-    @Transactional
     public void initiatePullRequest(final String mpc) {
         if (!pModeProvider.isConfigurationLoaded()) {
             LOG.debug("A configuration problem occurred while initiating the pull request. Probably no configuration is loaded.");
@@ -214,7 +242,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
             return;
         }
 
-        initiateSendPullRequestForMpc(validPullProcesses,mpc, initiator);
+        initiateSendPullRequestForMpc(validPullProcesses, mpc, initiator);
     }
 
     private void initiateSendPullRequestForMpc(final List<Process> validPullProcesses, String mpc, Party initiator) {

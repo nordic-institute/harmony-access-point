@@ -92,15 +92,12 @@ public class BackendNotificationService {
 
     protected final ObjectMapper objectMapper;
 
-    private final PModeProvider pModeProvider;
-
     public BackendNotificationService(JMSManager jmsManager, RoutingService routingService, AsyncNotificationConfigurationService asyncNotificationConfigurationService,
                                       UserMessageLogDao userMessageLogDao, Queue unknownReceiverQueue, UserMessageDao userMessageDao,
                                       DomibusPropertyProvider domibusPropertyProvider, EventService eventService,
                                       UserMessageServiceHelper userMessageServiceHelper, PluginEventNotifierProvider pluginEventNotifierProvider,
                                       BackendConnectorProvider backendConnectorProvider, BackendConnectorHelper backendConnectorHelper,
-                                      BackendConnectorService backendConnectorService, @Qualifier(JSON_MAPPER_BEAN) ObjectMapper objectMapper,
-                                      PModeProvider pModeProvider) {
+                                      BackendConnectorService backendConnectorService, @Qualifier(JSON_MAPPER_BEAN) ObjectMapper objectMapper) {
         this.jmsManager = jmsManager;
         this.routingService = routingService;
         this.asyncNotificationConfigurationService = asyncNotificationConfigurationService;
@@ -115,7 +112,6 @@ public class BackendNotificationService {
         this.backendConnectorHelper = backendConnectorHelper;
         this.backendConnectorService = backendConnectorService;
         this.objectMapper = objectMapper;
-        this.pModeProvider = pModeProvider;
     }
 
     @Autowired
@@ -124,7 +120,7 @@ public class BackendNotificationService {
     @Timer(clazz = BackendNotificationService.class, value = "notifyMessageReceivedFailure")
     @Counter(clazz = BackendNotificationService.class, value = "notifyMessageReceivedFailure")
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void notifyMessageReceivedFailure(final UserMessage userMessage, ErrorResult errorResult) {
+    public void notifyMessageReceivedFailure(final UserMessage userMessage, ErrorResult errorResult, Boolean asyncNotificationForLeg) {
         LOG.debug("Notify message receive failure");
         BackendFilter matchingBackendFilter = routingService.getMatchingBackendFilter(userMessage);
 
@@ -159,13 +155,13 @@ public class BackendNotificationService {
         event.setErrorResult(errorResult);
         event.setEndpoint(errorProperties.get(MessageConstants.ENDPOINT));
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.RECEIVING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notifyOfIncoming(event, matchingBackendFilter, notificationType, asyncNotification);
     }
 
     @Timer(clazz = BackendNotificationService.class, value = "notifyMessageReceived")
     @Counter(clazz = BackendNotificationService.class, value = "notifyMessageReceived")
-    public void notifyMessageReceived(final BackendFilter matchingBackendFilter, final UserMessage userMessage) {
+    public void notifyMessageReceived(final BackendFilter matchingBackendFilter, final UserMessage userMessage, Boolean asyncNotificationForLeg) {
         if (!shouldNotify(userMessage, matchingBackendFilter)) {
             return;
         }
@@ -181,13 +177,13 @@ public class BackendNotificationService {
         addMessagePropertiesToEvent(deliverMessageEvent, userMessage, null);
 
         LOG.debug("Notify for incoming deliverMessageEvent.");
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.RECEIVING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notifyOfIncoming(deliverMessageEvent, matchingBackendFilter, notificationType, asyncNotification);
     }
 
     @Timer(clazz = BackendNotificationService.class, value = "notifyMessageResponseSent")
     @Counter(clazz = BackendNotificationService.class, value = "notifyMessageResponseSent")
-    public void notifyMessageResponseSent(BackendFilter matchingBackendFilter, UserMessage userMessage) {
+    public void notifyMessageResponseSent(BackendFilter matchingBackendFilter, UserMessage userMessage, Boolean asyncNotificationForLeg) {
         if (!shouldNotify(userMessage, matchingBackendFilter)) {
             return;
         }
@@ -201,7 +197,7 @@ public class BackendNotificationService {
         MessageResponseSentEvent messageResponseSentEvent = new MessageResponseSentEvent(userMessage.getMessageId());
         messageResponseSentEvent.setMessageEntityId(userMessage.getEntityId());
         addMessagePropertiesToEvent(messageResponseSentEvent, userMessage, null);
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notifyOfIncoming(messageResponseSentEvent, matchingBackendFilter, notificationType, asyncNotification);
     }
 
@@ -251,7 +247,7 @@ public class BackendNotificationService {
         return messageIds;
     }
 
-    public void notifyMessageDeleted(UserMessage userMessage, UserMessageLog userMessageLog) {
+    public void notifyMessageDeleted(UserMessage userMessage, UserMessageLog userMessageLog, Boolean asyncNotificationForLeg) {
         String backend = userMessageLog.getBackend();
 
         if (!shouldNotify(userMessage, backend)) {
@@ -269,11 +265,11 @@ public class BackendNotificationService {
         userMessageLogDto.setProperties(properties);
         MessageDeletedEvent messageDeletedEvent = getMessageDeletedEvent(userMessageLogDto);
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(messageDeletedEvent, backend, NotificationType.MESSAGE_DELETED, asyncNotification);
     }
 
-    public void notifyPayloadSubmitted(final UserMessage userMessage, String originalFilename, PartInfo partInfo, String backendName) {
+    public void notifyPayloadSubmitted(final UserMessage userMessage, String originalFilename, PartInfo partInfo, String backendName, Boolean asyncNotificationForLeg) {
         if (!shouldNotify(userMessage, backendName)) {
             return;
         }
@@ -286,11 +282,11 @@ public class BackendNotificationService {
         payloadSubmittedEvent.setMime(partInfo.getMime());
         addMessagePropertiesToEvent(payloadSubmittedEvent, userMessage, null);
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(payloadSubmittedEvent, backendName, NotificationType.PAYLOAD_SUBMITTED, asyncNotification);
     }
 
-    public void notifyPayloadProcessed(final UserMessage userMessage, String originalFilename, PartInfo partInfo, String backendName) {
+    public void notifyPayloadProcessed(final UserMessage userMessage, String originalFilename, PartInfo partInfo, String backendName, Boolean asyncNotificationForLeg) {
         if (!shouldNotify(userMessage, backendName)) {
             return;
         }
@@ -303,22 +299,18 @@ public class BackendNotificationService {
         payloadProcessedEvent.setMime(partInfo.getMime());
         addMessagePropertiesToEvent(payloadProcessedEvent, userMessage, null);
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(payloadProcessedEvent, backendName, NotificationType.PAYLOAD_PROCESSED, asyncNotification);
     }
 
-    private Boolean isAsyncNotification(UserMessage userMessage, MSHRole role) {
-        Boolean asyncNotification = null;
-        LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(userMessage, role);
-        if (legConfiguration != null) {
-            asyncNotification = legConfiguration.isAsyncNotification();
-            LOG.debug("Found the leg configuration for the user message that has asyncNotification [{}]", asyncNotification == null ? "not set to any value" : asyncNotification);
-        }
-        return asyncNotification;
+    private Boolean isAsyncNotification(Boolean legConfigurationAsyncNotification) {
+        final boolean result = BooleanUtils.toBoolean(legConfigurationAsyncNotification);
+        LOG.debug("The asyncNotification configuration from the leg has  [{}]", legConfigurationAsyncNotification == null ? "not set to any value" : legConfigurationAsyncNotification);
+        return result;
     }
 
     @Transactional
-    public void notifyOfSendFailure(final UserMessage userMessage, UserMessageLog userMessageLog) {
+    public void notifyOfSendFailure(final UserMessage userMessage, UserMessageLog userMessageLog, Boolean asyncNotificationForLeg) {
         final String backendName = userMessageLog.getBackend();
         if (!shouldNotify(userMessage, backendName)) {
             return;
@@ -335,7 +327,7 @@ public class BackendNotificationService {
         MessageSendFailedEvent messageSendFailedEvent = new MessageSendFailedEvent(userMessage.getEntityId(), userMessage.getMessageId());
         addMessagePropertiesToEvent(messageSendFailedEvent, userMessage, null);
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(messageSendFailedEvent, backendName, notificationType, asyncNotification);
         userMessageLogDao.setAsNotified(userMessageLog);
     }
@@ -343,7 +335,7 @@ public class BackendNotificationService {
     @Timer(clazz = BackendNotificationService.class, value = "notifyOfSendSuccess")
     @Counter(clazz = BackendNotificationService.class, value = "notifyOfSendSuccess")
     @Transactional
-    public void notifyOfSendSuccess(final UserMessage userMessage, final UserMessageLog userMessageLog) {
+    public void notifyOfSendSuccess(final UserMessage userMessage, final UserMessageLog userMessageLog, Boolean asyncNotificationForLeg) {
         String backend = userMessageLog.getBackend();
         if (!shouldNotify(userMessage, backend)) {
             return;
@@ -359,23 +351,23 @@ public class BackendNotificationService {
         messageSendSuccessEvent.setMessageId(userMessage.getMessageId());
         addMessagePropertiesToEvent(messageSendSuccessEvent, userMessage, null);
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(messageSendSuccessEvent, backend, notificationType, asyncNotification);
         userMessageLogDao.setAsNotified(userMessageLog);
     }
 
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     @Transactional
-    public void notifyOfMessageStatusChange(UserMessageLog messageLog, MessageStatus newStatus, Timestamp changeTimestamp) {
+    public void notifyOfMessageStatusChange(UserMessageLog messageLog, MessageStatus newStatus, Timestamp changeTimestamp, Boolean asyncNotificationForLeg) {
         UserMessage userMessage = userMessageDao.findByEntityId(messageLog.getEntityId());
-        notifyOfMessageStatusChange(userMessage, messageLog, newStatus, changeTimestamp);
+        notifyOfMessageStatusChange(userMessage, messageLog, newStatus, changeTimestamp, asyncNotificationForLeg);
     }
 
     @Timer(clazz = BackendNotificationService.class, value = "notifyOfMessageStatusChange")
     @Counter(clazz = BackendNotificationService.class, value = "notifyOfMessageStatusChange")
     @Transactional
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
-    public void notifyOfMessageStatusChange(UserMessage userMessage, UserMessageLog messageLog, MessageStatus newStatus, Timestamp changeTimestamp) {
+    public void notifyOfMessageStatusChange(UserMessage userMessage, UserMessageLog messageLog, MessageStatus newStatus, Timestamp changeTimestamp, Boolean asyncNotificationForLeg) {
         String backend = messageLog.getBackend();
         if (!shouldNotify(userMessage, backend)) {
             return;
@@ -411,7 +403,7 @@ public class BackendNotificationService {
         messageStatusChangeEvent.setChangeTimestamp(new Timestamp(NumberUtils.toLong(messageProperties.get(MessageConstants.CHANGE_TIMESTAMP))));
         addMessagePropertiesToEvent(messageStatusChangeEvent, userMessage, null);
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, role);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(messageStatusChangeEvent, backend, notificationType, asyncNotification);
     }
 

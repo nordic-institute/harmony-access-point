@@ -634,28 +634,7 @@ public abstract class PModeProvider {
      */
     public abstract LegConfiguration getLegConfiguration(String pModeKey);
 
-
-    //TODO Cosmin check where this is used and if it needs a Security Profile as an extra param
-    public LegConfiguration getLegConfiguration(UserMessage userMessage, MSHRole role) {
-        String pModeKey;
-        LegConfiguration legConfiguration = null;
-        final String messageId = userMessage.getMessageId();
-        try {
-            pModeKey = findUserMessageExchangeContext(userMessage, role).getPmodeKey();
-        } catch (EbMS3Exception e) {
-            LOG.debug("PMode key not found for message: [{}]", messageId, e);
-            return null;
-        }
-        LOG.debug("PMode key found: [{}]", pModeKey);
-
-        try {
-            legConfiguration = getLegConfiguration(pModeKey);
-            LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
-        } catch (ConfigurationException e) {
-            LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
-        }
-        return legConfiguration;
-    }
+    public abstract LegConfiguration getLegConfigurationByLegName(String legName);
 
     public abstract boolean isMpcExistant(String mpc);
 

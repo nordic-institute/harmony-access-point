@@ -139,7 +139,7 @@ class IncomingUserMessageHandlerTest {
         incomingUserMessageHandler.processMessage(soapRequestMessage, messaging);
 
         new Verifications() {{
-            backendNotificationService.notifyMessageReceivedFailure(userMessage, (ErrorResult) any);
+            backendNotificationService.notifyMessageReceivedFailure(userMessage, (ErrorResult) any, anyBoolean);
             times = 0;
         }};
     }

@@ -136,6 +136,7 @@ public class PullMessageSender {
         UserMessage userMessage = null;
         List<PartInfo> partInfos = null;
         String pullRequestId = null;
+        LegConfiguration legConfiguration = null;
         try {
             final String mpcQualifiedName = map.getStringProperty(PullContext.MPC);
             final String pModeKey = map.getStringProperty(PullContext.PMODE_KEY);
@@ -147,7 +148,7 @@ public class PullMessageSender {
             signalMessage.setPullRequest(pullRequest);
             LOG.debug("Sending pull request with mpc:[{}]", mpcQualifiedName);
 
-            final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
             mpcName = legConfiguration.getDefaultMpc().getName();
             Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
             LOG.trace("Build soap message");
@@ -197,7 +198,8 @@ public class PullMessageSender {
         } catch (final EbMS3Exception e) {
             try {
                 if (notifyBusinessOnError && userMessage != null) {
-                    backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(e));
+                    boolean notifyAsyncLegConfiguration = legConfiguration != null && legConfiguration.isAsyncNotification();
+                    backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(e), notifyAsyncLegConfiguration);
                 }
             } catch (Exception ex) {
                 LOG.businessError(DomibusMessageCode.BUS_BACKEND_NOTIFICATION_FAILED, ex, messageId);

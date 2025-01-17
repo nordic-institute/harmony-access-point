@@ -23,7 +23,6 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.PullProcessValidator;
-import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.CallableMethod;
 import eu.domibus.core.pmode.ProcessPartyExtractorProvider;
 import eu.domibus.core.pmode.ProcessTypePartyExtractor;
@@ -224,7 +223,7 @@ public class CachingPModeProvider extends PModeProvider {
     /**
      * The match means that either the process supports dynamic initiators (and this is allowed
      * by configuration) OR the initiator name matches
-     *
+     * <p>
      * IMPORTANT NOTE: checking that the collection of initiators is empty is not a reliable way of checking
      * that a process supports dynamic initiators (because an initiator may have been added dynamically);
      * instead, we need to check the isDynamicInitiator flag on the process, as this is initialized from the xml
@@ -993,14 +992,25 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
         final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
-        LOG.debug("Finding leg configuration with name [{}]", legKey);
+
+        final LegConfiguration legConfigurationByLegName = getLegConfigurationByLegName(legKey);
+        if (legConfigurationByLegName != null) {
+            return legConfigurationByLegName;
+        }
+
+        throw new ConfigurationException("no matching legConfiguration found with name: " + legKey);
+    }
+
+    @Override
+    public LegConfiguration getLegConfigurationByLegName(String legName) {
+        LOG.debug("Finding leg configuration with name [{}]", legName);
         for (final LegConfiguration legConfiguration : this.doGetConfiguration().getBusinessProcesses().getLegConfigurations()) {
-            if (equalsIgnoreCase(legConfiguration.getName(), legKey)) {
-                LOG.debug("Found legConfiguration [{}]", legKey);
+            if (equalsIgnoreCase(legConfiguration.getName(), legName)) {
+                LOG.debug("Found legConfiguration [{}]", legName);
                 return legConfiguration;
             }
         }
-        throw new ConfigurationException("no matching legConfiguration found with name: " + legKey);
+        return null;
     }
 
     @Override

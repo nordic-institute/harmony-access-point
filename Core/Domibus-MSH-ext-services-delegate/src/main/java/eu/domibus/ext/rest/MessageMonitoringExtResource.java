@@ -6,6 +6,7 @@ import eu.domibus.common.MSHRole;
 import eu.domibus.ext.domain.ErrorDTO;
 import eu.domibus.ext.domain.FailedMessagesCriteriaRO;
 import eu.domibus.ext.domain.MessageAttemptDTO;
+import eu.domibus.ext.domain.PullRequestRO;
 import eu.domibus.ext.exceptions.DomibusDateTimeExtException;
 import eu.domibus.ext.exceptions.MessageMonitorExtException;
 import eu.domibus.ext.rest.error.ExtExceptionHelper;
@@ -98,6 +99,13 @@ public class MessageMonitoringExtResource {
             throw getDatesValidationError();
         }
         return messageMonitorExtService.restoreFailedMessagesDuringPeriod(fromDateHour, toDateHour);
+    }
+
+    @Operation(summary = "Trigger sending a pull request", description = "Sends a pull request to a party using a specific mpc",
+            security = @SecurityRequirement(name = "DomibusBasicAuth"))
+    @PostMapping(path = "/pull-requests")
+    public void sendPullRequest(@RequestBody PullRequestRO pullRequestRO) {
+        messageMonitorExtService.sendPullRequest(pullRequestRO.getLegName(), pullRequestRO.getResponder());
     }
 
     @Operation(summary = "Delete failed message payload", description = "Delete the payload of a message which has a SEND_FAILURE status",

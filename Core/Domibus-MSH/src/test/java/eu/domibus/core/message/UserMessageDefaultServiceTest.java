@@ -373,13 +373,13 @@ public class UserMessageDefaultServiceTest {
         final String messageId = "1";
 
         new Expectations() {{
-            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog);
+            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
         }};
 
         userMessageDefaultService.deleteMessage(messageId, MSHRole.SENDING);
 
         new Verifications() {{
-            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog);
+            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
         }};
     }
 
@@ -411,7 +411,7 @@ public class UserMessageDefaultServiceTest {
             userMessageLogService.setMessageAsDeleted(userMessage, userMessageLog);
             userMessageLogService.setSignalMessageAsDeleted(signalMessage);
             userMessageLog.getMessageStatus();
-            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog);
+            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
             times = 1;
 
             partInfoService.clearPayloadData(userMessage.getEntityId());
@@ -450,7 +450,7 @@ public class UserMessageDefaultServiceTest {
             userMessageLog.setDeleted((Date) any);
             times = 1;
 
-            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog);
+            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
             times = 1;
 
             userMessageLogService.setMessageAsDeleted(userMessage, userMessageLog);

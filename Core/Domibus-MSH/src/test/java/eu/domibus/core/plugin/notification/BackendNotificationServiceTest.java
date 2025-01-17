@@ -345,10 +345,10 @@ public class BackendNotificationServiceTest {
             userMessageDao.findByEntityId(messageLog.getEntityId());
             result = userMessage;
 
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP);
+            backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
         }};
 
-        backendNotificationService.notifyOfMessageStatusChange(messageLog, status, TIMESTAMP);
+        backendNotificationService.notifyOfMessageStatusChange(messageLog, status, TIMESTAMP, false);
 
         new FullVerifications() {
         };
@@ -389,7 +389,7 @@ public class BackendNotificationServiceTest {
             result = role;
         }};
 
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP);
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
         new VerificationsInOrder() {{
             eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
@@ -447,7 +447,7 @@ public class BackendNotificationServiceTest {
             times = 1;
         }};
 
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP);
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
         new VerificationsInOrder() {{
             eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
@@ -504,7 +504,7 @@ public class BackendNotificationServiceTest {
             times = 1;
         }};
 
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP);
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
         new VerificationsInOrder() {{
             eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
@@ -539,7 +539,7 @@ public class BackendNotificationServiceTest {
             result = role;
         }};
 
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP);
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
         new FullVerifications() {{
             eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
@@ -843,7 +843,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        backendNotificationService.notifyMessageReceivedFailure(userMessage, errorResult);
+        backendNotificationService.notifyMessageReceivedFailure(userMessage, errorResult, false);
 
         Map<String, String> propertiesList = messageReceiveFailureEvent.getProps();
         assertEquals(1, messageReceiveFailureEvent.getProps().size());
@@ -874,7 +874,7 @@ public class BackendNotificationServiceTest {
             result = false;
         }};
 
-        backendNotificationService.notifyMessageReceivedFailure(userMessage, errorResult);
+        backendNotificationService.notifyMessageReceivedFailure(userMessage, errorResult, false);
 
         new FullVerifications() {
         };
@@ -902,7 +902,7 @@ public class BackendNotificationServiceTest {
             backendNotificationService.shouldNotify(userMessage, anyString);
             result = false;
         }};
-        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog, false);
         new FullVerifications() {
         };
     }
@@ -929,7 +929,7 @@ public class BackendNotificationServiceTest {
             userMessageLogDao.setAsNotified(userMessageLog);
             times = 1;
         }};
-        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog, false);
         new Verifications() {
         };
     }
@@ -960,7 +960,7 @@ public class BackendNotificationServiceTest {
             times = 1;
         }};
 
-        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog, false);
         new Verifications() {
         };
     }
@@ -979,7 +979,7 @@ public class BackendNotificationServiceTest {
             times = 1;
         }};
 
-        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage);
+        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage, false);
 
         new FullVerifications() {
         };
@@ -998,7 +998,7 @@ public class BackendNotificationServiceTest {
             result = false;
         }};
 
-        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage);
+        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage, false);
 
         new Verifications() {
         };
@@ -1019,7 +1019,7 @@ public class BackendNotificationServiceTest {
             times = 1;
         }};
 
-        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage);
+        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage, false);
 
         new Verifications() {
         };
@@ -1056,7 +1056,7 @@ public class BackendNotificationServiceTest {
             times = 1;
         }};
 
-        backendNotificationService.notifyPayloadSubmitted(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME);
+        backendNotificationService.notifyPayloadSubmitted(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME, false);
 
         new FullVerifications() {
         };
@@ -1078,7 +1078,7 @@ public class BackendNotificationServiceTest {
 //            result = true;
         }};
 
-        backendNotificationService.notifyPayloadSubmitted(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME);
+        backendNotificationService.notifyPayloadSubmitted(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME, false);
 
         new Verifications() {
         };
@@ -1122,7 +1122,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        backendNotificationService.notifyPayloadProcessed(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME);
+        backendNotificationService.notifyPayloadProcessed(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME, false);
 
         new FullVerifications() {
         };
@@ -1150,7 +1150,7 @@ public class BackendNotificationServiceTest {
             result = false;
         }};
 
-        backendNotificationService.notifyPayloadProcessed(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME);
+        backendNotificationService.notifyPayloadProcessed(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME, false);
 
         new Verifications() {
         };
@@ -1238,7 +1238,7 @@ public class BackendNotificationServiceTest {
             userMessageLog.getBackend();
             result = "FSPlugin";
         }};
-        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog, false);
         new FullVerifications() {
         };
     }
@@ -1261,7 +1261,7 @@ public class BackendNotificationServiceTest {
             result = true;
         }};
 
-        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog, false);
 
         new Verifications() {{
             userMessageLogDao.setAsNotified(userMessageLog);
@@ -1288,7 +1288,7 @@ public class BackendNotificationServiceTest {
             times = 1;
         }};
 
-        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog, false);
 
         new Verifications() {{
             userMessageLogDao.setAsNotified(userMessageLog);
@@ -1371,7 +1371,7 @@ public class BackendNotificationServiceTest {
             result = false;
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog);
+        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
         new Verifications() {
         };
 
@@ -1395,7 +1395,7 @@ public class BackendNotificationServiceTest {
             userMessage.toString();
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog);
+        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
 
         new Verifications() {
         };
@@ -1434,7 +1434,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog);
+        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
 
         new FullVerifications() {
         };

@@ -367,7 +367,8 @@ public class FaultInHandler extends AbstractFaultHandler {
         backendNotificationService.fillEventProperties(userMessage, properties);
         LegConfiguration legConfiguration = getLegConfiguration(message, ebms3Messaging);
         if (shouldNotifyPlugins(legConfiguration)) {
-            backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(faultCause));
+            boolean notifyAsyncLegConfiguration = legConfiguration != null && legConfiguration.isAsyncNotification();
+            backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(faultCause), notifyAsyncLegConfiguration);
             LOG.debug("Plugins notified about failure to receive message with id: [{}]",
                     Optional.ofNullable(userMessage)
                             .map(UserMessage::getMessageId)
