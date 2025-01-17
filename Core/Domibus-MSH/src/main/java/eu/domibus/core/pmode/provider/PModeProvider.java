@@ -63,7 +63,6 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
 public abstract class PModeProvider {
     public static final String SCHEMAS_DIR = "schemas/";
     public static final String DOMIBUS_PMODE_XSD = "domibus-pmode.xsd";
-    protected static final String OPTIONAL_AND_EMPTY = "OAE";
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PModeProvider.class);
 
     @Autowired
@@ -339,8 +338,9 @@ public abstract class PModeProvider {
 
         try {
             agreementName = findAgreement(userMessage.getAgreementRef());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_AGREEMENT_FOUND, agreementName, userMessage.getAgreementRef());
-
+            if (StringUtils.isNotEmpty(agreementName)) {
+                LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_AGREEMENT_FOUND, agreementName, userMessage.getAgreementRef());
+            }
             senderParty = findSenderParty(userMessage);
             receiverParty = findReceiverParty(userMessage, isPull, senderParty, beforeDynamicDiscovery);
             final Role senderRole = findSenderRole(userMessage);
