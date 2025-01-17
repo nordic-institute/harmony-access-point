@@ -309,6 +309,11 @@ public abstract class PModeProvider {
         return findUserMessageExchangeContext(userMessage, null, mshRole, isPull, processingType, beforeDynamicDiscovery);
     }
 
+    /**
+     *
+     * When mshRole = SENDING, the security profile is null because we don't know yet the legConfiguration
+     * When mshRole = RECEIVING, the security profile is provided. The security profile is determined from the WS-Security header from the incoming SoapMessage
+     */
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
                                                                        SecurityProfile securityProfile,
@@ -621,7 +626,7 @@ public abstract class PModeProvider {
 
     /**
      * Retrieves the LegConfiguration for a PModeKey. When in the PMode, multiple Legs that have the same configuration but different Security Profiles
-     * are defined, and the property domibus.pmode.legConfiguration.supportMultipleLegsWithDifferentSecurityProfiles is set to true, it will return
+     * are defined it will return
      * the LegConfiguration containing the Security Profile with the highest priority set by the domibus.security.profile.order property
      *
      * @param pModeKey the PModeKey used to identify the process

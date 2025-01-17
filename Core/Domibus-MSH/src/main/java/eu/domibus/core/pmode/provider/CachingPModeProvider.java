@@ -433,7 +433,10 @@ public class CachingPModeProvider extends PModeProvider {
                         .message("Multiple leg candidates found " + getLegNamesAsString(matchingLegs))
                         .build();
             }
-            Optional<LegConfiguration> legConfiguration = matchingLegs.stream().findFirst();
+        }
+
+        if (matchingLegs.size() == 1) {
+            final Optional<LegConfiguration> legConfiguration = matchingLegs.stream().findFirst();
 
             //if the provided security profile is not null and the leg configuration has a security profile, check if they match
             final String legSecurityProfile = legConfiguration.get().getSecurity().getSecurityProfile();
@@ -443,16 +446,13 @@ public class CachingPModeProvider extends PModeProvider {
 
                 }
             }
-            return legConfiguration;
-        }
 
-        if (matchingLegs.size() == 1) {
-            final Optional<LegConfiguration> legConfiguration = matchingLegs.stream().findFirst();
             LOG.debug("Returning the only leg found [{}] leg for role [{}]", legConfiguration.get().getName(), mshRole);
             return legConfiguration;
         }
 
-        //multiple legs differing only by security profile
+        //the following code treats multiple legs differing only by security profile
+
         if (MSHRole.SENDING == mshRole) {
             LOG.debug("Multiple legs [{}] found for role [{}], selecting the one with the highest order security profile", getLegNamesAsString(matchingLegs), mshRole);
             final SecurityProfile securityProfileWithHighestPriority = securityProfileProvider.getSecurityProfileWithHighestPriority(domain);
@@ -464,7 +464,7 @@ public class CachingPModeProvider extends PModeProvider {
         }
 
         if (MSHRole.RECEIVING == mshRole) {
-            //the security profile should not be null; if null throw exception
+            //the security profile should not be null because it is determined from the incoming WS Security element from the incoming SoapEnvelope; if null throw exception
             if (securityProfile == null) {
                 throw new ConfigurationException("Security profile is null for receiving role and candidate legs [" + getLegNamesAsString(matchingLegs) + "]");
             }
