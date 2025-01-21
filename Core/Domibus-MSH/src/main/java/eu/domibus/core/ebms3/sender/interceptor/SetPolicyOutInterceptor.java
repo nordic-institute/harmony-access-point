@@ -9,6 +9,7 @@ import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -47,6 +48,9 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
     @Autowired
     protected SecurityProfileService securityProfileService;
 
+    @Autowired
+    protected SoapUtil soapUtil;
+
     public SetPolicyOutInterceptor() {
         super(Phase.SETUP);
         this.addBefore(PolicyOutInterceptor.class.getName());
@@ -81,10 +85,10 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
             message.put(entry.getKey(), entry.getValue());
         }
 
-        if (!policyService.isNoSecurityPolicy(securityProfileConfiguration)) {
-            message.put(SecurityConstants.USE_ATTACHMENT_ENCRYPTION_CONTENT_ONLY_TRANSFORM, true);
+        LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_OUTGOING_USE, securityProfileConfiguration);
 
-            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_OUTGOING_USE, securityProfileConfiguration);
+        if (securityProfileConfiguration.isEncryptionEnabled()) {
+            message.put(SecurityConstants.USE_ATTACHMENT_ENCRYPTION_CONTENT_ONLY_TRANSFORM, true);
 
             String receiverPartyName = extractReceiverPartyName(pModeKey);
 

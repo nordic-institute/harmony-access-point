@@ -27,6 +27,7 @@ import eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider;
 import eu.domibus.core.ebms3.sender.interceptor.CxfInterceptorsConfiguration;
 import eu.domibus.core.message.TestMessageValidator;
 import eu.domibus.core.message.UserMessageErrorCreator;
+import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -80,6 +81,8 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
     protected WSS4JInInterceptor wss4JInInterceptor;
 
+    protected SoapUtil soapUtil;
+
     public SetPolicyInServerInterceptor(ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory,
                                         TestMessageValidator testMessageValidator, Ebms3Converter ebms3Converter,
                                         UserMessageErrorCreator userMessageErrorCreator, SecurityProfileProviderImpl securityProfileProvider,
@@ -87,7 +90,8 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                                         SecurityProfileHelper securityProfileHelper,
                                         HeaderLoggingInterceptor headerLoggingInterceptor,
                                         @Qualifier(CxfInterceptorsConfiguration.WSS4J_IN_INTERCEPTOR)
-                                        WSS4JInInterceptor wss4JInInterceptor) {
+                                        WSS4JInInterceptor wss4JInInterceptor,
+                                        SoapUtil soapUtil) {
         this.serverInMessageLegConfigurationFactory = serverInMessageLegConfigurationFactory;
         this.testMessageValidator = testMessageValidator;
         this.ebms3Converter = ebms3Converter;
@@ -98,6 +102,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
         this.domainContextProvider = domainContextProvider;
         this.securityProfileHelper = securityProfileHelper;
         this.wss4JInInterceptor = wss4JInInterceptor;
+        this.soapUtil = soapUtil;
     }
 
     @Override
@@ -140,15 +145,13 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(currentDomain, securityProfile.getCode());
             message.getExchange().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
 
-            final Map<String, Object> incomingSecurityConfigurationAsMap = securityProfileHelper.getIncomingSecurityConfigurationAsMap(securityProfileConfiguration);
+            boolean attachmentsPresent = soapUtil.attachmentExists(message);
+
+            final Map<String, Object> incomingSecurityConfigurationAsMap = securityProfileHelper.getIncomingSecurityConfigurationAsMap(securityProfileConfiguration, attachmentsPresent);
             LOG.debug("Using the security profile configuration for the incoming message [{}]", incomingSecurityConfigurationAsMap);
             for (Map.Entry<String, Object> entry : incomingSecurityConfigurationAsMap.entrySet()) {
                 message.put(entry.getKey(), entry.getValue());
             }
-
-            /*message.put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
-            message.getExchange().put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);*/
-//            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_INCOMING_USE, securityAlgorithm);
 
             saveRawMessageMessageContext(message);
 

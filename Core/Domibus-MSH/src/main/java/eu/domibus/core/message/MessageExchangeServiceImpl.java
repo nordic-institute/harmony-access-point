@@ -9,15 +9,13 @@ import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.MessageStatusEntity;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.CertificateService;
-import eu.domibus.api.pki.DomibusCertificateException;
-import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.pki.*;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.pull.PullRequestSenderService;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.ChainCertificateInvalidException;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.Process;
@@ -43,10 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -92,6 +87,8 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
 
     protected final SecurityProfileService securityProfileService;
 
+    protected SecurityProfileProvider securityProfileProvider;
+
     public MessageExchangeServiceImpl(PModeProvider pModeProvider,
                                       UserMessageService userMessageService,
                                       PullProcessValidator pullProcessValidator,
@@ -104,7 +101,8 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                                       SecurityProfileService securityProfileService,
                                       PullMessageService pullMessageService,
                                       MpcService mpcService,
-                                      MessageStatusDao messageStatusDao) {
+                                      MessageStatusDao messageStatusDao,
+                                      SecurityProfileProvider securityProfileProvider) {
         this.pModeProvider = pModeProvider;
         this.userMessageService = userMessageService;
         this.pullProcessValidator = pullProcessValidator;
@@ -118,6 +116,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         this.pullMessageService = pullMessageService;
         this.mpcService = mpcService;
         this.messageStatusDao = messageStatusDao;
+        this.securityProfileProvider = securityProfileProvider;
     }
 
     /**
@@ -201,7 +200,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         sendPullRequestForMpc(initiator, partyByName, legConfigurationByLegName);
     }
 
-    private void sendPullRequestForMpc(Party initiator,  Party responder, LegConfiguration legConfiguration) {
+    private void sendPullRequestForMpc(Party initiator, Party responder, LegConfiguration legConfiguration) {
         MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(null,
                 responder.getName(),
                 initiator.getName(),
@@ -234,6 +233,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             return;
         }
 
+        //TODO fix getValidProcesses
         final List<Process> validPullProcesses = getValidProcesses(pullProcesses);
 
         pullMessageService.addMpcToFrequencyHelper(validPullProcesses);
@@ -247,20 +247,80 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
 
     private void initiateSendPullRequestForMpc(final List<Process> validPullProcesses, String mpc, Party initiator) {
         validPullProcesses.forEach(pullProcess -> {
-            Set<LegConfiguration> legs = pullProcess.getLegs().stream()
-                    .filter(distinctByKey(LegConfiguration::getDefaultMpc)).collect(Collectors.toSet());
-            if (LOG.isDebugEnabled()) {
-                LOG.debug("Preparing pull requests for pull process [{}] - [{}] distinct mpcs found: [{}], chosen legs: [{}]",
-                        pullProcess.getName(), legs.size(),
-                        legs.stream().map(LegConfiguration::getDefaultMpc).map(Mpc::getName).collect(Collectors.joining(",")),
-                        legs.stream().map(LegConfiguration::getName).collect(Collectors.joining(",")));
-            }
-            legs.forEach(legConfiguration -> {
-                LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
-                        mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName());
-                sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
-            });
+            initiateSendPullRequestForProcessAndMpc(mpc, initiator, pullProcess);
         });
+    }
+
+    private void initiateSendPullRequestForProcessAndMpc(String mpc, Party initiator, Process pullProcess) {
+        //TODO [EDELIVERY-12876] PULL refactoring mpc is not taken into account when getting the the legs
+
+        Set<LegConfiguration> legConfigurationsForSendingPullRequest = getLegConfigurationsForSendingPullRequest(pullProcess.getLegs());
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("Preparing pull requests for pull process [{}] - [{}] distinct mpcs found: [{}], chosen legs: [{}]",
+                    pullProcess.getName(), legConfigurationsForSendingPullRequest.size(),
+                    legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getDefaultMpc).map(Mpc::getName).collect(Collectors.joining(",")),
+                    legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getName).collect(Collectors.joining(",")));
+        }
+        legConfigurationsForSendingPullRequest.forEach(legConfiguration -> {
+            LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
+                    mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName());
+            sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
+        });
+    }
+
+    private Set<LegConfiguration> getLegConfigurationsForSendingPullRequest(Set<LegConfiguration> legs) {
+        final SecurityProfile securityProfileWithHighestPriority = securityProfileProvider.getSecurityProfileWithHighestPriority(domainProvider.getCurrentDomain());
+        Set<LegConfiguration> result = new HashSet<>();
+
+        final Map<String, List<LegConfiguration>> legConfigurationsToMapByMpcAndSecurityProfile = legConfigurationsToMapByMpcAndSecurityProfile(legs);
+        legConfigurationsToMapByMpcAndSecurityProfile.entrySet().stream().forEach(entry -> {
+            List<LegConfiguration> legConfigurations = entry.getValue();
+            if (legConfigurations.size() > 1) {
+                LOG.info("More than one leg configuration found for mpc [{}] with different security profiles [{}].", entry.getKey(), entry.getValue());
+                final LegConfiguration legConfigurationWithTheHighestSecurityProfilePriority = getLegConfigurationWithTheHighestSecurityProfilePriority(legConfigurations, securityProfileWithHighestPriority);
+                LOG.debug("Adding leg configuration [{}] with the highest security profile [{}] to the list of leg configurations to send the pull request.", legConfigurationWithTheHighestSecurityProfilePriority, securityProfileWithHighestPriority);
+                result.add(legConfigurationWithTheHighestSecurityProfilePriority);
+            } else if (legConfigurations.size() == 1) {
+                final LegConfiguration legConfiguration = legConfigurations.get(0);
+                LOG.debug("Adding leg configuration [{}] to the list of leg configurations to send the pull request.", legConfiguration);
+                result.add(legConfiguration);
+            } else {
+                LOG.warn("No leg configuration found for mpc [{}].", entry.getKey());
+            }
+        });
+
+        return result;
+    }
+
+    private LegConfiguration getLegConfigurationWithTheHighestSecurityProfilePriority(List<LegConfiguration> legConfigurations, SecurityProfile securityProfileWithHighestPriority) {
+        return legConfigurations.stream()
+                .filter(legConfiguration -> StringUtils.equalsIgnoreCase(legConfiguration.getSecurity().getSecurityProfile(), securityProfileWithHighestPriority.getCode()))
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * This method returns a map with the key being the mpcQualifiedName and the value being a list of leg configurations that have the same mpcQualifiedName and security profile.
+     */
+    private Map<String, List<LegConfiguration>> legConfigurationsToMapByMpcAndSecurityProfile(Set<LegConfiguration> legConfigurations) {
+        Map<String, List<LegConfiguration>> result = new HashMap<>();
+
+        for (LegConfiguration legConfiguration : legConfigurations) {
+            final String mpcQualifiedName = legConfiguration.getDefaultMpc().getQualifiedName();
+            List<LegConfiguration> legConfigurationsPerMpc = result.get(mpcQualifiedName);
+            if (CollectionUtils.isEmpty(legConfigurationsPerMpc)) {
+                legConfigurationsPerMpc = new ArrayList<>();
+                result.put(mpcQualifiedName, legConfigurationsPerMpc);
+            }
+
+            boolean isUnique = legConfigurationsPerMpc.stream().noneMatch(existingLeg ->
+                    existingLeg.getDefaultMpc().getQualifiedName().equals(mpcQualifiedName) &&
+                            existingLeg.getSecurity().getSecurityProfile().equals(legConfiguration.getSecurity().getSecurityProfile())
+            );
+            if (isUnique) {
+                legConfigurationsPerMpc.add(legConfiguration);
+            }
+        }
+        return result;
     }
 
     private List<Process> getValidProcesses(List<Process> pullProcesses) {

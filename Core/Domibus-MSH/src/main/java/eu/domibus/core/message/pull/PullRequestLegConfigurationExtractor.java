@@ -44,6 +44,7 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
     @Override
     public LegConfiguration process(SecurityProfile securityProfile) throws EbMS3Exception {
         message.put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.SIGNAL_MESSAGE);
+        message.put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.USER_MESSAGE);
         Ebms3PullRequest pullRequest = ebms3Messaging.getSignalMessage().getPullRequest();
         try {
             String mpc = pullRequest.getMpc();
@@ -52,6 +53,7 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
 
             // NOTE: we know that there may be multiple matching legs, but we just choose one of them (the leg is not used below in a significant way)
             // TODO: maybe improve on this -> Ion Perpegel 03-01-25 [EDELIVERY-12876] PULL refactoring
+            //the LegConfiguration should not be determined at this stage because we don't know what UserMessage will be sent back; the LegConfiguration should be determined after the UserMessage is retrieved from the database
             LegConfiguration legConfiguration = getLegConfiguration(securityProfile, pullContext);
 
             String initiatorPartyName = null;
@@ -87,13 +89,9 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
     private LegConfiguration getLegConfiguration(SecurityProfile securityProfile, PullContext pullContext) {
         Set<LegConfiguration> legConfigurations = pullContext.getProcess().getLegs();
 
-        if (securityProfile == null) {
-            return legConfigurations.stream()
-                    .findFirst()
-                    .orElseThrow(NoSuchElementException::new);
-        }
         return legConfigurations.stream()
-                .filter(legConf -> isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
+                //implement security profile after [EDELIVERY-12876] PULL refactoring is implemented
+//                .filter(legConf -> isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
                 .findFirst()
                 .orElseThrow(NoSuchElementException::new);
     }

@@ -36,19 +36,21 @@ public class SecurityProfileHelper {
         return DOMIBUS_SECURITY_PROFILE + "." + securityProfileCode;
     }
 
-    public Map<String, Object> getIncomingSecurityConfigurationAsMap(SecurityProfileConfiguration securityProfileConfiguration) {
+    public Map<String, Object> getIncomingSecurityConfigurationAsMap(SecurityProfileConfiguration securityProfileConfiguration, boolean attachmentsPresent) {
         Map<String, Object> result = new HashMap<>();
 
         final boolean signatureEnabled = securityProfileConfiguration.isSignatureEnabled();
         final boolean encryptionEnabled = securityProfileConfiguration.isEncryptionEnabled();
-        result.put(ConfigurationConstants.ACTION, getSecurityActions(signatureEnabled, encryptionEnabled));
+        final boolean useEncryption = attachmentsPresent && encryptionEnabled;
+
+        result.put(ConfigurationConstants.ACTION, getSecurityActions(signatureEnabled, useEncryption));
 
         if (signatureEnabled) {
             result.put(ConfigurationConstants.SIG_ALGO, securityProfileConfiguration.getSignatureInSignatureAlgorithm());
             result.put(ConfigurationConstants.SIG_DIGEST_ALGO, securityProfileConfiguration.getSignatureInDigestAlgorithm());
         }
 
-        if (encryptionEnabled) {
+        if (useEncryption) {
             result.put(ConfigurationConstants.ENC_SYM_ALGO, securityProfileConfiguration.getEncryptionInSymAlgorithm());
             result.put(ConfigurationConstants.ENC_KEY_ID, securityProfileConfiguration.getEncryptionOutKeyIdentifier());
             result.put(ConfigurationConstants.ENCRYPTION_PARTS, securityProfileConfiguration.getEncryptionOutEncryptionParts());
@@ -73,7 +75,9 @@ public class SecurityProfileHelper {
 
         final boolean signatureEnabled = securityProfileConfiguration.isSignatureEnabled();
         final boolean encryptionEnabled = securityProfileConfiguration.isEncryptionEnabled();
-        result.put(ConfigurationConstants.ACTION, getSecurityActions(signatureEnabled, encryptionEnabled));
+        final boolean useEncryption = encryptionEnabled;
+
+        result.put(ConfigurationConstants.ACTION, getSecurityActions(signatureEnabled, useEncryption));
         result.put(ConfigurationConstants.PW_CALLBACK_REF, simpleKeystorePasswordCallback);
 
         if (signatureEnabled) {
@@ -89,7 +93,7 @@ public class SecurityProfileHelper {
             result.put(DOMIBUS_CRYPTO, multiDomainCryptoService.getCrypto(securityProfileConfiguration.getDomain()));
         }
 
-        if (encryptionEnabled) {
+        if (useEncryption) {
             result.put(ConfigurationConstants.ENCRYPTION_USER, securityProfileConfiguration.getEncryptionPrivateKeyAlias());
 
             result.put(ConfigurationConstants.ENC_SYM_ALGO, securityProfileConfiguration.getEncryptionOutSymAlgorithm());

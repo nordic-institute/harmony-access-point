@@ -115,6 +115,7 @@ public class PullRequestHandler {
         try {
             userMessage = userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
             LOG.debug("Found mesage [{}] with SENDING role", userMessage);
+            //[EDELIVERY-12876] PULL refactoring the leg should be determined based on the UserMessage
             leg = pullContext.filterLegOnMpc();
             try {
                 String initiatorPartyName = null;
@@ -144,6 +145,7 @@ public class PullRequestHandler {
                     messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, leg, initiatorPartyName);
                     messageExchangeService.verifySenderCertificate(securityProfileConfiguration, leg, pullContext.getResponder().getName());
                 }
+                //[EDELIVERY-12876] PULL refactoring this method was already called above
                 leg = pullContext.filterLegOnMpc();
 
                 final List<PartInfo> partInfoList = partInfoDao.findPartInfoByUserMessageEntityId(userMessage.getEntityId());
