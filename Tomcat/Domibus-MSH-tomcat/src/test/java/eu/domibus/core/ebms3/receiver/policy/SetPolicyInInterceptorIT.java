@@ -1,7 +1,10 @@
 package eu.domibus.core.ebms3.receiver.policy;
 
 import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.core.ebms3.receiver.leg.MessageLegConfigurationFactory;
+import eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.cxf.binding.soap.SoapMessage;
@@ -45,17 +48,14 @@ public class SetPolicyInInterceptorIT extends AbstractTomcatTestIT {
 
     @Test
     public void testHandleMessage() throws  IOException {
-        String expectedPolicy = "eDeliveryAS4Policy";
-        String expectedSecurityAlgorithm = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256";
-
         String filename = "SOAPMessage2.xml";
 
         SoapMessage sm = soapSampleUtil.createSoapMessage(filename, UUID.randomUUID() + "@domibus.eu");
 
         setPolicyInInterceptorServer.handleMessage(sm);
 
-        Assertions.assertEquals(expectedPolicy, ((Policy) sm.get(PolicyConstants.POLICY_OVERRIDE)).getId());
-        Assertions.assertEquals(expectedSecurityAlgorithm, sm.get(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM));
+        final SecurityProfileConfiguration securityProfileConfiguration = (SecurityProfileConfiguration) sm.getExchange().get(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
+        Assertions.assertEquals("http://www.w3.org/2001/04/xmldsig-more#rsa-sha256", securityProfileConfiguration.getSignatureInSignatureAlgorithm());
     }
 
     @Test

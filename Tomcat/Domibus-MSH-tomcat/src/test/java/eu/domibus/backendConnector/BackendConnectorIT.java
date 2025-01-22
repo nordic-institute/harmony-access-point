@@ -148,8 +148,7 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
 
     @Test
     public void testNotifyFirstEnabledPlugin() throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
+        final SOAPMessage soapResponse = itTestsService.receiveMessage(filename, messageId);
 
         assertEquals(testWSPluginMock.getDeliverMessageEvent().getMessageId(), messageId);
         assertNull(testFSPluginMock.getDeliverMessageEvent());
@@ -165,8 +164,7 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
         // ws plugin not ebabled so the FS will receive the message
         domibusPropertyProvider.setProperty(TEST_WSPLUGIN_DOMAIN_ENABLED, "false");
 
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
+        SOAPMessage soapResponse = itTestsService.receiveMessage(filename, messageId);
 
         assertEquals(testFSPluginMock.getDeliverMessageEvent().getMessageId(), messageId);
         assertNull(testWSPluginMock.getDeliverMessageEvent());
@@ -181,8 +179,7 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
         domibusPropertyProvider.setProperty(TEST_WSPLUGIN_DOMAIN_ENABLED, "true");
         messageId = getMessageId();
         // now ws plugin is re-enabled, so it should receive the message this time
-        soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        soapResponse = mshWebserviceTest.invoke(soapMessage);
+        soapResponse = itTestsService.receiveMessage(filename, messageId);
 
         assertEquals(testWSPluginMock.getDeliverMessageEvent().getMessageId(), messageId);
         assertNull(testFSPluginMock.getDeliverMessageEvent());
@@ -195,8 +192,7 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
         setValueInDomibusPropertySource("default." + TEST_FSPLUGIN_DOMAIN_ENABLED, "false");
 
         try {
-            SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-            mshWebserviceTest.invoke(soapMessage);
+            itTestsService.receiveMessage(filename, messageId);
             Assertions.fail();
         } catch (javax.xml.ws.WebServiceException ex) {
             Assertions.assertTrue(ex.getMessage().contains("Could not find matching backend filter"));

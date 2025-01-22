@@ -97,7 +97,7 @@ public class DynamicDiscoveryServiceOASISIT extends AbstractTomcatTestIT {
 
     @Test
     public void lookupInformation_expired() throws EbMS3Exception {
-        Assertions.assertThrows(AuthenticationException.class, () -> {
+        Assertions.assertThrows(ConfigurationException.class, () -> {
             dynamicDiscoveryServiceOASIS.lookupInformation("domain",
                     "participantId_expired",
                     "participantIdScheme",

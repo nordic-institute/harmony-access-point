@@ -21,6 +21,7 @@ import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.test.ITTestsService;
 import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.commons.lang3.StringUtils;
@@ -66,6 +67,9 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractTomcatTestIT {
     protected DomainService domainService;
 
     @Autowired
+    ITTestsService itTestsService;
+
+    @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
@@ -95,7 +99,8 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractTomcatTestIT {
         uploadPMode(SERVICE_PORT);
 
         messageId1 = UUID.randomUUID().toString();
-        mshWebserviceTest.invoke(soapSampleUtil.createSOAPMessage("SOAPMessage4.xml", messageId1));
+
+        itTestsService.receiveMessage("SOAPMessage4.xml", messageId1);
 
         domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_STORAGE_LOCATION, "/tmp/earchive");
         domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_ACTIVE, "true");

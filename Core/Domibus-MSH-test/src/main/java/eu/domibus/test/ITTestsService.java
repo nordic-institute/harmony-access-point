@@ -112,6 +112,9 @@ public class ITTestsService {
     protected SubmissionUtil submissionUtil;
 
     @Autowired
+    SoapMessageSecurityUtil soapMessageSecurityUtil;
+
+    @Autowired
     ReliabilityChecker reliabilityChecker;
 
     @Autowired
@@ -239,11 +242,23 @@ public class ITTestsService {
     }
 
     @Transactional
-    public SOAPMessage receiveMessage(String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
-        String filename = "SOAPMessage2.xml";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+    public SOAPMessage receiveMessage(String filename, String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
+        return receiveMessage(filename, messageId, false);
+    }
+
+    @Transactional
+    public SOAPMessage receiveMessage(String filename, String messageId, boolean compression) throws SOAPException, IOException, ParserConfigurationException, SAXException {
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId, compression);
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
         mshWebserviceTest.invoke(soapMessage);
         return soapMessage;
+    }
+
+
+    @Transactional
+    public SOAPMessage receiveMessage(String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
+        String filename = "SOAPMessage2.xml";
+        return receiveMessage(filename, messageId);
     }
 
     @Transactional

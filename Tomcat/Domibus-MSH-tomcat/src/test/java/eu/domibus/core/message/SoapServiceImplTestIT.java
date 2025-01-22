@@ -53,7 +53,7 @@ public class SoapServiceImplTestIT extends AbstractTomcatTestIT {
         assertNotNull(securityProfileMetadata);
 
         assertEquals("http://www.w3.org/2021/04/xmldsig-more#eddsa-ed25519", securityProfileMetadata.getSignatureAlgorithm());
-        assertNull(securityProfileMetadata.getEncryptionKeyTransportAlgorithm());
+        assertEquals("http://www.w3.org/2001/04/xmlenc#kw-aes128", securityProfileMetadata.getEncryptionKeyTransportAlgorithm());
         assertNull(securityProfileMetadata.getEncryptionMGFAlgorithm());
         assertNull(securityProfileMetadata.getEncryptionDigestAlgorithm());
         assertEquals("http://www.w3.org/2021/04/xmldsig-more#x25519", securityProfileMetadata.getEncryptionKeyAgreementMethod());

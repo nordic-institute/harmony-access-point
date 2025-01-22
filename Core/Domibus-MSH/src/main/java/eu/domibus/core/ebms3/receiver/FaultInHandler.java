@@ -36,6 +36,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.MessageConstants;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.binding.soap.SoapFault;
 import org.apache.cxf.binding.soap.SoapMessage;
@@ -367,7 +368,7 @@ public class FaultInHandler extends AbstractFaultHandler {
         backendNotificationService.fillEventProperties(userMessage, properties);
         LegConfiguration legConfiguration = getLegConfiguration(message, ebms3Messaging);
         if (shouldNotifyPlugins(legConfiguration)) {
-            boolean notifyAsyncLegConfiguration = legConfiguration != null && legConfiguration.isAsyncNotification();
+            boolean notifyAsyncLegConfiguration = legConfiguration != null && BooleanUtils.toBoolean(legConfiguration.isAsyncNotification());
             backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(faultCause), notifyAsyncLegConfiguration);
             LOG.debug("Plugins notified about failure to receive message with id: [{}]",
                     Optional.ofNullable(userMessage)

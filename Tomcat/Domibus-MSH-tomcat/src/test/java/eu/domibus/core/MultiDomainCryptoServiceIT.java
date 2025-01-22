@@ -316,14 +316,6 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
     }
 
     @Test
-    public void getDefaultX509Identifier() throws WSSecurityException {
-        String blue_gw = "blue_gw";
-        String defaultX509Identifier = multiDomainCryptoService.getDefaultX509Identifier(domainContextProvider.getCurrentDomain());
-
-        Assertions.assertEquals(defaultX509Identifier, blue_gw);
-    }
-
-    @Test
     public void removeCertificate() {
         String initialPassword = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD);
 

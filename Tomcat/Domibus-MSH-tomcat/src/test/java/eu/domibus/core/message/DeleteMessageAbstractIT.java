@@ -52,8 +52,7 @@ public abstract class DeleteMessageAbstractIT extends AbstractTomcatTestIT {
         String filename = "SOAPMessage4.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+        itTestsService.receiveMessage(filename, messageId);
         return messageId;
     }
 

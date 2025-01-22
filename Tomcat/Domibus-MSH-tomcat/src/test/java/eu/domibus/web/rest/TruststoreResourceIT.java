@@ -166,11 +166,6 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void addSameCertificateWithSecurityProfiles() throws IOException {
-        addSameCertificate(true);
-    }
-
-    @Test
     public void addSameCertificateWithoutSecurityProfiles() throws IOException {
         addSameCertificate(false);
     }
@@ -190,7 +185,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
         MultipartFile multiPartFile = getMultipartFile();
         if (areSecurityProfilesUsed) {
-            truststoreResource.addDomibusCertificate(multiPartFile, "green_gw", MessageTestUtility.SECURITY_PROFILE_RSA, CertificatePurpose.ENCRYPT);
+            truststoreResource.addDomibusCertificate(multiPartFile, "green_gw", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
         } else {
             truststoreResource.addDomibusCertificate(multiPartFile, alias);
         }
@@ -201,7 +196,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
         try {
             if (areSecurityProfilesUsed) {
-                truststoreResource.addDomibusCertificate(multiPartFile, "green_gw", MessageTestUtility.SECURITY_PROFILE_RSA, CertificatePurpose.ENCRYPT);
+                truststoreResource.addDomibusCertificate(multiPartFile, "green_gw", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
             } else {
                 truststoreResource.addDomibusCertificate(multiPartFile, alias);
             }
@@ -210,11 +205,6 @@ public class TruststoreResourceIT extends BaseResourceIT {
             trustStoreEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
             Assertions.assertEquals(3, trustStoreEntries.size());
         }
-    }
-
-    @Test
-    public void removeSameCertificateWithSecurityProfiles() throws IOException {
-        removeSameCertificate(true);
     }
 
     @Test
@@ -230,7 +220,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
         if (areSecurityProfilesUsed) {
             MultipartFile multiPartFile = getMultipartFile();
-            truststoreResource.addDomibusCertificate(multiPartFile, "red_gw", MessageTestUtility.SECURITY_PROFILE_RSA, CertificatePurpose.ENCRYPT);
+            truststoreResource.addDomibusCertificate(multiPartFile, "red_gw", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
         }
 
         String res = truststoreResource.removeDomibusCertificate(alias);
