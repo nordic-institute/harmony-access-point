@@ -3243,7 +3243,7 @@
         </addColumn>
     </changeSet>
 
-    <changeSet dbms="h2" author="perpion" id="EDELIVERY-14266">
+    <changeSet dbms="h2" author="perpeio" id="EDELIVERY-14266">
         <addColumn tableName="TB_PM_JOIN_PROCESS_INIT_PARTY">
             <column name="ID_PK" type="BIGINT" autoIncrement="true"/>
         </addColumn>
@@ -3251,4 +3251,17 @@
             <column name="ID_PK" type="BIGINT" autoIncrement="true"/>
         </addColumn>
     </changeSet>
+
+    <changeSet dbms="h2" author="perpeio" id="EDELIVERY-14185">
+        <createTable tableName="TB_CLUSTER_NODE_ID">
+            <column name="NODE_NAME" type="VARCHAR(255)">
+                <constraints primaryKey="true" primaryKeyName="PK_CLUSTER_NODE_ID"/>
+            </column>
+            <column name="NODE_ID" type="INT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint columnNames="NODE_ID" constraintName="UK_CLUSTER_NODE_ID" tableName="TB_CLUSTER_NODE_ID"/>
+    </changeSet>
+
 </databaseChangeLog>

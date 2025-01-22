@@ -255,6 +255,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
       protected void deleteExpiredSentMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive) {
           final int messageRetentionSentSuccessMinutes = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
           final int messageRetentionSentFailureMinutes = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
+          final int messageRetentionMinutes = pModeProvider.getRetentionSentByMpcURI(mpc);
 
           if (messageRetentionSentSuccessMinutes > -1) {
               LOG.debug("Retention of sent success messages is active.");
@@ -265,7 +266,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
               deleteExpiredSentFailureMessages(mpc, deleteMessagesLimit, eArchiveIsActive, messageRetentionSentFailureMinutes);
           }
 
-          if (messageRetentionSentSuccessMinutes > -1 || messageRetentionSentFailureMinutes > -1) {
+          if ((messageRetentionSentSuccessMinutes > -1 || messageRetentionSentFailureMinutes > -1) && messageRetentionMinutes >-1) {
               LOG.debug("Excluding the retention of sent messages. The retention_sent_success or retention_sent_failure was active and the deletion of expired sent messages were performed based on those values.");
               return;
           }

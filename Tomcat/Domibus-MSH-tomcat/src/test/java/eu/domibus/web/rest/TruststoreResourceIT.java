@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.retry.RecoveryCallback;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -67,7 +68,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void testTruststoreEntries_ok() {
+    void testTruststoreEntries_ok() {
         List<TrustStoreRO> trustStoreROS = truststoreResource.trustStoreEntries().getTrustStoreList();
         for (TrustStoreRO trustStoreRO : trustStoreROS) {
             Assertions.assertNotNull(trustStoreRO.getName(), "Certificate name should be populated in TrustStoreRO:");
@@ -82,7 +83,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void replaceStore() throws IOException {
+    void replaceStore() throws IOException {
         List<TrustStoreRO> entries = truststoreResource.trustStoreEntries().getTrustStoreList();
 
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore2.jks")) {
@@ -98,7 +99,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void replaceStoreWithDifferentTypeLocationAndPassword() throws IOException {
+    void replaceStoreWithDifferentTypeLocationAndPassword() throws IOException {
         List<TrustStoreRO> entries = truststoreResource.trustStoreEntries().getTrustStoreList();
         Assertions.assertEquals(2, entries.size());
 
@@ -124,7 +125,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
     @Test
     //FIXME: EDELIVERY-14362 - unstable test
-    public void replaceStoreWithTheSame() throws IOException {
+    void replaceStoreWithTheSame() throws IOException {
         String fileName = "gateway_truststore2.jks";
         Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, fileName);
         byte[] content = Files.readAllBytes(path);
@@ -143,7 +144,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void isChangedOnDisk() throws IOException {
+    void isChangedOnDisk() throws IOException {
 
         boolean changedOnDisk = truststoreResource.isChangedOnDisk();
         Assertions.assertFalse(changedOnDisk);
@@ -151,14 +152,26 @@ public class TruststoreResourceIT extends BaseResourceIT {
         String location = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
         String back = location.replace("gateway_truststore.jks", "gateway_truststore_back.jks");
         String newLoc = location.replace("gateway_truststore.jks", "gateway_truststore2.jks");
-        Files.copy(Paths.get(location), Paths.get(back), REPLACE_EXISTING);
-        Files.copy(Paths.get(newLoc), Paths.get(location), REPLACE_EXISTING);
-        Files.setLastModifiedTime(Paths.get(location), FileTime.from(new Date().toInstant()));
+        retryTemplate().execute(retryContext -> {
+            Files.copy(Paths.get(location), Paths.get(back), REPLACE_EXISTING);
+            Files.copy(Paths.get(newLoc), Paths.get(location), REPLACE_EXISTING);
+            Files.setLastModifiedTime(Paths.get(location), FileTime.from(new Date().toInstant()));
+            return null;
+        }, (RecoveryCallback<Void>) retryContext -> {
+            LOG.warn("Retry [{}] [{}]","gateway_truststore_back.jks - gateway_truststore2.jks", retryContext.getRetryCount(), retryContext.getLastThrowable());
+            return null;
+        });
 
         changedOnDisk = truststoreResource.isChangedOnDisk();
         Assertions.assertTrue(changedOnDisk);
 
-        Files.copy(Paths.get(back), Paths.get(location), REPLACE_EXISTING);
+        retryTemplate().execute(retryContext -> {
+            Files.copy(Paths.get(back), Paths.get(location), REPLACE_EXISTING);
+            return null;
+        }, (RecoveryCallback<Void>) retryContext -> {
+            LOG.warn("Retry [{}] [{}]","Files.copy(Paths.get(back), Paths.get(location), REPLACE_EXISTING);", retryContext.getRetryCount(), retryContext.getLastThrowable());
+            return null;
+        });
         changedOnDisk = truststoreResource.isChangedOnDisk();
         Assertions.assertFalse(changedOnDisk);
 
@@ -166,7 +179,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void addSameCertificateWithoutSecurityProfiles() throws IOException {
+    void addSameCertificateWithoutSecurityProfiles() throws IOException {
         addSameCertificate(false);
     }
 
@@ -208,7 +221,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void removeSameCertificateWithoutSecurityProfiles() throws IOException {
+    void removeSameCertificateWithoutSecurityProfiles() throws IOException {
         removeSameCertificate(false);
     }
 
@@ -241,7 +254,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void replaceStoreWithEmptyPassword() throws IOException {
+    void replaceStoreWithEmptyPassword() throws IOException {
         String fileName = "gateway_truststore2.jks";
         Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, fileName);
         byte[] content = Files.readAllBytes(path);
@@ -255,7 +268,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void testUploadWithMaxSize() throws IOException {
+    void testUploadWithMaxSize() throws IOException {
         Domain defaultDomain = new Domain("default", "default");
         String previousFileUploadMaxSize = domibusPropertyProvider.getProperty(defaultDomain, DOMIBUS_FILE_UPLOAD_MAX_SIZE);
 

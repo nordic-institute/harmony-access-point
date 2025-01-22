@@ -7,6 +7,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.ext.services.CacheExtService;
 import org.apache.cxf.configuration.jsse.TLSClientParameters;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -19,8 +20,14 @@ public class TLSMshCertificateManagerImplIT extends AbstractTomcatTestIT {
     @Autowired
     DomainContextProvider domainContextProvider;
 
+    @Autowired
+    private CacheExtService cacheExtService;
+
+
     @Test
     void getTlsClientParameters() {
+        cacheExtService.evictCaches();
+
         Domain currentDomain = domainContextProvider.getCurrentDomain();
         TLSClientParameters tlsClientParameters = tlsMshCertificateManager.getTlsClientParameters(currentDomain.getCode());
         Assertions.assertEquals(1, tlsClientParameters.getKeyManagers().length);
@@ -32,6 +39,8 @@ public class TLSMshCertificateManagerImplIT extends AbstractTomcatTestIT {
 
     @Test
     void getTlsClientParametersWrongKeystorePassword() {
+        cacheExtService.evictCaches();
+
         Domain currentDomain = domainContextProvider.getCurrentDomain();
         String prevKeystorePassword = domibusPropertyProvider.getProperty(currentDomain, DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD);
         try {
@@ -46,6 +55,8 @@ public class TLSMshCertificateManagerImplIT extends AbstractTomcatTestIT {
 
     @Test
     void getTlsClientParametersWrongKeyPassword() {
+        cacheExtService.evictCaches();
+
         Domain currentDomain = domainContextProvider.getCurrentDomain();
         String prevKeyPassword = domibusPropertyProvider.getProperty(currentDomain, DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_PRIVATE_PASSWORD);
         try {

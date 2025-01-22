@@ -263,7 +263,8 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
     public QueueContext getQueueContext(final String messageId, Long messageEntityId, final MapMessage messageIn) throws JMSException {
         String service = getService(messageIn);
         String action = getAction(messageIn);
-        return new QueueContext(messageId, messageEntityId, service, action);
+        String jmsCorrelationId = messageIn.getJMSCorrelationID();
+        return new QueueContext(messageId, messageEntityId, service, action, jmsCorrelationId);
     }
 
     protected String getService(final MapMessage messageIn) throws JMSException {

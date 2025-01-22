@@ -206,9 +206,8 @@ public class CachingPModeProvider extends PModeProvider {
      */
     protected boolean matchAgreement(Process process, String agreementName) {
         return (process.getAgreement() != null && equalsIgnoreCase(process.getAgreement().getName(), agreementName)
-                || (equalsIgnoreCase(agreementName, OPTIONAL_AND_EMPTY) && process.getAgreement() == null)
-                // Please notice that this is only for backward compatibility and will be removed ASAP!
-                || (equalsIgnoreCase(agreementName, OPTIONAL_AND_EMPTY) && process.getAgreement() != null && StringUtils.isEmpty(process.getAgreement().getValue()))
+                || (agreementName == null && process.getAgreement() == null)
+                || (agreementName == null && process.getAgreement() != null && StringUtils.isEmpty(process.getAgreement().getValue()))
         );
     }
 
@@ -826,7 +825,7 @@ public class CachingPModeProvider extends PModeProvider {
     @Override
     public String findAgreement(final AgreementRefEntity agreementRef) throws EbMS3Exception {
         if (agreementRef == null || agreementRef.getValue() == null || agreementRef.getValue().isEmpty()) {
-            return OPTIONAL_AND_EMPTY; // AgreementRef is optional
+            return null;
         }
 
         for (final Agreement agreement : this.doGetConfiguration().getBusinessProcesses().getAgreements()) {

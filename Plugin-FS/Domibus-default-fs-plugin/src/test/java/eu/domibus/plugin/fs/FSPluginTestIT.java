@@ -80,6 +80,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
     MSHWebservice mshWebserviceTest;
 
     File domainDefaultFSPluginLocation;
+    private Domain currentDomain;
 
     @BeforeEach
     @Override
@@ -95,7 +96,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         FileUtils.forceMkdir(domainDefaultFSPluginLocation);
 
         //set the property for the directory location for the default domain
-        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        currentDomain = domainContextProvider.getCurrentDomain();
         String absolutePath = domainDefaultFSPluginLocation.getAbsolutePath();
         domibusPropertyProvider.setProperty(currentDomain, LOCATION, absolutePath);
     }
@@ -103,6 +104,10 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
     @AfterEach
     public void clean() {
         deleteAllMessages();
+        // reset default values
+        domibusPropertyProvider.setProperty(currentDomain, LOCATION, "/tmp/fs_plugin_data/default");
+        domibusPropertyProvider.setProperty(currentDomain, SENT_ACTION, "delete");
+        domibusPropertyProvider.setProperty(currentDomain, SEND_DELAY, "2000");
     }
 
     @Test
@@ -126,8 +131,6 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         final File file = new File(outFolder, fileToBeSubmitted);
         file.setLastModified(DateUtils.addMinutes(new Date(), -1 * 10).getTime());
         FileUtils.writeByteArrayToFile(file, "hello".getBytes(StandardCharsets.UTF_8));
-
-        final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
         //disable the timestamp verification
         domibusPropertyProvider.setProperty(currentDomain, SEND_DELAY, "0");
@@ -177,7 +180,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         //we save the JMS manager to restore it later
         Object savedJmsManager = ReflectionTestUtils.getField(jmsExtServiceDelegate, "jmsManager");
 
-        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        final Domain domain = domainContextProvider.getCurrentDomain();
 
         ReflectionTestUtils.setField(jmsExtServiceDelegate, "jmsManager", new JMSManagerImpl() {
             @Override
@@ -186,7 +189,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
                 //we simulate the dispatch of the JMS message
                 String fileName = message.getStringProperty(MessageConstants.FILE_NAME);
 
-                fsSendMessageListener.processFile(fileName, currentDomain.getCode());
+                fsSendMessageListener.processFile(fileName, domain.getCode());
             }
         });
         return savedJmsManager;
@@ -263,9 +266,9 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         String filename = "SOAPMessage-with-multiple-payloads.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         List<SoapAttachmentTest> attachments = new ArrayList<>();
-        byte[] attachment1 = Base64.decodeBase64("PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=".getBytes());
+        byte[] attachment1 = java.util.Base64.getEncoder().encodeToString("PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=".getBytes(StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
         attachments.add(new SoapAttachmentTest(attachment1, "message"));
-        byte[] attachment2 = Base64.decodeBase64("aW52b2ljZSBjb250ZW50".getBytes());
+        byte[] attachment2 = java.util.Base64.getEncoder().encodeToString("aW52b2ljZSBjb250ZW50".getBytes(StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
         attachments.add(new SoapAttachmentTest(attachment2, "invoice"));
 
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId, attachments, false);
