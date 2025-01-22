@@ -71,13 +71,13 @@ public class OpenApiConfig {
 
     private Properties getProperties() {
         Properties properties = new Properties();
-        try (InputStream is = getClass().getClassLoader().getResourceAsStream(DOMIBUS_PROPERTIES)){
+        try (InputStream is = getClass().getClassLoader().getResourceAsStream(DOMIBUS_PROPERTIES)) {
             if (is == null) {
                 LOG.warn("[{}] not found", DOMIBUS_PROPERTIES);
             }
             properties.load(is);
         } catch (IOException e) {
-            throw new IllegalStateException("Could not find the properties in file "+ DOMIBUS_PROPERTIES, e);
+            throw new IllegalStateException("Could not find the properties in file " + DOMIBUS_PROPERTIES, e);
         }
         return properties;
     }
@@ -92,6 +92,11 @@ public class OpenApiConfig {
         ObjectMapper jacksonObjectMapper = new ObjectMapper();
         jacksonObjectMapper.enable(SerializationFeature.INDENT_OUTPUT);
         return jacksonObjectMapper;
+    }
+
+    @Bean
+    public SecurityProfileProvider securityProfileProvider() {
+        return Mockito.mock(SecurityProfileProvider.class);
     }
 
     /**
@@ -202,11 +207,13 @@ public class OpenApiConfig {
         return Mockito.mock(MultiPartFileUtil.class);
     }
 
-    @Bean DomainContextExtService domainContextExtService() {
+    @Bean
+    DomainContextExtService domainContextExtService() {
         return Mockito.mock(DomainContextExtService.class);
     }
 
-    @Bean DomibusConfigurationExtService domibusConfigurationExtService() {
+    @Bean
+    DomibusConfigurationExtService domibusConfigurationExtService() {
         return Mockito.mock(DomibusConfigurationExtService.class);
     }
 
@@ -220,8 +227,5 @@ public class OpenApiConfig {
         return Mockito.mock(DomainContextProvider.class);
     }
 
-    @Bean
-    public SecurityProfileProvider securityProfileProvider() {
-        return Mockito.mock(SecurityProfileProvider.class);
-    }
+
 }
