@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @since 5.2
  * @author Cosmin Baciu
+ * @since 5.2
  */
 @Service
 public class SecurityProfileProviderImpl implements SecurityProfileProvider {
@@ -89,6 +89,7 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
             final String value = entry.getValue();
             final String metadataValue = securityProfileMetadataAsMap.get(key);
             if (metadataValue == null || !StringUtils.equalsIgnoreCase(metadataValue, value)) {
+                LOG.debug("Security profile match expression  [{}] does not match metadata [{}]", securityProfileMatchExpression, securityProfileMetadataAsMap);
                 return false;
             }
         }

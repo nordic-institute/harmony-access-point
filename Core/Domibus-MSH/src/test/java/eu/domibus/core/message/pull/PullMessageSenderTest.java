@@ -5,6 +5,8 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Mpc;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.common.model.configuration.Security;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
@@ -49,6 +51,9 @@ class PullMessageSenderTest {
 
     @Injectable
     private UserMessageHandlerService userMessageHandlerService;
+
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Injectable
     protected TestMessageValidator testMessageValidator;
@@ -109,6 +114,9 @@ class PullMessageSenderTest {
         String domainCode = "domainCode";
         String mpcQualifiedName = "mpcQualifiedName";
         String pullRequestId = "pullRequestId";
+        final Security security = new Security();
+        security.setSecurityProfile("rsa");
+
         new Expectations() {{
             map.getStringProperty(MessageConstants.DOMAIN);
             result = domainCode;
@@ -129,6 +137,7 @@ class PullMessageSenderTest {
             LegConfiguration legConfiguration = new LegConfiguration();
             legConfiguration.setDefaultMpc(new Mpc());
             legConfiguration.getDefaultMpc().setName(mpcQualifiedName);
+            legConfiguration.setSecurity(security);
             result = legConfiguration;
 
             Party receiverParty = new Party();

@@ -4,6 +4,7 @@ import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -44,7 +45,10 @@ public class PullEbms3ReceiptSenderTest {
     @Tested
     private PullReceiptSender pullReceiptSender;
 
-    @Autowired
+    @Injectable
+    SecurityProfileService securityProfileService;
+
+    @Injectable
     protected SoapUtil soapUtil;
 
     static MessageFactory messageFactory = null;

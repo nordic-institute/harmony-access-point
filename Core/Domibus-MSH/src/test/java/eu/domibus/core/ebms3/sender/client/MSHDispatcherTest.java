@@ -157,10 +157,6 @@ public class MSHDispatcherTest {
             mshDispatcher.isDispatchClientCacheActivated();
             result = cacheable;
 
-            Security security = legConfiguration.getSecurity();
-            securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domain, security.getSecurityProfile());
-            result = securityProfileConfiguration;
-
             dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
             result = dispatch;
         }};
@@ -201,10 +197,6 @@ public class MSHDispatcherTest {
         new Expectations(mshDispatcher) {{
             domainContextProvider.getCurrentDomain();
             result = domain;
-
-            Security security = legConfiguration.getSecurity();
-            securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domain, security.getSecurityProfile());
-            result = securityProfileConfiguration;
 
             dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
             result = dispatch;

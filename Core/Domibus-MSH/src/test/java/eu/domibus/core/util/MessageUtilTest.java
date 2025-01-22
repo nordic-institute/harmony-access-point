@@ -10,6 +10,7 @@ import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.ebms3.SoapElementsExtractorUtilImpl;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.hamcrest.CoreMatchers;
@@ -72,6 +73,9 @@ public class MessageUtilTest {
 
     @Injectable
     SecurityProfileService securityProfileService;
+
+    @Injectable
+    SoapElementsExtractorUtilImpl soapElementsExtractorUtil;
 
 
     @Test
@@ -1055,118 +1059,6 @@ public class MessageUtilTest {
         };
     }
 
-    @Test
-    public void getFirstChildValue(@Injectable Node parent,
-                                   @Injectable Node firstChild) {
-        String childName = "child1";
-
-        new Expectations(messageUtil) {{
-            domibusDomUtil.getFirstChild(parent, childName);
-            result = firstChild;
-            domibusDomUtil.getTextContent(firstChild);
-            result = RESULT;
-        }};
-
-        assertThat(domibusDomUtil.getFirstChildValue(parent, childName), is(RESULT));
-
-        new FullVerifications() {
-        };
-    }
-
-    @Test
-    public void getFirstChildValue_null(@Injectable Node parent) {
-        String childName = "child1";
-
-        new Expectations(messageUtil) {{
-            domibusDomUtil.getFirstChild(parent, childName);
-            result = null;
-            parent.getNodeName();
-            result = "nodeName";
-        }};
-
-        assertNull(domibusDomUtil.getFirstChildValue(parent, childName));
-
-        new FullVerifications() {
-        };
-    }
-
-    @Test
-    public void getFirstChild_ok(@Injectable Node parent,
-                                 @Injectable Node firstChild) {
-        String childName = "child1";
-
-        ArrayList<Node> nodes = new ArrayList<>();
-        nodes.add(firstChild);
-
-        new Expectations(messageUtil) {{
-            domibusDomUtil.getChildren(parent, childName);
-            result = nodes;
-        }};
-
-        assertThat(domibusDomUtil.getFirstChild(parent, childName), is(firstChild));
-
-        new FullVerifications() {
-        };
-    }
-
-    @Test
-    public void getFirstChild_null(@Injectable Node parent) {
-        String childName = "child1";
-
-        ArrayList<Node> nodes = new ArrayList<>();
-
-        new Expectations(messageUtil) {{
-            domibusDomUtil.getChildren(parent, childName);
-            result = nodes;
-        }};
-
-        assertNull(domibusDomUtil.getFirstChild(parent, childName));
-
-        new FullVerifications() {
-        };
-    }
-
-    @Test
-    public void getChildren_ok(@Injectable Node parent,
-                               @Injectable Node child,
-                               @Injectable NodeList nodeList) {
-        String childName = "child1";
-
-        new Expectations(messageUtil) {{
-            parent.getChildNodes();
-            result = nodeList;
-            nodeList.getLength();
-            result = 1;
-            nodeList.item(0);
-            result = child;
-            child.getLocalName();
-            result = childName;
-        }};
-
-        assertThat(domibusDomUtil.getChildren(parent, childName), CoreMatchers.hasItem(child));
-
-        new FullVerifications() {
-        };
-    }
-
-    @Test
-    public void getChildren_empty(@Injectable Node parent,
-                                  @Injectable Node child,
-                                  @Injectable NodeList nodeList) {
-        String childName = "child1";
-
-        new Expectations(messageUtil) {{
-            parent.getChildNodes();
-            result = nodeList;
-            nodeList.getLength();
-            result = 0;
-        }};
-
-        assertTrue(domibusDomUtil.getChildren(parent, childName).isEmpty());
-
-        new FullVerifications() {
-        };
-    }
 
     @Test
     public void nodeToString() throws TransformerException {

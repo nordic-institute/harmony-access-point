@@ -3,6 +3,7 @@ package eu.domibus.core.ebms3.ws.policy;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.cxf.DomibusBus;
@@ -45,7 +46,10 @@ public class PolicyServiceImplTest {
     @Test
     public void testIsNoSecurityPolicy_NullPolicy() {
         //when null policy is specified
-        boolean result1 = policyService.isNoSecurityPolicy(null);
-        assertTrue(result1, "Expected NoSecurityPolicy as true when null input provided");
+        final SecurityProfileConfiguration securityProfileConfiguration = new SecurityProfileConfiguration();
+        securityProfileConfiguration.encryptionEnabled(false);
+        securityProfileConfiguration.signatureEnabled(false);
+        boolean result1 = policyService.isNoSecurityPolicy(securityProfileConfiguration);
+        assertTrue(result1);
     }
 }

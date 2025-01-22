@@ -8,6 +8,7 @@ import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
@@ -40,6 +41,9 @@ public class PullReceiptListenerTest {
 
     @Injectable
     protected PullReceiptSender pullReceiptSender;
+
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Injectable
     protected PModeProvider pModeProvider;

@@ -440,7 +440,7 @@ public class CachingPModeProvider extends PModeProvider {
             //if the provided security profile is not null and the leg configuration has a security profile, check if they match
             final String legSecurityProfile = legConfiguration.get().getSecurity().getSecurityProfile();
             if (securityProfile != null && StringUtils.isNotBlank(legSecurityProfile)) {
-                if (!securityProfile.getCode().equalsIgnoreCase(legSecurityProfile)) {
+                if (!StringUtils.equalsIgnoreCase(securityProfile.getCode(), legSecurityProfile)) {
                     throw new ConfigurationException("The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
 
                 }

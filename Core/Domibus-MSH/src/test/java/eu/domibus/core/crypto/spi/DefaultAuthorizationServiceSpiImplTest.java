@@ -12,6 +12,7 @@ import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.converter.DomibusCoreMapper;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.crypto.spi.model.AuthorizationError;
 import eu.domibus.core.crypto.spi.model.AuthorizationException;
 import eu.domibus.core.crypto.spi.model.UserMessagePmodeData;
@@ -56,6 +57,12 @@ public class DefaultAuthorizationServiceSpiImplTest {
 
     @Tested
     DefaultAuthorizationServiceSpiImpl defaultAuthorizationServiceSpi;
+
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
 
     @Injectable
     MessageExchangeService messageExchangeService;

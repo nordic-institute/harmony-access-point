@@ -5,6 +5,7 @@ import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -117,6 +118,9 @@ class IncomingUserMessageHandlerTest {
 
     @Injectable
     DomainContextProvider domainContextProvider;
+
+    @Injectable
+    SecurityProfileProvider securityProfileProvider;
 
     /**
      * Happy flow unit testing with actual data

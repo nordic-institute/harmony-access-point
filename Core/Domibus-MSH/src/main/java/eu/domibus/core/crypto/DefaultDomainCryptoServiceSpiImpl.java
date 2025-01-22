@@ -661,11 +661,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     protected Properties getKeyStoreProperties(String keystoreType, String keystorePassword) {
-   /*     if (StringUtils.isEmpty(alias)) {
-            LOG.error("The keystore alias [{}] for domain [{}] is null", alias, domain);
-            throw new ConfigurationException("Error while trying to load the keystore alias for domain: " + domain);
-        }*/
-
         Properties properties = new Properties();
         properties.setProperty(Merlin.PREFIX + Merlin.KEYSTORE_TYPE, keystoreType);
         final String keyStorePasswordProperty = Merlin.PREFIX + Merlin.KEYSTORE_PASSWORD; //NOSONAR

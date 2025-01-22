@@ -13,6 +13,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
@@ -83,6 +84,9 @@ public class SourceMessageSenderTest {
 
     @Injectable
     protected PartInfoDao partInfoDao;
+
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Test
     public void sendMessage(@Injectable Runnable task,

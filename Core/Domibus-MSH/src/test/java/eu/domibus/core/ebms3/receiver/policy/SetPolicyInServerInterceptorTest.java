@@ -4,11 +4,14 @@ import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.Messaging;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.core.crypto.SecurityProfileHelper;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -21,12 +24,14 @@ import eu.domibus.core.message.TestMessageValidator;
 import eu.domibus.core.message.UserMessageErrorCreator;
 import eu.domibus.core.message.UserMessageHandlerService;
 import eu.domibus.core.property.DomibusVersionService;
+import eu.domibus.core.util.SoapUtil;
 import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.test.common.SoapSampleUtil;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.Fault;
+import org.apache.cxf.ws.security.wss4j.WSS4JInInterceptor;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,6 +79,9 @@ public class SetPolicyInServerInterceptorTest {
     UserMessageErrorCreator userMessageErrorCreator;
 
     @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
+
+    @Injectable
     SecurityProfileService securityProfileService;
     private SoapMessage message;
 
@@ -81,7 +89,16 @@ public class SetPolicyInServerInterceptorTest {
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
+    WSS4JInInterceptor wss4JInInterceptor;
+
+    @Injectable
+    SecurityProfileHelper securityProfileHelper;
+
+    @Injectable
     DomainContextProvider domainContextProvider;
+
+    @Injectable
+    SoapUtil soapUtil;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -113,11 +130,6 @@ public class SetPolicyInServerInterceptorTest {
 
         new Expectations(setPolicyInServerInterceptor) {
             {
-                Ebms3Messaging ebms3Messaging = soapService.getMessageWithSecurityProfileMetadata(message).getEbms3Messaging();
-                LegConfigurationExtractor legConfigurationExtractor = serverInMessageLegConfigurationFactory.extractMessageConfiguration(message, ebms3Messaging);
-                LegConfiguration legConfiguration = legConfigurationExtractor.extractMessageConfiguration(null);
-                legConfiguration.getSecurity().getSecurityProfile();
-                result = "rsa";
                 setPolicyInServerInterceptor.saveRawMessageMessageContext(message);
             }
         };
@@ -127,8 +139,6 @@ public class SetPolicyInServerInterceptorTest {
         new Verifications() {{
             soapService.getMessageWithSecurityProfileMetadata(message);
             times = 1;
-//            policyService.parsePolicy("policies" + File.separator + anyString, SecurityProfile.RSA);
-//            times = 1;
         }};
     }
 
