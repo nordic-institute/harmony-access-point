@@ -87,11 +87,14 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
 
     // new transaction intentionally so that we avoid silent rollback of broader encompassing transaction because of DataIntegrityViolationException
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void persistDynamicParty(Configuration conf, Party party) {
+    public void persistDynamicParty(Configuration configuration, Party party) {
         // check if the party already exists in the database: this can happen if the dynamic discovery was triggered due to the change of the endpoint
         DynamicParty dynamicParty = findDynamicParty(party.getName());
         if (dynamicParty != null) {
             LOG.info("Party [{}] already exists in the database. Updating.", party.getName());
+            dynamicParty.getIdentifiers().clear();
+//            dynamicParty.getInitiatorList().clear();
+//            dynamicParty.getResponderList().clear();
         } else {
             LOG.info("Creating dynamic party [{}]", party.getName());
             dynamicParty = new DynamicParty();
@@ -101,7 +104,8 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         dynamicParty.setUserName(party.getUserName());
         dynamicParty.setPassword(party.getPassword());
         dynamicParty.setDynamic(party.isDynamic());
-        dynamicParty.setBusinessProcess(conf.getBusinessProcesses().getEntityId());
+        dynamicParty.setBusinessProcess(configuration.getBusinessProcesses().getEntityId());
+
         for (Identifier identifier : party.getIdentifiers()) {
             DynamicIdentifier dynamicIdentifier = new DynamicIdentifier();
             dynamicIdentifier.setPartyId(identifier.getPartyId());
@@ -110,13 +114,15 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
             dynamicParty.getIdentifiers().add(dynamicIdentifier);
         }
 
-        for (Process process : conf.getBusinessProcesses().getProcesses()) {
+        for (Process process : configuration.getBusinessProcesses().getProcesses()) {
             for (Party iParty : process.getInitiatorParties()) {
                 if (iParty.getName().equals(party.getName())) {
                     DynamicInitiatorParty initiator = new DynamicInitiatorParty();
                     initiator.setProcess(process.getEntityId());
                     initiator.setParty(dynamicParty);
-                    dynamicParty.getInitiatorList().add(initiator);
+                    if(dynamicParty.getInitiatorList().stream().noneMatch(p -> p.getProcess().equals(initiator.getProcess()))) {
+                        dynamicParty.getInitiatorList().add(initiator);
+                    }
                 }
             }
             for (Party rParty : process.getResponderParties()) {
@@ -124,7 +130,9 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
                     DynamicResponderParty responder = new DynamicResponderParty();
                     responder.setProcess(process.getEntityId());
                     responder.setParty(dynamicParty);
-                    dynamicParty.getResponderList().add(responder);
+                    if(dynamicParty.getResponderList().stream().noneMatch(p -> p.getProcess().equals(responder.getProcess()))) {
+                        dynamicParty.getResponderList().add(responder);
+                    }
                 }
             }
         }
