@@ -15,10 +15,7 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
-import eu.domibus.common.model.parties.DynamicIdentifier;
-import eu.domibus.common.model.parties.DynamicInitiatorParty;
 import eu.domibus.common.model.parties.DynamicParty;
-import eu.domibus.common.model.parties.DynamicResponderParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
@@ -43,7 +40,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.naming.InvalidNameException;
-import javax.persistence.PersistenceException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -317,83 +313,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     protected void persistAndSignal(Party configurationParty) {
-        try {
-            // we persist the newly added party so that it can be retrieved on any node
-            persistDynamicParty(configurationParty);
+        final Configuration conf = doGetConfiguration(); // from memory
+        // we persist the party so that it can be retrieved on any node
+        dynamicPartyDao.persistDynamicParty(conf, configurationParty);
 
-            // make sure the dynamic party is persisted before signaling other nodes (as they'll need to retrieve it from the db);
-            // NOTE: Hibernate doesn't "know" that the DynamicParty entity and the Party entity both share the same
-            // physical representation, but the underlying datasource knows.
-            dynamicPartyDao.flush();
-
-            // signal to the nodes in cluster
-            signalService.signalPModePartyAdded(configurationParty.getName());
-        } catch (PersistenceException | DataIntegrityViolationException e) {
-            // ignore the exception only if the unique constraint was violated; throw in other cases
-            if (e.getCause() instanceof ConstraintViolationException) {
-                final String constraintName = ((ConstraintViolationException) e.getCause()).getConstraintName();
-
-                // possible unique constraint names:
-                // - test_domain1.uk_pm_party_name_INDEX_A (in h2)
-                // - TB_PM_PARTY.UK_PM_PARTY_NAME (in mysql)
-                // (TB_PM_PARTY_IDENTIFIER doesn't have a unique constraint for now)
-                if (StringUtils.containsIgnoreCase(constraintName, ".UK")) {
-                    LOG.warn("Could not persist party [{}] because it is already saved.", configurationParty.getName(), e);
-                    return;
-                }
-            }
-
-            throw e;
-        }
+        // signal to the nodes in cluster
+        signalService.signalPModePartyAdded(configurationParty.getName());
     }
-
-    protected void persistDynamicParty(Party party) {
-        Configuration conf = doGetConfiguration(); // from memory
-
-        // check if the party already exists in the database
-        DynamicParty dynamicParty = dynamicPartyDao.findDynamicParty(party.getName());
-        if (dynamicParty != null) {
-            LOG.info("Party [{}] already exists in the database. Updating.", party.getName());
-        } else {
-            LOG.info("Creating dynamic party [{}]", party.getName());
-            dynamicParty = new DynamicParty();
-        }
-        dynamicParty.setEndpoint(party.getEndpoint());
-        dynamicParty.setName(party.getName());
-        dynamicParty.setUserName(party.getUserName());
-        dynamicParty.setPassword(party.getPassword());
-        dynamicParty.setDynamic(party.isDynamic());
-        dynamicParty.setBusinessProcess(conf.getBusinessProcesses().getEntityId());
-        for (Identifier identifier : party.getIdentifiers()) {
-            DynamicIdentifier dynamicIdentifier = new DynamicIdentifier();
-            dynamicIdentifier.setPartyId(identifier.getPartyId());
-            dynamicIdentifier.setPartyIdType(identifier.getPartyIdType().getEntityId());
-            dynamicIdentifier.setPartyIdTypeValue(identifier.getPartyIdType().getValue());
-            dynamicParty.getIdentifiers().add(dynamicIdentifier);
-        }
-
-        for (Process process : conf.getBusinessProcesses().getProcesses()) {
-            for (Party iParty : process.getInitiatorParties()) {
-                if (iParty.getName().equals(party.getName())) {
-                    DynamicInitiatorParty initiator = new DynamicInitiatorParty();
-                    initiator.setProcess(process.getEntityId());
-                    initiator.setParty(dynamicParty);
-                    dynamicParty.getInitiatorList().add(initiator);
-                }
-            }
-            for (Party rParty : process.getResponderParties()) {
-                if (rParty.getName().equals(party.getName())) {
-                    DynamicResponderParty responder = new DynamicResponderParty();
-                    responder.setProcess(process.getEntityId());
-                    responder.setParty(dynamicParty);
-                    dynamicParty.getResponderList().add(responder);
-                }
-            }
-        }
-
-        dynamicPartyDao.update(dynamicParty);
-    }
-
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED)
@@ -732,8 +658,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 .collect(Collectors.toList());
 
         try {
+            final Configuration conf = doGetConfiguration(); // from memory
             // add the dynamic parties to the db:
-            addedParties.forEach(addedParty -> persistDynamicParty(addedParty));
+            addedParties.forEach(addedParty -> dynamicPartyDao.persistDynamicParty(conf, addedParty));
 
         } catch (ConstraintViolationException | DataIntegrityViolationException e) {
             LOG.warn("Could not persist dynamic parties [{}]", dynamicParties, e);
