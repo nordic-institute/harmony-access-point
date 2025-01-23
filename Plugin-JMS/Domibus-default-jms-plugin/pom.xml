@@ -23,6 +23,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>javax.jws</groupId>
+            <artifactId>jsr181-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
             <groupId>eu.domibus</groupId>
             <artifactId>domibus-ext-model</artifactId>
             <version>${project.version}</version>

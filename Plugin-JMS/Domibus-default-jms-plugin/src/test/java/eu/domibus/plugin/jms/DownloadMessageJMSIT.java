@@ -84,8 +84,8 @@ public class DownloadMessageJMSIT extends AbstractJMSPluginTestIT {
     public void testDownloadMessageOk() throws Exception {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+
+        itTestsService.receiveMessage(filename, messageId);
 
         Message message = jmsMessageUtil.consumeMessage(JMS_BACKEND_OUT_QUEUE_NAME);
         assertNotNull(message);
