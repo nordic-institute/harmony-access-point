@@ -85,10 +85,10 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         partyIdType.setEntityId(dynamicPartyIdType.getEntityId());
     }
 
+    // new transaction intentionally so that we avoid silent rollback of broader encompassing transaction because of DataIntegrityViolationException
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void persistDynamicParty(Configuration conf, Party party) {
-
-        // check if the party already exists in the database
+        // check if the party already exists in the database: this can happen if the dynamic discovery was triggered due to the change of the endpoint
         DynamicParty dynamicParty = findDynamicParty(party.getName());
         if (dynamicParty != null) {
             LOG.info("Party [{}] already exists in the database. Updating.", party.getName());

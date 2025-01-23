@@ -271,7 +271,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
         if (MSHRole.RECEIVING.equals(mshRole)) {
-            synchronizedCall(() -> addReceivingParty(userMessage));
+            synchronizedCall(() -> addSenderParty(userMessage));
         } else {//MSHRole.SENDING
             Collection<Process> candidates = getCandidateProcesses(userMessage, mshRole);
 
@@ -364,17 +364,17 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         signalService.signalDeletePmodeParties(partyNamesToDelete);
     }
 
-    private void addReceivingParty(UserMessage userMessage) throws EbMS3Exception {
+    private void addSenderParty(UserMessage userMessage) throws EbMS3Exception {
         Collection<Process> candidates = getCandidateProcesses(userMessage, MSHRole.RECEIVING);
 
         LOG.info("Found [{}] dynamic discovery process candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), MSHRole.RECEIVING);
 
         PartyId fromPartyId = getFromPartyId(userMessage);
-        Party configurationParty = createOrUpdateParty(fromPartyId.getValue(), fromPartyId.getType(), null);
-        updateInitiatorPartiesInPmode(candidates, configurationParty);
+        Party party = createOrUpdateParty(fromPartyId.getValue(), fromPartyId.getType(), null);
+        updateInitiatorPartiesInPmode(candidates, party);
 
-        //we persist the newly added party so that it can be retrieved on any node
-        persistAndSignal(configurationParty);
+        //we persist the party so that it can be retrieved on any node
+        persistAndSignal(party);
     }
 
     private List<String> getProcessNames(Collection<Process> candidates) {
@@ -465,7 +465,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         //update party in the Pmode with the latest discovered values; synchronized
         final String partyName = receiverParty.getValue();
         final String partyType = receiverParty.getType();
-        synchronizedCall(() -> addSendingParty(userMessage, partyEndpointInfo, receiverParty));
+        synchronizedCall(() -> addReceiverParty(userMessage, partyEndpointInfo, receiverParty));
 
         //save the final recipient value and URL in the database
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
@@ -490,19 +490,19 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    private void addSendingParty(UserMessage userMessage, PartyEndpointInfo partyEndpointInfo, PartyId receiverParty) throws EbMS3Exception {
+    private void addReceiverParty(UserMessage userMessage, PartyEndpointInfo partyEndpointInfo, PartyId receiverParty) throws EbMS3Exception {
         Collection<Process> processCandidates = getCandidateProcesses(userMessage, MSHRole.SENDING);
 
         final String partyName = receiverParty.getValue();
         final String partyType = receiverParty.getType();
 
-        Party configurationParty = createOrUpdateParty(partyName, partyType, partyEndpointInfo.getEndpointUrl());
+        Party party = createOrUpdateParty(partyName, partyType, partyEndpointInfo.getEndpointUrl());
 
         //party is added in the responder parties only if it doesn't exist; synchronized
-        updateToPartyInPmodeResponderParties(processCandidates, configurationParty);
+        updateToPartyInPmodeResponderParties(processCandidates, party);
 
         //we persist the newly added party so that it can be retrieved on any node
-        persistAndSignal(configurationParty);
+        persistAndSignal(party);
     }
 
     private void addCertificatesReceivedFromSmp(UserMessage userMessage, X509Certificate certificate, String certificateCn) throws EbMS3Exception {
@@ -619,7 +619,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
             return party;
         } else {
-            //add the party in the Pmode
+            //add the party in the pMode
             Party newParty = buildNewDynamicParty(name, partyIdType, newEndpoint);
             LOG.debug("Add new configuration party in the in-memory Pmode [{}]", newParty.getName());
             doGetConfiguration().getBusinessProcesses().addParty(newParty);
