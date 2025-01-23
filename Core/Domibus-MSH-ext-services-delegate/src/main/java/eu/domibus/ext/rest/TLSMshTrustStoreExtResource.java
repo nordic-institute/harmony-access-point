@@ -84,8 +84,8 @@ public class TLSMshTrustStoreExtResource {
                                        DomibusConfigurationExtService domibusConfigurationExtService,
                                        SecurityProfileService securityProfileService,
                                        DomibusExtMapper domibusExtMapper,
-                                       DomainContextProvider domainContextProvider/*,
-                                       SecurityProfileProvider securityProfileProvider*TODO uncomment before merging*/) {
+                                       DomainContextProvider domainContextProvider,
+                                       SecurityProfileProvider securityProfileProvider) {
         this.tlsMshTruststoreExtService = tlsMshTruststoreExtService;
         this.extExceptionHelper = extExceptionHelper;
         this.multiPartFileUtil = multiPartFileUtil;
@@ -94,7 +94,7 @@ public class TLSMshTrustStoreExtResource {
         this.securityProfileService = securityProfileService;
         this.domibusExtMapper = domibusExtMapper;
         this.domainContextProvider = domainContextProvider;
-//        this.securityProfileProvider = securityProfileProvider;
+        this.securityProfileProvider = securityProfileProvider;
     }
 
     @ExceptionHandler(CryptoExtException.class)

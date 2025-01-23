@@ -78,7 +78,7 @@ public class TruststoreExtResource {
 
     public TruststoreExtResource(TrustStoreExtService truststoreExtService, ExtExceptionHelper extExceptionHelper,
                                  MultiPartFileUtil multiPartFileUtil, DomainContextExtService domainContextExtService,
-                                 DomibusConfigurationExtService domibusConfigurationExtService, /*SecurityProfileProvider securityProfileProvider,TODO uncomment before merging*/ DomibusExtMapper domibusExtMapper,
+                                 DomibusConfigurationExtService domibusConfigurationExtService, SecurityProfileProvider securityProfileProvider, DomibusExtMapper domibusExtMapper,
                                  DomainContextProvider domainContextProvider,
                                  SecurityProfileService securityProfileService) {
         this.truststoreExtService = truststoreExtService;
@@ -86,7 +86,7 @@ public class TruststoreExtResource {
         this.multiPartFileUtil = multiPartFileUtil;
         this.domainContextExtService = domainContextExtService;
         this.domibusConfigurationExtService = domibusConfigurationExtService;
-//        this.securityProfileProvider = securityProfileProvider;
+        this.securityProfileProvider = securityProfileProvider;
         this.domibusExtMapper = domibusExtMapper;
         this.domainContextProvider = domainContextProvider;
         this.securityProfileService = securityProfileService;
