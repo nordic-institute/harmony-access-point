@@ -12,6 +12,8 @@ import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
@@ -34,7 +36,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.neethi.Policy;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -96,6 +97,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     @Autowired
     protected CertificateService certificateService;
+
+    @Autowired
+    DomainContextProvider domainContextProvider;
 
     @Autowired
     protected PartyRoleDictionaryService partyRoleDictionaryService;
@@ -251,11 +255,21 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         final String partyToNameValue = userMessageExchangeContext.getReceiverParty();
         String pModeKey = userMessageExchangeContext.getPmodeKey();
         LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
-        //use parsePolicy method to use caching
-        Policy policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
+
+        SecurityProfileConfiguration securityProfileConfiguration = null;
+        try {
+            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+        } catch (final SecurityProfileException e) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Not security configuration found")
+                    .mshRole(MSHRole.SENDING)
+                    .cause(e)
+                    .build();
+        }
 
         //if no encryption is used, we don't need to check the receiver certificate in the truststore
-        if (policyService.isNoSecurityPolicy(policy) || policyService.isNoEncryptionPolicy(policy)) {
+        if (policyService.isNoSecurityPolicy(securityProfileConfiguration) || policyService.isNoEncryptionPolicy(securityProfileConfiguration)) {
             LOG.debug("Validation if public certificate of the receiver [{}] is present in the truststore: sign only/no security policy is used", partyToNameValue);
             return;
         }
@@ -579,7 +593,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
         LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
 
-        SecurityProfile securityProfile = legConfiguration.getSecurity().getProfile();
+        String securityProfileValue = legConfiguration.getSecurity().getSecurityProfile();
+        final SecurityProfile securityProfile = securityProfileProvider.getSecurityProfileByName(domainContextProvider.getCurrentDomain(), securityProfileValue);
 
         if (securityProfile != null) {
             addCertificate(certificateCn, securityProfile, CertificatePurpose.SIGN, certificate);
@@ -604,7 +619,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         String alias = cn;
         if (securityProfile != null) {
-            alias = securityProfileService.getCertificateAliasForPurpose(cn, securityProfile, certificatePurpose);
+            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfile.getCode());
+            alias = securityProfileService.getCertificateAliasForPurpose(cn, securityProfileConfiguration, certificatePurpose);
         }
 
         boolean added = multiDomainCertificateProvider.addCertificate(currentDomain, certificate, alias, true);

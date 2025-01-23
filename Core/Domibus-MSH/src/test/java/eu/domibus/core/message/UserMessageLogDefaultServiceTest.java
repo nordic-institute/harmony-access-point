@@ -1,6 +1,7 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.model.*;
+import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.message.dictionary.MshRoleDao;
@@ -146,10 +147,10 @@ class UserMessageLogDefaultServiceTest {
             result = notificationStatusEntity;
         }};
 
-        userMessageLogDefaultService.save(userMessage, messageStatus, notificationStatus, mshRole, maxAttempts, backendName);
+        userMessageLogDefaultService.save(new LegConfiguration(), userMessage, messageStatus, notificationStatus, mshRole, maxAttempts, backendName);
 
         new Verifications() {{
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, withAny(new UserMessageLog()), SEND_ENQUEUED, withAny(new Timestamp(System.currentTimeMillis())));
+            backendNotificationService.notifyOfMessageStatusChange(userMessage, withAny(new UserMessageLog()), SEND_ENQUEUED, withAny(new Timestamp(System.currentTimeMillis())), anyBoolean);
             times = 1;
 
             UserMessageLog userMessageLog;
@@ -172,7 +173,7 @@ class UserMessageLogDefaultServiceTest {
         userMessageLogDefaultService.updateUserMessageStatus(userMessage, messageLog, messageStatus);
 
         new Verifications() {{
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, messageStatus, withAny(new Timestamp(System.currentTimeMillis())));
+            backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, messageStatus, withAny(new Timestamp(System.currentTimeMillis())), anyBoolean);
             userMessageLogDao.setMessageStatus(messageLog, messageStatus);
         }};
     }
@@ -201,7 +202,7 @@ class UserMessageLogDefaultServiceTest {
         userMessageLogDefaultService.setMessageAsDownloaded(userMessage, userMessageLog);
 
         new Verifications() {{
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.DOWNLOADED, (Timestamp) any);
+            backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.DOWNLOADED, (Timestamp) any, anyBoolean);
             times = 1;
 
             userMessageLogDao.setMessageStatus(userMessageLog, MessageStatus.DOWNLOADED);
@@ -216,7 +217,7 @@ class UserMessageLogDefaultServiceTest {
         userMessageLogDefaultService.setMessageAsAcknowledged(userMessage, userMessageLog);
 
         new Verifications() {{
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.ACKNOWLEDGED, (Timestamp) any);
+            backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.ACKNOWLEDGED, (Timestamp) any, anyBoolean);
             times = 1;
 
             userMessageLogDao.setMessageStatus(userMessageLog, MessageStatus.ACKNOWLEDGED);
@@ -232,7 +233,7 @@ class UserMessageLogDefaultServiceTest {
 
 
         new Verifications() {{
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.ACKNOWLEDGED_WITH_WARNING, (Timestamp) any);
+            backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.ACKNOWLEDGED_WITH_WARNING, (Timestamp) any, anyBoolean);
             times = 1;
 
             userMessageLogDao.setMessageStatus(userMessageLog, MessageStatus.ACKNOWLEDGED_WITH_WARNING);
@@ -247,7 +248,7 @@ class UserMessageLogDefaultServiceTest {
         userMessageLogDefaultService.setMessageAsSendFailure(userMessage, userMessageLog);
 
         new Verifications() {{
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.SEND_FAILURE, (Timestamp) any);
+            backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.SEND_FAILURE, (Timestamp) any, anyBoolean);
             times = 1;
 
             userMessageLogDao.setMessageStatus(userMessageLog, MessageStatus.SEND_FAILURE);
@@ -282,7 +283,7 @@ class UserMessageLogDefaultServiceTest {
             result = notifStatus;
         }};
 
-        userMessageLogDefaultService.save(userMessage, messageStatus, notificationStatus, mshRole, maxAttempts, backendName);
+        userMessageLogDefaultService.save(new LegConfiguration(), userMessage, messageStatus, notificationStatus, mshRole, maxAttempts, backendName);
 
         new Verifications() {{
 

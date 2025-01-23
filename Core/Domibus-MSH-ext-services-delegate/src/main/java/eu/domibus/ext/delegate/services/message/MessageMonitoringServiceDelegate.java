@@ -5,6 +5,8 @@ import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.pull.PullRequestSenderService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.usermessage.UserMessageRestoreService;
 import eu.domibus.api.usermessage.UserMessageService;
@@ -38,6 +40,8 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
 
     protected UserMessageSecurityService userMessageSecurityService;
 
+    protected PullRequestSenderService pullRequestSenderService;
+
     private AuthUtils authUtils;
     protected UserMessageRestoreService restoreService;
 
@@ -46,13 +50,15 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
                                             MessageAttemptService messageAttemptService,
                                             UserMessageSecurityService userMessageSecurityService,
                                             AuthUtils authUtils,
-                                            UserMessageRestoreService restoreService) {
+                                            UserMessageRestoreService restoreService,
+                                            PullRequestSenderService pullRequestSenderService) {
         this.userMessageService = userMessageService;
         this.messageExtMapper = messageExtMapper;
         this.messageAttemptService = messageAttemptService;
         this.userMessageSecurityService = userMessageSecurityService;
         this.authUtils = authUtils;
         this.restoreService = restoreService;
+        this.pullRequestSenderService = pullRequestSenderService;
     }
 
     @Override
@@ -89,6 +95,11 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
     public List<String> restoreFailedMessagesDuringPeriod(Long begin, Long end) throws AuthenticationExtException, MessageMonitorExtException {
         String originalUser = getOriginalUserOrNullIfAdmin();
         return restoreService.restoreFailedMessagesDuringPeriod(begin, end, null, originalUser);
+    }
+
+    @Override
+    public void sendPullRequest(String receiverParty, String legName) throws PModeException {
+        pullRequestSenderService.initiatePullRequest(receiverParty, legName);
     }
 
     @Override

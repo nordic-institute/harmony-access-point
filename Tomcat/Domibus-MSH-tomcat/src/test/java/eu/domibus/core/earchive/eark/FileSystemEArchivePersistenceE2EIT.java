@@ -119,9 +119,9 @@ public class FileSystemEArchivePersistenceE2EIT extends AbstractTomcatTestIT {
 
         uploadPMode(SERVICE_PORT);
 
-        mshWebserviceTest.invoke(soapSampleUtil.createSOAPMessage("SOAPMessage4.xml", messageId, false));
-        mshWebserviceTest.invoke(soapSampleUtil.createSOAPMessage("SOAPMessage4_compressed.xml", messageId2, true));
-        mshWebserviceTest.invoke(soapSampleUtil.createSOAPMessage("SOAPMessage4_noPropertyPart.xml", messageId3, false));
+        itTestsService.receiveMessage("SOAPMessage4.xml", messageId, false);
+        itTestsService.receiveMessage("SOAPMessage4_compressed.xml", messageId2, true);
+        itTestsService.receiveMessage("SOAPMessage4_noPropertyPart.xml", messageId3, false);
 
         domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_STORAGE_LOCATION, temp.getAbsolutePath());
         domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_STORAGE_LOCATION, temp.getAbsolutePath());

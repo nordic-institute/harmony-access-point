@@ -3,6 +3,7 @@ package eu.domibus.core.message;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatusEntity;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.message.pull.MpcService;
@@ -82,9 +83,9 @@ public interface MessageExchangeService {
      */
     PullContext extractProcessOnMpc(String mpcQualifiedName);
 
-    void verifyReceiverCertificate(final LegConfiguration legConfiguration, String receiverName);
+    void verifyReceiverCertificate(SecurityProfileConfiguration securityProfileConfiguration, final LegConfiguration legConfiguration, String receiverName);
 
-    void verifySenderCertificate(LegConfiguration legConfiguration, String receiverName);
+    void verifySenderCertificate(SecurityProfileConfiguration securityProfileConfiguration, LegConfiguration legConfiguration, String receiverName);
 
     /**
      * See {@link MpcService#forcePullOnMpc(String)}

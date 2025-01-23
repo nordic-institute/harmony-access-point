@@ -14,7 +14,6 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
@@ -31,6 +30,7 @@ import eu.domibus.core.pmode.validation.PModeValidationHelperImpl;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.test.common.PojoInstaciatorUtil;
 import mockit.Expectations;
 import mockit.FullVerifications;
@@ -694,7 +694,7 @@ public class CachingPModeProviderTest {
         }};
 
         try {
-            cachingPModeProvider.findPullLegName("agreementName", "senderParty", "receiverParty", "service", "action", "mpc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
+            cachingPModeProvider.findPullLegName("agreementName", "senderParty", "receiverParty", "service", "action", "mpc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
             fail();
         } catch (EbMS3Exception exc) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
@@ -714,11 +714,11 @@ public class CachingPModeProviderTest {
             result = true;
             cachingPModeProvider.matchResponder((Process) any, anyString);
             result = true;
-            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, SecurityProfile.RSA);
+            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, MessageTestUtility.SECURITY_PROFILE_RSA);
             result = true;
         }};
 
-        String legName = cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
+        String legName = cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
         Assertions.assertNotNull(legName);
     }
 
@@ -734,7 +734,7 @@ public class CachingPModeProviderTest {
         }};
 
         try {
-            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
+            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
             fail();
         } catch (EbMS3Exception exc) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
@@ -754,12 +754,12 @@ public class CachingPModeProviderTest {
             result = true;
             cachingPModeProvider.matchResponder((Process) any, anyString);
             result = true;
-            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, SecurityProfile.RSA);
+            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, MessageTestUtility.SECURITY_PROFILE_RSA);
             result = false;
         }};
 
         try {
-            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), SecurityProfile.RSA);
+            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
             fail();
         } catch (EbMS3Exception exc) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
@@ -864,13 +864,13 @@ public class CachingPModeProviderTest {
     @Test
     public void testCandidateMatches() {
         LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-        Assertions.assertTrue(cachingPModeProvider.candidateMatches(candidate, "s1", "a1", "mpc_qn", SecurityProfile.RSA));
+        Assertions.assertTrue(cachingPModeProvider.candidateMatches(candidate, "s1", "a1", "mpc_qn", MessageTestUtility.SECURITY_PROFILE_RSA));
     }
 
     @Test
     public void testCandidateNotMatches() {
         LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-        Assertions.assertFalse(cachingPModeProvider.candidateMatches(candidate, "s2", "a2", "mpc_qn", SecurityProfile.RSA));
+        Assertions.assertFalse(cachingPModeProvider.candidateMatches(candidate, "s2", "a2", "mpc_qn", MessageTestUtility.SECURITY_PROFILE_RSA));
     }
 
     @Test
@@ -935,7 +935,7 @@ public class CachingPModeProviderTest {
             result = pushProcessPartyExtractor;
 
         }};
-        String legName = cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole,
+        String legName = cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, initiatorRole,
                 responderRole, null, null, null);
         assertEquals(expectedLegName, legName);
     }
@@ -961,7 +961,7 @@ public class CachingPModeProviderTest {
         }};
 
         try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, notMyInitiatorRole, responderRole, null, null, null);
+            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, notMyInitiatorRole, responderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with InitiatorRole mismatch details!");
         } catch (EbMS3Exception ex) {
             assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
@@ -989,7 +989,7 @@ public class CachingPModeProviderTest {
             result = true;
         }};
         try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, notMyResponderRole, null, null, null);
+            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, initiatorRole, notMyResponderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with ResponderRole mismatch details!");
         } catch (EbMS3Exception ex) {
             assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
@@ -1018,7 +1018,7 @@ public class CachingPModeProviderTest {
             result = true;
         }};
         try {
-            cachingPModeProvider.findLegName(agreement, incorrectSender, incorrectReceiver, service, action, initiatorRole, responderRole, null, null, null);
+            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, incorrectSender, incorrectReceiver, service, action, initiatorRole, responderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with Initiator and Responder mismatch details!");
         } catch (EbMS3Exception ex) {
             assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
@@ -1052,7 +1052,7 @@ public class CachingPModeProviderTest {
             result = true;
         }};
         try {
-            cachingPModeProvider.findLegName(incorrectAgreement, incorrectSender, incorrectReceiver, service, action,
+            cachingPModeProvider.findLegName(MSHRole.SENDING, incorrectAgreement, incorrectSender, incorrectReceiver, service, action,
                     incorrectInitiatorRole, incorrectResponderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with all mismatch details!");
         } catch (EbMS3Exception ex) {
@@ -1085,7 +1085,7 @@ public class CachingPModeProviderTest {
         };
 
         try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
+            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with Leg mismatch details!");
         } catch (EbMS3Exception ex) {
             assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
@@ -1111,7 +1111,7 @@ public class CachingPModeProviderTest {
 
         }};
         try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
+            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
             fail("Expected EbMS3Exception to be thrown with Service and Action mismatch details!");
         } catch (EbMS3Exception ex) {
             assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to start with:" + expectedErrorMsgStart);
@@ -1470,7 +1470,7 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.findActionName(action);
             result = action;
 
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
+            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
             result = legName;
         }};
 

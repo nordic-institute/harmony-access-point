@@ -17,6 +17,7 @@ import eu.domibus.core.alerts.configuration.global.CommonConfigurationManager;
 import eu.domibus.core.alerts.configuration.messaging.MessagingConfigurationManager;
 import eu.domibus.core.alerts.model.service.ConfigurationLoader;
 import eu.domibus.core.certificate.crl.CRLService;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
 import eu.domibus.core.logging.cxf.DomibusLoggingEventSender;
 import eu.domibus.core.message.pull.PullFrequencyHelper;
@@ -106,6 +107,9 @@ public class DomibusPropertiesChangeListenersTest {
 
     @Injectable
     DomibusQuartzStarter domibusQuartzStarter;
+
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Injectable
     protected MultiDomainCryptoService cryptoService;

@@ -6,13 +6,11 @@ import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.DomibusCertificateException;
-import eu.domibus.api.pki.KeyStoreContentInfo;
-import eu.domibus.api.pki.KeystorePersistenceService;
-import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.MultiPartFileUtil;
@@ -65,12 +63,15 @@ public abstract class TruststoreResourceBase extends BaseResource {
 
     protected final KeystorePersistenceService keystorePersistenceService;
 
+    protected final SecurityProfileProvider securityProfileProvider;
+
     protected final SecurityProfileService securityProfileService;
 
     public TruststoreResourceBase(PartyCoreMapper partyConverter, ErrorHandlerService errorHandlerService,
                                   MultiPartFileUtil multiPartFileUtil, AuditService auditService,
                                   DomainContextProvider domainContextProvider, DomibusConfigurationService domibusConfigurationService,
-                                  CertificateHelper certificateHelper, KeystorePersistenceService keystorePersistenceService, SecurityProfileService securityProfileService) {
+                                  CertificateHelper certificateHelper, KeystorePersistenceService keystorePersistenceService, SecurityProfileProvider securityProfileProvider,
+                                  SecurityProfileService securityProfileService) {
         this.partyConverter = partyConverter;
         this.errorHandlerService = errorHandlerService;
         this.multiPartFileUtil = multiPartFileUtil;
@@ -79,6 +80,7 @@ public abstract class TruststoreResourceBase extends BaseResource {
         this.domibusConfigurationService = domibusConfigurationService;
         this.certificateHelper = certificateHelper;
         this.keystorePersistenceService = keystorePersistenceService;
+        this.securityProfileProvider = securityProfileProvider;
         this.securityProfileService = securityProfileService;
     }
 
@@ -154,8 +156,9 @@ public abstract class TruststoreResourceBase extends BaseResource {
     }
 
     protected String addCertificate(MultipartFile certificateFile, String partyName,
-                                    SecurityProfile securityProfile, CertificatePurpose certificatePurpose) {
-        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfile, certificatePurpose);
+                                    String securityProfile, CertificatePurpose certificatePurpose) {
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfile);
+        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfileConfiguration, certificatePurpose);
 
         return addCertificate(certificateFile, alias);
     }

@@ -10,8 +10,10 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
@@ -83,6 +85,9 @@ public class SourceMessageSenderTest {
     @Injectable
     protected PartInfoDao partInfoDao;
 
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
+
     @Test
     public void sendMessage(@Injectable Runnable task,
                             @Injectable Domain currentDomain) {
@@ -107,7 +112,8 @@ public class SourceMessageSenderTest {
                                              @Injectable LegConfiguration legConfiguration,
                                              @Injectable Party party,
                                              @Injectable SOAPMessage soapMessage,
-                                             @Injectable MessageAttempt attempt) throws EbMS3Exception {
+                                             @Injectable MessageAttempt attempt,
+                                             @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws EbMS3Exception {
         String pModeKey = "pModeKey";
         String messageId = "test";
         String senderParty = "red_gw";
@@ -126,9 +132,9 @@ public class SourceMessageSenderTest {
                 result = party;
                 pModeProvider.getReceiverParty(pModeKey);
                 result = party;
-                messageExchangeService.verifyReceiverCertificate(legConfiguration, senderParty);
+                messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, legConfiguration, senderParty);
                 times = 1;
-                messageExchangeService.verifySenderCertificate(legConfiguration, senderParty);
+                messageExchangeService.verifySenderCertificate(securityProfileConfiguration, legConfiguration, senderParty);
                 times = 1;
             }
         };

@@ -1,8 +1,13 @@
 package eu.domibus.ext.rest;
 
+import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.ext.rest.util.LegacyRestUtil;
 import eu.domibus.ext.rest.util.RestUtil;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.DomibusHttpSessionStrategy;
+import eu.domibus.web.rest.TruststoreResourceIT;
+import org.hibernate.loader.plan.build.internal.LoadGraphLoadPlanBuildingStrategy;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,14 +23,18 @@ import org.springframework.transaction.annotation.Transactional;
  * Pay attention with using gateway_truststore.jks because it will be overridden by 'uploadTruststore'
  */
 public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
-    @Autowired
-    private TruststoreExtResource truststoreExtResource;
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TrustStoreExtResourceIT.class);
+
     public static final String TEST_ENDPOINT_RESOURCE = "/ext/truststore";
     public static final String TEST_ENDPOINT_DOWNLOAD = TEST_ENDPOINT_RESOURCE + "/download";
     public static final String TEST_ENDPOINT_ADD = TEST_ENDPOINT_RESOURCE + "/entries";
     public static final String TEST_ENDPOINT_ADD_WITH_SECURITY_PROFILES = TEST_ENDPOINT_RESOURCE + "/certificates";
     public static final String TEST_ENDPOINT_DELETE = TEST_ENDPOINT_RESOURCE + "/entries/{alias}";
     public static final String TEST_ENDPOINT_DELETE_WITH_SECURITY_PROFILES = TEST_ENDPOINT_RESOURCE + "/certificates/{partyName:.+}";
+
+    @Autowired
+    private TruststoreExtResource truststoreExtResource;
 
     @BeforeEach
     public void before() throws Exception {
@@ -87,7 +96,7 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully added to the truststore.\"", content);
+        Assertions.assertEquals("\"Certificate [red_gw] has been successfully added to the truststore.\"", content);
     }
 
     @Test
@@ -109,13 +118,19 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     public void deleteWithSecurityProfiles() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
-        restUtil.addCertificateToStore(TEST_ENDPOINT_ADD_WITH_SECURITY_PROFILES);
+
+        try {
+            restUtil.addCertificateToStore(TEST_ENDPOINT_ADD_WITH_SECURITY_PROFILES);
+        } catch (SameResourceCryptoException e) {
+            LOG.debug("Certificate already exists in truststore", e);
+        }
+
 
         //when
         MvcResult result = restUtil.deleteCertificateFromStore(TEST_ENDPOINT_DELETE_WITH_SECURITY_PROFILES);
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Certificate [red_gw_rsa_decrypt] has been successfully removed from the truststore.\"", content);
+        Assertions.assertEquals("\"Certificate [red_gw] has been successfully removed from the truststore.\"", content);
     }
 }

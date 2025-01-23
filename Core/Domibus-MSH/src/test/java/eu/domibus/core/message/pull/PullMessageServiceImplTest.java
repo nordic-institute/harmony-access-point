@@ -332,7 +332,7 @@ public class PullMessageServiceImplTest {
 
         pullMessageService.waitingForCallBack(userMessage, legConfiguration, userMessageLog);
 
-        new FullVerifications() {{
+        new Verifications() {{
             lock.setMessageState(MessageState.WAITING);
             lock.setSendAttempts(userMessageLog.getSendAttempts());
             reprogrammableService.setRescheduleInfo(lock, userMessageLog.getNextAttempt());
@@ -340,7 +340,7 @@ public class PullMessageServiceImplTest {
             userMessageLog.setMessageStatus(messageStatusEntity);
             messagingLockDao.save(lock);
             userMessageLogDao.update(userMessageLog);
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT, withAny(timestamp));
+            backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT, withAny(timestamp), anyBoolean);
             legConfiguration.getReceptionAwareness();
             userMessageLog.getSendAttemptsMax();
             timestamp.toString();

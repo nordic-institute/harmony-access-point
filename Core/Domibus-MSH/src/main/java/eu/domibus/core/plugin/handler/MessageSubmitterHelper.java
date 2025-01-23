@@ -55,7 +55,7 @@ public class MessageSubmitterHelper {
         messagingService.saveUserMessageAndPayloads(userMessage, partInfos);
 
         final boolean sourceMessage = userMessage.isSourceMessage();
-        final UserMessageLog userMessageLog = userMessageLogService.save(userMessage, messageStatus.toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
+        final UserMessageLog userMessageLog = userMessageLogService.save(legConfiguration, userMessage, messageStatus.toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
                 MSHRole.SENDING.toString(), getMaxAttempts(legConfiguration),
                 backendName);
         if (!sourceMessage) {

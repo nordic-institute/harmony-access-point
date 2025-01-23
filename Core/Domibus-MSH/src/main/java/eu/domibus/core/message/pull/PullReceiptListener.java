@@ -10,14 +10,17 @@ import eu.domibus.api.model.ReceiptEntity;
 import eu.domibus.api.model.SignalMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.api.usermessage.UserMessageService;
+import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
-import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.message.ReceiptDao;
-import eu.domibus.core.message.UserMessageHandlerService;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.multitenancy.DomibusDomainException;
@@ -27,7 +30,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.neethi.Policy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -56,16 +58,13 @@ public class PullReceiptListener implements MessageListener {
     protected PModeProvider pModeProvider;
 
     @Autowired
-    protected PolicyService policyService;
-
-    @Autowired
     protected DomainContextProvider domainContextProvider;
 
     @Autowired
     private EbMS3MessageBuilder messageBuilder;
 
     @Autowired
-    UserMessageHandlerService userMessageHandlerService;
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Autowired
     UserMessageService userMessageService;
@@ -101,7 +100,18 @@ public class PullReceiptListener implements MessageListener {
             LOG.debug("pModekey is [{}]", pModeKey);
             final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
             final Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
-            final Policy policy = policyService.getPolicy(legConfiguration);
+
+            SecurityProfileConfiguration securityProfileConfiguration = null;
+            try {
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+            } catch (final SecurityProfileException e) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("Not security configuration found")
+                        .mshRole(MSHRole.SENDING)
+                        .cause(e)
+                        .build();
+            }
 
             final ReceiptEntity receipt = receiptDao.findBySignalRefToMessageIdAndRole(refToMessageId, MSHRole.SENDING);
             LOG.debug("Found receipt [{}]", receipt != null ? receipt.getSignalMessage() : null);
@@ -129,7 +139,7 @@ public class PullReceiptListener implements MessageListener {
 
             final Ebms3SignalMessage ebms3SignalMessage = convert(receipt.getSignalMessage(), receipt);
             SOAPMessage soapMessage = messageBuilder.buildSOAPMessage(ebms3SignalMessage, legConfiguration);
-            pullReceiptSender.sendReceipt(soapMessage, receiverParty.getEndpoint(), policy, legConfiguration, pModeKey, refToMessageId, domainCode);
+            pullReceiptSender.sendReceipt(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, pModeKey, refToMessageId, domainCode);
         } catch (final JMSException | EbMS3Exception e) {
             LOG.error("Error processing JMS message", e);
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Error processing JMS message", e);

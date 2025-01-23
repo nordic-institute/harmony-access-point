@@ -652,6 +652,7 @@
                 <constraints nullable="false"/>
             </column>
             <column name="NOTIFICATION_STATUS_ID_FK" type="BIGINT"/>
+            <column name="ASYNC_NOTIFICATION_OVERRIDE" type="BOOLEAN"/>
 
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>

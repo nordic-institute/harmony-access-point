@@ -55,7 +55,7 @@ public class ReceiptLegConfigurationExtractor extends AbstractSignalLegConfigura
             LOG.debug("Exchange context (pull exchange), pModeKey [{}]", pModeKey);
         }
         setUpMessage(pModeKey);
-        return pModeProvider.getLegConfiguration(pModeKey, securityProfile);
+        return pModeProvider.getLegConfiguration(pModeKey);
     }
 
     @Override

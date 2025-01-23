@@ -112,6 +112,8 @@ public interface MessageMonitorExtService {
      */
     List<String> restoreFailedMessagesDuringPeriod(Long begin, Long end) throws AuthenticationExtException, MessageMonitorExtException;
 
+    void sendPullRequest(String receiverParty, String legName) throws MessageMonitorExtException;
+
     /**
      * Operation to delete a message which is in SEND_FAILURE status in the access point.
      * <p>Only the payload will be deleted. The LOGs tables will keep track of the message.

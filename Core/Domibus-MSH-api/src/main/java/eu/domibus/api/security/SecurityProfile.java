@@ -1,36 +1,55 @@
 package eu.domibus.api.security;
 
-import com.google.common.collect.Maps;
-
-import java.util.Map;
+import org.apache.commons.lang3.builder.ToStringBuilder;
 
 /**
  * @author Lucian FURCA
  * @since 5.1
  */
-public enum SecurityProfile {
-    RSA("RSA"),
-    ECC("ECC");
+public class SecurityProfile {
 
-    private static final Map<String, SecurityProfile> nameIndex =
-            Maps.newHashMapWithExpectedSize(SecurityProfile.values().length);
-    static {
-        for (SecurityProfile secProfile : SecurityProfile.values()) {
-            nameIndex.put(secProfile.name(), secProfile);
-        }
+    public static final String RSA = "rsa";
+
+    protected String code;
+    protected String name;
+    protected Integer order;
+
+    public SecurityProfile(String code, String name, Integer order) {
+        this.code = code;
+        this.name = name;
+        this.order = order;
     }
 
-    public static SecurityProfile lookupByName(String name) {
-        return nameIndex.get(name);
+    public String getCode() {
+        return code;
     }
 
-    private final String profile;
-
-    SecurityProfile(final String profile) {
-        this.profile = profile;
+    public void setCode(String code) {
+        this.code = code;
     }
 
-    public String getProfile() {
-        return this.profile;
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public Integer getOrder() {
+        return order;
+    }
+
+    public void setOrder(Integer order) {
+        this.order = order;
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this)
+                .append("profileCode", code)
+                .append("profileName", name)
+                .append("order", order)
+                .toString();
     }
 }

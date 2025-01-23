@@ -13,10 +13,13 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -25,7 +28,6 @@ import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
-import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.*;
 import eu.domibus.core.message.dictionary.MshRoleDao;
@@ -49,7 +51,6 @@ import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.message.Message;
 import org.apache.cxf.message.MessageImpl;
 import org.apache.http.entity.ContentType;
-import org.apache.neethi.Policy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -136,9 +137,6 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     protected IncomingSourceMessageHandler incomingSourceMessageHandler;
 
     @Autowired
-    protected PolicyService policyService;
-
-    @Autowired
     protected MSHDispatcher mshDispatcher;
 
     @Autowired
@@ -170,6 +168,9 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
 
     @Autowired
     protected SplitAndJoinHelper splitAndJoinHelper;
+
+    @Autowired
+    protected SecurityProfileProviderImpl securityProfileProvider;
 
     @Override
     public void createUserFragmentsFromSourceFile(String sourceMessageFileName, SOAPMessage sourceMessageRequest, UserMessage userMessage, String contentTypeString, boolean compression) {
@@ -275,7 +276,12 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException("Error generating the source message receipt", e);
         }
-        sendSignalMessage(receiptMessage, pModeKey);
+
+        try {
+            sendSignalMessage(receiptMessage, pModeKey);
+        } catch (EbMS3Exception e) {
+            throw new SplitAndJoinException("Error sending the signal message for the source message", e);
+        }
 
     }
 
@@ -293,19 +299,30 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         SOAPMessage soapMessage;
         try {
             soapMessage = messageBuilder.buildSOAPFaultMessage(ebMS3Exception.getFaultInfoError());
+            sendSignalMessage(soapMessage, pmodeKey);
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException(ERROR_GENERATING_THE_SIGNAL_SOAPMESSAGE_FOR_SOURCE_MESSAGE + messageId + "]", e);
         }
-        sendSignalMessage(soapMessage, pmodeKey);
     }
 
-    protected void sendSignalMessage(SOAPMessage soapMessage, String pModeKey) {
+    protected void sendSignalMessage(SOAPMessage soapMessage, String pModeKey) throws EbMS3Exception {
         final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
         final Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
-        final Policy policy = policyService.getPolicy(legConfiguration);
+
+        SecurityProfileConfiguration securityProfileConfiguration = null;
+        try {
+            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+        } catch (final SecurityProfileException e) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Not security configuration found")
+                    .mshRole(MSHRole.SENDING)
+                    .cause(e)
+                    .build();
+        }
 
         try {
-            mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), policy, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, pModeKey);
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException("Error dispatching SourceMessage receipt", e);
         }

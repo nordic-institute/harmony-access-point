@@ -25,6 +25,7 @@ import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.core.util.MessageUtil;
+import eu.domibus.test.SoapMessageSecurityUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -74,6 +75,9 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     MessageUtil messageUtil;
+
+    @Autowired
+    SoapMessageSecurityUtil soapMessageSecurityUtil;
 
     @Autowired
     SoapSampleUtil soapSampleUtil;
@@ -142,13 +146,20 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
+
         SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
         final Ebms3Messaging ebms3Messaging = messageUtil.getMessagingWithDom(soapResponse);
         assertNotNull(ebms3Messaging);
         final Ebms3SignalMessage firstSignalMessage = ebms3Messaging.getSignalMessage();
 
         //receive the same message again
-        soapResponse = mshWebserviceTest.invoke(soapSampleUtil.createSOAPMessage(filename, messageId));
+        final SOAPMessage soapMessage1 = soapSampleUtil.createSOAPMessage(filename, messageId);
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage1);
+
+        soapResponse = mshWebserviceTest.invoke(soapMessage1);
+
+
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapResponse);
         assertNotNull(secondEbms3Messaging);
         final Ebms3SignalMessage secondSignalMessage = secondEbms3Messaging.getSignalMessage();
@@ -214,6 +225,9 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
+
         final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
 
         final Ebms3Messaging ebms3Messaging = messageUtil.getMessagingWithDom(soapResponse);
@@ -291,6 +305,7 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
 
         final String contentType = "application/xml";
         soapMessage.setProperty(MessageConstants.HTTP_CONTENT_TYPE, contentType);

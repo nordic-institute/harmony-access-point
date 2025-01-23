@@ -189,7 +189,7 @@ public class PullMessageServiceImpl implements PullMessageService {
                     default:
                         assert false;
                 }
-                backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog);
+                backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog, legConfiguration.isAsyncNotification());
                 LOG.businessInfo(userMessage.isTestMessage() ? DomibusMessageCode.BUS_TEST_MESSAGE_SEND_SUCCESS : DomibusMessageCode.BUS_MESSAGE_SEND_SUCCESS,
                         userMessage.getPartyInfo().getFromParty(), userMessage.getPartyInfo().getToParty());
                 messageRetentionService.deletePayloadOnSendSuccess(userMessage, userMessageLog);
@@ -334,7 +334,7 @@ public class PullMessageServiceImpl implements PullMessageService {
         reprogrammableService.setRescheduleInfo(lock, userMessageLog.getNextAttempt());
         messagingLockDao.save(lock);
  
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT, new Timestamp(System.currentTimeMillis()));
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT, new Timestamp(System.currentTimeMillis()), legConfiguration.isAsyncNotification());
         userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(MessageStatus.WAITING_FOR_RECEIPT));
         userMessageLogService.update(userMessageLog);
     }
@@ -516,6 +516,7 @@ public class PullMessageServiceImpl implements PullMessageService {
         return mpcService.forcePullOnMpc(userMessage) || userMessageLogService.isPull(userMessage.getEntityId());
     }
 
+    @Transactional
     @Override
     public void sendPullMessage(LegConfiguration legConfiguration, MessageExchangeConfiguration messageExchangeConfiguration) {
         eu.domibus.core.pulling.PullRequest pullRequest = new PullRequest();

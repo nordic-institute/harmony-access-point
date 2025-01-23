@@ -7,13 +7,13 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusDateTimeException;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.messaging.MessagingException;
-import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
+import eu.domibus.core.ebms3.SoapElementsExtractorUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections.CollectionUtils;
@@ -21,9 +21,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBElement;
@@ -43,7 +43,6 @@ import javax.xml.ws.WebServiceException;
 import java.io.StringWriter;
 import java.util.*;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES;
 import static eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA;
 import static org.apache.wss4j.common.WSS4JConstants.WSU_NS;
 import static org.apache.wss4j.common.WSS4JConstants.WSU_PREFIX;
@@ -109,7 +108,9 @@ public class MessageUtil {
 
     protected DomibusPropertyProvider domibusPropertyProvider;
 
-    protected SecurityProfileService securityProfileService;
+    protected DomibusDomUtil domibusDomUtil;
+
+    protected SoapElementsExtractorUtilImpl soapElementsExtractorUtil;
 
     public MessageUtil(@Qualifier("jaxbContextEBMS") JAXBContext jaxbContext,
                        @Qualifier("jaxbContextMessageFragment") JAXBContext jaxbContextMessageFragment,
@@ -117,14 +118,16 @@ public class MessageUtil {
                        SoapUtil soapUtil,
                        XMLUtil xmlUtil,
                        DomibusPropertyProvider domibusPropertyProvider,
-                       SecurityProfileService securityProfileService) {
+                       SoapElementsExtractorUtilImpl soapElementsExtractorUtil,
+                       DomibusDomUtil domibusDomUtil) {
         this.jaxbContext = jaxbContext;
         this.jaxbContextMessageFragment = jaxbContextMessageFragment;
         this.domibusDateFormatter = domibusDateFormatter;
         this.soapUtil = soapUtil;
         this.xmlUtil = xmlUtil;
         this.domibusPropertyProvider = domibusPropertyProvider;
-        this.securityProfileService = securityProfileService;
+        this.soapElementsExtractorUtil = soapElementsExtractorUtil;
+        this.domibusDomUtil = domibusDomUtil;
     }
 
     @SuppressWarnings("unchecked")
@@ -161,22 +164,26 @@ public class MessageUtil {
         return soapMessage.getSOAPHeader().getChildElements(ObjectFactory._Messaging_QNAME).next();
     }
 
-    public Ebms3MessagingWithSecurityProfileMetadata getMessagingAndSecurityProfileMetadataWithDom(final Node messagingNode) throws SOAPException, EbMS3Exception {
-        SecurityProfileMetadata securityProfileMetadata = null;
+    public Ebms3MessagingWithSecurityProfileMetadata getMessagingAndSecurityProfileMetadataWithDom(final Element soapEnvelope,
+                                                                                                   final Node messagingNode) throws SOAPException, EbMS3Exception {
+        SecurityProfileMetadata securityProfileMetadata = getSecurityProfileMetadata(soapEnvelope);
+        final Ebms3Messaging messagingWithDom = getMessagingWithDom(messagingNode);
+        return new Ebms3MessagingWithSecurityProfileMetadata(messagingWithDom, securityProfileMetadata);
+    }
 
-        final Node securityHeaderNode = messagingNode.getNextSibling();
-        if (securityHeaderNode != null) {
-            //add security profile attribute only if the message is not a signal message. If the security header contains only the signature it is a Signal Message
-            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-            if (areMultipleLegsSupported && securityHeaderNode.getFirstChild() != null &&
-                    securityHeaderNode.getFirstChild().getLocalName() != null && !securityHeaderNode.getFirstChild().getLocalName().equalsIgnoreCase(SIGNATURE)) {
-                securityProfileMetadata = securityProfileService.getSecurityProfileMetadata(securityHeaderNode);
-            }
-        } else {
-            LOG.warn("No security header found in the messaging node");
+    private SecurityProfileMetadata getSecurityProfileMetadata(Element soapEnvelope) {
+        final Node soapEnvelopeHeader = domibusDomUtil.getFirstChild(soapEnvelope, "Header");
+        if (soapEnvelopeHeader == null) {
+            LOG.warn("No Soap Envelope Header found in the messaging node");
+            return null;
         }
 
-        return new Ebms3MessagingWithSecurityProfileMetadata(getMessagingWithDom(messagingNode), securityProfileMetadata);
+        final Node securityHeaderNode = domibusDomUtil.getFirstChild(soapEnvelopeHeader, "Security");
+        if (securityHeaderNode == null) {
+            LOG.warn("No Security header found in the messaging node");
+            return null;
+        }
+        return soapElementsExtractorUtil.extractSecurityProfileMetadata(securityHeaderNode);
     }
 
     public Ebms3Messaging getMessagingWithDom(final Node messagingNode) throws SOAPException, EbMS3Exception {
@@ -212,7 +219,7 @@ public class MessageUtil {
     }
 
     protected Ebms3UserMessage createUserMessage(Node messagingNode) {
-        final Node userMessageNode = getFirstChild(messagingNode, USER_MESSAGE);
+        final Node userMessageNode = domibusDomUtil.getFirstChild(messagingNode, USER_MESSAGE);
         if (userMessageNode == null) {
             LOG.debug("UserMessage is null");
             return null;
@@ -220,7 +227,7 @@ public class MessageUtil {
         Ebms3UserMessage result = new Ebms3UserMessage();
 
         final String mpc = getAttribute(userMessageNode, "mpc");
-        LOG.debug("Check incoming message mpc value:[{}] and assign default mpc value:[{}] if empty",mpc,Ebms3Constants.DEFAULT_MPC);
+        LOG.debug("Check incoming message mpc value:[{}] and assign default mpc value:[{}] if empty", mpc, Ebms3Constants.DEFAULT_MPC);
         result.setMpc(StringUtils.isEmpty(mpc) ? Ebms3Constants.DEFAULT_MPC : mpc);
 
         final Ebms3MessageInfo ebms3MessageInfo = createMessageInfo(userMessageNode);
@@ -242,7 +249,7 @@ public class MessageUtil {
     }
 
     protected Ebms3PayloadInfo createPayloadInfo(Node userMessageNode) {
-        final Node payloadInfoNode = getFirstChild(userMessageNode, PAYLOAD_INFO);
+        final Node payloadInfoNode = domibusDomUtil.getFirstChild(userMessageNode, PAYLOAD_INFO);
         if (payloadInfoNode == null) {
             LOG.debug("PayloadInfo is null");
             return null;
@@ -251,7 +258,7 @@ public class MessageUtil {
 
         Ebms3PayloadInfo result = new Ebms3PayloadInfo();
 
-        final List<Node> partInfoNodes = getChildren(payloadInfoNode, PART_INFO);
+        final List<Node> partInfoNodes = domibusDomUtil.getChildren(payloadInfoNode, PART_INFO);
         for (Node partInfoNode : partInfoNodes) {
             Ebms3PartInfo ebms3PartInfo = createPartInfo(partInfoNode);
             result.getPartInfo().add(ebms3PartInfo);
@@ -272,7 +279,7 @@ public class MessageUtil {
     }
 
     protected Ebms3PartProperties createPartProperties(Node partInfoNode) {
-        final Node partPropertiesNode = getFirstChild(partInfoNode, PART_PROPERTIES);
+        final Node partPropertiesNode = domibusDomUtil.getFirstChild(partInfoNode, PART_PROPERTIES);
         if (partPropertiesNode == null) {
             LOG.debug("PartProperties is null");
             return null;
@@ -283,7 +290,7 @@ public class MessageUtil {
         Set<Ebms3Property> properties = new HashSet<>();
 
 
-        final List<Node> propertyNodes = getChildren(partPropertiesNode, PROPERTY);
+        final List<Node> propertyNodes = domibusDomUtil.getChildren(partPropertiesNode, PROPERTY);
         for (Node propertyNode : propertyNodes) {
             final Ebms3Property ebms3Property = createProperty(propertyNode);
             properties.add(ebms3Property);
@@ -294,7 +301,7 @@ public class MessageUtil {
     }
 
     protected Ebms3MessageProperties createMessageProperties(Node userMessageNode) {
-        final Node messagePropertiesNode = getFirstChild(userMessageNode, MESSAGE_PROPERTIES);
+        final Node messagePropertiesNode = domibusDomUtil.getFirstChild(userMessageNode, MESSAGE_PROPERTIES);
         if (messagePropertiesNode == null) {
             LOG.debug("MessageProperties is null");
             return null;
@@ -303,7 +310,7 @@ public class MessageUtil {
 
         Ebms3MessageProperties result = new Ebms3MessageProperties();
 
-        final List<Node> propertyNodes = getChildren(messagePropertiesNode, PROPERTY);
+        final List<Node> propertyNodes = domibusDomUtil.getChildren(messagePropertiesNode, PROPERTY);
         for (Node propertyNode : propertyNodes) {
             final Ebms3Property ebms3Property = createProperty(propertyNode);
             result.getProperty().add(ebms3Property);
@@ -316,7 +323,7 @@ public class MessageUtil {
         Ebms3Property result = new Ebms3Property();
         final String name = getAttribute(propertyNode, NAME);
         final String type = getAttribute(propertyNode, TYPE);
-        final String value = getTextContent(propertyNode);
+        final String value = domibusDomUtil.getTextContent(propertyNode);
 
         result.setName(name);
         result.setType(type);
@@ -326,7 +333,7 @@ public class MessageUtil {
     }
 
     protected Ebms3CollaborationInfo createCollaborationInfo(Node userMessageNode) {
-        final Node collaborationInfoNode = getFirstChild(userMessageNode, COLLABORATION_INFO);
+        final Node collaborationInfoNode = domibusDomUtil.getFirstChild(userMessageNode, COLLABORATION_INFO);
         if (collaborationInfoNode == null) {
             LOG.debug("CollaborationInfo is null");
             return null;
@@ -337,10 +344,10 @@ public class MessageUtil {
         Ebms3Service ebms3Service = createService(collaborationInfoNode);
         result.setService(ebms3Service);
 
-        final String conversationId = getFirstChildValue(collaborationInfoNode, CONVERSATION_ID);
+        final String conversationId = domibusDomUtil.getFirstChildValue(collaborationInfoNode, CONVERSATION_ID);
         result.setConversationId(conversationId);
 
-        final String action = getFirstChildValue(collaborationInfoNode, ACTION);
+        final String action = domibusDomUtil.getFirstChildValue(collaborationInfoNode, ACTION);
         result.setAction(action);
 
         Ebms3AgreementRef agreement = createAgreementRef(collaborationInfoNode);
@@ -350,7 +357,7 @@ public class MessageUtil {
     }
 
     protected Ebms3AgreementRef createAgreementRef(Node collaborationInfoNode) {
-        final Node agreementRefNode = getFirstChild(collaborationInfoNode, "AgreementRef");
+        final Node agreementRefNode = domibusDomUtil.getFirstChild(collaborationInfoNode, "AgreementRef");
         if (agreementRefNode == null) {
             LOG.debug("AgreementRef is null");
             return null;
@@ -358,7 +365,7 @@ public class MessageUtil {
         LOG.debug("Creating AgreementRef");
 
         final String serviceType = getAttribute(agreementRefNode, "type");
-        final String serviceValue = getTextContent(agreementRefNode);
+        final String serviceValue = domibusDomUtil.getTextContent(agreementRefNode);
 
         Ebms3AgreementRef result = new Ebms3AgreementRef();
         result.setValue(serviceValue);
@@ -367,7 +374,7 @@ public class MessageUtil {
     }
 
     protected Ebms3Service createService(Node collaborationInfoNode) {
-        final Node serviceNode = getFirstChild(collaborationInfoNode, SERVICE);
+        final Node serviceNode = domibusDomUtil.getFirstChild(collaborationInfoNode, SERVICE);
         if (serviceNode == null) {
             LOG.debug("Service is null");
             return null;
@@ -375,7 +382,7 @@ public class MessageUtil {
         LOG.debug("Creating Service");
 
         final String serviceType = getAttribute(serviceNode, "type");
-        final String serviceValue = getTextContent(serviceNode);
+        final String serviceValue = domibusDomUtil.getTextContent(serviceNode);
 
         Ebms3Service result = new Ebms3Service();
         result.setValue(serviceValue);
@@ -384,7 +391,7 @@ public class MessageUtil {
     }
 
     protected Ebms3PartyInfo createPartyInfo(Node userMessageNode) {
-        final Node partyInfoNode = getFirstChild(userMessageNode, PARTY_INFO);
+        final Node partyInfoNode = domibusDomUtil.getFirstChild(userMessageNode, PARTY_INFO);
         if (partyInfoNode == null) {
             LOG.debug("PartyInfo is null");
             return null;
@@ -403,13 +410,13 @@ public class MessageUtil {
     }
 
     protected Ebms3To createTo(Node partyInfoNode) {
-        final Node toNode = getFirstChild(partyInfoNode, TO);
+        final Node toNode = domibusDomUtil.getFirstChild(partyInfoNode, TO);
         if (toNode == null) {
             LOG.debug("To is null");
             return null;
         }
         Ebms3To result = new Ebms3To();
-        final String role = getFirstChildValue(toNode, ROLE);
+        final String role = domibusDomUtil.getFirstChildValue(toNode, ROLE);
         result.setRole(role);
         final Set<Ebms3PartyId> ebms3PartyIds = createPartyIds(toNode);
         result.getPartyId().addAll(ebms3PartyIds);
@@ -418,13 +425,13 @@ public class MessageUtil {
     }
 
     protected Ebms3From createFrom(final Node partyInfoNode) {
-        final Node fromNode = getFirstChild(partyInfoNode, FROM);
+        final Node fromNode = domibusDomUtil.getFirstChild(partyInfoNode, FROM);
         if (fromNode == null) {
             LOG.debug("From is null");
             return null;
         }
         Ebms3From result = new Ebms3From();
-        final String role = getFirstChildValue(fromNode, ROLE);
+        final String role = domibusDomUtil.getFirstChildValue(fromNode, ROLE);
         result.setRole(role);
         final Set<Ebms3PartyId> ebms3PartyIds = createPartyIds(fromNode);
         result.getPartyId().addAll(ebms3PartyIds);
@@ -434,7 +441,7 @@ public class MessageUtil {
     }
 
     protected Set<Ebms3PartyId> createPartyIds(Node parent) {
-        final List<Node> partyIdNodes = getChildren(parent, PARTY_ID);
+        final List<Node> partyIdNodes = domibusDomUtil.getChildren(parent, PARTY_ID);
 
         Set<Ebms3PartyId> result = new HashSet<>();
         for (Node partyIdNode : partyIdNodes) {
@@ -447,7 +454,7 @@ public class MessageUtil {
 
     protected Ebms3PartyId createPartyId(Node partyIdNode) {
         final String partyType = getAttribute(partyIdNode, TYPE);
-        final String partyValue = getTextContent(partyIdNode);
+        final String partyValue = domibusDomUtil.getTextContent(partyIdNode);
 
         Ebms3PartyId result = new Ebms3PartyId();
         result.setType(partyType);
@@ -457,7 +464,7 @@ public class MessageUtil {
     }
 
     protected Ebms3SignalMessage createSignalMessage(final Node messagingNode) throws SOAPException {
-        final Node signalNode = getFirstChild(messagingNode, SIGNAL_MESSAGE);
+        final Node signalNode = domibusDomUtil.getFirstChild(messagingNode, SIGNAL_MESSAGE);
         if (signalNode == null) {
             LOG.debug("SignalMessage is null");
             return null;
@@ -509,7 +516,7 @@ public class MessageUtil {
     protected Set<Ebms3Error> createErrors(Node signalNode) {
         Set<Ebms3Error> result = new HashSet<>();
 
-        final List<Node> errorNodeList = getChildren(signalNode, ERROR);
+        final List<Node> errorNodeList = domibusDomUtil.getChildren(signalNode, ERROR);
         if (CollectionUtils.isEmpty(errorNodeList)) {
             LOG.debug("Errors node is null");
             return result;
@@ -550,30 +557,23 @@ public class MessageUtil {
         return result;
     }
 
-    protected String getTextContent(Node node) {
-        if (node == null) {
-            LOG.error("Unexpected null value for node.");
-            return null;
-        }
-        return StringUtils.trim(node.getTextContent());
-    }
 
     protected String getErrorDetail(Node errorNode) {
-        final Node errorDetailNode = getFirstChild(errorNode, ERROR_DETAIL);
+        final Node errorDetailNode = domibusDomUtil.getFirstChild(errorNode, ERROR_DETAIL);
         if (errorDetailNode == null) {
             LOG.debug("ErrorDetail node is null");
             return null;
         }
-        return getTextContent(errorDetailNode);
+        return domibusDomUtil.getTextContent(errorDetailNode);
     }
 
     protected Ebms3Description createDescription(Node errorNode) {
-        final Node description = getFirstChild(errorNode, DESCRIPTION);
+        final Node description = domibusDomUtil.getFirstChild(errorNode, DESCRIPTION);
         if (description == null) {
             return null;
         }
         final String lang = getAttribute(errorNode, LANG);
-        final String textContent = getTextContent(description);
+        final String textContent = domibusDomUtil.getTextContent(description);
         Ebms3Description result = new Ebms3Description();
         result.setLang(lang);
         result.setValue(textContent);
@@ -590,11 +590,11 @@ public class MessageUtil {
         if (uri == null) {
             return null;
         }
-        return getTextContent(uri);
+        return domibusDomUtil.getTextContent(uri);
     }
 
     protected Ebms3Receipt createReceipt(final Node signalNode) throws SOAPException {
-        final Node receiptNode = getFirstChild(signalNode, RECEIPT);
+        final Node receiptNode = domibusDomUtil.getFirstChild(signalNode, RECEIPT);
         if (receiptNode == null) {
             LOG.debug("Receipt node is null");
             return null;
@@ -618,7 +618,7 @@ public class MessageUtil {
     }
 
     protected String getNonRepudiationInformationFromReceipt(final Node receiptNode) throws SOAPException {
-        final Node nonRepudiationInformationNode = getFirstChild(receiptNode, NON_REPUDIATION_INFORMATION);
+        final Node nonRepudiationInformationNode = domibusDomUtil.getFirstChild(receiptNode, NON_REPUDIATION_INFORMATION);
         if (nonRepudiationInformationNode == null) {
             LOG.debug("No [{}] found", NON_REPUDIATION_INFORMATION);
             return null;
@@ -632,7 +632,7 @@ public class MessageUtil {
     }
 
     protected String getUserMessageFromReceipt(final Node receiptNode) throws SOAPException {
-        final Node userMessageNode = getFirstChild(receiptNode, USER_MESSAGE);
+        final Node userMessageNode = domibusDomUtil.getFirstChild(receiptNode, USER_MESSAGE);
         if (userMessageNode == null) {
             LOG.debug("No [{}] found", USER_MESSAGE);
             return null;
@@ -646,7 +646,7 @@ public class MessageUtil {
     }
 
     protected Ebms3PullRequest createPullRequest(Node signalNode) {
-        final Node pullRequestNode = getFirstChild(signalNode, PULL_REQUEST);
+        final Node pullRequestNode = domibusDomUtil.getFirstChild(signalNode, PULL_REQUEST);
         if (pullRequestNode == null) {
             LOG.debug("PullRequest is null");
             return null;
@@ -669,7 +669,7 @@ public class MessageUtil {
     }
 
     protected Ebms3MessageInfo createMessageInfo(final Node signalNode) {
-        final Node messageInfoNode = getFirstChild(signalNode, MESSAGE_INFO);
+        final Node messageInfoNode = domibusDomUtil.getFirstChild(signalNode, MESSAGE_INFO);
         if (messageInfoNode == null) {
             LOG.debug("MessageInfo is null");
             return null;
@@ -677,52 +677,19 @@ public class MessageUtil {
         LOG.debug("Creating MessageInfo");
 
         Ebms3MessageInfo ebms3MessageInfo = new Ebms3MessageInfo();
-        final String timestampString = getFirstChildValue(messageInfoNode, TIMESTAMP);
+        final String timestampString = domibusDomUtil.getFirstChildValue(messageInfoNode, TIMESTAMP);
         if (timestampString != null) {
             final Date date = domibusDateFormatter.fromString(timestampString);
             ebms3MessageInfo.setTimestamp(date);
         }
 
-        final String messageId = getFirstChildValue(messageInfoNode, MESSAGE_ID);
+        final String messageId = domibusDomUtil.getFirstChildValue(messageInfoNode, MESSAGE_ID);
         ebms3MessageInfo.setMessageId(messageId);
 
-        final String refToMessageId = getFirstChildValue(messageInfoNode, REF_TO_MESSAGE_ID);
+        final String refToMessageId = domibusDomUtil.getFirstChildValue(messageInfoNode, REF_TO_MESSAGE_ID);
         ebms3MessageInfo.setRefToMessageId(refToMessageId);
 
         return ebms3MessageInfo;
-    }
-
-    protected List<Node> getChildren(Node parent, String childName) {
-        List<Node> result = new ArrayList<>();
-
-        final NodeList childNodes = parent.getChildNodes();
-        for (int i = 0; i < childNodes.getLength(); ++i) {
-            final Node item = childNodes.item(i);
-            if (childName.equals(item.getLocalName())) {
-                result.add(item);
-            }
-        }
-
-        return result;
-    }
-
-    protected Node getFirstChild(Node parent, String childName) {
-        final List<Node> nodes = getChildren(parent, childName);
-        if (CollectionUtils.isNotEmpty(nodes)) {
-            return nodes.get(0);
-        }
-
-        return null;
-    }
-
-    protected String getFirstChildValue(Node parent, String childName) {
-        final Node firstChild = getFirstChild(parent, childName);
-        if (firstChild == null) {
-            LOG.debug("Child [{}] could not be found in parent [{}]", childName, parent.getNodeName());
-            return null;
-        }
-        return getTextContent(firstChild);
-
     }
 
     @SuppressWarnings("unchecked")
@@ -757,12 +724,12 @@ public class MessageUtil {
         return ebms3Messaging;
     }
 
-    public  Ebms3MessagingWithSecurityProfileMetadata getMessagingWithSecurityProfileMetadata(SOAPMessage request) {
+    public Ebms3MessagingWithSecurityProfileMetadata getMessagingWithSecurityProfileMetadata(SOAPMessage request) {
         try {
             Ebms3Messaging ebms3Messaging = getMessaging(request);
             LOG.trace("Getting property [{}] from the message exchange", MESSAGING_WITH_SECURITY_PROFILE_METADATA);
 
-            Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = getEbms3MessagingWithSecurityProfileMetadataFromExchange();
+            Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = getEbms3MessagingWithSecurityProfileMetadataFromExchange(request);
             SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata != null ? ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata() : null;
             return new Ebms3MessagingWithSecurityProfileMetadata(ebms3Messaging, securityProfileMetadata);
         } catch (Exception e) {
@@ -770,8 +737,21 @@ public class MessageUtil {
         }
     }
 
-    private Ebms3MessagingWithSecurityProfileMetadata getEbms3MessagingWithSecurityProfileMetadataFromExchange() {
+    private Ebms3MessagingWithSecurityProfileMetadata getEbms3MessagingWithSecurityProfileMetadataFromExchange(SOAPMessage request) {
         Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = null;
+
+        //we first try to get the ebms3MessagingWithSecurityProfileMetadata from the SOAP message
+        try {
+            final Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadataFromSoapMessage = (Ebms3MessagingWithSecurityProfileMetadata) request.getProperty(MESSAGING_WITH_SECURITY_PROFILE_METADATA);
+            if (ebms3MessagingWithSecurityProfileMetadataFromSoapMessage != null) {
+                LOG.debug("Found property [{}] on the SOAP message", MESSAGING_WITH_SECURITY_PROFILE_METADATA);
+                return ebms3MessagingWithSecurityProfileMetadataFromSoapMessage;
+            }
+        } catch (SOAPException e) {
+            throw new WebServiceException("Error getting value for property " + MESSAGING_WITH_SECURITY_PROFILE_METADATA, e);
+        }
+
+        //if the ebms3MessagingWithSecurityProfileMetadata is not on the SoapMessage we try to get it from the exchange
         if (PhaseInterceptorChain.getCurrentMessage() != null && PhaseInterceptorChain.getCurrentMessage().getExchange() != null) {
             ebms3MessagingWithSecurityProfileMetadata = (Ebms3MessagingWithSecurityProfileMetadata) PhaseInterceptorChain.getCurrentMessage().getExchange().get(MESSAGING_WITH_SECURITY_PROFILE_METADATA);
         }
