@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import eu.domibus.api.message.validation.UserMessageValidatorServiceDelegate;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.ext.delegate.mapper.DomibusExtMapper;
@@ -94,11 +93,11 @@ public class OpenApiConfig {
         return jacksonObjectMapper;
     }
 
-    @Bean
+ /*TODO uncomment before merging   @Bean
     public SecurityProfileProvider securityProfileProvider() {
         return Mockito.mock(SecurityProfileProvider.class);
     }
-
+*/
     /**
      * Mocked beans for starting up REST API services!
      */
