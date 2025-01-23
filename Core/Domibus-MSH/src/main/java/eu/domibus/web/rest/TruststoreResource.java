@@ -28,6 +28,7 @@ import javax.validation.constraints.NotNull;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 
@@ -103,8 +104,9 @@ public class TruststoreResource extends TruststoreResourceBase {
     }
 
     @GetMapping(value = {"/securityProfiles"})
-    public List<SecurityProfile> getSecurityProfiles() {
-        return securityProfileProvider.getDefinedSecurityProfiles(domainContextProvider.getCurrentDomain());
+    public List<String> getSecurityProfiles() {
+        final List<SecurityProfile> definedSecurityProfiles = securityProfileProvider.getDefinedSecurityProfiles(domainContextProvider.getCurrentDomain());
+        return definedSecurityProfiles.stream().map(SecurityProfile::getCode).collect(Collectors.toList());
     }
 
     @GetMapping(value = {"/certificatePurposes"})

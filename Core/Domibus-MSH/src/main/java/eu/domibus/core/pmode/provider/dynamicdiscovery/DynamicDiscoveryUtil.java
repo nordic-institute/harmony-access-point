@@ -2,6 +2,7 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.SecurityProfileProvider;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.core.crypto.SecurityProfileHelper;
@@ -34,12 +35,14 @@ public class DynamicDiscoveryUtil {
     protected final SecurityProfileProvider securityProfileProvider;
     private final DomainContextProviderImpl domainContextProviderImpl;
     private final SecurityProfileHelper securityProfileHelper;
+    protected SecurityProfileService securityProfileService;
 
-    public DynamicDiscoveryUtil(DomibusPropertyProvider domibusPropertyProvider, SecurityProfileProvider securityProfileProvider, DomainContextProviderImpl domainContextProviderImpl, SecurityProfileHelper securityProfileHelper) {
+    public DynamicDiscoveryUtil(SecurityProfileService securityProfileService, DomibusPropertyProvider domibusPropertyProvider, SecurityProfileProvider securityProfileProvider, DomainContextProviderImpl domainContextProviderImpl, SecurityProfileHelper securityProfileHelper) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.securityProfileProvider = securityProfileProvider;
         this.domainContextProviderImpl = domainContextProviderImpl;
         this.securityProfileHelper = securityProfileHelper;
+        this.securityProfileService = securityProfileService;
     }
 
     /**
@@ -62,19 +65,24 @@ public class DynamicDiscoveryUtil {
      */
     public String getAvailableTransportProfileForHighestRankingSecurityProfile(List<String> transportProfiles) {
         final Domain currentDomain = domainContextProviderImpl.getCurrentDomain();
-        List<SecurityProfile> securityProfilesPriorities = securityProfileProvider.getSecurityProfilesPriorityList(currentDomain);
-        if (securityProfilesPriorities == null) {
-            return getTrimmedDomibusProperty(DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4);
+
+        if(securityProfileService.isLegacySingleAliasKeystoreDefined()) {
+            final String defaultTransportProfile = DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4;
+            LOG.debug("Not security profiles priorities found for domain [{}]. Returning the default transport profile [{}]", currentDomain, defaultTransportProfile);
+            return getTrimmedDomibusProperty(defaultTransportProfile);
         }
+        List<SecurityProfile> securityProfilesPriorities = securityProfileProvider.getSecurityProfilesPriorityList(currentDomain);
 
         //find the Security Profile with the highest priority ranking that matches an available Transport Profile
         //the available security profiles are already sorted by priority
         return securityProfilesPriorities.stream()
                 .filter(securityProfile -> {
-                    final String securityProfileTransportProfile = securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "transportProfile");
-                    if (StringUtils.isBlank(securityProfileTransportProfile)) {
+                    final String securityProfileTransportProfilePropertyName = securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "transportProfile");
+                    if (StringUtils.isBlank(securityProfileTransportProfilePropertyName)) {
+                        LOG.debug("The transport profile property name for the security profile [{}] is not defined", securityProfile.getCode());
                         return false;
                     }
+                    final String securityProfileTransportProfile = getTrimmedDomibusProperty(securityProfileTransportProfilePropertyName);
                     final boolean contains = transportProfiles.contains(securityProfileTransportProfile);
                     if (contains) {
                         LOG.debug("Found the transport profile [{}] for the highest ranking security profile [{}]", securityProfileTransportProfile, securityProfile.getCode());

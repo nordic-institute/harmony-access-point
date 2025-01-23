@@ -269,7 +269,6 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     }
 
     private Set<LegConfiguration> getLegConfigurationsForSendingPullRequest(Set<LegConfiguration> legs) {
-        final SecurityProfile securityProfileWithHighestPriority = securityProfileProvider.getSecurityProfileWithHighestPriority(domainProvider.getCurrentDomain());
         Set<LegConfiguration> result = new HashSet<>();
 
         final Map<String, List<LegConfiguration>> legConfigurationsToMapByMpcAndSecurityProfile = legConfigurationsToMapByMpcAndSecurityProfile(legs);
@@ -277,6 +276,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             List<LegConfiguration> legConfigurations = entry.getValue();
             if (legConfigurations.size() > 1) {
                 LOG.info("More than one leg configuration found for mpc [{}] with different security profiles [{}].", entry.getKey(), entry.getValue());
+                final SecurityProfile securityProfileWithHighestPriority = securityProfileProvider.getSecurityProfileWithHighestPriority(domainProvider.getCurrentDomain());
                 final LegConfiguration legConfigurationWithTheHighestSecurityProfilePriority = getLegConfigurationWithTheHighestSecurityProfilePriority(legConfigurations, securityProfileWithHighestPriority);
                 LOG.debug("Adding leg configuration [{}] with the highest security profile [{}] to the list of leg configurations to send the pull request.", legConfigurationWithTheHighestSecurityProfilePriority, securityProfileWithHighestPriority);
                 result.add(legConfigurationWithTheHighestSecurityProfilePriority);
