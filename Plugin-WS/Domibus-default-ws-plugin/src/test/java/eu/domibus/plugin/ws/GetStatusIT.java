@@ -64,8 +64,8 @@ public class GetStatusIT extends AbstractWSPluginTestIT {
     public void testGetStatusReceived() throws StatusFault, IOException, SOAPException, SAXException, ParserConfigurationException {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+
+        itTestsService.receiveMessage(filename, messageId);
 
         StatusRequestWithAccessPointRole messageStatusRequest = createMessageStatusRequest(messageId, MshRole.RECEIVING);
         MessageStatus response = webServicePluginInterface.getStatusWithAccessPointRole(messageStatusRequest);
@@ -104,8 +104,8 @@ public class GetStatusIT extends AbstractWSPluginTestIT {
     public void getStatusWithMessageIdAndMessageEntityId() throws SOAPException, IOException, ParserConfigurationException, SAXException, StatusFault {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+
+        itTestsService.receiveMessage(filename, messageId);
 
         final UserMessage userMessage = userMessageService.getMessageEntity(messageId, MSHRole.RECEIVING);
 

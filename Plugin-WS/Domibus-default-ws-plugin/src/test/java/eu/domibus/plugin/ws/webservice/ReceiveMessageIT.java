@@ -75,8 +75,7 @@ public class ReceiveMessageIT extends AbstractWSPluginTestIT {
         String filename = "SOAPMessage2.xml";
         String messageId = UUID.randomUUID() + "@domibus.eu";
 
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+        itTestsService.receiveMessage(filename, messageId);
     }
 
     @Test
@@ -91,8 +90,7 @@ public class ReceiveMessageIT extends AbstractWSPluginTestIT {
         Mockito.when(wsPluginDispatchClientProvider.getClient(Mockito.any(String.class)))
                 .thenReturn(dispatch);
 
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+        itTestsService.receiveMessage(filename, messageId);
 
         deleteAllMessages(messageId);
 
@@ -103,9 +101,8 @@ public class ReceiveMessageIT extends AbstractWSPluginTestIT {
     public void testReceiveTestMessage() throws Exception {
         String filename = "SOAPTestMessage.xml";
         String messageId = "ping123@domibus.eu";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
 
-        mshWebserviceTest.invoke(soapMessage);
+        itTestsService.receiveMessage(filename, messageId);
     }
 
     @Test
@@ -113,9 +110,8 @@ public class ReceiveMessageIT extends AbstractWSPluginTestIT {
     public void testMarkMessageAsDownloadedUsingMessageId() throws Exception {
         String filename = "SOAPMessage2.xml";
         String messageId = "ping123@domibus.eu";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
 
-        mshWebserviceTest.invoke(soapMessage);
+        itTestsService.receiveMessage(filename, messageId);
 
         MarkMessageAsDownloadedRequest markMessageAsDownloadedRequest = new MarkMessageAsDownloadedRequest();
         markMessageAsDownloadedRequest.setMessageID(new ObjectFactory().createMarkMessageAsDownloadedRequestMessageID(messageId));
@@ -150,9 +146,8 @@ public class ReceiveMessageIT extends AbstractWSPluginTestIT {
     public void testMarkMessageAsDownloadedUsingMessageEntityId() throws Exception {
         String filename = "SOAPMessage2.xml";
         String messageId = "ping123@domibus.eu";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
 
-        mshWebserviceTest.invoke(soapMessage);
+        itTestsService.receiveMessage(filename, messageId);
 
         final UserMessage userMessage = userMessageDefaultService.getByMessageId(messageId, MSHRole.RECEIVING);
 

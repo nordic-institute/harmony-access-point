@@ -71,10 +71,8 @@ public class PendingMessagesListIT extends AbstractWSPluginTestIT {
         String filename = "SOAPMessage2.xml";
         String messageId1 = "123@domibus.eu";
         String messageId2 = "567@domibus.eu";
-        SOAPMessage soapMessage1 = soapSampleUtil.createSOAPMessage(filename, messageId1);
-        mshWebserviceTest.invoke(soapMessage1);
-        SOAPMessage soapMessage2 = soapSampleUtil.createSOAPMessage(filename, messageId2);
-        mshWebserviceTest.invoke(soapMessage2);
+        itTestsService.receiveMessage(filename, messageId1);
+        itTestsService.receiveMessage(filename, messageId2);
 
         //get all messages
         ListPendingMessagesRequest requestAllMessages = new ListPendingMessagesRequest();
@@ -109,10 +107,9 @@ public class PendingMessagesListIT extends AbstractWSPluginTestIT {
         String filename = "SOAPMessage2.xml";
         String messageId1 = "123@domibus.eu";
         String messageId2 = "567@domibus.eu";
-        SOAPMessage soapMessage1 = soapSampleUtil.createSOAPMessage(filename, messageId1);
-        mshWebserviceTest.invoke(soapMessage1);
-        SOAPMessage soapMessage2 = soapSampleUtil.createSOAPMessage(filename, messageId2);
-        mshWebserviceTest.invoke(soapMessage2);
+
+        itTestsService.receiveMessage(filename, messageId1);
+        itTestsService.receiveMessage(filename, messageId2);
 
         //get all messages
         ListPendingMessagesRequest requestAllMessages = new ListPendingMessagesRequest();
