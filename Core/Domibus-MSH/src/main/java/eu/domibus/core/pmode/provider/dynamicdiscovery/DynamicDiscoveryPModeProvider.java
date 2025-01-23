@@ -319,7 +319,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     protected void persistAndSignal(Party configurationParty) {
         try {
             // we persist the newly added party so that it can be retrieved on any node
-            persistNewParty(configurationParty);
+            persistDynamicParty(configurationParty);
 
             // make sure the dynamic party is persisted before signaling other nodes (as they'll need to retrieve it from the db);
             // NOTE: Hibernate doesn't "know" that the DynamicParty entity and the Party entity both share the same
@@ -347,17 +347,24 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    protected void persistNewParty(Party newParty) {
+    protected void persistDynamicParty(Party party) {
         Configuration conf = doGetConfiguration(); // from memory
 
-        DynamicParty dynamicParty = new DynamicParty();
-        dynamicParty.setEndpoint(newParty.getEndpoint());
-        dynamicParty.setName(newParty.getName());
-        dynamicParty.setUserName(newParty.getUserName());
-        dynamicParty.setPassword(newParty.getPassword());
-        dynamicParty.setDynamic(newParty.isDynamic());
+        // check if the party already exists in the database
+        DynamicParty dynamicParty = dynamicPartyDao.findDynamicParty(party.getName());
+        if (dynamicParty != null) {
+            LOG.info("Party [{}] already exists in the database. Updating.", party.getName());
+        } else {
+            LOG.info("Creating dynamic party [{}]", party.getName());
+            dynamicParty = new DynamicParty();
+        }
+        dynamicParty.setEndpoint(party.getEndpoint());
+        dynamicParty.setName(party.getName());
+        dynamicParty.setUserName(party.getUserName());
+        dynamicParty.setPassword(party.getPassword());
+        dynamicParty.setDynamic(party.isDynamic());
         dynamicParty.setBusinessProcess(conf.getBusinessProcesses().getEntityId());
-        for (Identifier identifier : newParty.getIdentifiers()) {
+        for (Identifier identifier : party.getIdentifiers()) {
             DynamicIdentifier dynamicIdentifier = new DynamicIdentifier();
             dynamicIdentifier.setPartyId(identifier.getPartyId());
             dynamicIdentifier.setPartyIdType(identifier.getPartyIdType().getEntityId());
@@ -366,25 +373,25 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
 
         for (Process process : conf.getBusinessProcesses().getProcesses()) {
-            process.getInitiatorParties().forEach(party -> {
-                if (party.getName().equals(newParty.getName())) {
+            for (Party iParty : process.getInitiatorParties()) {
+                if (iParty.getName().equals(party.getName())) {
                     DynamicInitiatorParty initiator = new DynamicInitiatorParty();
                     initiator.setProcess(process.getEntityId());
                     initiator.setParty(dynamicParty);
                     dynamicParty.getInitiatorList().add(initiator);
                 }
-            });
-            process.getResponderParties().forEach(party -> {
-                if (party.getName().equals(newParty.getName())) {
+            }
+            for (Party rParty : process.getResponderParties()) {
+                if (rParty.getName().equals(party.getName())) {
                     DynamicResponderParty responder = new DynamicResponderParty();
                     responder.setProcess(process.getEntityId());
                     responder.setParty(dynamicParty);
                     dynamicParty.getResponderList().add(responder);
                 }
-            });
+            }
         }
 
-        dynamicPartyDao.create(dynamicParty);
+        dynamicPartyDao.update(dynamicParty);
     }
 
 
@@ -726,7 +733,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         try {
             // add the dynamic parties to the db:
-            addedParties.forEach(addedParty -> persistNewParty(addedParty));
+            addedParties.forEach(addedParty -> persistDynamicParty(addedParty));
 
         } catch (ConstraintViolationException | DataIntegrityViolationException e) {
             LOG.warn("Could not persist dynamic parties [{}]", dynamicParties, e);
