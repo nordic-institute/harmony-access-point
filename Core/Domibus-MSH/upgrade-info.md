@@ -23,11 +23,28 @@ Release checklist:
                 - Run the appropriate DB migration script (mysql-5.1-to-5.2-upgrade-keys-tools.ddl for MySQL or oracle-5.1-to-5.2-upgrade-keys-tools.ddl for Oracle) to upgrade the primary keys to the new TSID format, for each of the MySQL databases or Oracle schemas:
                     -- Note: Both single tenancy and multitenancy require the same set of steps as defined here, below;
                     -- Note: Step 2 generates a log file upgrade.log in the current folder; to change this, please edit logger.properties file
-                    -- step 1: call UPGRADE_UUID_TO_TSID.PREPARATIONS('<domibus_schema>')
-                    -- step 2 (MySQL only): java -classpath <jdbcdrivers>/mysql-connector-j-8.0.32.jar:hypersistence-tsid-2.1.1.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:mysql://db_ip:db_port/domibus_schema> <db_user> <db_password>
-                    -- step 2 (Oracle only): java -Djava.util.logging.config.file=<path_to_logger.properties> -classpath <jdbcdrivers>/ojdbc8-21.1.0.0.jar:hypersistence-tsid-2.1.1.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:oracle:thin:@//db_ip:db_port/service> <db_user> <db_password>
-                    -- step 3: call UPGRADE_UUID_TO_TSID.FINALIZE('<domibus_schema>')
-                    -- step 4: When you are sure Domibus 5.2 is working well with the new data you can remove the database tables and procedures that were created for this upgrade; call UPGRADE_UUID_TO_TSID.CLEANUP('<domibus_schema>')
+                    -- Warning: Step 4 cannot be undone (debugging possible problems related to the database upgrade would be difficult without the tables being cleaned up)
+                    -- Warning: (Oracle-partitioned only) Step 1 clones partitioned tables and then drops them: partitions will be initially lost but will be recreated later in step 3
+                    -- step 1:
+                        --  (MySQL only): call UPGRADE_UUID_TO_TSID_PREPARATIONS('<db_name>')
+                        --  (Oracle only): call UPGRADE_UUID_TO_TSID.PREPARATIONS('<db_user>')
+                    -- step 2:
+                        -- download the latest domibus-sql distribution JAR under the <path_to_domibus_sql_distributions> location and rename the file as domibus-sql-distribution.jar
+                        -- extract the logger.properties under the <path_to_logger_properties> location
+                                --  (Windows only): jar xfv <path_to_domibus_sql_distributions>\domibus-sql-distribution.jar logger.properties
+                                --  (Linux only): jar xfv <path_to_domibus_sql_distributions>/domibus-sql-distribution.jar logger.properties
+                        --  (MySQL only):
+                                --  (Windows only): java -Djava.util.logging.config.file=<path_to_logger_properties>\logger.properties -classpath <path_to_domibus_sql_distributions>\domibus-sql-distribution.jar;<path_to_jdbcdrivers>\mysql-connector-j-8.0.32.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:mysql://db_ip:db_port/db_name> <db_user> <db_password>
+                                --  (Linux only): java -Djava.util.logging.config.file=<path_to_logger_properties>/logger.properties -classpath <path_to_domibus_sql_distributions>/domibus-sql-distribution.jar:<path_to_jdbcdrivers>/mysql-connector-j-8.0.32.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:mysql://db_ip:db_port/db_name> <db_user> <db_password>
+                        --  (Oracle only): 
+                                --  (Windows only): java -Djava.util.logging.config.file=<path_to_logger_properties>\logger.properties -classpath <path_to_domibus_sql_distributions>\domibus-sql-distribution.jar;<path_to_jdbcdrivers>\ojdbc8-21.1.0.0.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:oracle:thin:@//db_ip:db_port/service> <db_user> <db_password>
+                                --  (Linux only): java -Djava.util.logging.config.file=<path_to_logger_properties>/logger.properties -classpath <path_to_domibus_sql_distributions>/domibus-sql-distribution.jar:<path_to_jdbcdrivers>/ojdbc8-21.1.0.0.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:oracle:thin:@//db_ip:db_port/service> <db_user> <db_password>
+                    -- step 3:
+                        --  (MySQL only): call UPGRADE_UUID_TO_TSID_FINALIZE('<db_name>')
+                        --  (Oracle only): call UPGRADE_UUID_TO_TSID.FINALIZE('<db_user>')
+                    -- step 4: when you are sure Domibus 5.2 is working well with the new data you can remove the database tables and procedures that were created for this upgrade
+                        --  (MySQL only): call UPGRADE_UUID_TO_TSID_CLEANUP('<db_name>')
+                        --  (Oracle only): call UPGRADE_UUID_TO_TSID.CLEANUP('<db_user>')
                 - In all eDeliveryAS4Policy xml files, the hardcoded algorithm suite name defined in AsymmetricBinding/Policy/AlgorithSuite/ (e.g Basic128GCMSha256MgfSha256) was replaced with the placeholder: ${algorithmSuitePlaceholder} which will be automatically replaced in code according to the security setup
                 - Replace/update all policy files that have the AsymmetricBinding/Policy/AlgorithSuite tag defined(e.g. eDeliveryAS4Policy.xml, eDeliveryAS4Policy_BST.xml, eDeliveryAS4Policy_BST_PKIP.xml,eDeliveryAS4Policy_IS.xml, signOnly.xml etc.) to accomodate this change
                 The policy xml config files can be found in the Domibus distribution inside the file domibus-msh-distribution-5.1.1-application_server_name-configuration.zip under the folder /policies or inside the file domibus-msh-distribution-5.1.1-application_server_name-full.zip under the folder domibus/conf/domibus/policies
