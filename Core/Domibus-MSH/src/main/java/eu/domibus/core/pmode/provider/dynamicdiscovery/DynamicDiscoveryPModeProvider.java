@@ -32,10 +32,8 @@ import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.neethi.Policy;
-import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -607,14 +605,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         if (party != null) {
             LOG.debug("Party [{}] exists in the in-memory Pmode", party.getName());
 
-            // update existing PMode party with latest values for address and type
             final Identifier partyIdentifier = new Identifier();
             partyIdentifier.setPartyId(name);
             partyIdentifier.setPartyIdType(partyIdType);
 
             party.setIdentifiers(Arrays.asList(partyIdentifier));
             party.setEndpoint(newEndpoint);
-
+            party.setDynamic(true);
             party.setModificationTime(new Date());
 
             return party;
@@ -650,6 +647,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             return;
         }
 
+        DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+
         LOG.debug("[{}] dynamic parties to be re-added after updating the pmode", dynamicParties.size());
 
         // add the dynamic parties to the in-memory pmode:
@@ -657,14 +656,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 .map(dynamicParty -> addDynamicParty(dynamicParty))
                 .collect(Collectors.toList());
 
-        try {
-            final Configuration conf = doGetConfiguration(); // from memory
-            // add the dynamic parties to the db:
-            addedParties.forEach(addedParty -> dynamicPartyDao.persistDynamicParty(conf, addedParty));
-
-        } catch (ConstraintViolationException | DataIntegrityViolationException e) {
-            LOG.warn("Could not persist dynamic parties [{}]", dynamicParties, e);
-        }
+        final Configuration conf = doGetConfiguration(); // from memory
+        // add the dynamic parties to the db:
+        addedParties.forEach(addedParty -> dynamicPartyDao.persistDynamicParty(conf, addedParty));
     }
 
 

@@ -1,5 +1,6 @@
 package eu.domibus.core.party;
 
+import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.common.model.parties.*;
@@ -12,6 +13,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.NoRollbackRuleAttribute;
 
 import javax.persistence.PersistenceException;
 import javax.persistence.Query;
@@ -36,8 +38,7 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
 
     @Transactional
     public List<DynamicParty> findDynamicParties() {
-        final TypedQuery<DynamicParty> query = em.createNamedQuery("DynamicParty.findByName", DynamicParty.class);
-        query.setParameter("NAME", null);
+        final TypedQuery<DynamicParty> query = em.createNamedQuery("DynamicParty.findAll", DynamicParty.class);
 
         List<DynamicParty> parties = query.getResultList();
         parties.forEach(party -> loadDynamicParty(party));
@@ -46,7 +47,15 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
 
     @Transactional
     public DynamicParty findDynamicParty(String partyName) {
-        final TypedQuery<DynamicParty> query = em.createNamedQuery("DynamicParty.findByName", DynamicParty.class);
+        return getResultsOfQuery("DynamicParty.findByName", partyName);
+    }
+
+    private DynamicParty findAnyByName(String partyName) {
+        return getResultsOfQuery("DynamicParty.findAnyByName", partyName);
+    }
+
+    private DynamicParty getResultsOfQuery(String queryName, String partyName) {
+        final TypedQuery<DynamicParty> query = em.createNamedQuery(queryName, DynamicParty.class);
         query.setParameter("NAME", partyName);
 
         List<DynamicParty> parties = query.getResultList();
@@ -86,15 +95,15 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
     }
 
     // new transaction intentionally so that we avoid silent rollback of broader encompassing transaction because of DataIntegrityViolationException
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+//    @Transactional(propagation = Propagation.REQUIRES_NEW)
+//    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = {PersistenceException.class, DataIntegrityViolationException.class})
+    @Transactional
     public void persistDynamicParty(Configuration configuration, Party party) {
         // check if the party already exists in the database: this can happen if the dynamic discovery was triggered due to the change of the endpoint
-        DynamicParty dynamicParty = findDynamicParty(party.getName());
+        DynamicParty dynamicParty = findAnyByName(party.getName());
         if (dynamicParty != null) {
             LOG.info("Party [{}] already exists in the database. Updating.", party.getName());
             dynamicParty.getIdentifiers().clear();
-//            dynamicParty.getInitiatorList().clear();
-//            dynamicParty.getResponderList().clear();
         } else {
             LOG.info("Creating dynamic party [{}]", party.getName());
             dynamicParty = new DynamicParty();
@@ -107,30 +116,32 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         dynamicParty.setBusinessProcess(configuration.getBusinessProcesses().getEntityId());
 
         for (Identifier identifier : party.getIdentifiers()) {
-            DynamicIdentifier dynamicIdentifier = new DynamicIdentifier();
-            dynamicIdentifier.setPartyId(identifier.getPartyId());
-            dynamicIdentifier.setPartyIdType(identifier.getPartyIdType().getEntityId());
-            dynamicIdentifier.setPartyIdTypeValue(identifier.getPartyIdType().getValue());
-            dynamicParty.getIdentifiers().add(dynamicIdentifier);
+//            if(dynamicParty.getIdentifiers().stream().noneMatch(i -> i.getPartyId().equals(identifier.getPartyId()))) {
+                DynamicIdentifier id = new DynamicIdentifier();
+                id.setPartyId(identifier.getPartyId());
+                id.setPartyIdType(identifier.getPartyIdType().getEntityId());
+                id.setPartyIdTypeValue(identifier.getPartyIdType().getValue());
+                dynamicParty.getIdentifiers().add(id);
+//            }
         }
 
         for (Process process : configuration.getBusinessProcesses().getProcesses()) {
             for (Party iParty : process.getInitiatorParties()) {
                 if (iParty.getName().equals(party.getName())) {
-                    DynamicInitiatorParty initiator = new DynamicInitiatorParty();
-                    initiator.setProcess(process.getEntityId());
-                    initiator.setParty(dynamicParty);
-                    if(dynamicParty.getInitiatorList().stream().noneMatch(p -> p.getProcess().equals(initiator.getProcess()))) {
+                    if (dynamicParty.getInitiatorList().stream().noneMatch(p -> p.getProcess().equals(process.getEntityId()))) {
+                        DynamicInitiatorParty initiator = new DynamicInitiatorParty();
+                        initiator.setProcess(process.getEntityId());
+                        initiator.setParty(dynamicParty);
                         dynamicParty.getInitiatorList().add(initiator);
                     }
                 }
             }
             for (Party rParty : process.getResponderParties()) {
                 if (rParty.getName().equals(party.getName())) {
-                    DynamicResponderParty responder = new DynamicResponderParty();
-                    responder.setProcess(process.getEntityId());
-                    responder.setParty(dynamicParty);
-                    if(dynamicParty.getResponderList().stream().noneMatch(p -> p.getProcess().equals(responder.getProcess()))) {
+                    if (dynamicParty.getResponderList().stream().noneMatch(p -> p.getProcess().equals(process.getEntityId()))) {
+                        DynamicResponderParty responder = new DynamicResponderParty();
+                        responder.setProcess(process.getEntityId());
+                        responder.setParty(dynamicParty);
                         dynamicParty.getResponderList().add(responder);
                     }
                 }
