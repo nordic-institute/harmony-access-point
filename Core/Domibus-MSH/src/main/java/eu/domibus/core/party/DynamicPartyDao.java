@@ -1,6 +1,5 @@
 package eu.domibus.core.party;
 
-import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.common.model.parties.*;
@@ -11,9 +10,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.interceptor.NoRollbackRuleAttribute;
 
 import javax.persistence.PersistenceException;
 import javax.persistence.Query;
@@ -94,19 +91,16 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         partyIdType.setEntityId(dynamicPartyIdType.getEntityId());
     }
 
-    // new transaction intentionally so that we avoid silent rollback of broader encompassing transaction because of DataIntegrityViolationException
-//    @Transactional(propagation = Propagation.REQUIRES_NEW)
-//    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = {PersistenceException.class, DataIntegrityViolationException.class})
-    @Transactional
+    @Transactional(noRollbackFor = {PersistenceException.class, DataIntegrityViolationException.class})
     public void persistDynamicParty(Configuration configuration, Party party) {
         // check if the party already exists in the database: this can happen if the dynamic discovery was triggered due to the change of the endpoint
         DynamicParty dynamicParty = findAnyByName(party.getName());
-        if (dynamicParty != null) {
-            LOG.info("Party [{}] already exists in the database. Updating.", party.getName());
-            dynamicParty.getIdentifiers().clear();
-        } else {
+        if (dynamicParty == null) {
             LOG.info("Creating dynamic party [{}]", party.getName());
             dynamicParty = new DynamicParty();
+        } else {
+            LOG.info("Party [{}] already exists in the database. Updating.", party.getName());
+            dynamicParty.getIdentifiers().clear();
         }
         dynamicParty.setEndpoint(party.getEndpoint());
         dynamicParty.setName(party.getName());
@@ -116,7 +110,7 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         dynamicParty.setBusinessProcess(configuration.getBusinessProcesses().getEntityId());
 
         for (Identifier identifier : party.getIdentifiers()) {
-//            if(dynamicParty.getIdentifiers().stream().noneMatch(i -> i.getPartyId().equals(identifier.getPartyId()))) {
+//            if (dynamicParty.getIdentifiers().stream().noneMatch(i -> i.getPartyId().equals(identifier.getPartyId()))) {
                 DynamicIdentifier id = new DynamicIdentifier();
                 id.setPartyId(identifier.getPartyId());
                 id.setPartyIdType(identifier.getPartyIdType().getEntityId());
