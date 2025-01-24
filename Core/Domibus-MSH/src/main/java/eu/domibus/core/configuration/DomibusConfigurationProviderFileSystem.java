@@ -221,7 +221,7 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
             case CURRENT_LOCATION_CONTAINING_PATTERN:
                 return "/*" + searchTerm + "*";
             default:
-                throw new IllegalArgumentException("Unexpected search strategy: " + searchStrategy);
+                throw new DomibusCoreException("Unrecognized search strategy " + searchStrategy);
         }
     }
 
