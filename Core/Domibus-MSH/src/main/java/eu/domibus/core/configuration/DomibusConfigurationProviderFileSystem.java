@@ -211,13 +211,18 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
     }
 
     protected String getFilePattern(SearchStrategy searchStrategy, String searchTerm) {
-        if (SearchStrategy.RECURSIVE == searchStrategy) {
-            return "/**/*" + searchTerm + "*";
+        switch (searchStrategy) {
+            case RECURSIVE_ENDING_WITH_PATTERN:
+                return "/**/*" + searchTerm;
+            case CURRENT_LOCATION_ENDING_WITH_PATTERN:
+                return "/*" + searchTerm;
+            case RECURSIVE_CONTAINING_PATTERN:
+                return "/**/*" + searchTerm + "*";
+            case CURRENT_LOCATION_CONTAINING_PATTERN:
+                return "/*" + searchTerm + "*";
+            default:
+                throw new IllegalArgumentException("Unexpected search strategy: " + searchStrategy);
         }
-        if (SearchStrategy.CURRENT_LOCATION == searchStrategy) {
-            return "/*" + searchTerm + "*";
-        }
-        throw new DomibusCoreException("Unrecognized search strategy " + searchStrategy);
     }
 
     protected boolean containsPattern(String absolutePath, List<String> patterns) {

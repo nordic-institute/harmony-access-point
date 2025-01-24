@@ -164,7 +164,7 @@ public class DomibusApplicationInitializerHelper {
         final List<DomibusResource> pluginJars = domibusConfigurationProvider.findFiles(
                 pluginsLocation,
                 ".jar",
-                SearchStrategy.CURRENT_LOCATION,
+                SearchStrategy.CURRENT_LOCATION_ENDING_WITH_PATTERN,
                 new ArrayList<>(),
                 DomibusResourceType.DOMIBUS_PLUGIN_JAR_FILE);
         for (DomibusResource pluginJar : pluginJars) {
@@ -176,7 +176,7 @@ public class DomibusApplicationInitializerHelper {
         final List<DomibusResource> extensionJars = domibusConfigurationProvider.findFiles(
                 extensionsLocation,
                 ".jar",
-                SearchStrategy.CURRENT_LOCATION,
+                SearchStrategy.CURRENT_LOCATION_ENDING_WITH_PATTERN,
                 new ArrayList<>(),
                 DomibusResourceType.DOMIBUS_EXTENSION_JAR_FILE);
         for (DomibusResource extensionJar : extensionJars) {
@@ -218,7 +218,7 @@ public class DomibusApplicationInitializerHelper {
         final List<DomibusResource> ehcacheFiles = domibusConfigurationProvider.findFiles(
                 pluginsLocation,
                 "-plugin-ehcache.xml",
-                SearchStrategy.CURRENT_LOCATION,
+                SearchStrategy.CURRENT_LOCATION_ENDING_WITH_PATTERN,
                 new ArrayList<>(),
                 DomibusResourceType.DOMIBUS_PLUGIN_EH_CACHE_FILE);
         for (DomibusResource pluginEhcacheFile : ehcacheFiles) {
