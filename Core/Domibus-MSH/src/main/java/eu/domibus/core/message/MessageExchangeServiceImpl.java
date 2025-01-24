@@ -312,10 +312,11 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                 result.put(mpcQualifiedName, legConfigurationsPerMpc);
             }
 
-            boolean isUnique = legConfigurationsPerMpc.stream().noneMatch(existingLeg ->
-                    existingLeg.getDefaultMpc().getQualifiedName().equals(mpcQualifiedName) &&
-                            existingLeg.getSecurity().getSecurityProfile().equals(legConfiguration.getSecurity().getSecurityProfile())
-            );
+            boolean isUnique = legConfigurationsPerMpc.stream()
+                    .noneMatch(existingLeg ->
+                            StringUtils.equalsIgnoreCase(existingLeg.getDefaultMpc().getQualifiedName(), mpcQualifiedName) &&
+                                    StringUtils.equalsIgnoreCase(existingLeg.getSecurity().getSecurityProfile(), legConfiguration.getSecurity().getSecurityProfile())
+                    );
             if (isUnique) {
                 legConfigurationsPerMpc.add(legConfiguration);
             }
