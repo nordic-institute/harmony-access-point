@@ -91,7 +91,7 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         partyIdType.setEntityId(dynamicPartyIdType.getEntityId());
     }
 
-    @Transactional(noRollbackFor = {PersistenceException.class, DataIntegrityViolationException.class})
+    @Transactional
     public void persistDynamicParty(Configuration configuration, Party party) {
         // check if the party already exists in the database: this can happen if the dynamic discovery was triggered due to the change of the endpoint
         DynamicParty dynamicParty = findAnyByName(party.getName());
@@ -110,13 +110,11 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         dynamicParty.setBusinessProcess(configuration.getBusinessProcesses().getEntityId());
 
         for (Identifier identifier : party.getIdentifiers()) {
-//            if (dynamicParty.getIdentifiers().stream().noneMatch(i -> i.getPartyId().equals(identifier.getPartyId()))) {
-                DynamicIdentifier id = new DynamicIdentifier();
-                id.setPartyId(identifier.getPartyId());
-                id.setPartyIdType(identifier.getPartyIdType().getEntityId());
-                id.setPartyIdTypeValue(identifier.getPartyIdType().getValue());
-                dynamicParty.getIdentifiers().add(id);
-//            }
+            DynamicIdentifier id = new DynamicIdentifier();
+            id.setPartyId(identifier.getPartyId());
+            id.setPartyIdType(identifier.getPartyIdType().getEntityId());
+            id.setPartyIdTypeValue(identifier.getPartyIdType().getValue());
+            dynamicParty.getIdentifiers().add(id);
         }
 
         for (Process process : configuration.getBusinessProcesses().getProcesses()) {
