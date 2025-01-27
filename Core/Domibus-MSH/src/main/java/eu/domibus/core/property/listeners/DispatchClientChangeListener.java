@@ -61,7 +61,8 @@ public class DispatchClientChangeListener implements DomibusPropertyChangeListen
 
     protected boolean isSecurityProfileProperty(String propertyName) {
         return StringUtils.contains(propertyName, "domibus.security.profile") // security profile property
+                || StringUtils.contains(propertyName, "domibus.security.key") // change in alias
                 || StringUtils.contains(propertyName, "domibus.security.signature") // default security profile property
-                || StringUtils.contains(propertyName, "domibus.security.signature"); // default security profile property
+                || StringUtils.contains(propertyName, "domibus.security.encryption"); // default security profile property
     }
 }
