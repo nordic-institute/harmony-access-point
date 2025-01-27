@@ -682,7 +682,7 @@ public class DomainSchedulerFactoryConfiguration {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public CronTriggerFactoryBean dynamicDiscoveryCertificatesCleanupJobTrigger() {
+    public CronTriggerFactoryBean dynamicDiscoveryPartiesCleanupJobTrigger() {
         if (domainContextProvider.getCurrentDomainSafely() == null ) {
             return null;
         }
