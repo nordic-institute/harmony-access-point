@@ -35,10 +35,12 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.naming.InvalidNameException;
+import javax.persistence.PersistenceException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -673,8 +675,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 .collect(Collectors.toList());
 
         final Configuration conf = doGetConfiguration(); // from memory
-        // add the dynamic parties to the db:
-        addedParties.forEach(addedParty -> dynamicPartyDao.persistDynamicParty(conf, addedParty));
+        try {
+            // add the dynamic parties to the db:
+            addedParties.forEach(addedParty -> dynamicPartyDao.persistDynamicParty(conf, addedParty));
+        } catch (PersistenceException | DataIntegrityViolationException e) {
+            LOG.warn("Could not persist dynamic parties [{}]", dynamicParties, e);
+        }
     }
 
 
