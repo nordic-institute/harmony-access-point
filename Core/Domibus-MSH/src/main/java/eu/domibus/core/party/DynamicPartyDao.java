@@ -102,6 +102,7 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
             LOG.info("Party [{}] already exists in the database. Updating.", party.getName());
             dynamicParty.getIdentifiers().clear();
         }
+
         dynamicParty.setEndpoint(party.getEndpoint());
         dynamicParty.setName(party.getName());
         dynamicParty.setUserName(party.getUserName());
@@ -109,35 +110,11 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         dynamicParty.setDynamic(party.isDynamic());
         dynamicParty.setBusinessProcess(configuration.getBusinessProcesses().getEntityId());
 
-        for (Identifier identifier : party.getIdentifiers()) {
-            DynamicIdentifier id = new DynamicIdentifier();
-            id.setPartyId(identifier.getPartyId());
-            id.setPartyIdType(identifier.getPartyIdType().getEntityId());
-            id.setPartyIdTypeValue(identifier.getPartyIdType().getValue());
-            dynamicParty.getIdentifiers().add(id);
-        }
+        addIdentifiers(party, dynamicParty);
 
         for (Process process : configuration.getBusinessProcesses().getProcesses()) {
-            for (Party iParty : process.getInitiatorParties()) {
-                if (iParty.getName().equals(party.getName())) {
-                    if (dynamicParty.getInitiatorList().stream().noneMatch(p -> p.getProcess().equals(process.getEntityId()))) {
-                        DynamicInitiatorParty initiator = new DynamicInitiatorParty();
-                        initiator.setProcess(process.getEntityId());
-                        initiator.setParty(dynamicParty);
-                        dynamicParty.getInitiatorList().add(initiator);
-                    }
-                }
-            }
-            for (Party rParty : process.getResponderParties()) {
-                if (rParty.getName().equals(party.getName())) {
-                    if (dynamicParty.getResponderList().stream().noneMatch(p -> p.getProcess().equals(process.getEntityId()))) {
-                        DynamicResponderParty responder = new DynamicResponderParty();
-                        responder.setProcess(process.getEntityId());
-                        responder.setParty(dynamicParty);
-                        dynamicParty.getResponderList().add(responder);
-                    }
-                }
-            }
+            addInitiatorParties(party, dynamicParty, process);
+            addResponderParties(party, dynamicParty, process);
         }
 
         try {
@@ -148,20 +125,67 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
             flush();
         } catch (PersistenceException | DataIntegrityViolationException e) {
             // ignore the exception only if the unique constraint was violated; throw in other cases
-            if (e.getCause() instanceof ConstraintViolationException) {
-                final String constraintName = ((ConstraintViolationException) e.getCause()).getConstraintName();
+            if (!isUniquePartyConstraintException(party, e)) {
+                throw e;
+            }
+        }
+    }
 
-                // possible unique constraint names:
-                // - test_domain1.uk_pm_party_name_INDEX_A (in h2)
-                // - TB_PM_PARTY.UK_PM_PARTY_NAME (in mysql)
-                // (TB_PM_PARTY_IDENTIFIER doesn't have a unique constraint for now)
-                if (StringUtils.containsIgnoreCase(constraintName, ".UK")) {
-                    LOG.warn("Could not persist party [{}] because it is already saved.", party.getName(), e);
-                    return;
+    private static void addIdentifiers(Party party, DynamicParty dynamicParty) {
+        for (Identifier identifier : party.getIdentifiers()) {
+            DynamicIdentifier id = new DynamicIdentifier();
+            id.setPartyId(identifier.getPartyId());
+            id.setPartyIdType(identifier.getPartyIdType().getEntityId());
+            id.setPartyIdTypeValue(identifier.getPartyIdType().getValue());
+            dynamicParty.getIdentifiers().add(id);
+        }
+    }
+
+    private static boolean isUniquePartyConstraintException(Party party, RuntimeException e) {
+        if (e.getCause() instanceof ConstraintViolationException) {
+            final String constraintName = ((ConstraintViolationException) e.getCause()).getConstraintName();
+
+            // possible unique constraint names:
+            // - test_domain1.uk_pm_party_name_INDEX_A (in h2)
+            // - TB_PM_PARTY.UK_PM_PARTY_NAME (in mysql)
+            // (TB_PM_PARTY_IDENTIFIER doesn't have a unique constraint for now)
+            if (StringUtils.containsIgnoreCase(constraintName, ".UK")) {
+                LOG.warn("Could not persist party [{}] because it is already saved.", party.getName(), e);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void addResponderParties(Party party, DynamicParty dynamicParty, Process process) {
+        for (Party rParty : process.getResponderParties()) {
+            if (rParty.getName().equals(party.getName())) {
+                if (dynamicParty.getResponderList().stream().noneMatch(p -> p.getProcess().equals(process.getEntityId()))) {
+                    LOG.debug("Adding responder party [{}] for process [{}]", party.getName(), process.getName());
+                    DynamicResponderParty responder = new DynamicResponderParty();
+                    responder.setProcess(process.getEntityId());
+                    responder.setParty(dynamicParty);
+                    dynamicParty.getResponderList().add(responder);
+                } else {
+                    LOG.debug("Responder party [{}] already exists for process [{}]", party.getName(), process.getName());
                 }
             }
+        }
+    }
 
-            throw e;
+    private static void addInitiatorParties(Party party, DynamicParty dynamicParty, Process process) {
+        for (Party iParty : process.getInitiatorParties()) {
+            if (iParty.getName().equals(party.getName())) {
+                if (dynamicParty.getInitiatorList().stream().noneMatch(p -> p.getProcess().equals(process.getEntityId()))) {
+                    LOG.debug("Adding initiator party [{}] for process [{}]", party.getName(), process.getName());
+                    DynamicInitiatorParty initiator = new DynamicInitiatorParty();
+                    initiator.setProcess(process.getEntityId());
+                    initiator.setParty(dynamicParty);
+                    dynamicParty.getInitiatorList().add(initiator);
+                } else {
+                    LOG.debug("Initiator party [{}] already exists for process [{}]", party.getName(), process.getName());
+                }
+            }
         }
     }
 }
