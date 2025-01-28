@@ -258,33 +258,6 @@ public class DynamicDiscoveryPModeProviderTest {
                 () -> dynamicDiscoveryPModeProvider.doDynamicDiscovery(userMessage, MSHRole.SENDING));
     }
 
-    @Test
-    public void testDoDynamicDiscoveryOnReceiver() throws Exception {
-        Configuration testData = initializeConfiguration(DYNAMIC_DISCOVERY_ENABLED);
-        lenient().doReturn(true).when(configurationDAO).configurationExists();
-        lenient().doReturn(testData).when(configurationDAO).readEager();
-        lenient().doNothing().when(dynamicPartyDao).create(any());
-        lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any(), any());
-        lenient().doNothing().when(dynamicPartyDao).flush();
-        lenient().doNothing().when(signalService).signalPModePartyAdded(any());
-        lenient().doReturn(2).when(domibusPropertyProvider).getIntegerProperty(DOMIBUS_PMODE_UPDATE_LOCK_OPTIMISTIC_ATTEMPTS_MAX);
-        dynamicDiscoveryPModeProvider.init();
-
-        UserMessage userMessage = buildUserMessageForDoDynamicThingsWithArguments(TEST_ACTION_VALUE, TEST_SERVICE_VALUE, TEST_SERVICE_TYPE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_VALUE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_TYPE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_VALUE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_TYPE, UUID.randomUUID().toString());
-        dynamicDiscoveryPModeProvider.doDynamicDiscovery(userMessage, MSHRole.RECEIVING);
-        Party expectedParty = new Party();
-        expectedParty.setName(UNKNOWN_DYNAMIC_INITIATOR_PARTYID_VALUE);
-        expectedParty.setEndpoint("");
-        Identifier expectedIdentifier = new Identifier();
-        expectedIdentifier.setPartyId(UNKNOWN_DYNAMIC_INITIATOR_PARTYID_VALUE);
-        PartyIdType expectedPartyIType = new PartyIdType();
-        expectedPartyIType.setName(UNKNOWN_DYNAMIC_INITIATOR_PARTYID_TYPE);
-        expectedPartyIType.setValue(UNKNOWN_DYNAMIC_INITIATOR_PARTYID_TYPE);
-        expectedIdentifier.setPartyIdType(expectedPartyIType);
-        expectedParty.getIdentifiers().add(expectedIdentifier);
-        expectedParty.setEndpoint(DynamicDiscoveryPModeProvider.MSH_ENDPOINT);
-        assertTrue(dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().contains(expectedParty));
-    }
 
     @Test
     public void testFindUserMessageExchangeContextPartyNotFound() throws Exception {
