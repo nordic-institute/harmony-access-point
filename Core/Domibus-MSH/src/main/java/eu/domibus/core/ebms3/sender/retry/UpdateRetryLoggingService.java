@@ -217,7 +217,7 @@ public class UpdateRetryLoggingService {
                 userMessage.getPartyInfo().getFromParty(), userMessage.getPartyInfo().getToParty());
         if (NotificationStatus.REQUIRED.equals(notificationStatus.getStatus())) {
             LOG.info("Notifying backend for message failure");
-            backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog);
+            backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog, userMessageLog.getAsyncNotificationOverride());
         }
 
         userMessageLogService.setMessageAsSendFailure(userMessage, userMessageLog);
@@ -250,7 +250,7 @@ public class UpdateRetryLoggingService {
     }
 
     public void saveAndNotify(UserMessage userMessage, MessageStatus messageStatus, UserMessageLog userMessageLog) {
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, messageStatus, new Timestamp(System.currentTimeMillis()));
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, messageStatus, new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
         userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(messageStatus));
         LOG.debug("Updating status to [{}]", userMessageLog.getMessageStatus());
         userMessageLogDao.update(userMessageLog);

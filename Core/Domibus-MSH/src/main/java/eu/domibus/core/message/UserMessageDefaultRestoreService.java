@@ -107,12 +107,14 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
 
         final MessageStatusEntity newMessageStatus = messageExchangeService.retrieveMessageRestoreStatus(messageId, userMessage.getMshRole().getRole());
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, newMessageStatus.getMessageStatus(), new Timestamp(System.currentTimeMillis()));
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, newMessageStatus.getMessageStatus(), new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
         userMessageLog.setMessageStatus(newMessageStatus);
         final Date currentDate = new Date();
         userMessageLog.setRestored(currentDate);
         userMessageLog.setFailed(null);
         userMessageLog.setNextAttempt(currentDate);
+
+
 
         Integer newMaxAttempts = computeNewMaxAttempts(userMessageLog);
         LOG.debug("Increasing the max attempts for message [{}] from [{}] to [{}]", messageId, userMessageLog.getSendAttemptsMax(), newMaxAttempts);

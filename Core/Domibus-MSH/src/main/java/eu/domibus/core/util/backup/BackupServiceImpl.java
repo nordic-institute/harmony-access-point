@@ -148,7 +148,7 @@ public class BackupServiceImpl implements BackupService {
         final List<DomibusResource> backupFilesAlreadyPresent = domibusConfigurationProvider.findFiles(
                 backupFileLocation,
                 backupFileName,
-                SearchStrategy.CURRENT_LOCATION,
+                SearchStrategy.CURRENT_LOCATION_CONTAINING_PATTERN,
                 new ArrayList<>(),
                 "backup files");
         if (CollectionUtils.isEmpty(backupFilesAlreadyPresent)) {

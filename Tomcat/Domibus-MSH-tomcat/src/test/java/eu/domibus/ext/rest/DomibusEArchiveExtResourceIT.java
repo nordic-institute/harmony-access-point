@@ -112,6 +112,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     EArchiveBatchEntity batch1;
     EArchiveBatchEntity batch2;
     EArchiveBatchEntity batch3;
+    EArchiveBatchEntity batch4;
     UserMessageLog uml1;
     UserMessageLog uml2;
     UserMessageLog uml3;
@@ -120,6 +121,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     UserMessageLog uml6;
     UserMessageLog uml7NotArchived;
     UserMessageLog uml8NotArchived;
+    UserMessageLog uml9;
     private Object savedJmsManager;
 
     @BeforeEach
@@ -138,6 +140,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
         uml6 = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate);
         uml7NotArchived = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate);
         uml8NotArchived = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate);
+        uml9 = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate);
 
         batch1 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
                 "test_" + UUID.randomUUID(),
@@ -148,10 +151,22 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
                 uml3.getEntityId(),
                 1,
                 "/tmp/batch"));
+
+        batch4 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+                "test_" + UUID.randomUUID(),
+                EArchiveRequestType.CONTINUOUS,
+                EArchiveBatchStatus.FAILED,
+                DateUtils.addDays(currentDate, -30),
+                uml9.getEntityId(),
+                uml9.getEntityId(),
+                1,
+                "/tmp/batch"));
         eArchiveBatchUserMessageDao.create(batch1, Arrays.asList(
                 new EArchiveBatchUserMessage(uml1.getEntityId(), uml1.getUserMessage().getMessageId()),
                 new EArchiveBatchUserMessage(uml2.getEntityId(), uml2.getUserMessage().getMessageId()),
                 new EArchiveBatchUserMessage(uml3.getEntityId(), uml3.getUserMessage().getMessageId())));
+        eArchiveBatchUserMessageDao.create(batch4, List.of(
+                new EArchiveBatchUserMessage(uml9.getEntityId(), uml9.getUserMessage().getMessageId())));
 
         batch2 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
                 "test_" + UUID.randomUUID(),
@@ -323,10 +338,33 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertTrue(StringUtils.contains(content, batch1.getBatchId()) && StringUtils.contains(content, "ARCHIVED"));
+        Assertions.assertTrue(StringUtils.contains(content, batch1.getBatchId()) && StringUtils.contains(content, "DELETED"));
         EArchiveBatchEntity eArchiveBatchByBatchId = eArchiveBatchDao.findEArchiveBatchByBatchId(batch1.getBatchId());
 
         eArchiveListener.onMessage(getActiveMQTextMessage("default", eArchiveBatchByBatchId.getEntityId() + "", eArchiveBatchByBatchId.getBatchId(), "ARCHIVED"));
+    }
+
+    @Test
+    @Transactional
+    void testClose_ARCHIVED_DELETED() throws Exception {
+        domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB, "true");
+        // when
+        MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_BATCH_CLOSE, batch4.getBatchId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrf())
+                        .param("status", "ARCHIVED")
+                        .param("message", "close")
+                )
+                .andExpect(status().is2xxSuccessful())
+                .andReturn();
+        // then
+        String content = result.getResponse().getContentAsString();
+        Assertions.assertTrue(StringUtils.contains(content, batch4.getBatchId()) && StringUtils.contains(content, "ARCHIVED"));
+        EArchiveBatchEntity eArchiveBatchByBatchId = eArchiveBatchDao.findEArchiveBatchByBatchId(batch4.getBatchId());
+
+        assertNull(eArchiveBatchByBatchId);
+
+        domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB, "false");
     }
 
     @Test
@@ -356,7 +394,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
         String content = result.getResponse().getContentAsString();
         NotArchivedMessagesResultDTO response = objectMapper.readValue(content, NotArchivedMessagesResultDTO.class);
 
-        assertEquals(8L, response.getMessages().size());
+        assertEquals(9L, response.getMessages().size());
     }
 
     @Test

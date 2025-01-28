@@ -5,11 +5,11 @@ import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -34,7 +34,6 @@ import java.io.IOException;
 import java.util.Optional;
 
 import static com.codahale.metrics.MetricRegistry.name;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES;
 
 /**
  * Common behaviour for handling incoming AS4 messages
@@ -46,7 +45,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractIncomingMessageHandler.class);
 
-    private static final String INCOMING_TEST_MESSAGE ="incoming-test-message";
+    private static final String INCOMING_TEST_MESSAGE = "incoming-test-message";
 
     @Autowired
     protected BackendNotificationService backendNotificationService;
@@ -70,7 +69,10 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
     protected MetricRegistry metricRegistry;
 
     @Autowired
-    protected SecurityProfileService securityProfileService;
+    protected SecurityProfileProvider securityProfileProvider;
+
+    @Autowired
+    protected DomainContextProvider domainContextProvider;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -90,14 +92,14 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
         boolean testMessage = userMessage.isTestMessage();
-        if(testMessage) {
+        if (testMessage) {
             String finalPmodeKey = pmodeKey;
             try {
                 return metricRegistry.timer(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "timer")).time(
                         () -> {
                             com.codahale.metrics.Counter testMessageCounter = null;
                             try {
-                                testMessageCounter= metricRegistry.counter(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "counter"));
+                                testMessageCounter = metricRegistry.counter(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "counter"));
                                 testMessageCounter.inc();
                                 return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, finalPmodeKey, userMessage, true);
                             } finally {
@@ -107,7 +109,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
                 );
             } catch (RuntimeException e) {
                 throw e;
-            } catch (Exception e){
+            } catch (Exception e) {
                 throw new WebServiceException("Unexpected exception", e);    //should never happen
             }
         }
@@ -116,13 +118,14 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
 
     private SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata, String pmodeKey, UserMessage userMessage, Boolean testMessage) {
         SOAPMessage responseMessage;
-        LOG.info("Using pmodeKey {}", pmodeKey);
+        LOG.info("Using PModeKey {}", pmodeKey);
 
-        LegConfiguration legConfiguration = getLegConfiguration(ebms3MessagingWithSecurityProfileMetadata, pmodeKey);
+        SecurityProfile securityProfile = securityProfileProvider.determineSecurityProfile(domainContextProvider.getCurrentDomain(), ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
+        LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
 
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         try {
-            responseMessage = processMessage(legConfiguration, pmodeKey, request, ebms3Messaging, testMessage);
+            responseMessage = processMessage(securityProfile, legConfiguration, pmodeKey, request, ebms3Messaging, testMessage);
             LOG.businessInfo(Boolean.TRUE.equals(testMessage) ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,
                     ebms3Messaging.getUserMessage().getFromFirstPartyId(), ebms3Messaging.getUserMessage().getToFirstPartyId());
 
@@ -136,24 +139,5 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         return responseMessage;
     }
 
-    private LegConfiguration getLegConfiguration(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata, String pmodeKey) {
-        LegConfiguration legConfiguration;
-
-        final boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-        if (areMultipleLegsSupported) {
-            SecurityProfile securityProfile = null;
-            SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
-            if (securityProfileMetadata != null) {
-                //TODO: EDELIVERY-13521: extend getSecurityProfileBasedOnMessageAlgorithms to use all data inside securityProfileMetadata
-                securityProfile = securityProfileService.getSecurityProfileBasedOnMessageAlgorithms(securityProfileMetadata.getSignatureMethod(),
-                        securityProfileMetadata.getEncryptionMethod());
-            }
-            legConfiguration = pModeProvider.getLegConfiguration(pmodeKey, securityProfile);
-        } else {
-            legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
-        }
-        return legConfiguration;
-    }
-
-    protected abstract SOAPMessage processMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
+    protected abstract SOAPMessage processMessage(SecurityProfile securityProfile, LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
 }

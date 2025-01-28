@@ -5,7 +5,9 @@ import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeService;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.MessageSenderService;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
@@ -113,7 +115,13 @@ public class MessageFragmentSenderTest {
     MessageSenderService messageSenderService;
 
     @Injectable
+    DomainContextProvider domainContextProvider;
+
+    @Injectable
     SignalMessageSoapEnvelopeSpiDelegate signalMessageSoapEnvelopeSpiDelegate;
+
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Test
     public void validateBeforeSendingSuccessful() {

@@ -3,6 +3,7 @@ package eu.domibus.core.ebms3.ws.policy;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.cxf.DomibusBus;
@@ -45,114 +46,10 @@ public class PolicyServiceImplTest {
     @Test
     public void testIsNoSecurityPolicy_NullPolicy() {
         //when null policy is specified
-        boolean result1 = policyService.isNoSecurityPolicy(null);
-        assertTrue(result1, "Expected NoSecurityPolicy as true when null input provided");
+        final SecurityProfileConfiguration securityProfileConfiguration = new SecurityProfileConfiguration();
+        securityProfileConfiguration.encryptionEnabled(false);
+        securityProfileConfiguration.signatureEnabled(false);
+        boolean result1 = policyService.isNoSecurityPolicy(securityProfileConfiguration);
+        assertTrue(result1);
     }
-
-    @Test
-    public void testIsNoSecurityPolicy_DoNothingPolicy(@Injectable final Policy doNothingPolicy) {
-        //when doNothingPolicy.xml is specified
-        new Expectations() {{
-            doNothingPolicy.isEmpty();
-            result = true;
-        }};
-
-        boolean result2 = policyService.isNoSecurityPolicy(doNothingPolicy);
-        assertTrue(result2);
-    }
-
-    @Test
-    public void testIsNoSecurityPolicy_SignOnPolicy(@Injectable final Policy signOnlyPolicy) {
-        new Expectations() {{
-            signOnlyPolicy.isEmpty();
-            result = false;
-        }};
-
-        boolean result3 = policyService.isNoSecurityPolicy(signOnlyPolicy);
-        assertFalse(result3);
-    }
-
-    @Test
-    public void testParsePolicyException() {
-        final File domibusConfigLocation = new File("target/test-classes");
-        String absolutePath = domibusConfigLocation.getAbsolutePath();
-
-        PolicyBuilder pb = new PolicyBuilderImpl();
-        new Expectations() {{
-            busCore.getExtension(PolicyBuilder.class);
-            result = pb;
-
-            new MockUp<DomibusConfigLocationProvider>() {
-                @Mock
-                public String getDomibusConfigLocation() {
-                    return absolutePath;
-                }
-            };
-        }};
-        try {
-            policyService.parsePolicy("NonExistentFileLocation", SecurityProfile.RSA);
-            fail();
-        } catch (Exception e) {
-            assertTrue(e instanceof DomibusCoreException, "Expecting DomibusCoreException");
-        }
-    }
-
-    @Disabled
-    @Test
-    public void testSignOnlyPolicy() {
-        final File domibusConfigLocation = new File("target/test-classes");
-        String absolutePath = domibusConfigLocation.getAbsolutePath();
-
-        PolicyBuilder pb = new PolicyBuilderImpl();
-        new Expectations() {{
-            busCore.getExtension(PolicyBuilder.class);
-            result = pb;
-
-            new MockUp<DomibusConfigLocationProvider>() {
-                @Mock
-                public String getDomibusConfigLocation() {
-                    return absolutePath;
-                }
-            };
-        }};
-
-        Policy policy = policyService.parsePolicy( "policy/eDeliveryAS4Policy_test_signOnly.xml", SecurityProfile.RSA);
-        assertTrue(policyService.isNoEncryptionPolicy(policy));
-        policy = policyService.parsePolicy("policy/eDeliveryAS4Policy_test.xml", SecurityProfile.RSA);
-        assertFalse(policyService.isNoEncryptionPolicy(policy));
-        policy = policyService.parsePolicy( "policy/eDeliveryAS4Policy_test_donothing.xml", SecurityProfile.RSA);
-        assertTrue(policyService.isNoEncryptionPolicy(policy));
-    }
-
-    @Test
-    public void testGetPolicy() {
-        final File domibusConfigLocation = new File("target/test-classes");
-        String absolutePath = domibusConfigLocation.getAbsolutePath();
-
-        PolicyBuilder pb = new PolicyBuilderImpl();
-        new Expectations() {{
-            busCore.getExtension(PolicyBuilder.class);
-            result = pb;
-
-            new MockUp<DomibusConfigLocationProvider>() {
-                @Mock
-                public String getDomibusConfigLocation() {
-                    return absolutePath;
-                }
-            };
-        }};
-
-        LegConfiguration legConfiguration = new LegConfiguration();
-        Security securityPolicy = new Security();
-        securityPolicy.setPolicy("NonExistentPolicy");
-        legConfiguration.setSecurity(securityPolicy);
-
-        try {
-            policyService.getPolicy(legConfiguration);
-            fail();
-        } catch (Exception e) {
-            assertTrue(e instanceof DomibusCoreException, "Expecting DomibusCoreException");
-        }
-    }
-
 }

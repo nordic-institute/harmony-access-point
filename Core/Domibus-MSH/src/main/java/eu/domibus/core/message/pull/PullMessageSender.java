@@ -10,16 +10,17 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
-import eu.domibus.core.ebms3.ws.policy.PolicyService;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.*;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
@@ -33,7 +34,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.MessageConstants;
-import org.apache.neethi.Policy;
+import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -84,7 +85,7 @@ public class PullMessageSender {
     private PModeProvider pModeProvider;
 
     @Autowired
-    private PolicyService policyService;
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Autowired
     private DomibusStatusService domibusStatusService;
@@ -136,6 +137,7 @@ public class PullMessageSender {
         UserMessage userMessage = null;
         List<PartInfo> partInfos = null;
         String pullRequestId = null;
+        LegConfiguration legConfiguration = null;
         try {
             final String mpcQualifiedName = map.getStringProperty(PullContext.MPC);
             final String pModeKey = map.getStringProperty(PullContext.PMODE_KEY);
@@ -146,14 +148,28 @@ public class PullMessageSender {
             pullRequest.setMpc(mpcQualifiedName);
             signalMessage.setPullRequest(pullRequest);
             LOG.debug("Sending pull request with mpc:[{}]", mpcQualifiedName);
-            final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+
+            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
             mpcName = legConfiguration.getDefaultMpc().getName();
             Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
-            final Policy policy = getPolicy(legConfiguration);
             LOG.trace("Build soap message");
+
             SOAPMessage soapMessage = messageBuilder.buildSOAPMessage(signalMessage, null);
             LOG.trace("Send soap message");
-            final SOAPMessage response = mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), policy, legConfiguration, pModeKey);
+
+            SecurityProfileConfiguration securityProfileConfiguration = null;
+            try {
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+            } catch (final SecurityProfileException e) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("Not security configuration found")
+                        .mshRole(MSHRole.SENDING)
+                        .cause(e)
+                        .build();
+            }
+
+            final SOAPMessage response = mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, pModeKey);
             pullFrequencyHelper.success(legConfiguration.getDefaultMpc().getName());
             Ebms3Messaging ebms3Messaging = messageUtil.getMessage(response);
 
@@ -183,7 +199,8 @@ public class PullMessageSender {
         } catch (final EbMS3Exception e) {
             try {
                 if (notifyBusinessOnError && userMessage != null) {
-                    backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(e));
+                    boolean notifyAsyncLegConfiguration = legConfiguration != null && BooleanUtils.toBoolean(legConfiguration.isAsyncNotification());
+                    backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(e), notifyAsyncLegConfiguration);
                 }
             } catch (Exception ex) {
                 LOG.businessError(DomibusMessageCode.BUS_BACKEND_NOTIFICATION_FAILED, ex, messageId);
@@ -212,20 +229,6 @@ public class PullMessageSender {
                 userMessage.getPartyInfo().getFromParty(), userMessage.getPartyInfo().getToParty());
 
     }
-
-    private Policy getPolicy(LegConfiguration legConfiguration) throws EbMS3Exception {
-        try {
-            return policyService.getPolicy(legConfiguration);
-        } catch (final ConfigurationException e) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("Policy configuration invalid")
-                    .cause(e)
-                    .mshRole(MSHRole.SENDING)
-                    .build();
-        }
-    }
-
 
     private void logError(Ebms3SignalMessage signalMessage) {
         Set<Ebms3Error> error = signalMessage.getError();

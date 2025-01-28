@@ -289,6 +289,14 @@ public class UserMessageLog extends AbstractNoGeneratedPkEntity implements Repro
     @JoinColumn(name = "NOTIFICATION_STATUS_ID_FK")
     private NotificationStatusEntity notificationStatus;
 
+    /**
+     * This flag is used to override the default behavior of sending the notification asynchronously
+     * This value is set from the LegConfiguration->asyncNotification when the UserMessageLog is created
+     * This value is used to know how to modify the plugins when we delete a message; when we delete a message we don't know the LegConfiguration used so we need to use this value
+     */
+    @Column(name = "ASYNC_NOTIFICATION_OVERRIDE")
+    protected Boolean asyncNotificationOverride;
+
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ID_PK")
     @MapsId
@@ -466,5 +474,13 @@ public class UserMessageLog extends AbstractNoGeneratedPkEntity implements Repro
 
     public void setProcessingType(ProcessingType processingType) {
         this.processingType = processingType;
+    }
+
+    public Boolean getAsyncNotificationOverride() {
+        return asyncNotificationOverride;
+    }
+
+    public void setAsyncNotificationOverride(Boolean asyncNotificationOverride) {
+        this.asyncNotificationOverride = asyncNotificationOverride;
     }
 }

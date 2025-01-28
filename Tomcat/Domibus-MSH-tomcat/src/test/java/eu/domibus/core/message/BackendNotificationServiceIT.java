@@ -5,6 +5,7 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.*;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -148,8 +149,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     @Test
     @Transactional
     public void testNotifyMessageReceivedSync() throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
+        final SOAPMessage soapResponse = itTestsService.receiveMessage(filename, messageId);
 
         assertEquals(backendConnectorMock.getDeliverMessageEvent().getMessageId(), messageId);
 
@@ -166,8 +166,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         Mockito.when(pluginAsyncNotificationConfiguration.getBackendConnector()).thenReturn(backendConnectorMock);
         Mockito.when(pluginAsyncNotificationConfiguration.getBackendNotificationQueue()).thenReturn(notifyBackendWebServiceQueue);
 
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
+        final SOAPMessage soapResponse = itTestsService.receiveMessage(filename, messageId);
 
         domibusConditionUtil.waitUntilMessageHasStatus(messageId, MSHRole.SENDING, MessageStatus.NOT_FOUND);
 
@@ -178,10 +177,8 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     @Test
     @Transactional
     void testValidateAndNotifyReceivedFailure() throws SOAPException, IOException, ParserConfigurationException, SAXException {
-
         filename = "InvalidBodyloadCidSOAPMessage.xml";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        Assertions.assertThrows(WebServiceException.class, () -> mshWebserviceTest.invoke(soapMessage));
+        Assertions.assertThrows(WebServiceException.class, () -> itTestsService.receiveMessage(filename, messageId));
     }
 
     @Test
@@ -210,7 +207,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         domibusPropertyProvider.setProperty(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING, "false");
         domibusPropertyProvider.setProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING, "false");
 
-        Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.any(String.class), Mockito.any(Policy.class), Mockito.any(LegConfiguration.class), Mockito.any(String.class)))
+        Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.any(String.class), Mockito.any(SecurityProfileConfiguration.class), Mockito.any(LegConfiguration.class), Mockito.any(String.class)))
                 .thenReturn(Mockito.mock(SOAPMessage.class));
 
         ResponseResult responseResult = Mockito.mock(ResponseResult.class);
@@ -242,7 +239,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         domibusPropertyProvider.setProperty(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING, "false");
         domibusPropertyProvider.setProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING, "false");
 
-        Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.any(String.class), Mockito.any(Policy.class), Mockito.any(LegConfiguration.class), Mockito.any(String.class)))
+        Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.any(String.class), Mockito.any(SecurityProfileConfiguration.class), Mockito.any(LegConfiguration.class), Mockito.any(String.class)))
                 .thenReturn(Mockito.mock(SOAPMessage.class));
 
         String messageId = itTestsService.sendMessageWithStatus(MessageStatus.WAITING_FOR_RETRY);
@@ -271,8 +268,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     @Test
     @Transactional
     public void testEventProps_NotifyMessageReceived() throws SOAPException, IOException, ParserConfigurationException, SAXException {
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+        itTestsService.receiveMessage(filename, messageId);
 
         DeliverMessageEvent messageReceivedEvent = backendConnectorMock.getDeliverMessageEvent();
         assertEquals(messageReceivedEvent.getMessageId(), messageId);
@@ -286,9 +282,9 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     @Transactional
     public void testEventProps_NotifyReceivedFailure() throws SOAPException, IOException, ParserConfigurationException, SAXException {
         filename = "InvalidBodyloadCidSOAPMessage.xml";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+
         try {
-            mshWebserviceTest.invoke(soapMessage);
+            final SOAPMessage soapResponse = itTestsService.receiveMessage(filename, messageId);
         } catch (WebServiceException wse) {
             //OK
         }

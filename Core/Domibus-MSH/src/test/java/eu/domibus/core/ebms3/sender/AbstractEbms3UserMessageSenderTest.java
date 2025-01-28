@@ -6,12 +6,14 @@ import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.model.*;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.security.ChainCertificateInvalidException;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
-import eu.domibus.common.model.configuration.Security;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
@@ -39,8 +41,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import javax.xml.soap.SOAPMessage;
 import java.util.UUID;
 
-import static eu.domibus.api.security.SecurityProfile.RSA;
-
 /**
  * @author Catalin Enache
  * @since 4.1
@@ -56,7 +56,13 @@ public class AbstractEbms3UserMessageSenderTest {
     protected UserMessageSoapEnvelopeSpiDelegate userMessageSoapEnvelopeSpiDelegate;
 
     @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
+
+    @Injectable
     protected PModeProvider pModeProvider;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
 
     @Injectable
     protected PModeService pModeService;
@@ -131,7 +137,8 @@ public class AbstractEbms3UserMessageSenderTest {
                                 @Injectable Party receiverParty,
                                 @Injectable SOAPMessage soapMessage,
                                 @Injectable SOAPMessage response,
-                                @Injectable ResponseResult responseResult) throws Exception {
+                                @Injectable ResponseResult responseResult,
+                                @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws Exception {
 
         final ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.SEND_FAIL;
         String messageId = "123";
@@ -153,12 +160,6 @@ public class AbstractEbms3UserMessageSenderTest {
 
             pModeProvider.getLegConfiguration(pModeKey);
             result = legConfiguration;
-
-            legConfiguration.getSecurity().getPolicy();
-            result = configPolicy;
-
-            policyService.parsePolicy(POLICIES + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
-            result = policy;
 
             pModeProvider.getSenderParty(pModeKey);
             result = senderParty;
@@ -184,7 +185,7 @@ public class AbstractEbms3UserMessageSenderTest {
             pModeService.getReceiverPartyEndpoint(receiverName, receiverParty.getEndpoint(), finalRecipient);
             result = receiverURL;
 
-            mshDispatcher.dispatch(soapMessage, receiverURL, policy, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(soapMessage, receiverURL, securityProfileConfiguration, legConfiguration, pModeKey);
             result = response;
 
             responseHandler.verifyResponse(response, messageId);
@@ -201,13 +202,16 @@ public class AbstractEbms3UserMessageSenderTest {
         new FullVerifications(abstractUserMessageSender) {{
             LegConfiguration legConfigurationActual;
             String receiverPartyNameActual;
-            messageExchangeService.verifyReceiverCertificate(legConfigurationActual = withCapture(), receiverPartyNameActual = withCapture());
+            SecurityProfileConfiguration capturedSecurityProfileConfiguration = null;
+
+            messageExchangeService.verifyReceiverCertificate(capturedSecurityProfileConfiguration = withCapture(), legConfigurationActual = withCapture(), receiverPartyNameActual = withCapture());
 //            Assertions.assertEquals(legConfiguration.getName(), legConfigurationActual.getName());
             Assertions.assertEquals(receiverName, receiverPartyNameActual);
 
 
             String senderPartyNameActual;
-            messageExchangeService.verifySenderCertificate(legConfigurationActual = withCapture(), senderPartyNameActual = withCapture());
+
+            messageExchangeService.verifySenderCertificate(capturedSecurityProfileConfiguration = withCapture(), legConfigurationActual = withCapture(), senderPartyNameActual = withCapture());
 //            Assertions.assertEquals(legConfiguration.getName(), legConfigurationActual.getName());
             Assertions.assertEquals(senderName, senderPartyNameActual);
 
@@ -220,55 +224,14 @@ public class AbstractEbms3UserMessageSenderTest {
     }
 
     @Test
-    public void testSendMessage_WrongPolicyConfig_Exception(@Injectable final Messaging messaging,
-                                                            @Injectable final UserMessage userMessage,
-                                                            @Injectable final UserMessageLog userMessageLog,
-                                                            @Injectable final LegConfiguration legConfiguration) throws EbMS3Exception {
-
-        final ConfigurationException configurationException = new ConfigurationException("policy file not found");
-
-        new Expectations(abstractUserMessageSender) {{
-
-            abstractUserMessageSender.getLog();
-            result = DomibusLoggerFactory.getLogger(AbstractEbms3UserMessageSenderTest.class);
-
-            userMessage.getMessageId();
-            result = messageId;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
-            result = pModeKey;
-
-            pModeProvider.getLegConfiguration(pModeKey);
-            result = legConfiguration;
-
-            legConfiguration.getSecurity().getPolicy();
-            result = configPolicy;
-
-            policyService.parsePolicy(POLICIES + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
-            result = configurationException;
-
-        }};
-
-        //tested method
-        abstractUserMessageSender.sendMessage(userMessage, userMessageLog);
-
-        new FullVerifications(abstractUserMessageSender) {{
-            EbMS3Exception ebMS3ExceptionActual;
-            reliabilityChecker.handleEbms3Exception(ebMS3ExceptionActual = withCapture(), userMessage);
-            Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ebMS3ExceptionActual.getEbMS3ErrorCode());
-            Assertions.assertEquals("Policy configuration invalid", ebMS3ExceptionActual.getErrorDetail());
-            Assertions.assertEquals(MSHRole.SENDING, ebMS3ExceptionActual.getMshRole());
-        }};
-    }
-
-    @Test
     public void testSendMessage_ChainCertificateInvalid_Exception(@Injectable final Messaging messaging,
                                                                   @Injectable final UserMessage userMessage,
                                                                   @Injectable final UserMessageLog userMessageLog,
                                                                   @Injectable final LegConfiguration legConfiguration,
                                                                   @Injectable final Party senderParty,
                                                                   @Injectable final Party receiverParty,
-                                                                  @Injectable SOAPMessage response) throws Exception {
+                                                                  @Injectable SOAPMessage response,
+                                                                  @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws Exception {
         final String chainExceptionMessage = "certificate invalid";
         final ChainCertificateInvalidException chainCertificateInvalidException = new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage);
         final ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.SEND_FAIL;
@@ -288,9 +251,6 @@ public class AbstractEbms3UserMessageSenderTest {
             pModeProvider.getLegConfiguration(pModeKey);
             result = legConfiguration;
 
-            legConfiguration.getSecurity().getPolicy();
-            result = configPolicy;
-
             pModeProvider.getSenderParty(pModeKey);
             result = senderParty;
 
@@ -300,7 +260,7 @@ public class AbstractEbms3UserMessageSenderTest {
             receiverParty.getName();
             result = receiverName;
 
-            messageExchangeService.verifyReceiverCertificate(legConfiguration, receiverParty.getName());
+            messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, legConfiguration, receiverParty.getName());
             result = chainCertificateInvalidException;
         }};
 
@@ -313,131 +273,6 @@ public class AbstractEbms3UserMessageSenderTest {
             errorLogService.createErrorLog(messageId, ErrorCode.EBMS_0004, chainCertificateInvalidException.getMessage(), MSHRole.SENDING, userMessage);
             Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual);
 
-        }};
-    }
-
-    @Test
-    public void testSendMessage_UnmarshallingError_Exception(@Injectable final Messaging messaging,
-                                                             @Injectable final UserMessageLog userMessageLog,
-                                                             @Injectable final Policy policy,
-                                                             @Injectable final Party senderParty,
-                                                             @Injectable final Party receiverParty,
-                                                             @Injectable final SOAPMessage soapMessage,
-                                                             @Injectable final SOAPMessage response,
-                                                             @Injectable ResponseResult responseResult) throws Exception {
-
-        final ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.SEND_FAIL;
-        String finalRecipient = "0151:123";
-        String receiverURL = "http://localhost";
-        LegConfiguration legConfiguration = getLegConfiguration();
-        UserMessage userMessage = getUserMessage();
-        new Expectations(abstractUserMessageSender) {{
-            abstractUserMessageSender.getLog();
-            result = DomibusLoggerFactory.getLogger(AbstractEbms3UserMessageSenderTest.class);
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
-            result = pModeKey;
-
-            pModeProvider.getLegConfiguration(pModeKey);
-            result = legConfiguration;
-
-            policyService.parsePolicy(POLICIES + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
-            result = policy;
-
-            policyService.isNoSecurityPolicy(policy);
-            result = false;
-
-            pModeProvider.getSenderParty(pModeKey);
-            result = senderParty;
-
-            receiverParty.getName();
-            result = receiverName;
-
-            pModeProvider.getReceiverParty(pModeKey);
-            result = receiverParty;
-
-            senderParty.getName();
-            result = senderName;
-
-            abstractUserMessageSender.createSOAPMessage(userMessage, legConfiguration);
-            result = soapMessage;
-
-            userMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(soapMessage);
-            result = soapMessage;
-
-            userMessageServiceHelper.getFinalRecipientValue(userMessage);
-            result = finalRecipient;
-
-            pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), finalRecipient);
-            result = receiverURL;
-
-            mshDispatcher.dispatch(soapMessage, receiverURL, policy, legConfiguration, pModeKey);
-            result = response;
-
-            signalMessageSoapEnvelopeSpiDelegate.afterReceiving((SOAPMessage) any);
-            result = soapMessage;
-
-            responseHandler.verifyResponse(response, messageId);
-            result = EbMS3ExceptionBuilder
-                    .getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
-                    .message("Problem occurred during marshalling")
-                    .refToMessageId(messageId)
-                    .mshRole(MSHRole.SENDING)
-                    .build();
-        }};
-
-        //tested method
-        abstractUserMessageSender.sendMessage(userMessage, userMessageLog);
-
-        new FullVerifications() {{
-            LegConfiguration legConfigurationActual;
-            String receiverPartyNameActual;
-            messageExchangeService.verifyReceiverCertificate(legConfigurationActual = withCapture(), receiverPartyNameActual = withCapture());
-//            Assertions.assertEquals(legConfiguration.getName(), legConfigurationActual.getName());
-//            Assertions.assertEquals(receiverName, receiverPartyNameActual);
-
-            String senderPartyNameActual;
-            messageExchangeService.verifySenderCertificate(legConfigurationActual = withCapture(), senderPartyNameActual = withCapture());
-//            Assertions.assertEquals(legConfiguration.getName(), legConfigurationActual.getName());
-            Assertions.assertEquals(senderName, senderPartyNameActual);
-
-            soapUtil.getRawXMLMessage(soapMessage);
-
-
-            EbMS3Exception ebMS3ExceptionActual;
-            reliabilityChecker.handleEbms3Exception(ebMS3ExceptionActual = withCapture(), userMessage);
-            Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0004, ebMS3ExceptionActual.getEbMS3ErrorCode());
-            Assertions.assertEquals("Problem occurred during marshalling", ebMS3ExceptionActual.getErrorDetail());
-            Assertions.assertEquals(MSHRole.SENDING, ebMS3ExceptionActual.getMshRole());
-
-//            responseHandler.notifyReceiptMissing(ebMS3ExceptionActual, legConfiguration, userMessage, userMessageLog);
-
-            ReliabilityChecker.CheckResult checkResultActual;
-            reliabilityService.handleReliability(
-                    (UserMessage) any,
-                    (UserMessageLog) any,
-                    checkResultActual = withCapture(),
-                    (String) any,
-                    (SOAPMessage) any,
-                    (ResponseResult) any,
-                    (LegConfiguration) any,
-                    (MessageAttempt) any);
-//            reliabilityService.handleReliability(
-//                    eq(userMessage),
-//                    eq(userMessageLog),
-//                    checkResultActual = withCapture(),
-//                    isNull(),
-//                    eq(response),
-//                    isNull(),
-//                    eq(legConfiguration),
-//                    (MessageAttempt) any);
-
-            Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual);
-
-            String ToPartyName = userMessage.getPartyInfo().getToParty();
-            Assertions.assertFalse(reliabilityService.isSmartRetryEnabledForParty(ToPartyName));
-            Assertions.assertFalse(userMessage.isTestMessage());
         }};
     }
 
@@ -473,7 +308,7 @@ public class AbstractEbms3UserMessageSenderTest {
         return partyId;
     }
 
-    private LegConfiguration getLegConfiguration() {
+   /* private LegConfiguration getLegConfiguration() {
         LegConfiguration legConfiguration = new LegConfiguration();
         legConfiguration.setName("legconfiguration");
         Security security = new Security();
@@ -481,7 +316,7 @@ public class AbstractEbms3UserMessageSenderTest {
         security.setProfile(RSA);
         legConfiguration.setSecurity(security);
         return legConfiguration;
-    }
+    }*/
 
     @Test
     public void testSendMessage_DispatchError_Exception(final @Injectable Messaging messaging,
@@ -493,7 +328,8 @@ public class AbstractEbms3UserMessageSenderTest {
                                                         @Injectable final Party receiverParty,
                                                         @Injectable final SOAPMessage soapMessage,
                                                         @Injectable SOAPMessage response,
-                                                        @Injectable ResponseResult responseResult) throws Exception {
+                                                        @Injectable ResponseResult responseResult,
+                                                        @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws Exception {
 
         final ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.SEND_FAIL;
 
@@ -515,14 +351,14 @@ public class AbstractEbms3UserMessageSenderTest {
             pModeProvider.getLegConfiguration(pModeKey);
             result = legConfiguration;
 
-            legConfiguration.getSecurity().getPolicy();
-            result = configPolicy;
+//            legConfiguration.getSecurity().getPolicy();
+//            result = configPolicy;
 
-            policyService.parsePolicy(POLICIES + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
-            result = policy;
+//            policyService.parsePolicy(POLICIES + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getSecurityProfile());
+//            result = policy;
 
-            policyService.isNoSecurityPolicy(policy);
-            result = false;
+         /*   policyService.isNoSecurityPolicy(policy);
+            result = false;*/
 
             pModeProvider.getSenderParty(pModeKey);
             result = senderParty;
@@ -548,7 +384,7 @@ public class AbstractEbms3UserMessageSenderTest {
             pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), finalRecipient);
             result = receiverURL;
 
-            mshDispatcher.dispatch(soapMessage, receiverURL, policy, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(soapMessage, receiverURL, securityProfileConfiguration, legConfiguration, pModeKey);
             result = new OutOfMemoryError(attemptError);
 
         }};

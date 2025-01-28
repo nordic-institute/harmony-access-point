@@ -12,9 +12,14 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.ChainCertificateInvalidException;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
+import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.MessageSender;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
@@ -81,6 +86,9 @@ public class SourceMessageSender implements MessageSender {
     protected SplitAndJoinService splitAndJoinService;
 
     @Autowired
+    SecurityProfileProviderImpl securityProfileProvider;
+
+    @Autowired
     protected PartInfoDao partInfoDao;
 
     @Override
@@ -117,9 +125,21 @@ public class SourceMessageSender implements MessageSender {
             Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
             Validate.notNull(receiverParty, "Responder party was not found");
 
+            SecurityProfileConfiguration securityProfileConfiguration = null;
             try {
-                messageExchangeService.verifyReceiverCertificate(legConfiguration, receiverParty.getName());
-                messageExchangeService.verifySenderCertificate(legConfiguration, sendingParty.getName());
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+            } catch (final SecurityProfileException e) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("Not security configuration found")
+                        .mshRole(MSHRole.SENDING)
+                        .cause(e)
+                        .build();
+            }
+
+            try {
+                messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, legConfiguration, receiverParty.getName());
+                messageExchangeService.verifySenderCertificate(securityProfileConfiguration, legConfiguration, sendingParty.getName());
             } catch (ChainCertificateInvalidException cciEx) {
                 LOG.securityError(DomibusMessageCode.SEC_INVALID_X509CERTIFICATE, cciEx);
                 attemptError = cciEx.getMessage();

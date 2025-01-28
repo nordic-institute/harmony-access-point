@@ -596,7 +596,7 @@ public class UserMessageDefaultService implements UserMessageService {
     }
 
     private void notifyMessageDeletedAndClearPayload(UserMessageLog userMessageLog, UserMessage userMessage) {
-        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog);
+        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, userMessageLog.getAsyncNotificationOverride());
 
         partInfoService.clearPayloadData(userMessage.getEntityId());
         userMessageLog.setDeleted(new Date());

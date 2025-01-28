@@ -4,6 +4,9 @@ import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -35,13 +38,17 @@ public class PullReceiptSender {
     @Autowired
     private DomainContextProvider domainContextProvider;
 
+    @Autowired
+    SecurityProfileService securityProfileService;
+
     @Transactional(propagation = Propagation.REQUIRED)
-    public void sendReceipt(final SOAPMessage soapMessage, final String endpoint, final Policy policy, final LegConfiguration legConfiguration, final String pModeKey, final String messsageId, String domainCode) throws EbMS3Exception {
+    public void sendReceipt(final SOAPMessage soapMessage, final String endpoint, SecurityProfileConfiguration securityProfileConfiguration, final LegConfiguration legConfiguration, final String pModeKey, final String messsageId, String domainCode) throws EbMS3Exception {
         domainContextProvider.setCurrentDomain(domainCode);
         LOG.trace("[sendReceipt] Message:[{}] dispatch receipt", messsageId);
         final SOAPMessage acknowledgementResult;
+
         try {
-            acknowledgementResult = mshDispatcher.dispatch(soapMessage, endpoint, policy, legConfiguration, pModeKey);
+            acknowledgementResult = mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, pModeKey);
             LOG.trace("[sendReceipt] Message:[{}] receipt result", messsageId);
             handleDispatchReceiptResult(acknowledgementResult);
         } catch (EbMS3Exception e) {

@@ -9,10 +9,11 @@ import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.util.RegexUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
-import eu.domibus.core.converter.DomibusCoreMapper;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.crypto.spi.model.AuthorizationError;
 import eu.domibus.core.crypto.spi.model.AuthorizationException;
 import eu.domibus.core.crypto.spi.model.UserMessagePmodeData;
@@ -73,24 +74,27 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
     CertificateService certificateService;
 
     @Autowired
-    protected SecurityProfileService securityProfileService;
+    protected SecurityProfileProviderImpl securityProfileProvider;
 
     @Autowired
-    protected DomibusCoreMapper domibusCoreMapper;
+    SecurityProfileService securityProfileService;
+
+    @Autowired
+    protected DomainContextProvider domainContextProvider;
 
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public void authorize(List<X509Certificate> signingCertificateTrustChain, X509Certificate signingCertificate,
-                          UserMessageDTO userMessageDTO, SecurityProfileDTO securityProfileDTO, UserMessagePmodeData userMessagePmodeData)
-            throws AuthorizationException {
-        SecurityProfile securityProfile = null;
-        if (securityProfileDTO != null && securityProfileDTO.getProfile() != null) {
-            securityProfile = SecurityProfile.valueOf(securityProfileDTO.getProfile());
-        }
-        String alias = securityProfileService.getCertificateAliasForPurpose(userMessagePmodeData.getPartyName(), securityProfile, CertificatePurpose.SIGN);
+    public void authorize(List<X509Certificate> signingCertificateTrustChain,
+                          X509Certificate signingCertificate,
+                          UserMessageDTO userMessageDTO,
+                          SecurityProfileDTO securityProfileDTO,
+                          UserMessagePmodeData userMessagePmodeData) throws AuthorizationException {
+
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfileDTO.getCode());
+        String alias = securityProfileService.getCertificateAliasForPurpose(userMessagePmodeData.getPartyName(), securityProfileConfiguration, CertificatePurpose.SIGN);
         doAuthorize(signingCertificate, alias);
     }
 
@@ -126,13 +130,14 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
 
         Party initiator = pullContext.getProcess().getInitiatorParties().iterator().next(); // There is exactly one initiator at this point
         String initiatorName = initiator.getName();
-        SecurityProfile securityProfile = null;
+        String securityProfileValue = null;
         Set<LegConfiguration> legConfigurations = pullContext.getProcess().getLegs();
         if (legConfigurations.iterator().hasNext()) {
-            securityProfile = legConfigurations.iterator().next().getSecurity().getProfile();
+            securityProfileValue = legConfigurations.iterator().next().getSecurity().getSecurityProfile();
         }
 
-        String alias = securityProfileService.getCertificateAliasForPurpose(initiatorName, securityProfile, CertificatePurpose.SIGN);
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainProvider.getCurrentDomain(), securityProfileValue);
+        String alias = securityProfileService.getCertificateAliasForPurpose(initiatorName, securityProfileConfiguration, CertificatePurpose.SIGN);
 
         doAuthorize(signingCertificate, alias);
     }

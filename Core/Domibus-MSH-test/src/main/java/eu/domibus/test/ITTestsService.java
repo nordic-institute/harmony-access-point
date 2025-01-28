@@ -7,6 +7,7 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthRole;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.user.plugin.AuthenticationEntity;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -39,13 +40,9 @@ import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.notification.AsyncNotificationConfiguration;
-import eu.domibus.test.common.BackendConnectorMock;
-import eu.domibus.test.common.MessageTestUtility;
-import eu.domibus.test.common.SoapSampleUtil;
-import eu.domibus.test.common.SubmissionUtil;
+import eu.domibus.test.common.*;
 import org.apache.activemq.command.ActiveMQTextMessage;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.neethi.Policy;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,6 +104,9 @@ public class ITTestsService {
 
     @Autowired
     protected SubmissionUtil submissionUtil;
+
+    @Autowired
+    SoapMessageSecurityUtil soapMessageSecurityUtil;
 
     @Autowired
     ReliabilityChecker reliabilityChecker;
@@ -236,11 +236,31 @@ public class ITTestsService {
     }
 
     @Transactional
-    public SOAPMessage receiveMessage(String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
-        String filename = "SOAPMessage2.xml";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+    public SOAPMessage receiveMessage(String filename, String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
+        return receiveMessage(filename, messageId, false);
+    }
+
+    @Transactional
+    public SOAPMessage receiveMessage(String filename, String messageId, boolean compression) throws SOAPException, IOException, ParserConfigurationException, SAXException {
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId, compression);
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
         mshWebserviceTest.invoke(soapMessage);
         return soapMessage;
+    }
+
+    @Transactional
+    public SOAPMessage receiveMessage(String filename, String messageId, boolean compression, List<SoapAttachmentTest> attachments) throws SOAPException, IOException, ParserConfigurationException, SAXException {
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId, attachments, compression);
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
+        mshWebserviceTest.invoke(soapMessage);
+        return soapMessage;
+    }
+
+
+    @Transactional
+    public SOAPMessage receiveMessage(String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
+        String filename = "SOAPMessage2.xml";
+        return receiveMessage(filename, messageId);
     }
 
     @Transactional
@@ -317,7 +337,7 @@ public class ITTestsService {
         Object savedJmsManagerField = modifyJmsManagerToSubmitUserMessage();
 
         final SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(returnedAs4MessageFile, userMessageId);
-        Mockito.when(mshDispatcher.dispatch(ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.anyString(), ArgumentMatchers.isA(Policy.class), ArgumentMatchers.isA(LegConfiguration.class), ArgumentMatchers.anyString())).thenReturn(soapMessage);
+        Mockito.when(mshDispatcher.dispatch(ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.anyString(), ArgumentMatchers.isA(SecurityProfileConfiguration.class), ArgumentMatchers.isA(LegConfiguration.class), ArgumentMatchers.anyString())).thenReturn(soapMessage);
 
         //reliability is OK
         Mockito.when(reliabilityChecker.check(ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.isA(ResponseResult.class), ArgumentMatchers.isA(LegConfiguration.class))).thenReturn(returnedCheckResult);
@@ -327,7 +347,7 @@ public class ITTestsService {
 
     public Object prepareMocksForFailingSendingMessage(Exception submissionThrownException) throws EbMS3Exception {
         Object savedJmsManagerField = modifyJmsManagerToSubmitUserMessage();
-        Mockito.when(mshDispatcher.dispatch(ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.anyString(), ArgumentMatchers.isA(Policy.class), ArgumentMatchers.isA(LegConfiguration.class), ArgumentMatchers.anyString())).thenThrow(submissionThrownException);
+        Mockito.when(mshDispatcher.dispatch(ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.anyString(), ArgumentMatchers.isA(SecurityProfileConfiguration.class), ArgumentMatchers.isA(LegConfiguration.class), ArgumentMatchers.anyString())).thenThrow(submissionThrownException);
         return savedJmsManagerField;
     }
 

@@ -5,18 +5,22 @@ import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.util.SoapElementsExtractorUtil;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.ErrorResult;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
+import eu.domibus.core.ebms3.SoapElementsExtractorUtilImpl;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
-import eu.domibus.core.message.*;
+import eu.domibus.core.message.TestMessageValidator;
+import eu.domibus.core.message.UserMessageErrorCreator;
+import eu.domibus.core.message.UserMessageHandlerService;
+import eu.domibus.core.message.UserMessagePayloadService;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -36,7 +40,6 @@ import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
 import javax.xml.ws.WebServiceException;
-
 import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.fail;
@@ -105,7 +108,7 @@ class IncomingUserMessageHandlerTest {
     SoapUtil soapUtil;
 
     @Injectable
-    SoapElementsExtractorUtil soapElementsExtractorUtil;
+    SoapElementsExtractorUtilImpl soapElementsExtractorUtil;
 
     @Injectable
     SecurityProfileService securityProfileService;
@@ -115,6 +118,9 @@ class IncomingUserMessageHandlerTest {
 
     @Injectable
     DomainContextProvider domainContextProvider;
+
+    @Injectable
+    SecurityProfileProvider securityProfileProvider;
 
     /**
      * Happy flow unit testing with actual data
@@ -137,7 +143,7 @@ class IncomingUserMessageHandlerTest {
         incomingUserMessageHandler.processMessage(soapRequestMessage, messaging);
 
         new Verifications() {{
-            backendNotificationService.notifyMessageReceivedFailure(userMessage, (ErrorResult) any);
+            backendNotificationService.notifyMessageReceivedFailure(userMessage, (ErrorResult) any, anyBoolean);
             times = 0;
         }};
     }

@@ -6,21 +6,20 @@ import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.RegexUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.converter.DomibusCoreMapper;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.crypto.spi.model.AuthorizationError;
 import eu.domibus.core.crypto.spi.model.AuthorizationException;
 import eu.domibus.core.crypto.spi.model.UserMessagePmodeData;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.pull.PullContext;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.core.util.RegexUtilImpl;
-import eu.domibus.ext.domain.SecurityProfileDTO;
+import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.test.common.PKIUtil;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -30,7 +29,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.math.BigInteger;
-import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.Collections;
@@ -55,8 +53,16 @@ public class DefaultAuthorizationServiceSpiImplTest {
     private static final String ALIAS_TEST_AUTH = "test_auth";
     private static final String TEST_KEYSTORE_PASSWORD = "test123";
 
+
+
     @Tested
     DefaultAuthorizationServiceSpiImpl defaultAuthorizationServiceSpi;
+
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
 
     @Injectable
     MessageExchangeService messageExchangeService;
@@ -446,7 +452,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
             result = false;
         }};
 
-        defaultAuthorizationServiceSpi.authorize(null, signingCertificate, null, SecurityProfileDTO.RSA, userMessagePmodeData);
+        defaultAuthorizationServiceSpi.authorize(null, signingCertificate, null, MessageTestUtility.SECURITY_PROFILE_DTO_RSA, userMessagePmodeData);
 
         new Verifications() {{
             defaultAuthorizationServiceSpi.doAuthorize(signingCertificate, ALIAS_TEST_AUTH);
@@ -468,7 +474,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
         LegConfiguration legConfiguration = new LegConfiguration();
         legConfiguration.setName("myLegConfiguration");
         Security security = new Security();
-        security.setProfile(SecurityProfile.RSA);
+        security.setSecurityProfile("rsa");
         legConfiguration.setSecurity(security);
         Set<LegConfiguration> legConfigurations = Collections.singleton(legConfiguration);
         Set<Party> parties = Collections.singleton(new Party());
@@ -488,8 +494,8 @@ public class DefaultAuthorizationServiceSpiImplTest {
             result = parties;
             messageExchangeService.extractProcessOnMpc(testQualifiedMpc).getProcess().getLegs();
             result = legConfigurations;
-            legConfigurations.iterator().next().getSecurity().getProfile();
-            result = SecurityProfile.RSA;
+            legConfigurations.iterator().next().getSecurity().getSecurityProfile();
+            result = "rsa";
         }};
 
         defaultAuthorizationServiceSpi.authorize(null, signingCertificate, null, pullRequestPmodeData);

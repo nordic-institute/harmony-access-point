@@ -25,10 +25,7 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.Cipher;
 import javax.crypto.CipherOutputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -214,7 +211,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
         final String originalFileName = partInfo.getFileName();
         try (InputStream is = partInfo.getPayloadDatahandler().getInputStream()) {
 
-            backendNotificationService.notifyPayloadSubmitted(userMessage, originalFileName, partInfo, backendName);
+            backendNotificationService.notifyPayloadSubmitted(userMessage, originalFileName, partInfo, backendName, legConfiguration.isAsyncNotification());
 
             final boolean storedInDatabase = domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase();
             final String payloadRelativeLocation = createPayloadRelativeLocation(userMessage);
@@ -235,7 +232,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
             payloadPersistenceHelper.validatePayloadSize(partInfo, false);
             LOG.debug("Finished saving outgoing payload [{}] for file", partInfo.getHref());
         }
-        backendNotificationService.notifyPayloadProcessed(userMessage, originalFileName, partInfo, backendName);
+        backendNotificationService.notifyPayloadProcessed(userMessage, originalFileName, partInfo, backendName, legConfiguration.isAsyncNotification());
 
     }
 

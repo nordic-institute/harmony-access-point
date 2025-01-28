@@ -8,17 +8,20 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageType;
 import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.DomibusCertificateException;
-import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.security.ChainCertificateInvalidException;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.common.model.configuration.Security;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.PartInfoDao;
@@ -54,6 +57,9 @@ public class PullRequestHandler {
     private UserMessageDao userMessageDao;
 
     @Autowired
+    PolicyService policyService;
+
+    @Autowired
     private PartInfoDao partInfoDao;
 
     @Autowired
@@ -75,7 +81,10 @@ public class PullRequestHandler {
     private PullMessageService pullMessageService;
 
     @Autowired
-    private SecurityProfileService securityProfileService;
+    DomainContextProvider domainContextProvider;
+
+    @Autowired
+    private SecurityProfileProviderImpl securityProfileProvider;
 
     public SOAPMessage handlePullRequest(String messageId, PullContext pullContext, String refToMessageId) {
         if (messageId != null) {
@@ -106,6 +115,7 @@ public class PullRequestHandler {
         try {
             userMessage = userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
             LOG.debug("Found mesage [{}] with SENDING role", userMessage);
+            //[EDELIVERY-12876] PULL refactoring the leg should be determined based on the UserMessage
             leg = pullContext.filterLegOnMpc();
             try {
                 String initiatorPartyName = null;
@@ -119,11 +129,23 @@ public class PullRequestHandler {
                 }
                 LOG.info("Initiator is [{}]", initiatorPartyName);
 
-                Security security = leg.getSecurity();
-                if (securityProfileService.isSecurityPolicySet(security.getPolicy(), security.getProfile(), leg.getName())) {
-                    messageExchangeService.verifyReceiverCertificate(leg, initiatorPartyName);
-                    messageExchangeService.verifySenderCertificate(leg, pullContext.getResponder().getName());
+                SecurityProfileConfiguration securityProfileConfiguration = null;
+                try {
+                    securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), leg.getSecurity().getSecurityProfile());
+                } catch (final SecurityProfileException e) {
+                    throw EbMS3ExceptionBuilder.getInstance()
+                            .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                            .message("Not security configuration found")
+                            .mshRole(MSHRole.SENDING)
+                            .cause(e)
+                            .build();
                 }
+
+                if (policyService.isSecurityPolicySet(securityProfileConfiguration)) {
+                    messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, leg, initiatorPartyName);
+                    messageExchangeService.verifySenderCertificate(securityProfileConfiguration, leg, pullContext.getResponder().getName());
+                }
+                //[EDELIVERY-12876] PULL refactoring this method was already called above
                 leg = pullContext.filterLegOnMpc();
 
                 final List<PartInfo> partInfoList = partInfoDao.findPartInfoByUserMessageEntityId(userMessage.getEntityId());

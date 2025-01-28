@@ -55,7 +55,9 @@ public class SoapServiceImpl implements SoapService {
 
 
     public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(final SoapMessage message) throws IOException, EbMS3Exception {
-        final Node messagingNode = getMessagingNode(message);
+        final Element soapEnvelope = getSoapEnvelope(message);
+        final Node messagingNode = getMessagingNode(soapEnvelope);
+
         if (messagingNode == null) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0009)
@@ -64,7 +66,7 @@ public class SoapServiceImpl implements SoapService {
         }
 
         try {
-            return messageUtil.getMessagingAndSecurityProfileMetadataWithDom(messagingNode);
+            return messageUtil.getMessagingAndSecurityProfileMetadataWithDom(soapEnvelope, messagingNode);
         } catch (SOAPException e) {
             LOG.error("Error unmarshalling Messaging header", e);
             throw EbMS3ExceptionBuilder.getInstance()
@@ -82,6 +84,15 @@ public class SoapServiceImpl implements SoapService {
     }
 
     private Node getMessagingNode(SoapMessage message) throws IOException, EbMS3Exception {
+        final Element soapEnvelope = getSoapEnvelope(message);
+        return getMessagingNode(soapEnvelope);
+    }
+
+    private Node getMessagingNode(Element soapEnvelope) {
+        return soapEnvelope.getElementsByTagNameNS(ObjectFactory._Messaging_QNAME.getNamespaceURI(), ObjectFactory._Messaging_QNAME.getLocalPart()).item(0);
+    }
+
+    private Element getSoapEnvelope(SoapMessage message) throws IOException, EbMS3Exception {
         final InputStream inputStream = message.getContent(InputStream.class);
         final ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
         //we use apache cxf IOUtils.copy intentionally here - do not replace it with other libraries
@@ -99,7 +110,7 @@ public class SoapServiceImpl implements SoapService {
         final Element soapEnvelope = convert(xmlStreamReader);
         message.removeContent(XMLStreamReader.class);
         message.setContent(InputStream.class, new ByteArrayInputStream(data));
-        return soapEnvelope.getElementsByTagNameNS(ObjectFactory._Messaging_QNAME.getNamespaceURI(), ObjectFactory._Messaging_QNAME.getLocalPart()).item(0);
+        return soapEnvelope;
     }
 
     protected Element convert(XMLStreamReader reader) {

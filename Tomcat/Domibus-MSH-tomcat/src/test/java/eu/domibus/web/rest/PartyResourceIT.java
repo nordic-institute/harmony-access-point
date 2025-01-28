@@ -6,6 +6,7 @@ import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.party.PartyResponseRo;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.plugin.BackendConnector;
+import eu.domibus.test.ITTestsService;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +46,9 @@ class PartyResourceIT extends BaseResourceIT {
     MSHWebservice mshWebservice;
 
     @Autowired
+    ITTestsService itTestsService;
+
+    @Autowired
     CsvUtil csvUtil;
 
     private final String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
@@ -56,9 +60,7 @@ class PartyResourceIT extends BaseResourceIT {
         BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
 
-        String filename = "SOAPMessage2.xml";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebservice.invoke(soapMessage);
+        itTestsService.receiveMessage(messageId);
     }
 
     @Test

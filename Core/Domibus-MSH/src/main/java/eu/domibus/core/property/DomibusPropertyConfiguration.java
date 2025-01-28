@@ -107,7 +107,7 @@ public class DomibusPropertyConfiguration {
             List<DomibusResource> tenantConfigurationResources = domibusConfigurationProvider.findFiles(
                     DOMAINS_HOME,
                     MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX,
-                    SearchStrategy.RECURSIVE,
+                    SearchStrategy.RECURSIVE_ENDING_WITH_PATTERN,
                     List.of("backup"),
                     DomibusResourceType.DOMIBUS_TENANT_PROPERTIES_FILE);
             tenantConfigurationResources = tenantConfigurationResources.stream()
@@ -159,7 +159,7 @@ public class DomibusPropertyConfiguration {
         final List<DomibusResource> pluginResourceList = domibusConfigurationProvider.findFiles(
                 PLUGINS_CONFIG_HOME,
                 "-plugin.properties",
-                SearchStrategy.CURRENT_LOCATION,
+                SearchStrategy.CURRENT_LOCATION_ENDING_WITH_PATTERN,
                 new ArrayList<>(),
                 DomibusResourceType.DOMIBUS_PLUGIN_PROPERTIES_FILE);
         LOG.debug("Adding the following plugin configuration files [{}]", pluginResourceList);
@@ -174,7 +174,7 @@ public class DomibusPropertyConfiguration {
             final List<DomibusResource> domainPluginResourceList = domibusConfigurationProvider.findFiles(
                     PLUGINS_CONFIG_HOME + "/" + DOMAINS_HOME,
                     "-plugin.properties",
-                    SearchStrategy.RECURSIVE,
+                    SearchStrategy.RECURSIVE_ENDING_WITH_PATTERN,
                     new ArrayList<>(),
                     DomibusResourceType.DOMIBUS_TENANT_PLUGIN_PROPERTIES_FILE);
             LOG.debug("Adding the following domain plugin configuration files [{}]", domainPluginResourceList);
@@ -189,7 +189,7 @@ public class DomibusPropertyConfiguration {
         final List<DomibusResource> extensionResourceList = domibusConfigurationProvider.findFiles(
                 EXTENSIONS_CONFIG_HOME,
                 "-extension.properties",
-                SearchStrategy.CURRENT_LOCATION,
+                SearchStrategy.CURRENT_LOCATION_ENDING_WITH_PATTERN,
                 new ArrayList<>(),
                 DomibusResourceType.DOMIBUS_EXTENSION_PROPERTIES_FILE);
         LOG.debug("Adding the following extension configuration files [{}]", extensionResourceList);
@@ -203,7 +203,7 @@ public class DomibusPropertyConfiguration {
             final List<DomibusResource> domainExtensionResourceList = domibusConfigurationProvider.findFiles(
                     EXTENSIONS_CONFIG_HOME + "/" + DOMAINS_HOME,
                     "-extension.properties",
-                    SearchStrategy.RECURSIVE,
+                    SearchStrategy.RECURSIVE_ENDING_WITH_PATTERN,
                     new ArrayList<>(),
                     DomibusResourceType.DOMIBUS_TENANT_EXTENSION_PROPERTIES_FILE);
             LOG.debug("Adding the following domain extension configuration files [{}]", domainExtensionResourceList);

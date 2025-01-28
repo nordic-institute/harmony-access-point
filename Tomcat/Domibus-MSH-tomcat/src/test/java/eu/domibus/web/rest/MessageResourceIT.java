@@ -3,6 +3,7 @@ package eu.domibus.web.rest;
 import eu.domibus.common.MSHRole;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.plugin.BackendConnectorProvider;
+import eu.domibus.test.SoapMessageSecurityUtil;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.junit.jupiter.api.Assertions;
@@ -40,6 +41,9 @@ class MessageResourceIT extends BaseResourceIT {
     @Autowired
     MSHWebservice mshWebservice;
 
+    @Autowired
+    SoapMessageSecurityUtil soapMessageSecurityUtil;
+
     private final String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
     @BeforeEach
@@ -51,6 +55,8 @@ class MessageResourceIT extends BaseResourceIT {
 
         String filename = "SOAPMessage2.xml";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
+
         mshWebservice.invoke(soapMessage);
     }
 

@@ -23,7 +23,7 @@ import java.util.Set;
  * @since 4.2
  */
 @org.springframework.stereotype.Service
-public class AuthorizationServiceDelegate implements eu.domibus.api.authorization.AuthorizationService{
+public class AuthorizationServiceDelegate implements eu.domibus.api.authorization.AuthorizationService {
 
     protected DomibusExtMapper domibusExtMapper;
 
@@ -68,9 +68,9 @@ public class AuthorizationServiceDelegate implements eu.domibus.api.authorizatio
         } catch (Exception e) {
             throw new AuthorizationException(e);
         }
-        final PullRequestPmodeData pullRequestPmodeData=new PullRequestPmodeData(mpcName);
+        final PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(mpcName);
         final PullRequestDTO pullRequestDTO = new PullRequestDTO();
         pullRequestDTO.setMpc(mpc);
-        authorizationSpiProviderImpl.getAuthorizationService().authorize(signingCertificateTrustChain, signingCertificate,pullRequestDTO,pullRequestPmodeData);
+        authorizationSpiProviderImpl.getAuthorizationService().authorize(signingCertificateTrustChain, signingCertificate, pullRequestDTO, pullRequestPmodeData);
     }
 }

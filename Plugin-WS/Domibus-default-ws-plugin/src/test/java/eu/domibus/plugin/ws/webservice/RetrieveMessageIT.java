@@ -78,8 +78,8 @@ public class RetrieveMessageIT extends AbstractWSPluginTestIT {
     public void testRetrieveMessageBasedOnMessageId() throws Exception {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+
+        itTestsService.receiveMessage(filename, messageId);
 
         RetrieveMessageRequest retrieveMessageRequest = createRetrieveMessageRequest(messageId);
         Holder<RetrieveMessageResponse> retrieveMessageResponse = new Holder<>();
@@ -97,8 +97,8 @@ public class RetrieveMessageIT extends AbstractWSPluginTestIT {
     public void testRetrieveMessageBasedOnMessageEntityId() throws Exception {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+
+        itTestsService.receiveMessage(filename, messageId);
 
         final eu.domibus.api.model.UserMessage userMessageFromDb = userMessageDefaultService.getByMessageId(messageId, MSHRole.RECEIVING);
 

@@ -103,8 +103,6 @@ public abstract class PModeProvider {
 
     public abstract void refresh();
 
-    public abstract SecurityProfile getHighestRankingConfiguredSecurityProfile();
-
     public abstract boolean isConfigurationLoaded();
 
     public abstract boolean hasLegWithSplittingConfiguration();
@@ -310,8 +308,18 @@ public abstract class PModeProvider {
         return findUserMessageExchangeContext(userMessage, null, mshRole, isPull, processingType, beforeDynamicDiscovery);
     }
 
+    /**
+     *
+     * When mshRole = SENDING, the security profile is null because we don't know yet the legConfiguration
+     * When mshRole = RECEIVING, the security profile is provided. The security profile is determined from the WS-Security header from the incoming SoapMessage
+     */
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType, boolean beforeDynamicDiscovery) throws EbMS3Exception {
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
+                                                                       SecurityProfile securityProfile,
+                                                                       final MSHRole mshRole,
+                                                                       final boolean isPull,
+                                                                       ProcessingType processingType,
+                                                                       boolean beforeDynamicDiscovery) throws EbMS3Exception {
         final String agreementName;
         final String service;
         final String action;
@@ -365,10 +373,6 @@ public abstract class PModeProvider {
             }
             LOG.info("Found roles initiatorRole=[{}], responderRole=[{}]", initiatorRole, responderRole);
 
-            boolean areMultipleLegsSupported = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-            if (areMultipleLegsSupported && securityProfile == null) {
-                securityProfile = getHighestRankingConfiguredSecurityProfile();
-            }
             if (isPull && mpcService.forcePullOnMpc(userMessage.getMpcValue())) {
                 mpc = mpcService.extractBaseMpc(userMessage.getMpcValue());
                 LOG.debug("Extracted base mpc [{}] ", mpc);
@@ -376,7 +380,7 @@ public abstract class PModeProvider {
             } else {
                 mpc = userMessage.getMpcValue();
                 LOG.debug("UserMessage mpc [{}] ", mpc);
-                leg = findLegName(agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc, securityProfile);
+                leg = findLegName(mshRole, agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc, securityProfile);
             }
             LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, service, action, mpc);
 
@@ -564,7 +568,7 @@ public abstract class PModeProvider {
 
     public abstract String findMpcUri(final String mpcName) throws EbMS3Exception;
 
-    public abstract String findLegName(String agreementRef, String senderParty, String receiverParty, String service,
+    public abstract String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty, String service,
                                        String action, Role initiatorRole, Role responderRole, ProcessingType processingType,
                                        String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
 
@@ -622,7 +626,7 @@ public abstract class PModeProvider {
 
     /**
      * Retrieves the LegConfiguration for a PModeKey. When in the PMode, multiple Legs that have the same configuration but different Security Profiles
-     * are defined, and the property domibus.pmode.legConfiguration.supportMultipleLegsWithDifferentSecurityProfiles is set to true, it will return
+     * are defined it will return
      * the LegConfiguration containing the Security Profile with the highest priority set by the domibus.security.profile.order property
      *
      * @param pModeKey the PModeKey used to identify the process
@@ -630,35 +634,7 @@ public abstract class PModeProvider {
      */
     public abstract LegConfiguration getLegConfiguration(String pModeKey);
 
-    /**
-     * Retrieves the LegConfiguration for a specific PModeKey and Security Profile defined in the business process
-     *
-     * @param pModeKey        the PModeKey used to identify the process
-     * @param securityProfile the Security profile defined in the process
-     * @return the determined Leg configuration
-     */
-    public abstract LegConfiguration getLegConfiguration(String pModeKey, SecurityProfile securityProfile);
-
-    public LegConfiguration getLegConfiguration(UserMessage userMessage, MSHRole role) {
-        String pModeKey;
-        LegConfiguration legConfiguration = null;
-        final String messageId = userMessage.getMessageId();
-        try {
-            pModeKey = findUserMessageExchangeContext(userMessage, role).getPmodeKey();
-        } catch (EbMS3Exception e) {
-            LOG.debug("PMode key not found for message: [{}]", messageId, e);
-            return null;
-        }
-        LOG.debug("PMode key found: [{}]", pModeKey);
-
-        try {
-            legConfiguration = getLegConfiguration(pModeKey);
-            LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
-        } catch (ConfigurationException e) {
-            LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
-        }
-        return legConfiguration;
-    }
+    public abstract LegConfiguration getLegConfigurationByLegName(String legName);
 
     public abstract boolean isMpcExistant(String mpc);
 

@@ -5,6 +5,8 @@ import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxy;
 import eu.domibus.api.proxy.DomibusProxyService;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.cxf.DomibusBus;
 import eu.domibus.core.cxf.DomibusHTTPConduitFactory;
 import eu.domibus.core.proxy.ProxyCxfUtil;
@@ -46,6 +48,9 @@ public class DispatchClientDefaultProviderTest {
 
     @Injectable
     private Executor taskExecutor;
+
+    @Injectable
+    SecurityProfileHelper securityProfileHelper;
 
     @Injectable
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -105,12 +110,12 @@ public class DispatchClientDefaultProviderTest {
 
     @SuppressWarnings("WriteOnlyObject")
     @Test
-    public void testGetClient(@Injectable org.apache.neethi.Policy policy,
-                              @Injectable TLSClientParameters tlsClientParameters,
+    public void testGetClient(@Injectable TLSClientParameters tlsClientParameters,
                               @Injectable DispatchImpl<SOAPMessage> dispatch,
                               @Injectable Client client,
                               @Injectable HTTPConduit httpConduit,
-                              @Injectable HTTPClientPolicy httpClientPolicy) throws EndpointException {
+                              @Injectable HTTPClientPolicy httpClientPolicy,
+                              @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws EndpointException {
 
         Map<String, Object> requestContext = new HashMap<>();
         Endpoint clientEndpoint = new org.apache.cxf.endpoint.EndpointImpl(new DomibusBus(), new ServiceImpl(), new EndpointInfo());
@@ -133,7 +138,7 @@ public class DispatchClientDefaultProviderTest {
             result = dispatch;
 
             dispatch.getRequestContext();
-            times = 3;
+            times = 2;
             result = requestContext;
 
             dispatch.getClient();
@@ -161,7 +166,7 @@ public class DispatchClientDefaultProviderTest {
 
         }};
 
-        Dispatch<SOAPMessage> result = dispatchClientDefaultProvider.getClient(domain, endpoint, algorithm, policy, pModeKey, false).get();
+        Dispatch<SOAPMessage> result = dispatchClientDefaultProvider.getClient(domain, endpoint, securityProfileConfiguration, pModeKey, false).get();
 
         new FullVerifications() {{
 
@@ -177,8 +182,6 @@ public class DispatchClientDefaultProviderTest {
 
         assertEquals(dispatch, result);
 
-        assertEquals(requestContext.get(PolicyConstants.POLICY_OVERRIDE), policy);
-        assertEquals(requestContext.get(DispatchClientDefaultProvider.ASYMMETRIC_SIG_ALGO_PROPERTY), algorithm);
-        assertEquals(requestContext.get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY), pModeKey);
+        assertEquals(pModeKey, requestContext.get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY));
     }
 }

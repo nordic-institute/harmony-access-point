@@ -64,7 +64,7 @@ public enum DomibusMessageCode implements MessageCode {
     BUS_SECURITY_ALGORITHM_INCOMING_USE("BUS-053", "Security algorithm [{}] is used for incoming message"),
     BUS_SECURITY_USER_OUTGOING_USE("BUS-054", "Security encryption username [{}] is used for outgoing message"),
     BUS_SECURITY_POLICY_INCOMING_NOT_FOUND("BUS-055", "Security policy [{}] for incoming message  was not found"),
-    BUS_SECURITY_POLICY_INCOMING_USE("BUS-056", "Security policy [{}] for incoming message is used"),
+    BUS_SECURITY_POLICY_INCOMING_USE("BUS-056", "Security profile [{}] for incoming message is used"),
     BUS_PARTY_ROLE_NOT_FOUND("BUS-057", "No Role with value [{}] has been found"),
     BUS_PARTY_NAME_NOT_FOUND("BUS-058", "Party with name [{}] has not been found"),
     BUS_MSG_NOT_FOUND("BUS-059", "Message with id [{}] has not been found"),

@@ -199,8 +199,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
     void receiveMessage() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+
+        itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
         final File receivedMessageFolder = new File(inFolder, "urn_oasis_names_tc_ebcore_partyid-type_unregistered_C4/" + messageId);
@@ -220,8 +220,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
     void receiveMessage_noFinalRecipient() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
         String filename = "SOAPMessage2_noFinalRecipient.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+
+        itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
         final File receivedMessageFolder = new File(inFolder, messageId);
@@ -242,8 +242,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
     void receiveMessageSanitizeFileName() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
         String filename = "SOAPMessage1.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        mshWebserviceTest.invoke(soapMessage);
+
+        itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
         final File receivedMessageFolder = new File(inFolder, "urn_oasis_names_tc_ebcore_partyid-type_unregistered_C4/" + messageId);
@@ -271,8 +271,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         byte[] attachment2 = java.util.Base64.getEncoder().encodeToString("aW52b2ljZSBjb250ZW50".getBytes(StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
         attachments.add(new SoapAttachmentTest(attachment2, "invoice"));
 
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId, attachments, false);
-        mshWebserviceTest.invoke(soapMessage);
+        itTestsService.receiveMessage(filename, messageId, false, attachments);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
         final File receivedMessageFolder = new File(inFolder, "urn_oasis_names_tc_ebcore_partyid-type_unregistered_C4/" + messageId);

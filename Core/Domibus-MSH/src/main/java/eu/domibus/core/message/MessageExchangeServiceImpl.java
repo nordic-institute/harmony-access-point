@@ -9,21 +9,17 @@ import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.MessageStatusEntity;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.CertificateService;
-import eu.domibus.api.pki.DomibusCertificateException;
-import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.pki.*;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.pull.PullRequestSenderService;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.usermessage.UserMessageService;
-import eu.domibus.common.model.configuration.Identifier;
-import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.common.model.configuration.Mpc;
-import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
+import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.generator.id.MessageIdGenerator;
@@ -39,23 +35,20 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.neethi.Policy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING;
 
 /**
  * @author Thomas Dussart
@@ -64,7 +57,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  */
 
 @Service
-public class MessageExchangeServiceImpl implements MessageExchangeService {
+public class MessageExchangeServiceImpl implements MessageExchangeService, PullRequestSenderService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageExchangeServiceImpl.class);
 
@@ -94,6 +87,8 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
 
     protected final SecurityProfileService securityProfileService;
 
+    protected SecurityProfileProvider securityProfileProvider;
+
     public MessageExchangeServiceImpl(PModeProvider pModeProvider,
                                       UserMessageService userMessageService,
                                       PullProcessValidator pullProcessValidator,
@@ -106,7 +101,8 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
                                       SecurityProfileService securityProfileService,
                                       PullMessageService pullMessageService,
                                       MpcService mpcService,
-                                      MessageStatusDao messageStatusDao) {
+                                      MessageStatusDao messageStatusDao,
+                                      SecurityProfileProvider securityProfileProvider) {
         this.pModeProvider = pModeProvider;
         this.userMessageService = userMessageService;
         this.pullProcessValidator = pullProcessValidator;
@@ -120,6 +116,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
         this.pullMessageService = pullMessageService;
         this.mpcService = mpcService;
         this.messageStatusDao = messageStatusDao;
+        this.securityProfileProvider = securityProfileProvider;
     }
 
     /**
@@ -187,11 +184,42 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
         initiatePullRequest(null);
     }
 
+    public void initiatePullRequest(String legName, String responder) {
+        if (!pModeProvider.isConfigurationLoaded()) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_003, "No pmode configuration found");
+        }
+        Party initiator = pModeProvider.getGatewayParty();
+        final LegConfiguration legConfigurationByLegName = pModeProvider.getLegConfigurationByLegName(legName);
+        if (legConfigurationByLegName == null) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_003, "No leg configuration with name [" + legName + "] found ");
+        }
+        final Party partyByName = pModeProvider.getPartyByName(responder);
+        if (partyByName == null) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_003, "Could not find responder party with name [" + responder + "] found ");
+        }
+        sendPullRequestForMpc(initiator, partyByName, legConfigurationByLegName);
+    }
+
+    private void sendPullRequestForMpc(Party initiator, Party responder, LegConfiguration legConfiguration) {
+        MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(null,
+                responder.getName(),
+                initiator.getName(),
+                legConfiguration.getService().getName(),
+                legConfiguration.getAction().getName(),
+                legConfiguration.getName());
+        LOG.debug("sendPullRequestForMpc messageExchangeConfiguration:[{}]", messageExchangeConfiguration);
+        String mpcName = legConfiguration.getDefaultMpc().getName();
+
+        String mpcQualifiedName = legConfiguration.getDefaultMpc().getQualifiedName();
+        LOG.debug("Sending pull request for mpcFQN:[{}] to mpc:[{}]", mpcQualifiedName, mpcName);
+
+        pullMessageService.sendPullMessage(legConfiguration, messageExchangeConfiguration);
+    }
+
     /**
      * {@inheritDoc}
      */
     @Override
-    @Transactional
     public void initiatePullRequest(final String mpc) {
         if (!pModeProvider.isConfigurationLoaded()) {
             LOG.debug("A configuration problem occurred while initiating the pull request. Probably no configuration is loaded.");
@@ -205,6 +233,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
             return;
         }
 
+        //TODO fix getValidProcesses
         final List<Process> validPullProcesses = getValidProcesses(pullProcesses);
 
         pullMessageService.addMpcToFrequencyHelper(validPullProcesses);
@@ -213,44 +242,86 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
             return;
         }
 
-        initiateSendPullRequestForMpc(validPullProcesses,mpc, initiator);
+        initiateSendPullRequestForMpc(validPullProcesses, mpc, initiator);
     }
 
     private void initiateSendPullRequestForMpc(final List<Process> validPullProcesses, String mpc, Party initiator) {
-        SecurityProfile securityProfile = null;
-        boolean areMultipleLegsDifferentSecurityProfilesSupported = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES);
-        if (areMultipleLegsDifferentSecurityProfilesSupported) {
-            securityProfile = securityProfileService.getHighestRankingConfiguredSecurityProfile();
-        }
-        SecurityProfile finalSecurityProfile = securityProfile;
-        if (areMultipleLegsDifferentSecurityProfilesSupported) {
-            validPullProcesses.forEach(pullProcess ->
-                    pullProcess.getLegs().stream().
-                            forEach(legConfiguration ->
-                            {
-                                if (legConfiguration.getSecurity().getProfile() != null && legConfiguration.getSecurity().getProfile().equals(finalSecurityProfile)) {
-                                    LOG.debug("Pull request initiated with multiple legs support for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}], security [{}], and security profile [{}]  ",
-                                            mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName(), finalSecurityProfile);
-                                    sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
-                                }
-                            }));
-            return;
-        }
         validPullProcesses.forEach(pullProcess -> {
-            Set<LegConfiguration> legs = pullProcess.getLegs().stream()
-                    .filter(distinctByKey(LegConfiguration::getDefaultMpc)).collect(Collectors.toSet());
-            if (LOG.isDebugEnabled()) {
-                LOG.debug("Preparing pull requests for pull process [{}] - [{}] distinct mpcs found: [{}], chosen legs: [{}]",
-                        pullProcess.getName(), legs.size(),
-                        legs.stream().map(LegConfiguration::getDefaultMpc).map(Mpc::getName).collect(Collectors.joining(",")),
-                        legs.stream().map(LegConfiguration::getName).collect(Collectors.joining(",")));
-            }
-            legs.forEach(legConfiguration -> {
-                LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
-                        mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName());
-                sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
-            });
+            initiateSendPullRequestForProcessAndMpc(mpc, initiator, pullProcess);
         });
+    }
+
+    private void initiateSendPullRequestForProcessAndMpc(String mpc, Party initiator, Process pullProcess) {
+        //TODO [EDELIVERY-12876] PULL refactoring mpc is not taken into account when getting the the legs
+
+        Set<LegConfiguration> legConfigurationsForSendingPullRequest = getLegConfigurationsForSendingPullRequest(pullProcess.getLegs());
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("Preparing pull requests for pull process [{}] - [{}] distinct mpcs found: [{}], chosen legs: [{}]",
+                    pullProcess.getName(), legConfigurationsForSendingPullRequest.size(),
+                    legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getDefaultMpc).map(Mpc::getName).collect(Collectors.joining(",")),
+                    legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getName).collect(Collectors.joining(",")));
+        }
+        legConfigurationsForSendingPullRequest.forEach(legConfiguration -> {
+            LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
+                    mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName());
+            sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
+        });
+    }
+
+    private Set<LegConfiguration> getLegConfigurationsForSendingPullRequest(Set<LegConfiguration> legs) {
+        Set<LegConfiguration> result = new HashSet<>();
+
+        final Map<String, List<LegConfiguration>> legConfigurationsToMapByMpcAndSecurityProfile = legConfigurationsToMapByMpcAndSecurityProfile(legs);
+        legConfigurationsToMapByMpcAndSecurityProfile.entrySet().stream().forEach(entry -> {
+            List<LegConfiguration> legConfigurations = entry.getValue();
+            if (legConfigurations.size() > 1) {
+                LOG.info("More than one leg configuration found for mpc [{}] with different security profiles [{}].", entry.getKey(), entry.getValue());
+                final SecurityProfile securityProfileWithHighestPriority = securityProfileProvider.getSecurityProfileWithHighestPriority(domainProvider.getCurrentDomain());
+                final LegConfiguration legConfigurationWithTheHighestSecurityProfilePriority = getLegConfigurationWithTheHighestSecurityProfilePriority(legConfigurations, securityProfileWithHighestPriority);
+                LOG.debug("Adding leg configuration [{}] with the highest security profile [{}] to the list of leg configurations to send the pull request.", legConfigurationWithTheHighestSecurityProfilePriority, securityProfileWithHighestPriority);
+                result.add(legConfigurationWithTheHighestSecurityProfilePriority);
+            } else if (legConfigurations.size() == 1) {
+                final LegConfiguration legConfiguration = legConfigurations.get(0);
+                LOG.debug("Adding leg configuration [{}] to the list of leg configurations to send the pull request.", legConfiguration);
+                result.add(legConfiguration);
+            } else {
+                LOG.warn("No leg configuration found for mpc [{}].", entry.getKey());
+            }
+        });
+
+        return result;
+    }
+
+    private LegConfiguration getLegConfigurationWithTheHighestSecurityProfilePriority(List<LegConfiguration> legConfigurations, SecurityProfile securityProfileWithHighestPriority) {
+        return legConfigurations.stream()
+                .filter(legConfiguration -> StringUtils.equalsIgnoreCase(legConfiguration.getSecurity().getSecurityProfile(), securityProfileWithHighestPriority.getCode()))
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * This method returns a map with the key being the mpcQualifiedName and the value being a list of leg configurations that have the same mpcQualifiedName and security profile.
+     */
+    private Map<String, List<LegConfiguration>> legConfigurationsToMapByMpcAndSecurityProfile(Set<LegConfiguration> legConfigurations) {
+        Map<String, List<LegConfiguration>> result = new HashMap<>();
+
+        for (LegConfiguration legConfiguration : legConfigurations) {
+            final String mpcQualifiedName = legConfiguration.getDefaultMpc().getQualifiedName();
+            List<LegConfiguration> legConfigurationsPerMpc = result.get(mpcQualifiedName);
+            if (CollectionUtils.isEmpty(legConfigurationsPerMpc)) {
+                legConfigurationsPerMpc = new ArrayList<>();
+                result.put(mpcQualifiedName, legConfigurationsPerMpc);
+            }
+
+            boolean isUnique = legConfigurationsPerMpc.stream()
+                    .noneMatch(existingLeg ->
+                            StringUtils.equalsIgnoreCase(existingLeg.getDefaultMpc().getQualifiedName(), mpcQualifiedName) &&
+                                    StringUtils.equalsIgnoreCase(existingLeg.getSecurity().getSecurityProfile(), legConfiguration.getSecurity().getSecurityProfile())
+                    );
+            if (isUnique) {
+                legConfigurationsPerMpc.add(legConfiguration);
+            }
+        }
+        return result;
     }
 
     private List<Process> getValidProcesses(List<Process> pullProcesses) {
@@ -406,15 +477,13 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
     }
 
     @Override
-    public void verifyReceiverCertificate(final LegConfiguration legConfiguration, String receiverName) {
-        SecurityProfile securityProfile = legConfiguration.getSecurity().getProfile();
-        Policy policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), securityProfile);
-        if (policyService.isNoSecurityPolicy(policy) || policyService.isNoEncryptionPolicy(policy)) {
+    public void verifyReceiverCertificate(SecurityProfileConfiguration securityProfileConfiguration, final LegConfiguration legConfiguration, String receiverName) {
+        if (policyService.isNoSecurityPolicy(securityProfileConfiguration) || policyService.isNoEncryptionPolicy(securityProfileConfiguration)) {
             LOG.debug("Validation of the receiver certificate is skipped.");
             return;
         }
 
-        String alias = securityProfileService.getCertificateAliasForPurpose(receiverName, securityProfile, CertificatePurpose.ENCRYPT);
+        String alias = securityProfileService.getCertificateAliasForPurpose(receiverName, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
 
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING)) {
             String chainExceptionMessage = "Cannot send message: receiver certificate is not valid or it has been revoked [" + alias + "]";
@@ -451,15 +520,13 @@ public class MessageExchangeServiceImpl implements MessageExchangeService {
     }
 
     @Override
-    public void verifySenderCertificate(final LegConfiguration legConfiguration, String senderName) {
-        SecurityProfile securityProfile = legConfiguration.getSecurity().getProfile();
-        Policy policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), securityProfile);
-        if (policyService.isNoSecurityPolicy(policy)) {
+    public void verifySenderCertificate(SecurityProfileConfiguration securityProfileConfiguration, final LegConfiguration legConfiguration, String senderName) {
+        if (policyService.isNoSecurityPolicy(securityProfileConfiguration)) {
             LOG.debug("Validation of the sender certificate is skipped.");
             return;
         }
 
-        String alias = securityProfileService.getCertificateAliasForPurpose(senderName, securityProfile, CertificatePurpose.SIGN);
+        String alias = securityProfileService.getCertificateAliasForPurpose(senderName, securityProfileConfiguration, CertificatePurpose.SIGN);
 
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING)) {
             String chainExceptionMessage = "Cannot send message: sender certificate is not valid or it has been revoked [" + alias + "]";

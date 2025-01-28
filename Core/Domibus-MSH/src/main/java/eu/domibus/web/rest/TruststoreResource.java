@@ -28,6 +28,7 @@ import javax.validation.constraints.NotNull;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 
@@ -59,9 +60,10 @@ public class TruststoreResource extends TruststoreResourceBase {
                               DomibusConfigurationService domibusConfigurationService,
                               CertificateHelper certificateHelper,
                               KeystorePersistenceService keystorePersistenceService,
-                              SecurityProfileService securityProfileService) {
+                              SecurityProfileService securityProfileService,
+                              SecurityProfileProvider securityProfileProvider) {
         super(partyConverter, errorHandlerService, multiPartFileUtil, auditService, domainContextProvider, domibusConfigurationService,
-                certificateHelper, keystorePersistenceService, securityProfileService);
+                certificateHelper, keystorePersistenceService, securityProfileProvider, securityProfileService);
 
         this.multiDomainCertificateProvider = multiDomainCertificateProvider;
         this.domainProvider = domainProvider;
@@ -102,8 +104,9 @@ public class TruststoreResource extends TruststoreResourceBase {
     }
 
     @GetMapping(value = {"/securityProfiles"})
-    public List<SecurityProfile> getSecurityProfiles() {
-        return Arrays.asList(SecurityProfile.values());
+    public List<String> getSecurityProfiles() {
+        final List<SecurityProfile> definedSecurityProfiles = securityProfileProvider.getDefinedSecurityProfiles(domainContextProvider.getCurrentDomain());
+        return definedSecurityProfiles.stream().map(SecurityProfile::getCode).collect(Collectors.toList());
     }
 
     @GetMapping(value = {"/certificatePurposes"})
@@ -121,7 +124,7 @@ public class TruststoreResource extends TruststoreResourceBase {
     @PostMapping(value = "/certificates")
     public String addDomibusCertificate(@RequestPart("file") MultipartFile certificateFile,
                                         @RequestParam("partyName") @Valid @NotNull String partyName,
-                                        @RequestParam("securityProfile") @Valid @NotNull SecurityProfile securityProfile,
+                                        @RequestParam("securityProfile") @Valid @NotNull String securityProfile,
                                         @RequestParam("certificatePurpose") @Valid @NotNull CertificatePurpose certificatePurpose)
             throws RequestValidationException {
         return addCertificate(certificateFile, partyName, securityProfile, certificatePurpose);

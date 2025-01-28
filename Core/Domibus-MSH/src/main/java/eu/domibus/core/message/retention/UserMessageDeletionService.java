@@ -147,7 +147,7 @@ public class UserMessageDeletionService {
             entityIds.forEach(partInfoService::clearPayloadData);
             entityIds.forEach(eid -> {
                 UserMessageLog userMessageLog = userMessageLogService.findByEntityId(eid);
-                backendNotificationService.notifyOfMessageStatusChange(userMessageLog, MessageStatus.DELETED, new Timestamp(System.currentTimeMillis()));
+                backendNotificationService.notifyOfMessageStatusChange(userMessageLog, MessageStatus.DELETED, new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
             });
             userMessageLogService.update(entityIds, userMessageLogService::updateDeletedBatched);
         } catch (RuntimeException e) {

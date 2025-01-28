@@ -9,6 +9,7 @@ import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.converter.PartyCoreMapper;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.csv.CsvServiceImpl;
 import eu.domibus.web.rest.error.ErrorHandlerService;
 import mockit.*;
@@ -68,6 +69,9 @@ public class TruststoreResourceTest {
 
     @Injectable
     SecurityProfileService securityProfileService;
+
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Test
     public void replaceTruststore(@Injectable Domain domain, @Injectable KeyStoreContentInfo storeInfo) {

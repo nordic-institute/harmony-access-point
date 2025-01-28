@@ -84,8 +84,8 @@ public class RetrieveMessageIT extends AbstractWSPluginTestIT {
 
     private void receiveMessage(String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
         String filename = "SOAPMessage2.xml";
-        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
-        final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
+
+        itTestsService.receiveMessage(filename, messageId);
 
         domibusConditionUtil.waitUntilMessageIsReceived(messageId);
     }

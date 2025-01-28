@@ -119,8 +119,7 @@ public class PullProcessValidator {
     /**
      * Verifies the mpc configured in the process's legs
      * Multiple legs configured with the same mpc are allowed as long as they have the same security policy in the case of
-     * legacy alias, when there are no Security Profiles defined. If Security Profiles are defined in the project and the
-     * supportMultipleLegsWithDifferentSecurityProfiles flag is set, this check is not done
+     * legacy alias, when there are no Security Profiles defined. If Security Profiles are defined in the project this check is not done
      *
      * @param process the process to be checked.
      * @return the resulted status

@@ -8,7 +8,9 @@ import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.io.IOUtils;
+import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.message.Attachment;
 import org.apache.cxf.message.MessageImpl;
 import org.springframework.stereotype.Service;
@@ -181,6 +183,10 @@ public class SoapUtil {
             return ((Node) request.getSOAPBody().getChildElements().next());
         }
         return null;
+    }
+
+    public boolean attachmentExists(SoapMessage message) {
+        return CollectionUtils.isNotEmpty(message.getAttachments());
     }
 
 }
