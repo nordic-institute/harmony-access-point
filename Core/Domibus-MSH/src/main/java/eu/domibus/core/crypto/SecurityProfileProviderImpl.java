@@ -53,8 +53,6 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
 
     @Override
     public SecurityProfile determineSecurityProfile(Domain domain, SecurityProfileMetadata securityProfileMetadata) {
-        final Map<String, String> securityProfileMetadataAsMap = securityProfileMetadataToMap(securityProfileMetadata);
-
         //get all configured security profile configurations
         final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
         final List<SecurityProfileConfiguration> securityProfileConfigurations = securityProfileProvider.getSecurityProfileConfigurations();
@@ -70,6 +68,8 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
                 return securityProfileConfiguration.getSecurityProfile();
             }
         }
+
+        final Map<String, String> securityProfileMetadataAsMap = securityProfileMetadataToMap(securityProfileMetadata);
 
         for (SecurityProfileConfiguration securityProfileConfiguration : securityProfileConfigurations) {
             final Map<String, String> matchExpression = securityProfileConfiguration.getMatchExpression();
@@ -99,6 +99,11 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
 
     protected Map<String, String> securityProfileMetadataToMap(SecurityProfileMetadata securityProfileMetadata) {
         Map<String, String> result = new HashMap<>();
+        if(securityProfileMetadata == null) {
+            LOG.debug("Security profile metadata is null");
+            return result;
+        }
+
         result.put("signatureAlgorithm", securityProfileMetadata.getSignatureAlgorithm());
         result.put("encryptionKeyTransportAlgorithm", securityProfileMetadata.getEncryptionKeyTransportAlgorithm());
         result.put("encryptionMGFAlgorithm", securityProfileMetadata.getEncryptionMGFAlgorithm());
