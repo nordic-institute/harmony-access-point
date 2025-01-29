@@ -180,7 +180,7 @@ public class MessageUtil {
 
         final Node securityHeaderNode = domibusDomUtil.getFirstChild(soapEnvelopeHeader, "Security");
         if (securityHeaderNode == null) {
-            LOG.warn("No Security header found in the messaging node");
+            LOG.warn("No Security header found in the Soap Envelope");
             return null;
         }
         return soapElementsExtractorUtil.extractSecurityProfileMetadata(securityHeaderNode);

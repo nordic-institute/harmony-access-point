@@ -3,6 +3,8 @@ package eu.domibus.core.crypto;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.core.ebms3.receiver.SimpleKeystorePasswordCallback;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.wss4j.common.ConfigurationConstants;
 import org.apache.wss4j.dom.handler.WSHandlerConstants;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,11 +16,13 @@ import java.util.Map;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_PROFILE;
 
 /**
- * @since 5.2
  * @author Cosmin Baciu
+ * @since 5.2
  */
 @Service
 public class SecurityProfileHelper {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SecurityProfileHelper.class);
 
     public static final String DOMIBUS_CRYPTO = "domibusCrypto";
     @Autowired
@@ -120,6 +124,11 @@ public class SecurityProfileHelper {
     }
 
     public String getSecurityActions(boolean signatureEnabled, boolean encryptionEnable) {
+        if (!signatureEnabled && !encryptionEnable) {
+            LOG.debug("No security enabled");
+            return WSHandlerConstants.NO_SECURITY;
+        }
+
         String result = "";
         if (signatureEnabled) {
             result += ConfigurationConstants.SIGNATURE;
