@@ -20,6 +20,7 @@ import org.apache.cxf.phase.Phase;
 import org.apache.cxf.ws.policy.PolicyOutInterceptor;
 import org.apache.cxf.ws.policy.PolicyVerificationOutInterceptor;
 import org.apache.cxf.ws.security.SecurityConstants;
+import org.apache.wss4j.common.ConfigurationConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -94,7 +95,7 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
 
             String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(receiverPartyName, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
 
-            message.put(SecurityConstants.ENCRYPT_USERNAME, encryptionAlias);
+            message.put(ConfigurationConstants.ENCRYPTION_USER, encryptionAlias);
             LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_USER_OUTGOING_USE, encryptionAlias);
         }
     }

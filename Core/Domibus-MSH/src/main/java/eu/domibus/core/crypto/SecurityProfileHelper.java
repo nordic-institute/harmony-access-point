@@ -98,8 +98,6 @@ public class SecurityProfileHelper {
         }
 
         if (useEncryption) {
-            result.put(ConfigurationConstants.ENCRYPTION_USER, securityProfileConfiguration.getEncryptionPrivateKeyAlias());
-
             result.put(ConfigurationConstants.ENC_SYM_ALGO, securityProfileConfiguration.getEncryptionOutSymAlgorithm());
             result.put(ConfigurationConstants.ENC_KEY_ID, securityProfileConfiguration.getEncryptionOutKeyIdentifier());
             result.put(ConfigurationConstants.ENCRYPTION_PARTS, securityProfileConfiguration.getEncryptionOutEncryptionParts());
