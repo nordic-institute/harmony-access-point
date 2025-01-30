@@ -45,15 +45,54 @@ Release checklist:
                     -- step 4: when you are sure Domibus 5.2 is working well with the new data you can remove the database tables and procedures that were created for this upgrade
                         --  (MySQL only): call UPGRADE_UUID_TO_TSID_CLEANUP('<db_name>')
                         --  (Oracle only): call UPGRADE_UUID_TO_TSID.CLEANUP('<db_user>')
-                - In all eDeliveryAS4Policy xml files, the hardcoded algorithm suite name defined in AsymmetricBinding/Policy/AlgorithSuite/ (e.g Basic128GCMSha256MgfSha256) was replaced with the placeholder: ${algorithmSuitePlaceholder} which will be automatically replaced in code according to the security setup
-                - Replace/update all policy files that have the AsymmetricBinding/Policy/AlgorithSuite tag defined(e.g. eDeliveryAS4Policy.xml, eDeliveryAS4Policy_BST.xml, eDeliveryAS4Policy_BST_PKIP.xml,eDeliveryAS4Policy_IS.xml, signOnly.xml etc.) to accomodate this change
-                The policy xml config files can be found in the Domibus distribution inside the file domibus-msh-distribution-5.1.1-application_server_name-configuration.zip under the folder /policies or inside the file domibus-msh-distribution-5.1.1-application_server_name-full.zip under the folder domibus/conf/domibus/policies
+                                
                 - In case you have configured `clientAuthentication.xml` file you need to migrate the configuration in `dombus.properties` file under the properties starting with `domibus.security.tls` 
                 - In the pMode, Payload profile MaxSize refers now to the max size (in kB) of the sum of ALL payloads (now optional). 
                     Payload size can be limited with Payload.maxSize (in kB). 
                     Attachments in PayloadProfile are now optional. 
                     Cid and MimeType allow regex value (ex: 'regex((cid):([A-Za-z0-9._-])*)') and only one Payload with regex definition is allowed per PayloadProfile
                     Update your Payload profile and Payload in the pMode if needed.
+                - The XML security polices referenced in the PMode are not used anymore. We recommend to make the following modification in the PMode:
+                Before:                
+                <security name="eDeliveryAS4Policy"
+                policy="eDeliveryAS4Policy.xml"
+                signatureMethod="RSA_SHA256" />
+                After:
+                <security name="eDeliveryAS4Policy"  profile="rsa"/>
+
+                If you were using the XML policy eDeliveryAS4Policy_BST.xml, you need to update the domibus.properties as below:
+                domibus.security.signature.keyIdentifier=DirectReference
+                domibus.security.encryption.keyIdentifier=DirectReference
+
+                If you were using the XML policy eDeliveryAS4Policy_BST_PKIP.xml, you need to update the domibus.properties as below:
+                domibus.security.signature.keyIdentifier=DirectReference
+                domibus.security.encryption.keyIdentifier=DirectReference
+                domibus.security.signature.pkipath=true
+                
+                The following properties were added in order to control how the signature and encryption are performed:
+
+                #Defined if signature is enabled or not
+                #domibus.security.signature.enabled=true
+                
+                #Defines which key identifier type to use for signature.
+                #The WS-Security specifications recommends to use the identifier type IssuerSerial.
+                #For signature IssuerSerial, DirectReference, X509KeyIdentifier and SKIKeyIdentifier.
+                #domibus.security.signature.keyIdentifier=IssuerSerial
+                
+                #This parameter sets whether to use a single certificate or a whole certificate chain
+                #when constructing a BinarySecurityToken used for direct reference in signature.
+                #The default is "false", meaning that only a single certificate is used.
+                #domibus.security.signature.pkipath=false
+                
+                #Defined if encryption is enabled or not
+                #domibus.security.encryption.enabled=true
+                
+                #Defines which key identifier type to use for encryption.
+                #The WS-Security specifications recommends to use the identifier type IssuerSerial.
+                #For signature IssuerSerial, DirectReference, X509KeyIdentifier and SKIKeyIdentifier.
+                #domibus.security.encryption.keyIdentifier=IssuerSerial
+                
+
 #### DSS only
                 - Replace the default DSS extension jar into "/domibus/conf/domibus/extensions/lib"
                 - The TLS truststore settings were moved in Domibus
