@@ -452,7 +452,7 @@ export class JmsComponent extends mix(BaseListComponent)
   async serverMoveSelected(payload: MessagesRequestRO) {
     try {
       this.isSaving = true;
-      await this.http.post(this.url + '/messages/action', payload).toPromise();
+      await this.http.post(this.url + 'messages/action', payload).toPromise();
       // refresh destinations
       this.refreshDestinations().subscribe(res => {
         this.setDefaultQueue(this.currentSearchSelectedSource.name);
@@ -472,7 +472,7 @@ export class JmsComponent extends mix(BaseListComponent)
 
   async serverRemove(source: string, messageIds: Array<any>): Promise<void> {
     try {
-      const res = await this.http.post(this.url + '/messages/action', {
+      const res = await this.http.post(this.url + 'messages/action', {
         source: source,
         selectedMessages: messageIds,
         action: 'REMOVE'
