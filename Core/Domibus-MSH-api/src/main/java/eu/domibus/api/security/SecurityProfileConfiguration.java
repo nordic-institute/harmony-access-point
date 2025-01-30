@@ -1,6 +1,7 @@
 package eu.domibus.api.security;
 
 import eu.domibus.api.multitenancy.Domain;
+import org.apache.commons.lang3.builder.ToStringBuilder;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -377,5 +378,40 @@ public class SecurityProfileConfiguration {
 
     public boolean isUsePkiPath() {
         return usePkiPath;
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this)
+                .append("domain", domain)
+                .append("isLegacyConfiguration", isLegacyConfiguration)
+                .append("matchExpression", matchExpression)
+                .append("signaturePrivateKeyAlias", signaturePrivateKeyAlias)
+                .append("encryptionPrivateKeyAlias", encryptionPrivateKeyAlias)
+                .append("securityProfile", securityProfile)
+                .append("signatureEnabled", signatureEnabled)
+                .append("usePkiPath", usePkiPath)
+                .append("signatureOutKeyIdentifier", signatureOutKeyIdentifier)
+                .append("signatureOutSignedParts", signatureOutSignedParts)
+                .append("signatureOutSignatureAlgorithm", signatureOutSignatureAlgorithm)
+                .append("signatureOutDigestAlgorithm", signatureOutDigestAlgorithm)
+                .append("signatureInSignatureAlgorithm", signatureInSignatureAlgorithm)
+                .append("signatureInDigestAlgorithm", signatureInDigestAlgorithm)
+                .append("encryptionEnabled", encryptionEnabled)
+                .append("encryptionOutKeyIdentifier", encryptionOutKeyIdentifier)
+                .append("encryptionOutSymAlgorithm", encryptionOutSymAlgorithm)
+                .append("encryptionOutKeyTransportAlgorithm", encryptionOutKeyTransportAlgorithm)
+                .append("encryptionOutMGFAlgorithm", encryptionOutMGFAlgorithm)
+                .append("encryptionOutDigestAlgorithm", encryptionOutDigestAlgorithm)
+                .append("encryptionOutEncryptionParts", encryptionOutEncryptionParts)
+                .append("encryptionInSymAlgorithm", encryptionInSymAlgorithm)
+                .append("encryptionInKeyTransportAlgorithm", encryptionInKeyTransportAlgorithm)
+                .append("encryptionInMGFAlgorithm", encryptionInMGFAlgorithm)
+                .append("encryptionInDigestAlgorithm", encryptionInDigestAlgorithm)
+                .append("encryptionOutKeyAgreementMethod", encryptionOutKeyAgreementMethod)
+                .append("encryptionOutKeyDerivationFunction", encryptionOutKeyDerivationFunction)
+                .append("encryptionInKeyAgreementMethod", encryptionInKeyAgreementMethod)
+                .append("encryptionInKeyDerivationFunction", encryptionInKeyDerivationFunction)
+                .toString();
     }
 }
