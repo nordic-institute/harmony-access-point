@@ -17,6 +17,7 @@ export class CertificateUploadComponent implements OnInit {
   @ViewChild('fileInput') fileInput;
   securityProfiles: string[];
   certificatePurposes: string[];
+  // legacy = true is called "No security profile" in UI
   legacy: boolean;
   legacyVisible: boolean;
   securityProfile: string;
