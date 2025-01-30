@@ -734,16 +734,16 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     private void enrichDynamicParty(DynamicParty dynamicParty, Configuration configuration) {
         // enrich dynamic parties with names of linked processes:
         List<String> initiatorProcessNames = configuration.getBusinessProcesses().getProcesses().stream()
-                .filter(process -> process.getInitiatorParties().stream().anyMatch(p -> StringUtils.equalsIgnoreCase(p.getName(), dynamicParty.getName()))
-                        || dynamicParty.getInitiatorList().stream().anyMatch(initiator -> initiator.getProcess() == process.getEntityId()))
-                .map(process -> process.getName())
+                .filter(process -> process.getInitiatorParties().stream()
+                        .anyMatch(p -> p.getName().equalsIgnoreCase(dynamicParty.getName())) || dynamicParty.isInitiatorForProcess(process))
+                .map(Process::getName)
                 .collect(Collectors.toList());
         dynamicParty.setProcessNamesWherePartyIsInitiator(initiatorProcessNames);
 
         List<String> responderProcessNames = configuration.getBusinessProcesses().getProcesses().stream()
-                .filter(process -> process.getResponderParties().stream().anyMatch(p -> StringUtils.equalsIgnoreCase(p.getName(), dynamicParty.getName()))
-                        || dynamicParty.getResponderList().stream().anyMatch(responder -> responder.getProcess() == process.getEntityId()))
-                .map(process -> process.getName())
+                .filter(process -> process.getResponderParties().stream()
+                        .anyMatch(p -> p.getName().equalsIgnoreCase(dynamicParty.getName())) || dynamicParty.isResponderForProcess(process))
+                .map(Process::getName)
                 .collect(Collectors.toList());
         dynamicParty.setProcessNamesWherePartyIsResponder(responderProcessNames);
 

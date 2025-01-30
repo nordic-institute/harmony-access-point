@@ -157,10 +157,10 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         return false;
     }
 
-    private static void addResponderParties(Party party, DynamicParty dynamicParty, Process process) {
+    private void addResponderParties(Party party, DynamicParty dynamicParty, Process process) {
         for (Party rParty : process.getResponderParties()) {
-            if (rParty.getName().equals(party.getName())) {
-                if (dynamicParty.getResponderList().stream().noneMatch(p -> p.getProcess().equals(process.getEntityId()))) {
+            if (rParty.getName().equalsIgnoreCase(party.getName())) {
+                if (!dynamicParty.isResponderForProcess(process)) {
                     LOG.debug("Adding responder party [{}] for process [{}]", party.getName(), process.getName());
                     DynamicResponderParty responder = new DynamicResponderParty();
                     responder.setProcess(process.getEntityId());
@@ -173,10 +173,10 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         }
     }
 
-    private static void addInitiatorParties(Party party, DynamicParty dynamicParty, Process process) {
+    private void addInitiatorParties(Party party, DynamicParty dynamicParty, Process process) {
         for (Party iParty : process.getInitiatorParties()) {
-            if (iParty.getName().equals(party.getName())) {
-                if (dynamicParty.getInitiatorList().stream().noneMatch(p -> p.getProcess().equals(process.getEntityId()))) {
+            if (iParty.getName().equalsIgnoreCase(party.getName())) {
+                if (!dynamicParty.isInitiatorForProcess(process)) {
                     LOG.debug("Adding initiator party [{}] for process [{}]", party.getName(), process.getName());
                     DynamicInitiatorParty initiator = new DynamicInitiatorParty();
                     initiator.setProcess(process.getEntityId());
@@ -188,4 +188,5 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
             }
         }
     }
+
 }

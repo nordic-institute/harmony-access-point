@@ -1,6 +1,7 @@
 package eu.domibus.common.model.parties;
 
 import eu.domibus.api.model.AbstractBaseEntity;
+import eu.domibus.common.model.configuration.Process;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.persistence.*;
@@ -181,4 +182,13 @@ public class DynamicParty extends AbstractBaseEntity {
     public String toString() {
         return "DynamicParty(entityId=" + this.getEntityId() + ", name=" + this.getName() + ", endpoint=" + this.getEndpoint() + ", dynamic=" + this.isDynamic() + ")";
     }
+
+    public boolean isInitiatorForProcess(Process process) {
+        return getInitiatorList().stream().anyMatch(p -> p.getProcess().equals(process.getEntityId()));
+    }
+
+    public boolean isResponderForProcess(Process process) {
+        return getResponderList().stream().anyMatch(p -> p.getProcess().equals(process.getEntityId()));
+    }
+
 }
