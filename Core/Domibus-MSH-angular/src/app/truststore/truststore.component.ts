@@ -52,6 +52,6 @@ export class TruststoreComponent extends BaseTruststoreComponent implements OnIn
   }
 
   protected getUploadDialogParams() {
-    return {legacy: false, legacyVisible: true, title: 'Upload truststore', description: ''};
+    return {legacy: true, legacyVisible: true, title: 'Upload truststore', description: ''};
   }
 }
