@@ -47,6 +47,8 @@ public class ExtExceptionHelper {
      * @return ResponseEntity<ErrorDTO>
      */
     public ResponseEntity<ErrorDTO> handleExtException(DomibusServiceExtException extException) {
+        LOG.error("Handling ext exception:", extException);
+
         Throwable cause = extractCause(extException);
 
         //Domibus core exceptions

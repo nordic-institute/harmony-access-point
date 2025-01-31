@@ -38,7 +38,6 @@ public class DeleteSentSuccessMessageIT extends DeleteMessageAbstractIT {
     @BeforeEach
     public void updatePmodeForAcknowledged() throws IOException, XmlProcessingException {
         Map<String, String> toReplace = new HashMap<>();
-        toReplace.put("security=\"eDeliveryAS4Policy\"", "security=\"noSigNoEnc\"");
         uploadPMode(SERVICE_PORT, toReplace);
     }
 
