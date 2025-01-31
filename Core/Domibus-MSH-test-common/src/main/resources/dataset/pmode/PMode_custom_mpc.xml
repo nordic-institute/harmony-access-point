@@ -63,11 +63,10 @@
 			</payloadProfile>
 		</payloadProfiles>
 		<securities>
-			<security name="eDeliveryAS4Policy" policy="eDeliveryAS4Policy.xml" signatureMethod="RSA_SHA256" />
-			<security name="noSigNoEnc" policy="doNothingPolicy.xml" signatureMethod="RSA_SHA256"/>
-			<security name="signOnly" policy="signOnly.xml" signatureMethod="RSA_SHA256"/>
-			<!--<security name="eDeliveryAS4PolicyRSA" policy="eDeliveryAS4Policy.xml" signatureMethod="RSA_SHA256" profile = "RSA"/>
-			<security name="eDeliveryAS4PolicyECC" policy="eDeliveryAS4Policy.xml" signatureMethod="ECC_SHA256" profile = "ECC"/>-->
+			<security name="eDeliveryAS4Policy"
+					  policy="rsa" />
+			<!--<security name="eDeliveryAS4PolicyECDSA"
+					  profile="ecdsa"/>-->
 		</securities>
 		<errorHandlings>
 			<errorHandling name="demoErrorHandling"
@@ -132,7 +131,7 @@
 							  action="tc4Action"
 							  defaultMpc="defaultMpc"
 							  reliability="AS4Reliability"
-							  security="signOnly"
+							  security="eDeliveryAS4Policy"
 							  receptionAwareness="receptionAwareness"
 							  propertySet="ecodexPropertySet"
 							  errorHandling="demoErrorHandling"

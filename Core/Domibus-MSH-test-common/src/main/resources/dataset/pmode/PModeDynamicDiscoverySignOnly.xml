@@ -69,8 +69,10 @@
             </payloadProfile>
         </payloadProfiles>
         <securities>
-            <security name="eDeliveryAS4Policy" policy="eDeliveryAS4Policy.xml" signatureMethod="RSA_SHA256"/>
-            <security name="eDeliveryAS4PolicySignOnly" policy="signOnly.xml" signatureMethod="RSA_SHA256"/>
+            <security name="eDeliveryAS4Policy"
+                      policy="rsa" />
+            <!--<security name="eDeliveryAS4PolicyECDSA"
+                      profile="ecdsa"/>-->
         </securities>
         <errorHandlings>
             <errorHandling name="demoErrorHandling"

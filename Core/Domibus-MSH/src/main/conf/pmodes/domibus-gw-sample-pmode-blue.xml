@@ -83,14 +83,11 @@
 		</payloadProfiles>
 		<securities>
 			<security name="eDeliveryAS4Policy"
-					policy="eDeliveryAS4Policy.xml"
-					signatureMethod="RSA_SHA256" />
-			<!--<security name="eDeliveryAS4PolicyRSA"
-					  policy="eDeliveryAS4Policy.xml"
-					  profile="RSA"/>-->
-			<!--<security name="eDeliveryAS4PolicyECC"
-					  policy="eDeliveryAS4Policy.xml"
-					  profile="ECC"/>-->
+					  policy="rsa" />
+			<security name="eDeliveryAS4Policy_BST"
+					  policy="rsa_no_signagture" />
+			<!--<security name="eDeliveryAS4PolicyECDSA"
+					  profile="ecdsa"/>-->
 		</securities>
 		<errorHandlings>
 			<errorHandling name="demoErrorHandling"
@@ -140,6 +137,18 @@
 					payloadProfile="MessageProfile"
 					errorHandling="demoErrorHandling"
 					compressPayloads="true"/>
+			<legConfiguration name="pushTestcase1tc1ActionEcdsa"
+							  service="testService1"
+							  action="tc1Action"
+							  defaultMpc="defaultMpc"
+							  reliability="AS4Reliability"
+							  security="eDeliveryAS4PolicyEcdsa"
+							  receptionAwareness="receptionAwareness"
+							  propertySet="eDeliveryPropertySet"
+							  payloadProfile="MessageProfile"
+							  errorHandling="demoErrorHandling"
+							  compressPayloads="true"/>
+
 			<legConfiguration name="pullTestcase2tc2Action" 
 					service="testService2" 
 					action="tc2Action" 

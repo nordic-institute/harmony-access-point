@@ -67,21 +67,10 @@
 			</payloadProfile>
 		</payloadProfiles>
 		<securities>
-			<security name="eDeliveryPolicy"
-					policy="eDeliveryPolicy.xml"
-					signatureMethod="RSA_SHA256" />	
-			<security name="noSigNoEnc"
-					  policy="doNothingPolicy.xml"
-					  signatureMethod="RSA_SHA256"/>
-			<security name="eSensPolicy"
-					  policy="eSensPolicy.v2.0.xml"
-					  signatureMethod="RSA_SHA256"/>
-			<!--<security name="eDeliveryAS4PolicyRSA"
-					  policy="eDeliveryAS4Policy.xml"
-					  profile="RSA"/>-->
-			<!--<security name="eDeliveryAS4PolicyECC"
-					  policy="eDeliveryAS4Policy.xml"
-					  profile="ECC"/>-->
+			<security name="eDeliveryAS4Policy"
+					  policy="rsa" />
+			<!--<security name="eDeliveryAS4PolicyECDSA"
+					  profile="ecdsa"/>-->
 		</securities>
 		<errorHandlings>
 			<errorHandling name="demoErrorHandling"
@@ -114,7 +103,7 @@
 					action="tc1Action" 
 					defaultMpc="defaultMpc" 
 					reliability="noReliability"
-					security="noSigNoEnc"
+					security="eDeliveryAS4Policy"
 					receptionAwareness="receptionAwareness" 
 					propertySet="ecodexPropertySet"
 					errorHandling="demoErrorHandling"
@@ -124,7 +113,7 @@
 							  action="tc2Action"
 							  defaultMpc="defaultMpc"
 							  reliability="AS4Reliability"
-							  security="eSensPolicy"
+							  security="eDeliveryAS4Policy"
 							  receptionAwareness="receptionAwareness"
 							  propertySet="ecodexPropertySet"
 							  payloadProfile="MessageProfile"

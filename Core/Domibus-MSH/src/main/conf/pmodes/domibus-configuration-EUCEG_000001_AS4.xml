@@ -69,8 +69,7 @@
         </payloadProfiles>
         <securities>
             <security name="eSens"
-                      policy="eDeliveryAS4Policy.xml"
-                      signatureMethod="RSA_SHA256"/>
+                      policy="rsa" />
         </securities>
         <errorHandlings>
             <errorHandling name="defaultErrorHandling"
