@@ -1,6 +1,7 @@
 package eu.domibus.common.model.parties;
 
 import eu.domibus.api.model.AbstractBaseEntity;
+import eu.domibus.common.model.configuration.Process;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.persistence.*;
@@ -10,8 +11,10 @@ import java.util.List;
 @Entity
 @Table(name = "TB_PM_PARTY")
 @NamedQueries({
+        @NamedQuery(name = "DynamicParty.findAll", query = "select p from DynamicParty p where p.dynamic = true"),
         @NamedQuery(name = "DynamicParty.deleteByName", query = "delete from DynamicParty p where p.dynamic = true and p.name = :NAME"),
-        @NamedQuery(name = "DynamicParty.findByName", query = "select p from DynamicParty p where p.dynamic = true and (p.name = :NAME or :NAME is null)")
+        @NamedQuery(name = "DynamicParty.findByName", query = "select p from DynamicParty p where p.dynamic = true and p.name = :NAME"),
+        @NamedQuery(name = "DynamicParty.findAnyByName", query = "select p from DynamicParty p where p.name = :NAME")
 })
 public class DynamicParty extends AbstractBaseEntity {
 
@@ -179,4 +182,13 @@ public class DynamicParty extends AbstractBaseEntity {
     public String toString() {
         return "DynamicParty(entityId=" + this.getEntityId() + ", name=" + this.getName() + ", endpoint=" + this.getEndpoint() + ", dynamic=" + this.isDynamic() + ")";
     }
+
+    public boolean isInitiatorForProcess(Process process) {
+        return getInitiatorList().stream().anyMatch(p -> p.getProcess().equals(process.getEntityId()));
+    }
+
+    public boolean isResponderForProcess(Process process) {
+        return getResponderList().stream().anyMatch(p -> p.getProcess().equals(process.getEntityId()));
+    }
+
 }
