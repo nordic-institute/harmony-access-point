@@ -1,5 +1,6 @@
 package eu.domibus.core.crypto.spi;
 
+import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
 
@@ -183,4 +184,8 @@ public abstract class AbstractCryptoServiceSpi implements DomainCryptoServiceSpi
         defaultDomainCryptoService.resetSecurityProfiles();
     }
 
+    @Override
+    public Crypto getCrypto() {
+        return defaultDomainCryptoService.getCrypto();
+    }
 }
