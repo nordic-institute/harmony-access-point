@@ -518,26 +518,33 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     public void c1SubmitsMessageWithPartyConfiguredInPmodeAndSignOnlyPolicy() throws EbMS3Exception, XmlProcessingException, IOException {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_ONLY);
 
-        //clean up
-        cleanBeforeLookup();
+        try {
+            domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_SECURITY_ENCRYPTION_ENABLED, "false");
 
-        final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
-        //we change the action to match the process tc2Process
-        userMessage.getAction().setValue("TC1Leg2");
+            //clean up
+            cleanBeforeLookup();
 
-        //we set the party identifier for the party already configured in the Pmode
-        final To toParty = userMessage.getPartyInfo().getTo();
-        final PartyId fromPartyId = new PartyId();
-        fromPartyId.setValue(PARTY_NAME5);
-        fromPartyId.setType("urn:fdc:peppol.eu:2017:identifiers:ap");
-        final PartyRole partyRole = new PartyRole();
-        partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder");
-        toParty.setToRole(partyRole);
-        toParty.setToPartyId(fromPartyId);
+            final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
+            //we change the action to match the process tc2Process
+            userMessage.getAction().setValue("TC1Leg2");
 
-        //no dynamic discovery should be triggered and no check of the public certificate is done; exception is not raised
-        final MessageExchangeConfiguration userMessageExchangeContext = multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, ProcessingType.PUSH);
-        assertNotNull(userMessageExchangeContext);
+            //we set the party identifier for the party already configured in the Pmode
+            final To toParty = userMessage.getPartyInfo().getTo();
+            final PartyId fromPartyId = new PartyId();
+            fromPartyId.setValue(PARTY_NAME5);
+            fromPartyId.setType("urn:fdc:peppol.eu:2017:identifiers:ap");
+            final PartyRole partyRole = new PartyRole();
+            partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder");
+            toParty.setToRole(partyRole);
+            toParty.setToPartyId(fromPartyId);
+
+            //no dynamic discovery should be triggered and no check of the public certificate is done; exception is not raised
+            final MessageExchangeConfiguration userMessageExchangeContext = multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, ProcessingType.PUSH);
+            assertNotNull(userMessageExchangeContext);
+
+        } finally {
+            domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_SECURITY_ENCRYPTION_ENABLED, "true");
+        }
     }
 
     @Test

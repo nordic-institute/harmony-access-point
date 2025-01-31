@@ -114,7 +114,7 @@
                               action="tc2Action"
                               defaultMpc="defaultMpc"
                               reliability="AS4Reliability"
-                              security="eDeliveryAS4PolicySignOnly"
+                              security="eDeliveryAS4Policy"
                               receptionAwareness="receptionAwareness"
                               errorHandling="demoErrorHandling"
                               compressPayloads="true"/>
