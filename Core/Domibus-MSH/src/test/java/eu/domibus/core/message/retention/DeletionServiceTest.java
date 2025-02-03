@@ -1,6 +1,8 @@
 package eu.domibus.core.message.retention;
 
+import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.PartInfoFileNameSpiDto;
+import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.core.error.ErrorLogService;
@@ -24,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.persistence.EntityManager;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -85,7 +88,8 @@ class DeletionServiceTest {
     @Test
     public void testDeleteMessages(@Injectable UserMessageLogDto uml1,
                                    @Injectable UserMessageLogDto uml2,
-                                   @Injectable Session session) {
+                                   @Injectable Session session,
+                                   @Injectable UserMessageLog userMessageLog) {
         List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
         List<PartInfoFileNameSpiDto> filenames = new ArrayList<>();
         filenames.add(new PartInfoFileNameSpiDto("file1", null));
@@ -121,6 +125,9 @@ class DeletionServiceTest {
             messageAcknowledgementDao.deleteMessageAcknowledgementsByMessageIds((List<Long>) any);
             result = 1;
 
+            userMessageLog.getAsyncNotificationOverride();
+            result = true;
+
             userMessageDao.deleteMessages((List<Long>) any);
             result = 1;
         }};
@@ -130,6 +137,9 @@ class DeletionServiceTest {
         new FullVerifications() {{
             session.setJdbcBatchSize(BATCH_SIZE);
 
+            userMessageLogDefaultService.findByEntityId(1L);
+            userMessageLogDefaultService.findByEntityId(2L);
+            backendNotificationService.notifyOfMessageStatusChange((UserMessageLog) any, MessageStatus.DELETED, (Timestamp) any, null);
             backendNotificationService.notifyMessageDeleted((List<UserMessageLogDto>) any);
 
             partInfoService.deletePayloadFiles(filenames);
