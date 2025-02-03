@@ -45,11 +45,10 @@ public class SplitAndJoinListener implements MessageListener {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
+
     @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(final Message message) {
         try {
-            LOG.clearCustomKeys();
-
             String domainCode = null;
             try {
                 domainCode = message.getStringProperty(MessageConstants.DOMAIN);
