@@ -40,8 +40,6 @@ import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
 import javax.xml.ws.WebServiceException;
-import java.util.Date;
-
 import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.fail;
@@ -140,9 +138,6 @@ class IncomingUserMessageHandlerTest {
 
             userMessageHandlerService.handleNewUserMessage(legConfiguration, withEqual(pmodeKey), withEqual(soapRequestMessage), withEqual(userMessage), null, null, false);
             result = soapResponseMessage;
-
-            userMessage.getCreationTime();
-            result = new Date();
         }};
 
         incomingUserMessageHandler.processMessage(soapRequestMessage, messaging);
