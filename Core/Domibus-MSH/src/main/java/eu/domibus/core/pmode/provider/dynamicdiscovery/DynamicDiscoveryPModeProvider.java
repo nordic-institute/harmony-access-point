@@ -216,18 +216,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                     securityProfile != null ? super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, true)
                             : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
 
-            if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) {
-                //on the sending side only
-                Party receiverParty = this.getPartyByName(userMessageExchangeContext.getReceiverParty());
-                // only for dynamic parties
-                if (receiverParty.isDynamic()) {
-                    LOG.info("Checking public certificate for dynamic receiver party [{}]", receiverParty.getName());
-                    //the party was discovered a while ago and is still cached in the PMode memory and found above;
-                    // we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
-                    verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
-                } else {
-                    LOG.info("Receiver party [{}] is not dynamic, skipping the verification of the public certificate", receiverParty.getName());
-                }
+            if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) { // on the sending side only
+                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
             }
             return userMessageExchangeContext;
         } catch (final EbMS3Exception e) {
@@ -247,6 +237,23 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
+        Party receiverParty = this.getPartyByName(userMessageExchangeContext.getReceiverParty());
+
+        if (receiverParty == null) { // the receiver party was not yet added to the PMode
+            LOG.debug("Receiver party [{}] not found in the PMode", userMessageExchangeContext.getReceiverParty());
+            return;
+        }
+
+        if (!receiverParty.isDynamic()) {
+            LOG.debug("Receiver party [{}] is not dynamic, skipping the verification of the public certificate", receiverParty.getName());
+            return;
+        }
+
+        // only for dynamic parties that were added/found in the pmode:
+        // the party could be discovered a while ago and is still cached in the PMode memory and found above;
+        // we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
+        LOG.info("Checking public certificate for dynamic receiver party [{}]", receiverParty.getName());
+
         //get the party name eg red_gw
         final String partyToNameValue = userMessageExchangeContext.getReceiverParty();
         String pModeKey = userMessageExchangeContext.getPmodeKey();
