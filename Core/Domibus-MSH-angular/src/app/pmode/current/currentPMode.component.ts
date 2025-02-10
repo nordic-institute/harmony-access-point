@@ -13,6 +13,7 @@ import {Domain} from '../../security/domain';
 import 'brace';
 import 'brace/mode/xml';
 import 'brace/theme/chrome';
+declare var ace: any;
 
 @Component({
   templateUrl: 'currentPMode.component.html',
@@ -116,7 +117,10 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
           this.pModeExists = true;
           this.pModeContents = res.body;
 
-          setTimeout(() => this.isLoaded = true, 200);
+          setTimeout(() => {
+            this.setEditor(this.pModeContents);
+            this.isLoaded = true;
+          }, 200);
         } else {
           this.pModeExists = false;
         }
@@ -126,6 +130,24 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
     }
   }
 
+  setEditor(text) {
+    var self = this;
+
+    var editor = ace.edit('code_id');
+    console.log('editor=', editor)
+    editor.setTheme('ace/theme/chrome');
+    editor.session.setMode('ace/mode/xml');
+
+    // console.log('text=', text)
+    editor.session.setValue(text);
+
+    editor.getSession().on('change', function () {
+      var updatedContent = editor.getSession().getValue();
+      // self.text = updatedContent;
+      // self.cdr.detectChanges();
+      // self.modified.emit(self.text);
+    });
+  }
   /**
    * Method called when Upload button is clicked
    */
