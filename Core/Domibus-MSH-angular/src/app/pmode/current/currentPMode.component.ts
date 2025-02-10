@@ -1,4 +1,4 @@
-﻿import {AfterViewInit, Component, OnInit} from '@angular/core';
+﻿import {AfterViewInit, ChangeDetectorRef, Component, OnInit} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {AlertService} from 'app/common/alert/alert.service';
 import {MatDialog} from '@angular/material/dialog';
@@ -10,9 +10,10 @@ import {DialogsService} from '../../common/dialogs/dialogs.service';
 import {ApplicationContextService} from '../../common/application-context.service';
 import {DomainService} from '../../security/domain.service';
 import {Domain} from '../../security/domain';
-// declare var ace: any;
 import * as ace from 'ace-builds';
 import 'ace-builds/src-noconflict/ext-searchbox';
+import 'ace-builds/src-noconflict/theme-chrome';
+import 'ace-builds/src-noconflict/mode-xml';
 
 @Component({
   templateUrl: 'currentPMode.component.html',
@@ -40,7 +41,6 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
 
   currentDomain: Domain;
 
-
   /**
    * Downloader for the XML file
    * @param data
@@ -67,7 +67,7 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
    * @param {MatDialog} dialog Object used for opening dialogs
    */
   constructor(private applicationService: ApplicationContextService, private http: HttpClient, private alertService: AlertService,
-              private dialogsService: DialogsService, private domainService: DomainService, private dateService: DateService) {
+              private dialogsService: DialogsService, private domainService: DomainService, private dateService: DateService, private cdr: ChangeDetectorRef) {
   }
 
   /**
@@ -130,21 +130,20 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
   }
 
   setEditor(text) {
-    var self = this;
+    const self = this;
 
-    var editor = ace.edit('code_id');
-    console.log('editor=', editor)
+    const editor = ace.edit('code_id');
+    ace.config.set('basePath', '/assets/ace'); // Set the base path
     editor.setTheme('ace/theme/chrome');
     editor.session.setMode('ace/mode/xml');
-
-    // console.log('text=', text)
     editor.session.setValue(text);
 
     editor.getSession().on('change', function () {
-      var updatedContent = editor.getSession().getValue();
-      // self.text = updatedContent;
-      // self.cdr.detectChanges();
-      // self.modified.emit(self.text);
+      console.log('change')
+      const updatedContent = editor.getSession().getValue();
+      self.pModeContents = updatedContent;
+      this.pModeContentsDirty = true;
+      self.cdr.detectChanges();
     });
   }
   /**
@@ -214,7 +213,7 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
    */
   canSave(): boolean {
     return this.pModeExists && this.pModeContentsDirty
-      && (!!this.pModeContents && !!this.pModeContents.trim());
+      // && (!!this.pModeContents && !!this.pModeContents.trim());
   }
 
   /**
@@ -244,14 +243,14 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
   /**
    * Method called when the pmode text is changed by the user
    */
-  textChanged($event) {
-    if (!this.isLoaded) {
-      return;
-    }
-
-    console.debug('textChanged ' + $event?.length);
-    this.pModeContentsDirty = true;
-  }
+  // textChanged($event) {
+  //   if (!this.isLoaded) {
+  //     return;
+  //   }
+  //
+  //   console.debug('textChanged ' + $event?.length);
+  //   this.pModeContentsDirty = true;
+  // }
 
   /**
    * IsDirty method used for the IsDirtyOperations
