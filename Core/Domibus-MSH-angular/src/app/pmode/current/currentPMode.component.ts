@@ -10,7 +10,9 @@ import {DialogsService} from '../../common/dialogs/dialogs.service';
 import {ApplicationContextService} from '../../common/application-context.service';
 import {DomainService} from '../../security/domain.service';
 import {Domain} from '../../security/domain';
-declare var ace: any;
+// declare var ace: any;
+import * as ace from 'ace-builds';
+import 'ace-builds/src-noconflict/ext-searchbox';
 
 @Component({
   templateUrl: 'currentPMode.component.html',
