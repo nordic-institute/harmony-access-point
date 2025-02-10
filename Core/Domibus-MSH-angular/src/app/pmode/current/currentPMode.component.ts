@@ -1,4 +1,4 @@
-﻿import {AfterViewInit, ChangeDetectorRef, Component, OnInit} from '@angular/core';
+﻿import {ChangeDetectorRef, Component, OnInit} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {AlertService} from 'app/common/alert/alert.service';
 import {MatDialog} from '@angular/material/dialog';
@@ -24,7 +24,7 @@ import 'ace-builds/src-noconflict/mode-xml';
 /**
  * PMode Component Typescript
  */
-export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperations {
+export class CurrentPModeComponent implements OnInit, DirtyOperations {
   static readonly PMODE_URL: string = 'rest/internal/admin/pmode';
   static readonly PMODE_CSV_URL: string = CurrentPModeComponent.PMODE_URL + '/csv';
 
@@ -34,6 +34,7 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
   private pModeContents = '';
   private pModeContentsDirty = false;
   private isLoaded = false;
+  private editor: ace.Ace.Editor;
 
   current: any;
 
@@ -78,10 +79,7 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
 
     this.getCurrentEntry();
     this.domainService.getCurrentDomain().subscribe((domain: Domain) => this.currentDomain = domain);
-  }
-
-  ngAfterViewInit() {
-
+    this.setEditor();
   }
 
   /**
@@ -117,7 +115,7 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
           this.pModeContents = res.body;
 
           setTimeout(() => {
-            this.setEditor(this.pModeContents);
+            this.editor.session.setValue(this.pModeContents);
             this.isLoaded = true;
           }, 200);
         } else {
@@ -129,23 +127,33 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
     }
   }
 
-  setEditor(text) {
+  setEditor() {
     const self = this;
 
     const editor = ace.edit('code_id');
     ace.config.set('basePath', '/assets/ace'); // Set the base path
     editor.setTheme('ace/theme/chrome');
     editor.session.setMode('ace/mode/xml');
-    editor.session.setValue(text);
 
-    editor.getSession().on('change', function () {
-      console.log('change')
-      const updatedContent = editor.getSession().getValue();
-      self.pModeContents = updatedContent;
-      this.pModeContentsDirty = true;
-      self.cdr.detectChanges();
-    });
+    editor.getSession().on('change', this.onValueChanged(self, editor));
+
+    this.editor = editor;
   }
+
+  private onValueChanged(self: this, editor: ace.Ace.Editor) {
+    return function () {
+      if (!self.isLoaded) {
+        return;
+      }
+      if (self.pModeContents != editor.getSession().getValue()) {
+        console.log('change')
+        self.pModeContents = editor.getSession().getValue();
+        self.pModeContentsDirty = true;
+        self.cdr.detectChanges();
+      }
+    };
+  }
+
   /**
    * Method called when Upload button is clicked
    */
@@ -191,6 +199,7 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
     this.dialogsService.open(PmodeUploadComponent, {
       data: {pModeContents: this.pModeContents}
     }).afterClosed().subscribe(result => {
+      this.pModeContentsDirty = false;
       if (result && result.done) {
         this.getCurrentEntry();
       }
@@ -213,7 +222,7 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
    */
   canSave(): boolean {
     return this.pModeExists && this.pModeContentsDirty
-      // && (!!this.pModeContents && !!this.pModeContents.trim());
+      && (!!this.pModeContents && !!this.pModeContents.trim());
   }
 
   /**
@@ -239,18 +248,6 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
   canDownload(): boolean {
     return this.pModeExists && !this.pModeContentsDirty;
   }
-
-  /**
-   * Method called when the pmode text is changed by the user
-   */
-  // textChanged($event) {
-  //   if (!this.isLoaded) {
-  //     return;
-  //   }
-  //
-  //   console.debug('textChanged ' + $event?.length);
-  //   this.pModeContentsDirty = true;
-  // }
 
   /**
    * IsDirty method used for the IsDirtyOperations

@@ -128,12 +128,6 @@ import {NgxMatMomentModule} from '@angular-material-components/moment-adapter';
 import {MatDatepickerModule} from '@angular/material/datepicker';
 import {DateService} from './common/customDate/date.service';
 import {HelperService} from './common/helper.service';
-// import { AceModule } from 'ngx-ace-wrapper';
-// import { ACE_CONFIG } from 'ngx-ace-wrapper';
-// import { AceConfigInterface } from 'ngx-ace-wrapper';
-
-// const DEFAULT_ACE_CONFIG: AceConfigInterface = {
-// };
 
 const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
   parse: {
@@ -248,7 +242,6 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     MatDatepickerModule,
     NgxMatDatetimePickerModule,
     NgxMatMomentModule,
-    // AceModule
   ],
   providers: [
     MatDatepickerModule,
@@ -285,10 +278,6 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     DecimalPipe,
     DateService,
     {provide: NGX_MAT_DATE_FORMATS, useValue: CUSTOM_MOMENT_FORMATS},
-    // {
-    //   provide: ACE_CONFIG,
-    //   useValue: DEFAULT_ACE_CONFIG
-    // }
   ],
   bootstrap: [AppComponent]
 })
