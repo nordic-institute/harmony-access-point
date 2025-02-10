@@ -10,9 +10,6 @@ import {DialogsService} from '../../common/dialogs/dialogs.service';
 import {ApplicationContextService} from '../../common/application-context.service';
 import {DomainService} from '../../security/domain.service';
 import {Domain} from '../../security/domain';
-import 'brace';
-import 'brace/mode/xml';
-import 'brace/theme/chrome';
 declare var ace: any;
 
 @Component({
