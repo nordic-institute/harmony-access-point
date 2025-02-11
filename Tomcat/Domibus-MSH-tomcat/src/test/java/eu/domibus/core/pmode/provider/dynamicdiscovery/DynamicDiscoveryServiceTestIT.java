@@ -15,6 +15,7 @@ import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.api.security.TrustStoreEntry;
+import eu.domibus.common.model.configuration.Configuration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.parties.DynamicParty;
@@ -1260,4 +1261,46 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         Assert.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName4)));
     }
 
+    @Test
+    public void propagateAddingPartyOnAnotherNode() throws EbMS3Exception, KeyStoreException, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+        cleanBeforeLookup();
+
+        String partyName = "anotherParty";
+
+        final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
+        final eu.domibus.common.model.configuration.Configuration configuration = dynamicDiscoveryPModeProvider.getConfiguration();
+        Party party = configuration.getParty();
+
+        //add a dynamic party directly into db, like it was added on another node
+        createDynamicPartyInDb(partyName, configuration, party);
+
+        assertTrue(dynamicPartyDao.findAll().stream().anyMatch(p -> p.getName().equals(partyName)));
+
+        //emulate the propagation of the party to another node
+        partyService.addDynamicParty(partyName);
+
+        //check it is successfully added in the PMode
+        assertTrue(configuration.getBusinessProcesses().getParties().stream().anyMatch(p -> p.getName().equals(partyName)));
+    }
+
+    private void createDynamicPartyInDb(String partyName, Configuration configuration, Party party) {
+        DynamicParty dynamicParty = new DynamicParty();
+        dynamicParty.setEndpoint("http://localhost:8080/anotherParty");
+        dynamicParty.setName(partyName);
+        dynamicParty.setUserName("anotherPartyUserName");
+        dynamicParty.setPassword("anotherPartyUserPassword");
+        dynamicParty.setDynamic(true);
+        dynamicParty.setBusinessProcess(configuration.getBusinessProcesses().getEntityId());
+
+        dynamicPartyDao.addIdentifiers(party, dynamicParty);
+
+        for (Process process : configuration.getBusinessProcesses().getProcesses()) {
+            dynamicPartyDao.addInitiatorParties(party, dynamicParty, process);
+            dynamicPartyDao.addResponderParties(party, dynamicParty, process);
+        }
+
+        dynamicPartyDao.update(dynamicParty);
+        dynamicPartyDao.flush();
+    }
 }
