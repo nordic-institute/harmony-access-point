@@ -131,7 +131,7 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         }
     }
 
-    private static void addIdentifiers(Party party, DynamicParty dynamicParty) {
+    public void addIdentifiers(Party party, DynamicParty dynamicParty) {
         for (Identifier identifier : party.getIdentifiers()) {
             DynamicIdentifier id = new DynamicIdentifier();
             id.setPartyId(identifier.getPartyId());
@@ -141,7 +141,7 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         }
     }
 
-    private static boolean isUniquePartyConstraintException(Party party, RuntimeException e) {
+    private boolean isUniquePartyConstraintException(Party party, RuntimeException e) {
         if (e.getCause() instanceof ConstraintViolationException) {
             final String constraintName = ((ConstraintViolationException) e.getCause()).getConstraintName();
 
@@ -157,7 +157,7 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         return false;
     }
 
-    private void addResponderParties(Party party, DynamicParty dynamicParty, Process process) {
+    public void addResponderParties(Party party, DynamicParty dynamicParty, Process process) {
         for (Party rParty : process.getResponderParties()) {
             if (rParty.getName().equalsIgnoreCase(party.getName())) {
                 if (!dynamicParty.isResponderForProcess(process)) {
@@ -173,7 +173,7 @@ public class DynamicPartyDao extends BasicDao<DynamicParty> {
         }
     }
 
-    private void addInitiatorParties(Party party, DynamicParty dynamicParty, Process process) {
+    public void addInitiatorParties(Party party, DynamicParty dynamicParty, Process process) {
         for (Party iParty : process.getInitiatorParties()) {
             if (iParty.getName().equalsIgnoreCase(party.getName())) {
                 if (!dynamicParty.isInitiatorForProcess(process)) {
