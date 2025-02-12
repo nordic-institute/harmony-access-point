@@ -130,7 +130,7 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
   setEditor() {
     const self = this;
 
-    const editor = ace.edit('code_id');
+    const editor = ace.edit('editor_id');
     ace.config.set('basePath', '/assets/ace'); // Set the base path
     editor.setTheme('ace/theme/chrome');
     editor.session.setMode('ace/mode/xml');
