@@ -135,23 +135,20 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
     editor.setTheme('ace/theme/chrome');
     editor.session.setMode('ace/mode/xml');
 
-    editor.getSession().on('change', this.onValueChanged(self, editor));
+    editor.getSession().on('change', () => this.onValueChanged(self, editor));
 
     this.editor = editor;
   }
 
   private onValueChanged(self: this, editor: ace.Ace.Editor) {
-    return function () {
-      if (!self.isLoaded) {
-        return;
-      }
-      if (self.pModeContents != editor.getSession().getValue()) {
-        console.log('change')
-        self.pModeContents = editor.getSession().getValue();
-        self.pModeContentsDirty = true;
-        self.cdr.detectChanges();
-      }
-    };
+    if (!self.isLoaded) {
+      return;
+    }
+    if (self.pModeContents != editor.getSession().getValue()) {
+      self.pModeContents = editor.getSession().getValue();
+      self.pModeContentsDirty = true;
+      self.cdr.detectChanges();
+    }
   }
 
   /**
