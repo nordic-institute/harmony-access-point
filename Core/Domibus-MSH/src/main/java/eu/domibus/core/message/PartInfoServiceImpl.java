@@ -34,7 +34,6 @@ import javax.activation.DataHandler;
 import javax.activation.DataSource;
 import javax.crypto.Cipher;
 import javax.mail.util.ByteArrayDataSource;
-import java.io.IOException;
 import java.io.InputStream;
 import java.time.ZonedDateTime;
 import java.util.List;
@@ -311,7 +310,7 @@ public class PartInfoServiceImpl implements PartInfoService {
             String payloadFolder = getPayloadFolder(databasePartition.getHighValue());
             //All payload are saved in a unique folder per hour similar to the partition segregation.
             DeleteFolderResult deleteFolderResult = domibusPayloadManagerSpiForCurrentDomain.deleteFolder(currentDomain.getCode(), payloadFolder);
-            if(deleteFolderResult.getResult() != DeleteFolderResult.Result.OK) {
+            if (deleteFolderResult.getResult() != DeleteFolderResult.Result.OK) {
                 LOG.error("Error while deleting folder [{}] for partition [{}]. Failed to delete [{}]/[{}] files",
                         payloadFolder,
                         databasePartition.getPartitionName(),
@@ -324,48 +323,19 @@ public class PartInfoServiceImpl implements PartInfoService {
         }
     }
 
-    @Override
-    public void movePayloadTempFiles(List<PartInfo> partInfos, long userMessageEntityId) {
-        if(CollectionUtils.isEmpty(partInfos)) {
-            LOG.debug("No payload for userMessageEntityId [{}]", userMessageEntityId);
-            return;
-        }
-        DomibusPayloadManagerSpi payloadManager = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
-        if (payloadManager.arePayloadsStoredInDomibusDatabase()) {
-            LOG.info("Payloads are not from file system");
-            return;
-        }
-        Domain currentDomain = domainContextProvider.getCurrentDomain();
-
-        for (PartInfo partInfo : partInfos) {
-            if (StringUtils.isNotBlank(partInfo.getTempFileName())) {
-                String payloadFolder = getPayloadFolder(userMessageEntityId);
-                try {
-                    partInfo.getPayloadDatahandler().getInputStream().close();
-                } catch (IOException e) {
-                    LOG.error("Could not move file temp file [{}] to folder [{}]", partInfo, payloadFolder, e);
-                    continue;
-                }
-
-                String absolutePayloadLocation = payloadManager.moveFileToFolder(currentDomain.getCode(), partInfo.getTempFileName(), payloadFolder);
-                partInfo.setFileName(absolutePayloadLocation);
-                partInfo.setTempFileName(StringUtils.EMPTY);
-            }
-        }
-    }
 
     @Override
     public String getPayloadFolder(long userMessageEntityId) {
         ZonedDateTime currentDate = tsidUtil.getZonedDateTimeFromTsid(userMessageEntityId);
-        return getPayloadFolder(currentDate) + "/";
+        return getPayloadFolder(currentDate);
     }
 
     @Override
     public String getPayloadFolder(ZonedDateTime currentDate) {
         return currentDate.getYear() + "/" +
                 padLeft(currentDate.getMonthValue()) + "/" +
-                padLeft(currentDate.getDayOfMonth()) + "_" +
-                padLeft(currentDate.getHour());
+                padLeft(currentDate.getDayOfMonth()) + "/" +
+                padLeft(currentDate.getHour()) + "/";
     }
 
     /**
