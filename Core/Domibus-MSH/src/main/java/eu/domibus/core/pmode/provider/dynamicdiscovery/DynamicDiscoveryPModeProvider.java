@@ -97,9 +97,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     protected CertificateService certificateService;
 
     @Autowired
-    DomibusPropertyProvider domibusPropertyProvider;
-
-    @Autowired
     DomainContextProvider domainContextProvider;
 
     @Autowired
