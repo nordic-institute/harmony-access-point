@@ -84,9 +84,6 @@ public class PartInfo extends AbstractBaseEntity implements Comparable<PartInfo>
     protected Boolean compressed;
 
     @Transient
-    protected String tempFileName;
-
-    @Transient
     protected Long maxSize;
 
     @Transient
@@ -407,13 +404,5 @@ public class PartInfo extends AbstractBaseEntity implements Comparable<PartInfo>
 
     public void setMaxSize(Long maxSize) {
         this.maxSize = maxSize;
-    }
-
-    public String getTempFileName() {
-        return tempFileName;
-    }
-
-    public void setTempFileName(String tempFileName) {
-        this.tempFileName = tempFileName;
     }
 }

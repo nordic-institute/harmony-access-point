@@ -78,13 +78,4 @@ public interface DomibusPayloadManagerSpi {
      */
     DeleteFolderResult deleteFolder(String domain, String absoluteFolderLocation);
 
-    /**
-     * Move the payload file to a different folder
-     * @param domain domain The Domibus domain eg default, domain1, etc
-     * @param tempPayloadFile absolute path to the temp file
-     * @param payloadFolder folder name
-     *
-     * @throws DomibusPayloadSpiException in case the file cannot be moved.
-     */
-    String moveFileToFolder(String domain, String tempPayloadFile, String payloadFolder);
 }
