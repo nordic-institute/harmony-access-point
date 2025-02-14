@@ -38,7 +38,9 @@ public class DynamicDiscoveryFactoryTest {
             X509Certificate certificate,
             String finalRecipient) {
         Map<String, X509Certificate> certificates = new HashMap<>();
-        certificates.put(SMPEndpoint.DEFAULT_CERTIFICATE, certificate);
+        if(certificate != null) {
+            certificates.put(SMPEndpoint.DEFAULT_CERTIFICATE, certificate);
+        }
         return buildServiceMetadataWithMultipleCertificates(processIdentifier, transportProfile, url, certificates, finalRecipient);
     }
 
