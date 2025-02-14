@@ -170,7 +170,7 @@ public abstract class AbstractIT {
     protected BackendConnectorProvider backendConnectorProvider;
 
     @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
+    public DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     protected ObjectProvider<BackendConnectorMock> backendConnectorMocksProvider;
