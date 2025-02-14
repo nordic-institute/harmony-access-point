@@ -7,6 +7,9 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import static eu.domibus.logging.DomibusMessageCode.VALUE_DO_NOT_CONFORM_TO_MESSAGEID_PATTERN;
 import static eu.domibus.logging.DomibusMessageCode.VALUE_LONGER_THAN_DEFAULT_STRING_LENGTH;
 import static org.apache.commons.lang3.StringUtils.trim;
@@ -99,5 +102,23 @@ public class DomibusStringUtilImpl implements DomibusStringUtil {
             return false;
         }
         return true;
+    }
+
+    @Override
+    public Map<String, String> keyValuesToMap(String keyValues, String keyValueSeparator) {
+        Map<String, String> result = new HashMap<>();
+        if (StringUtils.isBlank(keyValues)) {
+            return result;
+        }
+        String[] split = keyValues.split(keyValueSeparator);
+        for (String value : split) {
+            String[] keyValue = value.split("=");
+            if (keyValue.length == 2) {
+                result.put(keyValue[0], keyValue[1]);
+            } else {
+                LOG.warn("Invalid key/value [{}] for matchExpression [{}]", keyValue, keyValues);
+            }
+        }
+        return result;
     }
 }

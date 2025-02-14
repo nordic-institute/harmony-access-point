@@ -1,5 +1,6 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
@@ -7,14 +8,14 @@ import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxy;
 import eu.domibus.api.proxy.DomibusProxyService;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.X509CertificateService;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.common.DomibusCacheConstants;
+import eu.domibus.core.crypto.TLSGenericSSLContextImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.UserMessageServiceHelper;
-import eu.domibus.core.crypto.TLSGenericSSLContextImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;
@@ -38,6 +39,7 @@ import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPDocumentIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateFormatUtils;
 import org.springframework.beans.factory.ObjectProvider;
@@ -45,6 +47,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 
 import javax.net.ssl.SSLContext;
+
 import java.security.KeyManagementException;
 import java.security.KeyStore;
 import java.security.NoSuchAlgorithmException;
@@ -55,7 +58,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.cache.DomibusLocalCacheService.DYNAMIC_DISCOVERY_ENDPOINT;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static org.apache.commons.lang3.StringUtils.trim;
 
@@ -80,6 +82,9 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
     @Autowired
     DateUtil dateUtil;
+
+    @Autowired
+    DomibusStringUtil domibusStringUtil;
 
     @Autowired
     protected DynamicDiscoveryUtil dynamicDiscoveryUtil;
@@ -156,7 +161,8 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
     protected abstract List<IExtension> getSMPDocumentExtensions();
 
-    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DYNAMIC_DISCOVERY_ENDPOINT, key = "#lookupKey")
+    
+    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DomibusLocalCacheService.DYNAMIC_DISCOVERY_ENDPOINT, key = "#lookupKey")
     public EndpointInfo lookupInformation(final String lookupKey,
                                           final String finalRecipientValue,
                                           final String finalRecipientType,
@@ -191,13 +197,15 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
                         " " + processId + " " + processIdScheme + " using the AS4 Protocol " + transportProfile);
             }
 
-            X509Certificate certificate = endpoint.getCertificate();
-            if (certificate == null) {
+
+            final Map<String, X509Certificate> certificates = endpoint.getCertificates();
+            if(MapUtils.isEmpty(certificates)) {
                 throw new ConfigurationException("Could not validate certificate: certificate is empty for participant identifier [" + finalRecipientValue + "] and scheme [" + finalRecipientType + "]");
             }
 
-            x509CertificateService.validateClientX509Certificates(certificate);
-            return endpointInfos.getObject(endpoint.getAddress(), certificate);
+            x509CertificateService.validateClientX509Certificates(certificates.values().toArray(new X509Certificate[0]));
+
+            return endpointInfos.getObject(transportProfile, endpoint.getAddress(), certificates);
 
         } catch (TechnicalException exc) {
             String msg = "Could not fetch metadata from SMP for documentId [" + documentId + "] and processId [" + processId + "]";
@@ -286,7 +294,9 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         if (CollectionUtils.isEmpty(dnsLookupTypes)) {
             throw new ConfigurationException("DNS lookup types must be specified");
         }
-        final DefaultBDXRLocator bdxrLocator = this.bdxrLocators.getObject(smlInfoList, dnsLookupTypes);
+        final String naptrBindingsValue = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_DNS_LOOKUP_NAPTR_BINDINGS);
+        Map<String, String> dnsLookupTypeMap = domibusStringUtil.keyValuesToMap(naptrBindingsValue, ";");
+        final DefaultBDXRLocator bdxrLocator = this.bdxrLocators.getObject(smlInfoList, dnsLookupTypes, dnsLookupTypeMap);
         return bdxrLocator;
     }
 

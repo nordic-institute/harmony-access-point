@@ -7,8 +7,29 @@ import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 
 import java.security.cert.X509Certificate;
+import java.util.HashMap;
+import java.util.Map;
 
 public class DynamicDiscoveryFactoryTest {
+
+    public static SMPServiceMetadata buildServiceMetadataWithMultipleCertificates(
+            SMPProcessIdentifier processIdentifier,
+            String transportProfile,
+            String url,
+            Map<String, X509Certificate> certificates,
+            String finalRecipient) {
+        final SMPEndpoint smpEndpoint = new SMPEndpoint.Builder()
+                .addProcessIdentifier(processIdentifier)
+                .transportProfile(new SMPTransportProfile(transportProfile))
+                .address(url)
+                .addCertificates(certificates)
+                .build();
+
+        return new SMPServiceMetadata.Builder()
+                .addEndpoint(smpEndpoint)
+                .participantIdentifier(new SMPParticipantIdentifier(finalRecipient, "iso6523-actorid-upis"))
+                .build();
+    }
 
     public static SMPServiceMetadata buildServiceMetadata(
             SMPProcessIdentifier processIdentifier,
@@ -16,17 +37,9 @@ public class DynamicDiscoveryFactoryTest {
             String url,
             X509Certificate certificate,
             String finalRecipient) {
-           final SMPEndpoint smpEndpoint = new SMPEndpoint.Builder()
-                .addProcessIdentifier(processIdentifier)
-                .transportProfile(new SMPTransportProfile(transportProfile))
-                .address(url)
-                .addCertificate(SMPEndpoint.DEFAULT_CERTIFICATE, certificate)
-                .build();
-
-        return new SMPServiceMetadata.Builder()
-                .addEndpoint(smpEndpoint)
-                .participantIdentifier(new SMPParticipantIdentifier(finalRecipient, "iso6523-actorid-upis"))
-                .build();
+        Map<String, X509Certificate> certificates = new HashMap<>();
+        certificates.put(SMPEndpoint.DEFAULT_CERTIFICATE, certificate);
+        return buildServiceMetadataWithMultipleCertificates(processIdentifier, transportProfile, url, certificates, finalRecipient);
     }
 
     public static String getAccessPointUrl(String partyName) {
