@@ -49,6 +49,12 @@ export class AppComponent implements OnInit {
           this.sessionService.updateCurrentSession(SessionState.ACTIVE);
           let route = event.state.root.firstChild;
           this.extAuthProvideRedirectTo = '/' + route.url;
+
+          if (!this.securityService.getCurrentUser()) {
+            //handle external authentication callbacks that arrive before the current user is initialized
+            const getUserFn = () => this.securityService.getCurrentUserFromServer();
+            this.securityService.initialiseApp(getUserFn);
+          }
         }
       } else if (event instanceof NavigationEnd) {
         let comp = this.outlet && this.outlet.isActivated ? this.outlet.component : null;
