@@ -36,8 +36,7 @@ public class JMXHelper {
     public static final String REMOTE_DOMAIN_RUNTIME_MBEANSERVER_JNDI = "/jndi/weblogic.management.mbeanservers.domainruntime";
     public static final String DOMAIN_RUNTIME_SERVICE_OBJECTNAME = "com.bea:Name=DomainRuntimeService,Type=weblogic.management.mbeanservers.domainruntime.DomainRuntimeServiceMBean";
 
-    private static final String ADMIN_URL_PROPERTY = WEBLOGIC_MANAGEMENT_SERVER;
-//    private static final String DOMIBUS_JMX_URL_PROP = DOMIBUS_JMX_URL;
+    private static final String DOMIBUS_JMX_URL_PROP = DOMIBUS_JMX_URL;
     private static final String DOMIBUS_JMX_USER_PROP = DOMIBUS_JMX_USER;
     private static final String DOMIBUS_JMX_PWD_PROP = DOMIBUS_JMX_PASSWORD; //NOSONAR
 
@@ -63,7 +62,7 @@ public class JMXHelper {
      */
     public JMXConnector getJMXConnector() {
         try {
-            String adminUrl = System.getProperty(ADMIN_URL_PROPERTY);
+            String adminUrl = domibusPropertyProvider.getProperty(DOMIBUS_JMX_URL_PROP);
             if (adminUrl == null) {
                 // We must be on admin server...build remote url by introspecting admin server mbean
                 adminUrl = "t3://";
@@ -83,11 +82,12 @@ public class JMXHelper {
             }
             // Build JMX service url
             String protocol = adminUrl.substring(0, adminUrl.indexOf(":"));
-            if (!"t3".equals(protocol)) {
+            if (!StringUtils.containsIgnoreCase(protocol, "t3")) { //allow t3 and t3s
                 protocol = "t3"; // Enforce t3 to prevent connectivity issues
             }
-            String host = adminUrl.substring(adminUrl.indexOf(":") + 3, adminUrl.lastIndexOf(":"));
-            String port = adminUrl.substring(adminUrl.lastIndexOf(":") + 1);
+            LOG.info("getJMXConnector with url: [{}]", adminUrl);
+            String host = getHost(adminUrl);
+            String port = getPort(adminUrl);
             JMXServiceURL serviceURL = new JMXServiceURL(protocol, host, Integer.parseInt(port), REMOTE_DOMAIN_RUNTIME_MBEANSERVER_JNDI);
             // Build security context to connect with
             Map<String, String> jmxCredentials = getJMSCredentials();
@@ -102,6 +102,14 @@ public class JMXHelper {
         } catch (Exception e) {
             throw new InternalJMSException("JMXConnector failed to connect. Please check the values of the properties domibus.jmx.user and domibus.jmx.password.", e);
         }
+    }
+
+    protected String getPort(String adminUrl) {
+        return adminUrl.substring(adminUrl.lastIndexOf(":") + 1);
+    }
+
+    protected String getHost(String adminUrl) {
+        return adminUrl.substring(adminUrl.indexOf(":") + 3, adminUrl.lastIndexOf(":"));
     }
 
     public MBeanServerConnection getDomainRuntimeMBeanServerConnection(JMXConnector connector) {

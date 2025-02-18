@@ -25,6 +25,7 @@ public class WeblogicCommonPropertyMetadataManager implements DomibusPropertyMet
 
     private Map<String, DomibusPropertyMetadata> knownProperties = Arrays.asList(
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_CLUSTER_COMMAND_CRON_EXPRESSION, Type.CRON, module), //present just in domibus.properties but seems not to be used anywhere!!
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_JMX_URL, module),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_JMX_USER, module),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_JMX_PASSWORD, Type.PASSWORD, module),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(WEBLOGIC_MANAGEMENT_SERVER, module)
