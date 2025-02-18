@@ -3,6 +3,7 @@ package eu.domibus.test;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.plugin.BackendConnectorProvider;
+import eu.domibus.ext.web.interceptor.CleanMDCKeysInterceptor;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
 import eu.domibus.web.converter.CustomMappingJackson2HttpMessageConverter;
 import org.apache.activemq.command.ActiveMQQueue;
@@ -11,6 +12,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportResource;
 import org.springframework.context.annotation.Primary;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 
 /**
  * @author Ion Perpegel
@@ -27,6 +31,26 @@ public class DomibusTestMocksConfiguration {
     @Bean
     CustomMappingJackson2HttpMessageConverter customMappingJackson2HttpMessageConverter() {
         return new CustomMappingJackson2HttpMessageConverter();
+    }
+
+    /**
+     * Disable clean MDCKey for tests
+     */
+    @Primary
+    @Bean
+    CleanMDCKeysInterceptor cleanMDCKeyInterceptor() {
+        return new CleanMDCKeysInterceptor() {
+            @Override
+            public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+                //do nothing
+                return true;
+            }
+
+            @Override
+            public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
+                //do nothing
+            }
+        };
     }
 
     @Primary
