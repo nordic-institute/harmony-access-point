@@ -201,6 +201,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
                 LOG.info("Jms override [{}] [{}]", message, destination);
 
                 sendMessage(message.getStringProperty(MessageConstants.DOMAIN), message.getStringProperty(MessageConstants.BATCH_ENTITY_ID), message.getStringProperty(MessageConstants.BATCH_ID), message.getType());
+                LOG.putMDC(DomibusLogger.MDC_DOMAIN, "default");
             }
         });
 
