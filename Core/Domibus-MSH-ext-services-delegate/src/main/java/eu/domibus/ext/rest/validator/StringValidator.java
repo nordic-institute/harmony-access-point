@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_VALID_STRING_PATTERN;
 import static eu.domibus.api.util.DomibusStringUtil.VALID_STRING_REGEX;
 
 /**
@@ -25,6 +26,11 @@ public class StringValidator implements
 
     private DomibusPropertyProvider domibusPropertyProvider;
 
+    private String propertiesRegex;
+
+    private String annotationRegex;
+
+
     public StringValidator() {
 
     }
@@ -38,6 +44,8 @@ public class StringValidator implements
     public void initialize(ValidString constraintAnnotation) {
         this.domibusStringUtil = SpringContextProvider.getApplicationContext().getBean(DomibusStringUtil.class);
         this.domibusPropertyProvider = SpringContextProvider.getApplicationContext().getBean(DomibusPropertyProvider.class);
+        this.annotationRegex = constraintAnnotation.value();
+        this.propertiesRegex = domibusPropertyProvider.getProperty(DOMIBUS_VALID_STRING_PATTERN);
     }
 
     @Override
@@ -48,8 +56,12 @@ public class StringValidator implements
                     .disableDefaultConstraintViolation();
             return false;
         }
-        if (!domibusStringUtil.isValidString(value)) {
-            context.buildConstraintViolationWithTemplate("Forbidden characters found in the parameter. It doesn't match with the pattern " + domibusPropertyProvider.getProperty(VALID_STRING_REGEX))
+        // Determine which regex to use
+      //  propertiesRegex = domibusPropertyProvider.getProperty(DOMIBUS_VALID_STRING_PATTERN);
+        String validStringPattern = !annotationRegex.isEmpty() ? annotationRegex : propertiesRegex;
+
+        if (!domibusStringUtil.isValidString(value, validStringPattern)) {
+            context.buildConstraintViolationWithTemplate("Forbidden characters found in the parameter. It doesn't match with the pattern " + validStringPattern)
                     .addConstraintViolation()
                     .disableDefaultConstraintViolation();
             return false;

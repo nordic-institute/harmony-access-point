@@ -60,8 +60,7 @@ public class DomibusStringUtilImpl implements DomibusStringUtil {
 
 
     @Override
-    public boolean isValidString(String name) {
-        String validStringPattern = domibusPropertyProvider.getProperty(VALID_STRING_REGEX);
+    public boolean isValidString(String name, String validStringPattern) {
         LOG.debug("validStringPattern read from file is [{}]", validStringPattern);
         String trimmedName = StringUtils.trim(name);
         if (!trimmedName.matches(validStringPattern)) {

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_VALID_STRING_PATTERN;
 import static eu.domibus.api.util.DomibusStringUtil.VALID_STRING_REGEX;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -73,25 +74,17 @@ public class DomibusStringUtilImplTest {
 
     @Test
     public void isValidString_nok() {
-        new Expectations() {{
-            domibusPropertyProvider.getProperty(VALID_STRING_REGEX);
-            result = "^[A-Za-z][A-Za-z0-9-_@.]*[A-Za-z0-9]$";
-        }};
-
+        String validStringPattern ="^[A-Za-z][A-Za-z0-9-_@.]*[A-Za-z0-9]$";
         String inValidString = "blue+gw";
-        boolean result = domibusStringUtil.isValidString(inValidString);
+        boolean result = domibusStringUtil.isValidString(inValidString, validStringPattern);
         Assertions.assertFalse(result);
     }
 
     @Test
     public void isValidString_ok() {
         String validString = "blue_gw";
-        new Expectations() {{
-            domibusPropertyProvider.getProperty(VALID_STRING_REGEX);
-            result = "^[A-Za-z][A-Za-z0-9-_@.]*[A-Za-z0-9]$";
-        }};
-
-        boolean result = domibusStringUtil.isValidString(validString);
+        String validStringPattern ="^[A-Za-z][A-Za-z0-9-_@.]*[A-Za-z0-9]$";
+        boolean result = domibusStringUtil.isValidString(validString,validStringPattern);
         Assertions.assertTrue(result);
     }
 

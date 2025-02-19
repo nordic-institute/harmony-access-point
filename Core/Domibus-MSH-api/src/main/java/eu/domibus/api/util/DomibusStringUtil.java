@@ -27,7 +27,7 @@ public interface DomibusStringUtil {
      */
     String sanitizeFileName(String fileName);
 
-    boolean isValidString(String name);
+    boolean isValidString(String name, String regex);
 
     boolean isValidMessageId(String messageId);
 
