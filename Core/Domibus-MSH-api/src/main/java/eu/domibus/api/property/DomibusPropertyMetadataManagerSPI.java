@@ -448,8 +448,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SECURITY_PROVIDER_BOUNCY_CASTLE_POSITION = "domibus.security.provider.bouncyCastle.position";
     String DOMIBUS_JMX_PASSWORD = "domibus.jmx.password"; //NOSONAR
     String DOMIBUS_JMX_USER = "domibus.jmx.user";
+    String DOMIBUS_JMX_URL = "domibus.jmx.url";
     String WEBLOGIC_MANAGEMENT_SERVER = "weblogic.management.server";
-    String DOMIBUS_CLUSTER_COMMAND_CRON_EXPRESSION = "domibus.cluster.command.cronExpression";
 
     String DOMIBUS_PULL_REQUEST_SEND_PER_JOB_CYCLE_PER_MPC = "domibus.pull.request.send.per.job.cycle.per.mpc";
     String DOMIBUS_FILE_UPLOAD_MAX_SIZE = "domibus.file.upload.maxSize";
