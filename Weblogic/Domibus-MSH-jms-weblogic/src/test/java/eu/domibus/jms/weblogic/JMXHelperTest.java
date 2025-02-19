@@ -3,6 +3,11 @@ package eu.domibus.jms.weblogic;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.management.AttributeNotFoundException;
+import javax.management.InstanceNotFoundException;
+import javax.management.MBeanException;
+import javax.management.ReflectionException;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class JMXHelperTest {
@@ -16,12 +21,12 @@ class JMXHelperTest {
     }
 
     @Test
-    void name() {
+    void getJmxAuthDTO() throws ReflectionException, AttributeNotFoundException, InstanceNotFoundException, MBeanException {
         String adminUrl = "t3s://domibus-test-cluster-cls:1143";
-        String host = jmxHelper.getHost(adminUrl);
-        String port = jmxHelper.getPort(adminUrl);
+        JMXAuthDTO jmxAuthDTO = jmxHelper.getJmxAuthDTO(adminUrl);
 
-        assertEquals("1143", port);
-        assertEquals("domibus-test-cluster-cls", host);
+        assertEquals(1143, jmxAuthDTO.getPort());
+        assertEquals("domibus-test-cluster-cls", jmxAuthDTO.getHost());
+        assertEquals("t3s", jmxAuthDTO.getProtocol());
     }
 }

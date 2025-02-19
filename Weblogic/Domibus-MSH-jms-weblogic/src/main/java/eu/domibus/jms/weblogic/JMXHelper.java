@@ -8,10 +8,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import javax.management.MBeanServer;
-import javax.management.MBeanServerConnection;
-import javax.management.MalformedObjectNameException;
-import javax.management.ObjectName;
+import javax.management.*;
 import javax.management.remote.JMXConnector;
 import javax.management.remote.JMXConnectorFactory;
 import javax.management.remote.JMXServiceURL;
@@ -62,33 +59,9 @@ public class JMXHelper {
      */
     public JMXConnector getJMXConnector() {
         try {
-            String adminUrl = domibusPropertyProvider.getProperty(DOMIBUS_JMX_URL_PROP);
-            if (adminUrl == null) {
-                // We must be on admin server...build remote url by introspecting admin server mbean
-                adminUrl = "t3://";
-                String adminHost = null;
-                Integer adminPort = null;
-                MBeanServer mbs = getDomainRuntimeMBeanServer();
-                ObjectName drs = getDomainRuntimeService();
-                ObjectName[] servers = (ObjectName[]) mbs.getAttribute(drs, "ServerRuntimes");
-                for (ObjectName server : servers) {
-                    adminHost = (String) mbs.getAttribute(server, "AdminServerHost");
-                    adminPort = (Integer) mbs.getAttribute(server, "AdminServerListenPort");
-                    if (adminHost != null && adminPort != null) {
-                        break;
-                    }
-                }
-                adminUrl = adminUrl + adminHost + ":" + adminPort;
-            }
-            // Build JMX service url
-            String protocol = adminUrl.substring(0, adminUrl.indexOf(":"));
-            if (!StringUtils.containsIgnoreCase(protocol, "t3")) { //allow t3 and t3s
-                protocol = "t3"; // Enforce t3 to prevent connectivity issues
-            }
-            LOG.info("getJMXConnector with url: [{}]", adminUrl);
-            String host = getHost(adminUrl);
-            String port = getPort(adminUrl);
-            JMXServiceURL serviceURL = new JMXServiceURL(protocol, host, Integer.parseInt(port), REMOTE_DOMAIN_RUNTIME_MBEANSERVER_JNDI);
+            String property = domibusPropertyProvider.getProperty(DOMIBUS_JMX_URL_PROP);
+            JMXAuthDTO jmxAuthDTO = getJmxAuthDTO(property);
+            JMXServiceURL serviceURL = new JMXServiceURL(jmxAuthDTO.getProtocol(), jmxAuthDTO.getHost(), jmxAuthDTO.getPort(), REMOTE_DOMAIN_RUNTIME_MBEANSERVER_JNDI);
             // Build security context to connect with
             Map<String, String> jmxCredentials = getJMSCredentials();
             String username = jmxCredentials.get("username");
@@ -102,6 +75,36 @@ public class JMXHelper {
         } catch (Exception e) {
             throw new InternalJMSException("JMXConnector failed to connect. Please check the values of the properties domibus.jmx.user and domibus.jmx.password.", e);
         }
+    }
+
+    protected JMXAuthDTO getJmxAuthDTO(String adminUrl) throws MBeanException, AttributeNotFoundException, InstanceNotFoundException, ReflectionException {
+        if (adminUrl == null) {
+            // We must be on admin server...build remote url by introspecting admin server mbean
+            adminUrl = "t3://";
+            String adminHost = null;
+            Integer adminPort = null;
+            MBeanServer mbs = getDomainRuntimeMBeanServer();
+            ObjectName drs = getDomainRuntimeService();
+            ObjectName[] servers = (ObjectName[]) mbs.getAttribute(drs, "ServerRuntimes");
+            for (ObjectName server : servers) {
+                adminHost = (String) mbs.getAttribute(server, "AdminServerHost");
+                adminPort = (Integer) mbs.getAttribute(server, "AdminServerListenPort");
+                if (adminHost != null && adminPort != null) {
+                    break;
+                }
+            }
+            adminUrl = adminUrl + adminHost + ":" + adminPort;
+        }
+        // Build JMX service url
+        String protocol = adminUrl.substring(0, adminUrl.indexOf(":"));
+        if (!StringUtils.startsWith(protocol, "t3")) { //allow t3 and t3s
+            protocol = "t3"; // Enforce t3 to prevent connectivity issues
+        }
+        String host = getHost(adminUrl);
+        String port = getPort(adminUrl);
+        JMXAuthDTO jmxAuthDTO = new JMXAuthDTO(host, protocol, Integer.parseInt(port));
+        LOG.debug("getJMXConnector with url: [{}]", adminUrl);
+        return jmxAuthDTO;
     }
 
     protected String getPort(String adminUrl) {
