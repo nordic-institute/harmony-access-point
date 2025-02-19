@@ -91,7 +91,7 @@ public class DistributedCacheExtResource {
     })
     @GetMapping(path = "/caches/{cacheName}/{entryKey}")
     public Object getDistributedCacheEntry(@ValidString @PathVariable(name = "cacheName")  String cacheName,
-                                            @PathVariable(name = "entryKey")  String entryKey) {
+                                           @ValidString @PathVariable(name = "entryKey")  String entryKey) {
         LOG.info("Getting entry key [{}] from cache [{}]", entryKey, cacheName);
 
         return distributedCacheExtService.getEntryFromCache(cacheName, entryKey);
@@ -123,7 +123,7 @@ public class DistributedCacheExtResource {
     })
     @DeleteMapping(path = "/caches/{cacheName}/{entryKey}")
     public void deleteDistributedCacheEntry(@ValidString @PathVariable(name = "cacheName") String cacheName,
-                                            @PathVariable(name = "entryKey") String entryKey) {
+                                            @ValidString @PathVariable(name = "entryKey") String entryKey) {
         LOG.info("Deleting entry key [{}] from cache [{}]", entryKey, cacheName);
         distributedCacheExtService.evictEntryFromCache(cacheName, entryKey);
     }
