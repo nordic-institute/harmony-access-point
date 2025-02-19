@@ -21,7 +21,6 @@ import eu.domibus.core.certificate.crl.CRLService;
 import eu.domibus.core.certificate.crl.DomibusCRLException;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.rest.validators.FieldBlacklistValidator;
-import eu.domibus.core.util.DomibusStringUtilImpl;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -103,7 +102,7 @@ public class CertificateServiceImpl implements CertificateService {
 
     private final SecurityUtilImpl securityUtil;
 
-    private final DomibusStringUtilImpl domibusStringUtil;
+    private final FieldBlacklistValidator fieldBlacklistValidator;
 
     public CertificateServiceImpl(CRLService crlService,
                                   DomibusPropertyProvider domibusPropertyProvider,
@@ -117,7 +116,7 @@ public class CertificateServiceImpl implements CertificateService {
                                   SecurityUtilImpl securityUtil,
                                   AlertConfigurationService alertConfigurationService,
                                   AuditService auditService,
-                                  DomibusStringUtilImpl domibusStringUtil) {
+                                  FieldBlacklistValidator fieldBlacklistValidator) {
         this.crlService = crlService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateDao = certificateDao;
@@ -131,7 +130,8 @@ public class CertificateServiceImpl implements CertificateService {
         this.alertConfigurationService = alertConfigurationService;
         this.auditService = auditService;
         this.securityUtil = securityUtil;
-        this.domibusStringUtil = domibusStringUtil;
+        this.fieldBlacklistValidator = fieldBlacklistValidator;
+        fieldBlacklistValidator.init();
     }
 
     @Override
@@ -998,7 +998,9 @@ public class CertificateServiceImpl implements CertificateService {
             final Enumeration<String> aliases = uploadedStore.aliases();
             while (aliases.hasMoreElements()) {
                 final String alias = aliases.nextElement();
-                if (!domibusStringUtil.isValidString(alias)) {
+                try {
+                    fieldBlacklistValidator.validate(alias);
+                } catch (ValidationException e) {
                     throw new ValidationException("Forbidden character detected in store alias [" + alias + "].");
                 }
             }
