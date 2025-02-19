@@ -210,6 +210,30 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     }
 
+    @Test
+    public void lookupFinalRecipientRegisteredOnSmp20() throws EbMS3Exception, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+
+        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v2p0");
+
+        certificateTestUtils.resetTruststore(KEYSTORES_GATEWAY_TRUSTSTORE_DYN_DISC_JKS, KEYSTORES_GATEWAY_TRUSTSTORE_DYN_DISC_JKS_PASSWORD);
+
+        //clean up
+        cleanBeforeLookup();
+
+        //get the party identifying our Access Point
+        final Party gatewayParty = multiDomainPModeProvider.getGatewayParty();
+        final String gatewayPartyName = gatewayParty.getName();
+        String expectedGatewayParty = "blue_gw";
+        assertEquals(expectedGatewayParty, gatewayPartyName);
+
+        final String finalRecipient1PartyName = DynamicDiscoveryServicePEPPOLConfigurationMockup.participantConfigurations.get(FINAL_RECIPIENT20).getPartyName();
+        LOG.info("---first lookup for final recipient [{}] and party [{}]", FINAL_RECIPIENT20, finalRecipient1PartyName);
+        //we expect the party blue_gw certificate is not added in the truststore because it already exists
+        //we expect the blue_gw is added in the Pmode responder parties
+        doLookupForFinalRecipient(FINAL_RECIPIENT20, finalRecipient1PartyName, 3, 2, 1, 1);
+    }
+
     protected void assertPartyIsConfiguredInPmode(String expectedGatewayParty) {
         //assert that the party is in the Pmode parties list
         final Party partyByName = multiDomainPModeProvider.getPartyByName(expectedGatewayParty);
