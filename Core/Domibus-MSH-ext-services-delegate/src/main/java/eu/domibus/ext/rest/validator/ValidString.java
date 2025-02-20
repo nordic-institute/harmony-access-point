@@ -10,7 +10,7 @@ import java.lang.annotation.*;
  */
 @Documented
 @Constraint(validatedBy = StringValidator.class)
-@Target({ElementType.PARAMETER, ElementType.FIELD})
+@Target({ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ValidString {
     String message() default "Invalid string value.";
@@ -18,7 +18,4 @@ public @interface ValidString {
     Class<?>[] groups() default {};
 
     Class<? extends Payload>[] payload() default {};
-
-    // Allows direct regex in annotation
-    String value() default "";
 }
