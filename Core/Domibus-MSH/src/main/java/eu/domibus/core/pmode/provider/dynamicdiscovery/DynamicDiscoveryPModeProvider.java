@@ -529,11 +529,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     /**
-     *
-     * @param userMessage User message
-     * @param signatureCertificate  Signature certificate
-     * @param certificateCn Common name of the signature certificate
-     * @param allCertificates In case of security profiles, it will contain the signature and encryption certificate
+     * @param userMessage          User message
+     * @param signatureCertificate Signature certificate
+     * @param certificateCn        Common name of the signature certificate
+     * @param allCertificates      In case of security profiles, it will contain the signature and encryption certificate
      * @throws EbMS3Exception
      */
     private void addCertificatesReceivedFromSmp(UserMessage userMessage,
@@ -566,16 +565,18 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             String signatureAlias = securityProfileService.getCertificateAliasForPurpose(certificateCn, securityProfileConfiguration, CertificatePurpose.SIGN);
             addCertificate(signatureAlias, signatureCertificate);
 
-            String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(certificateCn, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
-            final X509Certificate encryptionCertificate = getEncryptionCertificate(allCertificates);
-            if(encryptionCertificate == null) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("Could not find the encryption certificate")
-                        .mshRole(MSHRole.SENDING)
-                        .build();
+            if (securityProfileConfiguration.isEncryptionEnabled()) {
+                String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(certificateCn, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
+                final X509Certificate encryptionCertificate = getEncryptionCertificate(allCertificates);
+                if (encryptionCertificate == null) {
+                    throw EbMS3ExceptionBuilder.getInstance()
+                            .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                            .message("Could not find the encryption certificate")
+                            .mshRole(MSHRole.SENDING)
+                            .build();
+                }
+                addCertificate(encryptionAlias, encryptionCertificate);
             }
-            addCertificate(encryptionAlias, encryptionCertificate);
         }
     }
 
@@ -583,9 +584,11 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      * Method adds certificate to the store. Currently, it is not possible to move this method to CertificateService since
      * MultiDomainCryptoService contains a bean of type CertificateService which would cause a circular dependency
      *
-     * @param certificate        - the certificate which is added to the store
+     * @param certificate - the certificate which is added to the store
      */
     private void addCertificate(String alias, final X509Certificate certificate) {
+        //we log with info level since this is a critical operation; we exclude the certificate being logged to avoid log pollution
+        LOG.info("Adding public certificate with alias [{}] to the truststore", alias);
         LOG.debug("Adding public certificate [{}] with alias [{}] to the truststore", certificate, alias);
 
         Domain currentDomain = domainProvider.getCurrentDomain();
@@ -648,7 +651,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         final String certificateTypeExchange = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_EXCHANGE);
         final X509Certificate exchangeX509Certificate = certificates.get(certificateTypeExchange);
-        if(exchangeX509Certificate != null) {
+        if (exchangeX509Certificate != null) {
             LOG.debug("Found exchange certificate [{}] for type [{}]", exchangeX509Certificate, certificateTypeExchange);
             return exchangeX509Certificate;
         } else {
