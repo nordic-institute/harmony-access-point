@@ -43,8 +43,6 @@
 		<securities>
 			<security name="eDeliveryAS4Policy_BST"
 					  policy="rsa" />
-			<!--<security name="eDeliveryAS4PolicyECDSA"
-					  profile="ecdsa"/>-->
 		</securities>
 		<errorHandlings>
 			<errorHandling name="demoErrorHandling" default="true" errorAsResponse="true" businessErrorNotifyProducer="true" businessErrorNotifyConsumer="true" deliveryFailureNotifyProducer="true"/>
