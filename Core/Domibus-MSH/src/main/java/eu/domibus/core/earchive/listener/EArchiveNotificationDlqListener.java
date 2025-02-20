@@ -11,6 +11,7 @@ import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.util.JmsUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -46,6 +47,7 @@ public class EArchiveNotificationDlqListener implements MessageListener {
     }
 
     @Override
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(Message message) {
         LOG.putMDC(DomibusLogger.MDC_USER, databaseUtil.getDatabaseUserName());
 

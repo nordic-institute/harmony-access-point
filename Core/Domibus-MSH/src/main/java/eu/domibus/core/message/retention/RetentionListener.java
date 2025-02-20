@@ -11,6 +11,7 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.multitenancy.DomibusDomainException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -44,6 +45,7 @@ public class RetentionListener implements MessageListener {
 
     @Timer(clazz = RetentionListener.class,value = "onMessage.deleteMessages")
     @Counter(clazz = RetentionListener.class,value = "onMessage.deleteMessages")
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(final Message message) {
         authUtils.runWithSecurityContext(() -> onMessagePrivate(message), "retention", "retention", AuthRole.ROLE_ADMIN);
     }

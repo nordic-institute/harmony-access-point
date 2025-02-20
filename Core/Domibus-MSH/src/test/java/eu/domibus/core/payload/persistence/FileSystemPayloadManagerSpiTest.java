@@ -63,22 +63,4 @@ class FileSystemPayloadManagerSpiTest {
         Assertions.assertEquals(DeleteFolderResult.Result.OK, deleteFolderResult.getResult());
         Assertions.assertFalse(folderToDelete.exists());
     }
-
-    @Test
-    void moveFileToFolder() throws IOException {
-        File fileToMove = new File(payloadStorageDirectoryForDomain.getAbsoluteFile() + "/" + FILE_NAME);
-
-        Assertions.assertTrue(fileToMove.createNewFile());
-
-        new Expectations(fileSystemPayloadManagerSpi) {{
-            fileSystemPayloadManagerSpi.getPayloadStorageDirectory(DEFAULT_DOMAIN.getCode());
-            result = payloadStorageDirectoryForDomain;
-        }};
-
-        fileSystemPayloadManagerSpi.moveFileToFolder(DEFAULT_DOMAIN.getCode(), fileToMove.getAbsolutePath(), FOLDER_NAME);
-
-        File fileMoved = new File(payloadStorageDirectoryForDomain.getAbsoluteFile() + "/" + FOLDER_NAME + "/" + FILE_NAME);
-        LOG.debug("Moved file: {}", fileMoved.getAbsolutePath());
-        Assertions.assertTrue(fileMoved.exists());
-    }
 }

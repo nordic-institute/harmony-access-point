@@ -12,6 +12,7 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.util.JmsUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -70,6 +71,7 @@ public class EArchiveListener implements MessageListener {
     @Override
     @Timer(clazz = EArchiveListener.class, value = "earchive_process_1_batch")
     @Counter(clazz = EArchiveListener.class, value = "earchive_process_1_batch")
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(Message message) {
         LOG.putMDC(DomibusLogger.MDC_USER, databaseUtil.getDatabaseUserName());
 

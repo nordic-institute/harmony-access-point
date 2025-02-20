@@ -1,4 +1,4 @@
-﻿import {AfterViewInit, Component, OnInit} from '@angular/core';
+﻿import {ChangeDetectorRef, Component, OnInit} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {AlertService} from 'app/common/alert/alert.service';
 import {MatDialog} from '@angular/material/dialog';
@@ -10,9 +10,10 @@ import {DialogsService} from '../../common/dialogs/dialogs.service';
 import {ApplicationContextService} from '../../common/application-context.service';
 import {DomainService} from '../../security/domain.service';
 import {Domain} from '../../security/domain';
-import 'brace';
-import 'brace/mode/xml';
-import 'brace/theme/chrome';
+import * as ace from 'ace-builds';
+import 'ace-builds/src-noconflict/ext-searchbox';
+import 'ace-builds/src-noconflict/theme-chrome';
+import 'ace-builds/src-noconflict/mode-xml';
 
 @Component({
   templateUrl: 'currentPMode.component.html',
@@ -23,7 +24,7 @@ import 'brace/theme/chrome';
 /**
  * PMode Component Typescript
  */
-export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperations {
+export class CurrentPModeComponent implements OnInit, DirtyOperations {
   static readonly PMODE_URL: string = 'rest/internal/admin/pmode';
   static readonly PMODE_CSV_URL: string = CurrentPModeComponent.PMODE_URL + '/csv';
 
@@ -33,13 +34,13 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
   private pModeContents = '';
   private pModeContentsDirty = false;
   private isLoaded = false;
+  private editor: ace.Ace.Editor;
 
   current: any;
 
   deleteList = [];
 
   currentDomain: Domain;
-
 
   /**
    * Downloader for the XML file
@@ -67,7 +68,7 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
    * @param {MatDialog} dialog Object used for opening dialogs
    */
   constructor(private applicationService: ApplicationContextService, private http: HttpClient, private alertService: AlertService,
-              private dialogsService: DialogsService, private domainService: DomainService, private dateService: DateService) {
+              private dialogsService: DialogsService, private domainService: DomainService, private dateService: DateService, private cdr: ChangeDetectorRef) {
   }
 
   /**
@@ -78,10 +79,7 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
 
     this.getCurrentEntry();
     this.domainService.getCurrentDomain().subscribe((domain: Domain) => this.currentDomain = domain);
-  }
-
-  ngAfterViewInit() {
-
+    this.setEditor();
   }
 
   /**
@@ -116,13 +114,40 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
           this.pModeExists = true;
           this.pModeContents = res.body;
 
-          setTimeout(() => this.isLoaded = true, 200);
+          setTimeout(() => {
+            this.editor.session.setValue(this.pModeContents);
+            this.isLoaded = true;
+          }, 200);
         } else {
           this.pModeExists = false;
         }
       }, () => {
         this.pModeExists = false;
       })
+    }
+  }
+
+  setEditor() {
+    const self = this;
+
+    const editor = ace.edit('editor_id');
+    ace.config.set('basePath', '/assets/ace'); // Set the base path
+    editor.setTheme('ace/theme/chrome');
+    editor.session.setMode('ace/mode/xml');
+
+    editor.getSession().on('change', () => this.onValueChanged(self, editor));
+
+    this.editor = editor;
+  }
+
+  private onValueChanged(self: this, editor: ace.Ace.Editor) {
+    if (!self.isLoaded) {
+      return;
+    }
+    if (self.pModeContents != editor.getSession().getValue()) {
+      self.pModeContents = editor.getSession().getValue();
+      self.pModeContentsDirty = true;
+      self.cdr.detectChanges();
     }
   }
 
@@ -171,6 +196,7 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
     this.dialogsService.open(PmodeUploadComponent, {
       data: {pModeContents: this.pModeContents}
     }).afterClosed().subscribe(result => {
+      this.pModeContentsDirty = false;
       if (result && result.done) {
         this.getCurrentEntry();
       }
@@ -218,18 +244,6 @@ export class CurrentPModeComponent implements OnInit, AfterViewInit, DirtyOperat
    */
   canDownload(): boolean {
     return this.pModeExists && !this.pModeContentsDirty;
-  }
-
-  /**
-   * Method called when the pmode text is changed by the user
-   */
-  textChanged($event) {
-    if (!this.isLoaded) {
-      return;
-    }
-
-    console.debug('textChanged ' + $event?.length);
-    this.pModeContentsDirty = true;
   }
 
   /**

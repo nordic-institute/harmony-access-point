@@ -14,6 +14,7 @@ import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.compression.CompressionService;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
+import eu.domibus.core.property.DomibusPropertyProviderImpl;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -25,13 +26,18 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.Cipher;
 import javax.crypto.CipherOutputStream;
-import java.io.*;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_FILE_SYSTEM_FOLDER_ADDED_MINUTES;
 
 /**
  * @author Cosmin Baciu
@@ -43,8 +49,6 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PayloadPersistenceImpl.class);
 
     public static final String PAYLOAD_EXTENSION = ".payload";
-
-    protected static final DateTimeFormatter PAYLOAD_DIRECTORY_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     @Autowired
     protected BackendNotificationService backendNotificationService;
@@ -74,6 +78,8 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
     protected TsidUtil tsidUtil;
     @Autowired
     private PartInfoService partInfoService;
+    @Autowired
+    private DomibusPropertyProviderImpl domibusPropertyProvider;
 
     @Override
     public void initializePayloadPersistence() {
@@ -103,7 +109,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
 
         LOG.debug("Saving incoming payload [{}] using persistence [{}]", partInfo.getHref(), payloadManagerSpiForCurrentDomainIdentifier);
 
-        final String payloadRelativeLocation = createPayloadRelativeLocation(partInfo.getUserMessage());
+        final String payloadRelativeLocation = createPayloadRelativeLocation();
 
         final boolean storedInDatabase = domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase();
 
@@ -120,7 +126,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
                 final Domain currentDomain = domainContextProvider.getCurrentDomain();
                 //SPI get absolute location
                 final String absolutePayloadLocation = domibusPayloadManagerSpiForCurrentDomain.getAbsolutePayloadLocation(currentDomain.getCode(), payloadRelativeLocation);
-                setFileName(partInfo, absolutePayloadLocation);
+                partInfo.setFileName(absolutePayloadLocation);
             }
 
             //initialize the payloadDatahandler with the binaryData in order to avoid that the payload is decompressed again
@@ -130,15 +136,11 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
         LOG.debug("Finished saving incoming payload [{}]", partInfo.getHref());
     }
 
-    protected String createPayloadRelativeLocation(UserMessage userMessage) {
+    protected String createPayloadRelativeLocation() {
         final String uuid = UUID.randomUUID() + PAYLOAD_EXTENSION;
-        if (userMessage != null && userMessage.getEntityId() > 0L) {
-            return partInfoService.getPayloadFolder(userMessage.getEntityId()) + uuid;
-        } else {
-            String result = ZonedDateTime.now().getYear() + "/temp/" + uuid;
-            LOG.debug("Use a temporary file location [{}] for userMessageId [{}]", result, userMessage != null ? userMessage.getMessageId() : "-");
-            return result;
-        }
+        Integer integerProperty = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PAYLOAD_FILE_SYSTEM_FOLDER_ADDED_MINUTES);
+        return partInfoService.getPayloadFolder(ZonedDateTime.now(ZoneOffset.UTC).plusMinutes(integerProperty)) + uuid;
+
     }
 
     private FileWriteResult saveIncomingFile(String relativeFileLocation,
@@ -214,7 +216,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
             backendNotificationService.notifyPayloadSubmitted(userMessage, originalFileName, partInfo, backendName, legConfiguration.isAsyncNotification());
 
             final boolean storedInDatabase = domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase();
-            final String payloadRelativeLocation = createPayloadRelativeLocation(userMessage);
+            final String payloadRelativeLocation = createPayloadRelativeLocation();
 
             final Boolean encryptionActive = payloadEncryptionActive.isPayloadEncryptionActive(userMessage);
             FileWriteResult fileWriteResult = saveOutgoingFile(payloadRelativeLocation, partInfo, is, userMessage, legConfiguration, encryptionActive, domibusPayloadManagerSpiForCurrentDomain);
@@ -227,20 +229,13 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
             } else {
                 final Domain currentDomain = domainContextProvider.getCurrentDomain();
                 final String absolutePayloadLocation = domibusPayloadManagerSpiForCurrentDomain.getAbsolutePayloadLocation(currentDomain.getCode(), payloadRelativeLocation);
-                setFileName(partInfo, absolutePayloadLocation);
+                partInfo.setFileName(absolutePayloadLocation);
             }
             payloadPersistenceHelper.validatePayloadSize(partInfo, false);
             LOG.debug("Finished saving outgoing payload [{}] for file", partInfo.getHref());
         }
         backendNotificationService.notifyPayloadProcessed(userMessage, originalFileName, partInfo, backendName, legConfiguration.isAsyncNotification());
 
-    }
-
-    private void setFileName(PartInfo partInfo, String absolutePayloadLocation) {
-        partInfo.setFileName(absolutePayloadLocation);
-        if (partInfo.getUserMessage() == null || partInfo.getUserMessage().getEntityId() == 0L) {
-            partInfo.setTempFileName(absolutePayloadLocation);
-        }
     }
 
     protected FileWriteResult saveOutgoingFile(String relativeFileLocation,

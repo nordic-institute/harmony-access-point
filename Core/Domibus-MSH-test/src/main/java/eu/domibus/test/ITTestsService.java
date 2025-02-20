@@ -294,6 +294,7 @@ public class ITTestsService {
                 LOG.info("Jms override [{}] [{}]", message, destination);
 
                 sendMessage("default", message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID), message.getStringProperty(MessageConstants.MESSAGE_ID));
+                LOG.putMDC(DomibusLogger.MDC_DOMAIN, "default");
             }
         });
         return savedJmsManager;

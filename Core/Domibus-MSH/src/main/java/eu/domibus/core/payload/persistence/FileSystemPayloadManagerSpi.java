@@ -7,7 +7,6 @@ import eu.domibus.api.payload.DomibusPayloadException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.spi.payload.DeleteFolderResult;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
-import eu.domibus.core.spi.payload.DomibusPayloadSpiException;
 import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -171,20 +170,5 @@ public class FileSystemPayloadManagerSpi implements DomibusPayloadManagerSpi {
             deleteFolderResult.addFailed(List.of(String.format("Folder could not be deleted [%s] [%s] for domain [%s]", absolutePayloadLocation, e.getMessage(), currentDomain)));
         }
         return deleteFolderResult;
-    }
-
-    @Override
-    public String moveFileToFolder(String currentDomain, String tempPayloadFile, String payloadFolder) {
-        File srcFile = new File(tempPayloadFile);
-        String absolutePayloadLocation = getAbsolutePayloadLocation(currentDomain, payloadFolder + srcFile.getName());
-        try {
-            File destFile = new File(absolutePayloadLocation);
-            FileUtils.forceMkdir(destFile.getParentFile());
-
-            FileUtils.moveFile(srcFile, destFile);
-        } catch (IOException e) {
-            throw new DomibusPayloadSpiException("Could not move file from [" + tempPayloadFile + "] to [" + absolutePayloadLocation + "]", e);
-        }
-        return absolutePayloadLocation;
     }
 }

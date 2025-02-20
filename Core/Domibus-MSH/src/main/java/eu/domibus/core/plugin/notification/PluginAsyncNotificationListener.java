@@ -51,9 +51,9 @@ public class PluginAsyncNotificationListener implements MessageListener {
         this.objectMapper = objectMapper;
     }
 
-    @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_CONVERSATION_ID}, cleanOnStart = true)
     @Timer(clazz = PluginAsyncNotificationListener.class,value = "onMessage")
     @Counter(clazz = PluginAsyncNotificationListener.class,value = "onMessage")
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(final Message message) {
         authUtils.runWithSecurityContext(()-> doOnMessage(message),
                 "notif", "notif", AuthRole.ROLE_ADMIN);

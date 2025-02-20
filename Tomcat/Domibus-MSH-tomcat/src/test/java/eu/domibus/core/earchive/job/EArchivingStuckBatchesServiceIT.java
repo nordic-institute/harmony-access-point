@@ -122,6 +122,7 @@ public class EArchivingStuckBatchesServiceIT extends AbstractTomcatTestIT {
                 }
                 mqMessage.setJMSType(EArchiveBatchStatus.EXPORTED.name());
                 eArchiveListener.onMessage(mqMessage);
+                LOG.putMDC(DomibusLogger.MDC_DOMAIN, "default");
             }
         });
 

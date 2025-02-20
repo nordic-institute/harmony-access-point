@@ -15,6 +15,7 @@ import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.api.security.TrustStoreEntry;
+import eu.domibus.common.model.configuration.Configuration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.parties.DynamicParty;
@@ -1260,4 +1261,79 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         Assert.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName4)));
     }
 
+    @Test
+    public void propagateAddingPartyOnAnotherNode() throws EbMS3Exception, KeyStoreException, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+        cleanBeforeLookup();
+
+        String partyName = "anotherParty";
+
+        final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
+        final eu.domibus.common.model.configuration.Configuration configuration = dynamicDiscoveryPModeProvider.getConfiguration();
+        Party party = configuration.getParty();
+
+        //add a dynamic party directly into db, like it was added on another node
+        createDynamicPartyInDb(partyName, configuration, party);
+
+        assertTrue(dynamicPartyDao.findAll().stream().anyMatch(p -> p.getName().equals(partyName)));
+
+        //simulate the propagation of party addition to another node
+        partyService.addDynamicParty(partyName);
+
+        //check it is successfully added in the PMode
+        assertTrue(configuration.getBusinessProcesses().getParties().stream().anyMatch(p -> p.getName().equals(partyName)));
+    }
+
+    private void createDynamicPartyInDb(String partyName, Configuration configuration, Party party) {
+        DynamicParty dynamicParty = new DynamicParty();
+        dynamicParty.setEndpoint("http://localhost:8080/anotherParty");
+        dynamicParty.setName(partyName);
+        dynamicParty.setUserName("anotherPartyUserName");
+        dynamicParty.setPassword("anotherPartyUserPassword");
+        dynamicParty.setDynamic(true);
+        dynamicParty.setBusinessProcess(configuration.getBusinessProcesses().getEntityId());
+
+        dynamicPartyDao.addIdentifiers(party, dynamicParty);
+
+        for (Process process : configuration.getBusinessProcesses().getProcesses()) {
+            dynamicPartyDao.addInitiatorParties(party, dynamicParty, process);
+            dynamicPartyDao.addResponderParties(party, dynamicParty, process);
+        }
+
+        dynamicPartyDao.update(dynamicParty);
+        dynamicPartyDao.flush();
+    }
+
+    @Test
+    public void testPropagateRemoveDynamicParty() throws EbMS3Exception, XmlProcessingException, IOException {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+        cleanBeforeLookup();
+
+        final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
+        //it triggers dynamic discovery lookup in SMP  because toParty is empty
+        //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, ProcessingType.PUSH));
+
+        String partyName = "party1";
+        List<DynamicParty> all = dynamicPartyDao.findAll();
+        Assert.assertEquals(2, all.size());
+        //check dynamic party is added in db
+        DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty(partyName);
+        assertNotNull(dynamicParty1);
+
+        //remove the dynamic party from db
+        dynamicPartyDao.deleteByName(partyName);
+
+        //verify that the dynamic party is removed from the db
+        dynamicParty1 = dynamicPartyDao.findDynamicParty(partyName);
+        assertNull(dynamicParty1);
+
+        //simulate the propagation of party deletion to another node
+        pModeProvider.removeParties(Arrays.asList(partyName));
+
+        final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
+        final eu.domibus.common.model.configuration.Configuration configuration = dynamicDiscoveryPModeProvider.getConfiguration();
+        //check it is successfully added in the PMode
+        assertTrue(configuration.getBusinessProcesses().getParties().stream().noneMatch(p -> p.getName().equals(partyName)));
+    }
 }

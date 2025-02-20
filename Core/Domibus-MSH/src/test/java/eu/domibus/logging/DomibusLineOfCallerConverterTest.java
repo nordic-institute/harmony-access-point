@@ -5,16 +5,18 @@ import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.encoder.PatternLayoutEncoder;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.FileAppender;
+import ch.qos.logback.core.pattern.color.ConverterSupplierByClassName;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,23 +24,23 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Gabriel Maier
  * @since 5.1
  */
-@Disabled//TODO: enable after fixing EDELIVERY-14491
 public class DomibusLineOfCallerConverterTest {
     private static final String DOMIBUS_LINE_OF_CALLER_CLASS_NAME = DomibusLineOfCallerConverter.class.getName();
     private static final String PATTERN_RULE_REGISTRY = "PATTERN_RULE_REGISTRY";
     private static final ByteArrayOutputStream LOG_OUTPUT_STREAM = new ByteArrayOutputStream();
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusLineOfCallerConverterTest.class);
 
+    @SuppressWarnings("unchecked")
     @BeforeAll
     public static void validateConfigurationAndAddAppender() {
         Logger logger = (Logger) LoggerFactory.getLogger(DomibusLineOfCallerConverterTest.class);
         LoggerContext loggerContext = logger.getLoggerContext();
         assertNotNull(loggerContext);
-        Map<String, String> conversionRules = (HashMap<String, String>) loggerContext.getObject(PATTERN_RULE_REGISTRY);
+        Map<String, ConverterSupplierByClassName> conversionRules = (HashMap<String, ConverterSupplierByClassName>) loggerContext.getObject(PATTERN_RULE_REGISTRY);
         assertNotNull(conversionRules);
         Optional<String> conversionWord = conversionRules.entrySet()
                 .stream()
-                .filter(entry -> DOMIBUS_LINE_OF_CALLER_CLASS_NAME.equals(entry.getValue()))
+                .filter(entry -> DOMIBUS_LINE_OF_CALLER_CLASS_NAME.equals(entry.getValue().get().getClass().getName()))
                 .map(Map.Entry::getKey)
                 .findFirst();
 

@@ -46,11 +46,6 @@ public interface PartInfoService {
 
     void deleteAllPayloadFromFileSystem(List<DatabasePartition> toDeletePartitionNames);
 
-    /**
-     * Move the payload to the according folder structure based on the {@param userMessageEntityId} TSID
-     */
-    void movePayloadTempFiles(List<PartInfo> partInfos, long userMessageEntityId);
-
     String getPayloadFolder(long entityId);
 
     String getPayloadFolder(ZonedDateTime currentDate);

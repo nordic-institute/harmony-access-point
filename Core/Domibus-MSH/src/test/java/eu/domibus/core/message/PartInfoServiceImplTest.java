@@ -109,7 +109,7 @@ public class PartInfoServiceImplTest {
             domainContextProvider.getCurrentDomain();
             result = DEFAULT_DOMAIN;
 
-            fileSystemPayloadManagerSpi.deleteFolder(DEFAULT_DOMAIN.getCode(), "2021/09/28_14/");
+            fileSystemPayloadManagerSpi.deleteFolder(DEFAULT_DOMAIN.getCode(), "2021/09/28/14/");
             result = deleteFolderResult;
         }};
         partInfoService.deleteAllPayloadFromFileSystem(List.of(p123));
