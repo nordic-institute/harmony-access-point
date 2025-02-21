@@ -1,6 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import java.security.cert.X509Certificate;
+import java.util.Map;
 
 /**
  * @author Ioana Dragusanu (idragusa)
@@ -8,12 +9,14 @@ import java.security.cert.X509Certificate;
  */
 public class EndpointInfo {
 
+    private String transportProfile;
     private String address;
-    private X509Certificate certificate;
+    private Map<String, X509Certificate> certificates;
 
-    public EndpointInfo(String address, X509Certificate certificate) {
+    public EndpointInfo(String transportProfile, String address, Map<String, X509Certificate> certificates) {
+        this.transportProfile = transportProfile;
         this.address = address;
-        this.certificate = certificate;
+        this.certificates = certificates;
     }
 
     public String getAddress() {
@@ -25,11 +28,19 @@ public class EndpointInfo {
         this.address = address;
     }
 
-    public X509Certificate getCertificate() {
-        return certificate;
+    public String getTransportProfile() {
+        return transportProfile;
     }
 
-    public void setCertificate(X509Certificate certificate) {
-        this.certificate = certificate;
+    public void setTransportProfile(String transportProfile) {
+        this.transportProfile = transportProfile;
+    }
+
+    public Map<String, X509Certificate> getCertificates() {
+        return certificates;
+    }
+
+    public void setCertificates(Map<String, X509Certificate> certificates) {
+        this.certificates = certificates;
     }
 }

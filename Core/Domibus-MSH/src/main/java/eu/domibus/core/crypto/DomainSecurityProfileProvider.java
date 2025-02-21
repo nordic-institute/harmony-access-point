@@ -6,6 +6,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
+import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -31,6 +32,7 @@ public class DomainSecurityProfileProvider {
     protected SecurityProfileValidatorService securityProfileValidatorService;
     protected DomibusPropertyProvider domibusPropertyProvider;
     protected SecurityProfileHelper securityProfileHelper;
+    protected DomibusStringUtil domibusStringUtil;
 
     protected List<SecurityProfileConfiguration> securityProfileAliasConfigurations = new ArrayList<>();
 
@@ -39,12 +41,14 @@ public class DomainSecurityProfileProvider {
                                          SecurityProfileService securityProfileService,
                                          SecurityProfileValidatorService securityProfileValidatorService,
                                          DomibusPropertyProvider domibusPropertyProvider,
-                                         SecurityProfileHelper securityProfileHelper) {
+                                         SecurityProfileHelper securityProfileHelper,
+                                         DomibusStringUtil domibusStringUtil) {
         this.domain = domain;
         this.securityProfileService = securityProfileService;
         this.securityProfileValidatorService = securityProfileValidatorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.securityProfileHelper = securityProfileHelper;
+        this.domibusStringUtil = domibusStringUtil;
     }
 
     //we synchronize this method because we call the init method at runtime when the security profile properties are changed
@@ -210,7 +214,7 @@ public class DomainSecurityProfileProvider {
         final String securityProfilePropertyName = getSecurityProfilePropertyName(definedSecurityProfile.getCode());
 
         final String matchExpressionValue = domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".expression");
-        final Map<String, String> matchExpresionToMap = matchExpresionToMap(matchExpressionValue);
+        final Map<String, String> matchExpresionToMap = domibusStringUtil.keyValuesToMap(matchExpressionValue, ";");
         result.matchExpression(matchExpresionToMap);
 
         final boolean signatureEnabled = BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".signature.enabled"));
@@ -254,23 +258,6 @@ public class DomainSecurityProfileProvider {
                     .encryptionInKeyAgreementMethod(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.keyAgreementMethod"))
                     .encryptionInKeyDerivationFunction(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.keyDerivationFunction"))
             ;
-        }
-        return result;
-    }
-
-    private Map<String, String> matchExpresionToMap(String matchExpression) {
-        Map<String, String> result = new HashMap<>();
-        if (StringUtils.isBlank(matchExpression)) {
-            return result;
-        }
-        String[] split = matchExpression.split(";");
-        for (String value : split) {
-            String[] keyValue = value.split("=");
-            if (keyValue.length == 2) {
-                result.put(keyValue[0], keyValue[1]);
-            } else {
-                LOG.warn("Invalid key/value [{}] for matchExpression [{}]", keyValue, matchExpression);
-            }
         }
         return result;
     }

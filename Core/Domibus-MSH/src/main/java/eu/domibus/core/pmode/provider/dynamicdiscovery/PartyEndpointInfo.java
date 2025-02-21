@@ -10,13 +10,13 @@ import java.security.cert.X509Certificate;
 public class PartyEndpointInfo {
 
     protected String certificateCn;
-    protected X509Certificate x509Certificate;
+    protected X509Certificate signatureX509Certificate;
     protected String endpointUrl;
 
 
-    public PartyEndpointInfo(String certificateCn, X509Certificate x509Certificate, String endpointUrl) {
+    public PartyEndpointInfo(String certificateCn, X509Certificate signatureX509Certificate, String endpointUrl) {
         this.certificateCn = certificateCn;
-        this.x509Certificate = x509Certificate;
+        this.signatureX509Certificate = signatureX509Certificate;
         this.endpointUrl = endpointUrl;
     }
 
@@ -28,12 +28,12 @@ public class PartyEndpointInfo {
         this.certificateCn = certificateCn;
     }
 
-    public X509Certificate getX509Certificate() {
-        return x509Certificate;
+    public X509Certificate getSignatureX509Certificate() {
+        return signatureX509Certificate;
     }
 
-    public void setX509Certificate(X509Certificate x509Certificate) {
-        this.x509Certificate = x509Certificate;
+    public void setSignatureX509Certificate(X509Certificate signatureX509Certificate) {
+        this.signatureX509Certificate = signatureX509Certificate;
     }
 
     public String getEndpointUrl() {

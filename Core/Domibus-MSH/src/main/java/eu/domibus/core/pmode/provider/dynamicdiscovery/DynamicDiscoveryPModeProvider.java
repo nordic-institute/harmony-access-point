@@ -10,6 +10,7 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -32,6 +33,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -474,7 +476,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         //extract the party information from the Endpoint eg X509 certificate, cn, endpoint URL
         final PartyEndpointInfo partyEndpointInfo = getPartyEndpointInfo(endpointInfo, userMessage.getMessageId());
 
-        final X509Certificate x509Certificate = partyEndpointInfo.getX509Certificate();
+        final X509Certificate signatureX509Certificate = partyEndpointInfo.getSignatureX509Certificate();
         final String certificateCn = partyEndpointInfo.getCertificateCn();
 
         //we create or get the partyTo based on the certificate common name
@@ -496,14 +498,14 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         //we add the certificate in the Domibus truststore, domain specific
         //save certificate in the truststore using synchronisation
-        addCertificatesReceivedFromSmp(userMessage, x509Certificate, certificateCn);
+        addCertificatesReceivedFromSmp(userMessage, signatureX509Certificate, certificateCn, endpointInfo.getCertificates());
 
         if (CollectionUtils.isNotEmpty(pModeEventListeners)) {
             //we call the PMode event listeners
             pModeEventListeners.stream().forEach(pModeEventListener -> {
                 try {
                     LOG.debug("Notifying listener [{}] for event afterDynamicDiscoveryLookup", pModeEventListener.getName());
-                    pModeEventListener.afterDynamicDiscoveryLookup(finalRecipientValue, receiverURL, partyName, partyType, partyProcessNames, certificateCn, x509Certificate);
+                    pModeEventListener.afterDynamicDiscoveryLookup(finalRecipientValue, receiverURL, partyName, partyType, partyProcessNames, certificateCn, signatureX509Certificate);
                 } catch (Exception e) {
                     LOG.error("Error in PMode event listener [{}]: afterDynamicDiscoveryLookup", pModeEventListener.getName(), e);
                 }
@@ -526,22 +528,55 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         persistAndSignal(party);
     }
 
-    private void addCertificatesReceivedFromSmp(UserMessage userMessage, X509Certificate certificate, String certificateCn) throws EbMS3Exception {
+    /**
+     * @param userMessage          User message
+     * @param signatureCertificate Signature certificate
+     * @param certificateCn        Common name of the signature certificate
+     * @param allCertificates      In case of security profiles, it will contain the signature and encryption certificate
+     * @throws EbMS3Exception
+     */
+    private void addCertificatesReceivedFromSmp(UserMessage userMessage,
+                                                X509Certificate signatureCertificate,
+                                                String certificateCn,
+                                                Map<String, X509Certificate> allCertificates) throws EbMS3Exception {
         //it is important to call the findUserMessageExchangeContext from the super class so that we avoid recursion(endless loop)
         final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, null, false);
         String pModeKey = userMessageExchangeContext.getPmodeKey();
         LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
         LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
 
-        String securityProfileValue = legConfiguration.getSecurity().getSecurityProfile();
-        final SecurityProfile securityProfile = securityProfileProvider.getSecurityProfileByName(domainContextProvider.getCurrentDomain(), securityProfileValue);
 
-        if (securityProfile != null) {
-            addCertificate(certificateCn, securityProfile, CertificatePurpose.SIGN, certificate);
-            addCertificate(certificateCn, securityProfile, CertificatePurpose.ENCRYPT, certificate);
+        SecurityProfileConfiguration securityProfileConfiguration = null;
+        try {
+            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+        } catch (final SecurityProfileException e) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Not security configuration found")
+                    .mshRole(MSHRole.SENDING)
+                    .cause(e)
+                    .build();
+        }
+
+        if (securityProfileConfiguration.isLegacyConfiguration()) {
+            String alias = securityProfileService.getCertificateAliasForPurpose(certificateCn, securityProfileConfiguration, CertificatePurpose.SIGN);
+            addCertificate(alias, signatureCertificate);
         } else {
-            //legacy alias
-            addCertificate(certificateCn, null, null, certificate);
+            String signatureAlias = securityProfileService.getCertificateAliasForPurpose(certificateCn, securityProfileConfiguration, CertificatePurpose.SIGN);
+            addCertificate(signatureAlias, signatureCertificate);
+
+            if (securityProfileConfiguration.isEncryptionEnabled()) {
+                String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(certificateCn, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
+                final X509Certificate encryptionCertificate = getEncryptionCertificate(allCertificates);
+                if (encryptionCertificate == null) {
+                    throw EbMS3ExceptionBuilder.getInstance()
+                            .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                            .message("Could not find the encryption certificate")
+                            .mshRole(MSHRole.SENDING)
+                            .build();
+                }
+                addCertificate(encryptionAlias, encryptionCertificate);
+            }
         }
     }
 
@@ -549,31 +584,81 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      * Method adds certificate to the store. Currently, it is not possible to move this method to CertificateService since
      * MultiDomainCryptoService contains a bean of type CertificateService which would cause a circular dependency
      *
-     * @param cn                 - the certificate's common name
-     * @param securityProfile    - the security profile, null if security profiles are not defined
-     * @param certificatePurpose - purpose of the certificate sign/encrypt
-     * @param certificate        - the certificate which is added to the store
+     * @param certificate - the certificate which is added to the store
      */
-    private void addCertificate(String cn, SecurityProfile securityProfile, CertificatePurpose certificatePurpose, final X509Certificate certificate) {
+    private void addCertificate(String alias, final X509Certificate certificate) {
+        //we log with info level since this is a critical operation; we exclude the certificate being logged to avoid log pollution
+        LOG.info("Adding public certificate with alias [{}] to the truststore", alias);
+        LOG.debug("Adding public certificate [{}] with alias [{}] to the truststore", certificate, alias);
+
         Domain currentDomain = domainProvider.getCurrentDomain();
-
-        String alias = cn;
-        if (securityProfile != null) {
-            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfile.getCode());
-            alias = securityProfileService.getCertificateAliasForPurpose(cn, securityProfileConfiguration, certificatePurpose);
-        }
-
         boolean added = multiDomainCertificateProvider.addCertificate(currentDomain, certificate, alias, true);
         if (added) {
-            LOG.debug("Added public certificate [{}] with alias [{}] to the truststore for domain [{}]", certificate, cn, currentDomain);
+            LOG.info("Added public certificate [{}] with alias [{}] to the truststore for domain [{}]", certificate, alias, currentDomain);
         }
     }
 
-
     protected PartyEndpointInfo getPartyEndpointInfo(EndpointInfo endpointInfo, String messageId) throws EbMS3Exception {
-        final X509Certificate x509Certificate = endpointInfo.getCertificate();
-        final String certificateCn = getCommonNameFromCertificate(messageId, x509Certificate);
-        return new PartyEndpointInfo(certificateCn, x509Certificate, endpointInfo.getAddress());
+        final X509Certificate signatureCertificate = getSignatureCertificate(endpointInfo.getCertificates());
+        if (signatureCertificate == null) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Invalid endpoint metadata received from the dynamic discovery process.")
+                    .refToMessageId(messageId)
+                    .build();
+        }
+        //according to the SMP specification, we need to get the common name from the signature certificate
+        final String certificateCn = getCommonNameFromCertificate(messageId, signatureCertificate);
+        return new PartyEndpointInfo(certificateCn, signatureCertificate, endpointInfo.getAddress());
+    }
+
+    protected X509Certificate getSignatureCertificate(Map<String, X509Certificate> certificates) {
+        if (MapUtils.isEmpty(certificates)) {
+            LOG.debug("No certificates found in the list of SMP certificates");
+            return null;
+        }
+        if (certificates.size() == 1) {
+            LOG.debug("Found only one certificate in the list of SMP certificates. Getting the certificate for signature");
+            return certificates.values().iterator().next();
+        }
+
+        final String certificateTypeSignature = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_SIGNATURE);
+        final X509Certificate signatureX509Certificate = certificates.get(certificateTypeSignature);
+        if (signatureX509Certificate == null) {
+            LOG.error("No certificate found in the list of SMP certificates for type [{}]", certificateTypeSignature);
+        }
+        return signatureX509Certificate;
+    }
+
+    protected X509Certificate getEncryptionCertificate(Map<String, X509Certificate> certificates) {
+        if (MapUtils.isEmpty(certificates)) {
+            LOG.debug("No certificates found in the list of SMP certificates");
+            return null;
+        }
+        if (certificates.size() == 1) {
+            LOG.debug("Found only one certificate in the list of SMP certificates. Getting the certificate for encryption");
+            return certificates.values().iterator().next();
+        }
+
+        final String certificateTypeEncryption = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_ENCRYPTION);
+        final X509Certificate encryptionX509Certificate = certificates.get(certificateTypeEncryption);
+        if (encryptionX509Certificate != null) {
+            LOG.debug("Found encryption certificate [{}] for type [{}]", encryptionX509Certificate, certificateTypeEncryption);
+            return encryptionX509Certificate;
+        } else {
+            LOG.debug("No certificate found in the list of SMP certificates for type [{}]", certificateTypeEncryption);
+        }
+
+        final String certificateTypeExchange = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_EXCHANGE);
+        final X509Certificate exchangeX509Certificate = certificates.get(certificateTypeExchange);
+        if (exchangeX509Certificate != null) {
+            LOG.debug("Found exchange certificate [{}] for type [{}]", exchangeX509Certificate, certificateTypeExchange);
+            return exchangeX509Certificate;
+        } else {
+            LOG.debug("No certificate found in the list of SMP certificates for type [{}]", certificateTypeExchange);
+        }
+
+        return null;
     }
 
 
@@ -945,7 +1030,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 userMessage.getService().getType());
 
         // The SMP entries missing this info are not for the use of Domibus
-        if (endpoint.getAddress() == null || endpoint.getCertificate() == null) {
+        if (StringUtils.isEmpty(endpoint.getAddress()) || MapUtils.isEmpty(endpoint.getCertificates())) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("Invalid endpoint metadata received from the dynamic discovery process.")

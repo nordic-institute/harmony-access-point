@@ -8,6 +8,7 @@ import eu.domibus.test.common.PKIUtil;
 import eu.europa.ec.dynamicdiscovery.model.SMPServiceMetadata;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.lang3.time.DateUtils;
+import org.junit.jupiter.api.Assertions;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -34,10 +35,13 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
     public static final String FINAL_RECIPIENT5 = "0208:5555";
 
     public static final String FINAL_RECIPIENT10 = "0208:1010";
+    public static final String FINAL_RECIPIENT20 = "0208:2000";
     public static final String FINAL_RECIPIENT_MULTIPLE_THREADS_FORMAT = "9925:%s";
 
     public static final String PARTY_NAME1 = "party1";
     public static final Long PARTY_NAME1_CERTIFICATE_SERIAL_NUMBER = 100L;
+    public static final Long PARTY_NAME20_SIGNATURE_CERTIFICATE_SERIAL_NUMBER = 200000L;
+    public static final Long PARTY_NAME20_ENCRYPTION_CERTIFICATE_SERIAL_NUMBER = 300000L;
     public static final String PARTY_NAME_MULTIPLE_THREADS_CERTIFICATE_SERIAL_NUMBER_FORMAT = "1000%s";
     public static final String PARTY_NAME2 = "party2";
     public static final String PARTY_NAME3 = "party3";
@@ -46,10 +50,15 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
 
     public static final String PARTY_NAME5 = "partyConfiguredInPmode";
 
+    public static final String PARTY_NAME_20 = "party20";
+
     public static final String PARTY_NAME_MULTIPLE_THREADS_FORMAT = "threadParty%s";
     public static final Long PARTY_NAME2_CERTIFICATE_SERIAL_NUMBER = 200L;
     public static final String TRANSPORT_PROFILE = "peppol-transport-as4-v2_0";
+    public static final String BDXR_TRANSPORT_PROFILE_AS4_20 = "bdxr-transport-ebms3-as4-v2p0";
     public static final SMPProcessIdentifier PROCESS_IDENTIFIER = new SMPProcessIdentifier("bdx:noprocess", "tc1");
+    private static final String SIGNATURE_TYPE_CODE = "http://www.w3.org/2002/03/xkms#Signature";
+    private static final String ENCRYPTION_TYPE_CODE = "http://www.w3.org/2002/03/xkms#Encryption";
 
     public static Map<String, FinalRecipientConfiguration> participantConfigurations = new HashMap<>();
 
@@ -85,6 +94,13 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
         //final recipient 5 is configured on party4 Access Point
         addParticipantConfiguration(FINAL_RECIPIENT5, PARTY_NAME4, TRANSPORT_PROFILE, PROCESS_IDENTIFIER, party4Certificate);
 
+        Map<String, X509Certificate> finalRecipient20Certificates = new HashMap<>();
+        final X509Certificate part20SignatureCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(PARTY_NAME20_SIGNATURE_CERTIFICATE_SERIAL_NUMBER), "CN=" + PARTY_NAME_20 + ",OU=Domibus,O=eDelivery,C=EU");
+        final X509Certificate part20EncryptionCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(PARTY_NAME20_ENCRYPTION_CERTIFICATE_SERIAL_NUMBER), "CN=" + PARTY_NAME_20 + ",OU=Domibus,O=eDelivery,C=EU");
+        finalRecipient20Certificates.put(SIGNATURE_TYPE_CODE, part20SignatureCertificate);
+        finalRecipient20Certificates.put(ENCRYPTION_TYPE_CODE, part20EncryptionCertificate);
+        addParticipantConfiguration(FINAL_RECIPIENT20, PARTY_NAME_20, BDXR_TRANSPORT_PROFILE_AS4_20, PROCESS_IDENTIFIER, finalRecipient20Certificates);
+
         return new DynamicDiscoveryServicePEPPOL() {
 
             //String participantId, String participantIdScheme, String documentId, String processId, String processIdScheme
@@ -118,6 +134,19 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
                 certificate,
                 finalRecipient);
         FinalRecipientConfiguration configuration = new FinalRecipientConfiguration(certificate, serviceMetadata, partyName);
+        participantConfigurations.put(finalRecipient, configuration);
+    }
+
+    public static void addParticipantConfiguration(String finalRecipient,
+                                                   String partyName,
+                                                   String transportProfile,
+                                                   SMPProcessIdentifier processIdentifier,
+                                                   Map<String, X509Certificate> certificates) {
+        final String accessPointUrl = DynamicDiscoveryFactoryTest.getAccessPointUrl(partyName);
+        SMPServiceMetadata serviceMetadata = DynamicDiscoveryFactoryTest.buildServiceMetadataWithMultipleCertificates(processIdentifier, transportProfile, accessPointUrl, certificates, finalRecipient);
+        X509Certificate signatureCertificate = certificates.get(SIGNATURE_TYPE_CODE);
+        Assertions.assertNotNull(signatureCertificate);
+        FinalRecipientConfiguration configuration = new FinalRecipientConfiguration(signatureCertificate, serviceMetadata, partyName);
         participantConfigurations.put(finalRecipient, configuration);
     }
 }
