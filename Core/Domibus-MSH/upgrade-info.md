@@ -101,6 +101,15 @@ Release checklist:
                     - Use domibus.security.tls.generic.truststore.type from domibus.properties instead of domibus.dss.ssl.trust.store.type from authentication-dss-extension.properties
                     - Be sure domibus property domibus.security.tls.generic.use.cacerts is set to true to allow use of cacerts together with the TLS
                     - Move any trusted certificates from DSS dss-tls-truststore.p12 to Domibus TLS Generic truststore 
+## Domibus 5.1.7 (from 5.1.6)
+                - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
+                - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
+                - Add the following lines in conf/domibus/logback.xml after the "org.apache.cxf" logger 
+                     <!--  Fix for known issue in CXF library -->
+                     <logger name="org.apache.cxf.io.DelayedCachedOutputStreamCleaner" level="ERROR">
+                                 <appender-ref ref="file"/>
+                     </logger>
+                - No sql updates on the database schemas for both mysql and oracle
 ## Domibus 5.1.6 (from 5.1.5)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
@@ -114,6 +123,7 @@ Release checklist:
                      wlstapi.cmd ../scripts/remove.py --property ../5.1.4-to-5.1.5-WeblogicRemoveJDBCDatasource.properties
                 - Execute the WLST API script import.py (from "/conf/domibus/scripts/upgrades") 5.1.4-to-5.1.5-WeblogicSingleServer.properties or 5.1.4-to-5.1.5-WeblogicCluster.properties to add the eDeliveryDs datasource with new configuration: 
                      wlstapi.cmd ../scripts/import.py --property ../5.1.4-to-5.1.5-WeblogicCluster.properties
+
 ## Domibus 5.1.4 (from 5.1.3)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Run the appropriate DB upgrade script (mysql-5.1.2-to-5.1.4-upgrade.ddl for MySQL or oracle-5.1.2-to-5.1.4-upgrade.ddl for Oracle)
@@ -794,3 +804,4 @@ Release checklist:
                 - Replace the Domibus war
                 - Replace the default plugins property files and jars into "conf/domibus/plugins/config" respectively into "/conf/domibus/plugins/lib"
                 - Replace the default dss extention jar into  "/conf/domibus/extensions/lib"
+ 
