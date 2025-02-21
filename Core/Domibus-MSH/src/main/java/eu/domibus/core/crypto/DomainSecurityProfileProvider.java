@@ -72,17 +72,6 @@ public class DomainSecurityProfileProvider {
             }
         }
 
-        if (areSecurityProfilesDisabled && securityProfileAliasConfigurations.size() > 1) {
-            LOG.error("Both legacy single keystore alias and security profiles are defined for domain [{}]. Please define only legacy single keystore alias" +
-                    " or security profiles.", domain);
-
-            throw new ConfigurationException("Both legacy single keystore alias and security profiles are defined for domain: " + domain);
-        }
-
-        if (securityProfileAliasConfigurations.isEmpty()) {
-            throw new ConfigurationException("No keystore alias defined for domain: " + domain);
-        }
-
         LOG.debug("Created security profile alias configurations for domain [{}]", domain);
     }
 
