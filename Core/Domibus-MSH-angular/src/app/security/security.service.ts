@@ -129,9 +129,9 @@ export class SecurityService {
 
   getPluginPasswordPolicy(): Promise<PasswordPolicyRO> {
 
-    const headers = new HttpHeaders({ 'force-refresh': 'true' });
+  //  const headers = new HttpHeaders({ 'force-refresh': 'true' });  { headers }
 //if (!this.pluginPasswordPolicy) {
-      this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>(this.appUrl + '/pluginPasswordPolicy',  { headers })
+      this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>(this.appUrl + '/pluginPasswordPolicy')
         .map(this.formatValidationMessage)
         .toPromise();
   //  }

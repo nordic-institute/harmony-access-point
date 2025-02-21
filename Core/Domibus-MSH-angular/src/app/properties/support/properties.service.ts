@@ -47,7 +47,8 @@ export class PropertiesService {
   async updateProperty(prop: any, isDomain: boolean = true): Promise<void> {
     await this.validateValue(prop);
     const payload = JSON.stringify(prop.value);
-    const headers = new HttpHeaders({'Content-Type': 'application/json; charset=utf-8', 'force-refresh': 'true'});
+    //'force-refresh': 'true'
+    const headers = new HttpHeaders({'Content-Type': 'application/json; charset=utf-8'});
     const options = {params: {isDomain: isDomain.toString()}, headers: headers};
 
     return this.http.put(PropertiesService.PROPERTIES_URL + '/' + prop.name, payload, options)
