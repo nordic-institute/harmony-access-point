@@ -1,6 +1,9 @@
 package eu.domibus.core.crypto;
 
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.MultiDomainCryptoService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.core.ebms3.receiver.SimpleKeystorePasswordCallback;
 import eu.domibus.logging.DomibusLogger;
@@ -14,6 +17,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_PROFILE;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_PROFILES_ACTIVE;
 
 /**
  * @author Cosmin Baciu
@@ -25,11 +29,29 @@ public class SecurityProfileHelper {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SecurityProfileHelper.class);
 
     public static final String DOMIBUS_CRYPTO = "domibusCrypto";
-    @Autowired
-    SimpleKeystorePasswordCallback simpleKeystorePasswordCallback;
 
-    @Autowired
-    MultiDomainCryptoService multiDomainCryptoService;
+    protected SimpleKeystorePasswordCallback simpleKeystorePasswordCallback;
+    protected MultiDomainCryptoService multiDomainCryptoService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
+    protected DomainContextProvider domainContextProvider;
+
+    public SecurityProfileHelper(SimpleKeystorePasswordCallback simpleKeystorePasswordCallback, MultiDomainCryptoService multiDomainCryptoService, DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider) {
+        this.simpleKeystorePasswordCallback = simpleKeystorePasswordCallback;
+        this.multiDomainCryptoService = multiDomainCryptoService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.domainContextProvider = domainContextProvider;
+    }
+
+    public boolean areSecurityProfilesDisabled(Domain domain) {
+        return !domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_SECURITY_PROFILES_ACTIVE);
+    }
+
+
+    public boolean areSecurityProfilesDisabled() {
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        return areSecurityProfilesDisabled(currentDomain);
+    }
+
 
     public String getSecurityProfilePropertyName(String securityProfileCode, String propertySuffix) {
         return getSecurityProfilePropertyNamePrefix(securityProfileCode) + "." + propertySuffix;

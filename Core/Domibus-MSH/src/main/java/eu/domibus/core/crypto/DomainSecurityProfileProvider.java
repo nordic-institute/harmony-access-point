@@ -58,19 +58,21 @@ public class DomainSecurityProfileProvider {
         securityProfileAliasConfigurations.clear();
 
         //without Security Profiles
-        boolean legacySingleAliasKeystore = securityProfileValidatorService.isLegacySingleAliasKeystoreDefined(domain);
-        if (legacySingleAliasKeystore) {
+        boolean areSecurityProfilesDisabled = securityProfileHelper.areSecurityProfilesDisabled(domain);
+        if (areSecurityProfilesDisabled) {
+            LOG.info("Security profiles are disabled for domain [{}]: initializing the default configuration", domain);
             final SecurityProfileConfiguration defaultRSASecurityProfileAliasConfiguration = createDefaultRSASecurityProfileAliasConfiguration();
-
             addSecurityProfileAliasConfiguration(defaultRSASecurityProfileAliasConfiguration, "RSA");
         } else {
+            LOG.info("Security profiles are enabled for domain [{}]: initializing the security profile alias configurations", domain);
             final List<SecurityProfileConfiguration> securityProfileAliasConfigurationsList = createSecurityProfileAliasConfigurations();
             for (SecurityProfileConfiguration securityProfileAliasConfiguration : securityProfileAliasConfigurationsList) {
+                LOG.info("Adding security profile alias configuration for domain [{}]: [{}]", domain, securityProfileAliasConfiguration.getSecurityProfile().getName());
                 addSecurityProfileAliasConfiguration(securityProfileAliasConfiguration, securityProfileAliasConfiguration.getSecurityProfile().getName());
             }
         }
 
-        if (legacySingleAliasKeystore && securityProfileAliasConfigurations.size() > 1) {
+        if (areSecurityProfilesDisabled && securityProfileAliasConfigurations.size() > 1) {
             LOG.error("Both legacy single keystore alias and security profiles are defined for domain [{}]. Please define only legacy single keystore alias" +
                     " or security profiles.", domain);
 
@@ -90,7 +92,7 @@ public class DomainSecurityProfileProvider {
         //for the sending side it can be that the security profile is not set on the leg in the PMode(for backward compatibility reasons)
         if (StringUtils.isBlank(securityProfileCode)) {
             //if no security profiles are used we get the default legacy RSA configuration
-            if (securityProfileService.isLegacySingleAliasKeystoreDefined()) {
+            if (securityProfileHelper.areSecurityProfilesDisabled(domain)) {
                 LOG.debug("No security profiles are used: defaulting to RSA profile for domain [{}]", domain);
                 return securityProfileAliasConfigurations.stream()
                         .filter(SecurityProfileConfiguration::isLegacyConfiguration)
@@ -370,7 +372,7 @@ public class DomainSecurityProfileProvider {
 
 
     private String getDuplicateErrorMessage(String aliasValue, String aliasDescription, SecurityProfileConfiguration profileConfiguration) {
-        if (securityProfileValidatorService.isLegacySingleAliasKeystoreDefined(domain)) {
+        if (securityProfileHelper.areSecurityProfilesDisabled(domain)) {
             return String.format("Both legacy single keystore alias [%s] and security profile alias [%s] for [%s] are defined for domain: [%s]",
                     aliasValue, profileConfiguration.getSignaturePrivateKeyAlias(), aliasDescription, domain);
         }

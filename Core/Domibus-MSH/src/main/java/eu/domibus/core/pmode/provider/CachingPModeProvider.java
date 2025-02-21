@@ -17,6 +17,7 @@ import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
@@ -65,6 +66,9 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Autowired
     private PullProcessValidator pullProcessValidator;
+
+    @Autowired
+    protected SecurityProfileHelper securityProfileHelper;
 
     @Autowired
     protected SecurityProfileService securityProfileService;
@@ -424,7 +428,7 @@ public class CachingPModeProvider extends PModeProvider {
             throw new ConfigurationException("Matching leg configurations are empty");
         }
 
-        if (securityProfileService.isLegacySingleAliasKeystoreDefined()) { //no security profiles are used
+        if (securityProfileHelper.areSecurityProfilesDisabled()) { //no security profiles are used
             if (matchingLegs.size() > 1) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)

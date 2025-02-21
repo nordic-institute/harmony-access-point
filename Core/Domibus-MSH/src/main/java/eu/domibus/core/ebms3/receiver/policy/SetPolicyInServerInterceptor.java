@@ -127,7 +127,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
             securityProfile = getSecurityProfile(ebms3MessagingWithSecurityProfileMetadata);
 
-            if(securityProfile == null) {
+            if (securityProfile == null) {
                 throw new DomibusCoreException("Could not determine security profile for the incoming message");
             }
 
@@ -143,6 +143,10 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             final Domain currentDomain = domainContextProvider.getCurrentDomain();
 
             final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(currentDomain, securityProfile.getCode());
+            if (securityProfileConfiguration == null) {
+                throw new DomibusCoreException("Could not determine security profile configuration for security profile [" + securityProfile.getCode() + "] for the incoming message");
+            }
+
             message.getExchange().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
 
             boolean attachmentsPresent = soapUtil.attachmentExists(message);
