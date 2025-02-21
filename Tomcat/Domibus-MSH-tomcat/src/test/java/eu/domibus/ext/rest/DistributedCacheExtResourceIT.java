@@ -29,7 +29,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * The complete rest endpoint integration tests
  */
-@Disabled  //TODO: will be fixed by EDELIVERY-13057
 @Transactional
 @TestPropertySource(properties = {"domibus.deployment.clustered=true"})
 public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
@@ -57,7 +56,6 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
         createCacheWithName(DOMIBUS_PROPERTY_METADATA);
     }
 
-    @Disabled//TODO delete all caches before executing this test
     @Test
     public void testGetCachesName() throws Exception {
         // when
@@ -165,4 +163,25 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
     }
 
+    @Test
+    public void testDeleteDistributedCacheEntry() throws Exception {
+        createCacheWithName(DOMIBUS_PROPERTY_METADATA);
+        // when
+        mockMvc.perform(delete(TEST_ENDPOINT_ENTRIES_EVICT, DOMIBUS_PROPERTY_METADATA, "newKey")
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrf()))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn();
+    }
+
+    @Test
+    public void testGetDistributedCacheEntry() throws Exception {
+        createCacheWithName(DOMIBUS_PROPERTY_METADATA);
+        // when
+        mockMvc.perform(get(TEST_ENDPOINT_ENTRIES_EVICT, DOMIBUS_PROPERTY_METADATA, "default:domibus.attachment.storage.location")
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrf()))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn();
+    }
 }
