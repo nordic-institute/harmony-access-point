@@ -137,6 +137,14 @@ public class SourceMessageSender implements MessageSender {
                         .build();
             }
 
+            if (securityProfileConfiguration == null) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("Not security configuration found")
+                        .mshRole(MSHRole.SENDING)
+                        .build();
+            }
+
             try {
                 messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, legConfiguration, receiverParty.getName());
                 messageExchangeService.verifySenderCertificate(securityProfileConfiguration, legConfiguration, sendingParty.getName());

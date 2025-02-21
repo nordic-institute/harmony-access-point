@@ -271,6 +271,14 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                     .build();
         }
 
+        if (securityProfileConfiguration == null) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Not security configuration found")
+                    .mshRole(MSHRole.SENDING)
+                    .build();
+        }
+
         //if no encryption is used, we don't need to check the receiver certificate in the truststore
         if (policyService.isNoSecurityPolicy(securityProfileConfiguration) || policyService.isNoEncryptionPolicy(securityProfileConfiguration)) {
             LOG.debug("Validation if public certificate of the receiver [{}] is present in the truststore: sign only/no security policy is used", partyToNameValue);

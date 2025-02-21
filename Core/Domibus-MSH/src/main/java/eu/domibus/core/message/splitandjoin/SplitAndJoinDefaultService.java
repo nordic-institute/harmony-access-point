@@ -321,6 +321,14 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
                     .build();
         }
 
+        if (securityProfileConfiguration == null) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Not security configuration found")
+                    .mshRole(MSHRole.SENDING)
+                    .build();
+        }
+
         try {
             mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, pModeKey);
         } catch (EbMS3Exception e) {

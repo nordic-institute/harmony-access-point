@@ -170,6 +170,14 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                         .build();
             }
 
+            if (securityProfileConfiguration == null) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("Not security configuration found")
+                        .mshRole(MSHRole.SENDING)
+                        .build();
+            }
+
             getLog().debug("pModeKey is [{}]", pModeKey);
             Party sendingParty = pModeProvider.getSenderParty(pModeKey);
             Validate.notNull(sendingParty, "Initiator party was not found");
@@ -246,6 +254,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
     /**
      * If smart retry feature is activated then check the reachability of the destination party and
      * if not reachable avoid sending the user message.
+     *
      * @param userMessage
      * @throws PartyNotReachableException if destination party connectivity status is not SUCCESS (set by monitoring feature)
      */

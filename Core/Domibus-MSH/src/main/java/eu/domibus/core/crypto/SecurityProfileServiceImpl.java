@@ -99,14 +99,6 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
      * {@inheritDoc}
      */
     @Override
-    public Boolean isLegacySingleAliasKeystoreDefined() {
-        return domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS) != null;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
     public SecurityProfile getTheHighestRankingDefinedSecurityProfile(List<SecurityProfile> definedSecurityProfilesList, List<SecurityProfile> securityProfilesOrderList)
             throws SecurityProfileException {
 

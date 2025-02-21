@@ -169,6 +169,14 @@ public class PullMessageSender {
                         .build();
             }
 
+            if (securityProfileConfiguration == null) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("Not security configuration found")
+                        .mshRole(MSHRole.SENDING)
+                        .build();
+            }
+
             final SOAPMessage response = mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, pModeKey);
             pullFrequencyHelper.success(legConfiguration.getDefaultMpc().getName());
             Ebms3Messaging ebms3Messaging = messageUtil.getMessage(response);

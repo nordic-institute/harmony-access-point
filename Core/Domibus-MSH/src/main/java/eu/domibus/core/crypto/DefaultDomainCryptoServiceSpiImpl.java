@@ -97,6 +97,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     protected final DomibusTaskExecutor domainTaskExecutor;
 
+    protected final SecurityProfileHelper securityProfileHelper;
+
     protected final SecurityProfileService securityProfileService;
 
     protected final SecurityProfileProvider securityProfileProvider;
@@ -132,6 +134,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                                              PartyService partyService,
                                              SecurityProfileService securityProfileService,
                                              SecurityProfileProvider securityProfileProvider,
+                                             SecurityProfileHelper securityProfileHelper,
                                              @Lazy @Autowired(required = false) List<DomainCryptoServiceListener> domainCryptoServiceListeners) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateService = certificateService;
@@ -148,6 +151,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         this.domainCryptoServiceListeners = domainCryptoServiceListeners;
         this.securityProfileService = securityProfileService;
         this.securityProfileProvider = securityProfileProvider;
+        this.securityProfileHelper = securityProfileHelper;
     }
 
     public void init() {
@@ -322,7 +326,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     @Override
     public String getPrivateKeyPassword(String alias) {
-        if (securityProfileService.isLegacySingleAliasKeystoreDefined()) {
+        if (securityProfileHelper.areSecurityProfilesDisabled(domain)) {
             LOG.debug("Getting the password for the private key with alias [{}] from the legacy single alias keystore", alias);
             return domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD);
         }

@@ -113,6 +113,14 @@ public class PullReceiptListener implements MessageListener {
                         .build();
             }
 
+            if (securityProfileConfiguration == null) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("Not security configuration found")
+                        .mshRole(MSHRole.SENDING)
+                        .build();
+            }
+
             final ReceiptEntity receipt = receiptDao.findBySignalRefToMessageIdAndRole(refToMessageId, MSHRole.SENDING);
             LOG.debug("Found receipt [{}]", receipt != null ? receipt.getSignalMessage() : null);
             int retryCount = 0;

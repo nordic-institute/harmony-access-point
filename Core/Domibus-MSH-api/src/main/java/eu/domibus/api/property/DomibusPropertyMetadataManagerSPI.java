@@ -41,6 +41,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SECURITY_TRUSTSTORE_PREFIX = "domibus.security.truststore.";
     String DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PREFIX = "domibus.security.tls.generic.truststore.";
     String DOMIBUS_SECURITY_TLS_GENERIC_USE_CACERTS = "domibus.security.tls.generic.use.cacerts";
+    String DOMIBUS_SECURITY_PROFILES_ACTIVE = "domibus.security.profiles.active";
     String DOMIBUS_SECURITY_PROFILE = "domibus.security.profile";
     String DOMIBUS_PROXY_PREFIX = "domibus.proxy.";
 

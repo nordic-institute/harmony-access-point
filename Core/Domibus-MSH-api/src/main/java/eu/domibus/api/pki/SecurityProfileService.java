@@ -31,13 +31,6 @@ public interface SecurityProfileService {
     SecurityProfile extractSecurityProfile(List<SecurityProfile> securityProfiles, String alias);
 
     /**
-     * Returns true if a keystore legacy alias is defined in the properties file
-     *
-     * @return true if a keystore legacy alias is defined in the properties file
-     */
-    Boolean isLegacySingleAliasKeystoreDefined();
-
-    /**
      * Returns the highest ranking Security Profile defined in the domibus.security.profile.order list property
      *
      * @throws SecurityProfileException - if none of the Security Profiles from the order list property is defined

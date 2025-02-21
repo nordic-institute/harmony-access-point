@@ -66,7 +66,7 @@ public class DynamicDiscoveryUtil {
     public String getAvailableTransportProfileForHighestRankingSecurityProfile(List<String> transportProfiles) {
         final Domain currentDomain = domainContextProviderImpl.getCurrentDomain();
 
-        if(securityProfileService.isLegacySingleAliasKeystoreDefined()) {
+        if(securityProfileHelper.areSecurityProfilesDisabled()) {
             final String defaultTransportProfile = DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4;
             LOG.debug("Not security profiles priorities found for domain [{}]. Returning the default transport profile [{}]", currentDomain, defaultTransportProfile);
             return getTrimmedDomibusProperty(defaultTransportProfile);
