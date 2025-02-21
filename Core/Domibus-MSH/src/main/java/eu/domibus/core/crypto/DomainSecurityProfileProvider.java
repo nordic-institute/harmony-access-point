@@ -60,12 +60,14 @@ public class DomainSecurityProfileProvider {
         //without Security Profiles
         boolean areSecurityProfilesDisabled = securityProfileHelper.areSecurityProfilesDisabled(domain);
         if (areSecurityProfilesDisabled) {
+            LOG.info("Security profiles are disabled for domain [{}]: initializing the default configuration", domain);
             final SecurityProfileConfiguration defaultRSASecurityProfileAliasConfiguration = createDefaultRSASecurityProfileAliasConfiguration();
-
             addSecurityProfileAliasConfiguration(defaultRSASecurityProfileAliasConfiguration, "RSA");
         } else {
+            LOG.info("Security profiles are enabled for domain [{}]: initializing the security profile alias configurations", domain);
             final List<SecurityProfileConfiguration> securityProfileAliasConfigurationsList = createSecurityProfileAliasConfigurations();
             for (SecurityProfileConfiguration securityProfileAliasConfiguration : securityProfileAliasConfigurationsList) {
+                LOG.info("Adding security profile alias configuration for domain [{}]: [{}]", domain, securityProfileAliasConfiguration.getSecurityProfile().getName());
                 addSecurityProfileAliasConfiguration(securityProfileAliasConfiguration, securityProfileAliasConfiguration.getSecurityProfile().getName());
             }
         }
