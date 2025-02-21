@@ -1,5 +1,5 @@
 ﻿import {Injectable, Injector} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
+import {HttpClient, HttpHeaders} from '@angular/common/http';
 import 'rxjs/add/operator/map';
 import {User} from './user';
 import {SecurityEventService} from './security.event.service';
@@ -128,11 +128,13 @@ export class SecurityService {
   }
 
   getPluginPasswordPolicy(): Promise<PasswordPolicyRO> {
-    if (!this.pluginPasswordPolicy) {
-      this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>(this.appUrl + '/pluginPasswordPolicy')
+
+    const headers = new HttpHeaders({ 'force-refresh': 'true' });
+//if (!this.pluginPasswordPolicy) {
+      this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>(this.appUrl + '/pluginPasswordPolicy',  { headers })
         .map(this.formatValidationMessage)
         .toPromise();
-    }
+  //  }
     return this.pluginPasswordPolicy;
   }
 
