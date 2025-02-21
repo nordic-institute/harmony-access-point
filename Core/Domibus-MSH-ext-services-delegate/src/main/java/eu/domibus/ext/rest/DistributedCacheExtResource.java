@@ -90,7 +90,7 @@ public class DistributedCacheExtResource {
             @ApiResponse(responseCode = "403", description = "Admin role needed")
     })
     @GetMapping(path = "/caches/{cacheName}/{entryKey}")
-    public Object getDistributedCacheEntry(@ValidString @PathVariable(name = "cacheName") @Positive String cacheName,
+    public Object getDistributedCacheEntry(@ValidString @PathVariable(name = "cacheName") String cacheName,
                                            @ValidString @PathVariable(name = "entryKey") String entryKey) {
         LOG.info("Getting entry key [{}] from cache [{}]", entryKey, cacheName);
 
