@@ -1,9 +1,12 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.pki.CertificateService;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import eu.europa.ec.dynamicdiscovery.core.extension.IExtension;
 import eu.europa.ec.dynamicdiscovery.core.fetcher.IMetadataFetcher;
 import eu.europa.ec.dynamicdiscovery.core.fetcher.impl.DefaultURLFetcher;
+import eu.europa.ec.dynamicdiscovery.core.locator.dns.impl.DefaultDNSLookup;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.DefaultBDXRLocator;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
 import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultProvider;
@@ -17,6 +20,7 @@ import eu.europa.ec.dynamicdiscovery.model.SMPTransportProfile;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPDocumentIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
+import org.apache.commons.collections4.MapUtils;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,6 +31,7 @@ import java.net.URISyntaxException;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A configuration containing definitions for dynamic discovery services.
@@ -37,6 +42,8 @@ import java.util.List;
 @Configuration
 public class DynamicDiscoveryConfig {
 
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryConfig.class);
+
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
     public DomibusCertificateValidator domibusCertificateValidator(CertificateService certificateService, KeyStore trustStore, String certRegex, List<String> allowedCertificatePolicyOIDs) {
@@ -45,11 +52,26 @@ public class DynamicDiscoveryConfig {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public DefaultBDXRLocator bdxrLocator(List<String> smlInfoList, List<DNSLookupType> dnsLookupTypes) {
-        return new DefaultBDXRLocator.Builder()
+    public DefaultBDXRLocator bdxrLocator(List<String> smlInfoList,
+                                          List<DNSLookupType> dnsLookupTypes,
+                                          Map<String, String> dnsLookupTypeMap) {
+        final DefaultBDXRLocator.Builder builder = new DefaultBDXRLocator.Builder()
                 .addDnsLookupTypes(dnsLookupTypes)
-                .addTopDnsDomains(smlInfoList)
-                .build();
+                .addTopDnsDomains(smlInfoList);
+
+        if (MapUtils.isNotEmpty(dnsLookupTypeMap)) {
+            LOG.debug("Adding DNS lookup types to the BDXR locator: [{}]", dnsLookupTypeMap);
+
+            final DefaultDNSLookup.Builder dnsLookupBuilder = new DefaultDNSLookup.Builder();
+            dnsLookupTypeMap.forEach((key, value) -> {
+                LOG.debug("Adding DNS lookup type [{}] with value [{}]", key, value);
+                dnsLookupBuilder.addRequiredNaptrService(key);
+                dnsLookupBuilder.addRequiredNaptrServiceHttpBinding(key, value);
+            });
+            builder.dnsLookup(dnsLookupBuilder.build());
+        }
+
+        return builder.build();
     }
 
     @Bean
@@ -128,8 +150,8 @@ public class DynamicDiscoveryConfig {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public EndpointInfo endpointInfo(String address, X509Certificate certificate) {
-        return new EndpointInfo(address, certificate);
+    public EndpointInfo endpointInfo(String transportProfile, String address, Map<String, X509Certificate> certificates) {
+        return new EndpointInfo(transportProfile, address, certificates);
     }
 
 

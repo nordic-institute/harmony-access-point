@@ -89,7 +89,11 @@ public class DynamicDiscoveryUtil {
                     }
                     return contains;
                 })
-                .map(securityProfile -> securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "transportProfile"))
+                .map(securityProfile -> {
+                            final String securityProfileTransportProfilePropertyName = securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "transportProfile");
+                            return getTrimmedDomibusProperty(securityProfileTransportProfilePropertyName);
+                        }
+                )
                 .findFirst()
                 .orElse(null);
     }

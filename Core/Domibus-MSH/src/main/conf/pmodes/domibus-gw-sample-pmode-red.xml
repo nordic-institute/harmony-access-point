@@ -84,8 +84,6 @@
 		<securities>
 			<security name="eDeliveryAS4Policy"
 					  policy="rsa" />
-			<!--<security name="eDeliveryAS4PolicyECDSA"
-					  profile="ecdsa"/>-->
 		</securities>
 		<errorHandlings>
 			<errorHandling name="demoErrorHandling"
