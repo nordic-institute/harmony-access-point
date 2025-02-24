@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * The complete rest endpoint integration tests
  */
-@Disabled
+@Disabled //TODO: will be fixed by EDELIVERY-13057
 @Transactional
 @TestPropertySource(properties = {"domibus.deployment.clustered=true"})
 public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
@@ -57,6 +57,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
         createCacheWithName(DOMIBUS_PROPERTY_METADATA);
     }
 
+    @Disabled
     @Test
     public void testGetCachesName() throws Exception {
         // when
@@ -137,7 +138,6 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
     }
 
-    @Disabled
     @Test
     public void testEvictEntry_error_entryNotFound() throws Exception {
         createCacheWithName(DOMIBUS_PROPERTY_METADATA);
