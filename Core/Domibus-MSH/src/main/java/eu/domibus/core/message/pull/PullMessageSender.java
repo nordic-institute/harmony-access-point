@@ -163,9 +163,17 @@ public class PullMessageSender {
             } catch (final SecurityProfileException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("Not security configuration found")
-                        .mshRole(MSHRole.SENDING)
+                        .message("No security configuration found")
+                        .mshRole(MSHRole.RECEIVING)
                         .cause(e)
+                        .build();
+            }
+
+            if (securityProfileConfiguration == null) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("No security configuration found")
+                        .mshRole(MSHRole.RECEIVING)
                         .build();
             }
 

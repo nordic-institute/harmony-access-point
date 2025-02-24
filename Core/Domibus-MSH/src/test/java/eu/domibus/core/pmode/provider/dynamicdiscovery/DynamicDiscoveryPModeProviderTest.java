@@ -57,9 +57,7 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.security.cert.X509Certificate;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.UUID;
+import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.certificate.CertificateTestUtils.loadCertificateFromJKSFile;
@@ -252,7 +250,7 @@ public class DynamicDiscoveryPModeProviderTest {
 
         doReturn(testDataEndpoint).when(dynamicDiscoveryServiceOASIS).lookupInformation(DOMAIN.getCode(), UNKNOWN_DYNAMIC_RESPONDER_PARTYID_VALUE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_TYPE, TEST_ACTION_VALUE, TEST_SERVICE_VALUE, TEST_SERVICE_TYPE);
         lenient().doReturn(null).when(multiDomainCertificateProvider).getTrustStore(null);
-        lenient().doReturn(true).when(multiDomainCertificateProvider).addCertificate(null, testDataEndpoint.getCertificate(), EXPECTED_COMMON_NAME, true);
+        lenient().doReturn(true).when(multiDomainCertificateProvider).addCertificate(null, testDataEndpoint.getCertificates().values().iterator().next(), EXPECTED_COMMON_NAME, true);
         doReturn(DOMAIN).when(domainProvider).getCurrentDomain();
         UserMessage userMessage = buildUserMessageForDoDynamicThingsWithArguments(TEST_ACTION_VALUE, TEST_SERVICE_VALUE, TEST_SERVICE_TYPE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_VALUE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_TYPE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_VALUE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_TYPE, UUID.randomUUID().toString());
         Assertions.assertThrows(EbMS3Exception.class,
@@ -499,7 +497,9 @@ public class DynamicDiscoveryPModeProviderTest {
     private EndpointInfo buildAS4EndpointWithArguments(String address) {
         X509Certificate x509Certificate = loadCertificateFromJKSFile(RESOURCE_PATH + TEST_KEYSTORE, ALIAS_CN_AVAILABLE, CERT_PASSWORD);
 
-        return new EndpointInfo(address, x509Certificate);
+        Map<String, X509Certificate> certificates = new HashMap<>();
+        certificates.put("DEFAULT", x509Certificate);
+        return new EndpointInfo("", address, certificates);
     }
 
 

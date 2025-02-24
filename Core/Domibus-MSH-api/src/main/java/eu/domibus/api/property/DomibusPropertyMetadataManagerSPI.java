@@ -41,6 +41,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SECURITY_TRUSTSTORE_PREFIX = "domibus.security.truststore.";
     String DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PREFIX = "domibus.security.tls.generic.truststore.";
     String DOMIBUS_SECURITY_TLS_GENERIC_USE_CACERTS = "domibus.security.tls.generic.use.cacerts";
+    String DOMIBUS_SECURITY_PROFILES_ACTIVE = "domibus.security.profiles.active";
     String DOMIBUS_SECURITY_PROFILE = "domibus.security.profile";
     String DOMIBUS_PROXY_PREFIX = "domibus.proxy.";
 
@@ -134,11 +135,15 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_DYNAMICDISCOVERY_CLIENT_CERTIFICATE_POLICY_OID_VALIDATION = "domibus.dynamicdiscovery.client.allowedCertificatePolicyOIDs";
     String DOMIBUS_DYNAMICDISCOVERY_CLIENT_WILDCARD_DOCUMENT_SCHEMES = "domibus.dynamicdiscovery.client.wildcardDocumentSchemes";
     String DOMIBUS_DYNAMICDISCOVERY_CLIENT_DNS_LOOKUP_TYPES = "domibus.dynamicdiscovery.client.dns.lookup.types";
+    String DOMIBUS_DYNAMICDISCOVERY_CLIENT_DNS_LOOKUP_NAPTR_BINDINGS = "domibus.dynamicdiscovery.client.dns.lookup.naptr.bindings";
     String DOMIBUS_DYNAMICDISCOVERY_PEPPOLCLIENT_PARTYID_RESPONDER_ROLE = "domibus.dynamicdiscovery.peppolclient.partyid.responder.role";
     String DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_PARTYID_RESPONDER_ROLE = "domibus.dynamicdiscovery.oasisclient.partyid.responder.role";
     String DOMIBUS_DYNAMICDISCOVERY_PEPPOLCLIENT_PARTYID_TYPE = "domibus.dynamicdiscovery.peppolclient.partyid.type";
     String DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_PARTYID_TYPE = "domibus.dynamicdiscovery.oasisclient.partyid.type";
     String DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4 = "domibus.dynamicdiscovery.transportprofileas4";
+    String DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_EXCHANGE = "domibus.dynamicdiscovery.smp.certificate.type.exchange";
+    String DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_ENCRYPTION = "domibus.dynamicdiscovery.smp.certificate.type.encryption";
+    String DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_SIGNATURE = "domibus.dynamicdiscovery.smp.certificate.type.signature";
 
 
     String DOMIBUS_LIST_PENDING_MESSAGES_MAX_COUNT = "domibus.listPendingMessages.maxCount";
@@ -448,8 +453,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SECURITY_PROVIDER_BOUNCY_CASTLE_POSITION = "domibus.security.provider.bouncyCastle.position";
     String DOMIBUS_JMX_PASSWORD = "domibus.jmx.password"; //NOSONAR
     String DOMIBUS_JMX_USER = "domibus.jmx.user";
+    String DOMIBUS_JMX_URL = "domibus.jmx.url";
     String WEBLOGIC_MANAGEMENT_SERVER = "weblogic.management.server";
-    String DOMIBUS_CLUSTER_COMMAND_CRON_EXPRESSION = "domibus.cluster.command.cronExpression";
 
     String DOMIBUS_PULL_REQUEST_SEND_PER_JOB_CYCLE_PER_MPC = "domibus.pull.request.send.per.job.cycle.per.mpc";
     String DOMIBUS_FILE_UPLOAD_MAX_SIZE = "domibus.file.upload.maxSize";

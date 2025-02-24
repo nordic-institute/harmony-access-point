@@ -164,9 +164,17 @@ public abstract class AbstractUserMessageSender implements MessageSender {
             } catch (final SecurityProfileException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("Not security configuration found")
+                        .message("No security configuration found")
                         .mshRole(MSHRole.SENDING)
                         .cause(e)
+                        .build();
+            }
+
+            if (securityProfileConfiguration == null) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("No security configuration found")
+                        .mshRole(MSHRole.SENDING)
                         .build();
             }
 
@@ -246,6 +254,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
     /**
      * If smart retry feature is activated then check the reachability of the destination party and
      * if not reachable avoid sending the user message.
+     *
      * @param userMessage
      * @throws PartyNotReachableException if destination party connectivity status is not SUCCESS (set by monitoring feature)
      */

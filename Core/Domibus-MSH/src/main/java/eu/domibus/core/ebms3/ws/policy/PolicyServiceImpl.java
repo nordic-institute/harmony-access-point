@@ -25,12 +25,11 @@ public class PolicyServiceImpl implements PolicyService {
     }
 
     /**
-     * Checks whether the security policy specified is a No Signature - No security policy.
-     * If null is provided, a no security policy is assumed.
+     * Checks whether the security policy specified has signature or encryption active.
      * A no security policy would be used to avoid certificate validation.
      *
      * @param securityProfileConfiguration the security policy
-     * @return boolean
+     * @return boolean true if no signature and no encryption is used
      */
     @Override
     public boolean isNoSecurityPolicy(SecurityProfileConfiguration securityProfileConfiguration) {
@@ -41,13 +40,6 @@ public class PolicyServiceImpl implements PolicyService {
         return false;
     }
 
-    /**
-     * Checks whether the security policy specified is a No Encryption policy (EncryptedParts is not present in the policy)
-     * If null is provided, a No Encryption policy is assumed.
-     *
-     * @param policy the security policy
-     * @return boolean
-     */
     @Override
     public boolean isNoEncryptionPolicy(SecurityProfileConfiguration securityProfileConfiguration) {
         if (!securityProfileConfiguration.isEncryptionEnabled()) {

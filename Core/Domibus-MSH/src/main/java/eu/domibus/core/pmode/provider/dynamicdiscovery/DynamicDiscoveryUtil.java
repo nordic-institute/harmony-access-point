@@ -66,9 +66,9 @@ public class DynamicDiscoveryUtil {
     public String getAvailableTransportProfileForHighestRankingSecurityProfile(List<String> transportProfiles) {
         final Domain currentDomain = domainContextProviderImpl.getCurrentDomain();
 
-        if(securityProfileService.isLegacySingleAliasKeystoreDefined()) {
+        if(securityProfileHelper.areSecurityProfilesDisabled()) {
             final String defaultTransportProfile = DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4;
-            LOG.debug("Not security profiles priorities found for domain [{}]. Returning the default transport profile [{}]", currentDomain, defaultTransportProfile);
+            LOG.debug("No security profiles priorities found for domain [{}]. Returning the default transport profile [{}]", currentDomain, defaultTransportProfile);
             return getTrimmedDomibusProperty(defaultTransportProfile);
         }
         List<SecurityProfile> securityProfilesPriorities = securityProfileProvider.getSecurityProfilesPriorityList(currentDomain);
@@ -89,7 +89,11 @@ public class DynamicDiscoveryUtil {
                     }
                     return contains;
                 })
-                .map(securityProfile -> securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "transportProfile"))
+                .map(securityProfile -> {
+                            final String securityProfileTransportProfilePropertyName = securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "transportProfile");
+                            return getTrimmedDomibusProperty(securityProfileTransportProfilePropertyName);
+                        }
+                )
                 .findFirst()
                 .orElse(null);
     }

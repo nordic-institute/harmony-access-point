@@ -1,7 +1,6 @@
 package eu.domibus.core.crypto;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.CertificateAlgoType;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -23,7 +22,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS;
 
 /**
  * Validates keystore and truststore certificates
@@ -37,9 +35,7 @@ public class SecurityProfileValidatorService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SecurityProfileValidatorService.class);
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
-
     protected final SecurityProfileService securityProfileService;
-
     protected final SecurityProfileHelper securityProfileHelper;
 
     public SecurityProfileValidatorService(DomibusPropertyProvider domibusPropertyProvider,
@@ -110,7 +106,7 @@ public class SecurityProfileValidatorService {
      * @throws CertificateException if the certificate purpose can't be extracted from the alias
      */
     private CertificatePurpose getCertificatePurposeFromAlias(String alias) {
-        if (securityProfileService.isLegacySingleAliasKeystoreDefined()) {
+        if (securityProfileHelper.areSecurityProfilesDisabled()) {
             return null;
         }
         CertificatePurpose certificatePurpose = securityProfileService.extractCertificatePurpose(alias);
@@ -149,7 +145,7 @@ public class SecurityProfileValidatorService {
     }
 
     private void validateLegacyAliasCertificateType(String certificateAlgorithm, String alias, StoreType storeType) {
-        if (!securityProfileService.isLegacySingleAliasKeystoreDefined()) {
+        if (!securityProfileHelper.areSecurityProfilesDisabled()) {
             String exceptionMessage = String.format("Legacy keystore alias [%s] is not defined in [%s]", alias, storeType);
             throw new CertificateException(DomibusCoreErrorCode.DOM_005, exceptionMessage);
         }
@@ -200,9 +196,5 @@ public class SecurityProfileValidatorService {
                     certificatePurpose, storeType, alias, securityProfile);
             throw new CertificateException(DomibusCoreErrorCode.DOM_005, exceptionMessage);
         }
-    }
-
-    public boolean isLegacySingleAliasKeystoreDefined(Domain domain) {
-        return domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS) != null;
     }
 }

@@ -128,11 +128,10 @@ export class SecurityService {
   }
 
   getPluginPasswordPolicy(): Promise<PasswordPolicyRO> {
-    if (!this.pluginPasswordPolicy) {
-      this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>(this.appUrl + '/pluginPasswordPolicy')
-        .map(this.formatValidationMessage)
-        .toPromise();
-    }
+    this.pluginPasswordPolicy = this.http.get<PasswordPolicyRO>(this.appUrl + '/pluginPasswordPolicy')
+      .map(this.formatValidationMessage)
+      .toPromise();
+
     return this.pluginPasswordPolicy;
   }
 

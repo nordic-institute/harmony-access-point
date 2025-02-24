@@ -6,6 +6,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
+import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -31,6 +32,7 @@ public class DomainSecurityProfileProvider {
     protected SecurityProfileValidatorService securityProfileValidatorService;
     protected DomibusPropertyProvider domibusPropertyProvider;
     protected SecurityProfileHelper securityProfileHelper;
+    protected DomibusStringUtil domibusStringUtil;
 
     protected List<SecurityProfileConfiguration> securityProfileAliasConfigurations = new ArrayList<>();
 
@@ -39,12 +41,14 @@ public class DomainSecurityProfileProvider {
                                          SecurityProfileService securityProfileService,
                                          SecurityProfileValidatorService securityProfileValidatorService,
                                          DomibusPropertyProvider domibusPropertyProvider,
-                                         SecurityProfileHelper securityProfileHelper) {
+                                         SecurityProfileHelper securityProfileHelper,
+                                         DomibusStringUtil domibusStringUtil) {
         this.domain = domain;
         this.securityProfileService = securityProfileService;
         this.securityProfileValidatorService = securityProfileValidatorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.securityProfileHelper = securityProfileHelper;
+        this.domibusStringUtil = domibusStringUtil;
     }
 
     //we synchronize this method because we call the init method at runtime when the security profile properties are changed
@@ -54,27 +58,18 @@ public class DomainSecurityProfileProvider {
         securityProfileAliasConfigurations.clear();
 
         //without Security Profiles
-        boolean legacySingleAliasKeystore = securityProfileValidatorService.isLegacySingleAliasKeystoreDefined(domain);
-        if (legacySingleAliasKeystore) {
+        boolean areSecurityProfilesDisabled = securityProfileHelper.areSecurityProfilesDisabled(domain);
+        if (areSecurityProfilesDisabled) {
+            LOG.info("Security profiles are disabled for domain [{}]: initializing the default configuration", domain);
             final SecurityProfileConfiguration defaultRSASecurityProfileAliasConfiguration = createDefaultRSASecurityProfileAliasConfiguration();
-
             addSecurityProfileAliasConfiguration(defaultRSASecurityProfileAliasConfiguration, "RSA");
         } else {
+            LOG.info("Security profiles are enabled for domain [{}]: initializing the security profile alias configurations", domain);
             final List<SecurityProfileConfiguration> securityProfileAliasConfigurationsList = createSecurityProfileAliasConfigurations();
             for (SecurityProfileConfiguration securityProfileAliasConfiguration : securityProfileAliasConfigurationsList) {
+                LOG.info("Adding security profile alias configuration for domain [{}]: [{}]", domain, securityProfileAliasConfiguration.getSecurityProfile().getName());
                 addSecurityProfileAliasConfiguration(securityProfileAliasConfiguration, securityProfileAliasConfiguration.getSecurityProfile().getName());
             }
-        }
-
-        if (legacySingleAliasKeystore && securityProfileAliasConfigurations.size() > 1) {
-            LOG.error("Both legacy single keystore alias and security profiles are defined for domain [{}]. Please define only legacy single keystore alias" +
-                    " or security profiles.", domain);
-
-            throw new ConfigurationException("Both legacy single keystore alias and security profiles are defined for domain: " + domain);
-        }
-
-        if (securityProfileAliasConfigurations.isEmpty()) {
-            throw new ConfigurationException("No keystore alias defined for domain: " + domain);
         }
 
         LOG.debug("Created security profile alias configurations for domain [{}]", domain);
@@ -86,7 +81,7 @@ public class DomainSecurityProfileProvider {
         //for the sending side it can be that the security profile is not set on the leg in the PMode(for backward compatibility reasons)
         if (StringUtils.isBlank(securityProfileCode)) {
             //if no security profiles are used we get the default legacy RSA configuration
-            if (securityProfileService.isLegacySingleAliasKeystoreDefined()) {
+            if (securityProfileHelper.areSecurityProfilesDisabled(domain)) {
                 LOG.debug("No security profiles are used: defaulting to RSA profile for domain [{}]", domain);
                 return securityProfileAliasConfigurations.stream()
                         .filter(SecurityProfileConfiguration::isLegacyConfiguration)
@@ -210,7 +205,7 @@ public class DomainSecurityProfileProvider {
         final String securityProfilePropertyName = getSecurityProfilePropertyName(definedSecurityProfile.getCode());
 
         final String matchExpressionValue = domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".expression");
-        final Map<String, String> matchExpresionToMap = matchExpresionToMap(matchExpressionValue);
+        final Map<String, String> matchExpresionToMap = domibusStringUtil.keyValuesToMap(matchExpressionValue, ";");
         result.matchExpression(matchExpresionToMap);
 
         final boolean signatureEnabled = BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".signature.enabled"));
@@ -254,23 +249,6 @@ public class DomainSecurityProfileProvider {
                     .encryptionInKeyAgreementMethod(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.keyAgreementMethod"))
                     .encryptionInKeyDerivationFunction(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.keyDerivationFunction"))
             ;
-        }
-        return result;
-    }
-
-    private Map<String, String> matchExpresionToMap(String matchExpression) {
-        Map<String, String> result = new HashMap<>();
-        if (StringUtils.isBlank(matchExpression)) {
-            return result;
-        }
-        String[] split = matchExpression.split(";");
-        for (String value : split) {
-            String[] keyValue = value.split("=");
-            if (keyValue.length == 2) {
-                result.put(keyValue[0], keyValue[1]);
-            } else {
-                LOG.warn("Invalid key/value [{}] for matchExpression [{}]", keyValue, matchExpression);
-            }
         }
         return result;
     }
@@ -383,7 +361,7 @@ public class DomainSecurityProfileProvider {
 
 
     private String getDuplicateErrorMessage(String aliasValue, String aliasDescription, SecurityProfileConfiguration profileConfiguration) {
-        if (securityProfileValidatorService.isLegacySingleAliasKeystoreDefined(domain)) {
+        if (securityProfileHelper.areSecurityProfilesDisabled(domain)) {
             return String.format("Both legacy single keystore alias [%s] and security profile alias [%s] for [%s] are defined for domain: [%s]",
                     aliasValue, profileConfiguration.getSignaturePrivateKeyAlias(), aliasDescription, domain);
         }
