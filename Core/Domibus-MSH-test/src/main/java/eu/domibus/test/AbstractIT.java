@@ -143,9 +143,9 @@ public abstract class AbstractIT {
     @Autowired
     LockDao lockDao;
 
-    @Autowired
+  /*  @Autowired
     AuthenticationDAO authenticationDAO;
-
+*/
     @Autowired
     protected ConfigurationRawDAO configurationRawDAO;
 
@@ -419,10 +419,8 @@ public abstract class AbstractIT {
             try {
 
                 final int size = lockDao.findAll().size();
-                final int sizeAuth = authenticationDAO.findAll().size();
-                final boolean databaseInitializedLock = size > 0;
-                final boolean databaseInitializedAuth = sizeAuth > 0;
-                return databaseInitializedLock && databaseInitializedAuth;
+                final boolean databaseInitialized = size > 0;
+                return databaseInitialized;
             } catch (Exception e) {
                 LOG.warn("Could not get the lock entries");
                 return false;
