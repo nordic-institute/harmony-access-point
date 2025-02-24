@@ -47,8 +47,8 @@ public class DomibusMTTestDatasourceConfiguration {
 
     public static final List<Domain> ALL_DOMAINS = new ArrayList<>();
     static {
-        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_1, TEST_DOMAIN_1));
-        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_2, TEST_DOMAIN_2));
+        ALL_DOMAINS.add(new Domain("default", "default"));
+        ALL_DOMAINS.add(new Domain("red",  "red"));
     }
 
     @Autowired

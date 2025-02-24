@@ -6,7 +6,6 @@ import eu.domibus.ext.domain.CacheEntryDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -14,7 +13,6 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.List;
@@ -29,8 +27,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * The complete rest endpoint integration tests
  */
-@Disabled //TODO: will be fixed by EDELIVERY-13057
-@Transactional
 @TestPropertySource(properties = {"domibus.deployment.clustered=true"})
 public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
 
@@ -57,7 +53,6 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
         createCacheWithName(DOMIBUS_PROPERTY_METADATA);
     }
 
-    @Disabled
     @Test
     public void testGetCachesName() throws Exception {
         // when
