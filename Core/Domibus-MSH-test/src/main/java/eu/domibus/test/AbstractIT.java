@@ -411,7 +411,7 @@ public abstract class AbstractIT {
 
 
     protected void waitUntilDatabaseIsInitialized(Callable<Boolean> conditionEvaluator) {
-        await().atMost(10, TimeUnit.MINUTES).pollInterval(500, TimeUnit.MILLISECONDS).until(conditionEvaluator);
+        await().atMost(1, TimeUnit.MINUTES).pollInterval(500, TimeUnit.MILLISECONDS).until(conditionEvaluator);
     }
 
     protected Callable<Boolean> databaseIsInitialized() {

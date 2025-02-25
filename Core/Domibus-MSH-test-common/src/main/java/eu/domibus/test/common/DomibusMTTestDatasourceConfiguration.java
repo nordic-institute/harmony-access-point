@@ -47,6 +47,7 @@ public class DomibusMTTestDatasourceConfiguration {
 
     public static final List<Domain> ALL_DOMAINS = new ArrayList<>();
     static {
+        //Domains are defined in the resource folder: src/test/resources/domains (in tomcat project)
         ALL_DOMAINS.add(new Domain("default", "default"));
         ALL_DOMAINS.add(new Domain("red",  "red"));
     }
