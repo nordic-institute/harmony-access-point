@@ -22,7 +22,7 @@ public class DomibusTenantIdentifierResolver implements CurrentTenantIdentifierR
         if (currentDomain != null) {
             return currentDomain.getCode();
         }
-        return GENERAL_SCHEMA; //??
+        return GENERAL_SCHEMA;
     }
 
     @Override
