@@ -33,6 +33,7 @@ public class JMXHelper {
     public static final String REMOTE_DOMAIN_RUNTIME_MBEANSERVER_JNDI = "/jndi/weblogic.management.mbeanservers.domainruntime";
     public static final String DOMAIN_RUNTIME_SERVICE_OBJECTNAME = "com.bea:Name=DomainRuntimeService,Type=weblogic.management.mbeanservers.domainruntime.DomainRuntimeServiceMBean";
 
+    private static final String ADMIN_URL_PROPERTY = WEBLOGIC_MANAGEMENT_SERVER;
     private static final String DOMIBUS_JMX_URL_PROP = DOMIBUS_JMX_URL;
     private static final String DOMIBUS_JMX_USER_PROP = DOMIBUS_JMX_USER;
     private static final String DOMIBUS_JMX_PWD_PROP = DOMIBUS_JMX_PASSWORD; //NOSONAR
@@ -59,8 +60,11 @@ public class JMXHelper {
      */
     public JMXConnector getJMXConnector() {
         try {
-            String property = domibusPropertyProvider.getProperty(DOMIBUS_JMX_URL_PROP);
-            JMXAuthDTO jmxAuthDTO = getJmxAuthDTO(property);
+            String adminUrl = domibusPropertyProvider.getProperty(DOMIBUS_JMX_URL_PROP);
+            if(StringUtils.isBlank(adminUrl)) {
+                adminUrl = System.getProperty(ADMIN_URL_PROPERTY);
+            }
+            JMXAuthDTO jmxAuthDTO = getJmxAuthDTO(adminUrl);
             JMXServiceURL serviceURL = new JMXServiceURL(jmxAuthDTO.getProtocol(), jmxAuthDTO.getHost(), jmxAuthDTO.getPort(), REMOTE_DOMAIN_RUNTIME_MBEANSERVER_JNDI);
             // Build security context to connect with
             Map<String, String> jmxCredentials = getJMSCredentials();
