@@ -2,13 +2,12 @@ package eu.domibus.core.ebms3.receiver;
 
 import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
-import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileProvider;
-import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.ErrorHandling;
@@ -18,7 +17,6 @@ import eu.domibus.core.cxf.CxfCurrentMessageService;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
-import eu.domibus.core.ebms3.receiver.leg.LegConfigurationExtractor;
 import eu.domibus.core.ebms3.receiver.leg.ServerInMessageLegConfigurationFactory;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.ws.handler.AbstractFaultHandler;
@@ -39,9 +37,7 @@ import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.binding.soap.SoapFault;
-import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.message.Message;
-import org.apache.cxf.message.MessageImpl;
 import org.apache.cxf.ws.policy.PolicyException;
 import org.apache.neethi.builders.converters.ConverterException;
 import org.apache.wss4j.common.ext.WSSecurityException;
@@ -49,13 +45,11 @@ import org.apache.xml.security.c14n.InvalidCanonicalizerException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.xml.bind.JAXBException;
 import javax.xml.namespace.QName;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.WebServiceException;
 import javax.xml.ws.handler.MessageContext;
 import javax.xml.ws.handler.soap.SOAPMessageContext;
-import java.io.IOException;
 import java.security.cert.CertificateException;
 import java.util.*;
 
@@ -151,10 +145,17 @@ public class FaultInHandler extends AbstractFaultHandler {
 
         soapUtil.logRawXmlMessageWhenEbMS3Error(soapMessageWithEbMS3Error);
 
+        LegConfiguration legConfiguration = null;
+        String pmodeKey = (String) currentMessage.getExchange().get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
+        //The Pmode key is null when there is no match for a leg configuration(eg wrong service, action, etc) while receiving a message
+        if (StringUtils.isNotBlank(pmodeKey)) {
+            legConfiguration = this.pModeProvider.getLegConfiguration(pmodeKey);
+        }
+
         final Domain currentDomainSafely = domainContextProvider.getCurrentDomainSafely();
         if (currentDomainSafely != null) {
             updateErrorLog(soapMessageWithEbMS3Error, ebMS3Exception);
-            notifyPlugins(ebMS3Exception, context.getMessage());
+            notifyPlugins(ebMS3Exception, context.getMessage(), legConfiguration);
         }
 
         return true;
@@ -346,7 +347,7 @@ public class FaultInHandler extends AbstractFaultHandler {
         errorLogService.createErrorLog(ebms3Messaging, MSHRole.RECEIVING, null);
     }
 
-    private void notifyPlugins(EbMS3Exception faultCause, SOAPMessage message) {
+    private void notifyPlugins(EbMS3Exception faultCause, SOAPMessage message, LegConfiguration legConfiguration) {
         LOG.debug("Preparing message details for plugin notification about the receive failure");
         final Message currentMessage = cxfCurrentMessageService.getCurrentMessage();
         Ebms3Messaging ebms3Messaging = (Ebms3Messaging) currentMessage.getExchange().get(MessageConstants.EMBS3_MESSAGING_OBJECT);
@@ -366,7 +367,7 @@ public class FaultInHandler extends AbstractFaultHandler {
         properties.put(MessageConstants.ERROR_CODE, errorCode);
         properties.put(MessageConstants.ERROR_DETAIL, faultCause.getErrorDetail());
         backendNotificationService.fillEventProperties(userMessage, properties);
-        LegConfiguration legConfiguration = getLegConfiguration(message, ebms3Messaging);
+
         if (shouldNotifyPlugins(legConfiguration)) {
             boolean notifyAsyncLegConfiguration = legConfiguration != null && BooleanUtils.toBoolean(legConfiguration.isAsyncNotification());
             backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(faultCause), notifyAsyncLegConfiguration);
@@ -396,32 +397,4 @@ public class FaultInHandler extends AbstractFaultHandler {
         LOG.debug("Leg Error Handling found [{}]", errorHandling);
         return errorHandling.isBusinessErrorNotifyConsumer();
     }
-
-    private LegConfiguration getLegConfiguration(SOAPMessage message, Ebms3Messaging ebms3Messaging) {
-        try {
-            SoapMessage soapMessage = convertToSoapMessage(message);
-            LegConfigurationExtractor legConfigurationExtractor = serverInMessageLegConfigurationFactory.extractMessageConfiguration(soapMessage, ebms3Messaging);
-            if (legConfigurationExtractor == null) {
-                return null;
-            }
-
-            SecurityProfile securityProfile = getSecurityProfile(soapMessage);
-            return legConfigurationExtractor.extractMessageConfiguration(securityProfile);
-        } catch (Exception e) {
-            LOG.info("Could not extract leg configuration for message [{}]", ebms3Messaging.getUserMessage().getMessageInfo().getMessageId(), e);
-            return null;
-        }
-    }
-
-    private SecurityProfile getSecurityProfile(SoapMessage soapMessage) throws IOException, JAXBException, EbMS3Exception {
-        Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(soapMessage);
-        return securityProfileProvider.determineSecurityProfile(domainContextProvider.getCurrentDomain(), ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
-    }
-
-    public SoapMessage convertToSoapMessage(SOAPMessage soapMessage) {
-        MessageImpl messageImpl = new MessageImpl();
-        messageImpl.setContent(SOAPMessage.class, soapMessage);
-        return new SoapMessage(messageImpl);
-    }
-
 }
