@@ -55,11 +55,13 @@ public class BackendFilterInitializerService implements DomainsAware {
         }
 
         if (domibusConfigurationService.isSingleTenantAware()) {
-            LOG.debug("Creating plugin backend filters in Non MultiTenancy environment");
+            LOG.info("Creating plugin backend filters in single tenancy environment");
             authUtils.runWithDomibusSecurityContext(routingService::createBackendFilters, AuthRole.ROLE_ADMIN, true);
+            LOG.info("Finished checking and updating the configured plugins");
             return;
         }
 
+        LOG.info("Creating plugin backend filters in multi tenancy environment");
         // multitenancy
         final List<Domain> domains = domainService.getDomains();
         createBackendFilters(domains);

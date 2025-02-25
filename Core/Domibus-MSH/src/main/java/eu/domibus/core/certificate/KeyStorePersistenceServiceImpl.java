@@ -147,6 +147,8 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
     public void saveStoreFromDBToDisk(KeystorePersistenceInfo persistenceInfo) {
         String storeName = persistenceInfo.getName();
         String filePath = persistenceInfo.getFileLocation();
+        LOG.info("Saving the store [{}] from database to the configuration repository [{}]", storeName, filePath);
+
         try {
             if (filePath == null) {
                 if (persistenceInfo.isOptional()) {
@@ -183,6 +185,7 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
                 LOG.info("The store [{}] on disk has the same content.", storeName);
             }
             truststoreDao.delete(persisted);
+            LOG.info("The store [{}] was deleted from the DB.", storeName);
         } catch (Exception ex) {
             LOG.error(String.format("The store [%s], whose file location is [%s], could not be persisted! " +
                     "Please check that the store file is present and the location property is set accordingly.", storeName, filePath), ex);
