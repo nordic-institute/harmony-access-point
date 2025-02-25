@@ -48,7 +48,7 @@ public class TestWSPluginPropertyManager extends DomibusPropertyExtServiceDelega
     }
 
     @Override
-    public String getConfigurationFileName() {
+    public String getConfigurationFileName(String fileSeparator) {
         return "external-module.properties";
     }
 

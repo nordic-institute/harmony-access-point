@@ -198,8 +198,8 @@ public abstract class DomibusPropertyExtServiceDelegateAbstract implements Domib
     }
 
     @Override
-    public String getConfigurationFileName() {
-        return getModulePropertiesHome() + File.separator + getPropertiesFileName();
+    public String getConfigurationFileName(String fileSeparator) {
+        return getModulePropertiesHome() + fileSeparator + getPropertiesFileName();
     }
 
     @Override

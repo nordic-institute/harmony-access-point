@@ -50,7 +50,7 @@ public class TestFSPluginPropertyManager extends DomibusPropertyExtServiceDelega
     }
 
     @Override
-    public String getConfigurationFileName() {
+    public String getConfigurationFileName(String fileSeparator) {
         return TEST_FS_PLUGIN + ".properties";
     }
 
