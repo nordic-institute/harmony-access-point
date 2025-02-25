@@ -6,7 +6,6 @@ import eu.domibus.ext.domain.CacheEntryDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -53,7 +52,6 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Disabled
     public void testGetCachesName() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_NAMES)
@@ -63,10 +61,10 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        List<String> cachesName = objectMapper.readValue(content, new TypeReference<List<String>>() {
+        List<String> cachesName = objectMapper.readValue(content, new TypeReference<>() {
         });
 
-        assertEquals(2, cachesName.size());
+        assertEquals(34, cachesName.size());
     }
 
     @Test
@@ -81,7 +79,8 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        List<CacheEntryDTO> entries = objectMapper.readValue(content, new TypeReference<List<CacheEntryDTO>>() {});
+        List<CacheEntryDTO> entries = objectMapper.readValue(content, new TypeReference<>() {
+        });
 
         assertNotNull(entries);
     }
