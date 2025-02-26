@@ -53,6 +53,9 @@ public class GetMessageErrorsIT extends AbstractWSPluginTestIT {
         GetErrorsRequest errorsRequest = createMessageErrorsRequest(messageId);
         ErrorResultImplArray response = webServicePluginInterface.getMessageErrors(errorsRequest);
         Assertions.assertFalse(response.getItem().isEmpty());
+
+        // Cleanup
+        errorLogDao.delete(logEntry);
     }
 
     /**
