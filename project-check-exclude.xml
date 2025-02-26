@@ -140,6 +140,7 @@
         <cve>CVE-2024-6762</cve>
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
+        <cve>CVE-2024-22201</cve>
     </suppress>
     <suppress>
         <!-- jetty-server is not used in production - used in tests -->
@@ -151,6 +152,7 @@
         <cve>CVE-2023-26049</cve>
         <cve>CVE-2023-40167</cve>
         <cve>CVE-2023-36479</cve>
+        <cve>CVE-2024-22201</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -163,6 +165,7 @@
         <vulnerabilityName>CVE-2024-8184</vulnerabilityName>
         <cve>CVE-2024-6762</cve>
         <cve>CVE-2024-6763</cve>
+        <cve>CVE-2024-22201</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -267,6 +270,7 @@
         <cve>CVE-2024-6762</cve>
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
+        <cve>CVE-2024-22201</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
