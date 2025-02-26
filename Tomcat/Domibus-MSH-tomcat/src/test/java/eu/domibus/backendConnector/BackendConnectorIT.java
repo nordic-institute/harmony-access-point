@@ -29,7 +29,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MutablePropertySources;
-import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
@@ -48,8 +47,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Ion perpegel
  * @since 5.2
  */
-
-@Transactional
 public class BackendConnectorIT extends DeleteMessageAbstractIT {
 
     @Autowired
