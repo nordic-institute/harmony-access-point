@@ -262,17 +262,18 @@ public abstract class AbstractIT {
             //the code below must run for general schema(without a domain)
             domainContextProvider.clearCurrentDomain();
 
-            LOG.info("Executing the ApplicationContextListener initialization");
             try {
-                LOG.info("Finished waiting for database initialization");
 
                 final List<Domain> domains = ALL_DOMAINS;
                 for (Domain domain : domains) {
-                    waitUntilDatabaseIsInitialized(() -> domainTaskExecutor.submitCallable(databaseIsInitialized(), domain, null, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES, null));
+                    waitUntilDatabaseIsInitialized(() ->
+                            domainTaskExecutor.submitCallable(databaseIsInitialized(), domain, null, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES, null));
                 }
                 final String generalSchema = domibusPropertyProvider.getProperty(DomainService.GENERAL_SCHEMA_PROPERTY);
                 waitUntilDatabaseIsInitialized(() -> domainTaskExecutor.submitCallable(databaseIsInitialized(), new Domain(generalSchema, generalSchema), null, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES, null));
+                LOG.info("Finished waiting for database initialization");
 
+                LOG.info("Executing the ApplicationContextListener initialization");
                 //needed to avoid an error in eu.domibus.core.plugin.routing.BackendFilterInitializerService.updateMessageFilters
                 final List<BackendConnector<?, ?>> backendConnectors = getBackendConnectors();
                 Mockito.when(backendConnectorProvider.getBackendConnectors()).thenReturn(backendConnectors);

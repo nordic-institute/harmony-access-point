@@ -7,21 +7,17 @@ import eu.domibus.core.message.testservice.TestServiceException;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.web.rest.ro.TestServiceMessageInfoRO;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
-@Transactional
 public class TestServiceIT extends AbstractTomcatTestIT {
 
     @Autowired
@@ -31,13 +27,14 @@ public class TestServiceIT extends AbstractTomcatTestIT {
     PartyIdDao partyIdDao;
 
     @BeforeEach
-    public void before() throws XmlProcessingException, IOException {
+    public void before() throws XmlProcessingException, IOException, SQLException {
+//        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
         uploadPMode();
     }
 
     @Test
-    @Transactional
-    public void submitTest() throws MessagingProcessingException, IOException {
+    public void submitTest() throws MessagingProcessingException, IOException, SQLException {
+
         String pModePartyType = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
         String anotherPartyType = "urn:oasis:names:tc:ebcore:partyid-type:eudamed";
         String senderParty = "domibus-blue";
@@ -61,6 +58,4 @@ public class TestServiceIT extends AbstractTomcatTestIT {
 
         assertThrows(TestServiceException.class, () -> testService.getLastTestSentWithErrors(senderParty, receiverParty));
     }
-
-
 }
