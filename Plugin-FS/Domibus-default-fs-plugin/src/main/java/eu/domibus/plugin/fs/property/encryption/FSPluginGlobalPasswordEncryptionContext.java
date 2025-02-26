@@ -38,7 +38,8 @@ public class FSPluginGlobalPasswordEncryptionContext extends PluginPasswordEncry
 
     @Override
     protected Optional<String> getConfigurationFileName() {
-        return Optional.of(propertyProvider.getConfigurationFileName(File.separator));//check how to make it work for s3
+        //TODO EDELIVERY-14758 check how to make it work for s3
+        return Optional.of(propertyProvider.getConfigurationFileName(File.separator));
     }
 
     @Override
