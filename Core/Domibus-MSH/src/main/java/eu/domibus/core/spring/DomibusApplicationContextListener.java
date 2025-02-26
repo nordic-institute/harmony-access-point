@@ -202,7 +202,9 @@ public class DomibusApplicationContextListener {
         final List<PluginInitializer> pluginInitializers = pluginInitializerProvider.getPluginInitializersForEnabledPlugins();
         for (PluginInitializer pluginInitializer : pluginInitializers) {
             try {
+                LOG.info("Initializing plugin [{}]", pluginInitializer.getName());
                 pluginInitializer.initializeWithLockIfNeeded();
+                LOG.info("Finished initializing plugin [{}]", pluginInitializer.getName());
             } catch (Exception e) {
                 LOG.error("Error executing plugin initializer [{}] with lock", pluginInitializer.getName(), e);
             }
@@ -260,6 +262,8 @@ public class DomibusApplicationContextListener {
     }
 
     protected void executeWithLock(Runnable task) {
+        LOG.info("Executing task [{}] with lock", task);
+
         ExecutorExceptionHandler errorHandler = (exception) -> {
             LOG.warn("An error has occurred while initializing Domibus (executing task [{}]). " +
                     "This does not necessarily mean that Domibus did not start correctly. Please check the Domibus logs for more info.", task, exception);
@@ -278,6 +282,8 @@ public class DomibusApplicationContextListener {
                 3L,
                 TimeUnit.MINUTES,
                 errorHandler);
+
+        LOG.info("Finished executing task [{}] with lock", task);
     }
 
 

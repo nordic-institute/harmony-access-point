@@ -74,13 +74,13 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
     }
 
     private void createPayloadEncryptionKeyForAllDomainsIfNotExists(List<Domain> domains) {
-        LOG.debug("Creating encryption key for all domains if not yet exists");
+        LOG.info("Creating encryption key for all domains if not yet exists");
 
         for (Domain domain : domains) {
             createPayloadEncryptionKeyIfNotExists(domain);
         }
 
-        LOG.debug("Finished creating encryption key for all domains if not yet exists");
+        LOG.info("Finished creating encryption key for all domains if not yet exists");
     }
 
     @Override
@@ -102,7 +102,7 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
             return;
         }
 
-        LOG.debug("Creating payload encryption key");
+        LOG.info("Creating payload encryption key");
 
         final SecretKey secretKey = encryptionUtil.generateSecretKey();
         final byte[] iv = encryptionUtil.generateIV();
@@ -113,7 +113,7 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
 
         encryptionKeyDao.create(encryptionKeyEntity);
 
-        LOG.debug("Finished creating payload encryption key");
+        LOG.info("Finished creating payload encryption key");
     }
 
     protected void removePayloadEncryptionKey(Domain domain) {

@@ -70,7 +70,7 @@ public class ClusterNodeIdentifierServiceImpl implements ClusterNodeIdentifierSe
         String nodeName = serverInfoService.getServerName();
         ClusterNodeIdentifierEntity entity = clusterNodeIdentifierDao.findByNodeName(nodeName);
         if (entity != null) {
-            LOG.debug("Node with name [{}] exists", nodeName);
+            LOG.info("Node with name [{}] exists", nodeName);
             return entity.getNodeId();
         }
         return create(0);
