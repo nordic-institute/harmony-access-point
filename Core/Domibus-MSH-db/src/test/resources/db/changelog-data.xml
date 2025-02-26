@@ -46,25 +46,6 @@
         </insert>
     </changeSet>
 
-    <changeSet author="ion perpegel" id="EDELIVERY-8503_2">
-        <insert tableName="TB_LOCK">
-            <column name="ID_PK" value="${default_id_pk}0000000001" type="BIGINT"/>
-            <column name="LOCK_KEY" value="bootstrap-synchronization.lock"/>
-        </insert>
-    </changeSet>
-    <changeSet author="ion perpegel" id="EDELIVERY-9451">
-        <insert tableName="TB_LOCK">
-            <column name="ID_PK" value="${default_id_pk}0000000002" type="BIGINT"/>
-            <column name="LOCK_KEY" value="scheduler-synchronization.lock"/>
-        </insert>
-    </changeSet>
-    <changeSet author="ion perpegel" id="EDELIVERY-11248">
-        <insert tableName="TB_LOCK">
-            <column name="ID_PK" value="${default_id_pk}0000000003" type="BIGINT"/>
-            <column name="LOCK_KEY" value="keystore-synchronization.lock"/>
-        </insert>
-    </changeSet>
-
     <!-- DO NOT CHANGE ID of entries the values 1 and 2 have special meaning in code! -->
     <changeSet id="insert_last_pk_in_TB_EARCHIVE_START" author="gautifr">
         <insert tableName="TB_EARCHIVE_START">
@@ -155,6 +136,25 @@
         <insert tableName="TB_AUTHENTICATION_ENTRY">
             <column name="CERTIFICATE_ID" value="CN=blue_gw,O=eDelivery,C=BE:10370035830817850458"/>
             <column name="AUTH_ROLES" value="ROLE_ADMIN"/>
+        </insert>
+    </changeSet>
+
+    <changeSet author="ion perpegel" id="EDELIVERY-8503_2">
+        <insert tableName="TB_LOCK">
+            <column name="ID_PK" value="${default_id_pk}0000000001" type="BIGINT"/>
+            <column name="LOCK_KEY" value="bootstrap-synchronization.lock"/>
+        </insert>
+    </changeSet>
+    <changeSet author="ion perpegel" id="EDELIVERY-9451">
+        <insert tableName="TB_LOCK">
+            <column name="ID_PK" value="${default_id_pk}0000000002" type="BIGINT"/>
+            <column name="LOCK_KEY" value="scheduler-synchronization.lock"/>
+        </insert>
+    </changeSet>
+    <changeSet author="ion perpegel" id="EDELIVERY-11248">
+        <insert tableName="TB_LOCK">
+            <column name="ID_PK" value="${default_id_pk}0000000003" type="BIGINT"/>
+            <column name="LOCK_KEY" value="keystore-synchronization.lock"/>
         </insert>
     </changeSet>
 

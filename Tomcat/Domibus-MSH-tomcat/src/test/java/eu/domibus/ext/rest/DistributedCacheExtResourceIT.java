@@ -5,16 +5,14 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.ext.domain.CacheEntryDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.List;
@@ -29,9 +27,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * The complete rest endpoint integration tests
  */
-@Disabled //TODO: will be fixed by EDELIVERY-13057
-@Transactional
-@TestPropertySource(properties = {"domibus.deployment.clustered=true"})
 public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(DistributedCacheExtResourceIT.class);
@@ -54,10 +49,15 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
         mockMvc = MockMvcBuilders.webAppContextSetup(webAppContext)
                 .build();
 
+        domibusPropertyProvider.setProperty("domibus.deployment.clustered", "true");
         createCacheWithName(DOMIBUS_PROPERTY_METADATA);
     }
 
-    @Disabled
+    @AfterEach
+    void tearDown() {
+        domibusPropertyProvider.setProperty("domibus.deployment.clustered", "false");
+    }
+
     @Test
     public void testGetCachesName() throws Exception {
         // when
@@ -68,7 +68,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        List<String> cachesName = objectMapper.readValue(content, new TypeReference<List<String>>() {
+        List<String> cachesName = objectMapper.readValue(content, new TypeReference<>() {
         });
 
         assertEquals(2, cachesName.size());
@@ -86,7 +86,8 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        List<CacheEntryDTO> entries = objectMapper.readValue(content, new TypeReference<List<CacheEntryDTO>>() {});
+        List<CacheEntryDTO> entries = objectMapper.readValue(content, new TypeReference<>() {
+        });
 
         assertNotNull(entries);
     }

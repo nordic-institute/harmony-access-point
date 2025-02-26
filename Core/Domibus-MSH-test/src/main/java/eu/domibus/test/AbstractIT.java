@@ -1,6 +1,7 @@
 package eu.domibus.test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.domibus.api.datasource.DataSourceConstants;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.*;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.mock.web.MockMultipartFile;
@@ -62,6 +64,7 @@ import org.w3c.dom.Document;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
+import javax.sql.DataSource;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.transform.OutputKeys;
@@ -80,7 +83,7 @@ import java.util.concurrent.TimeUnit;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static eu.domibus.test.common.DomibusMTTestDatasourceConfiguration.ALL_DOMAINS;
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.awaitility.Awaitility.with;
+import static org.awaitility.Awaitility.await;
 
 /**
  * Created by feriaad on 02/02/2016.
@@ -91,7 +94,7 @@ import static org.awaitility.Awaitility.with;
 @ContextConfiguration(initializers = PropertyOverrideContextInitializer.class,
         classes = {DomibusRootConfiguration.class, DomibusWebConfiguration.class,
                 DomibusMTTestDatasourceConfiguration.class, DomibusTestMocksConfiguration.class})
-@TestPropertySource(properties = {"domibus.deployment.clustered=false"})
+@TestPropertySource(properties = {"domibus.deployment.clustered=true"})
 public abstract class AbstractIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractIT.class);
@@ -141,6 +144,10 @@ public abstract class AbstractIT {
 
     @Autowired
     LockDao lockDao;
+
+    @Autowired
+    @Qualifier(DataSourceConstants.DOMIBUS_JDBC_DATA_SOURCE)
+    DataSource dataSource;
 
     @Autowired
     protected ConfigurationRawDAO configurationRawDAO;
@@ -255,20 +262,18 @@ public abstract class AbstractIT {
             //the code below must run for general schema(without a domain)
             domainContextProvider.clearCurrentDomain();
 
-            LOG.info("Executing the ApplicationContextListener initialization");
             try {
-                int secondsToSleep = 5;
-                LOG.info("Waiting for database initialization: sleeping for [{}] seconds", secondsToSleep);
-                //we need to wait a bit until all schemas and tables are completely initialized; the code below which waits for the records to be created in each schema is not enough for the database to be fully initialized
-                Thread.sleep(secondsToSleep * 1000L);
-                LOG.info("Finished waiting for database initialization");
 
                 final List<Domain> domains = ALL_DOMAINS;
-                Runnable waitUntilDatabaseIsInitializedRunnable = () -> waitUntilDatabaseIsInitialized();
                 for (Domain domain : domains) {
-                    domainTaskExecutor.submit(waitUntilDatabaseIsInitializedRunnable, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
+                    waitUntilDatabaseIsInitialized(() ->
+                            domainTaskExecutor.submitCallable(databaseIsInitialized(), domain, null, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES, null));
                 }
+                final String generalSchema = domibusPropertyProvider.getProperty(DomainService.GENERAL_SCHEMA_PROPERTY);
+                waitUntilDatabaseIsInitialized(() -> domainTaskExecutor.submitCallable(databaseIsInitialized(), new Domain(generalSchema, generalSchema), null, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES, null));
+                LOG.info("Finished waiting for database initialization");
 
+                LOG.info("Executing the ApplicationContextListener initialization");
                 //needed to avoid an error in eu.domibus.core.plugin.routing.BackendFilterInitializerService.updateMessageFilters
                 final List<BackendConnector<?, ?>> backendConnectors = getBackendConnectors();
                 Mockito.when(backendConnectorProvider.getBackendConnectors()).thenReturn(backendConnectors);
@@ -280,6 +285,7 @@ public abstract class AbstractIT {
                 LOG.warn("Domibus Application Context initialization failed", ex);
             } finally {
                 springContextInitialized = true;
+                domibusPropertyProvider.setProperty("domibus.deployment.clustered", "false");
             }
         }
         //set the default domain as the current domain
@@ -406,17 +412,15 @@ public abstract class AbstractIT {
     }
 
 
-    protected void waitUntilDatabaseIsInitialized() {
-        with().pollInterval(500, TimeUnit.MILLISECONDS).await().atMost(10, TimeUnit.SECONDS).until(databaseIsInitialized());
+    protected void waitUntilDatabaseIsInitialized(Callable<Boolean> conditionEvaluator) {
+        await().atMost(1, TimeUnit.MINUTES).pollInterval(500, TimeUnit.MILLISECONDS).until(conditionEvaluator);
     }
 
     protected Callable<Boolean> databaseIsInitialized() {
         return () -> {
             try {
-
                 final int size = lockDao.findAll().size();
-                final boolean databaseInitialized = size > 0;
-                return databaseInitialized;
+                return size > 0;
             } catch (Exception e) {
                 LOG.warn("Could not get the lock entries");
                 return false;
