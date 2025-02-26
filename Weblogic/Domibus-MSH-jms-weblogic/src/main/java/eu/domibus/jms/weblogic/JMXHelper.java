@@ -63,6 +63,7 @@ public class JMXHelper {
             String adminUrl = domibusPropertyProvider.getProperty(DOMIBUS_JMX_URL_PROP);
             if(StringUtils.isBlank(adminUrl)) {
                 adminUrl = System.getProperty(ADMIN_URL_PROPERTY);
+                LOG.debug("no [{}] defined. using [{}] = [{}]", DOMIBUS_JMX_URL_PROP, ADMIN_URL_PROPERTY, adminUrl);
             }
             JMXAuthDTO jmxAuthDTO = getJmxAuthDTO(adminUrl);
             JMXServiceURL serviceURL = new JMXServiceURL(jmxAuthDTO.getProtocol(), jmxAuthDTO.getHost(), jmxAuthDTO.getPort(), REMOTE_DOMAIN_RUNTIME_MBEANSERVER_JNDI);
