@@ -54,7 +54,7 @@ public class EncryptionServiceImpl implements EncryptionService {
             LOG.info("Encryption is not active; exiting");
             return;
         }
-        LOG.debug("Handling encryption");
+        LOG.info("Handling encryption");
         doHandleEncryption();
     }
 

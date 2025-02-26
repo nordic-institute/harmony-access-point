@@ -548,7 +548,7 @@ public class CertificateServiceImpl implements CertificateService {
     @Override
     public void saveStoresFromDBToDisk(KeystorePersistenceInfo keystorePersistenceInfo, List<Domain> domains) {
         String name = keystorePersistenceInfo.getName();
-        LOG.debug("Persisting the store [{}] for all domains if not yet exists.", name);
+        LOG.info("Persisting the store [{}] for all domains if not yet exists.", name);
         for (Domain domain : domains) {
             try {
                 domainTaskExecutor.submit(() -> keystorePersistenceService.saveStoreFromDBToDisk(keystorePersistenceInfo), domain);
@@ -556,7 +556,7 @@ public class CertificateServiceImpl implements CertificateService {
                 LOG.warn("The store [{}] for domain [{}] could not be persisted!", name, domain, dce);
             }
         }
-        LOG.debug("Finished persisting the store [{}] for all domains.", name);
+        LOG.info("Finished persisting the store [{}] for all domains.", name);
     }
 
     @Override
