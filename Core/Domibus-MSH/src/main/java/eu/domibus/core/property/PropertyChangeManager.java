@@ -280,7 +280,7 @@ public class PropertyChangeManager {
 
     private DomibusResource getExternalModulePropertyFile(Domain domain, DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
         if (!propertyProviderHelper.isMultiTenantAware()) {
-            String configurationFileName = manager.getConfigurationFileName(DomibusConfigurationManagerSpiProvider.getConfigurationProvider().getFileSeparator());
+            String configurationFileName = manager.getConfigurationFileName();
             LOG.debug("Properties file name in single-tenancy mode for property [{}] is [{}].", propMeta.getName(), configurationFileName);
             return getOrCreateDomibusResource(domain, propMeta, configurationFileName);
         }
@@ -311,7 +311,7 @@ public class PropertyChangeManager {
 
     private DomibusResource getGlobalExternalModulePropertyFile(DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
         if (propMeta.isGlobal()) {
-            String configurationFileName = manager.getConfigurationFileName(DomibusConfigurationManagerSpiProvider.getConfigurationProvider().getFileSeparator());
+            String configurationFileName = manager.getConfigurationFileName();
             LOG.debug("Properties file name in multi-tenancy mode for global property [{}] is [{}].", propMeta.getName(), configurationFileName);
 
             try {

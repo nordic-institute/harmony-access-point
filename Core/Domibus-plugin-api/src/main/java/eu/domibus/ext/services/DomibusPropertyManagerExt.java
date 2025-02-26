@@ -79,7 +79,7 @@ public interface DomibusPropertyManagerExt extends DomibusPropertyMetadataManage
      *
      * @return the file name
      */
-    String getConfigurationFileName(String fileSeparator);
+    String getConfigurationFileName();
 
     /**
      * The name of the property file of the specified domain in MT mode

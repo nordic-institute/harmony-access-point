@@ -74,7 +74,7 @@ public class ExternalTestModulePropertyManager extends DomibusPropertyExtService
     }
 
     @Override
-    public String getConfigurationFileName(String fileSeparator) {
+    public String getConfigurationFileName() {
         return "external-module.properties";
     }
 

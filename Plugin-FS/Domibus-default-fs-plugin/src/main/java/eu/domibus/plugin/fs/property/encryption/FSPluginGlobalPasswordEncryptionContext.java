@@ -3,7 +3,6 @@ package eu.domibus.plugin.fs.property.encryption;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.services.*;
 
-import java.io.File;
 import java.util.Optional;
 
 import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.FSPLUGIN_PASSWORD_ENCRYPTION_PROPERTIES;
@@ -38,8 +37,7 @@ public class FSPluginGlobalPasswordEncryptionContext extends PluginPasswordEncry
 
     @Override
     protected Optional<String> getConfigurationFileName() {
-        //TODO EDELIVERY-14758 check how to make it work for s3
-        return Optional.of(propertyProvider.getConfigurationFileName(File.separator));
+        return Optional.of(propertyProvider.getConfigurationFileName());
     }
 
     @Override
