@@ -328,6 +328,7 @@
         <cve>CVE-2024-6762</cve>
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
+        <cve>CVE-2024-22201</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -1089,30 +1090,6 @@
         <cve>CVE-2024-38820</cve>
     </suppress>
     <!--end - disallowedFields in DataBinder - to be removed when Spring is updated-->
-    <suppress>
-        <notes><![CDATA[
-   file name: http2-server-11.0.12.jar
-   ]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty\.http2/http2\-server@.*$</packageUrl>
-        <!--Used in testing environment-->
-        <cve>CVE-2024-22201</cve>
-    </suppress>
-    <suppress>
-        <notes><![CDATA[
-   file name: jetty-io-11.0.12.jar
-   ]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-io@.*$</packageUrl>
-        <!--Used in testing environment-->
-        <cve>CVE-2024-22201</cve>
-    </suppress>
-    <suppress>
-        <notes><![CDATA[
-   file name: jetty-server-11.0.12.jar
-   ]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-server@.*$</packageUrl>
-        <!--Used in testing environment-->
-        <cve>CVE-2024-22201</cve>
-    </suppress>
     <suppress>
         <notes><![CDATA[
    file name: json-smart-2.5.1.jar
