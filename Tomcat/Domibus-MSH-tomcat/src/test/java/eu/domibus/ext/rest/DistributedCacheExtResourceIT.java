@@ -5,6 +5,7 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.ext.domain.CacheEntryDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,7 +49,13 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
         mockMvc = MockMvcBuilders.webAppContextSetup(webAppContext)
                 .build();
 
+        domibusPropertyProvider.setProperty("domibus.deployment.clustered", "true");
         createCacheWithName(DOMIBUS_PROPERTY_METADATA);
+    }
+
+    @AfterEach
+    void tearDown() {
+        domibusPropertyProvider.setProperty("domibus.deployment.clustered", "false");
     }
 
     @Test
@@ -64,7 +71,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
         List<String> cachesName = objectMapper.readValue(content, new TypeReference<>() {
         });
 
-        assertEquals(34, cachesName.size());
+        assertEquals(2, cachesName.size());
     }
 
     @Test

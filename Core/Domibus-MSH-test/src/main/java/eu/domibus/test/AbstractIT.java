@@ -94,7 +94,7 @@ import static org.awaitility.Awaitility.await;
 @ContextConfiguration(initializers = PropertyOverrideContextInitializer.class,
         classes = {DomibusRootConfiguration.class, DomibusWebConfiguration.class,
                 DomibusMTTestDatasourceConfiguration.class, DomibusTestMocksConfiguration.class})
-@TestPropertySource(properties = {"domibus.deployment.clustered=false"})
+@TestPropertySource(properties = {"domibus.deployment.clustered=true"})
 public abstract class AbstractIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractIT.class);
@@ -284,6 +284,7 @@ public abstract class AbstractIT {
                 LOG.warn("Domibus Application Context initialization failed", ex);
             } finally {
                 springContextInitialized = true;
+                domibusPropertyProvider.setProperty("domibus.deployment.clustered", "false");
             }
         }
         //set the default domain as the current domain
