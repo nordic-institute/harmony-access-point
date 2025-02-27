@@ -78,6 +78,8 @@ public class CertificateServiceImpl implements CertificateService {
 
     public static final String REVOCATION_TRIGGER_OFFSET_PROPERTY = DOMIBUS_CERTIFICATE_REVOCATION_OFFSET;
 
+    String VALID_STORE_NAME_REGEX = "^[a-zA-Z0-9\\s()_-]+$";
+
     private final CRLService crlService;
 
     private final DomibusPropertyProvider domibusPropertyProvider;
@@ -993,20 +995,27 @@ public class CertificateServiceImpl implements CertificateService {
                 trustName + ".password", password);
     }
 
-    private void validateAliases(KeyStore uploadedStore) {
+    protected void validateAliases(KeyStore uploadedStore) {
         try {
             final Enumeration<String> aliases = uploadedStore.aliases();
             while (aliases.hasMoreElements()) {
                 final String alias = aliases.nextElement();
-                try {
-                    fieldBlacklistValidator.validate(alias);
-                } catch (ValidationException e) {
+                if (!isValidAliasName(alias)) {
                     throw new ValidationException("Forbidden character detected in store alias [" + alias + "].");
                 }
             }
         } catch (KeyStoreException e) {
             throw new DomibusCertificateException("Error while reading content from source store", e);
         }
+    }
+
+    protected boolean isValidAliasName(String name) {
+        LOG.debug("Valid store name pattern is [{}]", VALID_STORE_NAME_REGEX);
+        String trimmedName = StringUtils.trim(name);
+        if (!trimmedName.matches(VALID_STORE_NAME_REGEX)) {
+            return false;
+        }
+        return true;
     }
 }
 
