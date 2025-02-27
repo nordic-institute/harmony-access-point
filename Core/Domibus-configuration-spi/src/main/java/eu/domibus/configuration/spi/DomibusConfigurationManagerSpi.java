@@ -75,5 +75,4 @@ public interface DomibusConfigurationManagerSpi {
                                     List<String> excludeIfContaining,
                                     String description);
 
-    String getFileSeparator();
 }

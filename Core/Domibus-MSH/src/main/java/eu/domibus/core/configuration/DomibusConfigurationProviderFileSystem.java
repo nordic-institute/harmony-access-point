@@ -210,11 +210,6 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         return result;
     }
 
-    @Override
-    public String getFileSeparator() {
-        return File.separator;
-    }
-
     protected String getFilePattern(SearchStrategy searchStrategy, String searchTerm) {
         switch (searchStrategy) {
             case RECURSIVE_ENDING_WITH_PATTERN:
