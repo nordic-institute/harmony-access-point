@@ -34,7 +34,6 @@ import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.property.DomibusPropertyProviderImpl;
 import eu.domibus.core.rest.validators.FieldBlacklistValidator;
-import eu.domibus.core.util.DomibusStringUtilImpl;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.core.util.xml.XMLUtilImpl;
 import eu.domibus.logging.DomibusLogger;
