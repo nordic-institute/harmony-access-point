@@ -42,13 +42,14 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class DomibusMTTestDatasourceConfiguration {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusMTTestDatasourceConfiguration.class);
-    public static final String TEST_DOMAIN_1 = "test_domain1";
-    public static final String TEST_DOMAIN_2 = "test_domain2";
+    public static final String SCHEMA_DEFAULT = "test_domain1";
+    public static final String SCHEMA_RED = "test_domain2";
 
     public static final List<Domain> ALL_DOMAINS = new ArrayList<>();
     static {
-        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_1, TEST_DOMAIN_1));
-        ALL_DOMAINS.add(new Domain(TEST_DOMAIN_2, TEST_DOMAIN_2));
+        //Domains are defined in the resource folder: src/test/resources/domains (in tomcat project)
+        ALL_DOMAINS.add(new Domain("default", "default"));
+        ALL_DOMAINS.add(new Domain("red",  "red"));
     }
 
     @Autowired
@@ -107,8 +108,8 @@ public class DomibusMTTestDatasourceConfiguration {
                 "NON_KEYWORDS=DAY,VALUE;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_LOCK_TIMEOUT=3000;INIT= "
 
                 + createGeneralSchemaSqlScripts(generalSchemaName)
-                + createDomainSQLScripts(TEST_DOMAIN_1)
-                + createDomainSQLScripts(TEST_DOMAIN_2)
+                + createDomainSQLScripts(SCHEMA_DEFAULT)
+                + createDomainSQLScripts(SCHEMA_RED)
 
                 + " runscript from '" + FilenameUtils.separatorsToUnix(schemaH2ScriptFullPath) + "'";
 

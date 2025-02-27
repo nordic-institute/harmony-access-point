@@ -314,6 +314,7 @@ public class UserManagementServiceImpl implements UserService {
         String userName = getDefaultUserName();
         eu.domibus.api.user.User user = createDefaultUser(userName);
         userPersistenceService.updateUsers(Arrays.asList(user));
+        LOG.info("Default user [{}] created successfully.", userName);
     }
 
     protected eu.domibus.api.user.User createDefaultUser(String userName) {

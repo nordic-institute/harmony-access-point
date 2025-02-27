@@ -140,8 +140,10 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
 
     @Override
     public void saveStoresFromDBToDisk() {
+        LOG.info("Saving the TLS MSH truststore from the database to disk.");
         final List<Domain> domains = domainService.getDomains();
         persistStores(domains);
+        LOG.info("The TLS MSH truststore was saved from the database to disk.");
     }
 
     @Override

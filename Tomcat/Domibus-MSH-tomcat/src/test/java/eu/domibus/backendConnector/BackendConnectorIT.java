@@ -7,18 +7,14 @@ import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.DeleteMessageAbstractIT;
 import eu.domibus.core.message.MessageLogInfo;
-import eu.domibus.core.plugin.BackendConnectorHelper;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.core.property.DomibusPropertiesPropertySource;
 import eu.domibus.core.util.MessageUtil;
-import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
-import eu.domibus.test.common.SoapSampleUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +25,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MutablePropertySources;
-import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
@@ -48,24 +43,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Ion perpegel
  * @since 5.2
  */
-
-@Transactional
 public class BackendConnectorIT extends DeleteMessageAbstractIT {
 
     @Autowired
     BackendConnectorProvider backendConnectorProvider;
 
     @Autowired
-    SoapSampleUtil soapSampleUtil;
-
-    @Autowired
-    MSHWebservice mshWebserviceTest;
-
-    @Autowired
     MessageUtil messageUtil;
-
-    @Autowired
-    protected BackendConnectorHelper backendConnectorHelper;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -161,7 +145,7 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
 
     @Test
     public void testNotifySingleEnabledPlugin() throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
-        // ws plugin not ebabled so the FS will receive the message
+        // ws plugin not enabled so the FS will receive the message
         domibusPropertyProvider.setProperty(TEST_WSPLUGIN_DOMAIN_ENABLED, "false");
 
         SOAPMessage soapResponse = itTestsService.receiveMessage(filename, messageId);
@@ -216,14 +200,8 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
     public void testTrySubmitWithDisabledPlugin() {
         domibusPropertyProvider.setProperty(TEST_FSPLUGIN_DOMAIN_ENABLED, "false");
         Assertions.assertFalse(domibusPropertyProvider.getBooleanProperty(TEST_FSPLUGIN_DOMAIN_ENABLED));
-        try {
-            testFSPluginMock.submit(new Object());
-            Assertions.fail();
-        } catch (DomibusCoreException ex) {
-            Assertions.assertTrue(ex.getMessage().contains("Backend connector [fsPlugin] is not enabled; Cancelling submit"));
-        } catch (MessagingProcessingException e) {
-            Assertions.fail();
-        }
+        DomibusCoreException domibusCoreException = assertThrows(DomibusCoreException.class, () -> testFSPluginMock.submit(new Object()));
+        Assertions.assertTrue(domibusCoreException.getMessage().contains("Backend connector [fsPlugin] is not enabled; Cancelling submit"));
     }
 
     private void setValueInDomibusPropertySource(String propertyKey, String propertyValue) {

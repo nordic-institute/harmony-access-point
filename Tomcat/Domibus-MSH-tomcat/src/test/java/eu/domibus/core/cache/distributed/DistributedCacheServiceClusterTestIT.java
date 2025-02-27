@@ -7,11 +7,11 @@ import eu.domibus.api.cache.DomibusCacheException;
 import eu.domibus.api.cache.distributed.DistributedCacheService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.TestPropertySource;
 
 import java.util.List;
 import java.util.Map;
@@ -19,7 +19,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 @Disabled
-@TestPropertySource(properties = {"domibus.deployment.clustered=true"})
 public class DistributedCacheServiceClusterTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DistributedCacheServiceClusterTestIT.class);
@@ -33,8 +32,13 @@ public class DistributedCacheServiceClusterTestIT extends AbstractTomcatTestIT {
     @BeforeEach
     public void beforeTest() {
         distributedCacheService.getDistributedCacheNames().stream().forEach(mapName -> hazelcastInstance.getMap(mapName).destroy());
+        domibusPropertyProvider.setProperty("domibus.deployment.clustered", "true");
     }
 
+    @AfterEach
+    void tearDown() {
+        domibusPropertyProvider.setProperty("domibus.deployment.clustered", "false");
+    }
     @Test
     public void testCreateCache() {
         distributedCacheService.createCache("mycache1");

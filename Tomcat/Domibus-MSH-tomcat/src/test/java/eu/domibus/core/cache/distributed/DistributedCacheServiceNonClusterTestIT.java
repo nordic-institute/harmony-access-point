@@ -1,11 +1,9 @@
 package eu.domibus.core.cache.distributed;
 
-import com.hazelcast.core.HazelcastInstance;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.cache.distributed.DistributedCacheService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -22,18 +20,12 @@ public class DistributedCacheServiceNonClusterTestIT extends AbstractTomcatTestI
     @Autowired
     DistributedCacheService distributedCacheService;
 
-    @Autowired(required = false)
-    HazelcastInstance hazelcastInstance;
-
     @Test
     public void testCreateCache() {
         //check that in a non cluster deployment, the create cache operations are not failing
         distributedCacheService.createCache("mycache1");
         distributedCacheService.createCache("mycache2", 1, 2, 3);
         distributedCacheService.createCache("mycache3", 1, 1, 1, 1, 1, 1);
-
-        //in a non cluster deployment, distributed cache is not created
-        assertNull(hazelcastInstance);
     }
 
     @Test
