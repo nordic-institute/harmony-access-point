@@ -9,6 +9,7 @@ import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.security.TrustStoreEntry;
+import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration;
 import eu.domibus.core.alerts.model.common.AlertType;
@@ -110,6 +111,9 @@ public class CertificateServiceImplTest {
 
     @Injectable
     FieldBlacklistValidator fieldBlacklistValidator;
+
+    @Injectable
+    DomibusStringUtil domibusStringUtil1;
 
     PKIUtil pkiUtil = new PKIUtil();
 
