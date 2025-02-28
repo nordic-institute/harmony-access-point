@@ -1,10 +1,9 @@
 package eu.domibus.core.configuration;
 
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpiException;
 import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.configuration.spi.SearchStrategy;
 import eu.domibus.core.property.DomibusConfigLocationProvider;
@@ -24,6 +23,7 @@ import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -58,7 +58,7 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
     }
 
     @Override
-    public DomibusResource getResource(String location, String description) {
+    public DomibusResource getResource(String location, String description) throws DomibusConfigurationManagerSpiException {
         final String absoluteLocationWithProtocol = getFileLocationWithProtocol(location);
         LOG.info("Getting Domibus resource for [{}]", absoluteLocationWithProtocol);
 
@@ -70,46 +70,63 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
             final InputStream inputStream = fileResource.getInputStream();
             return new DomibusResource(file.getName(), description, absoluteLocation, file.getParentFile().getAbsolutePath(), inputStream, Instant.ofEpochMilli(file.lastModified()));
         } catch (IOException e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not get the contents for file [" + absoluteLocation + "]", e);
+            throw new DomibusConfigurationManagerSpiException("Could not get the contents for file [" + location + "]", e);
         }
     }
 
     @Override
-    public void deleteResource(DomibusResource domibusResource) {
+    public boolean exists(String location) {
+        final String absoluteLocationWithProtocol = getFileLocationWithProtocol(location);
+        LOG.info("Getting Domibus resource for [{}]", absoluteLocationWithProtocol);
+
+        final String absoluteLocation = getAbsoluteLocation(location);
+        final File file = new File(absoluteLocation);
+        try {
+            return file.exists();
+        } catch (Exception e) {
+            LOG.debug("Could not access file [{}]", absoluteLocation);
+            return false;
+        }
+    }
+
+    @Override
+    public void deleteResource(DomibusResource domibusResource) throws DomibusConfigurationManagerSpiException {
         final String location = domibusResource.getLocation();
         final String absoluteLocation = getFileLocation(location);
         try {
             FileUtils.delete(new File(absoluteLocation));
         } catch (IOException e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not delete file [" + absoluteLocation + "]", e);
+            throw new DomibusConfigurationManagerSpiException("Could not delete file [" + absoluteLocation + "]", e);
         }
     }
 
     @Override
-    public void storeResource(DomibusResource domibusResource) {
+    public void storeResource(DomibusResource domibusResource) throws DomibusConfigurationManagerSpiException {
         final String location = domibusResource.getLocation();
         final String absoluteLocation = getFileLocation(location);
         try (final InputStream inputStream = domibusResource.getInputStream()) {
-            Files.write(Paths.get(absoluteLocation), IOUtils.toByteArray(inputStream));
+            Path filePath = Paths.get(absoluteLocation);
+            Files.createDirectories(filePath.getParent());
+            Files.write(filePath, IOUtils.toByteArray(inputStream));
         } catch (IOException e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not write file to [" + absoluteLocation + "]", e);
+            throw new DomibusConfigurationManagerSpiException("Could not write file to [" + absoluteLocation + "]", e);
         }
     }
 
     @Override
-    public void backupResource(DomibusResource domibusResource, String backupLocationValue) {
+    public void backupResource(DomibusResource domibusResource, String backupLocationValue) throws DomibusConfigurationManagerSpiException {
         final String originalFileLocation = getFileLocation(domibusResource.getLocation());
         File originalFile = new File(originalFileLocation);
         File parentFile = originalFile.getParentFile();
         if (parentFile == null) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not get parent file of [" + originalFileLocation + "]; no backing up.");
+            throw new DomibusConfigurationManagerSpiException("Could not get parent file of [" + originalFileLocation + "]; no backing up.");
 
         }
         String backupLocation = Paths.get(parentFile.getPath(), backupLocationValue).toString();
         try {
             backupFileService.backupFileInLocation(originalFile, backupLocation);
         } catch (IOException e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not backup file [" + originalFile + "] to [" + backupLocation + "]", e);
+            throw new DomibusConfigurationManagerSpiException("Could not backup file [" + originalFile + "] to [" + backupLocation + "]", e);
         }
     }
 
@@ -178,7 +195,7 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
                                            String pattern,
                                            SearchStrategy searchStrategy,
                                            List<String> excludeIfContaining,
-                                           String description) {
+                                           String description) throws DomibusConfigurationManagerSpiException {
         List<DomibusResource> result = new ArrayList<>();
         Resource[] resources = null;
 
@@ -189,7 +206,7 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
             LOG.debug("Searching in [{}] using pattern [{}]", absoluteLocationWithProtocol, filePattern);
             resources = resolver.getResources(absoluteLocationWithProtocol + filePattern);
         } catch (IOException e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not find configuration files for parent [" + parent + "] and pattern [" + pattern + "]", e);
+            throw new DomibusConfigurationManagerSpiException("Could not find configuration files for parent [" + parent + "] and pattern [" + pattern + "]", e);
         }
 
         for (Resource domainProperty : resources) {
@@ -202,7 +219,7 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
                     LOG.debug("File [{}] was excluded from matching", absolutePath);
                 }
             } catch (IOException e) {
-                throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not get the configuration resource for [" + domainProperty + "]", e);
+                throw new DomibusConfigurationManagerSpiException("Could not get the configuration resource for [" + domainProperty + "]", e);
             }
         }
         LOG.debug("Found files for parent [{}], pattern [{}], exclusions [{}]: [{}]", parent, pattern, excludeIfContaining, result);
@@ -221,7 +238,7 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
             case CURRENT_LOCATION_CONTAINING_PATTERN:
                 return "/*" + searchTerm + "*";
             default:
-                throw new DomibusCoreException("Unrecognized search strategy " + searchStrategy);
+                throw new DomibusConfigurationManagerSpiException("Unrecognized search strategy " + searchStrategy);
         }
     }
 

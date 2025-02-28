@@ -57,5 +57,10 @@ public abstract class PasswordEncryptionContextAbstract implements PasswordEncry
         return new File(encryptionKeyLocation, ENCRYPTED_KEY);
     }
 
-
+    @Override
+    public String getEncryptedKeyLocation() {
+        final String encryptionKeyLocation = getProperty(DOMIBUS_PASSWORD_ENCRYPTION_KEY_LOCATION);
+        LOG.debug("Configured encryptionKeyLocation [{}]", encryptionKeyLocation);
+        return encryptionKeyLocation + "/" + ENCRYPTED_KEY;
+    }
 }

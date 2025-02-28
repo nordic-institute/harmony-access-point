@@ -5,10 +5,7 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.plugin.PluginException;
-import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
-import eu.domibus.configuration.spi.DomibusResource;
-import eu.domibus.configuration.spi.DomibusResourceType;
-import eu.domibus.configuration.spi.SearchStrategy;
+import eu.domibus.configuration.spi.*;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.logging.LogbackLoggingConfigurator;
 import eu.domibus.core.plugin.classloader.PluginClassLoader;
@@ -195,7 +192,7 @@ public class DomibusApplicationInitializerHelper {
         try {
             LOG.info("Getting [{}] file", ehcacheExternalFile);
             ehcacheResource = domibusConfigurationProvider.getResource(ehcacheExternalFile, DomibusResourceType.DOMIBUS_EH_CACHE_FILE);
-        } catch (Exception e) {
+        } catch (DomibusConfigurationManagerSpiException e) {
             LOG.info("Couldn't find [{}] file", ehcacheExternalFile);
             LOG.debug("Couldn't find [{}] file", ehcacheExternalFile, e);
             return;
