@@ -12,6 +12,7 @@ import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.security.TrustStoreEntry;
+import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration;
 import eu.domibus.core.alerts.model.common.AlertType;
@@ -106,6 +107,8 @@ public class CertificateServiceImpl implements CertificateService {
 
     private final FieldBlacklistValidator fieldBlacklistValidator;
 
+    private final DomibusStringUtil domibusStringUtil1;
+
     public CertificateServiceImpl(CRLService crlService,
                                   DomibusPropertyProvider domibusPropertyProvider,
                                   CertificateDao certificateDao,
@@ -118,7 +121,8 @@ public class CertificateServiceImpl implements CertificateService {
                                   SecurityUtilImpl securityUtil,
                                   AlertConfigurationService alertConfigurationService,
                                   AuditService auditService,
-                                  FieldBlacklistValidator fieldBlacklistValidator) {
+                                  FieldBlacklistValidator fieldBlacklistValidator,
+                                  DomibusStringUtil domibusStringUtil1) {
         this.crlService = crlService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateDao = certificateDao;
@@ -126,13 +130,13 @@ public class CertificateServiceImpl implements CertificateService {
         this.certificateHelper = certificateHelper;
         this.keystorePersistenceService = keystorePersistenceService;
         this.domainTaskExecutor = domainTaskExecutor;
-
         this.passwordDecryptionService = passwordDecryptionService;
         this.domainContextProvider = domainContextProvider;
         this.alertConfigurationService = alertConfigurationService;
         this.auditService = auditService;
         this.securityUtil = securityUtil;
         this.fieldBlacklistValidator = fieldBlacklistValidator;
+        this.domibusStringUtil1 = domibusStringUtil1;
         fieldBlacklistValidator.init();
     }
 
@@ -1000,22 +1004,13 @@ public class CertificateServiceImpl implements CertificateService {
             final Enumeration<String> aliases = uploadedStore.aliases();
             while (aliases.hasMoreElements()) {
                 final String alias = aliases.nextElement();
-                if (!isValidAliasName(alias)) {
+                if (!domibusStringUtil1.isValidString(alias)) {
                     throw new ValidationException("Forbidden character detected in store alias [" + alias + "].");
                 }
             }
         } catch (KeyStoreException e) {
             throw new DomibusCertificateException("Error while reading content from source store", e);
         }
-    }
-
-    protected boolean isValidAliasName(String name) {
-        LOG.debug("Valid store name pattern is [{}]", VALID_STORE_NAME_REGEX);
-        String trimmedName = StringUtils.trim(name);
-        if (!trimmedName.matches(VALID_STORE_NAME_REGEX)) {
-            return false;
-        }
-        return true;
     }
 }
 

@@ -1087,22 +1087,4 @@ public class CertificateServiceImplTest {
         }
     }
 
-    @Test
-    public void validateAliases(@Injectable KeyStore uploadedStore) throws Exception {
-        Vector<String> vector = new Vector<>();
-        vector.add("be00000001");
-        vector.add("ecas-host (uumds-ca)");
-        Enumeration<String> aliases = vector.elements();
-
-        new Expectations(certificateService) {{
-            uploadedStore.aliases();
-            result = aliases;
-        }};
-        certificateService.validateAliases(uploadedStore);
-
-        new Verifications() {{
-            certificateService.isValidAliasName(anyString);
-            times = 2;
-        }};
-    }
 }
