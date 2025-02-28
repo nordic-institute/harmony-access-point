@@ -74,4 +74,5 @@ public interface DomibusConfigurationManagerSpi {
                                     SearchStrategy searchStrategy,
                                     List<String> excludeIfContaining,
                                     String description);
+
 }
