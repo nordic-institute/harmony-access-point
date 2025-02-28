@@ -1086,5 +1086,4 @@ public class CertificateServiceImplTest {
             Assertions.assertEquals(2, Collections.list(destStore.aliases()).size());
         }
     }
-
 }
