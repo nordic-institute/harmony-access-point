@@ -79,8 +79,6 @@ public class CertificateServiceImpl implements CertificateService {
 
     public static final String REVOCATION_TRIGGER_OFFSET_PROPERTY = DOMIBUS_CERTIFICATE_REVOCATION_OFFSET;
 
-    String VALID_STORE_NAME_REGEX = "^[a-zA-Z0-9\\s()_-]+$";
-
     private final CRLService crlService;
 
     private final DomibusPropertyProvider domibusPropertyProvider;
