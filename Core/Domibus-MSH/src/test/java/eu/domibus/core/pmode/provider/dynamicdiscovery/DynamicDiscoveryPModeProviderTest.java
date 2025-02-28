@@ -11,6 +11,7 @@ import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.X509CertificateService;
+import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.api.util.xml.UnmarshallerResult;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
@@ -179,7 +180,8 @@ public class DynamicDiscoveryPModeProviderTest {
                 Mockito.spy(SecurityUtilImpl.class),
                 Mockito.spy(AlertConfigurationService.class),
                 Mockito.spy(AuditService.class),
-                Mockito.mock(FieldBlacklistValidator.class));
+                Mockito.mock(FieldBlacklistValidator.class),
+                Mockito.mock(DomibusStringUtil.class));
     }
 
     private Configuration initializeConfiguration(String resourceXML) throws Exception {
