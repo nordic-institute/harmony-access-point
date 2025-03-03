@@ -230,6 +230,9 @@ public class UserMessageHandlerServiceImplTest {
     protected Reliability reliability;
 
     @Injectable
+    protected TestMessageValidator testMessageValidator;
+
+    @Injectable
     protected Party to;
     @Injectable
     protected MetricRegistry metricRegistry;
