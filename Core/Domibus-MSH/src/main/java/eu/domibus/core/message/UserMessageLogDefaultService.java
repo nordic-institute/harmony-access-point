@@ -62,7 +62,7 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
         return userMessageLogDao.findById(entityId);
     }
 
-    private UserMessageLog createUserMessageLog(UserMessage userMessage, String messageStatus, String notificationStatus, String mshRole, Integer maxAttempts, String backendName, Boolean asyncNotificationForLeg) {
+    private UserMessageLog createUserMessageLog(UserMessage userMessage, String messageStatus, String notificationStatus, String mshRole, ProcessingType processingType, Integer maxAttempts, String backendName, Boolean asyncNotificationForLeg) {
         UserMessageLog userMessageLog = new UserMessageLog();
         userMessageLog.setAsyncNotificationOverride(asyncNotificationForLeg);
         userMessageLog.setUserMessage(userMessage);
@@ -77,21 +77,24 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
 
         userMessageLog.setSendAttemptsMax(maxAttempts);
         userMessageLog.setBackend(backendName);
+        userMessageLog.setProcessingType(processingType);
 
-        if (MessageStatus.READY_TO_PULL != messageStatusEntity.getMessageStatus()) {
-            userMessageLog.setProcessingType(ProcessingType.PUSH);
-        } else {
-            userMessageLog.setProcessingType(ProcessingType.PULL);
+        if (processingType == null && MSHRole.valueOf(mshRole) == MSHRole.SENDING) {
+            if (MessageStatus.READY_TO_PULL != messageStatusEntity.getMessageStatus()) {
+                userMessageLog.setProcessingType(ProcessingType.PUSH);
+            } else {
+                userMessageLog.setProcessingType(ProcessingType.PULL);
+            }
         }
 
         return userMessageLog;
     }
 
     @Transactional
-    public UserMessageLog save(LegConfiguration legConfiguration, UserMessage userMessage, String messageStatus, String notificationStatus, String mshRole, Integer maxAttempts, String backendName) {
+    public UserMessageLog save(LegConfiguration legConfiguration, UserMessage userMessage, String messageStatus, String notificationStatus, String mshRole, ProcessingType processingType, Integer maxAttempts, String backendName) {
         final MessageStatus status = MessageStatus.valueOf(messageStatus);
         // Builds the user message log
-        final UserMessageLog userMessageLog = createUserMessageLog(userMessage, messageStatus, notificationStatus, mshRole, maxAttempts, backendName, legConfiguration.isAsyncNotification());
+        final UserMessageLog userMessageLog = createUserMessageLog(userMessage, messageStatus, notificationStatus, mshRole, processingType, maxAttempts, backendName, legConfiguration.isAsyncNotification());
         userMessageLog.setUserMessage(userMessage);
 
         backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, status, new Timestamp(System.currentTimeMillis()), legConfiguration.isAsyncNotification());

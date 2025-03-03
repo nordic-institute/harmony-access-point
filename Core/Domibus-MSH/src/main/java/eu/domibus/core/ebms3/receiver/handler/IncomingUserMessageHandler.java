@@ -3,10 +3,7 @@ package eu.domibus.core.ebms3.receiver.handler;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MSHRoleEntity;
-import eu.domibus.api.model.PartInfo;
-import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.*;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -69,7 +66,7 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
     }
 
     @Override
-    protected SOAPMessage processMessage(SecurityProfile securityProfile, String pmodeKey, SOAPMessage request, Ebms3Messaging ebms3Messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException {
+    protected SOAPMessage processMessage(SecurityProfile securityProfile, String pmodeKey, ProcessingType processingType, SOAPMessage request, Ebms3Messaging ebms3Messaging) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException {
         LOG.debug("Processing UserMessage");
 
         UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
@@ -95,8 +92,8 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
         }
 
         authorizationService.authorizeUserMessage(request, userMessage, securityProfile);
-        final SOAPMessage response = userMessageHandlerService.handleNewUserMessage(pmodeKey, request, userMessage, ebms3MessageFragmentType, partInfoList);
-        ZonedDateTime creationDateTime =tsidUtil.getZonedDateTimeFromTsid(userMessage.getEntityId());
+        final SOAPMessage response = userMessageHandlerService.handleNewUserMessage(pmodeKey, processingType, request, userMessage, ebms3MessageFragmentType, partInfoList);
+        ZonedDateTime creationDateTime = tsidUtil.getZonedDateTimeFromTsid(userMessage.getEntityId());
 
         LOG.businessInfo(BUS_MSG_RECEIVED, userMessage.getMessageId(), userMessage.getEntityId(), creationDateTime.format(DEFAULT_FORMATTER));
         attachmentCleanupService.cleanAttachments(request);

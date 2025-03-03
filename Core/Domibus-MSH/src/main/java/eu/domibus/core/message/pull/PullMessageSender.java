@@ -8,6 +8,7 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartInfo;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -230,7 +231,7 @@ public class PullMessageSender {
         String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
         LOG.debug("pModeKey for received userMessage is [{}]", pModeKey);
 
-        userMessageHandlerService.handleNewUserMessage(pModeKey, response, userMessage, null, partInfos);
+        userMessageHandlerService.handleNewUserMessage(pModeKey, ProcessingType.PULL, response, userMessage, null, partInfos);
 
         Boolean testMessage = testMessageValidator.checkTestMessage(userMessage);
         LOG.businessInfo(testMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,

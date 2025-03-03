@@ -4,6 +4,7 @@ import com.codahale.metrics.MetricRegistry;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.UserMessageException;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileProvider;
@@ -91,8 +92,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         }
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
-        boolean testMessage = userMessage.isTestMessage();
-        if (testMessage) {
+        if (userMessage.isTestMessage()) {
             String finalPmodeKey = pmodeKey;
             try {
                 return metricRegistry.timer(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "timer")).time(
@@ -101,7 +101,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
                             try {
                                 testMessageCounter = metricRegistry.counter(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "counter"));
                                 testMessageCounter.inc();
-                                return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, finalPmodeKey, userMessage, true);
+                                return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, finalPmodeKey, userMessage);
                             } finally {
                                 Optional.ofNullable(testMessageCounter).ifPresent(com.codahale.metrics.Counter::dec);
                             }
@@ -113,10 +113,10 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
                 throw new WebServiceException("Unexpected exception", e);    //should never happen
             }
         }
-        return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, pmodeKey, userMessage, false);
+        return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, pmodeKey, userMessage);
     }
 
-    private SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata, String pmodeKey, UserMessage userMessage, Boolean testMessage) {
+    private SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata, String pmodeKey, UserMessage userMessage) {
         SOAPMessage responseMessage;
         LOG.info("Using PModeKey {}", pmodeKey);
 
@@ -124,8 +124,10 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
 
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         try {
-            responseMessage = processMessage(securityProfile, pmodeKey, request, ebms3Messaging, testMessage);
-            LOG.businessInfo(Boolean.TRUE.equals(testMessage) ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,
+            responseMessage = processMessage(securityProfile, pmodeKey, ProcessingType.PUSH, request, ebms3Messaging);
+
+            boolean testMessage = userMessage.isTestMessage();
+            LOG.businessInfo(testMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,
                     ebms3Messaging.getUserMessage().getFromFirstPartyId(), ebms3Messaging.getUserMessage().getToFirstPartyId());
 
             LOG.debug("Ping message {}", testMessage);
@@ -138,5 +140,5 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         return responseMessage;
     }
 
-    protected abstract SOAPMessage processMessage(SecurityProfile securityProfile, String pmodeKey, SOAPMessage request, Ebms3Messaging messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
+    protected abstract SOAPMessage processMessage(SecurityProfile securityProfile, String pmodeKey, ProcessingType processingType, SOAPMessage request, Ebms3Messaging messaging) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
 }

@@ -3,6 +3,7 @@ package eu.domibus.core.ebms3.receiver.handler;
 import com.codahale.metrics.MetricRegistry;
 import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileProvider;
@@ -135,7 +136,7 @@ class IncomingUserMessageHandlerTest {
             soapRequestMessage.getProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
             result = pmodeKey;
 
-            userMessageHandlerService.handleNewUserMessage(withEqual(pmodeKey), withEqual(soapRequestMessage), withEqual(userMessage), null, null);
+            userMessageHandlerService.handleNewUserMessage(withEqual(pmodeKey), withEqual(ProcessingType.PUSH), withEqual(soapRequestMessage), withEqual(userMessage), null, null);
             result = soapResponseMessage;
         }};
 
@@ -158,7 +159,7 @@ class IncomingUserMessageHandlerTest {
         final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
 
         new Expectations() {{
-            userMessageHandlerService.handleNewUserMessage(withAny(pmodeKey), withAny(soapRequestMessage), withAny(userMessage), null, null);
+            userMessageHandlerService.handleNewUserMessage(withAny(pmodeKey), withAny(ProcessingType.PUSH), withAny(soapRequestMessage), withAny(userMessage), null, null);
             result = EbMS3ExceptionBuilder.getInstance().build();
         }};
 

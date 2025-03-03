@@ -296,7 +296,7 @@ public class UserMessageHandlerServiceImplTest {
             result = new SignalMessageResult();
         }};
 
-        userMessageHandlerService.handleNewUserMessage(pmodeKey, soapRequestMessage, userMessage, null, null);
+        userMessageHandlerService.handleNewUserMessage(pmodeKey, ProcessingType.PUSH, soapRequestMessage, userMessage, null, null);
 
         new Verifications() {{
             soapUtil.logMessage(soapRequestMessage);
@@ -329,12 +329,12 @@ public class UserMessageHandlerServiceImplTest {
             userMessage.getMessageId();
             result = "1234";
 
-            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, userMessage, null, null, "backEndName", null, (Runnable) any);
+            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, ProcessingType.PUSH, userMessage, null, null, "backEndName", null, (Runnable) any);
             result = "persist";
 
         }};
 
-        userMessageHandlerService.handleIncomingMessage(legConfiguration, pmodeKey, soapRequestMessage, userMessage, null, null, false, null);
+        userMessageHandlerService.handleIncomingMessage(legConfiguration, pmodeKey, ProcessingType.PUSH, soapRequestMessage, userMessage, null, null, false, null);
 
         new Verifications() {{
             soapUtil.logMessage(soapRequestMessage);
@@ -362,7 +362,7 @@ public class UserMessageHandlerServiceImplTest {
 
         }};
 
-        userMessageHandlerService.handleIncomingMessage(legConfiguration, pmodeKey, soapRequestMessage, userMessage, new Ebms3MessageFragmentType(), null, false, null);
+        userMessageHandlerService.handleIncomingMessage(legConfiguration, pmodeKey, ProcessingType.PUSH, soapRequestMessage, userMessage, new Ebms3MessageFragmentType(), null, false, null);
 
         new Verifications() {{
             soapUtil.logMessage(soapRequestMessage);
@@ -413,7 +413,7 @@ public class UserMessageHandlerServiceImplTest {
             result = new SignalMessageResult();
         }};
 
-        userMessageHandlerService.handleNewUserMessage(pmodeKey, soapRequestMessage, userMessage, null, null);
+        userMessageHandlerService.handleNewUserMessage(pmodeKey, ProcessingType.PUSH, soapRequestMessage, userMessage, null, null);
 
         new Verifications() {{
             soapUtil.logMessage(soapRequestMessage);
@@ -466,7 +466,7 @@ public class UserMessageHandlerServiceImplTest {
         pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
-            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, userMessage, null, null, "", null, () -> {
+            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, ProcessingType.PUSH, userMessage, null, null, "", null, () -> {
             });
             fail();
         } catch (Exception e) {
@@ -500,7 +500,7 @@ public class UserMessageHandlerServiceImplTest {
         pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
-            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, userMessage, null, null, "", null, () -> {
+            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, ProcessingType.PUSH, userMessage, null, null, "", null, () -> {
             });
             fail("Exception for compression failure expected!");
         } catch (EbMS3Exception e) {
@@ -631,11 +631,11 @@ public class UserMessageHandlerServiceImplTest {
             matchingBackendFilter.getBackendName();
             result = backendName;
 
-            userMessageHandlerService.persistReceivedSourceMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null);
+            userMessageHandlerService.persistReceivedSourceMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, null, backendName, userMessage, null, null);
             result = "persists";
         }};
 
-        userMessageHandlerService.handleIncomingSourceMessage(legConfiguration, pmodeKey, request, userMessage, null, messageExists);
+        userMessageHandlerService.handleIncomingSourceMessage(legConfiguration, pmodeKey, ProcessingType.PUSH, request, userMessage, null, messageExists);
 
         new Verifications() {{
 //            userMessage.setSourceMessage(true);
@@ -653,11 +653,11 @@ public class UserMessageHandlerServiceImplTest {
 
         new Expectations(userMessageHandlerService) {{
 
-            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, ebms3MessageFragmentType, backendName, userMessage, null, null, (Runnable) any);
+            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, ebms3MessageFragmentType, backendName, userMessage, null, null, (Runnable) any);
             result = "received";
         }};
 
-        userMessageHandlerService.persistReceivedSourceMessage(request, legConfiguration, pmodeKey, ebms3MessageFragmentType, backendName, userMessage, null, null);
+        userMessageHandlerService.persistReceivedSourceMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, ebms3MessageFragmentType, backendName, userMessage, null, null);
 
         new FullVerifications() {{
             userMessage.setSourceMessage(true);
@@ -683,7 +683,7 @@ public class UserMessageHandlerServiceImplTest {
         pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
-            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {
+            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, null, backendName, userMessage, null, null, () -> {
             });
             fail();
         } catch (EbMS3Exception e) {
@@ -728,7 +728,7 @@ public class UserMessageHandlerServiceImplTest {
         pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
-            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {
+            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, null, backendName, userMessage, null, null, () -> {
             });
             fail();
         } catch (EbMS3Exception e) {
@@ -778,7 +778,7 @@ public class UserMessageHandlerServiceImplTest {
         pModeProvider.getLegConfiguration(pmodeKey);
 
         try {
-            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, null, backendName, userMessage, null, null, () -> {
+            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, null, backendName, userMessage, null, null, () -> {
             });
             fail();
         } catch (EbMS3Exception e) {
@@ -1112,13 +1112,13 @@ public class UserMessageHandlerServiceImplTest {
 
         }};
 
-        userMessageHandlerService.handleNewSourceUserMessage(pmodeKey, request, userMessage, null);
+        userMessageHandlerService.handleNewSourceUserMessage(pmodeKey, ProcessingType.PUSH, request, userMessage, null);
 
         new FullVerifications() {{
             partInfoService.checkPartInfoCharset(userMessage, null);
             times = 1;
 
-            userMessageHandlerService.handleIncomingSourceMessage(legConfiguration, pmodeKey, request, userMessage, null, messageExists);
+            userMessageHandlerService.handleIncomingSourceMessage(legConfiguration, pmodeKey, ProcessingType.PUSH, request, userMessage, null, messageExists);
             times = 1;
             soapUtil.logMessage(request);
             messagePropertyValidator.validate(userMessage, MSHRole.RECEIVING);
