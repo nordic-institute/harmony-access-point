@@ -121,11 +121,10 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         LOG.info("Using PModeKey {}", pmodeKey);
 
         SecurityProfile securityProfile = securityProfileProvider.determineSecurityProfile(domainContextProvider.getCurrentDomain(), ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
-        LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
 
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         try {
-            responseMessage = processMessage(securityProfile, legConfiguration, pmodeKey, request, ebms3Messaging, testMessage);
+            responseMessage = processMessage(securityProfile, pmodeKey, request, ebms3Messaging, testMessage);
             LOG.businessInfo(Boolean.TRUE.equals(testMessage) ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,
                     ebms3Messaging.getUserMessage().getFromFirstPartyId(), ebms3Messaging.getUserMessage().getToFirstPartyId());
 
@@ -139,5 +138,5 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         return responseMessage;
     }
 
-    protected abstract SOAPMessage processMessage(SecurityProfile securityProfile, LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
+    protected abstract SOAPMessage processMessage(SecurityProfile securityProfile, String pmodeKey, SOAPMessage request, Ebms3Messaging messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
 }

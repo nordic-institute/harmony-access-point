@@ -22,11 +22,9 @@ public interface UserMessageHandlerService {
     /**
      * Handles incoming UserMessages
      *
-     * @param legConfiguration
      * @param pmodeKey
      * @param request
      * @param userMessage
-     * @param testMessage
      * @return
      * @throws EbMS3Exception
      * @throws TransformerException
@@ -34,15 +32,13 @@ public interface UserMessageHandlerService {
      * @throws JAXBException
      * @throws SOAPException
      */
-    SOAPMessage handleNewUserMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, UserMessage userMessage, Ebms3MessageFragmentType ebms3MessageFragmentType, List<PartInfo> partInfoList, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
+    SOAPMessage handleNewUserMessage(String pmodeKey, SOAPMessage request, UserMessage userMessage, Ebms3MessageFragmentType ebms3MessageFragmentType, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
 
     /**
      * Handles incoming source messages for SplitAndJoin
      *
-     * @param legConfiguration
      * @param pmodeKey
      * @param request
-     * @param testMessage
      * @return
      * @throws EbMS3Exception
      * @throws TransformerException
@@ -50,6 +46,6 @@ public interface UserMessageHandlerService {
      * @throws JAXBException
      * @throws SOAPException
      */
-    SOAPMessage handleNewSourceUserMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, UserMessage userMessage, List<PartInfo> partInfoList, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
+    SOAPMessage handleNewSourceUserMessage(String pmodeKey, SOAPMessage request, UserMessage userMessage, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
 
 }

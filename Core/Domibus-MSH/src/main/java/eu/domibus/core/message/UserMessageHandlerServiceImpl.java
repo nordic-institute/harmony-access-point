@@ -165,12 +165,17 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
     @Autowired
     protected MetricRegistry metricRegistry;
 
+    @Autowired
+    protected TestMessageValidator testMessageValidator;
+
     @Override
     @Timer(clazz = UserMessageHandlerServiceImpl.class, value = "handleNewUserMessage")
     @Counter(clazz = UserMessageHandlerServiceImpl.class, value = "handleNewUserMessage")
-    public SOAPMessage handleNewUserMessage(final LegConfiguration legConfiguration, String pmodeKey, final SOAPMessage request, final UserMessage userMessage, Ebms3MessageFragmentType ebms3MessageFragmentType, List<PartInfo> partInfoList, boolean testMessage) throws EbMS3Exception, TransformerException, IOException {
+    public SOAPMessage handleNewUserMessage(String pmodeKey, final SOAPMessage request, final UserMessage userMessage, Ebms3MessageFragmentType ebms3MessageFragmentType, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException {
         //check if the message is sent to the same Domibus instance
         final boolean selfSendingFlag = pModeProvider.checkSelfSending(pmodeKey);
+        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
+        LOG.debug("legConfiguration for received userMessage is [{}]", legConfiguration.getName());
 
         final SOAPMessage responseMessage = as4ReceiptService.generateReceipt(
                 request,
@@ -195,7 +200,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         }
 
         try {
-            handleIncomingMessage(legConfiguration, pmodeKey, request, userMessage, ebms3MessageFragmentType, partInfoList, false, testMessage, signalMessageResult);
+            handleIncomingMessage(legConfiguration, pmodeKey, request, userMessage, ebms3MessageFragmentType, partInfoList, false, signalMessageResult);
             return responseMessage;
         } catch (DataIntegrityViolationException e) {
             LOG.warn("Message is a duplicate", e);
@@ -225,11 +230,13 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
 
     @Transactional
     @Override
-    public SOAPMessage handleNewSourceUserMessage(final LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, UserMessage userMessage, List<PartInfo> partInfoList, boolean testMessage) throws EbMS3Exception, TransformerException, IOException {
+    public SOAPMessage handleNewSourceUserMessage(String pmodeKey, SOAPMessage request, UserMessage userMessage, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException {
+        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
+
         //check if the message is sent to the same Domibus instance
         final boolean messageExists = legConfiguration.getReceptionAwareness().getDuplicateDetection() && this.checkDuplicate(userMessage);
 
-        handleIncomingSourceMessage(legConfiguration, pmodeKey, request, userMessage, partInfoList, messageExists, testMessage);
+        handleIncomingSourceMessage(legConfiguration, pmodeKey, request, userMessage, partInfoList, messageExists);
 
         return null;
     }
@@ -240,8 +247,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
             final SOAPMessage request,
             final UserMessage userMessage,
             List<PartInfo> partInfoList,
-            boolean messageExists,
-            boolean testMessage) throws IOException, TransformerException, EbMS3Exception {
+            boolean messageExists) throws IOException, TransformerException, EbMS3Exception {
         soapUtil.logMessage(request);
 
         String messageId = userMessage.getMessageId();
@@ -255,6 +261,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         }
         LOG.debug("Handling incoming SourceMessage [{}]", messageId);
 
+        final boolean testMessage = testMessageValidator.checkTestMessage(userMessage);
         if (testMessage) {
             // ping messages are only stored and not notified to the plugins
             String messageInfoId = persistReceivedSourceMessage(request, legConfiguration, pmodeKey, null, null, userMessage, partInfoList, null);
@@ -289,7 +296,6 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
             Ebms3MessageFragmentType ebms3MessageFragmentType,
             List<PartInfo> partInfoList,
             boolean messageExists,
-            boolean testMessage,
             SignalMessageResult signalMessageResult)
             throws IOException, TransformerException, EbMS3Exception {
         soapUtil.logMessage(request);
