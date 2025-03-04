@@ -85,15 +85,12 @@
         <sonar.jacoco.remotePort>${jacocoRemotePort}</sonar.jacoco.remotePort>
         <sonar.jacoco.remoteAddress>${jacocoRemoteAddress}</sonar.jacoco.remoteAddress>
         <jacoco.append>true</jacoco.append>
-        <sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/Core/Domibus-aggregator/target/site/jacoco/jacoco.xml
-        </sonar.coverage.jacoco.xmlReportPaths>
-        <sonar.jacoco.itReportPath>${project.basedir}/../target/jacoco-it.exec</sonar.jacoco.itReportPath>
+        <sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/Core/Domibus-aggregator/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
 
         <plugin.sonar-maven-plugin.version>5.0.0.4389</plugin.sonar-maven-plugin.version>
         <sonar.binaries>target/classes</sonar.binaries>
         <!--suppress UnresolvedMavenProperty -->
         <sonar.jacoco.codeCoveragePath>${maven.multiModuleProjectDirectory}/target</sonar.jacoco.codeCoveragePath>
-        <sonar.jacoco.reportPath>jacoco-ut.exec</sonar.jacoco.reportPath>
         <sonar.scm.disabled>true</sonar.scm.disabled>
         <sonar.exclusions>
             **/target/**,
@@ -128,7 +125,7 @@
         <sonar.core.coveragePlugin>jacoco</sonar.core.coveragePlugin>
         <sonar.host.url>http://localhost:9000/sonar/</sonar.host.url>
         <sonar.language>java</sonar.language>
-        <sonar.ws.timeout>300</sonar.ws.timeout>
+        <sonar.scanner.socketTimeout>300</sonar.scanner.socketTimeout>
         <!-- downgrade JaCoCo due to condy(Dynamic class-file constants - introduced in Java 11) issue causing a JaCoCo conflict with JMockit on Java 11: https://github.com/jacoco/jacoco/issues/896 When JMockit-JaCoCo conflict issue is fixed, please upgrade both-->
         <jacoco.maven.plugin.version>0.8.12</jacoco.maven.plugin.version>
         <maven-surefire-plugin.version>3.2.5</maven-surefire-plugin.version>
