@@ -120,7 +120,7 @@ public class FSPluginPropertiesMetadataManagerImpl implements DomibusPropertyMet
                         // with fallback - domain like in ST and full domain in MT
                         new DomibusPropertyMetadataDTO(LOCATION, Type.URI, Module.FS_PLUGIN, Usage.DOMAIN, false),
                         new DomibusPropertyMetadataDTO(DOMAIN_ENABLED, Type.BOOLEAN, Module.FS_PLUGIN, true, Usage.DOMAIN, false, true, false, false),
-                        new DomibusPropertyMetadataDTO(DOMAINS_DISABLED, Type.BOOLEAN, Module.FS_PLUGIN, Usage.GLOBAL),
+                        new DomibusPropertyMetadataDTO(DOMAINS_DISABLED, Type.COMMA_SEPARATED_LIST, Module.FS_PLUGIN, Usage.GLOBAL),
                         new DomibusPropertyMetadataDTO(SEND_DELAY, Type.NUMERIC, Module.FS_PLUGIN, Usage.DOMAIN, true),
                         new DomibusPropertyMetadataDTO(PAYLOAD_SCHEDULE_THRESHOLD, Type.NUMERIC, Module.FS_PLUGIN, Usage.GLOBAL),
                         new DomibusPropertyMetadataDTO(SENT_ACTION, Module.FS_PLUGIN, Usage.DOMAIN, true),
