@@ -79,11 +79,19 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
         userMessageLog.setBackend(backendName);
         userMessageLog.setProcessingType(processingType);
 
-        if (processingType == null && MSHRole.valueOf(mshRole) == MSHRole.SENDING) {
-            if (MessageStatus.READY_TO_PULL != messageStatusEntity.getMessageStatus()) {
-                userMessageLog.setProcessingType(ProcessingType.PUSH);
+        if (processingType == null) {
+            // we expect to already have the correct processing type set at this point;
+            // if not, we'll set it now based on the message status
+            // (we can only do this for sending messages; but for receiving messages, the status is RECEIVED for both pull and push use cases)
+            if (MSHRole.valueOf(mshRole) == MSHRole.SENDING) {
+                if (MessageStatus.READY_TO_PULL != messageStatusEntity.getMessageStatus()) {
+                    userMessageLog.setProcessingType(ProcessingType.PUSH);
+                } else {
+                    userMessageLog.setProcessingType(ProcessingType.PULL);
+                }
+                LOG.warn("Processing type set to [{}] for message with role [{}] and status [{}]", userMessageLog.getProcessingType(), mshRole, messageStatus);
             } else {
-                userMessageLog.setProcessingType(ProcessingType.PULL);
+                LOG.warn("Processing type not set for message with role [{}] and status [{}]", mshRole, messageStatus);
             }
         }
 
