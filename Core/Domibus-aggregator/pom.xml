@@ -11,7 +11,7 @@
     <artifactId>Domibus-aggregator</artifactId>
 
     <name>Domibus MSH Aggregator</name>
-    <packaging>pom </packaging>
+    <packaging>pom</packaging>
 
     <dependencies>
         <dependency>

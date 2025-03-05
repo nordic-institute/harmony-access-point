@@ -1406,6 +1406,9 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${maven-surefire-plugin.version}</version>
+                    <configuration>
+                        <skipExec>${skipUT}</skipExec>
+                    </configuration>
                     <executions>
                         <execution>
                             <id>default-test</id>
