@@ -133,4 +133,13 @@ public interface DomibusPropertyExtService {
     void loadProperties(DomainDTO domain, String propertiesFilePath);
 
     void removeProperties(DomainDTO domain, String propertiesFilePath);
+
+    /**
+     * Looks up a comma-separated property value and returns a list of its individual values by splitting it using the
+     * comma (i.e. {@code ,}) delimiter.
+     *
+     * @param propertyName - the name of the CSV property
+     * @return a list of the individual values being part of the comma-separated value
+     */
+    List<String> getCommaSeparatedPropertyValues(String propertyName);
 }

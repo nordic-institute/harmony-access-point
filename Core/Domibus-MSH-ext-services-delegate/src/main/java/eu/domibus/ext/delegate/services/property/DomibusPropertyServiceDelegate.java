@@ -144,4 +144,10 @@ public class DomibusPropertyServiceDelegate implements DomibusPropertyExtService
         final Domain domibusDomain = domibusExtMapper.domainDTOToDomain(domain);
         domibusPropertyProvider.removeProperties(domibusDomain, propertiesFilePath);
     }
+
+    @Override
+    public List<String> getCommaSeparatedPropertyValues(String propertyName) {
+        return domibusPropertyProvider.getCommaSeparatedPropertyValues(propertyName);
+    }
+
 }
