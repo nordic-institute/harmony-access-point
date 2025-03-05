@@ -147,7 +147,7 @@ class UserMessageLogDefaultServiceTest {
             result = notificationStatusEntity;
         }};
 
-        userMessageLogDefaultService.save(new LegConfiguration(), userMessage, messageStatus, notificationStatus, mshRole, maxAttempts, backendName);
+        userMessageLogDefaultService.save(new LegConfiguration(), userMessage, messageStatus, notificationStatus, mshRole, ProcessingType.PUSH, maxAttempts, backendName);
 
         new Verifications() {{
             backendNotificationService.notifyOfMessageStatusChange(userMessage, withAny(new UserMessageLog()), SEND_ENQUEUED, withAny(new Timestamp(System.currentTimeMillis())), anyBoolean);
@@ -283,7 +283,7 @@ class UserMessageLogDefaultServiceTest {
             result = notifStatus;
         }};
 
-        userMessageLogDefaultService.save(new LegConfiguration(), userMessage, messageStatus, notificationStatus, mshRole, maxAttempts, backendName);
+        userMessageLogDefaultService.save(new LegConfiguration(), userMessage, messageStatus, notificationStatus, mshRole, ProcessingType.PUSH, maxAttempts, backendName);
 
         new Verifications() {{
 
