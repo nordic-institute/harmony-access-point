@@ -168,6 +168,7 @@
             <groupId>eu.domibus</groupId>
             <artifactId>domibus-MSH-weblogic-eu-login</artifactId>
             <version>${project.version}</version>
+            <type>war</type>
         </dependency>
         <dependency>
             <groupId>eu.domibus</groupId>
