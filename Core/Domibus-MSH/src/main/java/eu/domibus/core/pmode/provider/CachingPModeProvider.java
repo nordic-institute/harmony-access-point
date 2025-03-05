@@ -41,7 +41,6 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.annotation.Nullable;
 import javax.persistence.OptimisticLockException;
 import java.net.URI;
 import java.util.*;
@@ -1476,12 +1475,16 @@ public class CachingPModeProvider extends PModeProvider {
         return null;
     }
 
-    public List<Process> findMatchingProcesses(String initiatorParty, String serviceValue) {
+    public List<Process> findMatchingProcesses(String initiatorPartyId, String serviceValue) {
+        Party initiatorParty = getPartyByIdentifier(initiatorPartyId);
+        if (initiatorParty == null) {
+            throw new ConfigurationException("No matching party found with identifier: " + initiatorPartyId);
+        }
         List<Process> allProcs = doGetConfiguration().getBusinessProcesses().getProcesses();
         return allProcs.stream()
                 .filter(process -> process.getLegs().stream()
                         .anyMatch(legConfiguration -> equalsIgnoreCase(legConfiguration.getService().getValue(), serviceValue))
-                        && process.getInitiatorParties().stream().anyMatch(party -> party.getName().equals(initiatorParty)))
+                        && process.getInitiatorParties().stream().anyMatch(party -> party.getName().equals(initiatorParty.getName())))
                 .collect(Collectors.toList());
     }
 

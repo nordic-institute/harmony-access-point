@@ -276,7 +276,7 @@ public class TestService {
         return result;
     }
 
-    protected Submission createSubmission(String senderParty) throws IOException {
+    public Submission createSubmission(String senderPartyId) throws IOException {
         Resource testServiceFile = new ClassPathResource("messages/testservice/testservicemessage.json");
         String jsonStr = new String(IOUtils.toByteArray(testServiceFile.getInputStream()), StandardCharsets.UTF_8);
         ObjectMapper mapper = new ObjectMapper();
@@ -290,11 +290,11 @@ public class TestService {
         submission.addPayload(objPayload1);
 
         submission.getFromParties().clear();
-        submission.addFromParty(senderParty, pModeProvider.getPartyIdType(senderParty));
+        submission.addFromParty(senderPartyId, pModeProvider.getPartyIdType(senderPartyId));
 
         submission.setServiceType(pModeProvider.getServiceType(Ebms3Constants.TEST_SERVICE));
 
-        List<Process> processes = pModeProvider.findMatchingProcesses(senderParty, Ebms3Constants.TEST_SERVICE);
+        List<Process> processes = pModeProvider.findMatchingProcesses(senderPartyId, Ebms3Constants.TEST_SERVICE);
         if (processes.isEmpty()) {
             throw new TestServiceException("No process found for service [" + Ebms3Constants.TEST_SERVICE + "]");
         }
