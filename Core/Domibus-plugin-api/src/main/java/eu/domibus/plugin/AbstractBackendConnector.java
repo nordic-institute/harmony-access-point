@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static java.lang.String.valueOf;
@@ -340,6 +341,12 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
     }
 
     protected boolean doIsEnabled(String domainCode) {
+        //first check the domain property
+        String domainEnabled = getDomainEnabledPropertyValue(domainCode);
+        if (StringUtils.isNotBlank(domainEnabled)) {
+            LOG.info("Plugin [{}] enabled property on domain [{}] is set to [{}]", getName(), domainCode, domainEnabled);
+            return BooleanUtils.toBoolean(domainEnabled);
+        }
 
         // if not set, check the global disabled property
         List<String> disabledDomains = getDomainsDisabledPropertyValue();
@@ -350,14 +357,8 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
         }
 
         for (String domainExp : disabledDomains) {
-            if (domainCode.matches(domainExp)) {
+            if (domainCode.matches(domainExp.trim())) {
                 LOG.info("Plugin [{}] disabled on domain [{}] (disabled domains global property value expression [{}] matches domain code)", getName(), domainCode, domainExp);
-                //first check the domain property
-        String domainEnabled = getDomainEnabledPropertyValue(domainCode);
-        if (StringUtils.isNotBlank(domainEnabled)) {
-            LOG.info("Plugin [{}] enabled property on domain [{}] is set to [{}]", getName(), domainCode, domainEnabled);
-            return BooleanUtils.toBoolean(domainEnabled);
-        }
                 return false;
             }
         }
