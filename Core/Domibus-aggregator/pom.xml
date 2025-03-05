@@ -15,168 +15,169 @@
 
     <dependencies>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-api</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>Domibus-archive-client</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-configuration-spi</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-default-fs-plugin</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-default-jms-plugin</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-default-ws-plugin</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-default-ws-plugin-backend-ws-stubs</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-default-ws-plugin-backend-ws-test</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>Domibus-default-ws-plugin-client</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-default-ws-plugin-stubs</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-default-ws-plugin-stub-utils</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-ext-model</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-iam-spi</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-logging</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-MSH</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-angular</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-db</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-ext-services-delegate</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-jms-activemq</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-jms-spi</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-jms-spi-helper</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-jms-weblogic</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-MSH-spi</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-taskexecutor-tomcat</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-taskexecutor-weblogic</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-test</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-test-common</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-MSH-tomcat</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-MSH-weblogic</artifactId>
             <version>${project.version}</version>
+            <type>war</type>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-MSH-weblogic-common</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-MSH-weblogic-eu-login</artifactId>
             <version>${project.version}</version>
             <type>war</type>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-plugin-api</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>eu.domibus</groupId>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-ws-stubs</artifactId>
             <version>${project.version}</version>
         </dependency>
