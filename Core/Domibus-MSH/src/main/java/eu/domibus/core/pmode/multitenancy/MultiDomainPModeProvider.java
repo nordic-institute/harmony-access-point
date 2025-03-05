@@ -307,15 +307,10 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String getRole(String roleType, String serviceValue) {
-        return getCurrentPModeProvider().getRole(roleType, serviceValue);
+    public List<Process> findMatchingProcesses(String initiatorParty, String serviceValue) {
+        return getCurrentPModeProvider().findMatchingProcesses(initiatorParty, serviceValue);
     }
-
-    @Override
-    public Agreement getAgreementRef(String serviceValue) {
-        return getCurrentPModeProvider().getAgreementRef(serviceValue);
-    }
-
+    
     @Override
     public LegConfigurationPerMpc getAllLegConfigurations() {
         return getCurrentPModeProvider().getAllLegConfigurations();

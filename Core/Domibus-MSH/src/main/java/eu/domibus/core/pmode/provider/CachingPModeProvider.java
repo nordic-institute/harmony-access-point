@@ -51,7 +51,6 @@ import java.util.stream.Collectors;
 import static eu.domibus.api.ebms3.MessageExchangePattern.*;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static org.apache.commons.lang3.StringUtils.*;
-import static org.apache.commons.lang3.StringUtils.trimToEmpty;
 
 /**
  * @author Cosmin Baciu, Thomas Dussart, Ioana Dragusanu
@@ -1477,66 +1476,13 @@ public class CachingPModeProvider extends PModeProvider {
         return null;
     }
 
-    protected List<Process> getProcessFromService(String serviceValue) {
-        List<Process> result = new ArrayList<>();
-        for (Process process : doGetConfiguration().getBusinessProcesses().getProcesses()) {
-            for (LegConfiguration legConfiguration : process.getLegs()) {
-                if (equalsIgnoreCase(legConfiguration.getService().getValue(), serviceValue)) {
-                    result.add(process);
-                }
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Returns the initiator/responder role value of the first process found having the specified service value.
-     *
-     * @param roleType     the type of the role (either "initiator" or "responder")
-     * @param serviceValue the service value to match
-     * @return the role value
-     */
-    @Override
-    public String getRole(String roleType, String serviceValue) {
-        for (Process found : getProcessFromService(serviceValue)) {
-            String roleHandleProcess = getRoleHandleProcess(found, roleType);
-            if (roleHandleProcess != null) {
-                return roleHandleProcess;
-            }
-        }
-        return null;
-    }
-
-    @Nullable
-    private String getRoleHandleProcess(Process found, String roleType) {
-        for (Process process : doGetConfiguration().getBusinessProcesses().getProcesses()) {
-            if (equalsIgnoreCase(process.getName(), found.getName())) {
-                if (roleType.equalsIgnoreCase("initiator")) {
-                    return process.getInitiatorRole().getValue();
-                }
-                if (roleType.equalsIgnoreCase("responder")) {
-                    return process.getResponderRole().getValue();
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Returns the agreement ref of the first process found having the specified service value.
-     *
-     * @param serviceValue the service value to match
-     * @return the agreement value
-     */
-    @Override
-    public Agreement getAgreementRef(String serviceValue) {
-        for (Process found : getProcessFromService(serviceValue)) {
-            Agreement agreement = getAgreementRefHandleProcess(found);
-            if (agreement != null) {
-                return agreement;
-            }
-        }
-        return null;
+    public List<Process> findMatchingProcesses(String initiatorParty, String serviceValue) {
+        List<Process> allProcs = doGetConfiguration().getBusinessProcesses().getProcesses();
+        return allProcs.stream()
+                .filter(process -> process.getLegs().stream()
+                        .anyMatch(legConfiguration -> equalsIgnoreCase(legConfiguration.getService().getValue(), serviceValue))
+                        && process.getInitiatorParties().stream().anyMatch(party -> party.getName().equals(initiatorParty)))
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -1583,18 +1529,6 @@ public class CachingPModeProvider extends PModeProvider {
                 .filter(eh -> BooleanUtils.isTrue(eh.isDefault()))
                 .findFirst()
                 .orElse(null);
-    }
-
-    private Agreement getAgreementRefHandleProcess(Process found) {
-        for (Process process : doGetConfiguration().getBusinessProcesses().getProcesses()) {
-            if (equalsIgnoreCase(process.getName(), found.getName())) {
-                Agreement agreement = process.getAgreement();
-                if (agreement != null) {
-                    return agreement;
-                }
-            }
-        }
-        return null;
     }
 
     @Override

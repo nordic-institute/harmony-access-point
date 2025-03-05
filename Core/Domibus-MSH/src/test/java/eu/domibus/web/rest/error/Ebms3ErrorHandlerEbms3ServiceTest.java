@@ -36,7 +36,7 @@ public class Ebms3ErrorHandlerEbms3ServiceTest {
     @Test
     public void testCreateResponseWithStatus() {
         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
-        String errorMessage = "Error occurred";
+        String errorMessage = "Mock error occurred";
         Exception ex = new Exception(errorMessage);
         new Expectations() {{
             domibusPropertyProvider.getBooleanProperty("domibus.exceptions.rest.enable");
@@ -52,7 +52,7 @@ public class Ebms3ErrorHandlerEbms3ServiceTest {
 
     @Test
     public void testCreateResponse() {
-        String errorMessage = "Error occurred";
+        String errorMessage = "Mock error occurred";
         Exception ex = new Exception(errorMessage);
         new Expectations() {{
             domibusPropertyProvider.getBooleanProperty("domibus.exceptions.rest.enable");

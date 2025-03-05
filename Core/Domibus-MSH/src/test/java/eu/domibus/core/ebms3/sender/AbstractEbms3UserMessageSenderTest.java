@@ -333,7 +333,7 @@ public class AbstractEbms3UserMessageSenderTest {
 
         final ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.SEND_FAIL;
 
-        String attemptError = "OutOfMemory occurred while dispatching messages";
+        String attemptError = "OutOfMemory mock error occurred while dispatching messages";
         String finalRecipient = "0151:123";
         String receiverURL = "http://localhost";
 

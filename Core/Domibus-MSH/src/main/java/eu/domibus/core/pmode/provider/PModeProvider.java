@@ -23,7 +23,6 @@ import eu.domibus.common.model.configuration.*;
 import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
@@ -704,9 +703,7 @@ public abstract class PModeProvider {
 
     public abstract String getServiceType(String serviceValue);
 
-    public abstract String getRole(String roleType, String serviceValue);
-
-    public abstract Agreement getAgreementRef(String serviceValue);
+    public abstract List<Process> findMatchingProcesses(String initiatorParty, String serviceValue);
 
     public abstract LegConfigurationPerMpc getAllLegConfigurations();
 

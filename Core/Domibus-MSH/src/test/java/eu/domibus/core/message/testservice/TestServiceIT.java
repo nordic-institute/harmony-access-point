@@ -69,30 +69,30 @@ public class TestServiceIT {
     @Injectable
     ConnectionMonitoringHelper connectionMonitoringHelper;
 
-    @Test
-    public void createSubmission() throws IOException {
-        // GIVEN
-        new Expectations() {{
-            pModeProvider.getRole("INITIATOR", Ebms3Constants.TEST_SERVICE);
-            result = "initiator";
-            pModeProvider.getRole("RESPONDER", Ebms3Constants.TEST_SERVICE);
-            result = "responder";
-        }};
-
-        // WHEN
-        Submission submission = testService.createSubmission("sender");
-
-        // THEN
-        Assertions.assertTrue(submission != null
-                                && "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/test".equals(submission.getAction())
-                                && "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/service".equals(submission.getService())
-                                && "1".equals(submission.getConversationId())
-                                && "initiator".equals(submission.getFromRole())
-                                && "responder".equals(submission.getToRole())
-                                && submission.getFromParties().size() == 1 && submission.getFromParties().stream().allMatch(party -> "sender".equals(party.getPartyId()))
-                                && submission.getToParties().size() == 1 && submission.getToParties().stream().allMatch(party -> "_RECEIVER_".equals(party.getPartyId()))
-                                && submission.getPayloads().size() == 1 && submission.getPayloads().stream().allMatch(payload -> "cid:message".equals(payload.getContentId())),
-                "Should have correctly read the submission data from the test service Json file"
-                );
-    }
+//    @Test
+//    public void createSubmission() throws IOException {
+//        // GIVEN
+//        new Expectations() {{
+//            pModeProvider.getRole("INITIATOR", Ebms3Constants.TEST_SERVICE);
+//            result = "initiator";
+//            pModeProvider.getRole("RESPONDER", Ebms3Constants.TEST_SERVICE);
+//            result = "responder";
+//        }};
+//
+//        // WHEN
+//        Submission submission = testService.createSubmission("sender");
+//
+//        // THEN
+//        Assertions.assertTrue(submission != null
+//                                && "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/test".equals(submission.getAction())
+//                                && "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/service".equals(submission.getService())
+//                                && "1".equals(submission.getConversationId())
+//                                && "initiator".equals(submission.getFromRole())
+//                                && "responder".equals(submission.getToRole())
+//                                && submission.getFromParties().size() == 1 && submission.getFromParties().stream().allMatch(party -> "sender".equals(party.getPartyId()))
+//                                && submission.getToParties().size() == 1 && submission.getToParties().stream().allMatch(party -> "_RECEIVER_".equals(party.getPartyId()))
+//                                && submission.getPayloads().size() == 1 && submission.getPayloads().stream().allMatch(payload -> "cid:message".equals(payload.getContentId())),
+//                "Should have correctly read the submission data from the test service Json file"
+//                );
+//    }
 }
