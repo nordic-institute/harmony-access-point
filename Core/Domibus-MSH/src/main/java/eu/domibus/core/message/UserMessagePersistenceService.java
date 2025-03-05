@@ -49,7 +49,8 @@ public class UserMessagePersistenceService {
     }
 
     @Transactional
-    public void saveIncomingMessage(LegConfiguration legConfiguration, UserMessage userMessage, List<PartInfo> partInfoList, NotificationStatus notificationStatus, String backendName,
+    public void saveIncomingMessage(LegConfiguration legConfiguration, UserMessage userMessage, ProcessingType processingType,
+                                    List<PartInfo> partInfoList, NotificationStatus notificationStatus, String backendName,
                                     UserMessageRaw userMessageRaw, SignalMessageResult signalMessageResult, Runnable notifyBackend) {
         messagingService.saveUserMessageAndPayloads(userMessage, partInfoList);
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
@@ -60,6 +61,7 @@ public class UserMessagePersistenceService {
                 MessageStatus.RECEIVED.toString(),
                 notificationStatus.toString(),
                 MSHRole.RECEIVING.toString(),
+                processingType,
                 0,
                 backendName);
         userMessageRaw.setUserMessage(userMessage);

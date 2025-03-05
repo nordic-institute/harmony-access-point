@@ -231,6 +231,9 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                 final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatus(userMessageExchangeConfiguration, submission.getProcessingType());
                 messageStatus = messageStatusEntity.getMessageStatus();
             }
+            // TODO: EDELIVERY-12876 - userMessageExchangeConfiguration will already have the processingType
+            eu.domibus.api.model.ProcessingType processingType = messageStatus == MessageStatus.READY_TO_PULL?eu.domibus.api.model.ProcessingType.PULL:eu.domibus.api.model.ProcessingType.PUSH;
+
             String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
             if (to == null) {
                 //TODO validation should not return a business value
@@ -264,9 +267,9 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             userMessage.setTestMessage(testMessage);
 
             if (splitAndJoin) {
-                saveSplitAndJoinMessage(backendName, messageId, userMessage, partInfos, messageStatus, pModeKey, legConfiguration);
+                saveSplitAndJoinMessage(backendName, messageId, userMessage, partInfos, messageStatus, pModeKey, processingType, legConfiguration);
             } else {
-                saveMessage(backendName, messageId, userMessage, partInfos, messageStatus, pModeKey, legConfiguration);
+                saveMessage(backendName, messageId, userMessage, partInfos, messageStatus, pModeKey, processingType, legConfiguration);
             }
             LOG.info("Message with id: [{}] submitted", messageId);
 
@@ -358,10 +361,10 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             fillMpc(userMessage, legConfiguration, to);
 
             saveMessageFragment(userMessage, messageFragmentEntity, backendName, messageId, partInfos, legConfiguration);
-            MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForPush();
+            MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForPush(); // SEND_ENQUEUED
             final UserMessageLog userMessageLog = userMessageLogService.save(legConfiguration, userMessage, messageStatus.getMessageStatus().toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
-                    MSHRole.SENDING.toString(), messageSubmitterHelper.getMaxAttempts(legConfiguration),
-                    backendName);
+                    MSHRole.SENDING.toString(), eu.domibus.api.model.ProcessingType.PUSH,
+                    messageSubmitterHelper.getMaxAttempts(legConfiguration), backendName);
             messageSubmitterHelper.prepareForPushOrPull(userMessage, userMessageLog, pModeKey, messageStatus.getMessageStatus());
 
             LOG.info("Message fragment submitted");
@@ -396,11 +399,11 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-    private void saveSplitAndJoinMessage(String backendName, String messageId, UserMessage userMessage, List<PartInfo> partInfos, MessageStatus messageStatus, String pModeKey, LegConfiguration legConfiguration) throws EbMS3Exception {
+    private void saveSplitAndJoinMessage(String backendName, String messageId, UserMessage userMessage, List<PartInfo> partInfos, MessageStatus messageStatus, String pModeKey, eu.domibus.api.model.ProcessingType processingType, LegConfiguration legConfiguration) throws EbMS3Exception {
         try {
             //we save first the UserMessage and the payloads; the payloads are saved on disk asynchronously in a different thread
             //we update the PartInfo size and encryption fields after the payloads are saved on disk
-            messageSubmitterHelper.persistSentMessage(userMessage, messageStatus, partInfos, pModeKey, legConfiguration, backendName);
+            messageSubmitterHelper.persistSentMessage(userMessage, messageStatus, partInfos, pModeKey, processingType, legConfiguration, backendName);
             messagingService.storeMessagePayloads(userMessage, partInfos, MSHRole.SENDING, legConfiguration, backendName);
         } catch (CompressionException exc) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE, messageId);
@@ -430,11 +433,11 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-    private void saveMessage(String backendName, String messageId, UserMessage userMessage, List<PartInfo> partInfos, MessageStatus messageStatus, String pModeKey, LegConfiguration legConfiguration) throws EbMS3Exception {
+    private void saveMessage(String backendName, String messageId, UserMessage userMessage, List<PartInfo> partInfos, MessageStatus messageStatus, String pModeKey, eu.domibus.api.model.ProcessingType processingType, LegConfiguration legConfiguration) throws EbMS3Exception {
         try {
             //we save first the payloads so that the payload size and the encryption fields are set before saving
             messagingService.storeMessagePayloads(userMessage, partInfos, MSHRole.SENDING, legConfiguration, backendName);
-            messageSubmitterHelper.persistSentMessage(userMessage, messageStatus, partInfos, pModeKey, legConfiguration, backendName);
+            messageSubmitterHelper.persistSentMessage(userMessage, messageStatus, partInfos, pModeKey, processingType, legConfiguration, backendName);
         } catch (CompressionException exc) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE, messageId);
             throw EbMS3ExceptionBuilder.getInstance()

@@ -51,13 +51,12 @@ public class MessageSubmitterHelper {
     @Transactional
     @Timer(clazz = MessageSubmitterHelper.class, value = "persistSentMessage")
     @Counter(clazz = MessageSubmitterHelper.class, value = "persistSentMessage")
-    public void persistSentMessage(UserMessage userMessage, MessageStatus messageStatus, List<PartInfo> partInfos, String pModeKey, LegConfiguration legConfiguration, final String backendName) {
+    public void persistSentMessage(UserMessage userMessage, MessageStatus messageStatus, List<PartInfo> partInfos, String pModeKey, ProcessingType processingType, LegConfiguration legConfiguration, final String backendName) {
         messagingService.saveUserMessageAndPayloads(userMessage, partInfos);
 
         final boolean sourceMessage = userMessage.isSourceMessage();
         final UserMessageLog userMessageLog = userMessageLogService.save(legConfiguration, userMessage, messageStatus.toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
-                MSHRole.SENDING.toString(), getMaxAttempts(legConfiguration),
-                backendName);
+                MSHRole.SENDING.toString(), processingType, getMaxAttempts(legConfiguration), backendName);
         if (!sourceMessage) {
             prepareForPushOrPull(userMessage, userMessageLog, pModeKey, messageStatus);
         }
