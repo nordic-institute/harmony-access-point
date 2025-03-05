@@ -407,9 +407,9 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
         return value;
     }
 
-    private List<String>  getDomainsDisabledPropertyValue() {
+    private List<String> getDomainsDisabledPropertyValue() {
         String propertyName = getDomainsDisabledPropertyName();
-        List<String>  values = domibusPropertyExtService.getCommaSeparatedPropertyValues(propertyName);
+        List<String> values = domibusPropertyExtService.getCommaSeparatedPropertyValues(propertyName);
         LOG.info("Checking domibus property manager: reading global property [{}]=[{}] to see if the plugin is disabled.", propertyName, values);
         return values;
     }
