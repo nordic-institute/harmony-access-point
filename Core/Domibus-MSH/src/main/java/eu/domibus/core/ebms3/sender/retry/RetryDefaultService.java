@@ -113,7 +113,7 @@ public class RetryDefaultService implements RetryService {
     public List<Long> getMessagesNotAlreadyScheduled() {
         List<Long> result = new ArrayList<>();
 
-        int maxRetryTimeout = getMaxRetryTimeout();
+        int maxRetryTimeout = pModeProvider.getMaxRetryTimeout();
         int retryTimeoutDelay = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MSH_RETRY_TIMEOUT_DELAY);
 
         LOG.trace("maxRetryTimeout [{}] retryTimeoutDelay [{}]", maxRetryTimeout, retryTimeoutDelay);
@@ -168,23 +168,6 @@ public class RetryDefaultService implements RetryService {
         for (MessagingLock deletedLock : deletedLocks) {
             pullMessageService.deleteInNewTransaction(deletedLock.getMessageId());
         }
-    }
-
-    protected int getMaxRetryTimeout() {
-        final LegConfigurationPerMpc legConfigurationPerMpc = pModeProvider.getAllLegConfigurations();
-        int maxRetry = -1;
-        List<LegConfiguration> legConfigurations = new ArrayList<>();
-        legConfigurationPerMpc.entrySet().stream().forEach(r -> legConfigurations.addAll(r.getValue()));
-
-        for(LegConfiguration legConfiguration : legConfigurations) {
-            int retryTimeout = legConfiguration.getReceptionAwareness().getRetryTimeout();
-            if(maxRetry < retryTimeout) {
-                maxRetry = retryTimeout;
-            }
-        }
-
-        LOG.debug("Got max retryTimeout [{}]", maxRetry);
-        return maxRetry;
     }
 
     public long createMaxEntityId(int delay) {
