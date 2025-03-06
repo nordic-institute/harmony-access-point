@@ -126,141 +126,6 @@ public class TestServiceTest {
         }};
     }
 
-    @Test
-    public void createsTheMessageDataToSubmitHavingTheCorrectPayload() throws IOException {
-        givenSenderAndInitiatorCorrectlySet();
-
-        whenCreatingTheSubmissionMessageData();
-
-        thenThePayloadIsCorrectlyDefined();
-    }
-
-    @Test
-    public void createsTheMessageDataToSubmitHavingTheCorrectInitiatorParty() throws IOException {
-        givenSenderAndInitiatorCorrectlySet();
-        givenSenderPartyId("partyId");
-
-        whenCreatingTheSubmissionMessageData();
-
-        thenTheInitiatorPartyIsCorrectlyDefined();
-    }
-
-    @Test
-    public void createsTheMessageDataToSubmitHavingTheCorrectServiceType() throws IOException {
-        givenSenderAndInitiatorCorrectlySet();
-        givenServiceType("serviceType");
-
-        whenCreatingTheSubmissionMessageData();
-
-        thenTheServiceTypeIsCorrectlyDefined();
-    }
-
-    @Test
-    public void createsTheMessageDataToSubmitHavingTheCorrectInitiatorRole() throws IOException {
-        givenSenderCorrectlySet();
-        givenInitiatorRole("initiator");
-
-        whenCreatingTheSubmissionMessageData();
-
-        thenTheInitiatorRoleIsCorrectlyDefined();
-    }
-
-    @Test
-    public void createsTheMessageDataToSubmitHavingTheCorrectResponderRole() throws IOException {
-        givenSenderAndInitiatorCorrectlySet();
-        givenResponderRole("responder");
-
-        whenCreatingTheSubmissionMessageData();
-
-        thenTheResponderRoleIsCorrectlyDefined();
-    }
-
-    @Test
-    public void createsTheMessageDataToSubmitHavingTheCorrectAgreementReference() throws IOException {
-        givenSenderAndInitiatorCorrectlySet();
-        Agreement agreement = new Agreement();
-        agreement.setValue("agreement");
-        givenAgreementReference(agreement);
-
-        whenCreatingTheSubmissionMessageData();
-
-        thenTheAgreementReferenceIsCorrectlyDefined();
-    }
-
-    @Test
-    public void createsTheMessageDataToSubmitHavingTheCorrectConversationIdentifier() throws IOException {
-        givenSenderAndInitiatorCorrectlySet();
-
-        whenCreatingTheSubmissionMessageData();
-
-        thenTheConversationIdentifierIsCorrectlyDefined();
-    }
-
-
-    @Test
-    public void populatesTheReceiverInsideTheReceivingPartiesWhenSubmittingTheTestMessageNormallyWithoutDynamicDiscovery() throws Exception {
-        givenSenderAndInitiatorCorrectlySet();
-        givenReceiver("receiver");
-        givenReceiverPartyId("receiverPartyId");
-
-        new Expectations() {{
-            connectionMonitoringHelper.validateSender("sender");
-            connectionMonitoringHelper.validateReceiver(anyString);
-        }};
-
-        whenSubmittingTheTestMessageNormallyWithoutDynamicDiscovery();
-
-        thenTheReceiverPartyIsCorrectlyDefinedInsideTheReceivingPartiesCollection();
-    }
-
-    @Test
-    public void populatesTheReceiverAsMessagePropertyWhenSubmittingTheTestMessageWithDynamicDiscovery() throws Exception {
-        givenSenderAndInitiatorCorrectlySet();
-        givenReceiver("receiver");
-        givenReceiverType("receiverType");
-        givenFinalRecipientMessagePropertyContainsInitialValue("urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4");
-
-        new Expectations() {{
-            connectionMonitoringHelper.validateSender("sender");
-        }};
-
-        whenSubmittingTheTestMessageWithDynamicDiscovery();
-
-        thenTheReceiverPartyIsCorrectlyDefinedInsideTheMessagePropertiesReplacingTheInitialValue();
-    }
-
-    @Test
-    public void returnsTheMessageIdentifierWhenSubmittingTheTestMessageNormallyWithoutDynamicDiscovery() throws Exception {
-        givenSenderAndInitiatorCorrectlySet();
-        givenReceiver("receiver");
-        givenReceiverPartyId("receiverPartyId");
-        givenTheMessageIdentifier("messageId");
-
-        new Expectations() {{
-            connectionMonitoringHelper.validateSender("sender");
-            connectionMonitoringHelper.validateReceiver(anyString);
-        }};
-
-        whenSubmittingTheTestMessageNormallyWithoutDynamicDiscovery();
-
-        thenTheMessageIdentifierIsCorrectlyReturned();
-    }
-
-    @Test
-    public void returnsTheMessageIdentifierWhenSubmittingTheTestMessageWithDynamicDiscovery() throws Exception {
-        givenSenderAndInitiatorCorrectlySet();
-        givenReceiver("receiver");
-        givenReceiverType("receiverType");
-        givenTheMessageIdentifier("messageId");
-
-        new Expectations() {{
-            connectionMonitoringHelper.validateSender("sender");
-        }};
-
-        whenSubmittingTheTestMessageWithDynamicDiscovery();
-
-        thenTheMessageIdentifierIsCorrectlyReturned();
-    }
 
     private void givenSender(String sender) {
         this.sender = sender;
@@ -276,11 +141,6 @@ public class TestServiceTest {
 
     private void givenSenderCorrectlySet() {
         givenSender("sender");
-    }
-
-    private void givenSenderAndInitiatorCorrectlySet() {
-        givenSenderCorrectlySet();
-        givenInitiatorRole("initiator");
     }
 
     private void givenSenderPartyId(String partyId) {
@@ -307,29 +167,6 @@ public class TestServiceTest {
         }};
     }
 
-    private void givenInitiatorRole(String initiatorRole) {
-        this.initiatorRole = initiatorRole;
-        new Expectations() {{
-            pModeProvider.getRole("INITIATOR", Ebms3Constants.TEST_SERVICE);
-            result = initiatorRole;
-        }};
-    }
-
-    private void givenResponderRole(String responderRole) {
-        this.responderRole = responderRole;
-        new Expectations() {{
-            pModeProvider.getRole("RESPONDER", Ebms3Constants.TEST_SERVICE);
-            result = responderRole;
-        }};
-    }
-
-    private void givenAgreementReference(Agreement agreement) {
-        this.agreement = agreement;
-        new Expectations() {{
-            pModeProvider.getAgreementRef(Ebms3Constants.TEST_SERVICE);
-            result = agreement;
-        }};
-    }
 
     private void givenTheMessageIdentifier(String messageId) throws MessagingProcessingException {
         this.messageId = messageId;

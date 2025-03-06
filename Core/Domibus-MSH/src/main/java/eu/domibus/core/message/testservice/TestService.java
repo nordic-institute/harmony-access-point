@@ -7,6 +7,7 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.common.model.configuration.Agreement;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.common.model.configuration.Process;
 import eu.domibus.core.error.ErrorLogEntry;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.UserMessageDao;
@@ -275,7 +276,7 @@ public class TestService {
         return result;
     }
 
-    protected Submission createSubmission(String sender) throws IOException {
+    public Submission createSubmission(String senderPartyId) throws IOException {
         Resource testServiceFile = new ClassPathResource("messages/testservice/testservicemessage.json");
         String jsonStr = new String(IOUtils.toByteArray(testServiceFile.getInputStream()), StandardCharsets.UTF_8);
         ObjectMapper mapper = new ObjectMapper();
@@ -288,27 +289,30 @@ public class TestService {
         Submission.Payload objPayload1 = new Submission.Payload("cid:message", payLoadDataHandler, listTypedProperty, false, null, null);
         submission.addPayload(objPayload1);
 
-        // Set Sender
         submission.getFromParties().clear();
-        submission.addFromParty(sender, pModeProvider.getPartyIdType(sender));
+        submission.addFromParty(senderPartyId, pModeProvider.getPartyIdType(senderPartyId));
 
-        // Set ServiceType
         submission.setServiceType(pModeProvider.getServiceType(Ebms3Constants.TEST_SERVICE));
 
-        // Set From Role
-        submission.setFromRole(pModeProvider.getRole("INITIATOR", Ebms3Constants.TEST_SERVICE));
+        List<Process> processes = pModeProvider.findMatchingProcesses(senderPartyId, Ebms3Constants.TEST_SERVICE);
+        if (processes.isEmpty()) {
+            throw new TestServiceException("No suitable process found for service [" + Ebms3Constants.TEST_SERVICE + "]");
+        }
+        if (processes.size() > 1) {
+            LOG.info("More than one process found for service [{}]: [{}]. Using the first one", Ebms3Constants.TEST_SERVICE,
+                    processes.stream().map(Process::getName).collect(Collectors.joining(", ")));
+        }
+        Process process = processes.get(0);
 
-        // Set To Role
-        submission.setToRole(pModeProvider.getRole("RESPONDER", Ebms3Constants.TEST_SERVICE));
+        submission.setFromRole(process.getInitiatorRole().getValue());
+        submission.setToRole(process.getResponderRole().getValue());
 
-        // Set Agreement Ref
-        Agreement agreementRef = pModeProvider.getAgreementRef(Ebms3Constants.TEST_SERVICE);
+        Agreement agreementRef = process.getAgreement();
         if (agreementRef != null) {
             submission.setAgreementRef(agreementRef.getValue());
             submission.setAgreementRefType(agreementRef.getType());
         }
 
-        // Set Conversation Id
         // As the eb:ConversationId element is required it must always have a value.
         // If no value is included in the 301 submission of the business document to the Access Point,
         // the Access Point MUST set the value of 302 eb:ConversationId to “1” as specified in section 4.3 of [ebMS3CORE].
