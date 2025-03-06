@@ -33,7 +33,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ProcessingType;
-import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -1234,7 +1234,7 @@ public class CachingPModeProvider extends PModeProvider {
     public boolean hasLegWithSplittingConfiguration() {
         final BusinessProcesses businessProcesses = doGetConfiguration().getBusinessProcesses();
         final Set<eu.domibus.common.model.configuration.LegConfiguration> legConfigurations = businessProcesses.getLegConfigurations();
-        if (org.apache.commons.collections4.CollectionUtils.isEmpty(legConfigurations)) {
+        if (CollectionUtils.isEmpty(legConfigurations)) {
             LOG.debug("No splitting configuration found: no legs found");
             return false;
         }
