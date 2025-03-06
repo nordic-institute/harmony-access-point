@@ -296,7 +296,7 @@ public class TestService {
 
         List<Process> processes = pModeProvider.findMatchingProcesses(senderPartyId, Ebms3Constants.TEST_SERVICE);
         if (processes.isEmpty()) {
-            throw new TestServiceException("No process found for service [" + Ebms3Constants.TEST_SERVICE + "]");
+            throw new TestServiceException("No suitable process found for service [" + Ebms3Constants.TEST_SERVICE + "]");
         }
         if (processes.size() > 1) {
             LOG.info("More than one process found for service [{}]: [{}]. Using the first one", Ebms3Constants.TEST_SERVICE,

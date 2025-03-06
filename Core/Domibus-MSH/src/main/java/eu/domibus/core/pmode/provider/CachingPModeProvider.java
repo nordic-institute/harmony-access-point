@@ -1481,10 +1481,9 @@ public class CachingPModeProvider extends PModeProvider {
             throw new ConfigurationException("No matching party found with identifier: " + initiatorPartyId);
         }
         List<Process> allProcs = doGetConfiguration().getBusinessProcesses().getProcesses();
-        return allProcs.stream()
-                .filter(process -> process.getLegs().stream()
-                        .anyMatch(legConfiguration -> equalsIgnoreCase(legConfiguration.getService().getValue(), serviceValue))
-                        && process.getInitiatorParties().stream().anyMatch(party -> party.getName().equals(initiatorParty.getName())))
+        return allProcs.stream().filter(process ->
+                        process.getLegs().stream().anyMatch(legConfiguration -> equalsIgnoreCase(legConfiguration.getService().getValue(), serviceValue))
+                                && process.getInitiatorParties().stream().anyMatch(party -> equalsIgnoreCase(party.getName(), initiatorParty.getName())))
                 .collect(Collectors.toList());
     }
 
