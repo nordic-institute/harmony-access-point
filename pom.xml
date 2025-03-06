@@ -1413,6 +1413,7 @@
                         <execution>
                             <id>default-test</id>
                             <configuration>
+                                <!--Always run the tests in the same order for consistency of test results-->
                                 <runOrder>alphabetical</runOrder>
                                 <!--suppress UnresolvedMavenProperty -->
                                 <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${maven.test.argLine} ${argLine}</argLine>
@@ -1428,6 +1429,7 @@
                     <artifactId>maven-failsafe-plugin</artifactId>
                     <version>${maven-failsafe-plugin.version}</version>
                     <configuration>
+                        <!--Always run the tests in the same order for consistency of test results-->
                         <runOrder>alphabetical</runOrder>
                         <argLine>${maven.test.argLine} @{argLine}</argLine>
                         <includes>
@@ -1547,7 +1549,7 @@
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <configuration>
                     <formats>
-                        <!-- Eclipse uses exec files, SonarQube uses xml reports -->
+                        <!-- New SonarQube versions only accept xml reports, the exec files are only used by the jacoco plugin -->
                         <format>XML</format>
                         <format>HTML</format>
                     </formats>
@@ -2029,7 +2031,7 @@
                 </plugins>
             </build>
         </profile>
-        <profile>       <!--keep last-->
+        <profile>
             <id>aggregator</id>
             <modules>
                 <module>Core/Domibus-aggregator</module>
