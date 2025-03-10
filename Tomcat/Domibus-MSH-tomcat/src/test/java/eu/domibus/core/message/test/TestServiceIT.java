@@ -1,15 +1,18 @@
 package eu.domibus.core.message.test;
 
 import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.core.message.dictionary.PartyIdDao;
 import eu.domibus.core.message.testservice.TestService;
 import eu.domibus.core.message.testservice.TestServiceException;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
+import eu.domibus.plugin.Submission;
 import eu.domibus.web.rest.ro.TestServiceMessageInfoRO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.util.Assert;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -26,14 +29,10 @@ public class TestServiceIT extends AbstractTomcatTestIT {
     @Autowired
     PartyIdDao partyIdDao;
 
-    @BeforeEach
-    public void before() throws XmlProcessingException, IOException, SQLException {
-//        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
-        uploadPMode();
-    }
-
     @Test
-    public void submitTest() throws MessagingProcessingException, IOException, SQLException {
+    public void submitTest() throws MessagingProcessingException, IOException {
+
+        uploadPMode();
 
         String pModePartyType = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
         String anotherPartyType = "urn:oasis:names:tc:ebcore:partyid-type:eudamed";
@@ -57,5 +56,22 @@ public class TestServiceIT extends AbstractTomcatTestIT {
         uploadPMode(SERVICE_PORT, toReplace);
 
         assertThrows(TestServiceException.class, () -> testService.getLastTestSentWithErrors(senderParty, receiverParty));
+    }
+
+    @Test
+    public void createSubmission() throws MessagingProcessingException, IOException {
+        uploadPMode(null, "dataset/pmode/PMode_testService.xml", null);
+
+        Submission submission = testService.createSubmission("sti-taxud");
+
+        Assert.notNull(submission, "Submission is null");
+        assertEquals("sti-taxud", submission.getFromParties().iterator().next().getPartyId());
+        assertEquals("Customs", submission.getFromRole());
+        assertEquals("Trader", submission.getToRole());
+        assertEquals("EU-ICS2-TI-V1.0", submission.getAgreementRef());
+        assertEquals("ics2-interface-version", submission.getAgreementRefType());
+        assertEquals(Ebms3Constants.TEST_SERVICE, submission.getService());
+
+        uploadPMode();
     }
 }

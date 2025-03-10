@@ -8,6 +8,7 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartInfo;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -224,17 +225,15 @@ public class PullMessageSender {
 
     protected void handleResponse(final SOAPMessage response, UserMessage userMessage, List<PartInfo> partInfos) throws TransformerException, SOAPException, IOException, JAXBException, EbMS3Exception {
         LOG.trace("handle message");
-        Boolean testMessage = testMessageValidator.checkTestMessage(userMessage);
 
         // Find legConfiguration for the received UserMessage
         MessageExchangeConfiguration userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, true);
         String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
         LOG.debug("pModeKey for received userMessage is [{}]", pModeKey);
 
-        LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-        LOG.debug("legConfiguration for received userMessage is [{}]", legConfiguration.getName());
-        userMessageHandlerService.handleNewUserMessage(legConfiguration, pModeKey, response, userMessage, null, partInfos, testMessage);
+        userMessageHandlerService.handleNewUserMessage(pModeKey, ProcessingType.PULL, response, userMessage, null, partInfos);
 
+        Boolean testMessage = testMessageValidator.checkTestMessage(userMessage);
         LOG.businessInfo(testMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,
                 userMessage.getPartyInfo().getFromParty(), userMessage.getPartyInfo().getToParty());
 

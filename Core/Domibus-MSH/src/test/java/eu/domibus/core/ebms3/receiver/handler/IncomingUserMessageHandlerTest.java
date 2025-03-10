@@ -3,6 +3,7 @@ package eu.domibus.core.ebms3.receiver.handler;
 import com.codahale.metrics.MetricRegistry;
 import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileProvider;
@@ -127,7 +128,6 @@ class IncomingUserMessageHandlerTest {
      */
     @Test
     void testInvoke_tc1Process_HappyFlow(@Injectable Ebms3MessagingWithSecurityProfileMetadata messaging,
-                                         @Injectable LegConfiguration legConfiguration,
                                          @Injectable final UserMessage userMessage) throws Exception {
 
         final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
@@ -136,7 +136,7 @@ class IncomingUserMessageHandlerTest {
             soapRequestMessage.getProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
             result = pmodeKey;
 
-            userMessageHandlerService.handleNewUserMessage(legConfiguration, withEqual(pmodeKey), withEqual(soapRequestMessage), withEqual(userMessage), null, null, false);
+            userMessageHandlerService.handleNewUserMessage(withEqual(pmodeKey), withEqual(ProcessingType.PUSH), withEqual(soapRequestMessage), withEqual(userMessage), null, null);
             result = soapResponseMessage;
         }};
 
@@ -153,14 +153,13 @@ class IncomingUserMessageHandlerTest {
      * Unit testing with actual data.
      */
     @Test
-    void testInvoke_ErrorInNotifyingIncomingMessage(@Injectable final LegConfiguration legConfiguration,
-                                                    @Injectable final Ebms3MessagingWithSecurityProfileMetadata messaging,
+    void testInvoke_ErrorInNotifyingIncomingMessage(@Injectable final Ebms3MessagingWithSecurityProfileMetadata messaging,
                                                     @Injectable final UserMessage userMessage) throws EbMS3Exception, JAXBException, SOAPException, IOException, TransformerException {
 
         final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
 
         new Expectations() {{
-            userMessageHandlerService.handleNewUserMessage(legConfiguration, withAny(pmodeKey), withAny(soapRequestMessage), withAny(userMessage), null, null, false);
+            userMessageHandlerService.handleNewUserMessage(withAny(pmodeKey), withAny(ProcessingType.PUSH), withAny(soapRequestMessage), withAny(userMessage), null, null);
             result = EbMS3ExceptionBuilder.getInstance().build();
         }};
 
