@@ -208,9 +208,9 @@ public class UserAlertsServiceImplTest {
     public void testSendPasswordAlerts_exception() {
         new Expectations(userAlertsService) {{
             userAlertsService.triggerExpiredEvents(true);
-            result = new Exception("ERROR");
+            result = new Exception("Mock error");
             userAlertsService.triggerImminentExpirationEvents(true);
-            result = new Exception("ERROR");
+            result = new Exception("Mock error");
         }};
 
         userAlertsService.triggerPasswordExpirationEvents();

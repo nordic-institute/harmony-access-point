@@ -141,7 +141,7 @@ public class PayloadProfileValidator {
         }
         if (profiled == null && payloadWithRegex.isPresent()) {
             Payload payload = payloadWithRegex.get();
-            String payloadCid = StringUtils.trimToEmpty(payload.getCid());
+            String payloadCid = (payload.getCid() == null) ? "" : payload.getCid().replaceAll("\\s+", ""); // Remove all spaces
             if (equalsIgnoreCaseAndRegex(payloadCid, cid)) {
                 profiled = payload;
             }
