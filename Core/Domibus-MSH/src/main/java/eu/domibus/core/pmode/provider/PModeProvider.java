@@ -34,7 +34,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -785,17 +784,17 @@ public abstract class PModeProvider {
         return process.isDynamicResponder();
     }
 
-    private eu.domibus.api.model.ProcessingType getProcessingType(Process process) {
+    private ProcessingType getProcessingType(Process process) {
         if (equalsIgnoreCase(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PUSH.getUri())) {
-            return eu.domibus.api.model.ProcessingType.PUSH;
+            return ProcessingType.PUSH;
         }
         if (equalsIgnoreCase(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PULL.getUri())) {
-            return eu.domibus.api.model.ProcessingType.PULL;
+            return ProcessingType.PULL;
         }
         LOG.warn("Could not determine processing type for process [{}] with mep binding [{}]", process.getName(), process.getMepBinding().getValue());
 
         if (equalsIgnoreCase(process.getMepBinding().getValue(), MessageExchangePattern.TWO_WAY_PUSH_PUSH.getUri())) {
-            return eu.domibus.api.model.ProcessingType.PUSH;
+            return ProcessingType.PUSH;
         }
         return null;
     }
@@ -808,7 +807,7 @@ public abstract class PModeProvider {
      * @return matching processingType
      * @throws EbMS3Exception
      */
-    public eu.domibus.api.model.ProcessingType findProcessingType(UserMessage userMessage) throws EbMS3Exception {
+    public ProcessingType findProcessingType(UserMessage userMessage) throws EbMS3Exception {
         setMDCContext(userMessage);
         final MSHRole mshRole = userMessage.getMshRole().getRole();
         final String messageId = userMessage.getMessageId();
@@ -818,7 +817,7 @@ public abstract class PModeProvider {
             // sender party must exist in the pmode
             final String senderParty = findSenderParty(userMessage);
             final Role senderRole = findSenderRole(userMessage);
-            // receiver party is optional at this point - it can be null; but, if present, must exist in the pmode - maybe // TODO: check this
+            // receiver party is optional at this point (either not present in the submission, or not known to the pmode)
             final String receiverParty = findReceiverPartySafely(userMessage);
             final Role receiverRole = findReceiverRoleSafely(userMessage);
             LOG.debug("Found SenderParty as [{}], senderRole as [{}] and  Receiver Party as [{}], receiverRole as [{}]", senderParty, senderRole, receiverParty, receiverRole);
@@ -862,7 +861,7 @@ public abstract class PModeProvider {
                         .build();
             }
 
-            final Set<eu.domibus.api.model.ProcessingType> processingTypes = processes.stream().map(process -> getProcessingType(process))
+            final Set<ProcessingType> processingTypes = processes.stream().map(process -> getProcessingType(process))
                     .filter(Objects::nonNull).collect(Collectors.toSet()); // matching processing types (distinct)
             if (processingTypes.size() > 1) {
                 String errorDetail = "Multiple Processes with different processing types";
@@ -892,7 +891,7 @@ public abstract class PModeProvider {
     }
 
     private boolean processMatches(Process process, String senderParty, Role senderRole, String receiverParty, Role receiverRole, String agreementName) {
-        eu.domibus.api.model.ProcessingType processingType = getProcessingType(process);
+        ProcessingType processingType = getProcessingType(process);
         if (processingType == null) {
             return false; // not a match - the process is neither for PUSH nor for PULL
         }
@@ -902,10 +901,10 @@ public abstract class PModeProvider {
         }
         // for PUSH: the sender initiates the exchange, and the receiver responds
         // for PULL: the receiver initiates the exchange, and the sender responds
-        Role initiatorRole = processingType == eu.domibus.api.model.ProcessingType.PUSH ? senderRole : receiverRole;
-        Role responderRole = processingType == eu.domibus.api.model.ProcessingType.PUSH ? receiverRole : senderRole;
-        String initiatorParty = processingType == eu.domibus.api.model.ProcessingType.PUSH ? senderParty : receiverParty;
-        String responderParty = processingType == eu.domibus.api.model.ProcessingType.PUSH ? receiverParty : senderParty;
+        Role initiatorRole = processingType == ProcessingType.PUSH ? senderRole : receiverRole;
+        Role responderRole = processingType == ProcessingType.PUSH ? receiverRole : senderRole;
+        String initiatorParty = processingType == ProcessingType.PUSH ? senderParty : receiverParty;
+        String responderParty = processingType == ProcessingType.PUSH ? receiverParty : senderParty;
 
         if (initiatorRole != null && !equalsIgnoreCase(initiatorRole.getName(), process.getInitiatorRole().getName())) {
             return false; //  not a match - the process doesn't match the initiator role from the message

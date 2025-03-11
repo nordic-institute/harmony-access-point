@@ -225,7 +225,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             } else {
                 processingType = eu.domibus.api.model.ProcessingType.valueOf(submissionProcessingType.name());
             }
-            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType == eu.domibus.api.model.ProcessingType.PULL, submission.getProcessingType());
+            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType == eu.domibus.api.model.ProcessingType.PULL, processingType);
             final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatus(userMessageExchangeConfiguration, submission.getProcessingType());
             messageStatus = messageStatusEntity.getMessageStatus();
 

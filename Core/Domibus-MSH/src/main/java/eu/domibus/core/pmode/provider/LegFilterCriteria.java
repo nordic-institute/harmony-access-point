@@ -3,7 +3,7 @@ package eu.domibus.core.pmode.provider;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.Role;
-import eu.domibus.plugin.ProcessingType;
+import eu.domibus.api.model.ProcessingType;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.*;

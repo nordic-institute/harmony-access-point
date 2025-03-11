@@ -46,7 +46,7 @@ import eu.domibus.messaging.DuplicateMessageException;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.PModeMismatchException;
-import eu.domibus.plugin.ProcessingType;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.plugin.Submission;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -224,7 +224,7 @@ class MessageSubmitterImplTest {
             result = true;
 
             messageData.getProcessingType();
-            result = ProcessingType.PULL;
+            result = eu.domibus.plugin.ProcessingType.PULL;
 
             UserMessage userMessage = createUserMessage();
             transformer.transformFromSubmission(messageData);
@@ -237,7 +237,7 @@ class MessageSubmitterImplTest {
             MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
             result = messageExchangeConfiguration;
 
-            messageExchangeService.getMessageStatus(messageExchangeConfiguration, ProcessingType.PULL);
+            messageExchangeService.getMessageStatus(messageExchangeConfiguration, eu.domibus.plugin.ProcessingType.PULL);
             result = new PModeException(DomibusCoreErrorCode.DOM_003, "invalid pullprocess configuration");
         }};
 
@@ -668,15 +668,15 @@ class MessageSubmitterImplTest {
             result = MESS_ID;
 
             messageData.getProcessingType();
-            result = ProcessingType.PULL;
+            result = eu.domibus.plugin.ProcessingType.PULL;
 
-            final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatus((MessageExchangeConfiguration) any, (ProcessingType) any);
+            final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatus((MessageExchangeConfiguration) any, (eu.domibus.plugin.ProcessingType) any);
             result = messageStatusEntity;
 
             messageStatusEntity.getMessageStatus();
             result = MessageStatus.SEND_ENQUEUED;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, messageData.getProcessingType());
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, ProcessingType.PULL);
             result = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
 
             Party sender = new Party();
