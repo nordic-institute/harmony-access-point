@@ -137,7 +137,7 @@ public interface DomibusPropertyExtService {
     /**
      * Looks up a comma-separated property value and returns a list of its individual values by splitting it using the
      * comma (i.e. {@code ,}) delimiter.
-     *
+     * Example of the property value: "domain1,domain2"
      * @param propertyName - the name of the CSV property
      * @return a list of the individual values being part of the comma-separated value
      */
