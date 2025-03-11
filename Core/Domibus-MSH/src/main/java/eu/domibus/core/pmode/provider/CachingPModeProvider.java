@@ -52,7 +52,7 @@ import static org.apache.commons.lang3.StringUtils.*;
 /**
  * @author Cosmin Baciu, Thomas Dussart, Ioana Dragusanu
  */
-public class CachingPModeProvider extends PModeProvider {
+public abstract class CachingPModeProvider extends PModeProvider {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CachingPModeProvider.class);
     private static final String DOES_NOT_MATCH_END_STRING = "] does not match";
