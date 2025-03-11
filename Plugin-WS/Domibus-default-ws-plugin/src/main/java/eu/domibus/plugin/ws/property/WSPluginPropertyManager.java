@@ -59,7 +59,7 @@ public class WSPluginPropertyManager extends DomibusPropertyExtServiceDelegateAb
     public WSPluginPropertyManager() {
         List<DomibusPropertyMetadataDTO> allProperties = Arrays.asList(
                 new DomibusPropertyMetadataDTO(DOMAIN_ENABLED, Type.BOOLEAN, Module.WS_PLUGIN, Usage.DOMAIN, false),
-                new DomibusPropertyMetadataDTO(DOMAINS_DISABLED, Type.BOOLEAN, Module.WS_PLUGIN, Usage.GLOBAL),
+                new DomibusPropertyMetadataDTO(DOMAINS_DISABLED, Type.COMMA_SEPARATED_LIST, Module.WS_PLUGIN, Usage.GLOBAL),
 
                 new DomibusPropertyMetadataDTO(SCHEMA_VALIDATION_ENABLED_PROPERTY, Type.BOOLEAN, Module.WS_PLUGIN, Usage.GLOBAL),
                 new DomibusPropertyMetadataDTO(MTOM_ENABLED_PROPERTY, Type.BOOLEAN, Module.WS_PLUGIN, Usage.GLOBAL),
