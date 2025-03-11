@@ -94,22 +94,6 @@ public class PropertyProviderHelper {
         return domainCode;
     }
 
-    // duplicated part of the code from context provider so that we can break the circular dependency
-    public void setCurrentDomain(Domain domain) {
-        if(domain != null && domain.getCode() != null) {
-            LOG.trace("Setting current domain [{}]", domain.getCode());
-            LOG.putMDC(DomibusLogger.MDC_DOMAIN, domain.getCode());
-        } else {
-            clearCurrentDomain();
-        }
-    }
-
-    // duplicated part of the code from context provider so that we can break the circular dependency
-    public void clearCurrentDomain() {
-        LOG.trace("Clearing current domain");
-        LOG.removeMDC(DomibusLogger.MDC_DOMAIN);
-    }
-
     protected Domain getCurrentDomain() {
         String domainCode = getCurrentDomainCode();
         // the domain is created like this in order to avoid the dependency on DomainService ( which creates a cycle)
