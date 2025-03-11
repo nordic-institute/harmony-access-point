@@ -1,5 +1,5 @@
 
-Lists of 114 third-party dependencies.
+Lists of 113 third-party dependencies.
      (Apache-2.0) ActiveMQ :: Broker (org.apache.activemq:activemq-broker:5.18.4 - http://activemq.apache.org/activemq-broker)
      (Apache-2.0) ActiveMQ :: Client (org.apache.activemq:activemq-client:5.18.4 - http://activemq.apache.org/activemq-client)
      (Apache-2.0) ActiveMQ :: JAAS (org.apache.activemq:activemq-jaas:5.18.4 - http://activemq.apache.org/activemq-jaas)
@@ -7,7 +7,6 @@ Lists of 114 third-party dependencies.
      (Apache-2.0) ActiveMQ :: Spring (org.apache.activemq:activemq-spring:5.18.4 - http://activemq.apache.org/activemq-spring)
      (Apache-2.0) Apache Commons Codec (commons-codec:commons-codec:1.17.1 - https://commons.apache.org/proper/commons-codec/)
      (Apache-2.0) Apache Commons Collections (org.apache.commons:commons-collections4:4.4 - https://commons.apache.org/proper/commons-collections/)
-     (Apache-2.0) Apache Commons Configuration (org.apache.commons:commons-configuration2:2.11.0 - https://commons.apache.org/proper/commons-configuration/)
      (Apache-2.0) Apache Commons FileUpload (commons-fileupload:commons-fileupload:1.5 - https://commons.apache.org/proper/commons-fileupload/)
      (Apache-2.0) Apache Commons IO (commons-io:commons-io:2.17.0 - https://commons.apache.org/proper/commons-io/)
      (Apache-2.0) Apache Commons Lang (org.apache.commons:commons-lang3:3.15.0 - https://commons.apache.org/proper/commons-lang/)
@@ -38,6 +37,7 @@ Lists of 114 third-party dependencies.
      (Apache-2.0) Commons Lang (commons-lang:commons-lang:2.6 - http://commons.apache.org/lang/)
      (MIT) datasource-proxy (net.ttddyy:datasource-proxy:1.7 - https://github.com/ttddyy/datasource-proxy/)
      (Plexus) dom4j (org.dom4j:dom4j:2.1.4 - http://dom4j.github.io/)
+     (EUPL-1.2) edelivery-vault-api (eu.europa.ec.edelivery.vault:edelivery-vault-api:1.0-SNAPSHOT - no url defined)
      (CDDL+GPLv2-with-classpath-exception) Expression Language 3.0 (org.glassfish:javax.el:3.0.1-b12 - http://uel.java.net)
      (Apache-2.0) Geronimo JavaMail 1.4 :: Mail (org.apache.geronimo.javamail:geronimo-javamail_1.4_mail:1.8.4 - http://geronimo.apache.org/maven/javamail/geronimo-javamail_1.4_mail/1.8.4/geronimo-javamail_1.4_mail)
      (Apache-2.0) Guava: Google Core Libraries for Java (com.google.guava:guava:33.2.1-jre - https://github.com/google/guava)
@@ -65,7 +65,6 @@ Lists of 114 third-party dependencies.
      (Apache-2.0) (LGPL-2.1+) (MPL-1.1) Javassist (org.javassist:javassist:3.30.2-GA - https://www.javassist.org/)
      (CDDL+GPLv2-with-classpath-exception) javax.annotation API (javax.annotation:javax.annotation-api:1.3.2 - http://jcp.org/en/jsr/detail?id=250)
      (Apache-2.0) javax.inject (javax.inject:javax.inject:1 - http://code.google.com/p/atinject/)
-     (CDDL+GPLv2-with-classpath-exception) javax.jws API v.1.1 (org.glassfish.main.javaee-api:javax.jws:3.1.2.2 - http://java.net/glassfish-parent/javaee-api/javax.jws/)
      (EDL-1.0) (EPL-1.0) javax.persistence-api (javax.persistence:javax.persistence-api:2.2 - https://github.com/javaee/jpa-spec)
      (CDDL+GPLv2-with-classpath-exception) (EPL-2.0) javax.ws.rs-api (javax.ws.rs:javax.ws.rs-api:2.1.1 - https://github.com/eclipse-ee4j/jaxrs-api)
      (CDDL+GPLv2-with-classpath-exception) javax.xml.soap API (javax.xml.soap:javax.xml.soap-api:1.4.0 - https://javaee.github.io/javaee-spec/)
