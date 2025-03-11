@@ -65,4 +65,9 @@ public class PluginPasswordEncryptionContextDelegate implements PasswordEncrypti
         LOG.debug("Using encryptedKeyFile [{}]", encryptedKeyFile);
         return encryptedKeyFile;
     }
+
+    @Override
+    public String getEncryptedKeyLocation() {
+        return domibusEncryptionContext.getEncryptedKeyLocation();
+    }
 }
