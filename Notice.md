@@ -523,14 +523,14 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2007 - 2024 The Apache Software Foundation (http://www.apache.org), Rida Benjelloun, Mark Harwood, Ken Krugler, Chris A. Mattmann, Michael McCandless, Dave Meikle, Sami Siren, Nick Burch, Maxim Valyanskiy, Oleg Tikhonov, Ray Gauss II, Tyler Palsulich, Tim Allison, Konstantin Gribov, Tilman Hausherr, Jukka Zitting, Julien Nioche, Keith Bennett, Niall Pemberton
 
-***org.apache.tomcat.embed:tomcat-embed-core:9.0.99*** 
+***org.apache.tomcat.embed:tomcat-embed-core:9.0.91*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024
 
-***org.apache.tomcat.embed:tomcat-embed-websocket:9.0.99*** 
+***org.apache.tomcat.embed:tomcat-embed-websocket:9.0.91*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
