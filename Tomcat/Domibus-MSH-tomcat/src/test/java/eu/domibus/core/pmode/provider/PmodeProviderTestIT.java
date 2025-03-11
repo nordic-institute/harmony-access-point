@@ -127,5 +127,7 @@ public class PmodeProviderTestIT extends AbstractTomcatTestIT {
         return um;
     }
 
-
+    private void uploadPMode(String pModeFilepath) throws Exception {
+        pModeTestService.uploadPMode(null, pModeFilepath, null);
+    }
 }
