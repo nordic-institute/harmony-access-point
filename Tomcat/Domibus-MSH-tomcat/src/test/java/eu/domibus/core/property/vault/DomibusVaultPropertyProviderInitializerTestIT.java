@@ -17,6 +17,10 @@ import java.util.Properties;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
+/**
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 public class DomibusVaultPropertyProviderInitializerTestIT extends AbstractTomcatTestIT {
 
     @Autowired
