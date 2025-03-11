@@ -56,7 +56,6 @@ public class UserMessageDaoTestIT extends AbstractTomcatTestIT {
     MessageDaoTestUtil messageDaoTestUtil;
 
     @Test
-    @Transactional
     public void testSaveUserMessage() {
         final MessageTestUtility messageTestUtility = new MessageTestUtility();
         final UserMessage userMessage = messageTestUtility.createSampleUserMessage();
@@ -105,10 +104,11 @@ public class UserMessageDaoTestIT extends AbstractTomcatTestIT {
         msgProperties.forEach(messageProperty -> assertNotNull(messageProperty.getValue()));
 
         assertNotNull( userMessage.getPartyInfo().getFrom().getFromRole().getValue());
+
+        messageDaoTestUtil.deleteMessages(Arrays.asList(userMessage.getEntityId()));
     }
 
     @Test
-    @Transactional
     public void testFindLastTestMessageId() {
         UserMessageLog testMessageOlder = messageDaoTestUtil.createTestMessage(this.getClass().getName() + "msg-test-0");
         String msgId = this.getClass().getName() + "msg-test-1";

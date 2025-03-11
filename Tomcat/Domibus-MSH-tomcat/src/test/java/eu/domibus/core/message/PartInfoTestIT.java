@@ -165,6 +165,8 @@ public class PartInfoTestIT extends AbstractTomcatTestIT {
         assertEquals("description", partProperty1.getName());
         PartProperty partProperty2 = partPropertiesList.get(1);
         assertEquals(MIME_TYPE, partProperty2.getName());
+
+        messageDaoTestUtil.deleteMessages(Longs.asList(userMessageLog.getEntityId()));
     }
 
 }
