@@ -108,7 +108,7 @@ public class PropertyRetrieveManager {
         }
 
         //vault is active
-        final VaultApi vaultProvider = domibusVaultPropertyProvider.getVaultProvider();
+        final VaultApi vaultProvider = domibusVaultPropertyProvider.getVaultProvider(domain);
         if (vaultProvider == null) {
             throw new DomibusPropertyException("Vault is active, but the vault provider is not found.");
         }

@@ -53,13 +53,16 @@ public class DomibusVaultPropertyProvider {
         this.configurableEnvironment = configurableEnvironment;
     }
 
-    public VaultApi getVaultProvider() {
+    public VaultApi getVaultProvider(Domain domain) {
         if (!initialized) {
             initialize();
             initialized = true;
         }
 
-        String domainCode = LOG.getMDC(DomibusLogger.MDC_DOMAIN);
+        String domainCode = null;//for global properties the domain code is null
+        if (domain != null) {
+            domainCode = domain.getCode();
+        }
 
         if (MapUtils.isEmpty(instances)) {
             LOG.trace("No Vault providers found");

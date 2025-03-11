@@ -140,7 +140,7 @@ public class PropertyChangeManager {
         if (isVaultActive) {
             LOG.info("Vault is active; checking if we need to set the property [{}] in the vault.", propertyName);
             //vault is active
-            final VaultApi vaultApi = domibusVaultPropertyProvider.getVaultProvider();
+            final VaultApi vaultApi = domibusVaultPropertyProvider.getVaultProvider(domain);
             if (vaultApi == null) {
                 throw new DomibusPropertyException("Vault is active, but the vault provider for domain [" + domain + "] is not found.");
             }
