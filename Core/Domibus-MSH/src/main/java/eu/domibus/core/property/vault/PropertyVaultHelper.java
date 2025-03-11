@@ -18,6 +18,12 @@ import java.util.regex.PatternSyntaxException;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_VAULT_EXCLUDE_REGEX;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_VAULT_INCLUDE_REGEX;
 
+/**
+ * Helper service containing methods for handling properties managed in the Vault
+ *
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 @Service
 public class PropertyVaultHelper {
 
@@ -35,7 +41,7 @@ public class PropertyVaultHelper {
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DomibusLocalCacheService.DOMIBUS_VAULT_MANAGED_PROPERTIES, key = "#propertyName")
     public boolean isPropertyManagedInVault(String propertyName,
                                             DomibusPropertyMetadata domibusPropertyMetadata,
-                                            PropertyRetrieveFunction propertyValueFunction) {//replace Function with a Runnable custom class
+                                            PropertyRetrieveFunction propertyValueFunction) {
         //first we check the excluded regexes
         final String vaultExcludeRegexPropertyValue = propertyValueFunction.getProperty(DOMIBUS_PROPERTY_VAULT_EXCLUDE_REGEX);
         if (StringUtils.isNotBlank(vaultExcludeRegexPropertyValue)) {

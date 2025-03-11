@@ -22,6 +22,11 @@ import java.util.Properties;
 import static eu.domibus.api.property.DomibusPropertyMetadata.NAME_SEPARATOR;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
+/**
+ * Handles the initialization of the Vault providers
+ *
+ * @since 5.2
+ */
 @Service
 public class DomibusVaultPropertyProviderInitializer {
 

@@ -27,6 +27,12 @@ import java.util.Properties;
 import static eu.domibus.api.property.DomibusPropertyMetadata.NAME_SEPARATOR;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
+/**
+ * Provides the Vault instance for the domain
+ *
+ *  @author Cosmin Baciu
+ *  @since 5.2
+ */
 @Service
 public class DomibusVaultPropertyProvider {
 
