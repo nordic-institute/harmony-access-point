@@ -199,23 +199,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
      */
     @Override
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        return findUserMessageExchangeContextWithSecurityProfileHandling(userMessage, securityProfile, mshRole, isPull, processingType);
-    }
-
-    /* Method finds MessageExchangeConfiguration for given user message and role. If property domibus.smlzone
-     * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
-     */
-    @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
         return findUserMessageExchangeContextWithSecurityProfileHandling(userMessage, null, mshRole, isPull, processingType);
     }
 
     private MessageExchangeConfiguration findUserMessageExchangeContextWithSecurityProfileHandling(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
         try {
-            final MessageExchangeConfiguration userMessageExchangeContext =
-                    securityProfile != null ? super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, true)
-                            : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
+            final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, true);
 
             if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) { // on the sending side only
                 verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
@@ -232,9 +222,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             }
         }
         LOG.debug("Recalling findUserMessageExchangeContext after the dynamic discovery");
-        return securityProfile != null ?
-                super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, false)
-                : super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
+        return super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, false);
     }
 
     protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
@@ -547,7 +535,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                                                 String certificateCn,
                                                 Map<String, X509Certificate> allCertificates) throws EbMS3Exception {
         //it is important to call the findUserMessageExchangeContext from the super class so that we avoid recursion(endless loop)
-        final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, null, false);
+        final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, null /* securityProfile */, MSHRole.SENDING, false /* isPull */, null /* processingType */, false);
         String pModeKey = userMessageExchangeContext.getPmodeKey();
         LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
         LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);

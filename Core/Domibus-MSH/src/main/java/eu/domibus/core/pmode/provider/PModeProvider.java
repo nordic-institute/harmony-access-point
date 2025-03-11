@@ -295,17 +295,9 @@ public abstract class PModeProvider {
 
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, null, mshRole, isPull, processingType, false);
-    }
-
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, false);
-    }
-
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType, boolean beforeDynamicDiscovery) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, null, mshRole, isPull, processingType, beforeDynamicDiscovery);
+        // FIXME: dead code. This method is not used, always the override from DynamicDisc is called
+        // return findUserMessageExchangeContext(userMessage, null, mshRole, isPull, processingType, false);
+        throw new IllegalStateException("This method should not be called: EDELIVERY-12876");
     }
 
     /**
@@ -531,23 +523,18 @@ public abstract class PModeProvider {
     }
 
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, securityProfile, mshRole, false);
-    }
-
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, mshRole, false);
+        return findUserMessageExchangeContext(userMessage, mshRole, false /* isPull */);
     }
 
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, boolean isPull) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, null);
+        return findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, null /* processingType */, false);
     }
 
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, boolean isPull) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, mshRole, isPull, null);
+        return findUserMessageExchangeContext(userMessage, mshRole, isPull, null /* processingType */);
     }
 
     /**
