@@ -1879,6 +1879,7 @@
                                 Plexus|
                                 BCL|
                                 WTFPL|
+                                EUPL-1.2|
                             </includedLicenses>
                             <useMissingFile>false</useMissingFile>
                             <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
