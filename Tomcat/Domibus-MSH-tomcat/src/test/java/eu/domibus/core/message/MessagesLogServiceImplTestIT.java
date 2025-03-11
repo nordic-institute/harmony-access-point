@@ -1,7 +1,6 @@
 package eu.domibus.core.message;
 
 import eu.domibus.AbstractTomcatTestIT;
-import eu.domibus.test.ITTestsService;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.MessageType;
@@ -26,7 +25,7 @@ import java.util.stream.Stream;
 
 import static eu.domibus.api.model.MessageStatus.RECEIVED;
 import static java.util.UUID.randomUUID;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Ion Perpegel

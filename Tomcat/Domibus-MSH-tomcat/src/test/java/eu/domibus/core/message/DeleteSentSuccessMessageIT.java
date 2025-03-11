@@ -24,7 +24,6 @@ import java.util.Map;
  * @author idragusa
  * @since 5.0
  */
-@Transactional
 public class DeleteSentSuccessMessageIT extends DeleteMessageAbstractIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DeleteSentSuccessMessageIT.class);

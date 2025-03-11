@@ -1,24 +1,21 @@
 package eu.domibus.core.message;
 
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.*;
 import eu.domibus.api.util.DateUtil;
-import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.plugin.BackendConnectorProvider;
-import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.handler.MessageSubmitter;
-import eu.domibus.test.AbstractIT;
 import eu.domibus.test.ITTestsService;
 import eu.domibus.test.common.SubmissionUtil;
-import org.junit.Assert;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.time.ZoneOffset;
@@ -29,19 +26,15 @@ import static eu.domibus.api.ebms3.model.Ebms3Property.MIME_TYPE;
 import static eu.domibus.api.model.MessageStatus.RECEIVED;
 import static eu.domibus.messaging.MessageConstants.COMPRESSION_PROPERTY_KEY;
 import static java.util.UUID.randomUUID;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * @author Ion Perpegel
  * @since 5.0
  */
-@Transactional
 public class PartInfoTestIT extends AbstractTomcatTestIT {
     public static final String MPC = "UserMessageLogDaoITMpc";
-
-    @Autowired
-    MessagesLogServiceImpl messagesLogService;
 
     @Autowired
     ITTestsService itTestsService;
@@ -54,9 +47,6 @@ public class PartInfoTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     MessageSubmitter messageSubmitter;
-
-    @Autowired
-    protected RoutingService routingService;
 
     @Autowired
     MessageDaoTestUtil messageDaoTestUtil;
@@ -90,11 +80,15 @@ public class PartInfoTestIT extends AbstractTomcatTestIT {
 
     @BeforeEach
     public void before() throws IOException, XmlProcessingException {
+        Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
+                .thenReturn(backendConnectorMock);
+
         uploadPMode();
         addMessages();
     }
 
     private void addMessages() {
+
         before = dateUtil.fromString("2019-01-01T12:00:00Z");
         timeT = dateUtil.fromString("2020-01-01T12:00:00Z");
         after = dateUtil.fromString("2021-01-01T12:00:00Z");
@@ -137,7 +131,6 @@ public class PartInfoTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     public void findUserMessageById() throws Exception {
 
         itTestsService.receiveMessage("msg1");

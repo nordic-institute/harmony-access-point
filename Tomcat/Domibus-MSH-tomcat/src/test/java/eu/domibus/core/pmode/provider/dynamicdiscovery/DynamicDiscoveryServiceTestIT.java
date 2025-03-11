@@ -45,7 +45,6 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.junit.Assert;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -1191,7 +1190,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, ProcessingType.PUSH));
 
         List<DynamicParty> all = dynamicPartyDao.findAll();
-        Assert.assertEquals(2, all.size());
+        Assertions.assertEquals(2, all.size());
 
         //check dynamic party is added in db
         dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
@@ -1280,9 +1279,9 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         dynamicDiscoveryAssertionUtil.verifyListOfPartiesFromPmodeSize(3);
 
         List<DynamicParty> all = dynamicPartyDao.findAll();
-        Assert.assertEquals(3, all.size());
-        Assert.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName1)));
-        Assert.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName4)));
+        Assertions.assertEquals(3, all.size());
+        Assertions.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName1)));
+        Assertions.assertTrue(all.stream().anyMatch(party -> party.getName().equals(partyName4)));
     }
 
     @Test
@@ -1340,7 +1339,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         String partyName = "party1";
         List<DynamicParty> all = dynamicPartyDao.findAll();
-        Assert.assertEquals(2, all.size());
+        Assertions.assertEquals(2, all.size());
         //check dynamic party is added in db
         DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty(partyName);
         assertNotNull(dynamicParty1);
