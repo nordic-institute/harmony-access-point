@@ -180,7 +180,7 @@ public class PropertyRetrieveManager {
 
 
     /**
-     * Retrieves the value of the Vault include and exclude property directly from the environment in order to avoid circular dependency
+     * Retrieves the Vault include and exclude regex properties directly from the environment in order to avoid circular dependency
      *
      * @param propertyName the property request details
      * @return the value of the property
