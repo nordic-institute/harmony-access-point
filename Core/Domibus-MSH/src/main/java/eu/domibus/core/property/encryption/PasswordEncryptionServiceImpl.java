@@ -29,7 +29,6 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -147,16 +146,18 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
             return;
         }
 
-        final File encryptedKeyFile = passwordEncryptionContext.getEncryptedKeyFile();
+        final String encryptedKeyLocation = passwordEncryptionContext.getEncryptedKeyLocation();
+
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
         PasswordEncryptionSecret secret;
-        if (encryptedKeyFile.exists()) {
-            secret = passwordEncryptionDao.getSecret(encryptedKeyFile);
+        if (domibusConfigurationProvider.exists(encryptedKeyLocation)) {
+            secret = passwordEncryptionDao.getSecret(encryptedKeyLocation);
         } else {
-            secret = passwordEncryptionDao.createSecret(encryptedKeyFile);
+            secret = passwordEncryptionDao.createSecret(encryptedKeyLocation);
         }
 
-        LOG.debug("Using encrypted key file [{}]", encryptedKeyFile);
+        LOG.debug("Using encrypted key file [{}]", encryptedKeyLocation);
         final SecretKey secretKey = encryptionUtil.getSecretKey(secret.getSecretKey());
         final GCMParameterSpec secretKeySpec = encryptionUtil.getSecretKeySpec(secret.getInitVector());
         final List<PasswordEncryptionResult> encryptedProperties = encryptProperties(passwordEncryptionContext, propertiesToEncrypt, secretKey, secretKeySpec);
@@ -194,13 +195,15 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
             throw new DomibusEncryptionException(String.format("Password encryption is not active for domain [%s]", domain));
         }
 
-        final File encryptedKeyFile = passwordEncryptionContext.getEncryptedKeyFile();
-        if (!encryptedKeyFile.exists()) {
-            throw new DomibusEncryptionException(String.format("Could not find encrypted key file for domain [%s]", domain));
+        final String encryptedKeyLocation = passwordEncryptionContext.getEncryptedKeyLocation();
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+
+        if (!domibusConfigurationProvider.exists(encryptedKeyLocation)) {
+            throw new DomibusEncryptionException(String.format("Could not find encrypted key [%s] file for domain [%s]",encryptedKeyLocation, domain));
         }
 
-        PasswordEncryptionSecret secret = passwordEncryptionDao.getSecret(encryptedKeyFile);
-        LOG.debug("Using encrypted key file [{}]", encryptedKeyFile);
+        PasswordEncryptionSecret secret = passwordEncryptionDao.getSecret(encryptedKeyLocation);
+        LOG.debug("Using encrypted key file [{}]", encryptedKeyLocation);
 
         final SecretKey secretKey = encryptionUtil.getSecretKey(secret.getSecretKey());
         final GCMParameterSpec secretKeySpec = encryptionUtil.getSecretKeySpec(secret.getInitVector());
@@ -253,7 +256,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
 
         try {
             backupService.backupFile(configurationFile);
-        } catch (DomibusCoreException e) {
+        } catch (Exception e) {
             throw new DomibusEncryptionException(String.format("Could not back up [%s]", configurationFile), e);
         }
 

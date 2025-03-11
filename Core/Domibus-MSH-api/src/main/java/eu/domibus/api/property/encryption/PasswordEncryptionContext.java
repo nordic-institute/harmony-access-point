@@ -19,5 +19,11 @@ public interface PasswordEncryptionContext {
 
     List<String> getPropertiesToEncrypt();
 
+    /**
+     * Use {@link PasswordEncryptionContext#getEncryptedKeyLocation} and {@link DomibusConfigurationManagerSpi#getResource}
+     */
+    @Deprecated
     File getEncryptedKeyFile();
+
+    String getEncryptedKeyLocation();
 }

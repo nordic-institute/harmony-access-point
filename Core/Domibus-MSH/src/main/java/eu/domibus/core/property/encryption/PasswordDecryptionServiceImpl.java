@@ -5,6 +5,9 @@ import eu.domibus.api.property.encryption.PasswordDecryptionContext;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.property.encryption.PasswordEncryptionSecret;
 import eu.domibus.api.util.EncryptionUtil;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
+import eu.domibus.core.util.DomibusEncryptionException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.codec.binary.Base64;
@@ -13,7 +16,6 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
-import java.io.File;
 
 import static eu.domibus.core.property.encryption.PasswordEncryptionServiceImpl.ENC_END;
 import static eu.domibus.core.property.encryption.PasswordEncryptionServiceImpl.ENC_START;
@@ -54,8 +56,15 @@ public class PasswordDecryptionServiceImpl implements PasswordDecryptionService 
     @Override
     public String decryptProperty(Domain domain, String propertyName, String encryptedFormatValue) {
         final PasswordDecryptionContext passwordEncryptionContext = passwordDecryptionContextFactory.getContext(domain);
-        final File encryptedKeyFile = passwordEncryptionContext.getEncryptedKeyFile();
-        return decryptProperty(encryptedKeyFile, propertyName, encryptedFormatValue);
+
+        final String encryptedKeyLocation = passwordEncryptionContext.getEncryptedKeyLocation();
+
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+
+        if (!domibusConfigurationProvider.exists(encryptedKeyLocation)) {
+            throw new DomibusEncryptionException(String.format("Could not find encrypted key [%s] file for domain [%s]",encryptedKeyLocation, domain));
+        }
+        return decryptProperty(encryptedKeyLocation, propertyName, encryptedFormatValue);
     }
 
     @Override
@@ -68,7 +77,7 @@ public class PasswordDecryptionServiceImpl implements PasswordDecryptionService 
         return decryptProperty(domain, propertyName, propertyValue);
     }
 
-    protected String decryptProperty(final File encryptedKeyFile, String propertyName, String encryptedFormatValue) {
+    protected String decryptProperty(final String encryptedKeyFile, String propertyName, String encryptedFormatValue) {
         final boolean valueEncrypted = isValueEncrypted(encryptedFormatValue);
         if (!valueEncrypted) {
             LOG.trace("Property [{}] is not encrypted: skipping decrypting value", propertyName);

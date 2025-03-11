@@ -2,17 +2,14 @@ package eu.domibus.core.util.backup;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
-import eu.domibus.core.property.DomibusConfigLocationProvider;
 import eu.domibus.core.util.DateUtilImpl;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
-import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -21,11 +18,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 import static eu.domibus.core.util.backup.BackupServiceImpl.BACKUP_EXT;
 import static eu.domibus.core.util.backup.BackupServiceImpl.BACKUP_FILE_FORMATTER;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * @author Ion Perpegel
@@ -84,8 +81,7 @@ public class BackupServiceImplTest {
     }
 
     @Test
-    public void backupFileInLocation(@Mocked FileUtils fileUtils,
-                                     @Injectable Domain currentDomain,
+    public void backupFileInLocation(@Injectable Domain currentDomain,
                                      @Injectable DomibusConfigurationManagerSpi domibusConfigurationManagerSpi) throws IOException {
         File originalFile = new File("testfile");
         String backupLocation = "testfile_backup";
@@ -110,7 +106,7 @@ public class BackupServiceImplTest {
     }
 
     @Test
-    public void createBackupFileInLocation(@Mocked FileUtils fileUtils) throws IOException {
+    public void createBackupFileInLocation() throws IOException {
         File originalFile = new File("testfile");
         final String backupLocation = "test_backupFile";
         File backupFile = new File(backupLocation);
