@@ -79,18 +79,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public List<String> getMpcList() {
-        return getCurrentPModeProvider().getMpcList();
-    }
-
-    @Override
     public List<String> getMpcURIList() {
         return getCurrentPModeProvider().getMpcURIList();
-    }
-
-    @Override
-    public String findMpcUri(String mpcName) throws EbMS3Exception {
-        return getCurrentPModeProvider().findMpcUri(mpcName);
     }
 
     @Override
@@ -111,7 +101,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public eu.domibus.common.model.configuration.Mpc findMpc(String mpcValue) throws EbMS3Exception {
+    public Mpc findMpc(String mpcValue) throws EbMS3Exception {
         return getCurrentPModeProvider().findMpc(mpcValue);
     }
 
@@ -404,6 +394,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public boolean hasLegWithSplittingConfiguration() {
         return getCurrentPModeProvider().hasLegWithSplittingConfiguration();
+    }
+
+    @Override
+    public Mpc getMpcByName(String mpcName) throws EbMS3Exception {
+        return getCurrentPModeProvider().getMpcByName(mpcName);
     }
 
     @Override

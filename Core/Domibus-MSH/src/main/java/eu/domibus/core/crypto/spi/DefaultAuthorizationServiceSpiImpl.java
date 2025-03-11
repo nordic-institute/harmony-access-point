@@ -102,24 +102,24 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
      * {@inheritDoc}
      */
     public void authorize(List<X509Certificate> signingCertificateTrustChain, X509Certificate signingCertificate, PullRequestDTO pullRequestDTO, PullRequestPmodeData pullRequestPmodeData) throws AuthorizationException {
-        String mpc = pullRequestPmodeData.getMpcName();
-        if (mpc == null) {
+        String mpcName = pullRequestPmodeData.getMpcName();
+        if (mpcName == null) {
             LOG.error("Mpc is null, cannot authorize against a null mpc");
             throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Mpc is null, cannot authorize against a null mpc");
         }
 
         String mpcQualified;
         try {
-            mpcQualified = pModeProvider.findMpcUri(mpc);
+            mpcQualified = pModeProvider.getMpcByName(mpcName).getQualifiedName();
         } catch (EbMS3Exception e) {
-            LOG.error("Could not find mpc [{}]", mpc, e);
-            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not find mpc " + mpc, e);
+            LOG.error("Could not find mpc [{}]", mpcName, e);
+            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not find mpc " + mpcName, e);
         }
 
         PullContext pullContext = messageExchangeService.extractProcessOnMpc(mpcQualified);
         if (pullContext == null || pullContext.getProcess() == null) {
-            LOG.error("Could not extract process on mpc [{}]", mpc);
-            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not extract process on mpc [{}]" + mpc);
+            LOG.error("Could not extract process on mpc [{}]", mpcName);
+            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not extract process on mpc [{}]" + mpcName);
         }
 
         if (CollectionUtils.isEmpty(pullContext.getProcess().getInitiatorParties()) ||

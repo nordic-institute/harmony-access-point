@@ -293,12 +293,7 @@ public abstract class PModeProvider {
         return serializedPMode;
     }
 
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        // FIXME: dead code. This method is not used, always the override from DynamicDisc is called
-        // return findUserMessageExchangeContext(userMessage, null, mshRole, isPull, processingType, false);
-        throw new IllegalStateException("This method should not be called: EDELIVERY-12876");
-    }
+    public abstract MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception;
 
     /**
      * When mshRole = SENDING, the security profile is null because we don't know yet the legConfiguration
@@ -556,11 +551,9 @@ public abstract class PModeProvider {
         return StringUtils.trimToEmpty(receiver.getEndpoint()).equalsIgnoreCase(StringUtils.trimToEmpty(sender.getEndpoint()));
     }
 
-    public abstract List<String> getMpcList();
-
     public abstract List<String> getMpcURIList();
 
-    public abstract String findMpcUri(final String mpcName) throws EbMS3Exception;
+    public abstract Mpc getMpcByName(final String mpcName) throws EbMS3Exception;
 
     public abstract String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty, String service,
                                        String action, Role initiatorRole, Role responderRole, ProcessingType processingType,
@@ -569,7 +562,7 @@ public abstract class PModeProvider {
     public abstract String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service,
                                            String action, String mpc, Role initiatorRole, Role responderRole, SecurityProfile securityProfile) throws EbMS3Exception;
 
-    public abstract String findActionName(String action) throws EbMS3Exception;
+    public abstract String findActionName(String actionValue) throws EbMS3Exception;
 
     public abstract Mpc findMpc(final String mpcValue) throws EbMS3Exception;
 

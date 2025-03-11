@@ -723,6 +723,19 @@ public abstract class CachingPModeProvider extends PModeProvider {
                 .build();
     }
 
+    @Override
+    public Mpc getMpcByName(final String mpcName) throws EbMS3Exception {
+        for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
+            if (equalsIgnoreCase(mpc.getName(), mpcName)) {
+                return mpc;
+            }
+        }
+        throw EbMS3ExceptionBuilder.getInstance()
+                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+                .message("No matching mpc found [" + mpcName + "]")
+                .build();
+    }
+
     public String findServiceName(String service, String serviceType) throws EbMS3Exception {
         for (final Service pmodeService : this.doGetConfiguration().getBusinessProcesses().getServices()) {
             if (serviceMatching(service, serviceType, pmodeService))
@@ -1149,15 +1162,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public List<String> getMpcList() {
-        final List<String> result = new ArrayList<>();
-        for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
-            result.add(mpc.getName());
-        }
-        return result;
-    }
-
-    @Override
     public List<String> getMpcURIList() {
         final List<String> result = new ArrayList<>();
         for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
@@ -1496,19 +1500,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
 
         LOG.debug("Got max retryTimeout [{}]", maxRetry);
         return maxRetry;
-    }
-
-    @Override
-    public String findMpcUri(final String mpcName) throws EbMS3Exception {
-        for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
-            if (equalsIgnoreCase(mpc.getName(), mpcName)) {
-                return mpc.getQualifiedName();
-            }
-        }
-        throw EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                .message("No matching mpc found [" + mpcName + "]")
-                .build();
     }
 
     @Override

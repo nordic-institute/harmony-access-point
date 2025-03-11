@@ -740,7 +740,7 @@ public class CachingPModeProviderTest {
     }
 
     @Test
-    public void testFindMpcUri() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, EbMS3Exception {
+    public void testGetMpcByName() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, EbMS3Exception {
         String expectedMpc = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMpc";
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         new Expectations(cachingPModeProvider) {{
@@ -748,41 +748,20 @@ public class CachingPModeProviderTest {
             result = configuration.getMpcs();
         }};
 
-        String mpcURI = cachingPModeProvider.findMpcUri("defaultMpc");
+        String mpcURI = cachingPModeProvider.getMpcByName("defaultMpc").getQualifiedName();
 
         assertEquals(expectedMpc, mpcURI);
     }
 
     @Test
-    void testFindMpcUriException() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, EbMS3Exception {
+    void testGetMpcByNameException() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, EbMS3Exception {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         new Expectations(cachingPModeProvider) {{
             cachingPModeProvider.doGetConfiguration().getMpcs();
             result = configuration.getMpcs();
         }};
 
-        Assertions.assertThrows(EbMS3Exception.class, () -> cachingPModeProvider.findMpcUri("no_mpc"));
-    }
-
-    private Process getTestProcess(Collection<Process> processes) {
-        for (Process process : processes) {
-            if (process.getName().equals("testService")) {
-                return process;
-            }
-        }
-        return null;
-    }
-
-    @Test
-    public void testgetMpcList() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        cachingPModeProvider.getMpcList();
-        Assertions.assertNotNull(cachingPModeProvider.getMpcList());
+        Assertions.assertThrows(EbMS3Exception.class, () -> cachingPModeProvider.getMpcByName("no_mpc"));
     }
 
     @Test

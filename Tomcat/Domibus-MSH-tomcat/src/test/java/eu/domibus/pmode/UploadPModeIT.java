@@ -7,6 +7,7 @@ import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.util.xml.UnmarshallerResult;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.PModeResource;
@@ -129,7 +130,7 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
      */
     @Test
     @Transactional
-    public void testVerifyPModeContent() throws IOException, JAXBException, SQLException {
+    public void testVerifyPModeContent() throws IOException, JAXBException, SQLException, EbMS3Exception {
 //        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
 
         InputStream is = getClass().getClassLoader().getResourceAsStream(SAMPLE_PMODES_DOMIBUS_CONFIGURATION_VALID_XML);
@@ -197,17 +198,11 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
         }
         assertTrue(agreementFound);
 
-        List<String> mpcNames = pModeProvider.getMpcList();
+        List<String> mpcUriList = pModeProvider.getMpcURIList();
         Map<String, Mpc> savedMpcs = new HashMap<>();
-        for (String mpcName : mpcNames) {
-            Mpc mpc = new Mpc();
-            mpc.setName(mpcName);
-            mpc.setQualifiedName(PREFIX_MPC_URI + mpcName);
-            mpc.setDefault(true);
-            mpc.setEnabled(true);
-            mpc.setRetentionDownloaded(pModeProvider.getRetentionDownloadedByMpcURI(mpc.getQualifiedName()));
-            mpc.setRetentionUndownloaded(pModeProvider.getRetentionUndownloadedByMpcURI(mpc.getQualifiedName()));
-            savedMpcs.put(mpcName, mpc);
+        for (String mpcUri : mpcUriList) {
+            String mpcName = mpcUri.substring(PREFIX_MPC_URI.length());
+            savedMpcs.put(mpcName, pModeProvider.getMpcByName(mpcName));
         }
 
         for (Mpc mpc : configuration.getMpcs()) {

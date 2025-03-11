@@ -7,10 +7,8 @@ import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.RegexUtil;
-import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.common.model.configuration.Party;
+import eu.domibus.common.model.configuration.*;
 import eu.domibus.common.model.configuration.Process;
-import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.crypto.spi.model.AuthorizationError;
@@ -462,9 +460,12 @@ public class DefaultAuthorizationServiceSpiImplTest {
 
     @Test
     public void authorizePullTest() throws Exception {
-        final String testMpc = "mpc_for_test";
+        final String testMpcName = "mpc_for_test_name";
         String testQualifiedMpc = "qualified_mpc_for_test";
-        PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpc);
+        Mpc mpc = new Mpc();
+        mpc.setName(testMpcName);
+        mpc.setQualifiedName(testQualifiedMpc);
+        PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpcName);
         X509Certificate signingCertificate = loadCertificateFromJKSFile(RESOURCE_PATH + TEST_KEYSTORE, ALIAS_TEST_AUTH, TEST_KEYSTORE_PASSWORD);
         Process process = new Process();
         Party party = new Party();
@@ -486,8 +487,8 @@ public class DefaultAuthorizationServiceSpiImplTest {
             result = "";
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_SUBJECT_CHECK);
             result = false;
-            pModeProvider.findMpcUri(testMpc);
-            result = testQualifiedMpc;
+            pModeProvider.getMpcByName(testMpcName);
+            result = mpc;
             messageExchangeService.extractProcessOnMpc(testQualifiedMpc);
             result = pullContext;
             messageExchangeService.extractProcessOnMpc(testQualifiedMpc).getProcess().getInitiatorParties();
@@ -508,14 +509,17 @@ public class DefaultAuthorizationServiceSpiImplTest {
 
     @Test
     void authorizePullTestInitiatorException() throws Exception {
-        final String testMpc = "mpc_for_test";
+        final String testMpcName = "mpc_for_test_name";
         String testQualifiedMpc = "qualified_mpc_for_test";
-        PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpc);
+        Mpc mpc = new Mpc();
+        mpc.setName(testMpcName);
+        mpc.setQualifiedName(testQualifiedMpc);
+        PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpcName);
         Process process = new Process();
         PullContext pullContext = new PullContext(process, new Party(), new Party(), testQualifiedMpc);
         new Expectations(defaultAuthorizationServiceSpi) {{
-            pModeProvider.findMpcUri(testMpc);
-            result = testQualifiedMpc;
+            pModeProvider.getMpcByName(testMpcName);
+            result = mpc;
             messageExchangeService.extractProcessOnMpc(testQualifiedMpc);
             result = pullContext;
         }};
@@ -531,12 +535,15 @@ public class DefaultAuthorizationServiceSpiImplTest {
 
     @Test
     void authorizePullTestPullContextException() throws Exception {
-        final String testMpc = "mpc_for_test";
+        final String testMpcName = "mpc_for_test_name";
         String testQualifiedMpc = "qualified_mpc_for_test";
-        PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpc);
+        Mpc mpc = new Mpc();
+        mpc.setName(testMpcName);
+        mpc.setQualifiedName(testQualifiedMpc);
+        PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpcName);
         new Expectations(defaultAuthorizationServiceSpi) {{
-            pModeProvider.findMpcUri(testMpc);
-            result = testQualifiedMpc;
+            pModeProvider.getMpcByName(testMpcName);
+            result = mpc;
             messageExchangeService.extractProcessOnMpc(testQualifiedMpc);
             result = null;
         }};
