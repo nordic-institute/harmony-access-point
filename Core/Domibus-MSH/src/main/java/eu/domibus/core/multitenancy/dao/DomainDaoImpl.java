@@ -5,13 +5,14 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
+import eu.domibus.core.property.DomibusConfigurationServiceUtil;
+import eu.domibus.core.property.PropertyProviderHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -33,14 +34,12 @@ public class DomainDaoImpl implements DomainDao {
 
     protected static final String DOMAIN_NAME_REGEX = "^[a-z0-9_]*$";
 
-    protected final DomibusPropertyProvider domibusPropertyProvider;
+    protected final PropertyProviderHelper propertyProviderHelper;
+    protected ConfigurableEnvironment configurableEnvironment;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
-
-    public DomainDaoImpl(DomibusPropertyProvider domibusPropertyProvider, DomibusConfigurationService domibusConfigurationService) {
-        this.domibusPropertyProvider = domibusPropertyProvider;
-
-        this.domibusConfigurationService = domibusConfigurationService;
+    public DomainDaoImpl(PropertyProviderHelper propertyProviderHelper, ConfigurableEnvironment configurableEnvironment) {
+        this.propertyProviderHelper = propertyProviderHelper;
+        this.configurableEnvironment = configurableEnvironment;
     }
 
     @Override
@@ -48,7 +47,7 @@ public class DomainDaoImpl implements DomainDao {
         LOG.trace("Finding all domains");
 
         List<Domain> result = new ArrayList<>();
-        if (!domibusConfigurationService.isMultiTenantAware()) {
+        if (!propertyProviderHelper.isMultiTenantAware()) {
             LOG.trace("Domibus is running in non multitenant mode, adding only the default domain");
             result.add(DomainService.DEFAULT_DOMAIN);
             return result;
@@ -88,13 +87,19 @@ public class DomainDaoImpl implements DomainDao {
     }
 
     protected String getDomainTitle(Domain domain) {
-        String domainTitle = domibusPropertyProvider.getProperty(domain, DOMAIN_TITLE);
+        String propertyKey = DOMAIN_TITLE;
+        if (propertyProviderHelper.isMultiTenantAware()) {
+            propertyKey = propertyProviderHelper.getPropertyKeyForDomain(domain, DOMAIN_TITLE);
+        }
+
+        LOG.debug("Getting the domain title for domain [{}] using property key [{}]", domain.getCode(), propertyKey);
+        String domainTitle = configurableEnvironment.getProperty(propertyKey);
         if (StringUtils.isEmpty(domainTitle)) {
             domainTitle = domain.getCode();
         }
         if ((StringUtils.length(domainTitle) > DOMAIN_TITLE_MAX_LENGTH)) {
             LOG.warn("Cannot change domain title to [{}] because it is greater than the maximum allowed length [{}].", domainTitle, DOMAIN_TITLE_MAX_LENGTH);
-            return StringUtils.left(domainTitle,50);
+            return StringUtils.left(domainTitle, 50);
         }
         return domainTitle;
     }
@@ -126,7 +131,8 @@ public class DomainDaoImpl implements DomainDao {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
         Domain domain = new Domain(domainCode, domainCode);
-        final String domainConfigurationFileName = domibusConfigurationService.getConfigurationFileName(domain);
+        final DomibusConfigurationServiceUtil domibusConfigurationServiceUtil = new DomibusConfigurationServiceUtil(!propertyProviderHelper.isMultiTenantAware());
+        final String domainConfigurationFileName = domibusConfigurationServiceUtil.getConfigurationFileName(domain);
 
         try {
             //this method will throw an exception in case the domain configuration file does not exists

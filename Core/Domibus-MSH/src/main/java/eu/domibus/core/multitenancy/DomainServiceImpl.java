@@ -4,7 +4,6 @@ import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.multitenancy.dao.DomainDao;
@@ -13,7 +12,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
-
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -34,8 +32,6 @@ public class DomainServiceImpl implements DomainService {
 
     private Object domainsLock = new Object();
 
-    protected final DomibusPropertyProvider domibusPropertyProvider;
-
     protected final DomibusConfigurationService domibusConfigurationService;
 
     protected final DomainDao domainDao;
@@ -44,12 +40,10 @@ public class DomainServiceImpl implements DomainService {
 
     private final DbSchemaUtil dbSchemaUtil;
 
-    public DomainServiceImpl(DomibusPropertyProvider domibusPropertyProvider,
-                             DomibusConfigurationService domibusConfigurationService,
+    public DomainServiceImpl(DomibusConfigurationService domibusConfigurationService,
                              DomainDao domainDao,
                              DomibusLocalCacheService domibusLocalCacheService,
                              DbSchemaUtil dbSchemaUtil) {
-        this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusConfigurationService = domibusConfigurationService;
         this.domainDao = domainDao;
         this.domibusLocalCacheService = domibusLocalCacheService;

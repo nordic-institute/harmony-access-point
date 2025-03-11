@@ -67,6 +67,11 @@ public enum DomibusCoreErrorCode {
      * Payload exception
      */
     DOM_014("014"),
+
+    /**
+     * Vault exception
+     */
+    DOM_015("015"),
     ;
 
     private final String errorCode;

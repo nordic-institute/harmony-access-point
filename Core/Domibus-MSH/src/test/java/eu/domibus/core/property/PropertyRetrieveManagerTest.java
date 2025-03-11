@@ -55,7 +55,7 @@ public class PropertyRetrieveManagerTest {
             globalPropertyMetadataManager.getPropertyMetadata(propertyName);
             result = global;
 
-            propertyRetrieveManager.getGlobalProperty(global);
+            propertyRetrieveManager.getGlobalProperty(global, null);
             result = propertyValue;
         }};
 
@@ -63,7 +63,7 @@ public class PropertyRetrieveManagerTest {
         assertEquals(propertyValue, result);
 
         new Verifications() {{
-            propertyRetrieveManager.getGlobalProperty(global);
+            propertyRetrieveManager.getGlobalProperty(global, null);
             times = 1;
             propertyProviderHelper.isMultiTenantAware();
             times = 0;
@@ -81,7 +81,7 @@ public class PropertyRetrieveManagerTest {
             propertyProviderHelper.isMultiTenantAware();
             result = false;
 
-            propertyRetrieveManager.getGlobalProperty(prop);
+            propertyRetrieveManager.getGlobalProperty(prop, null);
             result = propertyValue;
         }};
 
@@ -89,7 +89,7 @@ public class PropertyRetrieveManagerTest {
         assertEquals(propertyValue, result);
 
         new Verifications() {{
-            propertyRetrieveManager.getGlobalProperty(prop);
+            propertyRetrieveManager.getGlobalProperty(prop, null);
             times = 1;
             propertyProviderHelper.isMultiTenantAware();
             times = 1;
@@ -118,7 +118,7 @@ public class PropertyRetrieveManagerTest {
         assertEquals(propertyValue, result);
 
         new Verifications() {{
-            propertyRetrieveManager.getGlobalProperty(prop);
+            propertyRetrieveManager.getGlobalProperty(prop, null);
             times = 0;
             propertyProviderHelper.isMultiTenantAware();
 
@@ -147,7 +147,7 @@ public class PropertyRetrieveManagerTest {
 
 
         new Verifications() {{
-            propertyRetrieveManager.getGlobalProperty(prop);
+            propertyRetrieveManager.getGlobalProperty(prop, null);
             times = 0;
             propertyProviderHelper.isMultiTenantAware();
             times = 1;
@@ -170,7 +170,7 @@ public class PropertyRetrieveManagerTest {
             propertyProviderHelper.getCurrentDomain();
             result = null;
 
-            propertyRetrieveManager.getGlobalProperty(prop);
+            propertyRetrieveManager.getGlobalProperty(prop, null);
             result = propertyValue;
         }};
 
@@ -178,7 +178,7 @@ public class PropertyRetrieveManagerTest {
         assertEquals(propertyValue, result);
 
         new Verifications() {{
-            propertyRetrieveManager.getGlobalProperty(prop);
+            propertyRetrieveManager.getGlobalProperty(prop, null);
             times = 1;
             propertyProviderHelper.isMultiTenantAware();
             times = 1;
@@ -209,7 +209,7 @@ public class PropertyRetrieveManagerTest {
         assertEquals(propertyValue, result);
 
         new Verifications() {{
-            propertyRetrieveManager.getGlobalProperty(prop);
+            propertyRetrieveManager.getGlobalProperty(prop, null);
             times = 0;
             propertyProviderHelper.isMultiTenantAware();
             times = 1;
@@ -236,7 +236,7 @@ public class PropertyRetrieveManagerTest {
         Assertions.assertThrows(DomibusPropertyException.class, () -> propertyRetrieveManager.getInternalProperty(propertyName));
 
         new Verifications() {{
-            propertyRetrieveManager.getGlobalProperty(prop);
+            propertyRetrieveManager.getGlobalProperty(prop, null);
             times = 0;
             propertyProviderHelper.isMultiTenantAware();
             times = 1;
@@ -256,14 +256,14 @@ public class PropertyRetrieveManagerTest {
             propertyProviderHelper.isMultiTenantAware();
             result = false;
 
-            propertyRetrieveManager.getGlobalProperty(prop);
+            propertyRetrieveManager.getGlobalProperty(prop, null);
             result = propertyValue;
         }};
 
         String result = propertyRetrieveManager.getInternalProperty(domain, propertyName);
         assertEquals(propertyValue, result);
         new Verifications() {{
-            propertyRetrieveManager.getGlobalProperty(prop);
+            propertyRetrieveManager.getGlobalProperty(prop, null);
             times = 1;
             propertyProviderHelper.isMultiTenantAware();
             times = 1;
@@ -288,7 +288,7 @@ public class PropertyRetrieveManagerTest {
             propertyProviderHelper.isMultiTenantAware();
 
             times = 1;
-            propertyRetrieveManager.getGlobalProperty(prop);
+            propertyRetrieveManager.getGlobalProperty(prop, null);
             times = 0;
         }};
     }
@@ -327,7 +327,7 @@ public class PropertyRetrieveManagerTest {
         new Expectations(propertyRetrieveManager) {{
             propertyProviderHelper.getPropertyKeyForDomain(domain, prop.getName());
             result = propertyKey;
-            propertyRetrieveManager.getPropertyValue(propertyKey);
+            propertyRetrieveManager.getPropertyValue(propertyKey, null, prop);
             result = propertyValue;
         }};
 
@@ -336,7 +336,7 @@ public class PropertyRetrieveManagerTest {
         assertEquals(propertyValue, res);
 
         new Verifications() {{
-            propertyRetrieveManager.getPropertyValue(prop.getName());
+            propertyRetrieveManager.getPropertyValue(prop.getName(), null, prop);
             times = 0;
         }};
     }
@@ -349,9 +349,9 @@ public class PropertyRetrieveManagerTest {
         new Expectations(propertyRetrieveManager) {{
             propertyProviderHelper.getPropertyKeyForDomain(domain, prop.getName());
             result = propertyKey;
-            propertyRetrieveManager.getPropertyValue(propertyKey);
+            propertyRetrieveManager.getPropertyValue(propertyKey, null, prop);
             result = null;
-            propertyRetrieveManager.getPropertyValue(prop.getName());
+            propertyRetrieveManager.getPropertyValue(prop.getName(), null, prop);
             result = propertyValue;
         }};
 
@@ -360,7 +360,7 @@ public class PropertyRetrieveManagerTest {
         assertEquals(propertyValue, res);
 
         new Verifications() {{
-            propertyRetrieveManager.getPropertyValue(prop.getName());
+            propertyRetrieveManager.getPropertyValue(prop.getName(), null, prop);
             times = 1;
         }};
     }
@@ -373,7 +373,7 @@ public class PropertyRetrieveManagerTest {
         new Expectations(propertyRetrieveManager) {{
             propertyProviderHelper.getPropertyKeyForDomain(domain, prop.getName());
             result = propertyKey;
-            propertyRetrieveManager.getPropertyValue(propertyKey);
+            propertyRetrieveManager.getPropertyValue(propertyKey, null, prop);
             result = null;
         }};
 
@@ -382,7 +382,7 @@ public class PropertyRetrieveManagerTest {
         assertNull(res);
 
         new Verifications() {{
-            propertyRetrieveManager.getPropertyValue(prop.getName());
+            propertyRetrieveManager.getPropertyValue(prop.getName(), null, prop);
             times = 0;
         }};
     }

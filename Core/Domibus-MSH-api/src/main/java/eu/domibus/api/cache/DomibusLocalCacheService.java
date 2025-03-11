@@ -22,6 +22,7 @@ public interface DomibusLocalCacheService {
     String CRL_BY_URL = "crlByUrl";
     String DOMIBUS_PROPERTY_CACHE = "domibusProperties";
     String DOMIBUS_PROPERTY_METADATA_CACHE = "domibusPropertyMetadata";
+    String DOMIBUS_VAULT_MANAGED_PROPERTIES = "domibusVaultManagedProperties";
 
     void clearCache(String refreshCacheName);
 

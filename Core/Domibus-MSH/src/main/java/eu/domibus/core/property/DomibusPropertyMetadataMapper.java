@@ -35,6 +35,8 @@ public interface DomibusPropertyMetadataMapper {
     @InheritInverseConfiguration
     DomibusPropertyMetadata propertyMetadataDTOTopropertyMetadata(DomibusPropertyMetadataDTO src);
 
+    DomibusPropertyMetadataDTO propertyMetadataToPropertyMetadataDTO(DomibusPropertyMetadata src);
+
     DomibusPropertiesFilter domibusPropertyFilterRequestTOdomibusPropertiesFilter(PropertyFilterRequestRO source);
 
     List<DomibusPropertyRO> domibusPropertyListToDomibusPropertyROList(List<DomibusProperty> domibusPropertyList);

@@ -48,7 +48,7 @@ public class PropertyProviderHelper {
         return "super." + propertyName;
     }
 
-    protected String getPropertyKeyForDomain(Domain domain, String propertyName) {
+    public String getPropertyKeyForDomain(Domain domain, String propertyName) {
         return domain.getCode() + "." + propertyName;
     }
 
@@ -79,6 +79,8 @@ public class PropertyProviderHelper {
         return filteredPropertyNames;
     }
 
+
+
     // duplicated part of the code from context provider so that we can break the circular dependency
     protected String getCurrentDomainCode() {
         if (!isMultiTenantAware()) {
@@ -90,6 +92,22 @@ public class PropertyProviderHelper {
         LOG.trace("Multi-tenancy aware: returning the domain [{}]", domainCode);
 
         return domainCode;
+    }
+
+    // duplicated part of the code from context provider so that we can break the circular dependency
+    public void setCurrentDomain(Domain domain) {
+        if(domain != null && domain.getCode() != null) {
+            LOG.trace("Setting current domain [{}]", domain.getCode());
+            LOG.putMDC(DomibusLogger.MDC_DOMAIN, domain.getCode());
+        } else {
+            clearCurrentDomain();
+        }
+    }
+
+    // duplicated part of the code from context provider so that we can break the circular dependency
+    public void clearCurrentDomain() {
+        LOG.trace("Clearing current domain");
+        LOG.removeMDC(DomibusLogger.MDC_DOMAIN);
     }
 
     protected Domain getCurrentDomain() {
