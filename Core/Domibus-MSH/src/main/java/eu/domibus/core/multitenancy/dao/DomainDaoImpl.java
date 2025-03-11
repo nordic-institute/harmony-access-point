@@ -6,6 +6,7 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpiException;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.property.DomibusConfigurationServiceUtil;
 import eu.domibus.core.property.PropertyProviderHelper;
@@ -137,7 +138,7 @@ public class DomainDaoImpl implements DomainDao {
         try {
             //this method will throw an exception in case the domain configuration file does not exists
             domibusConfigurationProvider.getResource(domainConfigurationFileName, domainConfigurationFileName);
-        } catch (DomibusCoreException e) {
+        } catch (DomibusConfigurationManagerSpiException e) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, String.format("The domain [%s] does not have a properties file defined.", domainCode), e);
         }
     }

@@ -27,11 +27,15 @@ public abstract class PasswordDecryptionContextAbstract implements PasswordDecry
 
     @Override
     public File getEncryptedKeyFile() {
-        final String encryptionKeyLocation = getProperty(DOMIBUS_PASSWORD_ENCRYPTION_KEY_LOCATION);
-        LOG.debug("Configured encryptionKeyLocation [{}]", encryptionKeyLocation);
-
-        return new File(encryptionKeyLocation, ENCRYPTED_KEY);
+        return new File(getEncryptedKeyLocation());
     }
 
+
+    @Override
+    public String getEncryptedKeyLocation() {
+        final String encryptionKeyLocation = getProperty(DOMIBUS_PASSWORD_ENCRYPTION_KEY_LOCATION);
+        LOG.debug("Configured encryptionKeyLocation [{}]", encryptionKeyLocation);
+        return encryptionKeyLocation + "/" + ENCRYPTED_KEY;
+    }
 
 }

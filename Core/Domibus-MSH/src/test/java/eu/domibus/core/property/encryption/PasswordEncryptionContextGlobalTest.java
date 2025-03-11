@@ -78,6 +78,19 @@ public class PasswordEncryptionContextGlobalTest {
     }
 
     @Test
+    public void getEncryptedKeyLocation() {
+        String encryptionKeyLocation = "home" + File.separator + "location";
+
+        new Expectations(passwordEncryptionContextGlobal) {{
+            passwordEncryptionContextGlobal.getProperty(DOMIBUS_PASSWORD_ENCRYPTION_KEY_LOCATION);
+            result = encryptionKeyLocation;
+        }};
+
+        final String encryptedKeyLocation = passwordEncryptionContextGlobal.getEncryptedKeyLocation();
+        assertEquals(encryptionKeyLocation + "/"+PasswordEncryptionContextAbstract.ENCRYPTED_KEY, encryptedKeyLocation);
+    }
+
+    @Test
     public void getEncryptedKeyFile() {
         String encryptionKeyLocation = "home" + File.separator + "location";
 

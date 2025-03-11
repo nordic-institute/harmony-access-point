@@ -4,6 +4,7 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpiException;
 import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.configuration.spi.SearchStrategy;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
@@ -70,7 +71,7 @@ public class BackupServiceImpl implements BackupService {
         DomibusResource domibusResource = null;
         try {
             domibusResource = domibusConfigurationProvider.getResource(originalFile, originalFile);
-        } catch (Exception e) {
+        } catch (DomibusConfigurationManagerSpiException e) {
             LOG.trace("Resource does not exist [{}]. Skip backing up resource", originalFile, e);
             LOG.info("Resource does not exists [{}]. Skip backing up resource", originalFile);
             return;
