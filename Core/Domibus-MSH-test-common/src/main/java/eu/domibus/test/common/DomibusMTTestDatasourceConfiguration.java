@@ -45,12 +45,7 @@ public class DomibusMTTestDatasourceConfiguration {
     public static final String SCHEMA_DEFAULT = "test_domain1";
     public static final String SCHEMA_RED = "test_domain2";
 
-    public static final List<Domain> ALL_DOMAINS = new ArrayList<>();
-    static {
-        //Domains are defined in the resource folder: src/test/resources/domains (in tomcat project)
-        ALL_DOMAINS.add(new Domain("default", "default"));
-        ALL_DOMAINS.add(new Domain("red",  "red"));
-    }
+
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;

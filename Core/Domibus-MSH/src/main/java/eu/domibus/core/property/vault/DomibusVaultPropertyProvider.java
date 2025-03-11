@@ -78,7 +78,7 @@ public class DomibusVaultPropertyProvider {
         return instances.get(domainCode);
     }
 
-    public void initialize() {
+    protected void initialize() {
         LOG.info("Initializing Vault providers");
 
         createVaultProviders();

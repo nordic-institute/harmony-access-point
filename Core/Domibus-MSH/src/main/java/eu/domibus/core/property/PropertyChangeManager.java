@@ -262,7 +262,7 @@ public class PropertyChangeManager {
         return propertyKey;
     }
 
-    protected void setValueInDomibusPropertySource(String propertyKey, String propertyValue) {
+    public void setValueInDomibusPropertySource(String propertyKey, String propertyValue) {
         MutablePropertySources propertySources = environment.getPropertySources();
         DomibusPropertiesPropertySource domibusPropertiesPropertySource = (DomibusPropertiesPropertySource) propertySources.get(DomibusPropertiesPropertySource.NAME);
         domibusPropertiesPropertySource.setProperty(propertyKey, propertyValue);
