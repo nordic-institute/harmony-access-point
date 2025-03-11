@@ -176,7 +176,7 @@ public abstract class PModeProvider {
         return this.configurationRawDAO.getDetailedConfigurationRaw();
     }
 
-    public UnmarshallerResult parsePMode(byte[] bytes) throws XmlProcessingException {
+    protected UnmarshallerResult parsePMode(byte[] bytes) throws XmlProcessingException {
         UnmarshallerResult result = unmarshall(bytes, true);
 
         if (!result.isValid()) {
@@ -257,8 +257,7 @@ public abstract class PModeProvider {
         return description;
     }
 
-
-    public UnmarshallerResult unmarshall(byte[] bytes, boolean ignoreWhitespaces) throws XmlProcessingException {
+    protected UnmarshallerResult unmarshall(byte[] bytes, boolean ignoreWhitespaces) throws XmlProcessingException {
         Configuration configuration;
         UnmarshallerResult unmarshallerResult;
 

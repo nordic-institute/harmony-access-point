@@ -327,11 +327,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public UnmarshallerResult parsePMode(byte[] bytes) throws XmlProcessingException {
-        return getCurrentPModeProvider().parsePMode(bytes);
-    }
-
-    @Override
     public Configuration getPModeConfiguration(byte[] bytes) throws XmlProcessingException {
         return getCurrentPModeProvider().getPModeConfiguration(bytes);
     }
@@ -339,46 +334,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeException {
         return getCurrentPModeProvider().updatePModes(bytes, description);
-    }
-
-    @Override
-    public UnmarshallerResult unmarshall(byte[] bytes, boolean ignoreWhitespaces) throws XmlProcessingException {
-        return getCurrentPModeProvider().unmarshall(bytes, ignoreWhitespaces);
-    }
-
-    @Override
-    public byte[] serializePModeConfiguration(Configuration configuration) throws XmlProcessingException {
-        return getCurrentPModeProvider().serializePModeConfiguration(configuration);
-    }
-
-    @Override
-    public String getSenderPartyNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getSenderPartyNameFromPModeKey(pModeKey);
-    }
-
-    @Override
-    public String getReceiverPartyNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getReceiverPartyNameFromPModeKey(pModeKey);
-    }
-
-    @Override
-    public String getServiceNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getServiceNameFromPModeKey(pModeKey);
-    }
-
-    @Override
-    public String getActionNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getActionNameFromPModeKey(pModeKey);
-    }
-
-    @Override
-    public String getAgreementRefNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getAgreementRefNameFromPModeKey(pModeKey);
-    }
-
-    @Override
-    public String getLegConfigurationNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getLegConfigurationNameFromPModeKey(pModeKey);
     }
 
     @Override
