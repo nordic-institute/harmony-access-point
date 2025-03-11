@@ -1023,7 +1023,7 @@ public class CachingPModeProviderTest {
             result = configuration.getBusinessProcesses().getServices();
         }};
         try {
-            cachingPModeProvider.findServiceName(serviceEntity);
+            cachingPModeProvider.findServiceName(serviceEntity.getValue(), serviceEntity.getType());
         } catch (EbMS3Exception ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
@@ -1039,7 +1039,7 @@ public class CachingPModeProviderTest {
             result = configuration.getBusinessProcesses().getAgreements();
         }};
         try {
-            cachingPModeProvider.findAgreement(agreementRef);
+            cachingPModeProvider.findAgreementName(agreementRef.getValue(), agreementRef.getType());
         } catch (EbMS3Exception ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
@@ -1309,7 +1309,7 @@ public class CachingPModeProviderTest {
         String legName = "NoSecNoEnc";
 
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.findAgreement(userMessage.getAgreementRef());
+            cachingPModeProvider.findAgreementName(anyString, anyString);
             result = agreement;
 
             cachingPModeProvider.findSenderParty(userMessage);
@@ -1327,7 +1327,7 @@ public class CachingPModeProviderTest {
             userMessage.getService();
             result = serviceEntity;
 
-            cachingPModeProvider.findServiceName(serviceEntity);
+            cachingPModeProvider.findServiceName(serviceEntity.getValue(), serviceEntity.getType());
             result = service;
 
             userMessage.getActionValue();

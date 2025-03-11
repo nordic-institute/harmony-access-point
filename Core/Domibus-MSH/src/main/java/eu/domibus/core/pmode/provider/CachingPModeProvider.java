@@ -233,6 +233,7 @@ public class CachingPModeProvider extends PModeProvider {
      * @param process     the process containing the initiators
      * @param senderParty the senderParty
      */
+    @Override
     protected boolean matchInitiator(final Process process, final String senderParty) {
         // if the initiator is already present in the process, we don't need to check for dynamic initiator:
         if (CollectionUtils.isNotEmpty(process.getInitiatorParties())) {
@@ -518,8 +519,7 @@ public class CachingPModeProvider extends PModeProvider {
         LOG.debug("All processes:");
         logProcesses(allProcesses);
 
-        List<Process> candidateProcesses = filterProcessesByProcessingType(legFilterCriteria.getProcessingType(),
-                allProcesses);
+        List<Process> candidateProcesses = filterProcessesByProcessingType(legFilterCriteria.getProcessingType(), allProcesses);
         LOG.debug("Filtered processes:");
         logProcesses(candidateProcesses);
 
@@ -725,19 +725,6 @@ public class CachingPModeProvider extends PModeProvider {
                 .build();
     }
 
-    @Override
-    public String findServiceName(final ServiceEntity service) throws EbMS3Exception {
-        if (service == null) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                    .message("Service is not found in the message")
-                    .build();
-        }
-        String type = service.getType();
-        String value = service.getValue();
-        return findServiceName(value, type);
-    }
-
     public String findServiceName(String service, String serviceType) throws EbMS3Exception {
         for (final Service pmodeService : this.doGetConfiguration().getBusinessProcesses().getServices()) {
             if (serviceMatching(service, serviceType, pmodeService))
@@ -825,20 +812,21 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findAgreement(final AgreementRefEntity agreementRef) throws EbMS3Exception {
-        if (agreementRef == null || agreementRef.getValue() == null || agreementRef.getValue().isEmpty()) {
+    public String findAgreementName(final String agreementValue, String agreementType) throws EbMS3Exception {
+        if (StringUtils.isEmpty(agreementValue)) {
             return null;
         }
 
         for (final Agreement agreement : this.doGetConfiguration().getBusinessProcesses().getAgreements()) {
-            if ((StringUtils.isEmpty(agreementRef.getType()) || equalsIgnoreCase(agreement.getType(), agreementRef.getType()))
-                    && equalsIgnoreCase(agreementRef.getValue(), agreement.getValue())) {
+            // TODO: check condition if agreementType is empty, but agreementType from pmode is not empty
+            if ((StringUtils.isEmpty(agreementType) || equalsIgnoreCase(agreement.getType(), agreementType))
+                    && equalsIgnoreCase(agreementValue, agreement.getValue())) {
                 return agreement.getName();
             }
         }
         throw EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                .message("No matching agreement found for type [" + agreementRef.getType() + "] and value [" + agreementRef.getValue() + "]")
+                .message("No matching agreement found for type [" + agreementType + "] and value [" + agreementValue + "]")
                 .build();
     }
 

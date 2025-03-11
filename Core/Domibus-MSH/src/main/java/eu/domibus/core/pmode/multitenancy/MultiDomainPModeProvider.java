@@ -117,11 +117,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findServiceName(ServiceEntity service) throws EbMS3Exception {
-        return getCurrentPModeProvider().findServiceName(service);
-    }
-
-    @Override
     public String findServiceName(String service, String serviceType) throws EbMS3Exception {
         return getCurrentPModeProvider().findServiceName(service, serviceType);
     }
@@ -152,8 +147,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findAgreement(AgreementRefEntity agreementRef) throws EbMS3Exception {
-        return getCurrentPModeProvider().findAgreement(agreementRef);
+    public String findAgreementName(final String agreementValue, String agreementType) throws EbMS3Exception {
+        return getCurrentPModeProvider().findAgreementName(agreementValue, agreementType);
     }
 
     @Override

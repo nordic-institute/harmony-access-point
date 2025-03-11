@@ -53,7 +53,8 @@ public class SoapSampleUtil {
         DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
         dbFactory.setNamespaceAware(true);
         DocumentBuilder builder = dbFactory.newDocumentBuilder();
-        String datasetString = IOUtils.toString(getClass().getClassLoader().getResourceAsStream("dataset/as4/" + dataset), StandardCharsets.UTF_8);
+        String datasetPath = StringUtils.contains(dataset, "/") ? dataset : "dataset/as4/" + dataset;
+        String datasetString = IOUtils.toString(getClass().getClassLoader().getResourceAsStream(datasetPath), StandardCharsets.UTF_8);
         datasetString = StringUtils.replace(datasetString, "MESSAGE_ID", messageId);
 
         Document document = builder.parse(new ByteArrayInputStream(datasetString.getBytes(StandardCharsets.UTF_8)));
