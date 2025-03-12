@@ -1,4 +1,5 @@
 Domibus 5.2
+- Removed messageFactoryClass property. For Weblogic installations use -Djavax.xml.soap.SAAJMetaFactory=com.sun.xml.messaging.saaj.soap.SAAJMetaFactoryImpl on the managed servers.
 - Removed domibus.cacerts.download.enabled property
 - Added domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS MSH requests
 - Added domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests

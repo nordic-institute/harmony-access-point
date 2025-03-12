@@ -1,13 +1,12 @@
 package eu.domibus.core.message;
 
 import eu.domibus.AbstractTomcatTestIT;
-import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.model.*;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.message.dictionary.*;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.test.common.MessageTestUtility;
-import org.junit.Assert;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,8 +15,6 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
-import static eu.domibus.common.model.configuration.Identifier_.PARTY_ID_TYPE;
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 
 @Transactional
@@ -59,7 +56,6 @@ public class UserMessageDaoTestIT extends AbstractTomcatTestIT {
     MessageDaoTestUtil messageDaoTestUtil;
 
     @Test
-    @Transactional
     public void testSaveUserMessage() {
         final MessageTestUtility messageTestUtility = new MessageTestUtility();
         final UserMessage userMessage = messageTestUtility.createSampleUserMessage();
@@ -108,10 +104,11 @@ public class UserMessageDaoTestIT extends AbstractTomcatTestIT {
         msgProperties.forEach(messageProperty -> assertNotNull(messageProperty.getValue()));
 
         assertNotNull( userMessage.getPartyInfo().getFrom().getFromRole().getValue());
+
+        messageDaoTestUtil.deleteMessages(Arrays.asList(userMessage.getEntityId()));
     }
 
     @Test
-    @Transactional
     public void testFindLastTestMessageId() {
         UserMessageLog testMessageOlder = messageDaoTestUtil.createTestMessage(this.getClass().getName() + "msg-test-0");
         String msgId = this.getClass().getName() + "msg-test-1";
@@ -123,13 +120,13 @@ public class UserMessageDaoTestIT extends AbstractTomcatTestIT {
         PartyId fromPartyId = partyIdDao.findExistingPartyId(senderPartyId, type);
         PartyId toPartyId = partyIdDao.findExistingPartyId(testParty, type);
         UserMessage userMessage = userMessageDao.findLastTestMessageFromPartyToParty(fromPartyId, toPartyId);
-        Assert.assertNotNull(userMessage);
-        Assert.assertEquals(msgId, userMessage.getMessageId());
+        Assertions.assertNotNull(userMessage);
+        Assertions.assertEquals(msgId, userMessage.getMessageId());
 
         SignalMessage signalMessage = signalMessageDao.findLastTestMessage(fromPartyId, toPartyId);
-        Assert.assertNotNull(signalMessage);
-        Assert.assertEquals(msgId, signalMessage.getRefToMessageId());
-        Assert.assertEquals(msgId, signalMessage.getUserMessage().getMessageId());
+        Assertions.assertNotNull(signalMessage);
+        Assertions.assertEquals(msgId, signalMessage.getRefToMessageId());
+        Assertions.assertEquals(msgId, signalMessage.getUserMessage().getMessageId());
 
         messageDaoTestUtil.deleteMessages(Arrays.asList(testMessageOlder.getEntityId(), testMessage.getEntityId()));
     }

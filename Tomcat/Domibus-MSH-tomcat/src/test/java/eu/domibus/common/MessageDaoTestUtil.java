@@ -1,14 +1,17 @@
 package eu.domibus.common;
 
+import com.github.jknack.handlebars.internal.lang3.StringUtils;
+import eu.domibus.api.model.*;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.*;
 import eu.domibus.core.message.MessageStatusDao;
+import eu.domibus.core.message.ReceiptDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.acknowledge.MessageAcknowledgeConverter;
 import eu.domibus.core.message.acknowledge.MessageAcknowledgementDao;
 import eu.domibus.core.message.dictionary.*;
+import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
@@ -75,6 +78,9 @@ public class MessageDaoTestUtil {
     PartyIdDao partyIdDao;
 
     @Autowired
+    UserMessageRawEnvelopeDao userMessageRawEnvelopeDao;
+
+    @Autowired
     MessageAcknowledgementDao messageAcknowledgementDao;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
@@ -89,6 +95,8 @@ public class MessageDaoTestUtil {
     final static String PARTY_ID_TYPE = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
     final static String INITIATOR_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator";
     final static String RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder";
+    @Autowired
+    private ReceiptDao receiptDao;
 
 
     @Transactional
@@ -149,8 +157,13 @@ public class MessageDaoTestUtil {
         }
 
         PartyInfo partyInfo = new PartyInfo();
+
         partyInfo.setFrom(createFrom(INITIATOR_ROLE, "domibus-blue"));
         partyInfo.setTo(createTo(RESPONDER_ROLE, "domibus-red"));
+        if (StringUtils.contains(mpc, "pull")) {
+            partyInfo.setFrom(createFrom(RESPONDER_ROLE, "domibus-blue"));
+            partyInfo.setTo(createTo(INITIATOR_ROLE, "domibus-red"));
+        }
         userMessage.setPartyInfo(partyInfo);
 
         final String serviceValue = isTestMessage ? "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/service" : "bdx:noprocess";
@@ -168,7 +181,7 @@ public class MessageDaoTestUtil {
         UserMessageLog userMessageLog = new UserMessageLog();
         userMessageLog.setMshRole(mshRoleDao.findOrCreate(mshRole));
         userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(messageStatus));
-        if(messageStatus == MessageStatus.SEND_FAILURE) {
+        if (messageStatus == MessageStatus.SEND_FAILURE) {
             userMessageLog.setFailed(new Date());
         }
         setUserMessageLogDates(userMessageLog, received, archivedAndExported);
@@ -330,6 +343,7 @@ public class MessageDaoTestUtil {
 
     @Transactional
     public void deleteMessages(List<Long> ids) {
+        receiptDao.deleteReceipts(ids);
         userMessageLogDao.deleteMessageLogs(ids);
         signalMessageLogDao.deleteMessageLogs(ids);
         signalMessageDao.deleteMessages(ids);
@@ -359,5 +373,12 @@ public class MessageDaoTestUtil {
                 .setParameter("MESSAGE_ID", messageId)
                 .setParameter("DATE", date)
                 .executeUpdate();
+    }
+
+    @Transactional
+    public UserMessageRaw getUserMessageRaw(long id) {
+        UserMessageRaw byReference = userMessageRawEnvelopeDao.findByReference(id);
+        byReference.getRawXML();
+        return byReference;
     }
 }

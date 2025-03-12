@@ -23,7 +23,7 @@ public class DomibusResourcesUtil {
     }
 
     public static void copyResourceToDisk(File domibusConfigLocation, String resourceFolder, String destFolder) throws IOException {
-        LOG.info("Copying from [{}] to [{}]", resourceFolder, destFolder);
+        LOG.debug("Copying from [{}] to [{}]", resourceFolder, destFolder);
 
         final File destDirectory = new File(domibusConfigLocation, destFolder);
         FileUtils.forceMkdir(destDirectory);
@@ -43,11 +43,11 @@ public class DomibusResourcesUtil {
             }
 
             if (resource.isReadable() && fileName != null) {
-                LOG.info("Copying resource [{}] to [{}]", resource, destDirectory);
+                LOG.debug("Copying resource [{}] to [{}]", resource, destDirectory);
                 final File destinationPath = new File(destDirectory, fileName);
                 Files.copy(resource.getInputStream(), destinationPath.toPath(), StandardCopyOption.REPLACE_EXISTING);
             } else {
-                LOG.info("Copying directory [{}] to [{}]", resource, destDirectory);
+                LOG.debug("Copying directory [{}] to [{}]", resource, destDirectory);
                 final String directoryPath = resource.getURL().toString();
                 String directoryClasspath = StringUtils.substringAfter(directoryPath, "target/classes");
                 if (StringUtils.startsWith(directoryClasspath, "/")) {

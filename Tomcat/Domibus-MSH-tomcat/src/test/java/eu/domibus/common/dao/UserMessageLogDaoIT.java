@@ -16,7 +16,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessagingProcessingException;
 import org.hamcrest.CoreMatchers;
 import org.hamcrest.MatcherAssert;
-import org.junit.Assert;
 import org.junit.jupiter.api.*;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
@@ -762,7 +761,7 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
 
         List<String> unsentMessageIds = userMessageLogDao.findUnsentMessageIds(dateUtil.getDateMinutesAgo(10), notFound3.getEntityId());
 
-        Assert.assertEquals(2, unsentMessageIds.size());
+        Assertions.assertEquals(2, unsentMessageIds.size());
         MatcherAssert.assertThat(unsentMessageIds, CoreMatchers.allOf(
                 hasItem("msg1"),
                 hasItem("msg2"),

@@ -14,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -24,7 +23,6 @@ import java.util.Map;
  * @author idragusa
  * @since 5.0
  */
-@Transactional
 public class DeleteSentSuccessMessageIT extends DeleteMessageAbstractIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DeleteSentSuccessMessageIT.class);
@@ -34,7 +32,6 @@ public class DeleteSentSuccessMessageIT extends DeleteMessageAbstractIT {
     @Autowired
     private UserMessageLogDao userMessageLogDao;
 
-    @Transactional
     @BeforeEach
     public void updatePmodeForAcknowledged() throws IOException, XmlProcessingException {
         Map<String, String> toReplace = new HashMap<>();

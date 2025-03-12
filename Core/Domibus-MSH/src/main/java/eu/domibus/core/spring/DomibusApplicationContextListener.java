@@ -235,6 +235,15 @@ public class DomibusApplicationContextListener {
         initializePluginsNonSynchronized();
 
         publishMshEndpoint();
+
+        checkSaajSettings();
+    }
+
+    private void checkSaajSettings() {
+        if (LOG.isInfoEnabled()) {
+            String saajMetaFactory = System.getProperty("javax.xml.soap.SAAJMetaFactory");
+            LOG.info("System property javax.xml.soap.SAAJMetaFactory=[{}]", saajMetaFactory);
+        }
     }
 
     protected void publishMshEndpoint() {

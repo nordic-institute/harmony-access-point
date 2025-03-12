@@ -3,19 +3,16 @@ package eu.domibus.web.rest;
 import com.fasterxml.jackson.core.type.TypeReference;
 import eu.domibus.web.rest.ro.UserRO;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Assert;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@Transactional
 class AuthenticationResourceIT extends BaseResourceIT {
 
     @BeforeEach
@@ -29,7 +26,7 @@ class AuthenticationResourceIT extends BaseResourceIT {
 
         String content = result.getResponse().getContentAsString();
         UserRO user = objectMapper.readValue(content, UserRO.class);
-        Assert.assertEquals(TEST_ADMIN_USERNAME, user.getUsername());
+        Assertions.assertEquals(TEST_ADMIN_USERNAME, user.getUsername());
 
         logout();
     }
@@ -42,7 +39,7 @@ class AuthenticationResourceIT extends BaseResourceIT {
                 .andReturn();
 
         String content = result1.getResponse().getContentAsString();
-        Assert.assertEquals(StringUtils.EMPTY, content);
+        Assertions.assertEquals(StringUtils.EMPTY, content);
 
         MvcResult result2 = loginWithAdmin();
         String content2 = result2.getResponse().getContentAsString();
@@ -55,7 +52,7 @@ class AuthenticationResourceIT extends BaseResourceIT {
         String content3 = result3.getResponse().getContentAsString();
         UserRO user2 = objectMapper.readValue(content3, new TypeReference<UserRO>() {});
 
-        Assert.assertEquals(user1.getUsername(), user2.getUsername());
+        Assertions.assertEquals(user1.getUsername(), user2.getUsername());
     }
 
     protected void logout() throws Exception {

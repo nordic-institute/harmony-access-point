@@ -18,13 +18,11 @@ import eu.domibus.core.user.ui.UserDao;
 import eu.domibus.messaging.XmlProcessingException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -37,7 +35,6 @@ import java.util.Map;
  * @since 5.0
  */
 @SuppressWarnings("rawtypes")
-@Transactional
 class AlertEventsTestIT extends AbstractTomcatTestIT {
 
     @Autowired
