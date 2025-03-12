@@ -3,8 +3,8 @@ package eu.domibus.core.property.vault;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainsAware;
 import eu.domibus.api.property.DomibusPropertyMetadata;
-import eu.domibus.core.multitenancy.dao.DomainDao;
 import eu.domibus.core.property.CorePropertyMetadataManagerImpl;
 import eu.domibus.core.property.NestedPropertiesManager;
 import eu.domibus.core.property.PropertyRetrieveManager;
@@ -34,40 +34,37 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * @since 5.2
  */
 @Service
-public class DomibusVaultPropertyProvider {
+public class DomibusVaultPropertyProvider implements DomainsAware {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusVaultPropertyProvider.class);
 
     CorePropertyMetadataManagerImpl corePropertyMetadataManager;
     NestedPropertiesManager nestedPropertiesManager;
     PropertyRetrieveManager propertyRetrieveManager;
-    DomainDao domainDao;
     ConfigurableEnvironment configurableEnvironment;
 
     protected Map<String, VaultApi> instances = new HashMap<>();
-    protected boolean initialized;
+    protected Map<String, Boolean> initializationStatusMap = new HashMap<>();
 
     public DomibusVaultPropertyProvider(@Lazy PropertyRetrieveManager propertyRetrieveManager,//marked lazy to avoid cyclic dependency
-                                        DomainDao domainDao,
                                         NestedPropertiesManager nestedPropertiesManager,
                                         CorePropertyMetadataManagerImpl corePropertyMetadataManager,
                                         ConfigurableEnvironment configurableEnvironment) {
         this.propertyRetrieveManager = propertyRetrieveManager;
-        this.domainDao = domainDao;
         this.nestedPropertiesManager = nestedPropertiesManager;
         this.corePropertyMetadataManager = corePropertyMetadataManager;
         this.configurableEnvironment = configurableEnvironment;
     }
 
     public VaultApi getVaultProvider(Domain domain) {
-        if (!initialized) {
-            initialize();
-            initialized = true;
-        }
-
         String domainCode = null;//for global properties the domain code is null
         if (domain != null) {
             domainCode = domain.getCode();
+        }
+
+        final boolean vaultIsInitialized = BooleanUtils.toBoolean(initializationStatusMap.get(domainCode));
+        if (!vaultIsInitialized) {
+            createVault(domainCode);
         }
 
         if (MapUtils.isEmpty(instances)) {
@@ -78,25 +75,17 @@ public class DomibusVaultPropertyProvider {
         return instances.get(domainCode);
     }
 
-    protected void initialize() {
-        LOG.info("Initializing Vault providers");
-
-        createVaultProviders();
-
-        LOG.info("Finished initializing Vault providers");
-    }
-
-    private void createVaultProviders() {
-        //create the vault for global properties eg database password
-        createVault(null);
-
-        //create a vault for each domain
-        for (Domain domain : domainDao.findAll()) {
-            createVault(domain.getCode());
+    /**
+     * Method to create the Vault instance for the domain. This method is synchronized to avoid multiple threads creating the Vault for the same domain
+     * @param domainCode the domain code for which the Vault is created. If the domain code is null the Vault is created for the global properties
+     */
+    private synchronized void createVault(String domainCode) {
+        final boolean vaultIsInitialized = BooleanUtils.toBoolean(initializationStatusMap.get(domainCode));
+        if(vaultIsInitialized) {
+            LOG.info("Vault for domain [{}] is already initialized", domainCode);
+            return;
         }
-    }
 
-    private void createVault(String domainCode) {
         LOG.info("Initializing Vault for domain [{}]", domainCode);
 
         //we set the domain on the context to avoid using different methods(with or without domain) for getting the properties
@@ -125,6 +114,8 @@ public class DomibusVaultPropertyProvider {
 
         //we clear the domain set in the context after we finish the operations on the domain
         clearCurrentDomain();
+
+        initializationStatusMap.put(domainCode, true);
     }
 
     public VaultApi createVaultInstance(Domain domain) {
@@ -184,6 +175,20 @@ public class DomibusVaultPropertyProvider {
         });
 
         return properties;
+    }
+
+    @Override
+    public void onDomainAdded(Domain domain) {
+        LOG.debug("No action is taken here for domain [{}]. The Vault is initialized on demand", domain);
+    }
+
+    @Override
+    public synchronized void onDomainRemoved(Domain domain) {
+        LOG.info("Removing Vault for domain [{}] is needed", domain);
+
+        final String domainCode = domain.getCode();
+        instances.remove(domainCode);
+        initializationStatusMap.remove(domainCode);
     }
 
     protected void clearCurrentDomain() {

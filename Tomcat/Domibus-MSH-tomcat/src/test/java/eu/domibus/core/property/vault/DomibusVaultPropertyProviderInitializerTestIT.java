@@ -56,13 +56,23 @@ public class DomibusVaultPropertyProviderInitializerTestIT extends AbstractTomca
         propertyChangeManager.setValueInDomibusPropertySource("domibus.property.vault.property.myProperty2", "value2");
 
         domibusVaultPropertyProvider.instances.clear();
-        domibusVaultPropertyProvider.initialize();
+        domibusVaultPropertyProvider.getVaultProvider(null);
 
-        //Vault for the general properties and for all 2 domains
+        //Vault for the general properties
+        Assertions.assertEquals(1, domibusVaultPropertyProvider.instances.size());
+
+        domibusVaultPropertyProvider.getVaultProvider(domainDefault);
+        Assertions.assertEquals(2, domibusVaultPropertyProvider.instances.size());
+
+        domibusVaultPropertyProvider.getVaultProvider(domainRed);
         Assertions.assertEquals(3, domibusVaultPropertyProvider.instances.size());
 
         //we get the Vault for the general properties
         final VaultApi vaultProvider = domibusVaultPropertyProvider.getVaultProvider(null);
+
+        //we checked that the existing Vault is retrieved and not a new Vault is created
+        Assertions.assertEquals(3, domibusVaultPropertyProvider.instances.size());
+
         Assertions.assertNotNull(vaultProvider);
         DomibusVaultMock vaultMock = (DomibusVaultMock) vaultProvider;
 
