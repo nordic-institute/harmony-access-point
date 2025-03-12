@@ -97,6 +97,7 @@ public class PropertyRetrieveManager {
     /**
      * Retrieves the property value from the Vault if the property is a secret and the Vault is active. Otherwise it retrieves the property value from the environment.
      * @param propertyKey The propertyName value is the property name including the domain as prefix eg for a property named domibus.property1 and domain domain1 the property key will be domain1.domibus.property1
+     * @param domain The current domain
      * @param prop The property metadata
      * @return the property value
      */
@@ -133,9 +134,10 @@ public class PropertyRetrieveManager {
     }
 
     /**
-     * Retrieves the value of the Vault include and exclude property directly from the environment in order to avoid circular dependency
+     * Retrieves the value the property directly from the environment in order to avoid circular dependency
      *
-     * @param propertyName the property request details
+     * @param propertyName the property name
+     * @param currentDomain the current domain
      * @return the value of the property
      */
     public String getGlobalOrDomainPropertyFromEnvironment(String propertyName, Domain currentDomain) {
@@ -145,7 +147,6 @@ public class PropertyRetrieveManager {
             LOG.trace("Single tenancy mode: thus retrieving the global value for property [{}]", propertyName);
             return getPropertyValueFromEnvironment(propertyName);
         }
-
 
         DomibusPropertyMetadata prop = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
 
@@ -175,7 +176,7 @@ public class PropertyRetrieveManager {
 
 
     /**
-     * Retrieves the Vault include and exclude regex properties directly from the environment in order to avoid circular dependency
+     * Retrieves the value the property directly from the environment in order to avoid circular dependency. It uses the current domain from the context
      *
      * @param propertyName the property request details
      * @return the value of the property
