@@ -4,6 +4,7 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3PartyId;
 import eu.domibus.api.ebms3.model.Ebms3To;
+import eu.domibus.api.model.AgreementRefEntity;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
@@ -19,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.xml.soap.SOAPMessage;
+import java.util.HashMap;
+import java.util.Map;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR;
 
@@ -98,6 +101,80 @@ public class PmodeProviderTestIT extends AbstractTomcatTestIT {
         }
     }
 
+    @Test
+    public void findProcessingTypeTestAgreement() throws Exception {
+        // um1 does not have AgreementRef
+        UserMessage um1 = initUserMessage("dataset/pmode-matching/TC1Leg1_b2r.xml");
+
+        // um2 has AgreementRef with empty value
+        UserMessage um2 = initUserMessage("dataset/pmode-matching/TC1Leg1_b2r.xml");
+        um2.setAgreementRef(new AgreementRefEntity());
+        um2.getAgreementRef().setValue("");
+        um2.getAgreementRef().setType("");
+
+        // um3 has AgreementRef with non-empty value
+        UserMessage um3 = initUserMessage("dataset/pmode-matching/TC1Leg1_b2r.xml");
+        um3.setAgreementRef(new AgreementRefEntity());
+        um3.getAgreementRef().setValue("A1");
+        um3.getAgreementRef().setType("");
+
+
+        Map<String, String> toReplace = new HashMap<>();
+        toReplace.put("PROCESS_AGREEMENT_PLACEHOLDER", "");
+        uploadPMode("dataset/pmode/PMode_emptyAgreement.xml", toReplace);
+
+        ProcessingType processingType = pModeProvider.findProcessingType(um1);
+        Assert.assertEquals(ProcessingType.PUSH, processingType);
+
+        processingType = pModeProvider.findProcessingType(um2);
+        Assert.assertEquals(ProcessingType.PUSH, processingType);
+
+        try {
+            processingType = pModeProvider.findProcessingType(um3);
+            Assert.fail("Expected agreement-related exception");
+        } catch (EbMS3Exception ex) {
+            Assert.assertTrue(ex.getMessage().contains("[agreement1]"));
+        }
+
+        toReplace.put("PROCESS_AGREEMENT_PLACEHOLDER", "agreementEmpty");
+        uploadPMode("dataset/pmode/PMode_emptyAgreement.xml", toReplace);
+
+        processingType = pModeProvider.findProcessingType(um1);
+        Assert.assertEquals(ProcessingType.PUSH, processingType);
+
+        processingType = pModeProvider.findProcessingType(um2);
+        Assert.assertEquals(ProcessingType.PUSH, processingType);
+
+        try {
+            processingType = pModeProvider.findProcessingType(um3);
+            Assert.fail("Expected agreement-related exception");
+        } catch (EbMS3Exception ex) {
+            Assert.assertTrue(ex.getMessage().contains("[agreement1]"));
+        }
+
+        toReplace.put("PROCESS_AGREEMENT_PLACEHOLDER", "agreement1");
+        uploadPMode("dataset/pmode/PMode_emptyAgreement.xml", toReplace);
+
+        try {
+            pModeProvider.findProcessingType(um1);
+            Assert.fail("Expected agreement-related exception");
+        } catch (EbMS3Exception ex) {
+            Assert.assertTrue(ex.getMessage().contains("agreement"));
+        }
+
+        try {
+            pModeProvider.findProcessingType(um2);
+            Assert.fail("Expected agreement-related exception");
+        } catch (EbMS3Exception ex) {
+            Assert.assertTrue(ex.getMessage().contains("agreement"));
+        }
+
+        processingType = pModeProvider.findProcessingType(um3);
+        Assert.assertEquals(ProcessingType.PUSH, processingType);
+
+    }
+
+
     private UserMessage initUserMessage(String resourcePath) throws Exception {
         // this way of initializing user messages for tests works for both as4 messages and submissions
         // but for submissions we need to handle a few edge cases manually (eg missing To party)
@@ -128,4 +205,9 @@ public class PmodeProviderTestIT extends AbstractTomcatTestIT {
     private void uploadPMode(String pModeFilepath) throws Exception {
         pModeTestService.uploadPMode(null, pModeFilepath, null);
     }
+
+    private void uploadPMode(String pModeFilepath, Map<String, String> toReplace) throws Exception {
+        pModeTestService.uploadPMode(null, pModeFilepath, toReplace);
+    }
+
 }

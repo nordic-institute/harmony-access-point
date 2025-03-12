@@ -54,7 +54,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
+import static org.apache.commons.lang3.StringUtils.*;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -250,7 +250,7 @@ public abstract class PModeProvider {
     }
 
     private String validateDescriptionSize(final String description) {
-        if (StringUtils.isNotEmpty(description) && description.length() > 255) {
+        if (isNotEmpty(description) && description.length() > 255) {
             return description.substring(0, 254);
         }
         return description;
@@ -318,7 +318,7 @@ public abstract class PModeProvider {
 
         try {
             agreementName = userMessage.getAgreementRef() == null ? null : findAgreementName(userMessage.getAgreementRef().getValue(), userMessage.getAgreementRef().getType());
-            if (StringUtils.isNotEmpty(agreementName)) {
+            if (isNotEmpty(agreementName)) {
                 LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_AGREEMENT_FOUND, agreementName, userMessage.getAgreementRef());
             }
             senderParty = findSenderParty(userMessage);
@@ -455,7 +455,7 @@ public abstract class PModeProvider {
 
     protected Role findSenderRole(UserMessage userMessage) throws EbMS3Exception {
         String senderRole = userMessage.getPartyInfo().getFrom() == null ? null : userMessage.getPartyInfo().getFrom().getRoleValue();
-        if (StringUtils.isBlank(senderRole)) {
+        if (isBlank(senderRole)) {
             LOG.businessError(DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "From/Role");
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
@@ -496,7 +496,7 @@ public abstract class PModeProvider {
 
     protected Role findReceiverRole(UserMessage userMessage) throws EbMS3Exception {
         String receiverRole = userMessage.getPartyInfo().getTo() == null ? null : userMessage.getPartyInfo().getTo().getRoleValue();
-        if (StringUtils.isBlank(receiverRole)) {
+        if (isBlank(receiverRole)) {
             LOG.businessError(DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "To Role");
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
@@ -546,7 +546,7 @@ public abstract class PModeProvider {
         final Party sender = getSenderParty(pmodeKey);
 
         //check endpoint
-        return StringUtils.trimToEmpty(receiver.getEndpoint()).equalsIgnoreCase(StringUtils.trimToEmpty(sender.getEndpoint()));
+        return trimToEmpty(receiver.getEndpoint()).equalsIgnoreCase(trimToEmpty(sender.getEndpoint()));
     }
 
     public abstract List<String> getMpcURIList();
@@ -591,8 +591,8 @@ public abstract class PModeProvider {
             mpc = findMpc(mpcValue);
         } catch (EbMS3Exception e) {
             LOG.debug("Could not find the mpc [{}], try to split mpc in base mpc and party", mpcValue);
-            String separator = StringUtils.isBlank(mpcValue) ? null : domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR); // eg "EORI"
-            if (StringUtils.isEmpty(separator)) {
+            String separator = isBlank(mpcValue) ? null : domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR); // eg "EORI"
+            if (isEmpty(separator)) {
                 throw e;
             }
             // eg "urn:fdc:ec.europa.eu:2019:eu_ics2_c2t/EORI/CBPull@DE6373283"
@@ -801,14 +801,14 @@ public abstract class PModeProvider {
             LOG.debug("Found SenderParty as [{}], senderRole as [{}] and  Receiver Party as [{}], receiverRole as [{}]", senderParty, senderRole, receiverParty, receiverRole);
 
             final String agreementName = userMessage.getAgreementRef() == null ? null : findAgreementName(userMessage.getAgreementRef().getValue(), userMessage.getAgreementRef().getType());
-            if (StringUtils.isNotEmpty(agreementName)) {
+            if (isNotEmpty(agreementName)) {
                 LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_AGREEMENT_FOUND, agreementName, userMessage.getAgreementRef());
             }
             final String serviceName = findServiceName(userMessage.getService());
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SERVICE_FOUND, serviceName, userMessage.getService());
             final String actionName = findActionName(userMessage.getActionValue());
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, actionName, userMessage.getActionValue());
-            final String mpcName = StringUtils.isBlank(userMessage.getMpcValue()) ? null : findMpcName(userMessage.getMpcValue());
+            final String mpcName = isBlank(userMessage.getMpcValue()) ? null : findMpcName(userMessage.getMpcValue());
 
             final List<LegConfiguration> legConfigurations = new ArrayList<>();
             getAllLegConfigurations().values().stream().forEach(legConfigurations::addAll);
@@ -873,6 +873,10 @@ public abstract class PModeProvider {
         }
     }
 
+    private boolean isEmptyAgreement(Agreement agreement) {
+        return agreement == null || (isBlank(agreement.getValue()) && isBlank(agreement.getType()));
+    }
+
     private boolean processMatches(Process process, String senderParty, Role senderRole, String receiverParty, Role receiverRole, String agreementName, PModeMatchingErrors matchingErrors) {
         ProcessingType processingType = getProcessingType(process);
         if (processingType == null) {
@@ -881,10 +885,12 @@ public abstract class PModeProvider {
         }
 
         String processAgreementName = process.getAgreement() == null ? null : process.getAgreement().getName();
-        if (!equalsIgnoreCase(agreementName, processAgreementName)) {
+        if ((!isEmptyAgreement(process.getAgreement()) && !equalsIgnoreCase(agreementName, processAgreementName))
+                || (isEmptyAgreement(process.getAgreement()) && isNotBlank(agreementName))) {
             matchingErrors.addProcessMismatchError(process, "Process agreement:[" + processAgreementName + "] does not match [" + agreementName + "]");
             return false; // not a match - the process doesn't match the agreement from the message
         }
+
         // for PUSH: the sender initiates the exchange, and the receiver responds
         // for PULL: the receiver initiates the exchange, and the sender responds
         Role initiatorRole = processingType == ProcessingType.PUSH ? senderRole : receiverRole;
@@ -931,7 +937,7 @@ public abstract class PModeProvider {
         if (!mpcValidationEnabled) {
             LOG.trace("Mpc validation disabled");
         } else {
-            if (StringUtils.isBlank(mpcName) && domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED)) {
+            if (isBlank(mpcName) && domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED)) {
                 LOG.debug("Empty mpc matched for Leg:[{}] due to property [{}] being set to true", legConfiguration.getName(), DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);
             } else if (!equalsIgnoreCase(legConfiguration.getDefaultMpc().getName(), mpcName)) {
                 matchingErrors.addLegMismatchError(legConfiguration, "Leg mpc:[" + legConfiguration.getDefaultMpc().getName() + "] does not match [" + mpcName + "]");
@@ -943,7 +949,7 @@ public abstract class PModeProvider {
     }
 
     private static void setMDCContext(UserMessage userMessage) {
-        if (StringUtils.isNotBlank(userMessage.getMessageId())) {
+        if (isNotBlank(userMessage.getMessageId())) {
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, userMessage.getMessageId());
         }
         if (userMessage.getEntityId() != 0L) {
