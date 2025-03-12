@@ -53,8 +53,7 @@ import java.io.InputStream;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_DIAGNOSTICS_ENABLED;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
 
 /**
@@ -893,13 +892,18 @@ public abstract class PModeProvider {
         String initiatorParty = processingType == ProcessingType.PUSH ? senderParty : receiverParty;
         String responderParty = processingType == ProcessingType.PUSH ? receiverParty : senderParty;
 
-        if (initiatorRole != null && !equalsIgnoreCase(initiatorRole.getName(), process.getInitiatorRole().getName())) {
-            matchingErrors.addProcessMismatchError(process, "Process initiator role:[" + process.getInitiatorRole().getName() + "] does not match [" + initiatorRole.getName() + "]");
-            return false; //  not a match - the process doesn't match the initiator role from the message
-        }
-        if (responderRole != null && !equalsIgnoreCase(responderRole.getName(), process.getResponderRole().getName())) {
-            matchingErrors.addProcessMismatchError(process, "Process responder role:[" + process.getResponderRole().getName() + "] does not match [" + responderRole.getName() + "]");
-            return false; // not a match - the process doesn't match the responder role from the message
+        boolean rolesValidationEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
+        if (!rolesValidationEnabled) {
+            LOG.trace("Roles validation disabled");
+        } else {
+            if (initiatorRole != null && !equalsIgnoreCase(initiatorRole.getName(), process.getInitiatorRole().getName())) {
+                matchingErrors.addProcessMismatchError(process, "Process initiator role:[" + process.getInitiatorRole().getName() + "] does not match [" + initiatorRole.getName() + "]");
+                return false; //  not a match - the process doesn't match the initiator role from the message
+            }
+            if (responderRole != null && !equalsIgnoreCase(responderRole.getName(), process.getResponderRole().getName())) {
+                matchingErrors.addProcessMismatchError(process, "Process responder role:[" + process.getResponderRole().getName() + "] does not match [" + responderRole.getName() + "]");
+                return false; // not a match - the process doesn't match the responder role from the message
+            }
         }
         if (initiatorParty != null && !matchInitiator(process, initiatorParty)) {
             matchingErrors.addProcessMismatchError(process, "Process does not match initiator party [" + initiatorParty + "]");
@@ -913,7 +917,7 @@ public abstract class PModeProvider {
         return true; // it's a match
     }
 
-    private static boolean legMatches(LegConfiguration legConfiguration, String serviceName, String actionName, String mpcName, PModeMatchingErrors matchingErrors) {
+    private boolean legMatches(LegConfiguration legConfiguration, String serviceName, String actionName, String mpcName, PModeMatchingErrors matchingErrors) {
         if (!equalsIgnoreCase(legConfiguration.getService().getName(), serviceName)) {
             matchingErrors.addLegMismatchError(legConfiguration, "Leg service:[" + legConfiguration.getService() + "] does not match [" + serviceName + "]");
             return false; //not a match - the leg doesn't match the service from the message
@@ -922,9 +926,17 @@ public abstract class PModeProvider {
             matchingErrors.addLegMismatchError(legConfiguration, "Leg action:[" + legConfiguration.getAction().getName() + "] does not match [" + actionName + "]");
             return false; //not a match - the leg doesn't match the action from the message
         }
-        if (mpcName != null && !equalsIgnoreCase(legConfiguration.getDefaultMpc().getName(), mpcName)) {
-            matchingErrors.addLegMismatchError(legConfiguration, "Leg mpc:[" + legConfiguration.getDefaultMpc().getName() + "] does not match [" + mpcName + "]");
-            return false; //not a match - the leg doesn't match the mpc from the message
+
+        boolean mpcValidationEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED);
+        if (!mpcValidationEnabled) {
+            LOG.trace("Mpc validation disabled");
+        } else {
+            if (StringUtils.isBlank(mpcName) && domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED)) {
+                LOG.debug("Empty mpc matched for Leg:[{}] due to property [{}] being set to true", legConfiguration.getName(), DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);
+            } else if (!equalsIgnoreCase(legConfiguration.getDefaultMpc().getName(), mpcName)) {
+                matchingErrors.addLegMismatchError(legConfiguration, "Leg mpc:[" + legConfiguration.getDefaultMpc().getName() + "] does not match [" + mpcName + "]");
+                return false; //not a match - the leg doesn't match the mpc from the message
+            }
         }
 
         return true;
