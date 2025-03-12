@@ -2,6 +2,7 @@ package eu.domibus.core.message.pull;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
+import eu.domibus.api.ebms3.model.Ebms3PullRequest;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.receiver.handler.IncomingMessageHandler;
@@ -41,38 +42,25 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
     @Counter(clazz = IncomingPullRequestHandler.class, value = "incoming_pull_request")
     public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) throws EbMS3Exception {
         Ebms3Messaging messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
-
-        authorizationService.authorizePullRequest(request, messaging.getSignalMessage().getPullRequest().getMpc());
+        Ebms3PullRequest pullRequest = messaging.getSignalMessage().getPullRequest();
+        authorizationService.authorizePullRequest(request, pullRequest.getMpc());
         LOG.trace("before pull request.");
 
         String refToMessageId = messaging.getSignalMessage().getMessageInfo() == null ? null :
                 messaging.getSignalMessage().getMessageInfo().getMessageId();
-        LOG.trace("Incoming pull request with id [{}] and mpc [{}]", refToMessageId, messaging.getSignalMessage().getPullRequest().getMpc());
+        LOG.trace("Incoming pull request with id [{}] and mpc [{}]", refToMessageId, pullRequest.getMpc());
 
-        final SOAPMessage soapMessage = handlePullRequest(messaging.getSignalMessage().getPullRequest().getMpc(), refToMessageId);
+        final SOAPMessage soapMessage = handlePullRequest(pullRequest.getMpc(), refToMessageId);
         LOG.trace("returning pull request message.");
         return soapMessage;
     }
 
     protected SOAPMessage handlePullRequest(String mpc, String refToMessageId) {
-        PullContext pullContext;
-        try {
-            LOG.debug("Extract process on MPC [{}]", mpc);
-            pullContext = messageExchangeService.extractProcessOnMpc(mpc);
-        } catch (PModeException pme) {
-            LOG.debug("No process for mpc [{}]", mpc);
-            if (messageExchangeService.forcePullOnMpc(mpc)) {
-                LOG.debug("Extract base mpc");
-                mpc = messageExchangeService.extractBaseMpc(mpc);
-                LOG.debug("Trying base mpc [{}]", mpc);
-                pullContext = messageExchangeService.extractProcessOnMpc(mpc);
-            } else {
-                throw pme;
-            }
-        }
+        LOG.debug("Extract process on MPC [{}]", mpc);
+        PullContext pullContext = messageExchangeService.extractProcessOnMpc(mpc);
+
         LOG.debug("Retrieve ready to pull User message for mpc: [{}]", mpc);
         String messageId = messageExchangeService.retrieveReadyToPullUserMessageId(mpc, pullContext.getInitiator());
-
 
         return pullRequestHandler.handlePullRequest(messageId, pullContext, refToMessageId);
     }
