@@ -1,7 +1,6 @@
 package eu.domibus.web.rest;
 
 import eu.domibus.AbstractTomcatTestIT;
-import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.ro.LoginRO;
@@ -11,7 +10,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -25,7 +23,6 @@ import static org.springframework.test.web.servlet.setup.SharedHttpSessionConfig
  * @since 5.2
  * Base class for IT test classes that test resources
  */
-@Transactional
 public class BaseResourceIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(BaseResourceIT.class);
@@ -34,9 +31,6 @@ public class BaseResourceIT extends AbstractTomcatTestIT {
 
     @Autowired
     WebApplicationContext context;
-
-    @Autowired
-    protected AuthenticationResource authenticationResource;
 
     @Override
     protected void setAuth() {

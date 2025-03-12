@@ -2,14 +2,12 @@ package eu.domibus.web.rest;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import eu.domibus.core.plugin.BackendConnectorProvider;
-import eu.domibus.core.user.multitenancy.SuperUserManagementServiceImpl;
 import eu.domibus.web.rest.ro.DomainRO;
-import org.junit.Assert;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -18,14 +16,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@Transactional
 class DomainResourceIT extends BaseResourceIT {
-
-    @Autowired
-    DomainResource domainResource;
-
-    @Autowired
-    SuperUserManagementServiceImpl superUserManagementService;
 
     @Autowired
     protected BackendConnectorProvider backendConnectorProvider;
@@ -55,9 +46,9 @@ class DomainResourceIT extends BaseResourceIT {
         String content = result.getResponse().getContentAsString();
         List<DomainRO> entries = objectMapper.readValue(content, new TypeReference<List<DomainRO>>() {
         });
-        Assert.assertEquals(2, entries.size());
-        Assert.assertEquals("default", entries.get(0).getCode());
-        Assert.assertEquals("red", entries.get(1).getCode());
+        Assertions.assertEquals(2, entries.size());
+        Assertions.assertEquals("default", entries.get(0).getCode());
+        Assertions.assertEquals("red", entries.get(1).getCode());
     }
 
 

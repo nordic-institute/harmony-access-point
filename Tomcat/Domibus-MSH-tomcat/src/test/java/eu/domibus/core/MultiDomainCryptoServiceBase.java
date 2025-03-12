@@ -21,10 +21,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.retry.RecoveryCallback;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.KeyStore;
@@ -39,7 +37,6 @@ import java.util.List;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_LOCATION;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
-import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
 /**
  * @author Ion Perpegel
@@ -84,6 +81,8 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
     Domain domain;
     String location, back;
 
+    String backUpTruststoreLocation;
+
     @BeforeEach
     public void doBefore() {
         domain = DomainService.DEFAULT_DOMAIN;
@@ -98,30 +97,12 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
         resetInitialTruststore();
 
         // back-up initial trust file
-        location = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
-        back = location.replace("gateway_truststore.jks", "gateway_truststore_back.jks");
-        try {
-            Files.copy(Paths.get(location), Paths.get(back), REPLACE_EXISTING);
-        } catch (IOException e) {
-
-            LOG.error("Error backing trustStore file", e);
-        }
+        backUpTruststoreLocation = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
     }
 
     @AfterEach
     public void doAfter() throws IOException {
-        //restore initial trust store
-        if (back != null && location != null) {
-            //Retry is performed to avoid failures when running on windows
-            retryTemplate().execute(retryContext -> {
-                Files.copy(Paths.get(back), Paths.get(location), REPLACE_EXISTING);
-                Files.delete(Paths.get(back));
-                return null;
-            }, (RecoveryCallback<Void>) retryContext -> {
-                LOG.warn("Retry [{}] [{}]", "Files.copy(newTruststorePath, Paths.get(location), REPLACE_EXISTING);", retryContext.getRetryCount(), retryContext.getLastThrowable());
-                return null;
-            });
-        }
+        domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, backUpTruststoreLocation);
     }
 
     Path getPath(String newStoreName) {

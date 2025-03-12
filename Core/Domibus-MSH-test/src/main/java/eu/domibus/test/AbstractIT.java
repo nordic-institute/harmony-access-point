@@ -76,6 +76,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringWriter;
+import java.time.ZoneOffset;
 import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
@@ -190,6 +191,7 @@ public abstract class AbstractIT {
     @BeforeAll
     public static void init() throws IOException {
         springContextInitialized = false;
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.UTC));
         LOG.info(WarningUtil.warnOutput("Initializing Spring context"));
 
         FileUtils.deleteDirectory(new File("target/temp"));

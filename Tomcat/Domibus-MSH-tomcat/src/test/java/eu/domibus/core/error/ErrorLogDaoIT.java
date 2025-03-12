@@ -14,12 +14,11 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageNotFoundException;
 import eu.domibus.plugin.handler.MessageRetriever;
 import org.apache.commons.lang3.time.DateUtils;
-import org.junit.Assert;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.HashMap;
@@ -30,7 +29,6 @@ import java.util.Map;
  * @author Catalin Enache
  * @since 5.0
  */
-@Transactional
 public class ErrorLogDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(ErrorLogDaoIT.class);
@@ -61,6 +59,11 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
     }
 
+    @AfterEach
+    void tearDown() {
+        errorLogDao.deleteAll(errorLogDao.findAll());
+    }
+
     private void createErrorLog(MSHRole mshRole, String messageInErrorId, ErrorCode errorCode, String errorDetail, Date timestamp) {
         UserMessage byEntityId = userMessageDao.findByEntityId(USER_MESSAGE_ENTITY_ID);
 
@@ -76,14 +79,12 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     public void test_deleteErrorLogsWithoutMessageIdOlderThan() {
         int result = errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(3, 1000);
         Assertions.assertEquals(1, result);
     }
 
     @Test
-    @Transactional
     public void test_findPaged() {
         Map<String, Object> filters = new HashMap<>();
         filters.put("mshRole", MSHRole.RECEIVING);
@@ -95,11 +96,10 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
         Assertions.assertEquals(1, count);
     }
 
-    @Transactional
     @Test
     public void getErrorsForMessage() throws MessageNotFoundException {
         final List<? extends ErrorResult> errorsForMessage = messageRetriever.getErrorsForMessage(USER_MESSAGE_ENTITY_ID);
-        Assert.assertEquals(5, errorsForMessage.size());
+        Assertions.assertEquals(5, errorsForMessage.size());
     }
 
 }

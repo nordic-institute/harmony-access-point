@@ -9,12 +9,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * @author François Gautier
  * @since 5.0
- *
+ * <p>
  * Pay attention with using gateway_truststore.jks because it will be overridden by 'uploadTruststore'
  */
 @EnableMethodSecurity
@@ -37,7 +36,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void uploadTrustStore() throws Exception {
         //given
@@ -52,7 +50,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void downloadTrustStore() throws Exception {
         //given
@@ -67,7 +64,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void add() throws Exception {
         //given
@@ -82,7 +78,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void addWithSecurityProfiles() throws Exception {
         //given
@@ -97,7 +92,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void delete() throws Exception {
         //given
@@ -112,7 +106,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void deleteWithSecurityProfiles() throws Exception {
         //given

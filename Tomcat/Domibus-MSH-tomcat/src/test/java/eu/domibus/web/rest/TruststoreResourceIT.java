@@ -124,7 +124,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    //FIXME: EDELIVERY-14362 - unstable test
+        //FIXME: EDELIVERY-14362 - unstable test
     void replaceStoreWithTheSame() throws IOException {
         String fileName = "gateway_truststore2.jks";
         Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, fileName);
@@ -158,7 +158,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
             Files.setLastModifiedTime(Paths.get(location), FileTime.from(new Date().toInstant()));
             return null;
         }, (RecoveryCallback<Void>) retryContext -> {
-            LOG.warn("Retry [{}] [{}]","gateway_truststore_back.jks - gateway_truststore2.jks", retryContext.getRetryCount(), retryContext.getLastThrowable());
+            LOG.warn("Retry [{}] [{}]", "gateway_truststore_back.jks - gateway_truststore2.jks", retryContext.getRetryCount(), retryContext.getLastThrowable());
             return null;
         });
 
@@ -169,7 +169,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
             Files.copy(Paths.get(back), Paths.get(location), REPLACE_EXISTING);
             return null;
         }, (RecoveryCallback<Void>) retryContext -> {
-            LOG.warn("Retry [{}] [{}]","Files.copy(Paths.get(back), Paths.get(location), REPLACE_EXISTING);", retryContext.getRetryCount(), retryContext.getLastThrowable());
+            LOG.warn("Retry [{}] [{}]", "Files.copy(Paths.get(back), Paths.get(location), REPLACE_EXISTING);", retryContext.getRetryCount(), retryContext.getLastThrowable());
             return null;
         });
         changedOnDisk = truststoreResource.isChangedOnDisk();

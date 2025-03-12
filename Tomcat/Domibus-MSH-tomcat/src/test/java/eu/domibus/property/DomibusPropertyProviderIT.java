@@ -12,7 +12,6 @@ import eu.domibus.core.property.GlobalPropertyMetadataManager;
 import eu.domibus.core.property.PropertyChangeManager;
 import eu.domibus.core.property.PropertyProviderDispatcher;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Assert;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -260,10 +259,10 @@ public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
         String originalValue = domibusPropertyProvider.getProperty(propName);
 
         domibusPropertyProvider.setProperty(propName, "test");
-        Assert.assertEquals("test", domibusPropertyProvider.getProperty(propName));
+        Assertions.assertEquals("test", domibusPropertyProvider.getProperty(propName));
 
         domibusPropertyProvider.setProperty(propName, Objects.requireNonNullElse(originalValue, ""));
-        Assert.assertEquals(originalValue, domibusPropertyProvider.getProperty(propName));
+        Assertions.assertEquals(originalValue, domibusPropertyProvider.getProperty(propName));
 
     }
 

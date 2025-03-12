@@ -3,7 +3,6 @@ package eu.domibus.core;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.CertificateEntry;
 import eu.domibus.api.security.TrustStoreEntry;
-import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.AfterEach;
@@ -12,7 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.cert.X509Certificate;
@@ -21,7 +19,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 
-import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_LOCATION;
 
 /**
  * @author François Gautier
@@ -55,7 +53,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
 
         // change trust file to simulate a cluster propagation
         final Path newTruststorePath = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_3_certs.jks");
-        Files.copy(newTruststorePath, Paths.get(location), REPLACE_EXISTING);
+        domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, newTruststorePath.toAbsolutePath().toString());
 
         // file changed but the trust in memory not
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
@@ -70,7 +68,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
         multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), Arrays.asList(new CertificateEntry(added_cer, x509Certificate)), true);
 
         trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
-        Assertions.assertEquals(4, trustStoreEntries.size());
+        Assertions.assertEquals(3, trustStoreEntries.size());
         Assertions.assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals(added_cer)));
         Assertions.assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals("green_gw")));
         checkDiskFileinSyncWithMemoryStore();
@@ -90,7 +88,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
 
         // change trust file to simulate a cluster propagation; new trust has the green_gw cert also
         final Path newTruststorePath = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_3_certs.jks");
-        Files.copy(newTruststorePath, Paths.get(location), REPLACE_EXISTING);
+        domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, newTruststorePath.toAbsolutePath().toString());
 
         // file changed but the trust in memory not
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
@@ -164,7 +162,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
 
         // change trust file to simulate a cluster propagation
         final Path newTruststorePath = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_3_certs.jks");
-        Files.copy(newTruststorePath, Paths.get(location), REPLACE_EXISTING);
+        domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, newTruststorePath.toAbsolutePath().toString());
 
         // file changed but the trust in memory not
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);

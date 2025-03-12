@@ -1,19 +1,21 @@
 package eu.domibus.web.rest;
 
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.common.CsvUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.error.ErrorLogDao;
 import eu.domibus.core.error.ErrorLogEntry;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.dictionary.MshRoleDao;
-import eu.domibus.common.CsvUtil;
 import eu.domibus.web.rest.ro.ErrorLogFilterRequestRO;
 import eu.domibus.web.rest.ro.ErrorLogResultRO;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.List;
@@ -24,7 +26,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@Transactional
 class ErrorLogResourceIT extends BaseResourceIT {
 
     @Autowired
@@ -49,6 +50,11 @@ class ErrorLogResourceIT extends BaseResourceIT {
     public void setUp() {
         super.setUp();
         createEntries();
+    }
+
+    @AfterEach
+    void tearDown() {
+        errorLogDao.deleteAll(errorLogDao.findAll());
     }
 
     @Test

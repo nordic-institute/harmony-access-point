@@ -8,24 +8,25 @@ import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ProcessingType;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 /**
  * @author Ion Perpegel
  * @since 5.0
  */
-@Transactional
 public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
 
+    public static final String MSG_ID = "msg1";
     @Autowired
     MessagesLogServiceImpl messagesLogService;
 
@@ -40,34 +41,41 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
 
     @Autowired
     UserMessageRawEnvelopeDao userMessageRawEnvelopeDao;
+    private List<Long> listMessage;
 
     @BeforeEach
     public void before() throws XmlProcessingException, IOException {
         uploadPMode(SERVICE_PORT);
+        listMessage = new ArrayList<>();
+    }
+
+    @AfterEach
+    void tearDown() {
+        messageDaoTestUtil.deleteMessages(listMessage);
     }
 
     @Test
-    @Transactional
     public void findUserMessageById() {
 
-        String messageId = "msg1";
         String testXMLEnvelope = "testXMLEnvelope";
 
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(messageId, new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED);
-        pullMessageService.saveRawXml(testXMLEnvelope, messageId, MSHRole.RECEIVING);
-        RawEnvelopeDto rawXmlByMessageId = userMessageRawEnvelopeDao.findRawXmlByMessageIdAndRole(messageId, MSHRole.RECEIVING);
+        String msgId = MSG_ID + "findUserMessageById";
+        UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog(msgId, new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED);
+        listMessage.add(userMessageLog.getEntityId());
+        pullMessageService.saveRawXml(testXMLEnvelope, msgId, MSHRole.RECEIVING);
+        RawEnvelopeDto rawXmlByMessageId = userMessageRawEnvelopeDao.findRawXmlByMessageIdAndRole(msgId, MSHRole.RECEIVING);
         String rawXmlMessage = rawXmlByMessageId.getRawXmlMessage();
         Assertions.assertEquals(testXMLEnvelope, rawXmlMessage);
 
-        UserMessageRaw byReference = userMessageRawEnvelopeDao.findByReference(rawXmlByMessageId.getId());
+        UserMessageRaw byReference = messageDaoTestUtil.getUserMessageRaw(rawXmlByMessageId.getId());
         Assertions.assertArrayEquals(byReference.getRawXML(), testXMLEnvelope.getBytes(StandardCharsets.UTF_8));
     }
 
     @Test
-    @Transactional
     public void getMessageStatus_PUSH() throws EbMS3Exception {
 
-        UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog("msg1", new Date(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, true, "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC", new Date(), false);
+        UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog(MSG_ID + "getMessageStatus_PUSH", new Date(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, true, "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC", new Date(), false);
+        listMessage.add(userMessageLog.getEntityId());
 
         MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessageLog.getUserMessage(), MSHRole.SENDING, false, ProcessingType.PUSH);
 
@@ -77,11 +85,10 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
-    @Disabled //TODO: enable after the EDELIVERY-14471 fix
     public void getMessageStatus_PULL() throws EbMS3Exception {
 
-        UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog("msg1", new Date(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, true, "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull", new Date(), false);
+        UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog(MSG_ID + "getMessageStatus_PULL", new Date(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, true, "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull", new Date(), false);
+        listMessage.add(userMessageLog.getEntityId());
 
         MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessageLog.getUserMessage(), MSHRole.SENDING, true, ProcessingType.PULL);
 

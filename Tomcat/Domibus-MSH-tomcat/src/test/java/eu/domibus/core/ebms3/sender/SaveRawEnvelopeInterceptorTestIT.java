@@ -9,7 +9,7 @@ import eu.domibus.core.message.nonrepudiation.SaveRawEnvelopeInterceptor;
 import eu.domibus.core.message.nonrepudiation.SignalMessageRawEnvelopeDao;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.cxf.binding.soap.SoapMessage;
-import org.junit.Assert;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.xml.sax.SAXException;
@@ -52,7 +52,7 @@ public class SaveRawEnvelopeInterceptorTestIT extends AbstractTomcatTestIT {
         saveRawEnvelopeInterceptor.handleMessage(cxfSoapMessage);
 
         final RawEnvelopeDto rawEnvelopeDto = signalMessageRawEnvelopeDao.findBySignalMessageEntityId(userMessageEntityId);
-        Assert.assertNull(rawEnvelopeDto);
+        Assertions.assertNull(rawEnvelopeDto);
     }
 
     @Test
@@ -73,6 +73,6 @@ public class SaveRawEnvelopeInterceptorTestIT extends AbstractTomcatTestIT {
         saveRawEnvelopeInterceptor.handleMessage(cxfSoapMessage);
 
         final RawEnvelopeDto rawEnvelopeDto = signalMessageRawEnvelopeDao.findBySignalMessageEntityId(signalMessageEntityId);
-        Assert.assertNotNull(rawEnvelopeDto);
+        Assertions.assertNotNull(rawEnvelopeDto);
     }
 }
