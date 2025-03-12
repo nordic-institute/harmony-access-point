@@ -192,6 +192,12 @@ public class PropertyRetrieveManager {
         return environment.getProperty(propertyName);
     }
 
+    /**
+     * Retrieves the value of the property from the environment
+     * @param prop the property metadata
+     * @param domain the current domain. Used to retrieve the Vault provider for the domain
+     * @return the property value
+     */
     protected String getGlobalProperty(DomibusPropertyMetadata prop, Domain domain) {
         return getPropertyValue(prop.getName(), domain, prop);
     }
