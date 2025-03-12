@@ -10,7 +10,7 @@ import java.util.List;
  */
 public interface PModeService {
 
-    LegConfiguration getLegConfiguration(Long messageEntityId) throws PModeException;
+    LegConfiguration getLegConfiguration(String legName) throws PModeException;
 
     byte[] getPModeFile(long id);
 

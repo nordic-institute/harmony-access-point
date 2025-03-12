@@ -2,13 +2,13 @@ package eu.domibus.core.message;
 
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatusEntity;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.message.pull.PullContext;
-import eu.domibus.plugin.ProcessingType;
 
 /**
  * @author Thomas Dussart
@@ -19,39 +19,10 @@ import eu.domibus.plugin.ProcessingType;
 public interface MessageExchangeService {
 
     /**
-     * This method with analyse the messageExchange in order to find if the message should be pushed of pulled.
-     * The status will be set in messageExchangeContext.
-     *
-     * @param messageExchangeConfiguration the message configuration used to retrieve the associated process.
-     * @param processingType
-     * @return the status of the message.
+     * @return SEND_ENQUEUED for PUSH and READY_TO_PULL for PULL.
      */
-    MessageStatusEntity getMessageStatus(final MessageExchangeConfiguration messageExchangeConfiguration, ProcessingType processingType);
+    MessageStatusEntity getMessageStatusForProcessingType(ProcessingType processingType);
 
-    /**
-     * This method with analyse the messageExchange in order to find if the message should be pushed of pulled.
-     * The status will be set in messageExchangeContext.
-     *
-     * @param messageExchangeConfiguration the message configuration used to retrieve the associated process.
-     * @return the status of the message.
-     */
-    MessageStatusEntity getMessageStatus(MessageExchangeConfiguration messageExchangeConfiguration);
-
-    /**
-     * @return SEND_ENQUEUED.
-     */
-    MessageStatusEntity getMessageStatusForPush();
-
-    /**
-     * Failed messages have the same final status (SEND_FAILED) being for a pushed or a pulled message.
-     * So when we do restore and resend a message there is the need to know which kind of message it was
-     * originally, in order to restore it properly.
-     *
-     * @param messageId the message id.
-     * @param role
-     * @return the status the message should be put back to.
-     */
-    MessageStatusEntity retrieveMessageRestoreStatus(String messageId, MSHRole role);
 
     /**
      * Load pmode and find pull process in order to initialize pull request.

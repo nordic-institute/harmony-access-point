@@ -212,7 +212,7 @@ class MessageSubmitterImplTest {
     protected BackendConnectorService backendConnectorService;
 
     @Injectable
-    protected UserMessagePayloadService userMessagePayloadServiceImpl;
+    protected UserMessagePayloadService userMessagePayloadService;
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
@@ -237,7 +237,7 @@ class MessageSubmitterImplTest {
             MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
             result = messageExchangeConfiguration;
 
-            messageExchangeService.getMessageStatus(messageExchangeConfiguration, eu.domibus.plugin.ProcessingType.PULL);
+            messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PULL);
             result = new PModeException(DomibusCoreErrorCode.DOM_003, "invalid pullprocess configuration");
         }};
 
@@ -304,7 +304,7 @@ class MessageSubmitterImplTest {
             result = true;
 
             messageData.getProcessingType();
-            result = ProcessingType.PUSH;
+            result = eu.domibus.plugin.ProcessingType.PUSH;
 
             UserMessage userMessage = createUserMessage();
             transformer.transformFromSubmission(messageData);
@@ -357,7 +357,7 @@ class MessageSubmitterImplTest {
     }
 
     @Test
-    /* Tests a submit message where from and to parties are the same. */
+    /* Tests a submit message where a backend validation does not pass */
     public void testSubmitMessageBlue2BlueNOk(@Injectable final Submission submission,
                                               @Injectable final MessageExchangeConfiguration userMessageExchangeConfiguration,
                                               @Injectable final Party from,
@@ -368,14 +368,10 @@ class MessageSubmitterImplTest {
             result = true;
 
             submission.getProcessingType();
-            result = ProcessingType.PUSH;
+            result = eu.domibus.plugin.ProcessingType.PUSH;
 
             submission.getMessageId();
             result = "messageId";
-
-            submission.getProcessingType();
-            result = ProcessingType.PUSH;
-
 
             transformer.transformFromSubmission(submission);
             result = userMessage;
@@ -402,7 +398,7 @@ class MessageSubmitterImplTest {
             backendMessageValidator.validateParties(from, to);
             result = EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("The initiator party's name is the same as the responder party's one")
+                    .message("Some test validation")
                     .build();
         }};
 
@@ -412,7 +408,7 @@ class MessageSubmitterImplTest {
         } catch (MessagingProcessingException mpEx) {
             LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
             assertEquals(ErrorCode.EBMS_0010, mpEx.getEbms3ErrorCode());
-            assertTrue(mpEx.getMessage().contains("The initiator party's name is the same as the responder party's one"));
+            assertTrue(mpEx.getMessage().contains("Some test validation"));
         }
 
         new Verifications() {{
@@ -481,7 +477,7 @@ class MessageSubmitterImplTest {
             pModeProvider.getLegConfiguration(pModeKeyLocal);
             result = legConfiguration;
 
-            messageExchangeService.getMessageStatusForPush();
+            messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH);
             result = messageStatus;
 
             messageStatus.getMessageStatus();
@@ -506,8 +502,7 @@ class MessageSubmitterImplTest {
             result = "messageId";
 
             submission.getProcessingType();
-            result = ProcessingType.PUSH;
-
+            result = eu.domibus.plugin.ProcessingType.PUSH;
 
             transformer.transformFromSubmission(submission);
             result = userMessage;
@@ -593,7 +588,6 @@ class MessageSubmitterImplTest {
             LOG.debug("DuplicateMessageException catched: " + ex.getMessage());
             assertTrue(ex.getMessage().contains("already exists. Message identifiers must be unique"));
         }
-
     }
 
     @Test
@@ -608,7 +602,7 @@ class MessageSubmitterImplTest {
             result = "messageId";
 
             submission.getProcessingType();
-            result = ProcessingType.PUSH;
+            result = eu.domibus.plugin.ProcessingType.PUSH;
 
             transformer.transformFromSubmission(submission);
             result = userMessage;
@@ -670,11 +664,11 @@ class MessageSubmitterImplTest {
             messageData.getProcessingType();
             result = eu.domibus.plugin.ProcessingType.PULL;
 
-            final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatus((MessageExchangeConfiguration) any, (eu.domibus.plugin.ProcessingType) any);
-            result = messageStatusEntity;
+            messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PULL);
+            result = messageStatus;
 
-            messageStatusEntity.getMessageStatus();
-            result = MessageStatus.SEND_ENQUEUED;
+            messageStatus.getMessageStatus();
+            result = MessageStatus.READY_TO_PULL;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, ProcessingType.PULL);
             result = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");

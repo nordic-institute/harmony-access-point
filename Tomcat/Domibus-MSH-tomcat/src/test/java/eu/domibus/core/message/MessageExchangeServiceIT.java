@@ -78,7 +78,7 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
 
         MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessageLog.getUserMessage(), MSHRole.SENDING, false, ProcessingType.PUSH);
 
-        MessageStatusEntity messageStatus = messageExchangeService.getMessageStatus(userMessageExchangeContext);
+        MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH);
 
         Assertions.assertEquals(MessageStatus.SEND_ENQUEUED, messageStatus.getMessageStatus());
     }
@@ -91,7 +91,7 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
 
         MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessageLog.getUserMessage(), MSHRole.SENDING, true, ProcessingType.PULL);
 
-        MessageStatusEntity messageStatus = messageExchangeService.getMessageStatus(userMessageExchangeContext);
+        MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PULL);
 
         Assertions.assertEquals(MessageStatus.READY_TO_PULL, messageStatus.getMessageStatus());
     }

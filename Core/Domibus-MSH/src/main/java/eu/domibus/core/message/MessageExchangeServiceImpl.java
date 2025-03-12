@@ -4,10 +4,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.MessageStatusEntity;
-import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.pmode.PModeException;
@@ -32,7 +29,6 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -123,55 +119,10 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
      * {@inheritDoc}
      */
     @Override
-    public MessageStatusEntity getMessageStatus(final MessageExchangeConfiguration messageExchangeConfiguration, ProcessingType processingType) {
-        MessageStatus messageStatus = MessageStatus.SEND_ENQUEUED;
-        if (ProcessingType.PULL.equals(processingType)) {
-            List<Process> processes = pModeProvider.findPullProcessesByMessageContext(messageExchangeConfiguration);
-            pullProcessValidator.validatePullProcess(Lists.newArrayList(processes));
-            messageStatus = MessageStatus.READY_TO_PULL;
-        }
+    public MessageStatusEntity getMessageStatusForProcessingType(ProcessingType processingType) {
+        MessageStatus messageStatus = processingType == ProcessingType.PULL ? MessageStatus.READY_TO_PULL : MessageStatus.SEND_ENQUEUED;
         return messageStatusDao.findOrCreate(messageStatus);
     }
-
-    @Override
-    public MessageStatusEntity getMessageStatus(final MessageExchangeConfiguration messageExchangeConfiguration) {
-        MessageStatus messageStatus = MessageStatus.SEND_ENQUEUED;
-        List<Process> processes = pModeProvider.findPullProcessesByMessageContext(messageExchangeConfiguration);
-        if (!processes.isEmpty()) {
-            pullProcessValidator.validatePullProcess(Lists.newArrayList(processes));
-            messageStatus = MessageStatus.READY_TO_PULL;
-        } else {
-            LOG.debug("No pull process found for message configuration");
-        }
-        return messageStatusDao.findOrCreate(messageStatus);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public MessageStatusEntity getMessageStatusForPush() {
-        return messageStatusDao.findOrCreate(MessageStatus.SEND_ENQUEUED);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    @Transactional
-    public MessageStatusEntity retrieveMessageRestoreStatus(final String messageId, MSHRole role) {
-        final UserMessage userMessage = userMessageService.getByMessageId(messageId, role);
-        try {
-            if (pullMessageService.isPull(userMessage)) {
-                return messageStatusDao.findOrCreate(MessageStatus.READY_TO_PULL);
-            }
-            MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
-            return getMessageStatus(userMessageExchangeContext);
-        } catch (EbMS3Exception e) {
-            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not get the PMode key for message [" + messageId + "]", e);
-        }
-    }
-
 
     /**
      * {@inheritDoc}

@@ -124,13 +124,6 @@ public interface PullMessageService {
     void releaseLockAfterReceipt(PullRequestResult requestResult);
 
     /**
-     *
-     * @param userMessage
-     * @return {@code true} if the {@link eu.domibus.api.model.ProcessingType} of the message is PULL or if the MPC is forcePull.
-     */
-    boolean isPull(UserMessage userMessage);
-
-    /**
      * Send message to {@link Queue}: {@code eu.domibus.jms.spi.InternalJMSConstants.PULL_MESSAGE_QUEUE}
      * @param legConfiguration
      * @param messageExchangeConfiguration

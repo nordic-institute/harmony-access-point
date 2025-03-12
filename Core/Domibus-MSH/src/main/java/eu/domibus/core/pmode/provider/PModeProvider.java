@@ -369,9 +369,7 @@ public abstract class PModeProvider {
             return messageExchangeConfiguration;
         } catch (EbMS3Exception e) {
             e.setRefToMessageId(messageId);
-            if (!(isPull && mpcService.forcePullOnMpc(userMessage))) {
-                e.setMshRole(mshRole);
-            }
+            e.setMshRole(mshRole);
             logDiagnosticsData(userMessage, mshRole);
             throw e;
         } catch (IllegalStateException ise) {

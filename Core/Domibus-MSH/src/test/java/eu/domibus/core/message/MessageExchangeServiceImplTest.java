@@ -23,7 +23,6 @@ import eu.domibus.core.message.pull.*;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pulling.PullRequestDao;
-import eu.domibus.plugin.ProcessingType;
 import eu.domibus.test.common.PojoInstaciatorUtil;
 import org.apache.commons.lang3.Validate;
 import org.junit.jupiter.api.Assertions;
@@ -171,10 +170,8 @@ public class MessageExchangeServiceImplTest {
     private MessageStatus getMessageStatus(Process process, ProcessingType processingType) {
         List<Process> processes = Lists.newArrayList();
         processes.add(process);
-        MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("agreementName", "senderParty", "receiverParty", "service", "action", "leg");
-        when(pModeProvider.findPullProcessesByMessageContext(messageExchangeConfiguration)).thenReturn(processes);
         when(messageStatusDao.findOrCreate(MessageStatus.READY_TO_PULL)).thenReturn(getPullMessageStatusEntity(MessageStatus.READY_TO_PULL));
-        return messageExchangeService.getMessageStatus(messageExchangeConfiguration, processingType).getMessageStatus();
+        return messageExchangeService.getMessageStatusForProcessingType(processingType).getMessageStatus();
     }
 
     private MessageStatusEntity getPullMessageStatusEntity(MessageStatus readyToPull) {
@@ -184,6 +181,7 @@ public class MessageExchangeServiceImplTest {
     }
 
     @Test
+    @Disabled("EDELIVERY-12876 - rewrite test to be relevant")
     void testIncorrectMultipleProcessFoundForConfiguration() {
         MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("agreementName", "senderParty", "receiverParty", "service", "action", "leg");
         List<Process> processes = Lists.newArrayList();
@@ -193,9 +191,9 @@ public class MessageExchangeServiceImplTest {
         processes.add(process);
         when(pModeProvider.findPullProcessesByMessageContext(messageExchangeConfiguration)).thenReturn(processes);
         lenient().doThrow(new PModeException(DomibusCoreErrorCode.DOM_003, "pMode exception")).when(pullProcessValidator).validatePullProcess(any());
-
-        Assertions.assertThrows(PModeException.class,
-                () -> messageExchangeService.getMessageStatus(messageExchangeConfiguration, ProcessingType.PULL));
+//
+//        Assertions.assertThrows(PModeException.class,
+//                () -> messageExchangeService.getMessageStatus(messageExchangeConfiguration, ProcessingType.PULL));
     }
 
     @Test
@@ -367,51 +365,9 @@ public class MessageExchangeServiceImplTest {
         lenient().when(pModeProvider.findPullProcessesByMessageContext(messageExchangeConfiguration)).thenReturn(Lists.<Process>newArrayList());
         lenient().when(messageStatusDao.findOrCreate(MessageStatus.SEND_ENQUEUED)).thenReturn(getPullMessageStatusEntity(MessageStatus.SEND_ENQUEUED));
 
-        final MessageStatus messageStatus = messageExchangeService.getMessageStatus(messageExchangeConfiguration, ProcessingType.PUSH).getMessageStatus();
+        final MessageStatus messageStatus = messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH).getMessageStatus();
         assertEquals(MessageStatus.SEND_ENQUEUED, messageStatus);
 
     }
-
-    @Test
-    public void testRetrieveMessageRestoreStatusWithValidPull() throws EbMS3Exception {
-        MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("agr1",
-                "sender",
-                "receiver",
-                "serv1",
-                "action1",
-                "leg1");
-        UserMessage userMessage = new UserMessage();
-        MpcEntity mpc = new MpcEntity();
-        mpc.setValue("mpc123");
-        userMessage.setMpc(mpc);
-
-        lenient().when(userMessageDao.findByMessageId("123")).thenReturn(userMessage);
-        lenient().when(pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING)).thenReturn(messageExchangeConfiguration);
-        lenient().when(pModeProvider.findPullProcessesByMessageContext(messageExchangeConfiguration)).thenReturn(Lists.newArrayList(process));
-        lenient().when(messageStatusDao.findOrCreate(MessageStatus.SEND_ENQUEUED)).thenReturn(getPullMessageStatusEntity(MessageStatus.READY_TO_PULL));//todo
-        final MessageStatus messageStatus = messageExchangeService.retrieveMessageRestoreStatus("123", MSHRole.SENDING).getMessageStatus();
-        assertEquals(MessageStatus.READY_TO_PULL, messageStatus);
-
-    }
-
-    @Test
-    public void testRetrieveMessageRestoreStatusWithForcePull() {
-        MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("agr1",
-                "sender",
-                "receiver",
-                "serv1",
-                "action1",
-                "leg1");
-        UserMessage userMessage = new UserMessage();
-        MpcEntity mpc = new MpcEntity();
-        mpc.setValue("mpc123");
-        userMessage.setMpc(mpc);
-        when(userMessageService.getByMessageId("123", MSHRole.RECEIVING)).thenReturn(userMessage);
-        when(pullMessageService.isPull(userMessage)).thenReturn(true);
-        when(messageStatusDao.findOrCreate(MessageStatus.READY_TO_PULL)).thenReturn(getPullMessageStatusEntity(MessageStatus.READY_TO_PULL));
-        final MessageStatus messageStatus = messageExchangeService.retrieveMessageRestoreStatus("123", MSHRole.RECEIVING).getMessageStatus();//todo
-        assertEquals(MessageStatus.READY_TO_PULL, messageStatus);
-    }
-
 
 }

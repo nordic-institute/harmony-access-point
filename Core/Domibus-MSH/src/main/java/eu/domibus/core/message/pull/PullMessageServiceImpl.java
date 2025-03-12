@@ -256,7 +256,7 @@ public class PullMessageServiceImpl implements PullMessageService {
     @Transactional
     public void addPullMessageLock(final UserMessage userMessage,
                                    final UserMessageLog messageLog) {
-        final String pmodeKey; // FIXME: This does not work for signalmessages
+        final String pmodeKey; // FIXME: This does not work for signalmessages - why would it work? the parameter is a userMessage, not a signalMessage
         try {
             pmodeKey = this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, true).getPmodeKey();
         } catch (EbMS3Exception e) {
@@ -509,11 +509,6 @@ public class PullMessageServiceImpl implements PullMessageService {
         LOG.debug("[releaseLockAfterReceipt]:Message:[{}] receive receiptResult  with status[{}] and next attempt:[{}].", requestResult.getMessageId(), requestResult.getMessageStatus(), requestResult.getNextAttempts());
         LOG.debug("[releaseLockAfterReceipt]:Message:[{}] release lock  with status[{}] and next attempt:[{}].", lock.getMessageId(), lock.getMessageState(), lock.getNextAttempt());
 
-    }
-
-    @Override
-    public boolean isPull(UserMessage userMessage) {
-        return mpcService.forcePullOnMpc(userMessage) || userMessageLogService.isPull(userMessage.getEntityId());
     }
 
     @Transactional
