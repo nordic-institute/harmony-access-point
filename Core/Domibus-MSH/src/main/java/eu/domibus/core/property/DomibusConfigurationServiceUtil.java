@@ -9,21 +9,21 @@ import eu.domibus.logging.DomibusLoggerFactory;
 
 import java.io.File;
 
+/**
+ * @author Cosmin Baciu
+ * @since 5.2
+ *
+ * Helper class for Domibus configuration service
+ */
 public class DomibusConfigurationServiceUtil {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusConfigurationServiceUtil.class);
 
-    private final boolean isSingleTenantAware;
-
-    public DomibusConfigurationServiceUtil(boolean isSingleTenantAware) {
-        this.isSingleTenantAware = isSingleTenantAware;
-    }
-
-    public String getConfigurationFileName() {
+    public static String getConfigurationFileName() {
         return DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
     }
 
-    public String getConfigurationFileName(Domain domain) {
+    public static String getConfigurationFileName(Domain domain, boolean isSingleTenantAware) {
         String propertyFileName;
         if (domain == null) {
             throw new DomibusPropertyException("Cannot call this method with null domain.");
@@ -38,12 +38,12 @@ public class DomibusConfigurationServiceUtil {
         return propertyFileName;
     }
 
-    protected String getDomainConfigurationFileName(Domain domain) {
+    protected static String getDomainConfigurationFileName(Domain domain) {
         return DomainService.DOMAINS_HOME + File.separator + domain.getCode() +
                 File.separator + domain.getCode() + '-' + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
     }
 
-    public String getSuperConfigurationFileName() {
+    public static String getSuperConfigurationFileName() {
         return DomainService.DOMAINS_HOME + File.separator + "super-" + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
     }
 }

@@ -79,8 +79,6 @@ public class PropertyProviderHelper {
         return filteredPropertyNames;
     }
 
-
-
     // duplicated part of the code from context provider so that we can break the circular dependency
     protected String getCurrentDomainCode() {
         if (!isMultiTenantAware()) {

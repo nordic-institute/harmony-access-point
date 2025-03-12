@@ -95,21 +95,21 @@ public class DefaultDomibusConfigurationService implements DomibusConfigurationS
 
     @Override
     public String getConfigurationFileName() {
-        return getDomibusConfigurationServiceUtil().getConfigurationFileName();
+        return DomibusConfigurationServiceUtil.getConfigurationFileName();
     }
 
     @Override
     public String getConfigurationFileName(Domain domain) {
-        return getDomibusConfigurationServiceUtil().getDomainConfigurationFileName(domain);
+        return DomibusConfigurationServiceUtil.getDomainConfigurationFileName(domain);
     }
 
     @Override
     public String getSuperConfigurationFileName() {
-        return getDomibusConfigurationServiceUtil().getSuperConfigurationFileName();
+        return DomibusConfigurationServiceUtil.getSuperConfigurationFileName();
     }
 
     protected String getDomainConfigurationFileName(Domain domain) {
-        return getDomibusConfigurationServiceUtil().getDomainConfigurationFileName(domain);
+        return DomibusConfigurationServiceUtil.getDomainConfigurationFileName(domain);
     }
 
     protected Boolean getBooleanProperty(Domain domain, String propertyName) {
@@ -120,9 +120,5 @@ public class DefaultDomibusConfigurationService implements DomibusConfigurationS
     protected Boolean getBooleanProperty(String propertyName) {
         String value = propertyRetrieveManager.getInternalProperty(propertyName);
         return primitivePropertyTypesManager.getBooleanValue(propertyName, value);
-    }
-
-    protected DomibusConfigurationServiceUtil getDomibusConfigurationServiceUtil() {
-        return new DomibusConfigurationServiceUtil(isSingleTenantAware());
     }
 }

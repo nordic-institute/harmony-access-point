@@ -148,12 +148,7 @@ public class PropertyChangeManager {
             final boolean shouldPropertyBeHandledInVault = propertyVaultHelper.isPropertyManagedInVault(
                     propertyName,
                     propMeta,
-                    new PropertyRetrieveFunction() {
-                        @Override
-                        public String getProperty(String propertyName) {
-                            return getInternalPropertyValue(domain, propertyName);
-                        }
-                    });
+                    vaultPropertyName -> getInternalPropertyValue(domain, vaultPropertyName));
             if (shouldPropertyBeHandledInVault) {
                 LOG.info("Property [{}] is a secret and will be stored in the Vault.", propertyName);
 

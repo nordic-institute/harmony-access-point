@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class DomibusVaultManagedPropertiesChangeListener implements DomibusPropertyChangeListener {
 
-    private DomibusLocalCacheService domibusLocalCacheService;
+    private final DomibusLocalCacheService domibusLocalCacheService;
 
     public DomibusVaultManagedPropertiesChangeListener(DomibusLocalCacheService domibusLocalCacheService) {
         this.domibusLocalCacheService = domibusLocalCacheService;

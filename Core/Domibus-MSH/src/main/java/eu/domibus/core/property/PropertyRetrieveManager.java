@@ -116,12 +116,7 @@ public class PropertyRetrieveManager {
         final boolean shouldRetrievePropertyFromVault = propertyVaultHelper.isPropertyManagedInVault(
                 propertyKey,
                 prop,
-                new PropertyRetrieveFunction() {
-                    @Override
-                    public String getProperty(String propertyName) {
-                        return getGlobalOrDomainPropertyFromEnvironment(propertyName, domain);
-                    }
-                });
+                propertyName -> getGlobalOrDomainPropertyFromEnvironment(propertyName, domain));
         if (shouldRetrievePropertyFromVault) {
             LOG.trace("Property [{}] is a secret and should be retrieved from the Vault.", propertyKey);
             VaultProperty vaultProperty = vaultProvider.getSecret(propertyKey);

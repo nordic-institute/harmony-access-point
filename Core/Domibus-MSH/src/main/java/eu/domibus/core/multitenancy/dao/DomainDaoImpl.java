@@ -132,8 +132,8 @@ public class DomainDaoImpl implements DomainDao {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
         Domain domain = new Domain(domainCode, domainCode);
-        final DomibusConfigurationServiceUtil domibusConfigurationServiceUtil = new DomibusConfigurationServiceUtil(!propertyProviderHelper.isMultiTenantAware());
-        final String domainConfigurationFileName = domibusConfigurationServiceUtil.getConfigurationFileName(domain);
+        final boolean isSingleTenantAware = !propertyProviderHelper.isMultiTenantAware();
+        final String domainConfigurationFileName = DomibusConfigurationServiceUtil.getConfigurationFileName(domain, isSingleTenantAware);
 
         try {
             //this method will throw an exception in case the domain configuration file does not exists

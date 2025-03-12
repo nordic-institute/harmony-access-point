@@ -30,8 +30,8 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 /**
  * Provides the Vault instance for the domain
  *
- *  @author Cosmin Baciu
- *  @since 5.2
+ * @author Cosmin Baciu
+ * @since 5.2
  */
 @Service
 public class DomibusVaultPropertyProvider {
@@ -170,14 +170,12 @@ public class DomibusVaultPropertyProvider {
     protected Properties getVaultProperties(Domain domain) {
         Properties properties = new Properties();
 
-        List<String> nestedProperties = null;
+
         final String domibusPropertyVaultPropertyPrefix = DOMIBUS_PROPERTY_VAULT_PROPERTY;
         final DomibusPropertyMetadata domibusPropertyVaultPropertyPrefixMetadata = corePropertyMetadataManager.getKnownProperty(domibusPropertyVaultPropertyPrefix);
-        if (domain != null) {
-            nestedProperties = nestedPropertiesManager.getNestedProperties(domain, domibusPropertyVaultPropertyPrefixMetadata);
-        } else {
-            nestedProperties = nestedPropertiesManager.getNestedProperties(domibusPropertyVaultPropertyPrefixMetadata);
-        }
+
+        List<String> nestedProperties = nestedPropertiesManager.getNestedProperties(domain, domibusPropertyVaultPropertyPrefixMetadata);
+
         nestedProperties.forEach(nestedProp -> {
             String propertyName = domibusPropertyVaultPropertyPrefix + NAME_SEPARATOR + nestedProp;
             final String propertyValue = propertyRetrieveManager.getGlobalOrDomainPropertyFromEnvironment(propertyName);
