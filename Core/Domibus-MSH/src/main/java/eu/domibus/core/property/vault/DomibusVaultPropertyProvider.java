@@ -47,7 +47,7 @@ public class DomibusVaultPropertyProvider {
     protected Map<String, VaultApi> instances = new HashMap<>();
     protected boolean initialized;
 
-    public DomibusVaultPropertyProvider(@Lazy PropertyRetrieveManager propertyRetrieveManager,
+    public DomibusVaultPropertyProvider(@Lazy PropertyRetrieveManager propertyRetrieveManager,//marked lazy to avoid cyclic dependency
                                         DomainDao domainDao,
                                         NestedPropertiesManager nestedPropertiesManager,
                                         CorePropertyMetadataManagerImpl corePropertyMetadataManager,
