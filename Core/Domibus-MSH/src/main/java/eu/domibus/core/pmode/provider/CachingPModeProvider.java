@@ -302,7 +302,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
                 .filter(process -> process.getMepBinding() != null && matchMepBinding(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PULL.getUri()))
                 .filter(process -> matchRole(process.getInitiatorRole(), initiatorRole))
                 .filter(process -> matchRole(process.getResponderRole(), responderRole))
-                .filter(process -> ONE_WAY_PULL.getUri().equals(process.getMepBinding().getValue()))
+                .filter(process -> ONE_WAY_PULL.getUri().equals(process.getMepBinding().getValue())) // FIXME: remove this, it's already checked above
                 .filter(process -> matchInitiator(process, processTypePartyExtractor.getSenderParty()))
                 .filter(process -> matchResponder(process, processTypePartyExtractor.getReceiverParty())).collect(Collectors.toList());
 
@@ -507,7 +507,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
      * Incorrect reuse is guarded by returning empty list in case null is provided as input.
      *
      * @param legFilterCriteria
-     * @return List of {@link Process} having no mimatches.
+     * @return List of {@link Process} having no mismatches.
      */
     private List<Process> filterMatchingProcesses(LegFilterCriteria legFilterCriteria) {
         if (legFilterCriteria == null) {
@@ -755,14 +755,12 @@ public abstract class CachingPModeProvider extends PModeProvider {
 
     @Override
     public String findPartyName(final PartyId partyId) throws EbMS3Exception {
-        String partyIdType = partyId.getType();
-        validateURI(partyId.getValue(), partyId.getType());
-        String partyIdValue = partyId.getValue();
-        return findPartyName(partyIdValue, partyIdType);
+        return findPartyName(partyId.getValue(), partyId.getType());
     }
 
     @Override
     public String findPartyName(String partyId, String partyIdType) throws EbMS3Exception {
+        validateURI(partyId, partyIdType);
         List<Party> parties = new ArrayList<>(this.doGetConfiguration().getBusinessProcesses().getParties());
         for (final Party party : parties) {
             if (identifiersMatching(partyId, partyIdType, party.getIdentifiers())) {
@@ -823,7 +821,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findAgreementName(final String agreementValue, String agreementType) throws EbMS3Exception {
+    public String findAgreementName(final String agreementValue, final String agreementType) throws EbMS3Exception {
         if (StringUtils.isEmpty(agreementValue)) {
             return null;
         }

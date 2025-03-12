@@ -814,11 +814,14 @@ public abstract class PModeProvider {
             final List<LegConfiguration> legConfigurations = new ArrayList<>();
             getAllLegConfigurations().values().stream().forEach(legConfigurations::addAll);
 
+            PModeMatchingErrors matchingErrors = new PModeMatchingErrors();
             // keep only the leg configurations that match the service and action (and mpc if provided)
-            legConfigurations.removeIf(legConfiguration -> !legMatches(legConfiguration, serviceName, actionName, mpcName));
+            legConfigurations.removeIf(legConfiguration -> !legMatches(legConfiguration, serviceName, actionName, mpcName, matchingErrors));
             if (legConfigurations.isEmpty()) {
-                String errorDetail = "None of the Legs matched with message metadata";
-                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName, null, null);
+                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName,
+                        matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
+
+                String errorDetail = "No matching Legs found. Leg mismatch details:\n" + matchingErrors.getLegConfigurationMismatchErrorDetails();
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                         .message(errorDetail)
@@ -830,10 +833,12 @@ public abstract class PModeProvider {
                             process -> legConfigurations.stream().anyMatch(legConfiguration -> process.getLegs().contains(legConfiguration)))
                     .collect(Collectors.toSet());
 
-            processes.removeIf(process -> !processMatches(process, senderParty, senderRole, receiverParty, receiverRole, agreementName));
+            processes.removeIf(process -> !processMatches(process, senderParty, senderRole, receiverParty, receiverRole, agreementName, matchingErrors));
             if (processes.isEmpty()) {
-                String errorDetail = "None of the Processes matched with message metadata";
-                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName, null, null);
+                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName,
+                        matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
+
+                String errorDetail = "None of the Processes matched with message metadata. Process mismatch details:\n" + matchingErrors.getProcessMismatchErrorDetails();
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                         .message(errorDetail)
@@ -869,13 +874,16 @@ public abstract class PModeProvider {
         }
     }
 
-    private boolean processMatches(Process process, String senderParty, Role senderRole, String receiverParty, Role receiverRole, String agreementName) {
+    private boolean processMatches(Process process, String senderParty, Role senderRole, String receiverParty, Role receiverRole, String agreementName, PModeMatchingErrors matchingErrors) {
         ProcessingType processingType = getProcessingType(process);
         if (processingType == null) {
+            matchingErrors.addProcessMismatchError(process, "Processing type could not be determined");
             return false; // not a match - the process is neither for PUSH nor for PULL
         }
 
-        if (!equalsIgnoreCase(agreementName, process.getAgreement() == null ? null : process.getAgreement().getName())) {
+        String processAgreementName = process.getAgreement() == null ? null : process.getAgreement().getName();
+        if (!equalsIgnoreCase(agreementName, processAgreementName)) {
+            matchingErrors.addProcessMismatchError(process, "Process agreement:[" + processAgreementName + "] does not match [" + agreementName + "]");
             return false; // not a match - the process doesn't match the agreement from the message
         }
         // for PUSH: the sender initiates the exchange, and the receiver responds
@@ -886,29 +894,36 @@ public abstract class PModeProvider {
         String responderParty = processingType == ProcessingType.PUSH ? receiverParty : senderParty;
 
         if (initiatorRole != null && !equalsIgnoreCase(initiatorRole.getName(), process.getInitiatorRole().getName())) {
+            matchingErrors.addProcessMismatchError(process, "Process initiator role:[" + process.getInitiatorRole().getName() + "] does not match [" + initiatorRole.getName() + "]");
             return false; //  not a match - the process doesn't match the initiator role from the message
         }
         if (responderRole != null && !equalsIgnoreCase(responderRole.getName(), process.getResponderRole().getName())) {
+            matchingErrors.addProcessMismatchError(process, "Process responder role:[" + process.getResponderRole().getName() + "] does not match [" + responderRole.getName() + "]");
             return false; // not a match - the process doesn't match the responder role from the message
         }
         if (initiatorParty != null && !matchInitiator(process, initiatorParty)) {
-            return false; // not a match - the process doesn't match the initiator party from the message
+            matchingErrors.addProcessMismatchError(process, "Process does not match initiator party [" + initiatorParty + "]");
+            return false; // not a match - the process doesn't contain the initiator party from the message
         }
         if (responderParty != null && !matchResponder(process, responderParty)) {
-            return false; //  not a match - the process doesn't match the responder party from the message
+            matchingErrors.addProcessMismatchError(process, "Process does not match responder party [" + responderParty + "]");
+            return false; //  not a match - the process doesn't contain the responder party from the message
         }
 
         return true; // it's a match
     }
 
-    private static boolean legMatches(LegConfiguration legConfiguration, String serviceName, String actionName, String mpcName) {
+    private static boolean legMatches(LegConfiguration legConfiguration, String serviceName, String actionName, String mpcName, PModeMatchingErrors matchingErrors) {
         if (!equalsIgnoreCase(legConfiguration.getService().getName(), serviceName)) {
+            matchingErrors.addLegMismatchError(legConfiguration, "Leg service:[" + legConfiguration.getService() + "] does not match [" + serviceName + "]");
             return false; //not a match - the leg doesn't match the service from the message
         }
         if (!equalsIgnoreCase(legConfiguration.getAction().getName(), actionName)) {
+            matchingErrors.addLegMismatchError(legConfiguration, "Leg action:[" + legConfiguration.getAction().getName() + "] does not match [" + actionName + "]");
             return false; //not a match - the leg doesn't match the action from the message
         }
         if (mpcName != null && !equalsIgnoreCase(legConfiguration.getDefaultMpc().getName(), mpcName)) {
+            matchingErrors.addLegMismatchError(legConfiguration, "Leg mpc:[" + legConfiguration.getDefaultMpc().getName() + "] does not match [" + mpcName + "]");
             return false; //not a match - the leg doesn't match the mpc from the message
         }
 
