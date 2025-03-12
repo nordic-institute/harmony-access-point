@@ -103,13 +103,13 @@ public class PropertyChangeManagerTest {
             propertyRetrieveManager.getInternalProperty(domain, propertyName);
             result = oldValue;
             propertyChangeManager.setValueInDomibusPropertySource(anyString, propValue);
-            propertyChangeManager.saveInFile(null, anyString, anyString, anyString);
+            propertyChangeManager.saveInFileOrExternalRepository(null, anyString, anyString, anyString);
         }};
 
         propertyChangeManager.setPropertyValue(domain, propertyName, propValue, true);
 
         new Verifications() {{
-            propertyChangeManager.doSetPropertyValue(domain, propertyName, propValue);
+            propertyChangeManager.doSetPropertyValue(domain, propMeta, propertyName, propValue);
             propertyChangeManager.signalPropertyValueChanged(domain, propertyName, propValue, true, propMeta, oldValue);
         }};
     }
@@ -127,10 +127,10 @@ public class PropertyChangeManagerTest {
             propertyProviderHelper.getPropertyKeyForDomain(domain, propertyName);
             this.result = propKey;
             propertyChangeManager.setValueInDomibusPropertySource(propKey, propertyValue);
-            propertyChangeManager.saveInFile(domain, propertyName, propertyValue, anyString);
+            propertyChangeManager.saveInFileOrExternalRepository(domain, propertyName, propertyValue, anyString);
         }};
 
-        propertyChangeManager.doSetPropertyValue(domain, propertyName, propertyValue);
+        propertyChangeManager.doSetPropertyValue(domain, prop, propertyName, propertyValue);
 
         new Verifications() {{
             propertyChangeManager.setValueInDomibusPropertySource(propKey, propertyValue);
@@ -150,7 +150,7 @@ public class PropertyChangeManagerTest {
         }};
 
         Assertions.assertThrows(DomibusPropertyException. class,
-        () -> propertyChangeManager.doSetPropertyValue(domain, propertyName, propertyValue));
+        () -> propertyChangeManager.doSetPropertyValue(domain, prop, propertyName, propertyValue));
 
         new Verifications() {{
             domibusProperties.setProperty(domain.getCode() + "." + propertyName, propertyValue);
@@ -170,10 +170,10 @@ public class PropertyChangeManagerTest {
             propertyProviderHelper.getPropertyKeyForSuper(propertyName);
             this.result = propKey;
             propertyChangeManager.setValueInDomibusPropertySource("super." + propertyName, propertyValue);
-            propertyChangeManager.saveInFile(null, anyString, anyString, anyString);
+            propertyChangeManager.saveInFileOrExternalRepository(null, anyString, anyString, anyString);
         }};
 
-        propertyChangeManager.doSetPropertyValue(null, propertyName, propertyValue);
+        propertyChangeManager.doSetPropertyValue(null, prop, propertyName, propertyValue);
 
         new Verifications() {{
             propertyChangeManager.setValueInDomibusPropertySource("super." + propertyName, propertyValue);
@@ -191,10 +191,10 @@ public class PropertyChangeManagerTest {
             globalPropertyMetadataManager.getPropertyMetadata(propertyName);
             result = prop;
             propertyChangeManager.setValueInDomibusPropertySource(propertyName, propertyValue);
-            propertyChangeManager.saveInFile(null, anyString, anyString, anyString);
+            propertyChangeManager.saveInFileOrExternalRepository(null, anyString, anyString, anyString);
         }};
 
-        propertyChangeManager.doSetPropertyValue(null, propertyName, propertyValue);
+        propertyChangeManager.doSetPropertyValue(null, prop, propertyName, propertyValue);
 
         new Verifications() {{
             propertyChangeManager.setValueInDomibusPropertySource(propertyName, propertyValue);
@@ -214,7 +214,7 @@ public class PropertyChangeManagerTest {
         }};
 
         Assertions.assertThrows(DomibusPropertyException. class,
-        () -> propertyChangeManager.doSetPropertyValue(null, propertyName, propertyValue));
+        () -> propertyChangeManager.doSetPropertyValue(null, prop, propertyName, propertyValue));
 
         new Verifications() {{
             domibusProperties.setProperty(propertyName, propertyValue);
@@ -228,10 +228,10 @@ public class PropertyChangeManagerTest {
             propertyProviderHelper.isMultiTenantAware();
             result = false;
             propertyChangeManager.setValueInDomibusPropertySource(propertyName, propertyValue);
-            propertyChangeManager.saveInFile(domain, propertyName, propertyValue, anyString);
+            propertyChangeManager.saveInFileOrExternalRepository(domain, propertyName, propertyValue, anyString);
         }};
 
-        propertyChangeManager.doSetPropertyValue(domain, propertyName, propertyValue);
+        propertyChangeManager.doSetPropertyValue(domain, null, propertyName, propertyValue);
 
         new Verifications() {{
             propertyChangeManager.setValueInDomibusPropertySource(propertyName, propertyValue);

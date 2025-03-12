@@ -218,6 +218,14 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMAIN_TITLE = "domain.title";
     String DOMIBUS_USER_INPUT_BLACK_LIST = "domibus.userInput.blackList";
     String DOMIBUS_USER_INPUT_WHITE_LIST = "domibus.userInput.whiteList";
+
+    String DOMIBUS_PROPERTY_VAULT_ACTIVE = "domibus.property.vault.active";
+    String DOMIBUS_PROPERTY_VAULT_IMPLEMENTATION = "domibus.property.vault.implementation";
+    String DOMIBUS_PROPERTY_VAULT_INCLUDE_REGEX = "domibus.property.vault.include.regex";
+    String DOMIBUS_PROPERTY_VAULT_EXCLUDE_REGEX = "domibus.property.vault.exclude.regex";
+    //composable property
+    String DOMIBUS_PROPERTY_VAULT_PROPERTY = "domibus.property.vault.property";
+
     String DOMIBUS_PROPERTY_LENGTH_MAX = "domibus.property.length.max";
     String DOMIBUS_PROPERTY_VALIDATION_ENABLED = "domibus.property.validation.enabled";
     String DOMIBUS_PROPERTY_BACKUP_PERIOD_MIN = "domibus.property.backup.period.min";

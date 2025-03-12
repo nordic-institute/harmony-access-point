@@ -61,6 +61,7 @@
     <cache uses-template="no-expiry" alias="eu.domibus.api.model.NotificationStatusEntity"/>
     <cache uses-template="no-expiry" alias="eu.domibus.api.model.AgreementRefEntity"/>
     <cache uses-template="no-expiry" alias="eu.domibus.api.model.PartyId"/>
+    <cache uses-template="no-expiry" alias="domibusVaultManagedProperties"/>
 
     <!-- cache definitions ends here -->
 

@@ -172,11 +172,11 @@ public class DomainSecurityProfileProvider {
         final List<SecurityProfile> securityProfiles = securityProfileNames.stream()
                 .map(securityProfile -> {
                             String propertyNameSecurityProfileIsEnabled = securityProfileHelper.getSecurityProfilePropertyName(securityProfile, "enabled");
-                            final String securityProfileIsEnabled = domibusPropertyProvider.getProperty(propertyNameSecurityProfileIsEnabled);
+                            final String securityProfileIsEnabled = domibusPropertyProvider.getProperty(domain, propertyNameSecurityProfileIsEnabled);
                             if (BooleanUtils.isTrue(Boolean.valueOf(securityProfileIsEnabled))) {
                                 LOG.debug("The security profile [{}] is enabled", securityProfile);
                                 String propertyNameSecurityProfileOrder = securityProfileHelper.getSecurityProfilePropertyName(securityProfile, "order");
-                                final String securityProfileOrderValue = domibusPropertyProvider.getProperty(propertyNameSecurityProfileOrder);
+                                final String securityProfileOrderValue = domibusPropertyProvider.getProperty(domain, propertyNameSecurityProfileOrder);
                                 if (StringUtils.isEmpty(securityProfileOrderValue)) {
                                     throw new SecurityProfileException("The security profile order [" + propertyNameSecurityProfileOrder + "] is not set for security profile [" + securityProfile + "]");
                                 }
@@ -226,7 +226,7 @@ public class DomainSecurityProfileProvider {
                     .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"));
         }
 
-        final boolean encryptionEnabled = BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(securityProfilePropertyName + ".encryption.enabled"));
+        final boolean encryptionEnabled = BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".encryption.enabled"));
         if (encryptionEnabled) {
             LOG.debug("Encryption is enabled for security profile [{}]", definedSecurityProfile.getCode());
 

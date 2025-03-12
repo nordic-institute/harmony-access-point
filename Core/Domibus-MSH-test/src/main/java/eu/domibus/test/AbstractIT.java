@@ -82,7 +82,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
-import static eu.domibus.test.common.DomibusMTTestDatasourceConfiguration.ALL_DOMAINS;
+import static eu.domibus.test.common.DomibusMTDomains.ALL_DOMAINS;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.awaitility.Awaitility.await;
 

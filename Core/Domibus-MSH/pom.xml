@@ -76,6 +76,11 @@
         <!-- End Domibus modules -->
 
         <dependency>
+            <groupId>eu.europa.ec.edelivery.vault</groupId>
+            <artifactId>edelivery-vault-api</artifactId>
+        </dependency>
+
+        <dependency>
             <groupId>com.hazelcast</groupId>
             <artifactId>hazelcast</artifactId>
         </dependency>

@@ -195,6 +195,7 @@
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.2</hypersistence-tsid.version>
         <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
+        <edelivery-vault.version>1.0-SNAPSHOT</edelivery-vault.version>
     </properties>
 
     <scm>
@@ -291,6 +292,14 @@
                 <artifactId>hypersistence-tsid</artifactId>
                 <version>${hypersistence-tsid.version}</version>
             </dependency>
+
+            <!-- Vault API -->
+            <dependency>
+                <groupId>eu.europa.ec.edelivery.vault</groupId>
+                <artifactId>edelivery-vault-api</artifactId>
+                <version>${edelivery-vault.version}</version>
+            </dependency>
+
 
             <!-- Hazelcast  -->
             <dependency>
@@ -1886,6 +1895,7 @@
                                 Plexus|
                                 BCL|
                                 WTFPL|
+                                EUPL-1.2|
                             </includedLicenses>
                             <useMissingFile>false</useMissingFile>
                             <excludeTransitiveDependencies>true</excludeTransitiveDependencies>

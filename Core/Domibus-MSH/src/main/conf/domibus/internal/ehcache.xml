@@ -41,6 +41,7 @@
     <cache alias="encryptionKey" uses-template="ttl-3600-heap-5000"/>
     <cache alias="passwordEncryptionKey" uses-template="ttl-3600-heap-5000"/>
     <cache alias="multitenantCache" uses-template="ttl-3600-heap-5000"/>
+    <cache alias="domibusVaultManagedProperties" uses-template="no-expiry"/>
     <cache alias="domibusPropertyMetadata" uses-template="ttl-3600-heap-5000"/>
          <cache alias="lookupInfo">
         <expiry>
