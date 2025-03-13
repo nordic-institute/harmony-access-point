@@ -14,7 +14,7 @@ Release checklist:
 
 
 # Domibus upgrade information
-## Domibus 5.2 (from 5.1.6)
+## Domibus 5.2 (from 5.1.8)
                 - Removed messageFactoryClass property. Use system property javax.xml.soap.SAAJMetaFactory instead. For Weblogic installations use -Djavax.xml.soap.SAAJMetaFactory=com.sun.xml.messaging.saaj.soap.SAAJMetaFactoryImpl on the managed servers.
                 - Use new property domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS MSH requests
                 - Use new property domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests
@@ -102,6 +102,10 @@ Release checklist:
                     - Use domibus.security.tls.generic.truststore.type from domibus.properties instead of domibus.dss.ssl.trust.store.type from authentication-dss-extension.properties
                     - Be sure domibus property domibus.security.tls.generic.use.cacerts is set to true to allow use of cacerts together with the TLS
                     - Move any trusted certificates from DSS dss-tls-truststore.p12 to Domibus TLS Generic truststore 
+## Domibus 5.1.8 (from 5.1.7)
+                - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
+                - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
+                - Run the appropriate DB upgrade script (mysql-5.1.4-to-5.1.8-upgrade.ddl for MySQL or oracle-5.1.4-to-5.1.8-upgrade.ddl for Oracle)
 ## Domibus 5.1.7 (from 5.1.6)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
