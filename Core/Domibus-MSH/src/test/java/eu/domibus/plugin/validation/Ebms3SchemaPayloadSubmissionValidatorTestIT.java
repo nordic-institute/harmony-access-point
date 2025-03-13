@@ -6,6 +6,7 @@ import mockit.Injectable;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.core.io.ClassPathResource;
@@ -17,6 +18,7 @@ import javax.xml.bind.JAXBException;
  * Created by baciuco on 08/08/2016.
  */
 @ExtendWith(JMockitExtension.class)
+@Disabled("EDELIVERY-14836 replace JMockit with another framework")
 public class Ebms3SchemaPayloadSubmissionValidatorTestIT {
 
     SchemaPayloadSubmissionValidator schemaPayloadSubmissionValidator;
