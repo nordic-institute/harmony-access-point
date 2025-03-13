@@ -40,7 +40,7 @@ public class NestedPropertiesManager {
         return getNestedProperties(null, propMeta);
     }
 
-    protected List<String> getNestedProperties(Domain domain, DomibusPropertyMetadata propertyMetadata) {
+    public List<String> getNestedProperties(Domain domain, DomibusPropertyMetadata propertyMetadata) {
         String propertyPrefix = getPropertyPrefix(domain, propertyMetadata);
         LOG.debug("Getting nested properties for prefix [{}]", propertyPrefix);
 

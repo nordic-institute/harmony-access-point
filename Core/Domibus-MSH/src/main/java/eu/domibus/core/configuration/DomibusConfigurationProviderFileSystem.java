@@ -106,7 +106,10 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         final String absoluteLocation = getFileLocation(location);
         try (final InputStream inputStream = domibusResource.getInputStream()) {
             Path filePath = Paths.get(absoluteLocation);
-            Files.createDirectories(filePath.getParent());
+            Path parentDir = filePath.getParent();
+            if (parentDir != null && !Files.exists(parentDir)) {
+                Files.createDirectories(parentDir);
+            }
             Files.write(filePath, IOUtils.toByteArray(inputStream));
         } catch (IOException e) {
             throw new DomibusConfigurationManagerSpiException("Could not write file to [" + absoluteLocation + "]", e);

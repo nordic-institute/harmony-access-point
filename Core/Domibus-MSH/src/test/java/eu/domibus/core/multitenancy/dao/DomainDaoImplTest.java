@@ -4,20 +4,18 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.core.property.PropertyProviderHelper;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.core.env.ConfigurableEnvironment;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -34,13 +32,19 @@ public class DomainDaoImplTest {
     @Injectable
     protected DomibusConfigurationService domibusConfigurationService;
 
+    @Injectable
+    ConfigurableEnvironment configurableEnvironment;
+
+    @Injectable
+    PropertyProviderHelper propertyProviderHelper;
+
     @Tested
     DomainDaoImpl domainDao;
 
     @Test
     public void findAll() {
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            propertyProviderHelper.isMultiTenantAware();
             result = true;
         }};
 
@@ -149,11 +153,20 @@ public class DomainDaoImplTest {
     }
 
     @Test
-    public void getDomainTitle(@Injectable Domain domain) {
+    public void getDomainTitle() {
+        Domain domain = new Domain("myDomain", "My Domain");
+
         String domainTitle = StringUtils.repeat("X", 52);
         new Expectations() {{
-            domibusPropertyProvider.getProperty(domain, DOMAIN_TITLE);
+            propertyProviderHelper.isMultiTenantAware();
+            result = true;
+
+            configurableEnvironment.getProperty(domain.getCode() + "." + DOMAIN_TITLE);
             result = domainTitle;
+
+            propertyProviderHelper.getPropertyKeyForDomain(domain, DOMAIN_TITLE);
+            result = domain.getCode() + "." + DOMAIN_TITLE;
+
         }};
         String newDomainTitle = domainDao.getDomainTitle(domain);
         Assertions.assertEquals(newDomainTitle.length(),50);

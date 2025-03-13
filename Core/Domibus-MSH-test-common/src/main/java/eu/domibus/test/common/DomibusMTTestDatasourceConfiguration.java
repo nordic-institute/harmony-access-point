@@ -6,8 +6,8 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import net.ttddyy.dsproxy.listener.logging.SLF4JLogLevel;
 import net.ttddyy.dsproxy.listener.logging.SLF4JQueryLoggingListener;
+import net.ttddyy.dsproxy.listener.logging.SLF4JLogLevel;
 import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
@@ -45,13 +45,7 @@ public class DomibusMTTestDatasourceConfiguration {
     public static final String SCHEMA_DEFAULT = "test_domain1";
     public static final String SCHEMA_RED = "test_domain2";
 
-    public static final List<Domain> ALL_DOMAINS = new ArrayList<>();
 
-    static {
-        //Domains are defined in the resource folder: src/test/resources/domains (in tomcat project)
-        ALL_DOMAINS.add(new Domain("default", "default"));
-        ALL_DOMAINS.add(new Domain("red", "red"));
-    }
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -180,40 +174,29 @@ public class DomibusMTTestDatasourceConfiguration {
 
         final File testSqlScriptsDirectory = new File("target/test-sql-scripts");
         final File domibusScript = new File(testSqlScriptsDirectory, scriptName);
-        final String scriptFullPath;
+        String scriptFullPath = null;
         try {
             scriptFullPath = domibusScript.getCanonicalPath();
         } catch (IOException e) {
             LOG.error(e.getMessage(), e);
             fail("Could not get the full path for script [" + domibusScript + "]");
-            return null;
         }
 
-        final byte[] data;
         try (InputStream inputStream = sourceRes.getInputStream()) {
-            LOG.debug("Database: Reading file [{}]", sourceRes);
-            data = IOUtils.toByteArray(inputStream);
-        } catch (IOException e) {
-            LOG.error(e.getMessage(), e);
-            fail("Could not read script from resource [" + sourceRes + "]");
-            return scriptFullPath;
-        }
-
-        try {
             LOG.debug("Database: Writing file [{}]", domibusScript);
+            final byte[] data = IOUtils.toByteArray(inputStream);
             FileUtils.writeByteArrayToFile(domibusScript, data);
         } catch (IOException e) {
             LOG.error(e.getMessage(), e);
             fail("Could not write script from resource [" + sourceRes + "] to the local file [" + domibusScript + "]");
         }
-
         return scriptFullPath;
     }
 
     private static String highlightInfo(String message) {
-        return "\n\n\n" +
-                "**************** INFO **************** INFO **************** INFO **************** \n" +
-                message + "\n" +
+        return "\n\n\n"+
+                "**************** INFO **************** INFO **************** INFO **************** \n"+
+                message+"\n"+
                 "*******************************************************************************************\n\n\n";
     }
 

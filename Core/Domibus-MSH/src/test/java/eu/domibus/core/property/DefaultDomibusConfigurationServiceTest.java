@@ -69,14 +69,11 @@ public class DefaultDomibusConfigurationServiceTest {
 
     @Test
     public void getConfigurationFileNameDefaultDomain() {
-        String domainConfigFile = "default.key";
+        String domainConfigFile = "domains/default/default-domibus.properties";
 
         new Expectations(defaultDomibusConfigurationService) {{
             defaultDomibusConfigurationService.isSingleTenantAware();
             result = false;
-
-            defaultDomibusConfigurationService.getDomainConfigurationFileName(DomainService.DEFAULT_DOMAIN);
-            result = domainConfigFile;
         }};
 
         final String configurationFileName = defaultDomibusConfigurationService.getConfigurationFileName(DomainService.DEFAULT_DOMAIN);
@@ -84,17 +81,15 @@ public class DefaultDomibusConfigurationServiceTest {
     }
 
     @Test
-    public void getConfigurationFileNameCustomDomain(@Injectable Domain domain,
-                                                     @Mocked DomibusLoggerFactory domibusLoggerFactory,
+    public void getConfigurationFileNameCustomDomain(@Mocked DomibusLoggerFactory domibusLoggerFactory,
                                                      @Mocked LoggerWrapper loggerWrapper) {
 
-        String domainConfigFile = "/homecustom.key";
+        String domainConfigFile = "domains/custom/custom-domibus.properties";
+        Domain domain = new Domain("custom", "My Custom Domain");
 
         new Expectations(defaultDomibusConfigurationService) {{
             defaultDomibusConfigurationService.isSingleTenantAware();
             result = false;
-            defaultDomibusConfigurationService.getDomainConfigurationFileName(domain);
-            result = domainConfigFile;
         }};
 
         final String configurationFileName = defaultDomibusConfigurationService.getConfigurationFileName(domain);

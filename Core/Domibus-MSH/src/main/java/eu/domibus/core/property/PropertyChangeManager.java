@@ -4,21 +4,22 @@ import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.property.DomibusPropertyChangeNotifier;
-import eu.domibus.api.property.DomibusPropertyException;
-import eu.domibus.api.property.DomibusPropertyMetadata;
+import eu.domibus.api.property.*;
 import eu.domibus.api.util.DomibusIOUtil;
 import eu.domibus.api.util.RegexUtil;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.converter.DomibusCoreMapper;
+import eu.domibus.core.property.vault.DomibusVaultPropertyProvider;
+import eu.domibus.core.property.vault.PropertyVaultHelper;
 import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.services.DomibusPropertyManagerExt;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.europa.ec.edelivery.vault.api.VaultApi;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.env.ConfigurableEnvironment;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -72,6 +74,10 @@ public class PropertyChangeManager {
 
     protected DomibusIOUtil domibusIoUtil;
 
+    protected DomibusVaultPropertyProvider domibusVaultPropertyProvider;
+
+    private final PropertyVaultHelper propertyVaultHelper;
+
     public PropertyChangeManager(GlobalPropertyMetadataManager globalPropertyMetadataManager,
                                  PropertyRetrieveManager propertyRetrieveManager,
                                  PropertyProviderHelper propertyProviderHelper,
@@ -80,7 +86,9 @@ public class PropertyChangeManager {
                                  // BeanX->PropertyProvider->PropertyChangeManager->PropertyChangeNotifier->PropertyChangeListenerX->BeanX
                                  @Lazy DomibusPropertyChangeNotifier propertyChangeNotifier, DomibusLocalCacheService domibusLocalCacheService,
                                  DomibusConfigurationService domibusConfigurationService, BackupService backupService, DomibusCoreMapper coreMapper, RegexUtil regexUtil,
-                                 DomibusIOUtil domibusIoUtil) {
+                                 DomibusIOUtil domibusIoUtil,
+                                 PropertyVaultHelper propertyVaultHelper,
+                                 DomibusVaultPropertyProvider domibusVaultPropertyProvider) {
         this.propertyRetrieveManager = propertyRetrieveManager;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
         this.propertyProviderHelper = propertyProviderHelper;
@@ -92,6 +100,8 @@ public class PropertyChangeManager {
         this.coreMapper = coreMapper;
         this.regexUtil = regexUtil;
         this.domibusIoUtil = domibusIoUtil;
+        this.domibusVaultPropertyProvider = domibusVaultPropertyProvider;
+        this.propertyVaultHelper = propertyVaultHelper;
     }
 
     protected void setPropertyValue(Domain domain, String propertyName, String propertyValue, boolean broadcast) throws DomibusPropertyException {
@@ -101,7 +111,7 @@ public class PropertyChangeManager {
         String oldValue = getInternalPropertyValue(domain, propertyName);
 
         //try to set the new value
-        doSetPropertyValue(domain, propertyName, propertyValue);
+        doSetPropertyValue(domain, propMeta, propertyName, propertyValue);
 
         //let the custom property listeners do their job but on the unformatted value
         signalPropertyValueChanged(domain, propertyName, propertyValue, broadcast, propMeta, oldValue);
@@ -123,19 +133,53 @@ public class PropertyChangeManager {
         return propertyRetrieveManager.getInternalProperty(domain, propertyName);
     }
 
-    protected void doSetPropertyValue(Domain domain, String propertyName, String propertyValue) {
+    protected void doSetPropertyValue(Domain domain, DomibusPropertyMetadata propMeta, String propertyName, String propertyValue) {
+        String propertyKey = getPropertyKey(domain, propertyName);
+
+        boolean isVaultActive = BooleanUtils.toBoolean(getInternalPropertyValue(domain, DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_VAULT_ACTIVE));
+        if (isVaultActive) {
+            LOG.info("Vault is active; checking if we need to set the property [{}] in the vault.", propertyName);
+            //vault is active
+            final VaultApi vaultApi = domibusVaultPropertyProvider.getVaultProvider(domain);
+            if (vaultApi == null) {
+                throw new DomibusPropertyException("Vault is active, but the vault provider for domain [" + domain + "] is not found.");
+            }
+
+            final boolean shouldPropertyBeHandledInVault = propertyVaultHelper.isPropertyManagedInVault(
+                    propertyName,
+                    propMeta,
+                    vaultPropertyName -> getInternalPropertyValue(domain, vaultPropertyName));
+            if (shouldPropertyBeHandledInVault) {
+                LOG.info("Property [{}] is a secret and will be stored in the Vault.", propertyName);
+
+                byte[] secretBytes = null;
+                if (StringUtils.isNotBlank(propertyValue)) {
+                    secretBytes = propertyValue.getBytes(StandardCharsets.UTF_8);
+                }
+                vaultApi.storeSecret(propertyKey, secretBytes);
+            } else {
+                LOG.info("Property [{}] will be stored as non-secret.", propertyName);
+                persistValueInDomibusEnvironmentAndInFileOrExternalRepository(domain, propertyName, propertyValue, propertyKey);
+            }
+        } else {
+            persistValueInDomibusEnvironmentAndInFileOrExternalRepository(domain, propertyName, propertyValue, propertyKey);
+        }
+    }
+
+    private void persistValueInDomibusEnvironmentAndInFileOrExternalRepository(Domain domain, String propertyName, String propertyValue, String propertyKey) {
+        LOG.info("Setting property [{}] in the environment and in the property repository.", propertyName);
+
         //keep old value in case of an exception
         String oldValue = getInternalPropertyValue(domain, propertyName);
-
-        String propertyKey = getPropertyKey(domain, propertyName);
 
         //set the value
         setValueInDomibusPropertySource(propertyKey, propertyValue);
 
         try {
-            saveInFile(domain, propertyName, propertyValue, propertyKey);
+            saveInFileOrExternalRepository(domain, propertyName, propertyValue, propertyKey);
         } catch (Exception ex) {
             LOG.warn("Could not persist the property [{}] value [{}] in the file; reverting to [{}]", propertyName, propertyValue, oldValue, ex);
+
             setValueInDomibusPropertySource(propertyKey, oldValue);
             throw ex;
         }
@@ -166,7 +210,7 @@ public class PropertyChangeManager {
             LOG.error("An error occurred when executing property change listeners for property [{}]. Reverting to the former value.", propertyName, ex);
             try {
                 // revert to old value. A "null" value is not supported, use "empty" instead.
-                doSetPropertyValue(domain, propertyName, oldValue == null ? StringUtils.EMPTY : oldValue);
+                doSetPropertyValue(domain, propMeta, propertyName, oldValue == null ? StringUtils.EMPTY : oldValue);
                 //clear the cache manually here since we are not calling the set method through dispatcher class
                 domibusLocalCacheService.evict(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE, propertyProviderHelper.getCacheKeyValue(domain, propMeta));
                 // the original property set failed likely due to the change listener validation so, there is no side effect produced and no need to call the listener again
@@ -213,7 +257,7 @@ public class PropertyChangeManager {
         return propertyKey;
     }
 
-    protected void setValueInDomibusPropertySource(String propertyKey, String propertyValue) {
+    public void setValueInDomibusPropertySource(String propertyKey, String propertyValue) {
         MutablePropertySources propertySources = environment.getPropertySources();
         DomibusPropertiesPropertySource domibusPropertiesPropertySource = (DomibusPropertiesPropertySource) propertySources.get(DomibusPropertiesPropertySource.NAME);
         domibusPropertiesPropertySource.setProperty(propertyKey, propertyValue);
@@ -222,12 +266,12 @@ public class PropertyChangeManager {
         updatedDomibusPropertiesSource.setProperty(propertyKey, propertyValue);
     }
 
-    protected void saveInFile(Domain domain, String propertyName, String propertyValue, String propertyKey) {
+    protected void saveInFileOrExternalRepository(Domain domain, String propertyName, String propertyValue, String propertyKey) {
         DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
         String formattedPropertyValue = prepareValueForSaving(propertyValue, propMeta);
-        
+
         DomibusResource propertyFile = getConfigurationFile(domain, propertyName);
-        replacePropertyInFile(propertyFile, propertyKey, formattedPropertyValue, domain);
+        replacePropertyInFileOrExternalRepository(propertyFile, propertyKey, formattedPropertyValue, domain);
     }
 
     private DomibusResource getConfigurationFile(Domain domain, String propertyName) {
@@ -346,7 +390,7 @@ public class PropertyChangeManager {
         }
     }
 
-    protected void replacePropertyInFile(DomibusResource configurationFile, String propertyName, String newPropertyValue, Domain domain) {
+    protected void replacePropertyInFileOrExternalRepository(DomibusResource configurationFile, String propertyName, String newPropertyValue, Domain domain) {
         final List<String> lines = replaceOrAddProperty(configurationFile, propertyName, newPropertyValue);
 
         manageBackups(configurationFile, domain);
@@ -442,4 +486,6 @@ public class PropertyChangeManager {
         }
         return timeout;
     }
+
+
 }
