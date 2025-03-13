@@ -19,7 +19,7 @@ import javax.xml.bind.JAXBException;
  */
 @ExtendWith(JMockitExtension.class)
 @Disabled("EDELIVERY-14836 replace JMockit with another framework")
-public class Ebms3SchemaPayloadSubmissionValidatorTestIT {
+public class Ebms3SchemaPayloadSubmissionValidatorWithXsdTest {
 
     SchemaPayloadSubmissionValidator schemaPayloadSubmissionValidator;
 
