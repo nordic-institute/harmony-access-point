@@ -37,7 +37,7 @@ import static org.hamcrest.CoreMatchers.startsWith;
 import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(JMockitExtension.class)
-@Disabled("EDELIVERY-6896")
+@Disabled("EDELIVERY-6896 EDELIVERY-14836 replace JMockit with another framework")
 public class DomibusCertificateValidatorIT {
 
     static {
