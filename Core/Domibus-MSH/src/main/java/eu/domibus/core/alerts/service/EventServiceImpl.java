@@ -3,6 +3,7 @@ package eu.domibus.core.alerts.service;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.common.model.configuration.Party;
@@ -204,12 +205,12 @@ public class EventServiceImpl implements EventService {
             String receiverPartyName = null;
             if (mpcService.forcePullOnMpc(userMessage.getMpcValue())) {
                 LOG.debug("Find UserMessage exchange context (pull context)");
-                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, true);
+                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, true /* isPull - will be removed */, ProcessingType.PULL);
                 LOG.debug("Extract receiverPartyName from mpc");
                 receiverPartyName = mpcService.extractInitiator(userMessage.getMpcValue());
             } else {
                 LOG.debug("Find UserMessage exchange context");
-                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, role);
+                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, role, false /* isPull */, ProcessingType.PUSH);
                 LOG.debug("Get receiverPartyName from exchange context pModeKey");
                 receiverPartyName = pModeProvider.getReceiverParty(userMessageExchangeContext.getPmodeKey()).getName();
             }

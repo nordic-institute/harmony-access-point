@@ -178,7 +178,7 @@ public class IncomingPullReceiptHandlerTest {
             messagingLock.getMessageState();
             result = MessageState.WAITING;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, true);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, true, ProcessingType.PULL);
             result = messageConfiguration;
 
             messageConfiguration.getPmodeKey();
@@ -200,7 +200,7 @@ public class IncomingPullReceiptHandlerTest {
         incomingPullReceiptHandler.handlePullRequestReceipt(request, messageId);
 
         new Verifications() {{
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, true);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, true, ProcessingType.PULL);
             times = 1;
             pModeProvider.getLegConfiguration(pModeKey);
             times = 1;

@@ -200,10 +200,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      */
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        return findUserMessageExchangeContextWithSecurityProfileHandling(userMessage, null, mshRole, isPull, processingType);
+        return findUserMessageExchangeContextWithDynamicDiscoveryWhenNeeded(userMessage, null, mshRole, isPull, processingType);
     }
 
-    private MessageExchangeConfiguration findUserMessageExchangeContextWithSecurityProfileHandling(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+    private MessageExchangeConfiguration findUserMessageExchangeContextWithDynamicDiscoveryWhenNeeded(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
         try {
             final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, true);
 
@@ -535,7 +535,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                                                 String certificateCn,
                                                 Map<String, X509Certificate> allCertificates) throws EbMS3Exception {
         //it is important to call the findUserMessageExchangeContext from the super class so that we avoid recursion(endless loop)
-        final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, null /* securityProfile */, MSHRole.SENDING, false /* isPull */, null /* processingType */, false);
+        final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, null /* securityProfile */, MSHRole.SENDING, false /* isPull */, null /* processingType */, false /* beforeDynamicDiscovery */);
         String pModeKey = userMessageExchangeContext.getPmodeKey();
         LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
         LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
