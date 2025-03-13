@@ -229,7 +229,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             messageStatus = messageStatusEntity.getMessageStatus();
 
             if (processingType == eu.domibus.api.model.ProcessingType.PULL && messageExchangeService.forcePullOnMpc(userMessage)) {
-                to = createNewParty(userMessage.getMpcValue()); // TODO: remove force pull on mpc
+                to = createNewParty(userMessage.getMpcValue()); // TODO: remove force pull on mpc - EDELIVERY-12876
             }
 
             String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
@@ -359,7 +359,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             fillMpc(userMessage, legConfiguration, to);
 
             saveMessageFragment(userMessage, messageFragmentEntity, backendName, messageId, partInfos, legConfiguration);
-            eu.domibus.api.model.ProcessingType processingType = eu.domibus.api.model.ProcessingType.PUSH; // FIXME: split and join with pull
+            eu.domibus.api.model.ProcessingType processingType = eu.domibus.api.model.ProcessingType.PUSH; // FIXME: split and join with pull - EDELIVERY-4092
             MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
             final UserMessageLog userMessageLog = userMessageLogService.save(legConfiguration, userMessage,
                     messageStatus.getMessageStatus().toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),

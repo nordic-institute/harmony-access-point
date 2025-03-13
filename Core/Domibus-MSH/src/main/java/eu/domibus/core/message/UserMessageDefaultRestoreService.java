@@ -105,7 +105,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         }
 
         // We always keep the same processing type when restoring a failed message.
-        // TODO: Change here if we ever need to restore a message to a different processing type.
+        // TODO: Change here if we ever need to restore a message to a different processing type - EDELIVERY-14834
 
         ProcessingType processingType = userMessageLog.getProcessingType();
         final MessageStatusEntity newMessageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
