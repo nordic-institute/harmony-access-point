@@ -54,21 +54,14 @@ public class PModeDefaultServiceTest {
     @Test
     public void testGetLegConfiguration(@Injectable final UserMessage userMessage,
                                         @Injectable final eu.domibus.common.model.configuration.LegConfiguration legConfigurationEntity) throws Exception {
-        final Long messageEntityId = 1L;
-        final MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("1", ",", "", "", "", "");
+        final String legName = "leg1";
         new Expectations() {{
-            userMessageService.getByMessageEntityId(messageEntityId);
-            result = userMessage;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, anyBoolean);
-            result = messageExchangeConfiguration;
-
-            pModeProvider.getLegConfiguration(messageExchangeConfiguration.getPmodeKey());
+            pModeProvider.getLegConfigurationByLegName(legName);
             result = legConfigurationEntity;
 
         }};
 
-        pModeDefaultService.getLegConfiguration(messageEntityId);
+        pModeDefaultService.getLegConfiguration(legName);
 
         new Verifications() {{
             pModeDefaultService.convert(legConfigurationEntity);

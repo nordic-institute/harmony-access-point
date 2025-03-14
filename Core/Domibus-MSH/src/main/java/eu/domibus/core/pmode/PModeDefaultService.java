@@ -1,17 +1,13 @@
 package eu.domibus.core.pmode;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.NotificationStatus;
-import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.pmode.*;
 import eu.domibus.api.pmode.domain.LegConfiguration;
 import eu.domibus.api.pmode.domain.ReceptionAwareness;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
@@ -34,10 +30,6 @@ public class PModeDefaultService implements PModeService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PModeDefaultService.class);
 
-    private final UserMessageService userMessageService;
-
-    private final PullMessageService pullMessageService;
-
     private final PModeProvider pModeProvider;
 
     private final PModeValidationHelper pModeValidationHelper;
@@ -46,14 +38,10 @@ public class PModeDefaultService implements PModeService {
 
     private final DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
 
-    public PModeDefaultService(UserMessageService userMessageService,
-                               PullMessageService pullMessageService,
-                               PModeProvider pModeProvider,
+    public PModeDefaultService(PModeProvider pModeProvider,
                                PModeValidationHelper pModeValidationHelper,
                                DomibusPropertyProvider domibusPropertyProvider,
                                DynamicDiscoveryLookupService dynamicDiscoveryLookupService) {
-        this.userMessageService = userMessageService;
-        this.pullMessageService = pullMessageService;
         this.pModeProvider = pModeProvider;
         this.pModeValidationHelper = pModeValidationHelper;
         this.domibusPropertyProvider = domibusPropertyProvider;
@@ -62,16 +50,8 @@ public class PModeDefaultService implements PModeService {
 
     @Override
     @Transactional
-    public LegConfiguration getLegConfiguration(Long messageEntityId) {
-        final UserMessage userMessage = userMessageService.getByMessageEntityId(messageEntityId);
-        boolean isPull = pullMessageService.isPull(userMessage);
-        String pModeKey;
-        try {
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, isPull).getPmodeKey();
-        } catch (EbMS3Exception e) {
-            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not get the PMode key for message [" + userMessage.getMessageId() + "]. Pull [" + isPull + "]", e);
-        }
-        eu.domibus.common.model.configuration.LegConfiguration legConfigurationEntity = pModeProvider.getLegConfiguration(pModeKey);
+    public LegConfiguration getLegConfiguration(String legName) {
+        eu.domibus.common.model.configuration.LegConfiguration legConfigurationEntity = pModeProvider.getLegConfigurationByLegName(legName);
         return convert(legConfigurationEntity);
     }
 

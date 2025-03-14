@@ -214,25 +214,23 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
             userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(userMessage, MessageConstants.ORIGINAL_SENDER);
 
-            MessageExchangeConfiguration userMessageExchangeConfiguration;
+            final MessageExchangeConfiguration userMessageExchangeConfiguration;
             Party to = null;
-            MessageStatus messageStatus = null;
-            if (messageExchangeService.forcePullOnMpc(userMessage)) {
-                submission.setProcessingType(ProcessingType.PULL);
-                // UserMessages submitted with the optional mpc attribute are
-                // meant for pulling (if the configuration property is enabled)
-                userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, true, submission.getProcessingType());
-                to = createNewParty(userMessage.getMpcValue());
-                messageStatus = MessageStatus.READY_TO_PULL;
+            final MessageStatus messageStatus;
+            final eu.domibus.api.model.ProcessingType processingType;
+            if (submission.getProcessingType() == null) {
+                processingType = pModeProvider.findProcessingType(userMessage);
+                submission.setProcessingType(ProcessingType.valueOf(processingType.name()));
             } else {
-                //To be removed with the old ws plugin.
-                checkSubmissionFromOldWSPlugin(submission, userMessage);
-                userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, submission.getProcessingType());
-                final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatus(userMessageExchangeConfiguration, submission.getProcessingType());
-                messageStatus = messageStatusEntity.getMessageStatus();
+                processingType = eu.domibus.api.model.ProcessingType.valueOf(submission.getProcessingType().name());
             }
-            // TODO: EDELIVERY-12876 - userMessageExchangeConfiguration will already have the processingType
-            eu.domibus.api.model.ProcessingType processingType = messageStatus == MessageStatus.READY_TO_PULL?eu.domibus.api.model.ProcessingType.PULL:eu.domibus.api.model.ProcessingType.PUSH;
+            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false /* isPull */, processingType);
+            final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatusForProcessingType(processingType);
+            messageStatus = messageStatusEntity.getMessageStatus();
+
+            if (processingType == eu.domibus.api.model.ProcessingType.PULL && messageExchangeService.forcePullOnMpc(userMessage)) {
+                to = createNewParty(userMessage.getMpcValue()); // TODO: remove force pull on mpc - EDELIVERY-12876
+            }
 
             String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
             if (to == null) {
@@ -361,9 +359,11 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             fillMpc(userMessage, legConfiguration, to);
 
             saveMessageFragment(userMessage, messageFragmentEntity, backendName, messageId, partInfos, legConfiguration);
-            MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForPush(); // SEND_ENQUEUED
-            final UserMessageLog userMessageLog = userMessageLogService.save(legConfiguration, userMessage, messageStatus.getMessageStatus().toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
-                    MSHRole.SENDING.toString(), eu.domibus.api.model.ProcessingType.PUSH,
+            eu.domibus.api.model.ProcessingType processingType = eu.domibus.api.model.ProcessingType.PUSH; // FIXME: split and join with pull - EDELIVERY-4092
+            MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
+            final UserMessageLog userMessageLog = userMessageLogService.save(legConfiguration, userMessage,
+                    messageStatus.getMessageStatus().toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
+                    MSHRole.SENDING.toString(), processingType,
                     messageSubmitterHelper.getMaxAttempts(legConfiguration), backendName);
             messageSubmitterHelper.prepareForPushOrPull(userMessage, userMessageLog, pModeKey, messageStatus.getMessageStatus());
 
@@ -473,37 +473,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                     .mshRole(MSHRole.SENDING)
                     .build();
         }
-    }
-
-    /**
-     * This method is a temporary method for the time of the old ws plugin lifecycle. It will find the processing type that is not submitted by the
-     * old WS plugin.
-     * see EDELIVERY-8610
-     */
-    private void checkSubmissionFromOldWSPlugin(final Submission submission, final UserMessage userMessage) throws EbMS3Exception {
-        if (submission.getProcessingType() != null) {
-            return;
-        }
-        LOG.debug("Submission processing type is empty,  checking processing type from PMODE");
-        ProcessingType processingType;
-        try {
-            processingType = ProcessingType.PUSH;
-            setSubmissionProcessingType(submission, userMessage, processingType);
-        } catch (EbMS3Exception e) {
-            try {
-                processingType = ProcessingType.PULL;
-                setSubmissionProcessingType(submission, userMessage, processingType);
-            } catch (EbMS3Exception ex) {
-                LOG.error("No processing type found from PMODE for the Submission", ex);
-                throw ex;
-            }
-        }
-    }
-
-    private void setSubmissionProcessingType(Submission submission, UserMessage userMessage, ProcessingType processingType) throws EbMS3Exception {
-        pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, processingType);
-        submission.setProcessingType(processingType);
-        LOG.debug("Processing type is:[{}]", processingType);
     }
 
     private void populateMessageIdIfNotPresent(UserMessage userMessage) {

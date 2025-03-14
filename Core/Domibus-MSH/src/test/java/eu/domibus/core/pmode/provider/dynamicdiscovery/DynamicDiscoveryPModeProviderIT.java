@@ -33,7 +33,7 @@ public class DynamicDiscoveryPModeProviderIT {
 
     private final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = new DynamicDiscoveryPModeProvider(null);
 
-    private final CachingPModeProvider cachingPModeProvider = new CachingPModeProvider(DomainService.DEFAULT_DOMAIN);
+    private final CachingPModeProvider cachingPModeProvider = new DynamicDiscoveryPModeProvider(DomainService.DEFAULT_DOMAIN);
 
     @BeforeEach
     public void setUp() {

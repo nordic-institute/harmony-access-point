@@ -19,7 +19,6 @@ import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ProcessingType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Primary;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,18 +79,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public List<String> getMpcList() {
-        return getCurrentPModeProvider().getMpcList();
-    }
-
-    @Override
     public List<String> getMpcURIList() {
         return getCurrentPModeProvider().getMpcURIList();
-    }
-
-    @Override
-    public String findMpcUri(String mpcName) throws EbMS3Exception {
-        return getCurrentPModeProvider().findMpcUri(mpcName);
     }
 
     @Override
@@ -112,13 +101,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public eu.domibus.common.model.configuration.Mpc findMpc(String mpcValue) throws EbMS3Exception {
+    public Mpc findMpc(String mpcValue) throws EbMS3Exception {
         return getCurrentPModeProvider().findMpc(mpcValue);
-    }
-
-    @Override
-    public String findServiceName(ServiceEntity service) throws EbMS3Exception {
-        return getCurrentPModeProvider().findServiceName(service);
     }
 
     @Override
@@ -142,18 +126,13 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        return getCurrentPModeProvider().findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType);
-    }
-
-    @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
         return getCurrentPModeProvider().findUserMessageExchangeContext(userMessage, mshRole);
     }
 
     @Override
-    public String findAgreement(AgreementRefEntity agreementRef) throws EbMS3Exception {
-        return getCurrentPModeProvider().findAgreement(agreementRef);
+    public String findAgreementName(final String agreementValue, String agreementType) throws EbMS3Exception {
+        return getCurrentPModeProvider().findAgreementName(agreementValue, agreementType);
     }
 
     @Override
@@ -348,11 +327,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public UnmarshallerResult parsePMode(byte[] bytes) throws XmlProcessingException {
-        return getCurrentPModeProvider().parsePMode(bytes);
-    }
-
-    @Override
     public Configuration getPModeConfiguration(byte[] bytes) throws XmlProcessingException {
         return getCurrentPModeProvider().getPModeConfiguration(bytes);
     }
@@ -360,46 +334,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeException {
         return getCurrentPModeProvider().updatePModes(bytes, description);
-    }
-
-    @Override
-    public UnmarshallerResult unmarshall(byte[] bytes, boolean ignoreWhitespaces) throws XmlProcessingException {
-        return getCurrentPModeProvider().unmarshall(bytes, ignoreWhitespaces);
-    }
-
-    @Override
-    public byte[] serializePModeConfiguration(Configuration configuration) throws XmlProcessingException {
-        return getCurrentPModeProvider().serializePModeConfiguration(configuration);
-    }
-
-    @Override
-    public String getSenderPartyNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getSenderPartyNameFromPModeKey(pModeKey);
-    }
-
-    @Override
-    public String getReceiverPartyNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getReceiverPartyNameFromPModeKey(pModeKey);
-    }
-
-    @Override
-    public String getServiceNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getServiceNameFromPModeKey(pModeKey);
-    }
-
-    @Override
-    public String getActionNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getActionNameFromPModeKey(pModeKey);
-    }
-
-    @Override
-    public String getAgreementRefNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getAgreementRefNameFromPModeKey(pModeKey);
-    }
-
-    @Override
-    public String getLegConfigurationNameFromPModeKey(String pModeKey) {
-        return getCurrentPModeProvider().getLegConfigurationNameFromPModeKey(pModeKey);
     }
 
     @Override
@@ -415,6 +349,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public boolean hasLegWithSplittingConfiguration() {
         return getCurrentPModeProvider().hasLegWithSplittingConfiguration();
+    }
+
+    @Override
+    public Mpc getMpcByName(String mpcName) throws EbMS3Exception {
+        return getCurrentPModeProvider().getMpcByName(mpcName);
     }
 
     @Override

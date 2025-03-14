@@ -104,9 +104,23 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "]. Message status is [" + MessageStatus.DELETED + "]");
         }
 
-        UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
+        // We always keep the same processing type when restoring a failed message.
+        // TODO: Change here if we ever need to restore a message to a different processing type - EDELIVERY-14834
 
-        final MessageStatusEntity newMessageStatus = messageExchangeService.retrieveMessageRestoreStatus(messageId, userMessage.getMshRole().getRole());
+        ProcessingType processingType = userMessageLog.getProcessingType();
+        final MessageStatusEntity newMessageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
+
+        UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
+        final MessageExchangeConfiguration userMessageExchangeConfiguration;
+        try {
+            // we verify here that the message still matches the PMode:
+            boolean isPull = ProcessingType.PULL.equals(processingType); // TODO: will be removed after the refactoring of findUserMessageExchangeContext - EDELIVERY-12876
+            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, isPull, processingType);
+        } catch (EbMS3Exception ebms3Ex) {
+            LOG.error("Error restoring user message [{}] to [{}]", userMessage.getMessageId(), newMessageStatus.getMessageStatus(), ebms3Ex);
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "] to [" + newMessageStatus.getMessageStatus() + "]", ebms3Ex);
+        }
+
         backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, newMessageStatus.getMessageStatus(), new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
         userMessageLog.setMessageStatus(newMessageStatus);
         final Date currentDate = new Date();
@@ -114,9 +128,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         userMessageLog.setFailed(null);
         userMessageLog.setNextAttempt(currentDate);
 
-
-
-        Integer newMaxAttempts = computeNewMaxAttempts(userMessageLog);
+        Integer newMaxAttempts = computeNewMaxAttempts(userMessageLog, userMessageExchangeConfiguration.getLeg());
         LOG.debug("Increasing the max attempts for message [{}] from [{}] to [{}]", messageId, userMessageLog.getSendAttemptsMax(), newMaxAttempts);
         userMessageLog.setSendAttemptsMax(newMaxAttempts);
 
@@ -125,30 +137,24 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         if (MessageStatus.READY_TO_PULL != newMessageStatus.getMessageStatus()) {
             userMessageService.scheduleSending(userMessage, userMessageLog);
         } else {
-            try {
-                MessageExchangeConfiguration userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, true);
-                String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
-                LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", userMessage.getMessageId());
-                pullMessageService.addPullMessageLock(userMessage, userMessageLog);
-            } catch (EbMS3Exception ebms3Ex) {
-                LOG.error("Error restoring user message to ready to pull[" + userMessage.getMessageId() + "]", ebms3Ex);
-            }
+            LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", userMessage.getMessageId());
+            pullMessageService.addPullMessageLock(userMessage, userMessageLog);
         }
     }
 
-    protected Integer getMaxAttemptsConfiguration(final Long messageEntityId) {
-        final LegConfiguration legConfiguration = pModeService.getLegConfiguration(messageEntityId);
+    protected Integer getMaxAttemptsConfiguration(final String legName) {
+        final LegConfiguration legConfiguration = pModeService.getLegConfiguration(legName);
         Integer result = 1;
         if (legConfiguration == null) {
-            LOG.warn("Could not get the leg configuration for message with entity id [{}]. Using the default maxAttempts configuration [{}]", messageEntityId, result);
+            LOG.warn("Could not get the leg configuration for leg with name [{}]. Using the default maxAttempts configuration [{}]", legName, result);
         } else {
             result = pModeServiceHelper.getMaxAttempts(legConfiguration);
         }
         return result;
     }
 
-    protected Integer computeNewMaxAttempts(final UserMessageLog userMessageLog) {
-        Integer maxAttemptsConfiguration = getMaxAttemptsConfiguration(userMessageLog.getEntityId());
+    protected Integer computeNewMaxAttempts(final UserMessageLog userMessageLog, final String legName) {
+        Integer maxAttemptsConfiguration = getMaxAttemptsConfiguration(legName);
         // always increase maxAttempts (even when not reached by sendAttempts)
         return userMessageLog.getSendAttemptsMax() + maxAttemptsConfiguration + 1; // max retries plus initial reattempt
     }

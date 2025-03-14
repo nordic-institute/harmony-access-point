@@ -178,7 +178,7 @@ public class BackendMessageValidator {
     }
 
     /**
-     * Verifies that the initiator and the responder parties are different.
+     * Verifies that the initiator and the responder parties are set.
      *
      * @param from the initiator party.
      * @param to   the responder party.

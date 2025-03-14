@@ -2,10 +2,8 @@ package eu.domibus.core.pmode.provider;
 
 import com.google.common.collect.Lists;
 import eu.domibus.api.ebms3.MessageExchangePattern;
-import eu.domibus.api.model.AgreementRefEntity;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartyId;
-import eu.domibus.api.model.ServiceEntity;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.SecurityProfileService;
@@ -32,7 +30,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ProcessingType;
+import eu.domibus.api.model.ProcessingType;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -54,7 +52,7 @@ import static org.apache.commons.lang3.StringUtils.*;
 /**
  * @author Cosmin Baciu, Thomas Dussart, Ioana Dragusanu
  */
-public class CachingPModeProvider extends PModeProvider {
+public abstract class CachingPModeProvider extends PModeProvider {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CachingPModeProvider.class);
     private static final String DOES_NOT_MATCH_END_STRING = "] does not match";
@@ -233,6 +231,7 @@ public class CachingPModeProvider extends PModeProvider {
      * @param process     the process containing the initiators
      * @param senderParty the senderParty
      */
+    @Override
     protected boolean matchInitiator(final Process process, final String senderParty) {
         // if the initiator is already present in the process, we don't need to check for dynamic initiator:
         if (CollectionUtils.isNotEmpty(process.getInitiatorParties())) {
@@ -303,7 +302,7 @@ public class CachingPModeProvider extends PModeProvider {
                 .filter(process -> process.getMepBinding() != null && matchMepBinding(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PULL.getUri()))
                 .filter(process -> matchRole(process.getInitiatorRole(), initiatorRole))
                 .filter(process -> matchRole(process.getResponderRole(), responderRole))
-                .filter(process -> ONE_WAY_PULL.getUri().equals(process.getMepBinding().getValue()))
+                .filter(process -> ONE_WAY_PULL.getUri().equals(process.getMepBinding().getValue())) // FIXME: remove this, it's already checked above
                 .filter(process -> matchInitiator(process, processTypePartyExtractor.getSenderParty()))
                 .filter(process -> matchResponder(process, processTypePartyExtractor.getReceiverParty())).collect(Collectors.toList());
 
@@ -508,7 +507,7 @@ public class CachingPModeProvider extends PModeProvider {
      * Incorrect reuse is guarded by returning empty list in case null is provided as input.
      *
      * @param legFilterCriteria
-     * @return List of {@link Process} having no mimatches.
+     * @return List of {@link Process} having no mismatches.
      */
     private List<Process> filterMatchingProcesses(LegFilterCriteria legFilterCriteria) {
         if (legFilterCriteria == null) {
@@ -518,8 +517,7 @@ public class CachingPModeProvider extends PModeProvider {
         LOG.debug("All processes:");
         logProcesses(allProcesses);
 
-        List<Process> candidateProcesses = filterProcessesByProcessingType(legFilterCriteria.getProcessingType(),
-                allProcesses);
+        List<Process> candidateProcesses = filterProcessesByProcessingType(legFilterCriteria.getProcessingType(), allProcesses);
         LOG.debug("Filtered processes:");
         logProcesses(candidateProcesses);
 
@@ -726,16 +724,16 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findServiceName(final ServiceEntity service) throws EbMS3Exception {
-        if (service == null) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                    .message("Service is not found in the message")
-                    .build();
+    public Mpc getMpcByName(final String mpcName) throws EbMS3Exception {
+        for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
+            if (equalsIgnoreCase(mpc.getName(), mpcName)) {
+                return mpc;
+            }
         }
-        String type = service.getType();
-        String value = service.getValue();
-        return findServiceName(value, type);
+        throw EbMS3ExceptionBuilder.getInstance()
+                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+                .message("No matching mpc found [" + mpcName + "]")
+                .build();
     }
 
     public String findServiceName(String service, String serviceType) throws EbMS3Exception {
@@ -757,14 +755,12 @@ public class CachingPModeProvider extends PModeProvider {
 
     @Override
     public String findPartyName(final PartyId partyId) throws EbMS3Exception {
-        String partyIdType = partyId.getType();
-        validateURI(partyId.getValue(), partyId.getType());
-        String partyIdValue = partyId.getValue();
-        return findPartyName(partyIdValue, partyIdType);
+        return findPartyName(partyId.getValue(), partyId.getType());
     }
 
     @Override
     public String findPartyName(String partyId, String partyIdType) throws EbMS3Exception {
+        validateURI(partyId, partyIdType);
         List<Party> parties = new ArrayList<>(this.doGetConfiguration().getBusinessProcesses().getParties());
         for (final Party party : parties) {
             if (identifiersMatching(partyId, partyIdType, party.getIdentifiers())) {
@@ -825,20 +821,21 @@ public class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findAgreement(final AgreementRefEntity agreementRef) throws EbMS3Exception {
-        if (agreementRef == null || agreementRef.getValue() == null || agreementRef.getValue().isEmpty()) {
+    public String findAgreementName(final String agreementValue, final String agreementType) throws EbMS3Exception {
+        if (StringUtils.isEmpty(agreementValue)) {
             return null;
         }
 
         for (final Agreement agreement : this.doGetConfiguration().getBusinessProcesses().getAgreements()) {
-            if ((StringUtils.isEmpty(agreementRef.getType()) || equalsIgnoreCase(agreement.getType(), agreementRef.getType()))
-                    && equalsIgnoreCase(agreementRef.getValue(), agreement.getValue())) {
+            // TODO: check condition if agreementType is empty, but agreementType from pmode is not empty
+            if ((StringUtils.isEmpty(agreementType) || equalsIgnoreCase(agreement.getType(), agreementType))
+                    && equalsIgnoreCase(agreementValue, agreement.getValue())) {
                 return agreement.getName();
             }
         }
         throw EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                .message("No matching agreement found for type [" + agreementRef.getType() + "] and value [" + agreementRef.getValue() + "]")
+                .message("No matching agreement found for type [" + agreementType + "] and value [" + agreementValue + "]")
                 .build();
     }
 
@@ -1160,15 +1157,6 @@ public class CachingPModeProvider extends PModeProvider {
         LOG.error("No MPC with name: [{}] found. Using default value for message retention batch of [{}].", mpcURI, maxValue);
 
         return maxValue;
-    }
-
-    @Override
-    public List<String> getMpcList() {
-        final List<String> result = new ArrayList<>();
-        for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
-            result.add(mpc.getName());
-        }
-        return result;
     }
 
     @Override
@@ -1510,19 +1498,6 @@ public class CachingPModeProvider extends PModeProvider {
 
         LOG.debug("Got max retryTimeout [{}]", maxRetry);
         return maxRetry;
-    }
-
-    @Override
-    public String findMpcUri(final String mpcName) throws EbMS3Exception {
-        for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
-            if (equalsIgnoreCase(mpc.getName(), mpcName)) {
-                return mpc.getQualifiedName();
-            }
-        }
-        throw EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                .message("No matching mpc found [" + mpcName + "]")
-                .build();
     }
 
     @Override

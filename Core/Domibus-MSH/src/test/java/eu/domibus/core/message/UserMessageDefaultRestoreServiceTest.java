@@ -85,26 +85,25 @@ public class UserMessageDefaultRestoreServiceTest {
 
     @Test
     public void testMaxAttemptsConfigurationWhenNoLegIsFound() {
-        final Long messageEntityId = 1L;
+        final String legName = "leg1";
 
         new Expectations(restoreService) {{
-            pModeService.getLegConfiguration(messageEntityId);
+            pModeService.getLegConfiguration(legName);
             result = null;
 
         }};
 
-        final Integer maxAttemptsConfiguration = restoreService.getMaxAttemptsConfiguration(messageEntityId);
+        final Integer maxAttemptsConfiguration = restoreService.getMaxAttemptsConfiguration(legName);
         assertEquals(1, (int) maxAttemptsConfiguration);
-
     }
 
     @Test
     public void testMaxAttemptsConfiguration(@Injectable final LegConfiguration legConfiguration) {
-        final Long messageEntityId = 1L;
+        final String legName = "leg1";
         final Integer pModeMaxAttempts = 5;
 
         new Expectations(restoreService) {{
-            pModeService.getLegConfiguration(messageEntityId);
+            pModeService.getLegConfiguration(legName);
             result = legConfiguration;
 
             pModeServiceHelper.getMaxAttempts(legConfiguration);
@@ -112,17 +111,17 @@ public class UserMessageDefaultRestoreServiceTest {
 
         }};
 
-        final Integer maxAttemptsConfiguration = restoreService.getMaxAttemptsConfiguration(messageEntityId);
-        Assertions.assertSame(maxAttemptsConfiguration, pModeMaxAttempts);
+        final Integer maxAttemptsConfiguration = restoreService.getMaxAttemptsConfiguration(legName);
+        assertEquals(pModeMaxAttempts, maxAttemptsConfiguration);
     }
 
     @Test
     public void testComputeMaxAttempts(@Injectable final UserMessageLog userMessageLog) {
-        final Long messageEntityId = 1L;
+        final String legName = "leg1";
         final Integer pModeMaxAttempts = 5;
 
         new Expectations(restoreService) {{
-            restoreService.getMaxAttemptsConfiguration(userMessageLog.getEntityId());
+            restoreService.getMaxAttemptsConfiguration(legName);
             result = pModeMaxAttempts;
 
             userMessageLog.getSendAttemptsMax();
@@ -130,7 +129,7 @@ public class UserMessageDefaultRestoreServiceTest {
 
         }};
 
-        final Integer maxAttemptsConfiguration = restoreService.computeNewMaxAttempts(userMessageLog);
+        final Integer maxAttemptsConfiguration = restoreService.computeNewMaxAttempts(userMessageLog, legName);
         assertEquals(11, (int) maxAttemptsConfiguration);
     }
 
@@ -162,10 +161,13 @@ public class UserMessageDefaultRestoreServiceTest {
             userMessageDefaultService.getFailedMessage(messageId);
             result = userMessageLog;
 
-            messageExchangeService.retrieveMessageRestoreStatus(messageId, userMessage.getMshRole().getRole());
+            userMessageLog.getProcessingType();
+            result = ProcessingType.PUSH;
+
+            messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH);
             result = messageStatusEntity;
 
-            restoreService.computeNewMaxAttempts(userMessageLog);
+            restoreService.computeNewMaxAttempts(userMessageLog, anyString);
             result = newMaxAttempts;
 
             userMessageLog.getMessageStatus();
@@ -193,7 +195,7 @@ public class UserMessageDefaultRestoreServiceTest {
     }
 
     @Test
-    public void testRestorePUlledMessage(@Injectable final UserMessageLog userMessageLog,
+    public void testRestorePulledMessage(@Injectable final UserMessageLog userMessageLog,
                                          @Injectable final UserMessage userMessage) {
         final String messageId = "1";
         final Integer newMaxAttempts = 5;
@@ -206,10 +208,13 @@ public class UserMessageDefaultRestoreServiceTest {
             userMessageDefaultService.getFailedMessage(messageId);
             result = userMessageLog;
 
-            messageExchangeService.retrieveMessageRestoreStatus(messageId, userMessage.getMshRole().getRole());
+            userMessageLog.getProcessingType();
+            result = ProcessingType.PULL;
+
+            messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PULL);
             result = messageStatusEntity;
 
-            restoreService.computeNewMaxAttempts(userMessageLog);
+            restoreService.computeNewMaxAttempts(userMessageLog, anyString);
             result = newMaxAttempts;
 
             userMessageDao.findByEntityId(userMessageLog.getEntityId());

@@ -101,19 +101,14 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
     }
 
     protected String extractReceiverPartyName(String pModeKey) {
-        String receiverPartyName = null;
-        try {
-            Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
-            if (receiverParty != null) {
-                receiverPartyName = receiverParty.getName();
-            }
-        } catch (ConfigurationException exc) {
-            LOG.info("Responder party was not found, will be extracted from pModeKey.");
-        }
-        if (receiverPartyName == null) {
-            receiverPartyName = pModeProvider.getReceiverPartyNameFromPModeKey(pModeKey);
-        }
+        String receiverPartyName = pModeProvider.getReceiverPartyNameFromPModeKey(pModeKey);
 
+        final Party receiverPartyByPartyName = pModeProvider.getPartyByName(receiverPartyName);
+        if (receiverPartyByPartyName != null) {
+            receiverPartyName = receiverPartyByPartyName.getName();
+        } else {
+            LOG.info("Receiver party was not found, will use party name [{}] extracted from pModeKey.", receiverPartyName);
+        }
         return receiverPartyName;
     }
 
