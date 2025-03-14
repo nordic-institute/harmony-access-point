@@ -214,21 +214,6 @@ public class PullMessageServiceImplTest {
 
     }
 
-    @Test
-    void addPullMessageLockWithPmodeException(@Injectable final UserMessage userMessage, @Injectable final UserMessageLog messageLog) throws EbMS3Exception {
-
-        new Expectations(pullMessageService) {{
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, anyBoolean).getPmodeKey();
-            result = EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                    .message("")
-                    .refToMessageId("")
-                    .build();
-        }};
-
-        Assertions.assertThrows(PModeException.class,
-                () -> pullMessageService.addPullMessageLock(userMessage, messageLog));
-    }
 
     @SuppressWarnings("DataFlowIssue")
     @Test
@@ -250,12 +235,6 @@ public class PullMessageServiceImplTest {
             messageLog.getNextAttempt();
             result = null;
 
-            userMessage.getPartyInfo().getToParty();
-            result = partyId;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, anyBoolean).getPmodeKey();
-            result = pmodeKey;
-
             pModeProvider.getLegConfiguration(pmodeKey);
             result = legConfiguration;
 
@@ -263,7 +242,7 @@ public class PullMessageServiceImplTest {
             result = staledDate;
         }};
 
-        pullMessageService.addPullMessageLock(userMessage, messageLog);
+        pullMessageService.addPullMessageLock(userMessage, partyId, pmodeKey, messageLog);
 
         new Verifications() {{
             MessagingLock messagingLock;

@@ -138,7 +138,8 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             userMessageService.scheduleSending(userMessage, userMessageLog);
         } else {
             LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", userMessage.getMessageId());
-            pullMessageService.addPullMessageLock(userMessage, userMessageLog);
+            String toPartyIdentifier = userMessage.getPartyInfo().getToParty();
+            pullMessageService.addPullMessageLock(userMessage, toPartyIdentifier, userMessageExchangeConfiguration.getPmodeKey(), userMessageLog);
         }
     }
 
