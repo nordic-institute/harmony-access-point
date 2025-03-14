@@ -49,10 +49,11 @@ public class ReceiptLegConfigurationExtractor extends AbstractSignalLegConfigura
         }
         String pModeKey;
         if(userMessage.isSplitAndJoin()) {
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
+            // FIXME: split and join with pull - EDELIVERY-4092
+            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
             LOG.debug("Exchange context (split and join context), pModeKey [{}]", pModeKey);
         } else {
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, true /* isPull - will be removed */, ProcessingType.PULL).getPmodeKey();
+            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL).getPmodeKey();
             LOG.debug("Exchange context (pull exchange), pModeKey [{}]", pModeKey);
         }
         setUpMessage(pModeKey);

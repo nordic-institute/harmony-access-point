@@ -129,9 +129,9 @@ public class RetryDefaultServiceTest {
 
             userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
-
-            updateRetryLoggingService.getLegConfiguration(userMessage);
-            result = legConfiguration;
+//
+//            updateRetryLoggingService.getLegConfiguration(userMessage);
+//            result = legConfiguration;
 
             updateRetryLoggingService.failIfInvalidConfig(userMessage, legConfiguration);
             result = false;
@@ -165,9 +165,9 @@ public class RetryDefaultServiceTest {
 
             userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
-
-            updateRetryLoggingService.getLegConfiguration(userMessage);
-            result = legConfiguration;
+//
+//            updateRetryLoggingService.getLegConfiguration(userMessage);
+//            result = legConfiguration;
 
             updateRetryLoggingService.failIfInvalidConfig(userMessage, legConfiguration);
             result = false;

@@ -6,10 +6,7 @@ import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.party.PartyNotReachableException;
 import eu.domibus.api.pmode.PModeService;
@@ -143,7 +140,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 return;
             }
 
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
+            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
             getLog().debug("PMode found [{}]", pModeKey);
             legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
 

@@ -227,7 +227,7 @@ public class PullMessageSender {
         LOG.trace("handle message");
 
         // Find legConfiguration for the received UserMessage
-        MessageExchangeConfiguration userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, true /* isPull - will be removed */, ProcessingType.PULL);
+        MessageExchangeConfiguration userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PULL);
         String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
         LOG.debug("pModeKey for received userMessage is [{}]", pModeKey);
 

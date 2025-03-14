@@ -3,10 +3,7 @@ package eu.domibus.core.message.splitandjoin;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.PartInfo;
-import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
@@ -116,7 +113,7 @@ public class SourceMessageSender implements MessageSender {
 
         ReliabilityChecker.CheckResult reliabilityCheck = ReliabilityChecker.CheckResult.SEND_FAIL;
         try {
-            final String pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
+            final String pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey(); // FIXME: split and join with pull - EDELIVERY-4092
             LOG.debug("PMode key found : [{}]", pModeKey);
             LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
 

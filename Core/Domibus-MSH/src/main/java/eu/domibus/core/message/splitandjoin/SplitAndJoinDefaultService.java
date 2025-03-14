@@ -202,7 +202,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         MessageExchangeConfiguration userMessageExchangeConfiguration;
         LegConfiguration legConfiguration;
         try {
-            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
+            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
             String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
             LOG.debug("PMode key found : [{}]", pModeKey);
             legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
@@ -251,7 +251,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
 
         MessageExchangeConfiguration userMessageExchangeContext;
         try {
-            userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING);
+            userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
             String sourcePmodeKey = userMessageExchangeContext.getPmodeKey();
             sourceRequest.setProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, sourcePmodeKey);
         } catch (EbMS3Exception | SOAPException e) {
@@ -519,7 +519,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     protected boolean isGroupExpired(final UserMessage userMessage, String groupId) {
         LegConfiguration legConfiguration;
         try {
-            MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
+            MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
             String sourcePmodeKey = userMessageExchangeContext.getPmodeKey();
             legConfiguration = pModeProvider.getLegConfiguration(sourcePmodeKey);
         } catch (EbMS3Exception e) {
@@ -634,7 +634,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
             final UserMessage messageFragment = userMessageFragments.iterator().next();
             MessageExchangeConfiguration userMessageExchangeContext;
             try {
-                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(messageFragment, MSHRole.RECEIVING);
+                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(messageFragment, MSHRole.RECEIVING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
             } catch (EbMS3Exception e) {
                 throw new SplitAndJoinException(ERROR_GENERATING_THE_SIGNAL_SOAPMESSAGE_FOR_SOURCE_MESSAGE + sourceMessageId + "]: could not get the MessageExchangeConfiguration", e);
             }

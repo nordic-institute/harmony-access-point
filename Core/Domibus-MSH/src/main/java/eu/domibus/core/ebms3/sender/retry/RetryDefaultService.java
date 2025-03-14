@@ -6,6 +6,8 @@ import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.MessagingLock;
@@ -91,7 +93,8 @@ public class RetryDefaultService implements RetryService {
         }
         LOG.trace("Enqueueing message for retrial [{}]", userMessage.getMessageId());
 
-        final LegConfiguration legConfiguration  = updateRetryLoggingService.getLegConfiguration(userMessage);
+        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(messageEntityId);
+        final LegConfiguration legConfiguration = getLegConfiguration(userMessage, userMessageLog);
 
         boolean invalidConfig = updateRetryLoggingService.failIfInvalidConfig(userMessage, legConfiguration);
         if (invalidConfig) {
@@ -104,8 +107,27 @@ public class RetryDefaultService implements RetryService {
             LOG.debug("Message [{}] was marked as expired", userMessage.getMessageId());
             return;
         }
-        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(messageEntityId);
         userMessageService.scheduleSending(userMessage, userMessageLog);
+    }
+
+    private LegConfiguration getLegConfiguration(UserMessage userMessage, UserMessageLog userMessageLog) {
+        String pModeKey;
+        LegConfiguration legConfiguration = null;
+        final String messageId = userMessage.getMessageId();
+        try {
+            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, userMessageLog.getProcessingType()).getPmodeKey();
+        } catch (EbMS3Exception e) {
+            LOG.debug("PMode key not found for message: [{}]", messageId, e);
+            return null;
+        }
+        LOG.debug("PMode key found: [{}]", pModeKey);
+
+        try {
+            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+        } catch (ConfigurationException e) {
+            LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
+        }
+        return legConfiguration;
     }
 
     @Override

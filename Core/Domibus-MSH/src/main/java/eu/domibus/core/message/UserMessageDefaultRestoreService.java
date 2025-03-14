@@ -113,10 +113,8 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
         final MessageExchangeConfiguration userMessageExchangeConfiguration;
         try {
-            // we verify here that the message still matches the PMode:
-            boolean isPull = ProcessingType.PULL.equals(processingType); // TODO: will be removed after the refactoring of findUserMessageExchangeContext - EDELIVERY-12876
-            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, isPull, processingType);
-        } catch (EbMS3Exception ebms3Ex) {
+            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
+        } catch (EbMS3Exception ebms3Ex) { // the message does not match the PMode anymore
             LOG.error("Error restoring user message [{}] to [{}]", userMessage.getMessageId(), newMessageStatus.getMessageStatus(), ebms3Ex);
             throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "] to [" + newMessageStatus.getMessageStatus() + "]", ebms3Ex);
         }

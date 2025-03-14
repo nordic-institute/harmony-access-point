@@ -153,26 +153,6 @@ public class UpdateRetryLoggingService {
         }
     }
 
-    public LegConfiguration getLegConfiguration(UserMessage userMessage) {
-        String pModeKey;
-        LegConfiguration legConfiguration = null;
-        final String messageId = userMessage.getMessageId();
-        try {
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
-        } catch (EbMS3Exception e) {
-            LOG.debug("PMode key not found for message: [{}]", messageId, e);
-            return null;
-        }
-        LOG.debug("PMode key found: [{}]", pModeKey);
-
-        try {
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-        } catch (ConfigurationException e) {
-            LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
-        }
-        return legConfiguration;
-    }
-
 
     protected void updateRetryLogging(final UserMessage userMessage, final LegConfiguration legConfiguration, MessageStatus messageStatus, final MessageAttempt messageAttempt) {
         LOG.debug("Updating retry for message");

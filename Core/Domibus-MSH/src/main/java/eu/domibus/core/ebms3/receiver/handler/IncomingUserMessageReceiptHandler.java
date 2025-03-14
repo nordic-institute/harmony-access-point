@@ -124,7 +124,7 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
                         .mshRole(MSHRole.SENDING)
                         .build();
             }
-            String pModeKey = pModeProvider.findUserMessageExchangeContext(sentUserMessage, MSHRole.SENDING).getPmodeKey();
+            String pModeKey = pModeProvider.findUserMessageExchangeContext(sentUserMessage, MSHRole.SENDING, userMessageLog.getProcessingType()).getPmodeKey();
             LOG.debug("PMode key found : {}", pModeKey);
 
             legConfiguration = pModeProvider.getLegConfiguration(pModeKey);

@@ -224,7 +224,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             } else {
                 processingType = eu.domibus.api.model.ProcessingType.valueOf(submission.getProcessingType().name());
             }
-            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false /* isPull - will be removed */, processingType);
+            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
             final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatusForProcessingType(processingType);
             messageStatus = messageStatusEntity.getMessageStatus();
 
@@ -348,7 +348,9 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             // handle if the messageId is unique.
             backendMessageValidator.validateMessageIsUnique(messageId, userMessage.getMshRole().getRole());
 
-            MessageExchangeConfiguration userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
+            eu.domibus.api.model.ProcessingType processingType = eu.domibus.api.model.ProcessingType.PUSH; // FIXME: split and join with pull - EDELIVERY-4092
+
+            MessageExchangeConfiguration userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
             String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
 
             List<PartInfo> partInfos = new ArrayList<>();
@@ -359,7 +361,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             fillMpc(userMessage, legConfiguration, to);
 
             saveMessageFragment(userMessage, messageFragmentEntity, backendName, messageId, partInfos, legConfiguration);
-            eu.domibus.api.model.ProcessingType processingType = eu.domibus.api.model.ProcessingType.PUSH; // FIXME: split and join with pull - EDELIVERY-4092
             MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
             final UserMessageLog userMessageLog = userMessageLogService.save(legConfiguration, userMessage,
                     messageStatus.getMessageStatus().toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),

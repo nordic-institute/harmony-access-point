@@ -195,7 +195,7 @@ public class SplitAndJoinDefaultServiceTest {
             file.length();
             result = sourceMessageFileLength;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = userMessageExchangeConfiguration;
 
             userMessageExchangeConfiguration.getPmodeKey();
@@ -250,7 +250,7 @@ public class SplitAndJoinDefaultServiceTest {
             ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
             result = userMessage;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PUSH);
             result = userMessageExchangeConfiguration;
 
             userMessageExchangeConfiguration.getPmodeKey();
@@ -686,7 +686,7 @@ public class SplitAndJoinDefaultServiceTest {
             userMessage.getEntityId();
             result = entityId;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = userMessageExchangeContext;
 
             userMessageExchangeContext.getPmodeKey();
@@ -822,7 +822,7 @@ public class SplitAndJoinDefaultServiceTest {
             userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
             result = fragments;
 
-            pModeProvider.findUserMessageExchangeContext(fragment, MSHRole.RECEIVING);
+            pModeProvider.findUserMessageExchangeContext(fragment, MSHRole.RECEIVING, ProcessingType.PUSH);
             result = EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
                     .refToMessageId(UUID.randomUUID().toString())
@@ -865,7 +865,7 @@ public class SplitAndJoinDefaultServiceTest {
             messageGroupDao.findByGroupId(groupId);
             result = messageGroupEntity;
 
-            pModeProvider.findUserMessageExchangeContext(fragment, MSHRole.RECEIVING);
+            pModeProvider.findUserMessageExchangeContext(fragment, MSHRole.RECEIVING, ProcessingType.PUSH);
             result = userMessageExchangeContext;
 
             userMessageExchangeContext.getReversePmodeKey();

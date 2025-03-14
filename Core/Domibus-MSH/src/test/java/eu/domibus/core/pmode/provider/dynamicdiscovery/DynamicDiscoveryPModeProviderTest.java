@@ -278,7 +278,7 @@ public class DynamicDiscoveryPModeProviderTest {
         lenient().doReturn(false).when(domibusPropertyProvider).getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
         try {
             partyId = userMessage.getPartyInfo().getFrom().getFromPartyId();
-            classUnderTest.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, null);
+            classUnderTest.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null);
             fail();
         } catch (EbMS3Exception ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
@@ -289,7 +289,7 @@ public class DynamicDiscoveryPModeProviderTest {
         lenient().doReturn(true).when(domibusPropertyProvider).getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY);
         //test without Security Profile
         try {
-            classUnderTest.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, null);
+            classUnderTest.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null);
             fail();
         } catch (EbMS3Exception ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
