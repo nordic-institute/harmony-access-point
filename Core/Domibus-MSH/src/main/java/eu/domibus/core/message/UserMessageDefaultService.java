@@ -825,9 +825,5 @@ public class UserMessageDefaultService implements UserMessageService {
         }
     }
 
-    @Override
-    public boolean isPull(Long entityId){
-        return userMessageLogService.isPull(entityId);
-    }
 
 }

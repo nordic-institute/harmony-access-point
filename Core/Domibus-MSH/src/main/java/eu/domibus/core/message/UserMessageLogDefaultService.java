@@ -236,11 +236,6 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
         userMessageLogDao.updateDeletedBatched(entityIds);
     }
 
-    public boolean isPull(Long entityId) {
-        return userMessageLogDao.findByEntityId(entityId).getProcessingType() == ProcessingType.PULL;
-
-    }
-
     public UserMessageLog findByEntityId(Long eid) {
         return userMessageLogDao.findByEntityId(eid);
     }

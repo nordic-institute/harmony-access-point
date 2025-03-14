@@ -211,5 +211,4 @@ public interface UserMessageService {
 
     eu.domibus.api.model.UserMessage getByMessageId(String messageId);
 
-    boolean isPull(Long entityId);
 }
