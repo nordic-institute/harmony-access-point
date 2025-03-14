@@ -106,6 +106,7 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
         final Party receiverPartyByPartyName = pModeProvider.getPartyByName(receiverPartyName);
         if (receiverPartyByPartyName != null) {
             receiverPartyName = receiverPartyByPartyName.getName();
+            LOG.debug("Receiver party name found in pMode: [{}]", receiverPartyName);
         } else {
             LOG.info("Receiver party was not found, will use party name [{}] extracted from pModeKey.", receiverPartyName);
         }

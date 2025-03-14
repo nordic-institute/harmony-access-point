@@ -2044,6 +2044,70 @@
             </build>
         </profile>
         <profile>
+            <id>jacoco-soapui</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.jacoco</groupId>
+                        <artifactId>jacoco-maven-plugin</artifactId>
+                        <version>${jacoco.maven.plugin.version}</version>
+                        <configuration>
+                            <formats>
+                                <!-- Eclipse uses exec files, SonarQube uses xml reports -->
+                                <format>XML</format>
+                                <format>HTML</format>
+                            </formats>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>dump-coverage-blue</id>
+                                <phase>post-integration-test</phase>
+                                <goals>
+                                    <goal>dump</goal>
+                                </goals>
+                                <configuration>
+                                    <address>localhost</address>
+                                    <port>6401</port>
+                                    <reset>false</reset>
+                                    <append>true</append>
+                                    <destFile>./jacoco-soap.exec</destFile>
+                                    <append>true</append>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>dump-coverage-red</id>
+                                <phase>post-integration-test</phase>
+                                <goals>
+                                    <goal>dump</goal>
+                                </goals>
+                                <configuration>
+                                    <address>localhost</address>
+                                    <port>6402</port>
+                                    <reset>false</reset>
+                                    <append>true</append>
+                                    <destFile>./jacoco-soap.exec</destFile>
+                                    <append>true</append>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>default-report</id>
+                                <goals>
+                                    <goal>report</goal>
+                                </goals>
+                                <configuration>
+                                    <dataFile>./jacoco-soap.exec</dataFile>
+                                    <formats>
+                                        <format>XML</format>
+                                        <format>HTML</format>
+                                    </formats>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
             <id>aggregator</id>
             <modules>
                 <module>Core/Domibus-aggregator</module>
