@@ -32,6 +32,7 @@ public class WSPluginPropertyManager extends DomibusPropertyExtServiceDelegateAb
     public static final String PROP_LIST_PUSH_FAILED_MESSAGES_MAXCOUNT = "wsplugin.messages.push.failed.list.max";
     public static final String PROP_LIST_REPUSH_MESSAGES_MAXCOUNT = "wsplugin.messages.repush.list.max";
     public static final String MESSAGE_NOTIFICATIONS = "wsplugin.messages.notifications";
+    public static final String SUBMISSION_PROCESSINGTYPE_DEFAULT = "wsplugin.submission.processingType.default";
 
     public static final String PUSH_ENABLED = "wsplugin.push.enabled";
     public static final String PUSH_ALERT_ACTIVE = "wsplugin.push.alert.active";
@@ -68,6 +69,7 @@ public class WSPluginPropertyManager extends DomibusPropertyExtServiceDelegateAb
                 new DomibusPropertyMetadataDTO(PROP_LIST_REPUSH_MESSAGES_MAXCOUNT, Type.NUMERIC, Module.WS_PLUGIN, Usage.GLOBAL),
 
                 new DomibusPropertyMetadataDTO(MESSAGE_NOTIFICATIONS, Type.COMMA_SEPARATED_LIST, Module.WS_PLUGIN, Usage.GLOBAL),
+                new DomibusPropertyMetadataDTO(SUBMISSION_PROCESSINGTYPE_DEFAULT, Type.STRING, Module.WS_PLUGIN, Usage.DOMAIN, true),
 
                 new DomibusPropertyMetadataDTO(PUSH_ENABLED, Type.BOOLEAN, Module.WS_PLUGIN, Usage.DOMAIN, true),
 

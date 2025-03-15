@@ -8,6 +8,7 @@ import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.webService.generated.PayloadType;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.*;
+import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +70,7 @@ class StubDtoTransformerTest {
         submissionObj.addPayload(objPayload1);
 
         UserMessage objUserMessage = new UserMessage();
-        StubDtoTransformer testObj = new StubDtoTransformer(null);
+        StubDtoTransformer testObj = new StubDtoTransformer(null, mockWSPluginPropertyManager());
         objUserMessage = testObj.transformFromSubmission(submissionObj, objUserMessage);
 
         Assertions.assertEquals("1234", objUserMessage.getMessageInfo().getMessageId());
@@ -173,7 +174,7 @@ class StubDtoTransformerTest {
         Messaging ebmsHeaderInfo = new Messaging();
         ebmsHeaderInfo.setUserMessage(userMessageObj);
 
-        StubDtoTransformer testObj = new StubDtoTransformer(null);
+        StubDtoTransformer testObj = new StubDtoTransformer(null, mockWSPluginPropertyManager());
         Submission objSubmission = testObj.transformToSubmission(ebmsHeaderInfo);
 
         Assertions.assertNotNull(objSubmission, "Submission object in the response should not be null:");
@@ -305,7 +306,7 @@ class StubDtoTransformerTest {
         userMessageObj.setPayloadInfo(objPayloadInfo);
         /*UserMessage.PayLoadInfo population end*/
 
-        eu.domibus.plugin.ws.webservice.StubDtoTransformer testObj = new StubDtoTransformer(new MockMessageServiceImpl());
+        eu.domibus.plugin.ws.webservice.StubDtoTransformer testObj = new StubDtoTransformer(new MockMessageServiceImpl(), mockWSPluginPropertyManager());
         Submission objSubmission = testObj.transformFromMessaging(userMessageObj);
 
         Assertions.assertNotNull(objSubmission, "Submission object in the response should not be null:");
@@ -332,6 +333,12 @@ class StubDtoTransformerTest {
             Assertions.assertEquals(SANITIZED_PAYLOAD_NAME, prop.getValue());
         }
         LOG.info("Completed with test case: testTransformFromMessaging_TrimWhiteSpace");
+    }
+
+    private WSPluginPropertyManager mockWSPluginPropertyManager() {
+        WSPluginPropertyManager wsPluginPropertyManager = new WSPluginPropertyManager();
+        wsPluginPropertyManager.getKnownProperties().get(WSPluginPropertyManager.SUBMISSION_PROCESSINGTYPE_DEFAULT).setStoredGlobally(false);
+        return wsPluginPropertyManager;
     }
 
 }
