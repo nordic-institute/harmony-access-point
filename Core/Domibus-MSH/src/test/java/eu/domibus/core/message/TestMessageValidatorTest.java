@@ -113,7 +113,7 @@ public class TestMessageValidatorTest {
         PartyInfo partyInfo = new PartyInfo();
 
         From from = new From();
-        PartyRole role = getPartyRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        PartyRole role = getPartyRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         from.setFromRole(role);
 
         PartyId sender = new PartyId();
@@ -123,7 +123,7 @@ public class TestMessageValidatorTest {
         partyInfo.setFrom(from);
 
         To to = new To();
-        to.setToRole(getPartyRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder"));
+        to.setToRole(getPartyRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver"));
 
         PartyId receiver = new PartyId();
         receiver.setValue(RED);

@@ -87,8 +87,8 @@ public class CachingPModeProviderTest {
     final String agreement = "agreement1110";
     final String service = "noSecService";
     final String action = "noSecAction";
-    final Role initiatorRole = new Role("defaultInitiatorRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
-    final Role responderRole = new Role("defaultResponderRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder");
+    final Role initiatorRole = new Role("defaultSenderRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
+    final Role responderRole = new Role("defaultReceiverRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver");
     final ProcessTypePartyExtractor pushProcessPartyExtractor = new PushProcessPartyExtractor(senderParty, receiverParty);
 
     @Injectable
@@ -345,10 +345,10 @@ public class CachingPModeProviderTest {
         }};
         //TODO Use Mocking instead of real Instances
         Role expectedRole = new Role();
-        expectedRole.setName("defaultInitiatorRole");
-        expectedRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        expectedRole.setName("defaultSenderRole");
+        expectedRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
 
-        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         assertEquals(expectedRole, role);
     }
 
@@ -360,7 +360,7 @@ public class CachingPModeProviderTest {
             result = configuration.getBusinessProcesses().getRoles();
         }};
 
-        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator123");
+        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender123");
         Assertions.assertNull(role);
     }
 
@@ -787,7 +787,7 @@ public class CachingPModeProviderTest {
 
     @Test
     public void testFindLegNameMissingInitiatorRole() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final Role notMyInitiatorRole = new Role("defaultInitiatorRole", "notMyInitiator");
+        final Role notMyInitiatorRole = new Role("defaultSenderRole", "notMyInitiator");
         final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
 
@@ -816,7 +816,7 @@ public class CachingPModeProviderTest {
 
     @Test
     public void testFindLegNameMismatchResponderRole() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final Role notMyResponderRole = new Role("defaultResponderRole", "notMyResponder");
+        final Role notMyResponderRole = new Role("defaultReceiverRole", "notMyResponder");
         final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
 
@@ -879,8 +879,8 @@ public class CachingPModeProviderTest {
         String incorrectAgreement = "IncorrectAgreement";
         String incorrectSender = "BadSender";
         String incorrectReceiver = "BadReceiver";
-        Role incorrectInitiatorRole = new Role("defaultInitiatorRole", "notMyInitiator");
-        Role incorrectResponderRole = new Role("defaultResponderRole", "notMyResponder");
+        Role incorrectInitiatorRole = new Role("defaultSenderRole", "notMyInitiator");
+        Role incorrectResponderRole = new Role("defaultReceiverRole", "notMyResponder");
 
 
         new Expectations(cachingPModeProvider) {{

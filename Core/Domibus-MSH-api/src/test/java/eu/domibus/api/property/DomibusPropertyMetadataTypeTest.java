@@ -14,7 +14,7 @@ public class DomibusPropertyMetadataTypeTest {
     @ParameterizedTest
     @ValueSource(strings = {"localhost",
             "urn:oasis:names:tc:ebcore:partyid-type:unregistered",
-            "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder",
+            "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver",
             "/linux/path/",
             "c:/windows/path with spaces/~!@#$%^&()_+-=[]{};',.`/this_is_a_valid_windows_path",
             "file:///c:/windows/path/",

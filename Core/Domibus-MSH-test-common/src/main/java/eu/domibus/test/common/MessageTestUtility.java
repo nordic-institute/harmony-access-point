@@ -91,13 +91,13 @@ public class MessageTestUtility {
 
     public PartyRole createReceiverPartyRole() {
         PartyRole toRole = new PartyRole();
-        toRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder");
+        toRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver");
         return toRole;
     }
 
     public PartyRole createSenderPartyRole() {
         PartyRole fromRole = new PartyRole();
-        fromRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        fromRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         return fromRole;
     }
 

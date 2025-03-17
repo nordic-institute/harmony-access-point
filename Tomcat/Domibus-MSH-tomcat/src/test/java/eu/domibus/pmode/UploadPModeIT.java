@@ -333,7 +333,7 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
             fail("exception expected");
         } catch (PModeValidationException ex) {
             assertTrue(ex.getIssues().get(1).getMessage().contains("Duplicate unique value [http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC]"));
-            assertThat(ex.getIssues().get(2).getMessage(), allOf(containsString("[defaultInitiatorRole] declared for identity constraint"), containsString("of element \"roles\"")));
+            assertThat(ex.getIssues().get(2).getMessage(), allOf(containsString("[defaultSenderRole] declared for identity constraint"), containsString("of element \"roles\"")));
             assertTrue(ex.getIssues().get(3).getMessage().contains("Duplicate unique value [partyTypeUrn]"));
             assertTrue(ex.getIssues().get(4).getMessage().contains("Duplicate unique value [urn:oasis:names:tc:ebcore:partyid-type:unregistered]"));
             assertTrue(ex.getIssues().get(5).getMessage().contains("Duplicate unique value [red_gw]"));

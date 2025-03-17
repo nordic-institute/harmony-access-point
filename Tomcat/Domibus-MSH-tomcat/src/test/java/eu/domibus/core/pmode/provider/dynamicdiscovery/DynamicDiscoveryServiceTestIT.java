@@ -557,7 +557,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             fromPartyId.setValue(PARTY_NAME5);
             fromPartyId.setType("urn:fdc:peppol.eu:2017:identifiers:ap");
             final PartyRole partyRole = new PartyRole();
-            partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder");
+            partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver");
             toParty.setToRole(partyRole);
             toParty.setToPartyId(fromPartyId);
 
@@ -868,7 +868,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         fromPartyId.setValue("blue_gw");
         fromPartyId.setType("urn:fdc:peppol.eu:2017:identifiers:ap");
         final PartyRole partyRole = new PartyRole();
-        partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         from.setFromRole(partyRole);
         from.setFromPartyId(fromPartyId);
         partyInfo.setFrom(from);

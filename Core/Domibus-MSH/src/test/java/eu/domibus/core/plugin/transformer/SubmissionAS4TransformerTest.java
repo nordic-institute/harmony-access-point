@@ -118,8 +118,8 @@ public class SubmissionAS4TransformerTest {
         final String action = "TC1Leg1";
         final String service = "bdx:noprocess";
         final String serviceType = "tc1";
-        final String fromRole = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator";
-        final String toRole = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder";
+        final String fromRole = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender";
+        final String toRole = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver";
 
 
         final PartInfo partInfo = new PartInfo();

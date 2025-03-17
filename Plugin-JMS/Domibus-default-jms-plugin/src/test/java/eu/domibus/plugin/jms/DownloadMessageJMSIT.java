@@ -92,10 +92,10 @@ public class DownloadMessageJMSIT extends AbstractJMSPluginTestIT {
         assertEquals("tc1", message.getStringProperty(JMSMessageConstants.SERVICE_TYPE));
         assertEquals("domibus-blue", message.getStringProperty(JMSMessageConstants.FROM_PARTY_ID));
         assertEquals("urn:oasis:names:tc:ebcore:partyid-type:unregistered", message.getStringProperty(JMSMessageConstants.FROM_PARTY_TYPE));
-        assertEquals("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator", message.getStringProperty(JMSMessageConstants.FROM_ROLE));
+        assertEquals("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender", message.getStringProperty(JMSMessageConstants.FROM_ROLE));
 
         assertEquals("domibus-red", message.getStringProperty(JMSMessageConstants.TO_PARTY_ID));
-        assertEquals("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder", message.getStringProperty(JMSMessageConstants.TO_ROLE));
+        assertEquals("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver", message.getStringProperty(JMSMessageConstants.TO_ROLE));
         assertEquals("urn:oasis:names:tc:ebcore:partyid-type:unregistered", message.getStringProperty(JMSMessageConstants.TO_PARTY_TYPE));
 
         assertEquals("urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1", message.getStringProperty(JMSMessageConstants.PROPERTY_ORIGINAL_SENDER));
