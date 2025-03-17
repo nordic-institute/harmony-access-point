@@ -199,6 +199,9 @@
                         <goals>
                             <goal>report-aggregate</goal>
                         </goals>
+                        <configuration>
+                            <dataFileIncludes>jacoco-soap.exec</dataFileIncludes>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
