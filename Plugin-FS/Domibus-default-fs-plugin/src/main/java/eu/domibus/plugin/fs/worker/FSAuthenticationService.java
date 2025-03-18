@@ -9,6 +9,11 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import org.springframework.stereotype.Service;
 
+/**
+ * @author Ionut Breaz
+ * @since 5.2
+ */
+
 @Service
 public class FSAuthenticationService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FSAuthenticationService.class);
@@ -25,11 +30,6 @@ public class FSAuthenticationService {
         this.authenticationExtService = authenticationExtService;
     }
 
-    /**
-     * It will check authentication username and password presence
-     *
-     * @param domain
-     */
     public void authenticateForDomain(String domain) throws AuthenticationExtException {
 
         if (!domibusConfigurationExtService.isSecuredLoginRequired()) {
