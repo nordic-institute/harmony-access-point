@@ -15,6 +15,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.fs.queue.FSSendMessageListener;
+import eu.domibus.plugin.fs.worker.FSAuthenticationService;
 import eu.domibus.plugin.fs.worker.FSProcessFileService;
 import eu.domibus.plugin.fs.worker.FSSendMessagesService;
 import eu.domibus.test.PModeUtil;
@@ -78,6 +79,9 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
 
     @Autowired
     MSHWebservice mshWebserviceTest;
+
+    @Autowired
+    FSAuthenticationService fsAuthenticationService;
 
     File domainDefaultFSPluginLocation;
     private Domain currentDomain;
