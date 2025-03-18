@@ -290,6 +290,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         byte[] attachment2 = java.util.Base64.getEncoder().encodeToString("aW52b2ljZSBjb250ZW50".getBytes(StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
         attachments.add(new SoapAttachmentTest(attachment2, "invoice"));
 
+        //create the plugin user used to authenticate for the default plugin
+        AuthenticationEntity pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId, false, attachments);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
@@ -307,5 +309,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
         assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
         assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
+
+        itTestsService.removePluginUser(pluginUser);
     }
 }
