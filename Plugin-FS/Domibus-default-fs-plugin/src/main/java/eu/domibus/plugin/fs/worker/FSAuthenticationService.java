@@ -7,6 +7,7 @@ import eu.domibus.ext.services.DomibusConfigurationExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 /**
@@ -18,9 +19,9 @@ import org.springframework.stereotype.Service;
 public class FSAuthenticationService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FSAuthenticationService.class);
 
-    protected FSPluginProperties fsPluginProperties;
-    protected DomibusConfigurationExtService domibusConfigurationExtService;
-    protected AuthenticationExtService authenticationExtService;
+    protected final FSPluginProperties fsPluginProperties;
+    protected final DomibusConfigurationExtService domibusConfigurationExtService;
+    protected final AuthenticationExtService authenticationExtService;
 
     public FSAuthenticationService(FSPluginProperties fsPluginProperties,
                                    DomibusConfigurationExtService domibusConfigurationExtService,
@@ -31,21 +32,19 @@ public class FSAuthenticationService {
     }
 
     public void authenticateForDomain(String domain) throws AuthenticationExtException {
-
         if (!domibusConfigurationExtService.isSecuredLoginRequired()) {
             LOG.trace("Skip authentication for domain [{}]", domain);
             return;
         }
 
-        // this is used only here, so it's clear that it's not done somewhere else
         String user = fsPluginProperties.getAuthenticationUser(domain);
-        if (user == null) {
+        if (StringUtils.isBlank(user)) {
             LOG.error("Authentication User not defined for domain [{}]", domain);
             throw new AuthenticationExtException(DomibusErrorCode.DOM_002, "Authentication User not defined for domain [" + domain + "]");
         }
 
         String password = fsPluginProperties.getAuthenticationPassword(domain);
-        if (password == null) {
+        if (StringUtils.isBlank(password)) {
             LOG.error("Authentication Password not defined for domain [{}]", domain);
             throw new AuthenticationExtException(DomibusErrorCode.DOM_002, "Authentication Password not defined for domain [" + domain + "]");
         }

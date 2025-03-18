@@ -1,6 +1,7 @@
 package eu.domibus.plugin.fs.configuration;
 
 import eu.domibus.common.MessageStatus;
+import eu.domibus.ext.services.DomibusConfigurationExtService;
 import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.ext.services.DomibusTaskExtExecutor;
 import eu.domibus.ext.services.FileUtilExtService;
@@ -47,10 +48,12 @@ public class FSPluginConfiguration {
                                        FSDomainService fsDomainService, FSXMLHelper fsxmlHelper,
                                        FSMimeTypeHelper fsMimeTypeHelper, FSFileNameHelper fsFileNameHelper,
                                        FSSendMessageListenerContainer fsSendMessageListenerContainer,
-                                       DomibusPropertyExtService domibusPropertyExtService, FileUtilExtService fileUtilExtService, FSAuthenticationService fsAuthenticationService) {
+                                       DomibusPropertyExtService domibusPropertyExtService, FileUtilExtService fileUtilExtService,
+                                       FSAuthenticationService fsAuthenticationService,
+                                       DomibusConfigurationExtService domibusConfigurationExtService) {
         FSPluginImpl fsPlugin = new FSPluginImpl(defaultTransformer, fsFilesManager, fsPluginProperties, fsErrorMessageHelper, domibusTaskExtExecutor,
                 fsDomainService, fsxmlHelper, fsMimeTypeHelper, fsFileNameHelper, fsSendMessageListenerContainer,
-                domibusPropertyExtService, fileUtilExtService, fsAuthenticationService);
+                domibusPropertyExtService, fileUtilExtService, fsAuthenticationService, domibusConfigurationExtService);
         return fsPlugin;
     }
 

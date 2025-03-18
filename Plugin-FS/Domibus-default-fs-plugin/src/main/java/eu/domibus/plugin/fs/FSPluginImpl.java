@@ -3,10 +3,7 @@ package eu.domibus.plugin.fs;
 import eu.domibus.common.*;
 import eu.domibus.ext.domain.CronJobInfoDTO;
 import eu.domibus.ext.domain.DomainDTO;
-import eu.domibus.ext.services.DomibusPropertyExtService;
-import eu.domibus.ext.services.DomibusPropertyManagerExt;
-import eu.domibus.ext.services.DomibusTaskExtExecutor;
-import eu.domibus.ext.services.FileUtilExtService;
+import eu.domibus.ext.services.*;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -106,6 +103,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
 
     protected final FSAuthenticationService fsAuthenticationService;
 
+    protected final DomibusConfigurationExtService domibusConfigurationExtService;
 
     public FSPluginImpl(FSMessageTransformer defaultTransformer,
                         FSFilesManager fsFilesManager,
@@ -119,7 +117,8 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
                         FSSendMessageListenerContainer fsSendMessageListenerContainer,
                         DomibusPropertyExtService domibusPropertyExtService,
                         FileUtilExtService fileUtilExtService,
-                        FSAuthenticationService fsAuthenticationService) {
+                        FSAuthenticationService fsAuthenticationService,
+                        DomibusConfigurationExtService domibusConfigurationExtService) {
         super(PLUGIN_NAME);
         this.defaultTransformer = defaultTransformer;
         this.fsFilesManager = fsFilesManager;
@@ -134,6 +133,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         this.fileUtilExtService = fileUtilExtService;
         this.domibusPropertyExtService = domibusPropertyExtService;
         this.fsAuthenticationService = fsAuthenticationService;
+        this.domibusConfigurationExtService = domibusConfigurationExtService;
 
         setRequiredNotifications();
     }
@@ -175,7 +175,9 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         String fsPluginDomain = fsDomainService.getFSPluginDomain();
         LOG.debug("Using FS Plugin domain [{}]", fsPluginDomain);
 
-        fsAuthenticationService.authenticateForDomain(fsPluginDomain);
+        if (domibusConfigurationExtService.isSecuredLoginRequired()) {
+            fsAuthenticationService.authenticateForDomain(fsPluginDomain);
+        }
 
         String messageId = event.getMessageId();
         final Long messageEntityId = event.getMessageEntityId();
