@@ -204,6 +204,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
+        //create the plugin user used to authenticate for the default plugin
+        itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
@@ -225,6 +227,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         String filename = "SOAPMessage2_noFinalRecipient.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
+        //create the plugin user used to authenticate for the default plugin
+        itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
@@ -247,6 +251,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         String filename = "SOAPMessage1.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
+        //create the plugin user used to authenticate for the default plugin
+        itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
