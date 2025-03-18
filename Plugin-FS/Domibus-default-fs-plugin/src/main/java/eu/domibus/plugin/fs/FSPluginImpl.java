@@ -21,6 +21,7 @@ import eu.domibus.plugin.fs.exception.FSSetUpException;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import eu.domibus.plugin.fs.property.listeners.TriggerChangeListener;
 import eu.domibus.plugin.fs.queue.FSSendMessageListenerContainer;
+import eu.domibus.plugin.fs.worker.FSAuthenticationService;
 import eu.domibus.plugin.fs.worker.FSDomainService;
 import eu.domibus.plugin.fs.worker.FSSendMessagesService;
 import eu.domibus.plugin.transformer.MessageRetrievalTransformer;
@@ -103,6 +104,9 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
 
     protected final FSSendMessageListenerContainer fsSendMessageListenerContainer;
 
+    protected final FSAuthenticationService fsAuthenticationService;
+
+
     public FSPluginImpl(FSMessageTransformer defaultTransformer,
                         FSFilesManager fsFilesManager,
                         FSPluginProperties fsPluginProperties,
@@ -114,7 +118,8 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
                         FSFileNameHelper fsFileNameHelper,
                         FSSendMessageListenerContainer fsSendMessageListenerContainer,
                         DomibusPropertyExtService domibusPropertyExtService,
-                        FileUtilExtService fileUtilExtService) {
+                        FileUtilExtService fileUtilExtService,
+                        FSAuthenticationService fsAuthenticationService) {
         super(PLUGIN_NAME);
         this.defaultTransformer = defaultTransformer;
         this.fsFilesManager = fsFilesManager;
@@ -128,6 +133,7 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         this.fsSendMessageListenerContainer = fsSendMessageListenerContainer;
         this.fileUtilExtService = fileUtilExtService;
         this.domibusPropertyExtService = domibusPropertyExtService;
+        this.fsAuthenticationService = fsAuthenticationService;
 
         setRequiredNotifications();
     }
@@ -168,6 +174,9 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
 
         String fsPluginDomain = fsDomainService.getFSPluginDomain();
         LOG.debug("Using FS Plugin domain [{}]", fsPluginDomain);
+
+        fsAuthenticationService.authenticateForDomain(fsPluginDomain);
+
         String messageId = event.getMessageId();
         final Long messageEntityId = event.getMessageEntityId();
         LOG.debug("Delivering File System Message with id [{}] and entity id [{}] to [{}]", messageId, messageEntityId, event.getProps().get(MessageConstants.FINAL_RECIPIENT));
@@ -212,8 +221,12 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
                 //TODO: replace with a submitLongRunningTaskWithSecurityContext variant(like submit methods have)
                 final Authentication currentAuthentication = SecurityContextHolder.getContext().getAuthentication();
                 domibusTaskExtExecutor.submitLongRunningTask(() -> {
-                    SecurityContextHolder.getContext().setAuthentication(currentAuthentication);
-                    writePayloads(messageId, messageEntityId, fsMessage, incomingFolderByMessageId);
+                    try {
+                        SecurityContextHolder.getContext().setAuthentication(currentAuthentication);
+                        writePayloads(messageId, messageEntityId, fsMessage, incomingFolderByMessageId);
+                    } finally {
+                        SecurityContextHolder.clearContext();
+                    }
                 }, domainDTO);
             } else {
                 writePayloads(messageId, messageEntityId, fsMessage, incomingFolderByMessageId);
@@ -224,6 +237,9 @@ public class FSPluginImpl extends AbstractBackendConnector<FSMessage, FSMessage>
         } catch (IOException | FSSetUpException ex) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_RETRIEVE_FAILED, ex);
             throw new FSPluginException("An error occurred persisting downloaded message " + messageId, ex);
+        }
+        finally {
+            SecurityContextHolder.clearContext();
         }
     }
 
