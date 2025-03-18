@@ -5,6 +5,7 @@ import eu.domibus.api.model.AbstractBaseAuditEntity;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.security.AuthRole;
+import eu.domibus.api.user.plugin.AuthenticationEntity;
 import eu.domibus.common.MessageStatus;
 import eu.domibus.common.MessageStatusChangeEvent;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
@@ -15,6 +16,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.fs.queue.FSSendMessageListener;
+import eu.domibus.plugin.fs.worker.FSAuthenticationService;
 import eu.domibus.plugin.fs.worker.FSProcessFileService;
 import eu.domibus.plugin.fs.worker.FSSendMessagesService;
 import eu.domibus.test.PModeUtil;
@@ -79,6 +81,9 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
     @Autowired
     MSHWebservice mshWebserviceTest;
 
+    @Autowired
+    FSAuthenticationService fsAuthenticationService;
+
     File domainDefaultFSPluginLocation;
     private Domain currentDomain;
 
@@ -116,7 +121,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         assertEquals(1, userMessageDao.findAll().size());
 
         //create the plugin user used to authenticate for the default plugin
-        itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
+        AuthenticationEntity pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
 
         //create the OUT folder
         final File outFolder = new File(domainDefaultFSPluginLocation, "OUT");
@@ -174,6 +179,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         final File fileInSentFolder = new File(sentFolder, expectedFileNameAfterSubmissionName);
         assertTrue(fileInSentFolder.exists());
 
+        itTestsService.removePluginUser(pluginUser);
+
     }
 
     public Object modifyJmsManagerToSubmitUserMessage() {
@@ -200,6 +207,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
+        //create the plugin user used to authenticate for the default plugin
+        AuthenticationEntity pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
@@ -214,6 +223,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
         assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
         assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
+
+        itTestsService.removePluginUser(pluginUser);
     }
 
     @Test
@@ -221,6 +232,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         String filename = "SOAPMessage2_noFinalRecipient.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
+        //create the plugin user used to authenticate for the default plugin
+        AuthenticationEntity pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
@@ -235,6 +248,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
         assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
         assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
+
+        itTestsService.removePluginUser(pluginUser);
     }
 
 
@@ -243,6 +258,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         String filename = "SOAPMessage1.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
+        //create the plugin user used to authenticate for the default plugin
+        AuthenticationEntity pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
@@ -259,6 +276,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         assertEquals("PayloadName", userMessage.getPayloadInfo().getPartInfo().get(0).getPartProperties().getProperty().get(1).getName());
         assertEquals("..%2F..%2FxmlName3.xml", userMessage.getPayloadInfo().getPartInfo().get(0).getPartProperties().getProperty().get(1).getValue());
         assertEquals(".._2F.._2FxmlName3.xml", fsPlugin.sanitizeFileName("..%2F..%2FxmlName3.xml"));
+
+        itTestsService.removePluginUser(pluginUser);
     }
 
     @Test
@@ -271,6 +290,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         byte[] attachment2 = java.util.Base64.getEncoder().encodeToString("aW52b2ljZSBjb250ZW50".getBytes(StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
         attachments.add(new SoapAttachmentTest(attachment2, "invoice"));
 
+        //create the plugin user used to authenticate for the default plugin
+        AuthenticationEntity pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId, false, attachments);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
@@ -288,5 +309,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
         assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
         assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
+
+        itTestsService.removePluginUser(pluginUser);
     }
 }

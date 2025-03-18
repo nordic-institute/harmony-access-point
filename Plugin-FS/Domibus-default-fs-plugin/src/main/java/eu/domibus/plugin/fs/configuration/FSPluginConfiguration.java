@@ -1,6 +1,7 @@
 package eu.domibus.plugin.fs.configuration;
 
 import eu.domibus.common.MessageStatus;
+import eu.domibus.ext.services.DomibusConfigurationExtService;
 import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.ext.services.DomibusTaskExtExecutor;
 import eu.domibus.ext.services.FileUtilExtService;
@@ -11,6 +12,7 @@ import eu.domibus.plugin.fs.*;
 import eu.domibus.plugin.fs.ebms3.ObjectFactory;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import eu.domibus.plugin.fs.queue.FSSendMessageListenerContainer;
+import eu.domibus.plugin.fs.worker.FSAuthenticationService;
 import eu.domibus.plugin.fs.worker.FSDomainService;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -46,9 +48,12 @@ public class FSPluginConfiguration {
                                        FSDomainService fsDomainService, FSXMLHelper fsxmlHelper,
                                        FSMimeTypeHelper fsMimeTypeHelper, FSFileNameHelper fsFileNameHelper,
                                        FSSendMessageListenerContainer fsSendMessageListenerContainer,
-                                       DomibusPropertyExtService domibusPropertyExtService, FileUtilExtService fileUtilExtService) {
+                                       DomibusPropertyExtService domibusPropertyExtService, FileUtilExtService fileUtilExtService,
+                                       FSAuthenticationService fsAuthenticationService,
+                                       DomibusConfigurationExtService domibusConfigurationExtService) {
         FSPluginImpl fsPlugin = new FSPluginImpl(defaultTransformer, fsFilesManager, fsPluginProperties, fsErrorMessageHelper, domibusTaskExtExecutor,
-                fsDomainService, fsxmlHelper, fsMimeTypeHelper, fsFileNameHelper, fsSendMessageListenerContainer, domibusPropertyExtService, fileUtilExtService);
+                fsDomainService, fsxmlHelper, fsMimeTypeHelper, fsFileNameHelper, fsSendMessageListenerContainer,
+                domibusPropertyExtService, fileUtilExtService, fsAuthenticationService, domibusConfigurationExtService);
         return fsPlugin;
     }
 

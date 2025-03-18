@@ -399,4 +399,8 @@ public class ITTestsService {
 
         return user;
     }
+
+    public void removePluginUser(AuthenticationEntity authenticationEntity) {
+        pluginUserService.deleteUser(authenticationEntity);
+    }
 }

@@ -226,7 +226,7 @@ public class PluginUserServiceImpl implements PluginUserService {
         userSecurityPolicyManager.changePassword(user, newPassword);
     }
 
-    protected void deleteUser(AuthenticationEntity u) {
+    public void deleteUser(AuthenticationEntity u) {
         AuthenticationEntity entity = authenticationDAO.read(u.getEntityId());
         delete(entity);
 
