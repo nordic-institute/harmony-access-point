@@ -201,6 +201,8 @@
                         </goals>
                         <configuration>
                             <dataFileIncludes>jacoco-soap.exec</dataFileIncludes>
+                            <dataFileIncludes>jacoco-it.exec</dataFileIncludes>
+                            <dataFileIncludes>jacoco.exec</dataFileIncludes>
                         </configuration>
                     </execution>
                 </executions>
