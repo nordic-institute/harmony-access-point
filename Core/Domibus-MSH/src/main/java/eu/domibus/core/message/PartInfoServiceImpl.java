@@ -324,9 +324,15 @@ public class PartInfoServiceImpl implements PartInfoService {
     }
 
 
+    /**
+     * For a partition holding messages between 13h and 13h59, the databasePartitionHighValue will be 14h
+     * We subtract one, to find the name of the folder: 13.
+     * @param databasePartitionHighValue
+     * @return folder name associated with the partition (YYYY/MM/dd/HH/)
+     */
     @Override
-    public String getPayloadFolder(long userMessageEntityId) {
-        ZonedDateTime currentDate = tsidUtil.getZonedDateTimeFromTsid(userMessageEntityId);
+    public String getPayloadFolder(long databasePartitionHighValue) {
+        ZonedDateTime currentDate = tsidUtil.getZonedDateTimeFromTsid(databasePartitionHighValue - 1);
         return getPayloadFolder(currentDate);
     }
 
