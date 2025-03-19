@@ -200,9 +200,10 @@
                             <goal>report-aggregate</goal>
                         </goals>
                         <configuration>
-                            <dataFileIncludes>jacoco-soap.exec</dataFileIncludes>
-                            <dataFileIncludes>jacoco-it.exec</dataFileIncludes>
-                            <dataFileIncludes>jacoco.exec</dataFileIncludes>
+                            <dataFileIncludes>
+                                <dataFileInclude>**/jacoco-soap.exec</dataFileInclude>
+                                <dataFileInclude>**/jacoco-it.exec</dataFileInclude>
+                            </dataFileIncludes>
                         </configuration>
                     </execution>
                 </executions>
