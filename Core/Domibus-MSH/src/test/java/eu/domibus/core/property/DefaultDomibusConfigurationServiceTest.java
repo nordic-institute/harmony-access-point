@@ -6,13 +6,11 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLoggerFactory;
 import mockit.Expectations;
 import mockit.Injectable;
-import mockit.Mocked;
 import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.slf4j.ext.LoggerWrapper;
 
 import java.io.File;
 
@@ -69,28 +67,16 @@ public class DefaultDomibusConfigurationServiceTest {
 
     @Test
     public void getConfigurationFileNameDefaultDomain() {
-        String domainConfigFile = "domains/default/default-domibus.properties";
-
-        new Expectations(defaultDomibusConfigurationService) {{
-            defaultDomibusConfigurationService.isSingleTenantAware();
-            result = false;
-        }};
+        String domainConfigFile = "domains"+File.separator+"default"+File.separator+"default-domibus.properties";
 
         final String configurationFileName = defaultDomibusConfigurationService.getConfigurationFileName(DomainService.DEFAULT_DOMAIN);
         Assertions.assertEquals(domainConfigFile, configurationFileName);
     }
 
     @Test
-    public void getConfigurationFileNameCustomDomain(@Mocked DomibusLoggerFactory domibusLoggerFactory,
-                                                     @Mocked LoggerWrapper loggerWrapper) {
-
-        String domainConfigFile = "domains/custom/custom-domibus.properties";
+    public void getConfigurationFileNameCustomDomain() {
+        String domainConfigFile = "domains"+File.separator+"custom"+File.separator+"custom-domibus.properties";
         Domain domain = new Domain("custom", "My Custom Domain");
-
-        new Expectations(defaultDomibusConfigurationService) {{
-            defaultDomibusConfigurationService.isSingleTenantAware();
-            result = false;
-        }};
 
         final String configurationFileName = defaultDomibusConfigurationService.getConfigurationFileName(domain);
         Assertions.assertEquals(domainConfigFile, configurationFileName);
