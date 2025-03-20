@@ -295,16 +295,14 @@ public abstract class CachingPModeProvider extends PModeProvider {
                                   final String service, final String action, final String mpc,
                                   final Role initiatorRole, final Role responderRole, final SecurityProfile securityProfile) throws EbMS3Exception {
         final List<LegConfiguration> candidates = new ArrayList<>();
-        ProcessTypePartyExtractor processTypePartyExtractor = processPartyExtractorProvider.getProcessTypePartyExtractor(
-                ONE_WAY_PULL.getUri(), senderParty, receiverParty);
         List<Process> processes = this.doGetConfiguration().getBusinessProcesses().getProcesses();
         processes = processes.stream().filter(process -> matchAgreement(process, agreementName))
                 .filter(process -> process.getMepBinding() != null && matchMepBinding(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PULL.getUri()))
                 .filter(process -> matchRole(process.getInitiatorRole(), initiatorRole))
                 .filter(process -> matchRole(process.getResponderRole(), responderRole))
-                .filter(process -> ONE_WAY_PULL.getUri().equals(process.getMepBinding().getValue())) // FIXME: remove this, it's already checked above
-                .filter(process -> matchInitiator(process, processTypePartyExtractor.getSenderParty()))
-                .filter(process -> matchResponder(process, processTypePartyExtractor.getReceiverParty())).collect(Collectors.toList());
+                .filter(process -> matchInitiator(process, receiverParty)) // the receiver initiates the pull process
+                .filter(process -> matchResponder(process, senderParty)) // the sender is the responder in the pull process
+                .collect(Collectors.toList());
 
         processes.stream().forEach(process -> candidates.addAll(process.getLegs()));
         if (candidates.isEmpty()) {
@@ -356,13 +354,15 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     protected boolean isSecurityProfileEqualIfPresent(LegConfiguration candidate, SecurityProfile securityProfile) {
-        String candidateSecurityProfile = candidate.getSecurity().getSecurityProfile();
-        if (candidateSecurityProfile != null) {
-            if (!candidateSecurityProfile.equals(securityProfile)) {
-                LOG.warn("Security profile [{}] configured in Leg configuration [{}] is not equal to security profile [{}]", candidateSecurityProfile, candidate.getName(), securityProfile);
-                return false;
-            }
+        if (securityProfile == null) {
+            LOG.trace("No security profile provided, skipping security profile check");
             return true;
+        }
+
+        String candidateSecurityProfile = candidate.getSecurity().getSecurityProfile();
+        if (!StringUtils.equalsIgnoreCase(securityProfile.getName(), candidateSecurityProfile)) {
+            LOG.warn("Security profile [{}] configured in Leg configuration [{}] is not equal to security profile [{}]", candidateSecurityProfile, candidate.getName(), securityProfile);
+            return false;
         }
         return true;
     }
