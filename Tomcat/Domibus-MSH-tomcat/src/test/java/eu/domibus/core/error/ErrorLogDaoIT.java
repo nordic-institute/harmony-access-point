@@ -46,13 +46,6 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
 
     @BeforeEach
     public void setUp() {
-        errorLogDao.deleteAll(errorLogDao.findAll());
-
-        createErrorLog(MSHRole.SENDING, "messageId_123", ErrorCode.EBMS_0003, "error test 4", new Date());
-        createErrorLog(MSHRole.SENDING, null, ErrorCode.EBMS_0001, "error test 1", DateUtils.addDays(new Date(), -1));
-        createErrorLog(MSHRole.SENDING, null, ErrorCode.EBMS_0002, "error test 2", DateUtils.addDays(new Date(), -2));
-        createErrorLog(MSHRole.SENDING, null, ErrorCode.EBMS_0002, "error test 3", DateUtils.addDays(new Date(), -5));
-        createErrorLog(MSHRole.RECEIVING, "messageId_2", ErrorCode.EBMS_0004, "error test filter", new Date());
         errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(2, 1000);
         logEntries = new ArrayList<>();
         logEntries.add(createErrorLog(MSHRole.SENDING, "messageId_123", ErrorCode.EBMS_0003, "error test 4", new Date()));

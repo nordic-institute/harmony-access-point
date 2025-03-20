@@ -8,7 +8,6 @@ import eu.domibus.core.logging.LoggingService;
 import eu.domibus.web.rest.ro.LoggingFilterRequestRO;
 import eu.domibus.web.rest.ro.LoggingLevelRO;
 import org.apache.commons.lang3.BooleanUtils;
-import org.junit.Ignore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -17,7 +16,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import java.util.ArrayList;
@@ -133,6 +131,8 @@ public class LoggingResourceIT extends BaseResourceIT {
 
     @Test
     void getLogLevel_accessDenied() throws Exception {
+        SecurityContextHolder.clearContext();
+
         mockMvc.perform(get("/rest/internal/admin/logging/loglevel"))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());
     }

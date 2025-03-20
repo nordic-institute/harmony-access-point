@@ -3,8 +3,8 @@ package eu.domibus.web.rest;
 import eu.domibus.common.MSHRole;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.plugin.BackendConnectorProvider;
-import eu.domibus.test.SoapMessageSecurityUtil;
 import eu.domibus.plugin.BackendConnector;
+import eu.domibus.test.SoapMessageSecurityUtil;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,7 +13,6 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 
-import javax.transaction.Transactional;
 import javax.xml.soap.SOAPMessage;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -26,7 +25,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @since 5.1
  */
 
-@Transactional
 class MessageResourceIT extends BaseResourceIT {
 
     @Autowired

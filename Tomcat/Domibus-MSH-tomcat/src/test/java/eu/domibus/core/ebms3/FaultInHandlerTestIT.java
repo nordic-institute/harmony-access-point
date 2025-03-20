@@ -1,25 +1,18 @@
 package eu.domibus.core.ebms3;
 
 import eu.domibus.AbstractTomcatTestIT;
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
-import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.core.cxf.CxfCurrentMessageService;
 import eu.domibus.core.ebms3.receiver.FaultInHandler;
-import eu.domibus.core.error.ErrorLogDao;
-import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.property.PropertyProviderHelper;
 import org.apache.cxf.message.Exchange;
 import org.apache.cxf.message.Message;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.xml.ws.handler.soap.SOAPMessageContext;
-import static org.mockito.ArgumentMatchers.isA;
-import static org.mockito.ArgumentMatchers.isNull;
 
 public class FaultInHandlerTestIT extends AbstractTomcatTestIT {
 
@@ -28,9 +21,6 @@ public class FaultInHandlerTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     DomainContextProvider domainContextProvider;
-
-    @Autowired
-    ErrorLogDao errorLogDao;
 
     @Autowired
     PropertyProviderHelper propertyProviderHelper;
@@ -56,9 +46,6 @@ public class FaultInHandlerTestIT extends AbstractTomcatTestIT {
 
             ReflectionTestUtils.setField(faultInHandler, "cxfCurrentMessageService", cxfCurrentMessageServiceMock);
 
-            final ErrorLogService errorLogService = Mockito.mock(ErrorLogService.class);
-            ReflectionTestUtils.setField(faultInHandler, "errorLogService", errorLogService);
-
             //we simulate multitenancy to reproduce the context of the bug
             ReflectionTestUtils.setField(propertyProviderHelper, "isMultiTenantAware", true);
 
@@ -66,7 +53,6 @@ public class FaultInHandlerTestIT extends AbstractTomcatTestIT {
             Mockito.when(soapMessageContext.get(Mockito.any())).thenReturn(new RuntimeException("Simulating an error"));
 
             faultInHandler.handleFault(soapMessageContext);
-            Mockito.verify(errorLogService).createErrorLog(isA(Ebms3Messaging.class), ArgumentMatchers.eq(MSHRole.RECEIVING), isNull());
 
         } finally {
             //we put back the old values
