@@ -92,7 +92,8 @@ public class PartInfoServiceImplTest {
     @SuppressWarnings("squid:S2699")
     @Test
     void test_deleteAllPayloadFromFileSystem_ok(@Injectable FileSystemPayloadManagerSpi fileSystemPayloadManagerSpi) {
-        DatabasePartition p123 = new DatabasePartition("P123", 230701090000000000L);
+//        DatabasePartition p123 = new DatabasePartition("P123", 689473113292800000L);
+        DatabasePartition p123 = new DatabasePartition("P123", 689850600652800000L);
         DeleteFolderResult deleteFolderResult = new DeleteFolderResult();
         deleteFolderResult.setResult(DeleteFolderResult.Result.OK);
 
@@ -103,13 +104,13 @@ public class PartInfoServiceImplTest {
             fileSystemPayloadManagerSpi.arePayloadsStoredInDomibusDatabase();
             result = false;
 
-            tsidUtil.getZonedDateTimeFromTsid(p123.getHighValue());
-            result = new TsidUtilImpl().getZonedDateTimeFromTsid(p123.getHighValue());
+            tsidUtil.getZonedDateTimeFromTsid(p123.getHighValue() - 1);
+            result = new TsidUtilImpl().getZonedDateTimeFromTsid(p123.getHighValue() - 1);
 
             domainContextProvider.getCurrentDomain();
             result = DEFAULT_DOMAIN;
 
-            fileSystemPayloadManagerSpi.deleteFolder(DEFAULT_DOMAIN.getCode(), "2021/09/28/14/");
+            fileSystemPayloadManagerSpi.deleteFolder(DEFAULT_DOMAIN.getCode(), "2025/03/18/14/");
             result = deleteFolderResult;
         }};
         partInfoService.deleteAllPayloadFromFileSystem(List.of(p123));
