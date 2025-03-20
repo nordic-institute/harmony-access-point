@@ -2,6 +2,7 @@ package eu.domibus.core.crypto;
 
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.SameResourceCryptoException;
+import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.*;
@@ -15,9 +16,12 @@ import eu.domibus.core.crypto.spi.model.AuthenticationError;
 import eu.domibus.core.crypto.spi.model.AuthenticationException;
 import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
+import eu.domibus.core.message.mapper.Ebms3MessagingUserMessageDtoMapper;
+import eu.domibus.ext.domain.UserMessageDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
@@ -36,6 +40,7 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER;
 import static eu.domibus.core.crypto.spi.AbstractCryptoServiceSpi.DEFAULT_AUTHENTICATION_SPI;
+import static eu.domibus.messaging.MessageConstants.EMBS3_MESSAGING_OBJECT;
 
 /**
  * @author Cosmin Baciu
@@ -60,18 +65,22 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
 
     protected final DomibusCoreMapper coreMapper;
 
+    protected Ebms3MessagingUserMessageDtoMapper ebms3MessagingUserMessageDtoMapper;
+
     public DomainCryptoServiceImpl(Domain domain,
                                    List<DomainCryptoServiceSpi> domainCryptoServiceSpiList,
                                    DomibusPropertyProvider domibusPropertyProvider,
                                    CertificateService certificateService,
                                    KeystorePersistenceService keystorePersistenceService,
-                                   DomibusCoreMapper coreMapper) {
+                                   DomibusCoreMapper coreMapper,
+                                   Ebms3MessagingUserMessageDtoMapper ebms3MessagingUserMessageDtoMapper) {
         this.domain = domain;
         this.domainCryptoServiceSpiList = domainCryptoServiceSpiList;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateService = certificateService;
         this.keystorePersistenceService = keystorePersistenceService;
         this.coreMapper = coreMapper;
+        this.ebms3MessagingUserMessageDtoMapper = ebms3MessagingUserMessageDtoMapper;
     }
 
     public void init() {
@@ -131,8 +140,18 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
 
     @Override
     public void verifyTrust(X509Certificate[] certs, boolean enableRevocation, Collection<Pattern> subjectCertConstraints, Collection<Pattern> issuerCertConstraints) throws WSSecurityException {
+        Ebms3Messaging ebms3Messaging = (Ebms3Messaging) PhaseInterceptorChain.getCurrentMessage().getExchange().get(EMBS3_MESSAGING_OBJECT);
+        UserMessageDTO userMessageDTO = ebms3MessagingUserMessageDtoMapper.convertFromEbms3MessagingToUserMessageDto(ebms3Messaging);
         try {
+            //we need to call both methods below because we don't know which one is implemented by the custom implementation
+
+            //we call the method which existed initially
+            LOG.debug("Verifying trust");
             iamProvider.verifyTrust(certs, enableRevocation, subjectCertConstraints, issuerCertConstraints);
+
+            //we need to call this method which was added later with an extra UserMessageDTO parameer
+            LOG.debug("Verifying trust using an extra parameter UserMessageDTO");
+            iamProvider.verifyTrust(certs, enableRevocation, subjectCertConstraints, issuerCertConstraints, userMessageDTO);
         } catch (AuthenticationException e) {
             if (e.getCause() != null) {
                 throw e;
