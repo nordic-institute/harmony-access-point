@@ -20,10 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * @author Catalin Enache
@@ -42,7 +39,7 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
 
     @Autowired
     private MshRoleDao mshRoleDao;
-    private ArrayList<ErrorLogEntry> logEntries;
+    private List<ErrorLogEntry> logEntries;
 
     @Autowired
     MessageRetriever messageRetriever;

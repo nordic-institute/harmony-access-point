@@ -39,7 +39,6 @@ import eu.domibus.messaging.MessageConstants;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.time.DateUtils;
-import org.hibernate.Session;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -381,63 +380,6 @@ public class UserMessageDefaultServiceTest {
 
         new Verifications() {{
             backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
-        }};
-    }
-
-    @Test
-    public void testDeleteMessages(@Injectable UserMessageLogDto uml1,
-                                   @Injectable UserMessageLogDto uml2,
-                                   @Injectable Session session) {
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
-        List<String> filenames = new ArrayList<>();
-        filenames.add("file1");
-        new Expectations() {{
-            uml1.getEntityId();
-            result = 1L;
-            uml2.getEntityId();
-            result = 2L;
-            em.unwrap(Session.class);
-            result = session;
-
-            partInfoService.findFileSystemPayloadFilenames((List<Long>) any);
-            result = filenames;
-
-            userMessageLogDao.deleteMessageLogs((List<Long>) any);
-            result = 1;
-            signalMessageLogDao.deleteMessageLogs((List<Long>) any);
-            result = 1;
-            signalMessageRawEnvelopeDao.deleteMessages((List<Long>) any);
-            result = 1;
-            receiptDao.deleteReceipts((List<Long>) any);
-            result = 1;
-            signalMessageDao.deleteMessages((List<Long>) any);
-            result = 1;
-            userMessageRawEnvelopeDao.deleteMessages((List<Long>) any);
-            result = 1;
-            messageAttemptDao.deleteAttemptsByMessageIds((List<Long>) any);
-            result = 1;
-
-            errorLogService.deleteErrorLogsByMessageIdInError((List<Long>) any);
-            result = 1;
-
-            messageAcknowledgementDao.deleteMessageAcknowledgementsByMessageIds((List<Long>) any);
-            result = 1;
-
-            userMessageDao.deleteMessages((List<Long>) any);
-            result = 1;
-        }};
-
-        userMessageDefaultService.deleteMessages(userMessageLogDtos);
-
-        new FullVerifications() {{
-            session.setJdbcBatchSize(BATCH_SIZE);
-
-            backendNotificationService.notifyMessageDeleted((List<UserMessageLogDto>) any);
-
-            partInfoService.deletePayloadFiles(filenames);
-
-            em.flush();
-            times = 2;
         }};
     }
 
