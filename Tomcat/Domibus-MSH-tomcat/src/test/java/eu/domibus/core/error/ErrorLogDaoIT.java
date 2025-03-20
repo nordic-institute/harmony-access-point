@@ -42,6 +42,7 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
 
     @Autowired
     private MshRoleDao mshRoleDao;
+    private ArrayList<ErrorLogEntry> logEntries;
 
     @Autowired
     MessageRetriever messageRetriever;
@@ -55,16 +56,23 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
         createErrorLog(MSHRole.SENDING, null, ErrorCode.EBMS_0002, "error test 2", DateUtils.addDays(new Date(), -2));
         createErrorLog(MSHRole.SENDING, null, ErrorCode.EBMS_0002, "error test 3", DateUtils.addDays(new Date(), -5));
         createErrorLog(MSHRole.RECEIVING, "messageId_2", ErrorCode.EBMS_0004, "error test filter", new Date());
+        errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(2, 1000);
+        logEntries = new ArrayList<>();
+        logEntries.add(createErrorLog(MSHRole.SENDING, "messageId_123", ErrorCode.EBMS_0003, "error test 4", new Date()));
+        logEntries.add(createErrorLog(MSHRole.SENDING, null, ErrorCode.EBMS_0001, "error test 1", DateUtils.addDays(new Date(), -1)));
+        logEntries.add(createErrorLog(MSHRole.SENDING, null, ErrorCode.EBMS_0002, "error test 2", DateUtils.addDays(new Date(), -2)));
+        logEntries.add(createErrorLog(MSHRole.SENDING, null, ErrorCode.EBMS_0002, "error test 3", DateUtils.addDays(new Date(), -5)));
+        logEntries.add(createErrorLog(MSHRole.RECEIVING, "messageId_2", ErrorCode.EBMS_0004, "error test filter", new Date()));
 
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
     }
 
     @AfterEach
     void tearDown() {
-        errorLogDao.deleteAll(errorLogDao.findAll());
+        errorLogDao.deleteAll(logEntries);
     }
 
-    private void createErrorLog(MSHRole mshRole, String messageInErrorId, ErrorCode errorCode, String errorDetail, Date timestamp) {
+    private ErrorLogEntry createErrorLog(MSHRole mshRole, String messageInErrorId, ErrorCode errorCode, String errorDetail, Date timestamp) {
         UserMessage byEntityId = userMessageDao.findByEntityId(USER_MESSAGE_ENTITY_ID);
 
         ErrorLogEntry errorLogEntry = new ErrorLogEntry();
@@ -76,6 +84,8 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
         errorLogEntry.setTimestamp(timestamp);
         errorLogEntry.setUserMessage(byEntityId);
         errorLogDao.create(errorLogEntry);
+
+        return errorLogEntry;
     }
 
     @Test
@@ -90,6 +100,9 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
         filters.put("mshRole", MSHRole.RECEIVING);
 
         List<ErrorLogEntry> list = errorLogDao.findPaged(0, 10, "timestamp", false, filters);
+        for (ErrorLogEntry errorLogEntry : list) {
+            LOG.info(errorLogEntry.toString());
+        }
         Assertions.assertEquals(1, list.size());
 
         long count = errorLogDao.countEntries(filters);

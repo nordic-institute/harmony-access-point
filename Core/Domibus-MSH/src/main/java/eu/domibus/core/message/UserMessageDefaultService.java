@@ -602,7 +602,74 @@ public class UserMessageDefaultService implements UserMessageService {
         userMessageLog.setDeleted(new Date());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void deleteMessages(List<UserMessageLogDto> userMessageLogs) {
+        em.unwrap(Session.class)
+                .setJdbcBatchSize(BATCH_SIZE);
+
+        List<Long> ids = userMessageLogs
+                .stream()
+                .map(UserMessageLogDto::getEntityId)
+                .collect(Collectors.toList());
+
+        try {
+            ids.forEach(eid -> {
+                UserMessageLog userMessageLog = userMessageLogDao.findByEntityIdSafely(eid);
+                backendNotificationService.notifyOfMessageStatusChange(userMessageLog, MessageStatus.DELETED, new Timestamp(System.currentTimeMillis()));
+            });
+
+        } catch (RuntimeException e) {
+            LOG.warn("Error occurred while notifying message status change.", e);
+            throw e;
+        }
+
+        deleteMessagesWithIDs(ids);
+
+        backendNotificationService.notifyMessageDeleted(userMessageLogs);
+        em.flush();
+    }
+
+    @Override
+    @Transactional
+    public void deleteMessagesWithIDs(List<Long> ids) {
+
+        LOG.debug("Deleting [{}] user messages", ids.size());
+        LOG.trace("Deleting user messages [{}]", ids);
+
+        List<String> filenames = partInfoService.findFileSystemPayloadFilenames(ids);
+        partInfoService.deletePayloadFiles(filenames);
+
+        em.flush();
+        int deleteResult = userMessageLogDao.deleteMessageLogs(ids);
+        logDeleted("Deleted [{}] userMessageLogs.", deleteResult);
+        deleteResult = signalMessageLogDao.deleteMessageLogs(ids);
+        logDeleted("Deleted [{}] signalMessageLogs.", deleteResult);
+        deleteResult = signalMessageRawEnvelopeDao.deleteMessages(ids);
+        logDeleted("Deleted [{}] signalMessageRaws.", deleteResult);
+        deleteResult = receiptDao.deleteReceipts(ids);
+        logDeleted("Deleted [{}] receipts.", deleteResult);
+        deleteResult = signalMessageDao.deleteMessages(ids);
+        logDeleted("Deleted [{}] signalMessages.", deleteResult);
+        deleteResult = userMessageRawEnvelopeDao.deleteMessages(ids);
+        logDeleted("Deleted [{}] userMessageRaws.", deleteResult);
+        deleteResult = messageAttemptDao.deleteAttemptsByMessageIds(ids);
+        logDeleted("Deleted [{}] attempts.", deleteResult);
+
+        deleteResult = errorLogService.deleteErrorLogsByMessageIdInError(ids);
+        logDeleted("Deleted [{}] deleteErrorLogsByMessageIdInError.", deleteResult);
+        deleteResult = messageAcknowledgementDao.deleteMessageAcknowledgementsByMessageIds(ids);
+        logDeleted("Deleted [{}] deleteMessageAcknowledgementsByMessageIds.", deleteResult);
+
+        deleteResult = userMessageDao.deleteMessages(ids);
+        logDeleted("Deleted [{}] userMessages.", deleteResult);
+    }
+
+    private void logDeleted(String message, int deletedNr) {
+        if (deletedNr > 0) {
+            LOG.info(message, deletedNr);
+        }
+    }
+
     public void checkCanGetMessageContent(String messageId, MSHRole mshRole) {
         UserMessageLog message = userMessageLogService.findByMessageId(messageId, mshRole);
         if (message == null) {
