@@ -4,6 +4,7 @@ import com.google.common.collect.Lists;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartyId;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.SecurityProfileService;
@@ -30,7 +31,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.api.model.ProcessingType;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -336,13 +336,22 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     protected boolean candidateMatches(LegConfiguration candidate, String service, String action, String mpc, SecurityProfile securityProfile) {
-        if (checkStringEqualityAndLog(candidate.getService().getName(), service, "service")
-                && checkStringEqualityAndLog(candidate.getAction().getName(), action, "action")
-                && checkStringEqualityAndLog(candidate.getDefaultMpc().getQualifiedName(), mpc, "mpc")
-                && isSecurityProfileEqualIfPresent(candidate, securityProfile)) {
-            return true;
+        if (!checkStringEqualityAndLog(candidate.getService().getName(), service, "service")) {
+            return false;
         }
-        return false;
+        if (!checkStringEqualityAndLog(candidate.getAction().getName(), action, "action")) {
+            return false;
+        }
+
+        boolean mpcValidationEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED);
+        if (mpcValidationEnabled && !checkStringEqualityAndLog(candidate.getDefaultMpc().getQualifiedName(), mpc, "mpc")) {
+            return false;
+        }
+
+        if (!isSecurityProfileEqualIfPresent(candidate, securityProfile)) {
+            return false;
+        }
+        return true;
     }
 
     protected boolean checkStringEqualityAndLog(String leftString, String rightString, String stringType) {
