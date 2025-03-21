@@ -50,7 +50,7 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
 
         ProcessingType processingType = ProcessingType.PUSH; // this is an incoming userMessage, so it is always PUSH
 
-        // NOTE: This does not work for signalmessages,
+        // FIXME: This does not work for signalmessages,
         // but if this was a signalMessage we would not be here (in this LegConfigurationExtractor) anyway
         final MessageExchangeConfiguration userMessageExchangeContext = this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, processingType, securityProfile);
         return userMessageExchangeContext.getPmodeKey();
