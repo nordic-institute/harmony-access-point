@@ -25,12 +25,12 @@ public interface MessageExchangeService {
 
 
     /**
-     * Load pmode and find pull process in order to initialize pull request(s).
+     * Load pmode and find pull process in order to initialize pull request(s). Return the number of pull requests initiated.
      */
     int initiatePullRequests();
 
     /**
-     * Load pmode and find pull process in order to initialize pull request(s) for the given mpc.
+     * Load pmode and find pull process in order to initialize pull request(s) for the given mpc. Return the number of pull requests initiated.
      *
      * @param mpc the mpc of the exchange
      */

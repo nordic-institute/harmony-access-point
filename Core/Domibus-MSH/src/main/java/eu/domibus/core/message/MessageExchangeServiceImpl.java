@@ -168,14 +168,14 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     public int initiatePullRequests(final String mpc) {
         if (!pModeProvider.isConfigurationLoaded()) {
             LOG.debug("A configuration problem occurred while initiating the pull request. Probably no configuration is loaded.");
-            return 0;
+            return 0; // 0 pull requests initiated
         }
         Party initiator = pModeProvider.getGatewayParty();
         List<Process> pullProcesses = pModeProvider.findPullProcessesByInitiator(initiator);
         LOG.trace("Initiating pull requests:");
         if (pullProcesses.isEmpty()) {
             LOG.trace("No pull process configured !");
-            return 0;
+            return 0; // 0 pull requests initiated
         }
 
         //TODO fix getValidProcesses
@@ -184,7 +184,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         pullMessageService.addMpcToFrequencyHelper(validPullProcesses);
 
         if (pullMessageService.pausePullingSystem()) {
-            return 0;
+            return 0; // 0 pull requests initiated
         }
 
         return initiateSendPullRequestForMpc(validPullProcesses, mpc, initiator);
@@ -212,7 +212,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         for (LegConfiguration legConfiguration : legConfigurationsForSendingPullRequest) {
             LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
                     mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName());
-            totalPullRequests += sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
+            totalPullRequests += sendPullRequestsForMpc(mpc, initiator, pullProcess, legConfiguration);
         }
         return totalPullRequests;
     }
@@ -286,7 +286,10 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         return validPullProcesses;
     }
 
-    private int sendPullRequestForMpc(String mpc, Party initiator, Process pullProcess, LegConfiguration legConfiguration) {
+    /**
+     * Returns the number of pull requests sent.
+     */
+    private int sendPullRequestsForMpc(String mpc, Party initiator, Process pullProcess, LegConfiguration legConfiguration) {
         int totalPullRequests = 0;
         for (Party responder : pullProcess.getResponderParties()) {
             String mpcQualifiedName = legConfiguration.getDefaultMpc().getQualifiedName();
