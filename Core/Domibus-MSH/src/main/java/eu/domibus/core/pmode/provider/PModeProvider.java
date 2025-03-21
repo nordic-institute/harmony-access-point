@@ -370,9 +370,9 @@ public abstract class PModeProvider {
                         .build();
             }
 
-            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, service, action, leg, mpcValue);
-            LOG.debug("Found pmodeKey [{}] for message [{}]", messageExchangeConfiguration.getPmodeKey(), userMessage);
-            return messageExchangeConfiguration;
+            MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, service, action, leg, mpcValue);
+            LOG.debug("Found pmodeKey [{}] for message [{}]", exchangeConfig.getPmodeKey(), userMessage);
+            return exchangeConfig;
         } catch (EbMS3Exception e) {
             e.setRefToMessageId(messageId);
             e.setMshRole(mshRole);

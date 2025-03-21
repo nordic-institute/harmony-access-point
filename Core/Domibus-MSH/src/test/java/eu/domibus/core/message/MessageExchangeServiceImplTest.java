@@ -59,16 +59,12 @@ public class MessageExchangeServiceImplTest {
 
     @Mock
     private JMSManager jmsManager;
-    @Mock
-    private UserMessageDao userMessageDao;
+
     @Mock
     private MessageStatusDao messageStatusDao;
 
     @Mock
     private EbMS3MessageBuilder messageBuilder;
-
-    @Mock
-    private UserMessageLogDao userMessageLogDao;
 
     @Mock
     private PullMessageService pullMessageService;
@@ -87,9 +83,6 @@ public class MessageExchangeServiceImplTest {
 
     @Mock
     private PullRequestDao pullRequestDao;
-
-    @Mock
-    protected UserMessageService userMessageService;
 
     @InjectMocks
     private MessageExchangeServiceImpl messageExchangeService;
@@ -317,7 +310,6 @@ public class MessageExchangeServiceImplTest {
         UserMessageLog userMessageLog = new UserMessageLog();
         MessageStatusEntity messageStatus = getPullMessageStatusEntity(MessageStatus.READY_TO_PULL);
         userMessageLog.setMessageStatus(messageStatus);
-        lenient().when(userMessageLogDao.findByMessageId(testMessageId, MSHRole.RECEIVING)).thenReturn(userMessageLog);
 
         final String messageId = messageExchangeService.retrieveReadyToPullUserMessageId(mpc, party);
         assertEquals(testMessageId, messageId);

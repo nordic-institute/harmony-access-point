@@ -14,10 +14,8 @@ import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
-import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.pull.MpcService;
@@ -57,8 +55,6 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageExchangeServiceImpl.class);
 
-    private final UserMessageService userMessageService;
-
     private final PullProcessValidator pullProcessValidator;
 
     private final PModeProvider pModeProvider;
@@ -86,7 +82,6 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     protected SecurityProfileProvider securityProfileProvider;
 
     public MessageExchangeServiceImpl(PModeProvider pModeProvider,
-                                      UserMessageService userMessageService,
                                       PullProcessValidator pullProcessValidator,
                                       PolicyService policyService,
                                       MultiDomainCryptoService multiDomainCertificateProvider,
@@ -100,7 +95,6 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                                       MessageStatusDao messageStatusDao,
                                       SecurityProfileProvider securityProfileProvider) {
         this.pModeProvider = pModeProvider;
-        this.userMessageService = userMessageService;
         this.pullProcessValidator = pullProcessValidator;
         this.policyService = policyService;
         this.multiDomainCertificateProvider = multiDomainCertificateProvider;
