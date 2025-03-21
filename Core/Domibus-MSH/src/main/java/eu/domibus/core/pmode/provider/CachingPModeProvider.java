@@ -307,9 +307,10 @@ public abstract class CachingPModeProvider extends PModeProvider {
         processes.stream().forEach(process -> candidates.addAll(process.getLegs()));
         if (candidates.isEmpty()) {
             LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
+            String errorDetail = "None of the Processes matched with message metadata. Process mismatch details:\n" + CURRENTLY_UNAVAILABLE; // TODO: matchingErrors.getProcessMismatchErrorDetails();
             throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                    .message("No Candidates for Legs found")
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message(errorDetail)
                     .build();
         }
 
