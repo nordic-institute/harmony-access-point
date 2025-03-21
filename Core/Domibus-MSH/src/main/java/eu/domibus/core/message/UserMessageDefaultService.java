@@ -602,7 +602,6 @@ public class UserMessageDefaultService implements UserMessageService {
         userMessageLog.setDeleted(new Date());
     }
 
-    @Transactional(readOnly = true)
     public void checkCanGetMessageContent(String messageId, MSHRole mshRole) {
         UserMessageLog message = userMessageLogService.findByMessageId(messageId, mshRole);
         if (message == null) {

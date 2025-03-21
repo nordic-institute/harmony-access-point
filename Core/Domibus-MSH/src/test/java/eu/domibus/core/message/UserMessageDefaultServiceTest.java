@@ -384,7 +384,7 @@ public class UserMessageDefaultServiceTest {
     }
 
     @Test
-    void marksTheUserMessageAsDeleted(@Injectable UserMessage userMessage,
+    public void marksTheUserMessageAsDeleted(@Injectable UserMessage userMessage,
                                              @Injectable UserMessageLog userMessageLog,
                                              @Injectable SignalMessage signalMessage) {
         final String messageId = "1";

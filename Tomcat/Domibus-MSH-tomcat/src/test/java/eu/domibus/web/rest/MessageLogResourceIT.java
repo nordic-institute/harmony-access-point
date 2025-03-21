@@ -1,12 +1,10 @@
 package eu.domibus.web.rest;
 
 import eu.domibus.common.CsvUtil;
-import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.test.ITTestsService;
-import eu.domibus.test.SoapMessageSecurityUtil;
-import eu.domibus.test.common.SoapSampleUtil;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,8 +12,6 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 
-import javax.transaction.Transactional;
-import javax.xml.soap.SOAPMessage;
 import java.util.Arrays;
 import java.util.List;
 
@@ -32,26 +28,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @since 5.1
  */
 
-@Transactional
 class MessageLogResourceIT extends BaseResourceIT {
-
-    @Autowired
-    private MessageLogResource messageLogResource;
 
     @Autowired
     BackendConnectorProvider backendConnectorProvider;
 
     @Autowired
-    SoapSampleUtil soapSampleUtil;
-
-    @Autowired
     CsvUtil csvUtil;
-
-    @Autowired
-    MSHWebservice mshWebservice;
-
-    @Autowired
-    SoapMessageSecurityUtil soapMessageSecurityUtil;
 
     @Autowired
     ITTestsService itTestsService;
@@ -66,6 +49,11 @@ class MessageLogResourceIT extends BaseResourceIT {
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
 
         itTestsService.receiveMessage(messageId);
+    }
+
+    @AfterEach
+    void tearDown() {
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test

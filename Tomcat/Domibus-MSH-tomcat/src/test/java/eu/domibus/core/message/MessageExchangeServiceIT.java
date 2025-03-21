@@ -1,5 +1,6 @@
 package eu.domibus.core.message;
 
+import com.google.common.primitives.Longs;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.*;
 import eu.domibus.common.MessageDaoTestUtil;
@@ -68,6 +69,8 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
 
         UserMessageRaw byReference = messageDaoTestUtil.getUserMessageRaw(rawXmlByMessageId.getId());
         Assertions.assertArrayEquals(byReference.getRawXML(), testXMLEnvelope.getBytes(StandardCharsets.UTF_8));
+        messageDaoTestUtil.deleteMessages(Longs.asList(userMessageLog.getEntityId()));
+
     }
 
     @Test
@@ -81,6 +84,7 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
         MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH);
 
         Assertions.assertEquals(MessageStatus.SEND_ENQUEUED, messageStatus.getMessageStatus());
+        messageDaoTestUtil.deleteMessages(Longs.asList(userMessageLog.getEntityId()));
     }
 
     @Test
@@ -94,6 +98,8 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
         MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PULL);
 
         Assertions.assertEquals(MessageStatus.READY_TO_PULL, messageStatus.getMessageStatus());
+        messageDaoTestUtil.deleteMessages(Longs.asList(userMessageLog.getEntityId()));
+
     }
 
 }

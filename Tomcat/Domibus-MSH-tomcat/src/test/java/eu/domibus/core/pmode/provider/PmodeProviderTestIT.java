@@ -13,8 +13,8 @@ import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.test.common.SoapSampleUtil;
-import org.junit.Assert;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,7 +51,7 @@ public class PmodeProviderTestIT extends AbstractTomcatTestIT {
         UserMessage um = initUserMessage("dataset/pmode-matching/TC1Leg1_b2r.xml");
 
         MessageExchangeConfiguration result = pModeProvider.findUserMessageExchangeContext(um, MSHRole.SENDING, ProcessingType.PUSH);
-        Assert.assertNotNull(result);
+        Assertions.assertNotNull(result);
     }
 
     @Test
@@ -60,15 +60,15 @@ public class PmodeProviderTestIT extends AbstractTomcatTestIT {
 
         UserMessage um = initUserMessage("dataset/pmode-matching/TC1Leg1_b2r.xml");
         ProcessingType processingType = pModeProvider.findProcessingType(um);
-        Assert.assertEquals(ProcessingType.PUSH, processingType);
+        Assertions.assertEquals(ProcessingType.PUSH, processingType);
 
         um = initUserMessage("dataset/pmode-matching/Test_b2r.xml");
         processingType = pModeProvider.findProcessingType(um);
-        Assert.assertEquals(ProcessingType.PUSH, processingType);
+        Assertions.assertEquals(ProcessingType.PUSH, processingType);
 
         um = initUserMessage("dataset/pmode-matching/TC1Leg1_r2b.xml");
         processingType = pModeProvider.findProcessingType(um);
-        Assert.assertEquals(ProcessingType.PUSH, processingType);
+        Assertions.assertEquals(ProcessingType.PUSH, processingType);
     }
 
     @Test
@@ -77,25 +77,25 @@ public class PmodeProviderTestIT extends AbstractTomcatTestIT {
 
         UserMessage um = initUserMessage("dataset/pmode-matching/TC13Leg1_b2r.xml");
         ProcessingType processingType = pModeProvider.findProcessingType(um);
-        Assert.assertEquals(ProcessingType.PULL, processingType);
+        Assertions.assertEquals(ProcessingType.PULL, processingType);
 
         um = initUserMessage("dataset/pmode-matching/TC22Leg1_b2r.xml");
         processingType = pModeProvider.findProcessingType(um);
-        Assert.assertEquals(ProcessingType.PULL, processingType);
+        Assertions.assertEquals(ProcessingType.PULL, processingType);
 
         um = initUserMessage("dataset/pmode-matching/TC22Leg1_NoTo.xml");
         processingType = pModeProvider.findProcessingType(um);
-        Assert.assertEquals(ProcessingType.PULL, processingType);
+        Assertions.assertEquals(ProcessingType.PULL, processingType);
 
         try {
             um = initUserMessage("dataset/pmode-matching/TC13Leg1_b2r_mpcsplit.xml");
             processingType = pModeProvider.findProcessingType(um);
-            Assert.fail("Expected EbMS3Exception when MPC split separator is not defined (property: " + DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR + ")");
+            Assertions.fail("Expected EbMS3Exception when MPC split separator is not defined (property: " + DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR + ")");
         } catch (EbMS3Exception ex) {
             domibusPropertyProvider.setProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR, "EORI");
 
             processingType = pModeProvider.findProcessingType(um);
-            Assert.assertEquals(ProcessingType.PULL, processingType);
+            Assertions.assertEquals(ProcessingType.PULL, processingType);
 
             domibusPropertyProvider.setProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR, "");
         }
@@ -124,32 +124,32 @@ public class PmodeProviderTestIT extends AbstractTomcatTestIT {
         uploadPMode("dataset/pmode/PMode_emptyAgreement.xml", toReplace);
 
         ProcessingType processingType = pModeProvider.findProcessingType(um1);
-        Assert.assertEquals(ProcessingType.PUSH, processingType);
+        Assertions.assertEquals(ProcessingType.PUSH, processingType);
 
         processingType = pModeProvider.findProcessingType(um2);
-        Assert.assertEquals(ProcessingType.PUSH, processingType);
+        Assertions.assertEquals(ProcessingType.PUSH, processingType);
 
         try {
             processingType = pModeProvider.findProcessingType(um3);
-            Assert.fail("Expected agreement-related exception");
+            Assertions.fail("Expected agreement-related exception");
         } catch (EbMS3Exception ex) {
-            Assert.assertTrue(ex.getMessage().contains("[agreement1]"));
+            Assertions.assertTrue(ex.getMessage().contains("[agreement1]"));
         }
 
         toReplace.put("PROCESS_AGREEMENT_PLACEHOLDER", "agreementEmpty");
         uploadPMode("dataset/pmode/PMode_emptyAgreement.xml", toReplace);
 
         processingType = pModeProvider.findProcessingType(um1);
-        Assert.assertEquals(ProcessingType.PUSH, processingType);
+        Assertions.assertEquals(ProcessingType.PUSH, processingType);
 
         processingType = pModeProvider.findProcessingType(um2);
-        Assert.assertEquals(ProcessingType.PUSH, processingType);
+        Assertions.assertEquals(ProcessingType.PUSH, processingType);
 
         try {
             processingType = pModeProvider.findProcessingType(um3);
-            Assert.fail("Expected agreement-related exception");
+            Assertions.fail("Expected agreement-related exception");
         } catch (EbMS3Exception ex) {
-            Assert.assertTrue(ex.getMessage().contains("[agreement1]"));
+            Assertions.assertTrue(ex.getMessage().contains("[agreement1]"));
         }
 
         toReplace.put("PROCESS_AGREEMENT_PLACEHOLDER", "agreement1");
@@ -157,20 +157,20 @@ public class PmodeProviderTestIT extends AbstractTomcatTestIT {
 
         try {
             pModeProvider.findProcessingType(um1);
-            Assert.fail("Expected agreement-related exception");
+            Assertions.fail("Expected agreement-related exception");
         } catch (EbMS3Exception ex) {
-            Assert.assertTrue(ex.getMessage().contains("agreement"));
+            Assertions.assertTrue(ex.getMessage().contains("agreement"));
         }
 
         try {
             pModeProvider.findProcessingType(um2);
-            Assert.fail("Expected agreement-related exception");
+            Assertions.fail("Expected agreement-related exception");
         } catch (EbMS3Exception ex) {
-            Assert.assertTrue(ex.getMessage().contains("agreement"));
+            Assertions.assertTrue(ex.getMessage().contains("agreement"));
         }
 
         processingType = pModeProvider.findProcessingType(um3);
-        Assert.assertEquals(ProcessingType.PUSH, processingType);
+        Assertions.assertEquals(ProcessingType.PUSH, processingType);
 
     }
 

@@ -1,5 +1,6 @@
 package eu.domibus.web.rest;
 
+import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.logging.LoggingEntry;
@@ -7,16 +8,18 @@ import eu.domibus.core.logging.LoggingService;
 import eu.domibus.web.rest.ro.LoggingFilterRequestRO;
 import eu.domibus.web.rest.ro.LoggingLevelRO;
 import org.apache.commons.lang3.BooleanUtils;
-import org.junit.Ignore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.hamcrest.CoreMatchers.hasItems;
@@ -37,9 +40,6 @@ public class LoggingResourceIT extends BaseResourceIT {
     private DomibusCoreMapper coreMapper;
 
     @Autowired
-    private LoggingService loggingService;
-
-    @Autowired
     private LoggingResource loggingResource;
 
     @Autowired
@@ -54,6 +54,12 @@ public class LoggingResourceIT extends BaseResourceIT {
         loggingServiceMock = Mockito.mock(LoggingService.class);
 
         loggingResource.setLoggingService(loggingServiceMock);
+        SecurityContextHolder.getContext()
+                .setAuthentication(new UsernamePasswordAuthenticationToken(
+                        "domibus",
+                        "domibus",
+                        Arrays.asList(new SimpleGrantedAuthority(AuthRole.ROLE_AP_ADMIN.name()), new SimpleGrantedAuthority(AuthRole.ROLE_ADMIN.name()))));
+
     }
 
     @Test
@@ -74,6 +80,21 @@ public class LoggingResourceIT extends BaseResourceIT {
                 .andReturn();
 
 
+    }
+
+    @Test
+    public void setLogLevel_nok_custom_name() throws Exception {
+        LoggingLevelRO loggingLevelRO = new LoggingLevelRO();
+        loggingLevelRO.setLevel("DEBUG");
+        loggingLevelRO.setName("custom.package");
+
+        Mockito.when(loggingServiceMock.exists(loggingLevelRO.getName())).thenReturn(false);
+
+        mockMvc.perform(post("/rest/internal/admin/logging/loglevel")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(asJsonString(loggingLevelRO)))
+                .andExpect(status().is4xxClientError())
+                .andReturn();
     }
 
 //    @Test
@@ -110,6 +131,8 @@ public class LoggingResourceIT extends BaseResourceIT {
 
     @Test
     void getLogLevel_accessDenied() throws Exception {
+        SecurityContextHolder.clearContext();
+
         mockMvc.perform(get("/rest/internal/admin/logging/loglevel"))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());
     }
