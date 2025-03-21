@@ -14,6 +14,7 @@ import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.generator.id.MessageIdGenerator;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageLogDefaultService;
@@ -219,7 +220,7 @@ public class PullMessageServiceImplTest {
     @Test
     public void addPullMessageLock(@Injectable final UserMessage userMessage,
                                    @Injectable final UserMessageLog messageLog) throws EbMS3Exception {
-        final String pmodeKey = "pmodeKey";
+        final MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration("agreementName", "senderParty", "receiverParty", "service", "action", "leg", "mpc");
         final String partyId = "partyId";
         final String messageId = "messageId";
         final String mpc = "mpc";
@@ -235,14 +236,14 @@ public class PullMessageServiceImplTest {
             messageLog.getNextAttempt();
             result = null;
 
-            pModeProvider.getLegConfiguration(pmodeKey);
+            pModeProvider.getLegConfiguration(exchangeConfig.getLeg());
             result = legConfiguration;
 
             updateRetryLoggingService.getMessageExpirationDate(messageLog, legConfiguration);
             result = staledDate;
         }};
 
-        pullMessageService.addPullMessageLock(userMessage, partyId, pmodeKey, messageLog);
+        pullMessageService.addPullMessageLock(userMessage, partyId, legConfiguration, messageLog);
 
         new Verifications() {{
             MessagingLock messagingLock;

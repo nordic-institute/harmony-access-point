@@ -243,17 +243,16 @@ public class PullMessageServiceImpl implements PullMessageService {
      */
     @Override
     @Transactional
-    public void addPullMessageLock(final UserMessage userMessage, String partyIdentifier, final String pModeKey,
+    public void addPullMessageLock(final UserMessage userMessage, final String partyIdentifier, final LegConfiguration legConfiguration,
                                    final UserMessageLog messageLog) {
-        MessagingLock messagingLock = prepareMessagingLock(userMessage, partyIdentifier, pModeKey, messageLog);
+        MessagingLock messagingLock = prepareMessagingLock(userMessage, partyIdentifier, legConfiguration, messageLog);
         messagingLockDao.save(messagingLock);
     }
 
-    private MessagingLock prepareMessagingLock(UserMessage userMessage, String partyIdentifier, String pModeKey, UserMessageLog messageLog) {
+    private MessagingLock prepareMessagingLock(UserMessage userMessage, String partyIdentifier, LegConfiguration legConfiguration, UserMessageLog messageLog) {
         final String messageId = userMessage.getMessageId();
         final String mpc = userMessage.getMpcValue();
         LOG.trace("Saving message lock with partyID:[{}], mpc:[{}]", partyIdentifier, mpc);
-        final LegConfiguration legConfiguration = this.pModeProvider.getLegConfiguration(pModeKey);
         final Date staledDate = updateRetryLoggingService.getMessageExpirationDate(messageLog, legConfiguration);
 
         return new MessagingLock(

@@ -631,7 +631,7 @@ public abstract class PModeProvider {
      */
     public abstract LegConfiguration getLegConfiguration(String pModeKey);
 
-    public abstract LegConfiguration getLegConfigurationByLegName(String legName);
+    public abstract LegConfiguration getLegConfigurationByName(String legName);
 
     public abstract boolean isMpcExistant(String mpc);
 

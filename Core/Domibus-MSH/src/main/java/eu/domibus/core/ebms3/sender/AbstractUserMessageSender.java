@@ -135,7 +135,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
 
             messageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             getLog().debug("PMode found [{}]", messageExchangeConfiguration);
-            legConfiguration = pModeProvider.getLegConfigurationByLegName(messageExchangeConfiguration.getLeg());
+            legConfiguration = pModeProvider.getLegConfigurationByName(messageExchangeConfiguration.getLeg());
 
             try {
                 smartCheckDestinationParty(userMessage, userMessageLog);

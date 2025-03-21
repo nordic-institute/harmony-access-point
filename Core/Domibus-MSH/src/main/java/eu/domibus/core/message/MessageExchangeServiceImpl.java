@@ -140,7 +140,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             throw new PModeException(DomibusCoreErrorCode.DOM_003, "No pmode configuration found");
         }
         Party initiator = pModeProvider.getGatewayParty();
-        final LegConfiguration legConfigurationByLegName = pModeProvider.getLegConfigurationByLegName(legName);
+        final LegConfiguration legConfigurationByLegName = pModeProvider.getLegConfigurationByName(legName);
         if (legConfigurationByLegName == null) {
             throw new PModeException(DomibusCoreErrorCode.DOM_003, "No leg configuration with name [" + legName + "] found ");
         }

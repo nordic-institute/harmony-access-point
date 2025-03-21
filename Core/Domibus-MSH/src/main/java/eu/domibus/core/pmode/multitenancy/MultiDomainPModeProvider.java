@@ -331,8 +331,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public LegConfiguration getLegConfigurationByLegName(String legName) {
-        return getCurrentPModeProvider().getLegConfigurationByLegName(legName);
+    public LegConfiguration getLegConfigurationByName(String legName) {
+        return getCurrentPModeProvider().getLegConfigurationByName(legName);
     }
 
     @Override

@@ -1001,7 +1001,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
     public LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
         final String legKey = MessageExchangeConfiguration.getLegConfigurationNameFromPModeKey(pModeKey);
 
-        final LegConfiguration legConfigurationByLegName = getLegConfigurationByLegName(legKey);
+        final LegConfiguration legConfigurationByLegName = getLegConfigurationByName(legKey);
         if (legConfigurationByLegName != null) {
             return legConfigurationByLegName;
         }
@@ -1010,11 +1010,11 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public LegConfiguration getLegConfigurationByLegName(String legName) {
-        LOG.debug("Finding leg configuration with name [{}]", legName);
+    public LegConfiguration getLegConfigurationByName(String legName) {
+        LOG.trace("Finding leg configuration with name [{}]", legName);
         for (final LegConfiguration legConfiguration : this.doGetConfiguration().getBusinessProcesses().getLegConfigurations()) {
             if (equalsIgnoreCase(legConfiguration.getName(), legName)) {
-                LOG.debug("Found legConfiguration [{}]", legName);
+                LOG.trace("Found legConfiguration [{}]", legName);
                 return legConfiguration;
             }
         }

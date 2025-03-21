@@ -51,7 +51,7 @@ public class PModeDefaultService implements PModeService {
     @Override
     @Transactional
     public LegConfiguration getLegConfiguration(String legName) {
-        eu.domibus.common.model.configuration.LegConfiguration legConfigurationEntity = pModeProvider.getLegConfigurationByLegName(legName);
+        eu.domibus.common.model.configuration.LegConfiguration legConfigurationEntity = pModeProvider.getLegConfigurationByName(legName);
         return convert(legConfigurationEntity);
     }
 

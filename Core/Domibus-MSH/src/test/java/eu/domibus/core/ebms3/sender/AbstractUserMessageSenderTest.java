@@ -134,7 +134,7 @@ public class AbstractUserMessageSenderTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = messageExchangeConfiguration;
 
-            pModeProvider.getLegConfigurationByLegName("pushTestLeg");
+            pModeProvider.getLegConfigurationByName("pushTestLeg");
             result = legConfiguration;
 
             pModeProvider.getPartyByName("blue_gw");
@@ -224,7 +224,7 @@ public class AbstractUserMessageSenderTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = messageExchangeConfiguration;
 
-            pModeProvider.getLegConfigurationByLegName("pushTestLeg");
+            pModeProvider.getLegConfigurationByName("pushTestLeg");
             result = legConfiguration;
 
             pModeProvider.getPartyByName("blue_gw");
@@ -315,7 +315,7 @@ public class AbstractUserMessageSenderTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = messageExchangeConfiguration;
 
-            pModeProvider.getLegConfigurationByLegName("pushTestLeg");
+            pModeProvider.getLegConfigurationByName("pushTestLeg");
             result = legConfiguration;
 
             pModeProvider.getPartyByName("blue_gw");

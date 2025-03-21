@@ -56,7 +56,7 @@ public class PModeDefaultServiceTest {
                                         @Injectable final eu.domibus.common.model.configuration.LegConfiguration legConfigurationEntity) throws Exception {
         final String legName = "leg1";
         new Expectations() {{
-            pModeProvider.getLegConfigurationByLegName(legName);
+            pModeProvider.getLegConfigurationByName(legName);
             result = legConfigurationEntity;
 
         }};
