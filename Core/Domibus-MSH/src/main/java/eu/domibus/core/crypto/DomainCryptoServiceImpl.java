@@ -149,7 +149,7 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
             LOG.debug("Verifying trust");
             iamProvider.verifyTrust(certs, enableRevocation, subjectCertConstraints, issuerCertConstraints);
 
-            //we need to call this method which was added later with an extra UserMessageDTO parameer
+            //we need to call this method which was added later with an extra UserMessageDTO parameter
             LOG.debug("Verifying trust using an extra parameter UserMessageDTO");
             iamProvider.verifyTrust(certs, enableRevocation, subjectCertConstraints, issuerCertConstraints, userMessageDTO);
         } catch (AuthenticationException e) {
