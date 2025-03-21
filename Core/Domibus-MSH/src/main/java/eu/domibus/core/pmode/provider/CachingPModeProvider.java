@@ -331,8 +331,8 @@ public abstract class CachingPModeProvider extends PModeProvider {
         }
         LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, securityProfile, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
         throw EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                .message("No matching leg found")
+                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                .message("No matching Legs found")
                 .build();
     }
 
