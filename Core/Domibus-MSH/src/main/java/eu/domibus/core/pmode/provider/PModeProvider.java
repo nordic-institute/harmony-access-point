@@ -522,17 +522,17 @@ public abstract class PModeProvider {
     /**
      * It will check if the messages are sent to the same Domibus instance
      *
-     * @param pmodeKey pmode key
+     * @param exchangeConfig pmode key as a MessageExchangeConfiguration object
      * @return boolean true if there is the same AP
      */
-    public boolean checkSelfSending(String pmodeKey) {
+    public boolean checkSelfSending(MessageExchangeConfiguration exchangeConfig) {
         if (BooleanUtils.isNotTrue(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_SELF_SENDING_VALIDATION_ACTIVE))) {
             LOG.debug("Self sending check is deactivated");
             return false;
         }
 
-        final Party receiver = getReceiverParty(pmodeKey);
-        final Party sender = getSenderParty(pmodeKey);
+        final Party receiver = getPartyByName(exchangeConfig.getReceiverParty());
+        final Party sender = getPartyByName(exchangeConfig.getSenderParty());
 
         //check endpoint
         return trimToEmpty(receiver.getEndpoint()).equalsIgnoreCase(trimToEmpty(sender.getEndpoint()));

@@ -228,10 +228,9 @@ public class PullMessageSender {
 
         // Find legConfiguration for the received UserMessage
         MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PULL);
-        String pModeKey = exchangeConfig.getPmodeKey();
-        LOG.debug("pModeKey for received userMessage is [{}]", pModeKey);
+        LOG.debug("pModeKey for received userMessage is [{}]", exchangeConfig.getPmodeKey());
 
-        userMessageHandlerService.handleNewUserMessage(pModeKey, ProcessingType.PULL, response, userMessage, null, partInfos);
+        userMessageHandlerService.handleNewUserMessage(exchangeConfig, ProcessingType.PULL, response, userMessage, null, partInfos);
 
         Boolean testMessage = testMessageValidator.checkTestMessage(userMessage);
         LOG.businessInfo(testMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,

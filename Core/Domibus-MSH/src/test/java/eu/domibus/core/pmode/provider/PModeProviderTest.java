@@ -9,6 +9,7 @@ import eu.domibus.common.model.configuration.Configuration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
@@ -90,10 +91,10 @@ public class PModeProviderTest {
         final Party receiverParty = getPartyFromConfiguration(configuration, RED);
 
         new Expectations() {{
-            pModeProvider.getReceiverParty(pmodeKey);
+            pModeProvider.getPartyByName(BLUE);
             result = receiverParty;
 
-            pModeProvider.getSenderParty(pmodeKey);
+            pModeProvider.getPartyByName(RED);
             result = senderParty;
 
             domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_SELF_SENDING_VALIDATION_ACTIVE);
@@ -101,7 +102,7 @@ public class PModeProviderTest {
         }};
 
         //tested method
-        boolean selfSendingFlag = pModeProvider.checkSelfSending(pmodeKey);
+        boolean selfSendingFlag = pModeProvider.checkSelfSending(MessageExchangeConfiguration.fromPmodeKey(pmodeKey));
         Assertions.assertFalse(selfSendingFlag, "expected result should be false");
 
         new FullVerifications() {
@@ -117,10 +118,10 @@ public class PModeProviderTest {
         final Party receiverParty = getPartyFromConfiguration(configuration, BLUE);
 
         new Expectations() {{
-            pModeProvider.getReceiverParty(pmodeKey);
+            pModeProvider.getPartyByName(BLUE);
             result = receiverParty;
 
-            pModeProvider.getSenderParty(pmodeKey);
+            pModeProvider.getPartyByName(BLUE);
             result = senderParty;
 
             domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_SELF_SENDING_VALIDATION_ACTIVE);
@@ -128,7 +129,7 @@ public class PModeProviderTest {
         }};
 
         //tested method
-        boolean selfSendingFlag = pModeProvider.checkSelfSending(pmodeKey);
+        boolean selfSendingFlag = pModeProvider.checkSelfSending(MessageExchangeConfiguration.fromPmodeKey(pmodeKey));
         Assertions.assertTrue(selfSendingFlag, "expected result should be true");
 
         new FullVerifications() {
@@ -145,10 +146,10 @@ public class PModeProviderTest {
         receiverParty.setEndpoint(senderParty.getEndpoint().toLowerCase());
 
         new Expectations() {{
-            pModeProvider.getReceiverParty(pmodeKey);
+            pModeProvider.getPartyByName(BLUE);
             result = receiverParty;
 
-            pModeProvider.getSenderParty(pmodeKey);
+            pModeProvider.getPartyByName(RED);
             result = senderParty;
 
             domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_SELF_SENDING_VALIDATION_ACTIVE);
@@ -156,7 +157,7 @@ public class PModeProviderTest {
         }};
 
         //tested method
-        boolean selfSendingFlag = pModeProvider.checkSelfSending(pmodeKey);
+        boolean selfSendingFlag = pModeProvider.checkSelfSending(MessageExchangeConfiguration.fromPmodeKey(pmodeKey));
         Assertions.assertTrue(selfSendingFlag, "expected result should be true");
 
         new FullVerifications() {
