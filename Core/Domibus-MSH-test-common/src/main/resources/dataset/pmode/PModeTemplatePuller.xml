@@ -205,8 +205,8 @@
 				 agreement=""
 				 mep="oneway"
 				 binding="pull"
-				 initiatorRole="defaultSenderRole"
-				 responderRole="defaultReceiverRole">
+				 initiatorRole="defaultReceiverRole"
+				 responderRole="defaultSenderRole">
 			<initiatorParties>
 				<initiatorParty name="blue_gw"/>
 			</initiatorParties>
