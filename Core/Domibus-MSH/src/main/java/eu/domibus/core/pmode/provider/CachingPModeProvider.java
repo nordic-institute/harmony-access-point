@@ -344,9 +344,11 @@ public abstract class CachingPModeProvider extends PModeProvider {
             return false;
         }
 
-        boolean mpcValidationEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED);
-        if (mpcValidationEnabled && !checkStringEqualityAndLog(candidate.getDefaultMpc().getQualifiedName(), mpc, "mpc")) {
-            return false;
+        if (StringUtils.isNotBlank(mpc)) {
+            boolean mpcValidationEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED);
+            if (mpcValidationEnabled && !checkStringEqualityAndLog(candidate.getDefaultMpc().getQualifiedName(), mpc, "mpc")) {
+                return false;
+            }
         }
 
         if (!isSecurityProfileEqualIfPresent(candidate, securityProfile)) {
