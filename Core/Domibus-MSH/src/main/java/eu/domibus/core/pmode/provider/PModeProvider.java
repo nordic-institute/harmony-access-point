@@ -9,7 +9,6 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeArchiveInfo;
-import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
@@ -657,30 +656,6 @@ public abstract class PModeProvider {
     public abstract int getRetentionMaxBatchByMpcURI(final String mpcURI, final int defaultValue);
 
     public abstract Role getBusinessProcessRole(String roleValue) throws EbMS3Exception;
-
-    public String getSenderPartyNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[0];
-    }
-
-    public String getReceiverPartyNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[1];
-    }
-
-    public String getServiceNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[2];
-    }
-
-    public String getActionNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[3];
-    }
-
-    public String getAgreementRefNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[4];
-    }
-
-    public String getLegConfigurationNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[5];
-    }
 
     public abstract boolean hasInitiatorParty(Process process, String partyName);
 

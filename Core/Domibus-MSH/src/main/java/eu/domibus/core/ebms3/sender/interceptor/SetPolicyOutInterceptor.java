@@ -8,6 +8,7 @@ import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -101,7 +102,7 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
     }
 
     protected String extractReceiverPartyName(String pModeKey) {
-        String receiverPartyName = pModeProvider.getReceiverPartyNameFromPModeKey(pModeKey);
+        String receiverPartyName = MessageExchangeConfiguration.getReceiverPartyNameFromPModeKey(pModeKey);
 
         final Party receiverPartyByPartyName = pModeProvider.getPartyByName(receiverPartyName);
         if (receiverPartyByPartyName != null) {

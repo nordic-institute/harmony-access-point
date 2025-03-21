@@ -57,7 +57,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.*;
 
-import static eu.domibus.api.pmode.PModeConstants.PMODEKEY_SEPARATOR;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -1038,15 +1037,13 @@ public class CachingPModeProviderTest {
     public void testGetSenderParty() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String partyKey = "red_gw";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:red_gw:testService1:tc1Action::pushTestcase1tc1Action";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getSenderPartyNameFromPModeKey(pModeKey);
-            result = partyKey;
             cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getParties();
             result = configuration.getBusinessProcesses().getParties();
         }};
         try {
-            cachingPModeProvider.getSenderParty("test");
+            cachingPModeProvider.getSenderParty(pModeKey);
         } catch (ConfigurationException ex) {
             assertEquals(ex.getMessage(), "no matching sender party found with name:" + partyKey);
         }
@@ -1056,10 +1053,8 @@ public class CachingPModeProviderTest {
     public void testGetReceiverParty() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String partyKey = "red_gw";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:red_gw:testService1:tc1Action::pushTestcase1tc1Action";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getReceiverPartyNameFromPModeKey(pModeKey);
-            result = partyKey;
             cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getParties();
             result = configuration.getBusinessProcesses().getParties();
         }};
@@ -1071,10 +1066,8 @@ public class CachingPModeProviderTest {
     public void testGetReceiverParty_notFound() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String partyKey = "notfound";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:notfound:testService1:tc1Action::pushTestcase1tc1Action";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getReceiverPartyNameFromPModeKey(pModeKey);
-            result = partyKey;
             cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getParties();
             result = configuration.getBusinessProcesses().getParties();
         }};
@@ -1090,10 +1083,8 @@ public class CachingPModeProviderTest {
     public void testGetService() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String serviceKey = "testService2";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:red_gw:testService2:tc1Action::pushTestcase1tc1Action";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getServiceNameFromPModeKey(pModeKey);
-            result = serviceKey;
             cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getServices();
             result = configuration.getBusinessProcesses().getServices();
         }};
@@ -1105,10 +1096,8 @@ public class CachingPModeProviderTest {
     public void testGetService_fail() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String serviceKey = "serviceNotFound";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:red_gw:serviceNotFound:tc1Action::pushTestcase1tc1Action";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getServiceNameFromPModeKey(pModeKey);
-            result = serviceKey;
             cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getServices();
             result = configuration.getBusinessProcesses().getServices();
         }};
@@ -1125,10 +1114,8 @@ public class CachingPModeProviderTest {
     public void testGetAction() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String actionKey = "tc1Action";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:red_gw:testService1:tc1Action::pushTestcase1tc1Action";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getActionNameFromPModeKey(pModeKey);
-            result = actionKey;
             cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getActions();
             result = configuration.getBusinessProcesses().getActions();
         }};
@@ -1140,10 +1127,8 @@ public class CachingPModeProviderTest {
     public void testGetAction_notFound() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String actionKey = "actionKeyNotFound";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:red_gw:testService1:actionKeyNotFound::pushTestcase1tc1Action";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getActionNameFromPModeKey(pModeKey);
-            result = actionKey;
             cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getActions();
             result = configuration.getBusinessProcesses().getActions();
         }};
@@ -1159,10 +1144,8 @@ public class CachingPModeProviderTest {
     public void testGetAgreement() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String agreementKey = "agreementEmpty";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:red_gw:testService1:tc1Action:agreementEmpty:pushTestcase1tc1Action";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getAgreementRefNameFromPModeKey(pModeKey);
-            result = agreementKey;
             cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getAgreements();
             result = configuration.getBusinessProcesses().getAgreements();
         }};
@@ -1174,10 +1157,8 @@ public class CachingPModeProviderTest {
     public void testGetAgreement_failed() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String agreementKey = "agreementKeyNotFound";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:red_gw:testService1:tc1Action:agreementKeyNotFound:pushTestcase1tc1Action";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getAgreementRefNameFromPModeKey(pModeKey);
-            result = agreementKey;
             cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getAgreements();
             result = configuration.getBusinessProcesses().getAgreements();
         }};
@@ -1193,10 +1174,8 @@ public class CachingPModeProviderTest {
     public void testGetLegConfiguration() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String legKey = "pushTestcase1tc1Action";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:red_gw:testService1:tc1Action::pushTestcase1tc1Action";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getLegConfigurationNameFromPModeKey(pModeKey);
-            result = legKey;
             cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getLegConfigurations();
             result = configuration.getBusinessProcesses().getLegConfigurations();
         }};
@@ -1208,10 +1187,8 @@ public class CachingPModeProviderTest {
     public void testGetLegConfiguration_failed() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String legKey = "legKeyNotFound";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:red_gw:testService1:tc1Action::legKeyNotFound";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getLegConfigurationNameFromPModeKey(pModeKey);
-            result = legKey;
             cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getLegConfigurations();
             result = configuration.getBusinessProcesses().getLegConfigurations();
         }};
@@ -1320,8 +1297,8 @@ public class CachingPModeProviderTest {
         }};
 
         MessageExchangeConfiguration messageExchangeConfiguration = cachingPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL, null);
-        assertEquals(senderParty + PMODEKEY_SEPARATOR + receiverParty + PMODEKEY_SEPARATOR + service + PMODEKEY_SEPARATOR + action + PMODEKEY_SEPARATOR + agreement + PMODEKEY_SEPARATOR + legName, messageExchangeConfiguration.getPmodeKey());
-
+        MessageExchangeConfiguration expected = new MessageExchangeConfiguration(senderParty, receiverParty, service, action, agreement, legName);
+        assertEquals(expected.getPmodeKey(), messageExchangeConfiguration.getPmodeKey());
     }
 
     @Test

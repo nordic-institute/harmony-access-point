@@ -1,6 +1,10 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.pmode.PModeConstants;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * @author Thomas Dussart
@@ -33,6 +37,39 @@ public class MessageExchangeConfiguration {
 
     public MessageExchangeConfiguration(final String agreementName, final String senderParty, final String receiverParty, final String service, final String action, final String leg) {
         this(agreementName, senderParty, receiverParty, service, action, leg, null);
+    }
+
+    public static MessageExchangeConfiguration fromPmodeKey(String pModeKey) {
+        if (StringUtils.isBlank(pModeKey)) {
+            return null;
+        }
+
+        List<String> pmodeKeyParts = Arrays.asList(pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR));
+        return new MessageExchangeConfiguration(pmodeKeyParts.get(4), pmodeKeyParts.get(0), pmodeKeyParts.get(1), pmodeKeyParts.get(2), pmodeKeyParts.get(3), pmodeKeyParts.get(5));
+    }
+
+    public static String getSenderPartyNameFromPModeKey(final String pModeKey) {
+        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[0];
+    }
+
+    public static String getReceiverPartyNameFromPModeKey(final String pModeKey) {
+        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[1];
+    }
+
+    public static String getServiceNameFromPModeKey(final String pModeKey) {
+        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[2];
+    }
+
+    public static String getActionNameFromPModeKey(final String pModeKey) {
+        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[3];
+    }
+
+    public static String getAgreementRefNameFromPModeKey(final String pModeKey) {
+        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[4];
+    }
+
+    public static String getLegConfigurationNameFromPModeKey(final String pModeKey) {
+        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[5];
     }
 
     public String getAgreementName() {

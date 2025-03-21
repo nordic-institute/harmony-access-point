@@ -1,13 +1,13 @@
 package eu.domibus.core.pmode;
 
 import eu.domibus.AbstractTomcatTestIT;
-import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.util.xml.UnmarshallerResult;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.PModeResource;
@@ -54,11 +54,10 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
     public static final String SCHEMAS_DIR = "schemas/";
     public static final String DOMIBUS_PMODE_XSD = "domibus-pmode.xsd";
 
-    private static final String BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY = "blue_gw" + PModeConstants.PMODEKEY_SEPARATOR +
-            "red_gw" + PModeConstants.PMODEKEY_SEPARATOR +
-            "testService1" + PModeConstants.PMODEKEY_SEPARATOR +
-            "tc1Action" + PModeConstants.PMODEKEY_SEPARATOR +
-            "agreement1110" + PModeConstants.PMODEKEY_SEPARATOR + "pushTestcase1tc1Action";
+    private static final String BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY
+        = new MessageExchangeConfiguration("agreement1110", "blue_gw", "red_gw",
+            "testService1", "tc1Action", "pushTestcase1tc1Action").getPmodeKey();
+
 
     private static final String PREFIX_MPC_URI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/";
     public static final String SAMPLE_PMODES_DOMIBUS_CONFIGURATION_VALID_XML = "samplePModes/domibus-configuration-valid.xml";

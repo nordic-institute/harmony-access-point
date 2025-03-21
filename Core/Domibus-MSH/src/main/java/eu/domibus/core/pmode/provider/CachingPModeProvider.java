@@ -864,7 +864,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
 
     @Override
     public Party getSenderParty(final String pModeKey) {
-        final String partyKey = this.getSenderPartyNameFromPModeKey(pModeKey);
+        final String partyKey = MessageExchangeConfiguration.getSenderPartyNameFromPModeKey(pModeKey);
         for (final Party party : this.doGetConfiguration().getBusinessProcesses().getParties()) {
             if (equalsIgnoreCase(party.getName(), partyKey)) {
                 return party;
@@ -875,7 +875,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
 
     @Override
     public Party getReceiverParty(final String pModeKey) {
-        final String partyKey = this.getReceiverPartyNameFromPModeKey(pModeKey);
+        final String partyKey = MessageExchangeConfiguration.getReceiverPartyNameFromPModeKey(pModeKey);
         final Party receiverPartyByPartyName = getPartyByName(partyKey);
         if (receiverPartyByPartyName != null) {
             return receiverPartyByPartyName;
@@ -956,7 +956,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
 
     @Override
     public Service getService(final String pModeKey) {
-        final String serviceKey = this.getServiceNameFromPModeKey(pModeKey);
+        final String serviceKey = MessageExchangeConfiguration.getServiceNameFromPModeKey(pModeKey);
         for (final Service service : this.doGetConfiguration().getBusinessProcesses().getServices()) {
             if (equalsIgnoreCase(service.getName(), serviceKey)) {
                 return service;
@@ -967,7 +967,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
 
     @Override
     public Action getAction(final String pModeKey) {
-        final String actionKey = this.getActionNameFromPModeKey(pModeKey);
+        final String actionKey = MessageExchangeConfiguration.getActionNameFromPModeKey(pModeKey);
         for (final Action action : this.doGetConfiguration().getBusinessProcesses().getActions()) {
             if (equalsIgnoreCase(action.getName(), actionKey)) {
                 return action;
@@ -978,7 +978,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
 
     @Override
     public Agreement getAgreement(final String pModeKey) {
-        final String agreementKey = this.getAgreementRefNameFromPModeKey(pModeKey);
+        final String agreementKey = MessageExchangeConfiguration.getAgreementRefNameFromPModeKey(pModeKey);
         for (final Agreement agreement : this.doGetConfiguration().getBusinessProcesses().getAgreements()) {
             if (equalsIgnoreCase(agreement.getName(), agreementKey)) {
                 return agreement;
@@ -999,7 +999,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
      */
     @Override
     public LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
-        final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
+        final String legKey = MessageExchangeConfiguration.getLegConfigurationNameFromPModeKey(pModeKey);
 
         final LegConfiguration legConfigurationByLegName = getLegConfigurationByLegName(legKey);
         if (legConfigurationByLegName != null) {

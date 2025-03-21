@@ -9,7 +9,6 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.model.splitandjoin.MessageFragmentEntity;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.plugin.BackendConnectorService;
-import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
@@ -81,12 +80,7 @@ class MessageSubmitterImplTest {
     private static final String ACTION = "TC2Leg1";
     private static final String LEG = "pushTestcase1tc2Action";
 
-    private final String pModeKey = GREEN + PModeConstants.PMODEKEY_SEPARATOR +
-            RED + PModeConstants.PMODEKEY_SEPARATOR +
-            SERVICE + PModeConstants.PMODEKEY_SEPARATOR +
-            ACTION + PModeConstants.PMODEKEY_SEPARATOR +
-            AGREEMENT + PModeConstants.PMODEKEY_SEPARATOR +
-            LEG;
+    private final String pModeKey = new MessageExchangeConfiguration(AGREEMENT, GREEN, RED, SERVICE, ACTION, LEG).getPmodeKey();
 
     @Tested
     private MessageSubmitterImpl messageSubmitterImpl;
