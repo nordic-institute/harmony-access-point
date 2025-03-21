@@ -25,16 +25,16 @@ public interface MessageExchangeService {
 
 
     /**
-     * Load pmode and find pull process in order to initialize pull request.
+     * Load pmode and find pull process in order to initialize pull request(s).
      */
-    void initiatePullRequest();
+    int initiatePullRequests();
 
     /**
-     * Load pmode and find pull process in order to initialize pull request.
+     * Load pmode and find pull process in order to initialize pull request(s) for the given mpc.
      *
      * @param mpc the mpc of the exchange
      */
-    void initiatePullRequest(final String mpc);
+    int initiatePullRequests(final String mpc);
 
     /**
      * Check if a message exist for the association mpc/responder. If it does it returns the first one that arrived.

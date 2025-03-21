@@ -131,8 +131,8 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     @Transactional
     @Timer(clazz = MessageExchangeServiceImpl.class, value = "initiatePullRequest")
     @Counter(clazz = MessageExchangeServiceImpl.class, value = "initiatePullRequest")
-    public void initiatePullRequest() {
-        initiatePullRequest(null);
+    public int initiatePullRequests() {
+        return initiatePullRequests(null);
     }
 
     public void initiatePullRequest(String legName, String responder) {
@@ -171,17 +171,17 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
      * {@inheritDoc}
      */
     @Override
-    public void initiatePullRequest(final String mpc) {
+    public int initiatePullRequests(final String mpc) {
         if (!pModeProvider.isConfigurationLoaded()) {
             LOG.debug("A configuration problem occurred while initiating the pull request. Probably no configuration is loaded.");
-            return;
+            return 0;
         }
         Party initiator = pModeProvider.getGatewayParty();
         List<Process> pullProcesses = pModeProvider.findPullProcessesByInitiator(initiator);
         LOG.trace("Initiating pull requests:");
         if (pullProcesses.isEmpty()) {
             LOG.trace("No pull process configured !");
-            return;
+            return 0;
         }
 
         //TODO fix getValidProcesses
@@ -190,19 +190,21 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         pullMessageService.addMpcToFrequencyHelper(validPullProcesses);
 
         if (pullMessageService.pausePullingSystem()) {
-            return;
+            return 0;
         }
 
-        initiateSendPullRequestForMpc(validPullProcesses, mpc, initiator);
+        return initiateSendPullRequestForMpc(validPullProcesses, mpc, initiator);
     }
 
-    private void initiateSendPullRequestForMpc(final List<Process> validPullProcesses, String mpc, Party initiator) {
-        validPullProcesses.forEach(pullProcess -> {
-            initiateSendPullRequestForProcessAndMpc(mpc, initiator, pullProcess);
-        });
+    private int initiateSendPullRequestForMpc(final List<Process> validPullProcesses, String mpc, Party initiator) {
+        int totalPullRequests = 0;
+        for (Process pullProcess : validPullProcesses) {
+            totalPullRequests += initiateSendPullRequestForProcessAndMpc(mpc, initiator, pullProcess);
+        }
+        return totalPullRequests;
     }
 
-    private void initiateSendPullRequestForProcessAndMpc(String mpc, Party initiator, Process pullProcess) {
+    private int initiateSendPullRequestForProcessAndMpc(String mpc, Party initiator, Process pullProcess) {
         //TODO [EDELIVERY-12876] PULL refactoring mpc is not taken into account when getting the the legs
 
         Set<LegConfiguration> legConfigurationsForSendingPullRequest = getLegConfigurationsForSendingPullRequest(pullProcess.getLegs());
@@ -212,11 +214,13 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                     legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getDefaultMpc).map(Mpc::getName).collect(Collectors.joining(",")),
                     legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getName).collect(Collectors.joining(",")));
         }
-        legConfigurationsForSendingPullRequest.forEach(legConfiguration -> {
+        int totalPullRequests = 0;
+        for (LegConfiguration legConfiguration : legConfigurationsForSendingPullRequest) {
             LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
                     mpc, initiator, legConfiguration.getName(), legConfiguration.getDefaultMpc().getName(), legConfiguration.getSecurity().getName());
-            sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
-        });
+            totalPullRequests += sendPullRequestForMpc(mpc, initiator, pullProcess, legConfiguration);
+        }
+        return totalPullRequests;
     }
 
     private Set<LegConfiguration> getLegConfigurationsForSendingPullRequest(Set<LegConfiguration> legs) {
@@ -288,7 +292,8 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         return validPullProcesses;
     }
 
-    private void sendPullRequestForMpc(String mpc, Party initiator, Process pullProcess, LegConfiguration legConfiguration) {
+    private int sendPullRequestForMpc(String mpc, Party initiator, Process pullProcess, LegConfiguration legConfiguration) {
+        int totalPullRequests = 0;
         for (Party responder : pullProcess.getResponderParties()) {
             String mpcQualifiedName = legConfiguration.getDefaultMpc().getQualifiedName();
             if (mpc != null && !mpc.equals(mpcQualifiedName)) {
@@ -308,7 +313,9 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             for (int i = 0; i < pullRequestNumberForResponder; i++) {
                 pullMessageService.sendPullMessage(legConfiguration, messageExchangeConfiguration);
             }
+            totalPullRequests += pullRequestNumberForResponder;
         }
+        return totalPullRequests;
     }
 
     public String getAgreement(Process pullProcess) {
