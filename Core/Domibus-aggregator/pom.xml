@@ -91,11 +91,6 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>domibus-msh-angular</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-db</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -126,6 +121,11 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
+            <artifactId>domibus-msh-jms-wildfly-artemis</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
             <artifactId>domibus-MSH-spi</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -141,7 +141,7 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>domibus-msh-test</artifactId>
+            <artifactId>domibus-msh-taskexecutor-wildfly</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
@@ -168,6 +168,12 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>domibus-MSH-weblogic-eu-login</artifactId>
+            <version>${project.version}</version>
+            <type>war</type>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>domibus-MSH-wildfly</artifactId>
             <version>${project.version}</version>
             <type>war</type>
         </dependency>
