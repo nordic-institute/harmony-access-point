@@ -1,5 +1,6 @@
 package eu.domibus.core.pmode.provider;
 
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
@@ -8,7 +9,6 @@ import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.model.configuration.Configuration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
-import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
@@ -42,6 +42,7 @@ public class PModeProviderTest {
     private static final String VALID_PMODE_CONFIG_URI = "samplePModes/domibus-configuration-valid.xml";
     private static final String RED = "red_gw";
     private static final String BLUE = "blue_gw";
+    private static final MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration("OAE", BLUE, RED, "testService1", "tc1Action", "pushTestcase1tc1Action");
 
     @Tested
     private PModeProvider pModeProvider;
@@ -84,8 +85,6 @@ public class PModeProviderTest {
 
     @Test
     public void test_checkSelfSending_DifferentAPs_False() throws Exception {
-        final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
-
         final Configuration configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         final Party senderParty = getPartyFromConfiguration(configuration, BLUE);
         final Party receiverParty = getPartyFromConfiguration(configuration, RED);
@@ -102,7 +101,7 @@ public class PModeProviderTest {
         }};
 
         //tested method
-        boolean selfSendingFlag = pModeProvider.checkSelfSending(MessageExchangeConfiguration.fromPmodeKey(pmodeKey));
+        boolean selfSendingFlag = pModeProvider.checkSelfSending(exchangeConfig);
         Assertions.assertFalse(selfSendingFlag, "expected result should be false");
 
         new FullVerifications() {
@@ -111,7 +110,7 @@ public class PModeProviderTest {
 
     @Test
     public void test_checkSelfSending_SameAPs_True() throws Exception {
-        final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
+        final MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration("OAE", BLUE, BLUE, "testService1", "tc1Action", "pushTestcase1tc1Action");
 
         final Configuration configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         final Party senderParty = getPartyFromConfiguration(configuration, BLUE);
@@ -129,7 +128,7 @@ public class PModeProviderTest {
         }};
 
         //tested method
-        boolean selfSendingFlag = pModeProvider.checkSelfSending(MessageExchangeConfiguration.fromPmodeKey(pmodeKey));
+        boolean selfSendingFlag = pModeProvider.checkSelfSending(exchangeConfig);
         Assertions.assertTrue(selfSendingFlag, "expected result should be true");
 
         new FullVerifications() {
@@ -138,8 +137,6 @@ public class PModeProviderTest {
 
     @Test
     public void test_checkSelfSending_DifferentAPsSameEndpoint_True() throws Exception {
-        final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
-
         final Configuration configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         final Party senderParty = getPartyFromConfiguration(configuration, BLUE);
         final Party receiverParty = getPartyFromConfiguration(configuration, RED);
@@ -157,7 +154,7 @@ public class PModeProviderTest {
         }};
 
         //tested method
-        boolean selfSendingFlag = pModeProvider.checkSelfSending(MessageExchangeConfiguration.fromPmodeKey(pmodeKey));
+        boolean selfSendingFlag = pModeProvider.checkSelfSending(exchangeConfig);
         Assertions.assertTrue(selfSendingFlag, "expected result should be true");
 
         new FullVerifications() {

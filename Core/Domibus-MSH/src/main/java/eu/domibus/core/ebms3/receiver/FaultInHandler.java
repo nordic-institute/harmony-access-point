@@ -21,6 +21,7 @@ import eu.domibus.core.ebms3.receiver.leg.ServerInMessageLegConfigurationFactory
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.ws.handler.AbstractFaultHandler;
 import eu.domibus.core.error.ErrorLogService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.SoapService;
 import eu.domibus.core.message.TestMessageValidator;
 import eu.domibus.core.message.UserMessageErrorCreator;
@@ -145,18 +146,22 @@ public class FaultInHandler extends AbstractFaultHandler {
 
         soapUtil.logRawXmlMessageWhenEbMS3Error(soapMessageWithEbMS3Error);
 
+        final Domain currentDomainSafely = domainContextProvider.getCurrentDomainSafely();
+        if (currentDomainSafely == null) {
+            LOG.warn("Current domain could not be determined. Error log not created");
+            return true; // fault handled
+        }
+
         LegConfiguration legConfiguration = null;
         String pmodeKey = (String) currentMessage.getExchange().get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
         //The Pmode key is null when there is no match for a leg configuration(eg wrong service, action, etc) while receiving a message
         if (StringUtils.isNotBlank(pmodeKey)) {
-            legConfiguration = this.pModeProvider.getLegConfiguration(pmodeKey);
+            MessageExchangeConfiguration exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pmodeKey);
+            legConfiguration = this.pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
         }
 
-        final Domain currentDomainSafely = domainContextProvider.getCurrentDomainSafely();
-        if (currentDomainSafely != null) {
-            updateErrorLog(soapMessageWithEbMS3Error, ebMS3Exception);
-            notifyPlugins(ebMS3Exception, context.getMessage(), legConfiguration);
-        }
+        updateErrorLog(soapMessageWithEbMS3Error, ebMS3Exception);
+        notifyPlugins(ebMS3Exception, context.getMessage(), legConfiguration);
 
         return true;
     }

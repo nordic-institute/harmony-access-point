@@ -66,14 +66,14 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
             }
             LOG.debug("Initiator is [{}]", initiatorPartyName);
 
-            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(pullContext.getAgreement(),
+            MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration(pullContext.getAgreement(),
                     pullContext.getResponder().getName(),
                     initiatorPartyName,
                     legConfiguration.getService().getName(),
                     legConfiguration.getAction().getName(),
                     legConfiguration.getName());
-            LOG.debug("Extracted the exchange configuration, pModeKey is [{}]", messageExchangeConfiguration.getPmodeKey());
-            setUpMessage(messageExchangeConfiguration.getPmodeKey());
+            LOG.debug("Extracted the exchange configuration: [{}]", exchangeConfig);
+            setUpMessage(exchangeConfig.getPmodeKey());
             return legConfiguration;
         } catch (PModeException p) {
             EbMS3Exception ebMS3Exception =  EbMS3ExceptionBuilder.getInstance()

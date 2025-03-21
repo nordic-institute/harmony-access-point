@@ -2,7 +2,6 @@ package eu.domibus.core.message;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.jms.JmsMessage;
-import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -44,8 +43,6 @@ import static org.mockito.ArgumentMatchers.anyString;
  * @since 5.1
  */
 public class MessageExchangeServiceImplIT extends AbstractTomcatTestIT {
-
-    private static final String PMODE_KEY = "blue_gw" + PModeConstants.PMODEKEY_SEPARATOR + "red_gw" + PModeConstants.PMODEKEY_SEPARATOR + "testService1" + PModeConstants.PMODEKEY_SEPARATOR + "tc1Action" + PModeConstants.PMODEKEY_SEPARATOR + "" + PModeConstants.PMODEKEY_SEPARATOR + "pullTestcase1tc1Action";
 
     @Autowired
     private MessageExchangeServiceImpl messageExchangeService;

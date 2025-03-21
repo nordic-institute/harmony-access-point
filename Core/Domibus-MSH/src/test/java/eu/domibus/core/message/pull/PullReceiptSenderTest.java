@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.xml.soap.MessageFactory;
 import javax.xml.soap.SOAPConstants;
@@ -31,7 +30,7 @@ import javax.xml.soap.SOAPMessage;
  * @since 4.1
  */
 @ExtendWith(JMockitExtension.class)
-public class PullEbms3ReceiptSenderTest {
+public class PullReceiptSenderTest {
 
     @Injectable
     private MSHDispatcher mshDispatcher;
