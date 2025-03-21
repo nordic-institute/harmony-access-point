@@ -6,11 +6,9 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.error.ErrorLogDao;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
-import eu.domibus.core.message.retention.MessageRetentionDefaultService;
-import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
@@ -20,7 +18,6 @@ import eu.domibus.plugin.ws.generated.body.GetErrorsRequest;
 import eu.domibus.plugin.ws.generated.body.SubmitRequest;
 import eu.domibus.plugin.ws.generated.body.SubmitResponse;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
-import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,26 +37,13 @@ public class SubmitMessageIT extends AbstractWSPluginTestIT {
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(SubmitMessageIT.class);
 
     @Autowired
-    MessageRetentionDefaultService messageRetentionDefaultService;
-
-
-    @Autowired
     UserMessageService userMessageService;
 
     @Autowired
-    SoapSampleUtil soapSampleUtil;
+    ErrorLogDao errorLogDao;
 
     @Autowired
     ErrorLogService errorLogService;
-
-    @Autowired
-    MSHDispatcher mshDispatcher;
-
-    @Autowired
-    MultiDomainPModeProvider pModeProvider;
-
-    @Autowired
-    ReliabilityChecker reliabilityChecker;
 
     @BeforeEach
     public void before(WireMockRuntimeInfo wmRuntimeInfo) throws IOException, XmlProcessingException {
@@ -151,5 +135,6 @@ public class SubmitMessageIT extends AbstractWSPluginTestIT {
         assertTrue(messageErrorsBasedOnMessageEntityId.getItem().size() > 0);
 
         deleteAllMessages(messageID.get(0));
+        errorLogDao.deleteAll(errorLogDao.getErrorsForMessage(messageId));
     }
 }

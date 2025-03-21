@@ -102,6 +102,9 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
     @Test
     public void getErrorsForMessage() throws MessageNotFoundException {
         final List<? extends ErrorResult> errorsForMessage = messageRetriever.getErrorsForMessage(USER_MESSAGE_ENTITY_ID);
+        for (ErrorResult errorResult : errorsForMessage) {
+            LOG.info(errorResult.toString());
+        }
         Assertions.assertEquals(5, errorsForMessage.size());
     }
 
