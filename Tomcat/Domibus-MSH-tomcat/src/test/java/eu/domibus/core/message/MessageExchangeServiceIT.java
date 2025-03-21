@@ -79,7 +79,7 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
         UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog(MSG_ID + "getMessageStatus_PUSH", new Date(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, true, "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC", new Date(), false);
         listMessage.add(userMessageLog.getEntityId());
 
-        MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessageLog.getUserMessage(), MSHRole.SENDING, ProcessingType.PUSH);
+        pModeProvider.findUserMessageExchangeContext(userMessageLog.getUserMessage(), MSHRole.SENDING, ProcessingType.PUSH);
 
         MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH);
 
@@ -93,13 +93,12 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
         UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog(MSG_ID + "getMessageStatus_PULL", new Date(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, true, "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull", new Date(), false);
         listMessage.add(userMessageLog.getEntityId());
 
-        MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessageLog.getUserMessage(), MSHRole.SENDING, ProcessingType.PULL);
+        pModeProvider.findUserMessageExchangeContext(userMessageLog.getUserMessage(), MSHRole.SENDING, ProcessingType.PULL);
 
         MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PULL);
 
         Assertions.assertEquals(MessageStatus.READY_TO_PULL, messageStatus.getMessageStatus());
         messageDaoTestUtil.deleteMessages(Longs.asList(userMessageLog.getEntityId()));
-
     }
 
 }
