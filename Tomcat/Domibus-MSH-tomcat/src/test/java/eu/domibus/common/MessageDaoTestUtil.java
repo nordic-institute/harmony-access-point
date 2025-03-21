@@ -16,6 +16,9 @@ import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.util.DateUtilImpl;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.user.UserManagementServiceTestIT;
 import joptsimple.internal.Strings;
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +41,7 @@ import java.util.List;
 public class MessageDaoTestUtil {
     public static final String MPC = "mpc";
     public static final String DEFAULT_MPC = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC";
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageDaoTestUtil.class);
 
     @Autowired
     UserMessageLogDao userMessageLogDao;
@@ -145,6 +149,7 @@ public class MessageDaoTestUtil {
     @Transactional
     public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean isTestMessage, String mpc, Date archivedAndExported,
                                                              String originalSender, String finalRecipient, boolean fragment) {
+        LOG.info("Create UserMessageLog [{}]", msgId);
         UserMessage userMessage = new UserMessage();
         userMessage.setMessageId(msgId);
         userMessage.setConversationId("conversation-" + msgId);
@@ -344,9 +349,14 @@ public class MessageDaoTestUtil {
     @Transactional
     public void deleteMessages(List<Long> ids) {
         receiptDao.deleteReceipts(ids);
+        LOG.info("Delete UserMessage [{}]", ids);
+
+        receiptDao.deleteReceipts(ids);
         userMessageLogDao.deleteMessageLogs(ids);
         signalMessageLogDao.deleteMessageLogs(ids);
         signalMessageDao.deleteMessages(ids);
+        userMessageRawEnvelopeDao.deleteMessages(ids);
+        userMessageDao.deleteMessages(ids);
     }
 
     @Transactional

@@ -7,6 +7,7 @@ import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.core.cxf.CxfCurrentMessageService;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.usermessage.Ebms3UserMessageMapper;
+import eu.domibus.core.error.ErrorLogDao;
 import eu.domibus.ext.exceptions.DomibusErrorCode;
 import eu.domibus.ext.exceptions.UserMessageExceptionTypeEnum;
 import eu.domibus.ext.exceptions.UserMessageExtException;
@@ -44,6 +45,8 @@ public class FaultInHandlerIT extends AbstractTomcatTestIT {
 
     @Autowired
     private FaultInHandler faultInHandler;
+    @Autowired
+    private ErrorLogDao errorLogDao;
 
     @Autowired
     private BackendConnectorMock backendConnectorMock;
@@ -91,6 +94,8 @@ public class FaultInHandlerIT extends AbstractTomcatTestIT {
         faultInHandler.handleFault(new SOAPMessageContextImpl(new SoapMessage(message)));
 
         assertNotNull(backendConnectorMock.getMessageReceiveFailureEvent());
+
+        errorLogDao.deleteAll(errorLogDao.getErrorsForMessage((String) message.get("ebms.messageid")));
     }
 
     private MessageImpl getMessage() {

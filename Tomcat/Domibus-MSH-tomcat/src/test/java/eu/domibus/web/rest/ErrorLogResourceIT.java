@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
@@ -45,16 +46,17 @@ class ErrorLogResourceIT extends BaseResourceIT {
 
     private final String mockMessageId = "9008713e-1912-460c-97b3-40ec12a29f49@domibus.eu";
     private final ErrorCode mockErrorCode = ErrorCode.EBMS_0048;
+    private ErrorLogEntry logEntry;
 
     @BeforeEach
     public void setUp() {
         super.setUp();
-        createEntries();
+        logEntry = createEntries();
     }
 
     @AfterEach
     void tearDown() {
-        errorLogDao.deleteAll(errorLogDao.findAll());
+        errorLogDao.deleteAll(Arrays.asList(logEntry));
     }
 
     @Test
@@ -134,13 +136,14 @@ class ErrorLogResourceIT extends BaseResourceIT {
         Assertions.assertEquals(mockErrorCode.getErrorCodeName(), row.get(3));
     }
 
-    private void createEntries() {
+    private ErrorLogEntry createEntries() {
         ErrorLogEntry logEntry = new ErrorLogEntry();
         logEntry.setMessageInErrorId(mockMessageId);
         logEntry.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
         logEntry.setErrorCode(mockErrorCode.getErrorCodeName());
         logEntry.setTimestamp(new Date());
         logEntry.setUserMessage(userMessageDao.findByEntityId(19700101L));
-        errorLogDao.create(logEntry);
+         errorLogDao.create(logEntry);
+         return logEntry;
     }
 }

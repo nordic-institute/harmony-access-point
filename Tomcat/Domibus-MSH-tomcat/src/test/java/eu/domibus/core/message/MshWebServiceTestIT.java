@@ -216,7 +216,6 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
         }
     }
 
-    @Transactional
     @Test
     public void testGetStatusReceived() throws Exception {
         BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
