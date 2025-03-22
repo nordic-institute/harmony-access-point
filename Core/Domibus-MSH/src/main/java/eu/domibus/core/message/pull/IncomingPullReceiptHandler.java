@@ -3,6 +3,7 @@ package eu.domibus.core.message.pull;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
 import eu.domibus.api.reliability.ReliabilityException;
 import eu.domibus.common.ErrorCode;
@@ -22,7 +23,6 @@ import eu.domibus.core.message.reliability.ReliabilityMatcher;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -56,7 +56,6 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
     private final ResponseHandler responseHandler;
     private final PModeProvider pModeProvider;
     protected UserMessageDao userMessageDao;
-    protected final MessageUtil messageUtil;
     protected final SoapUtil soapUtil;
     protected PartInfoDao partInfoDao;
 
@@ -69,7 +68,6 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
             ResponseHandler responseHandler,
             PModeProvider pModeProvider,
             UserMessageDao userMessageDao,
-            MessageUtil messageUtil,
             SoapUtil soapUtil,
             PartInfoDao partInfoDao) {
         this.reliabilityChecker = reliabilityChecker;
@@ -80,7 +78,6 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
         this.messageBuilder = messageBuilder;
         this.pModeProvider = pModeProvider;
         this.userMessageDao = userMessageDao;
-        this.messageUtil = messageUtil;
         this.soapUtil = soapUtil;
         this.partInfoDao = partInfoDao;
     }
@@ -104,8 +101,16 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
         ResponseHandler.ResponseStatus isOk = null;
         LegConfiguration legConfiguration = null;
         UserMessage userMessage = userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
+        if (userMessage == null) {
+            LOG.error("[PULL_RECEIPT]:Message:[{}] received a pull acknowledgement but the user message is not found", messageId);
+            return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0302)
+                    .message(String.format("No message in waiting for callback state found for receipt referring to :[%s]", messageId))
+                    .refToMessageId(messageId)
+                    .build());
+        }
         LOG.debug("Handle PULL request receipt [{}]", userMessage);
-        final UserMessageLog userMessageLog = userMessageLogDao.findByMessageIdSafely(messageId, userMessage.getMshRole().getRole());
+        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(userMessage.getEntityId());
         if (MessageStatus.WAITING_FOR_RECEIPT != userMessageLog.getMessageStatus()) {
             LOG.error("[PULL_RECEIPT]:Message:[{}] receipt a pull acknowledgement but its status is [{}]", messageId, userMessageLog.getMessageStatus());
             return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()
@@ -128,7 +133,7 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
         }
         ResponseResult responseResult = null;
         try {
-            MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PULL);
+            MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
             LOG.debug("Message exchange configuration found : [{}]", exchangeConfig);
             legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             LOG.debug("Found leg [{}]", legConfiguration.getName());

@@ -5,13 +5,11 @@ import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
-import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.reliability.ReliabilityException;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Process;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
@@ -24,7 +22,6 @@ import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pulling.PullRequest;
 import eu.domibus.core.pulling.PullRequestDao;
 import eu.domibus.core.scheduler.ReprogrammableService;
@@ -93,12 +90,6 @@ public class PullMessageServiceImpl implements PullMessageService {
 
     @Autowired
     private MessagingLockDao messagingLockDao;
-
-    @Autowired
-    private PModeProvider pModeProvider;
-
-    @Autowired
-    protected MpcService mpcService;
 
     @Autowired
     private UserMessageService userMessageService;

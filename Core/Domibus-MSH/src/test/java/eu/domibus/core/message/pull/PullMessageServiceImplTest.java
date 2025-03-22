@@ -2,36 +2,27 @@ package eu.domibus.core.message.pull;
 
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.model.*;
-import eu.domibus.api.pki.SecurityProfileService;
-import eu.domibus.api.pmode.PModeException;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageService;
-import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.generator.id.MessageIdGenerator;
-import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageLogDefaultService;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pulling.PullRequestDao;
 import eu.domibus.core.scheduler.ReprogrammableService;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 import javax.jms.Queue;
 import java.sql.Timestamp;
@@ -82,19 +73,7 @@ public class PullMessageServiceImplTest {
     private MessagingLockDao messagingLockDao;
 
     @Injectable
-    private PModeProvider pModeProvider;
-
-    @Injectable
-    protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Injectable
-    private NamedParameterJdbcTemplate jdbcTemplate;
-
-    @Injectable
-    protected MpcService mpcService;
-
-    @Injectable
-    private UserMessageLogDefaultService userMessageLogDefaultService;
+    private UserMessageLogDefaultService userMessageLogService;
 
     @Injectable
     private UserMessageService userMessageService;
@@ -107,9 +86,6 @@ public class PullMessageServiceImplTest {
 
     @Injectable
     private ReprogrammableService reprogrammableService;
-
-    @Injectable
-    private SecurityProfileService securityProfileService;
 
     @Injectable
     private ErrorLogService errorLogService;
@@ -220,7 +196,6 @@ public class PullMessageServiceImplTest {
     @Test
     public void addPullMessageLock(@Injectable final UserMessage userMessage,
                                    @Injectable final UserMessageLog messageLog) throws EbMS3Exception {
-        final MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration("agreementName", "senderParty", "receiverParty", "service", "action", "leg", "mpc");
         final String partyId = "partyId";
         final String messageId = "messageId";
         final String mpc = "mpc";
@@ -235,9 +210,6 @@ public class PullMessageServiceImplTest {
 
             messageLog.getNextAttempt();
             result = null;
-
-            pModeProvider.getLegConfiguration(exchangeConfig.getLeg());
-            result = legConfiguration;
 
             updateRetryLoggingService.getMessageExpirationDate(messageLog, legConfiguration);
             result = staledDate;

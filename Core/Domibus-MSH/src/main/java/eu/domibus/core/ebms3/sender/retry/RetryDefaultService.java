@@ -8,6 +8,7 @@ import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.MessagingLock;
@@ -110,23 +111,14 @@ public class RetryDefaultService implements RetryService {
     }
 
     private LegConfiguration getLegConfiguration(UserMessage userMessage, UserMessageLog userMessageLog) {
-        String pModeKey;
-        LegConfiguration legConfiguration = null;
-        final String messageId = userMessage.getMessageId();
         try {
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, userMessageLog.getProcessingType()).getPmodeKey();
+            MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, userMessageLog.getProcessingType());
+            LOG.debug("Message exchange configuration found : [{}]", exchangeConfig);
+            return pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
         } catch (EbMS3Exception e) {
-            LOG.debug("PMode key not found for message: [{}]", messageId, e);
+            LOG.debug("PMode key not found for message: [{}]", userMessage.getMessageId(), e);
             return null;
         }
-        LOG.debug("PMode key found: [{}]", pModeKey);
-
-        try {
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-        } catch (ConfigurationException e) {
-            LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
-        }
-        return legConfiguration;
     }
 
     @Override

@@ -10,6 +10,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.MessagingLockDao;
@@ -97,6 +98,7 @@ public class RetryDefaultServiceTest {
     @Test
     public void doEnqueueMessageWithExpiredMessage(@Injectable UserMessage userMessage,
                                                    @Injectable UserMessageLog userMessageLog,
+                                                   @Injectable ProcessingType processingType,
                                                    @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         String messageId = "123";
         long messageEntityId = 123L;
@@ -119,12 +121,12 @@ public class RetryDefaultServiceTest {
             result = userMessageLog;
 
             userMessageLog.getProcessingType();
-            result = ProcessingType.PUSH;
+            result = processingType;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
-            result = "pmodekey";
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
+            result = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "leg");
 
-            pModeProvider.getLegConfiguration("pmodekey");
+            pModeProvider.getLegConfigurationByName("leg");
             result = legConfiguration;
 
             userMessage.isSourceMessage();
@@ -142,6 +144,7 @@ public class RetryDefaultServiceTest {
     @Test
     public void doEnqueueMessage(@Injectable UserMessage userMessage,
                                  @Injectable UserMessageLog userMessageLog,
+                                 @Injectable ProcessingType processingType,
                                  @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         String messageId = "123";
         long messageEntityId = 123L;
@@ -163,12 +166,12 @@ public class RetryDefaultServiceTest {
             result = userMessageLog;
 
             userMessageLog.getProcessingType();
-            result = ProcessingType.PUSH;
+            result = processingType;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
-            result = "pmodekey";
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
+            result = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "leg");
 
-            pModeProvider.getLegConfiguration("pmodekey");
+            pModeProvider.getLegConfigurationByName("leg");
             result = legConfiguration;
 
             userMessage.isSourceMessage();
