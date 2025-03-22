@@ -13,6 +13,7 @@ import eu.domibus.core.ebms3.receiver.handler.IncomingMessageHandler;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.ResponseResult;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
@@ -127,10 +128,10 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
         }
         ResponseResult responseResult = null;
         try {
-            String pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PULL).getPmodeKey();
-            LOG.debug("PMode key found : [{}]", pModeKey);
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-            LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+            MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PULL);
+            LOG.debug("Message exchange configuration found : [{}]", exchangeConfig);
+            legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
+            LOG.debug("Found leg [{}]", legConfiguration.getName());
             SOAPMessage soapMessage = getSoapMessage(messageId, legConfiguration, userMessage);
             responseResult = responseHandler.verifyResponse(request, messageId);
             isOk = responseResult.getResponseStatus();

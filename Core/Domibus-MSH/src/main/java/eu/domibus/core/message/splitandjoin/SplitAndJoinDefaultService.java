@@ -199,13 +199,12 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         final UserMessage dbUserMessage = userMessageDao.findByMessageId(userMessage.getMessageId());
         messageGroupEntity.setSourceMessage(dbUserMessage);
 
-        MessageExchangeConfiguration userMessageExchangeConfiguration;
+        MessageExchangeConfiguration exchangeConfig;
         LegConfiguration legConfiguration;
         try {
-            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
-            String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
-            LOG.debug("PMode key found : [{}]", pModeKey);
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+            exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
+            legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
+            LOG.debug("Leg found : [{}]", legConfiguration.getName());
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException("Could not get LegConfiguration", e);
         }
@@ -249,11 +248,10 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
         userMessage.setSourceMessage(true);
 
-        MessageExchangeConfiguration userMessageExchangeContext;
+        MessageExchangeConfiguration exchangeConfig;
         try {
-            userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
-            String sourcePmodeKey = userMessageExchangeContext.getPmodeKey();
-            sourceRequest.setProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, sourcePmodeKey);
+            exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
+            sourceRequest.setProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, exchangeConfig.getPmodeKey());
         } catch (EbMS3Exception | SOAPException e) {
             throw new SplitAndJoinException("Error getting the pmodeKey", e);
         }
@@ -263,13 +261,13 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         final String sourceMessageId = userMessage.getMessageId();
         messageGroupService.setSourceMessageId(sourceMessageId, groupId);
 
-        userMessageService.scheduleSourceMessageReceipt(sourceMessageId, userMessageExchangeContext.getReversePmodeKey());
+        userMessageService.scheduleSourceMessageReceipt(sourceMessageId, exchangeConfig.getReversePmodeKey());
 
         LOG.debug("Finished rejoining SourceMessage for group [{}]", groupId);
     }
 
     @Override
-    public void sendSourceMessageReceipt(String sourceMessageId, String pModeKey) {
+    public void sendSourceMessageReceipt(String sourceMessageId, MessageExchangeConfiguration exchangeConfig) {
         SOAPMessage receiptMessage;
         try {
             receiptMessage = as4ReceiptService.generateReceipt(sourceMessageId, MSHRole.RECEIVING, false);
@@ -278,7 +276,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         }
 
         try {
-            sendSignalMessage(receiptMessage, pModeKey);
+            sendSignalMessage(receiptMessage, exchangeConfig);
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException("Error sending the signal message for the source message", e);
         }
@@ -286,7 +284,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     }
 
     @Override
-    public void sendSignalError(String messageId, String ebMS3ErrorCode, String errorDetail, String pmodeKey) {
+    public void sendSignalError(String messageId, String ebMS3ErrorCode, String errorDetail, MessageExchangeConfiguration exchangeConfig) {
         final ErrorCode.EbMS3ErrorCode errorCode = ErrorCode.EbMS3ErrorCode.findErrorCodeBy(ebMS3ErrorCode);
 
         EbMS3Exception ebMS3Exception = EbMS3ExceptionBuilder.getInstance()
@@ -299,17 +297,17 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         SOAPMessage soapMessage;
         try {
             soapMessage = messageBuilder.buildSOAPFaultMessage(ebMS3Exception.getFaultInfoError());
-            sendSignalMessage(soapMessage, pmodeKey);
+            sendSignalMessage(soapMessage, exchangeConfig);
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException(ERROR_GENERATING_THE_SIGNAL_SOAPMESSAGE_FOR_SOURCE_MESSAGE + messageId + "]", e);
         }
     }
 
-    protected void sendSignalMessage(SOAPMessage soapMessage, String pModeKey) throws EbMS3Exception {
-        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-        final Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
+    protected void sendSignalMessage(SOAPMessage soapMessage, MessageExchangeConfiguration exchangeConfig) throws EbMS3Exception {
+        final LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
+        final Party receiverParty = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
 
-        SecurityProfileConfiguration securityProfileConfiguration = null;
+        SecurityProfileConfiguration securityProfileConfiguration;
         try {
             securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
         } catch (final SecurityProfileException e) {
@@ -330,7 +328,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         }
 
         try {
-            mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException("Error dispatching SourceMessage receipt", e);
         }

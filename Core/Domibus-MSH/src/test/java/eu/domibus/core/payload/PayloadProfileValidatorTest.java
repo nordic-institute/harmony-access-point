@@ -8,7 +8,6 @@ import eu.domibus.common.model.configuration.Payload;
 import eu.domibus.common.model.configuration.PayloadProfile;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.plugin.notification.BackendNotificationServiceTest;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -33,14 +32,10 @@ import static eu.domibus.messaging.MessageConstants.COMPRESSION_PROPERTY_VALUE;
 @ExtendWith(JMockitExtension.class)
 class PayloadProfileValidatorTest {
     private static final String MIME_TYPE_VALUE = "gzip";
-    private static final String PMODE_KEY = "pmodeKey";
     private static final String PART_HREF = "cid:message";
 
     @Tested
     PayloadProfileValidator payloadProfileValidator;
-
-    @Injectable
-    PModeProvider pModeProvider;
 
     UserMessage userMessage;
 
@@ -71,34 +66,23 @@ class PayloadProfileValidatorTest {
 
     @Test
     void validateCompressPartInfoUnexpectedCompressionType() {
-        new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(null);
-        }};
         PartInfo partInfo = getPartInfo(BackendNotificationServiceTest.HREF, getPartProperty("someOtherValue"));
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY)));
+                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), getLegConfiguration(null)));
     }
 
     @Test
     void validateCompressPartInfoMissingMimeType() {
-        new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(null);
-        }};
         PartInfo partInfo = getPartInfo(BackendNotificationServiceTest.HREF, getPartProperty(COMPRESSION_PROPERTY_VALUE));
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY)));
+                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), getLegConfiguration(null)));
     }
 
     @Test
     void validatePayloadProfileNotMatchingCid(@Injectable PayloadProfile payloadProfile) {
         new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(payloadProfile);
-
             Payload payload = getPayload("", "");
             payloadProfile.getPayloads();
             result = Collections.singleton(payload);
@@ -113,43 +97,32 @@ class PayloadProfileValidatorTest {
         partInfo.setPartProperties(new HashSet<>(Arrays.asList(propertyCompression, propertyMimeType)));
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY)));
+                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), getLegConfiguration(payloadProfile)));
     }
 
     @Test
     void validatePayloadProfileWithoutPayloads_null(@Injectable PayloadProfile payloadProfile) throws EbMS3Exception {
         new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(payloadProfile);
-
             payloadProfile.getPayloads();
             result = null;
         }};
 
-
-        payloadProfileValidator.validate(userMessage, new ArrayList<>(), pModeProvider.getLegConfiguration(PMODE_KEY));
+        payloadProfileValidator.validate(userMessage, new ArrayList<>(), getLegConfiguration(payloadProfile));
     }
 
     @Test
     void validatePayloadProfileWithoutPayloads_empty(@Injectable PayloadProfile payloadProfile) throws EbMS3Exception {
         new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(payloadProfile);
-
             payloadProfile.getPayloads();
             result = new HashSet<>();
         }};
 
-
-        payloadProfileValidator.validate(userMessage, new ArrayList<>(), pModeProvider.getLegConfiguration(PMODE_KEY));
+        payloadProfileValidator.validate(userMessage, new ArrayList<>(), getLegConfiguration(payloadProfile));
     }
 
     @Test
     void validatePayloadProfileNotMatchingMimeType(@Injectable PayloadProfile payloadProfile) {
         new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(payloadProfile);
-
             payloadProfile.getPayloads();
             Payload payload = getPayload("", "otherMimeType");
             result = Collections.singleton(payload);
@@ -157,7 +130,7 @@ class PayloadProfileValidatorTest {
         PartInfo partInfo = buildPartInfo();
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY)));
+                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), getLegConfiguration(payloadProfile)));
     }
 
     private LegConfiguration getLegConfiguration(PayloadProfile payloadProfile) {
@@ -187,9 +160,6 @@ class PayloadProfileValidatorTest {
     @Test
     void validatePayloadProfileRequiredLegPayloadIsMissing(@Injectable PayloadProfile payloadProfile) {
         new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(payloadProfile);
-
             payloadProfile.getPayloads();
             Payload payload = getPayload("mimeTypePayload", MIME_TYPE_VALUE);
             Payload requiredPartInfo = getPayload("requiredPayload", "");
@@ -200,15 +170,12 @@ class PayloadProfileValidatorTest {
         PartInfo partInfo = buildPartInfo();
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY)));
+                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), getLegConfiguration(payloadProfile)));
     }
 
     @Test
     void validatePayloadProfileNotRequiredLegPayloadIsMissing(@Injectable PayloadProfile payloadProfile) throws EbMS3Exception {
         new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(payloadProfile);
-
             payloadProfile.getPayloads();
             Payload payload = getPayload("mimeTypePayload", MIME_TYPE_VALUE);
             Payload requiredPartInfo = getPayload("requiredPayload", "");
@@ -218,48 +185,35 @@ class PayloadProfileValidatorTest {
         }};
         PartInfo partInfo = buildPartInfo();
 
-        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY));
+        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), getLegConfiguration(payloadProfile));
     }
 
     @Test
     void validatePayloadProfileNoPayloadIsMissing(@Injectable PayloadProfile payloadProfile) throws EbMS3Exception {
         new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(payloadProfile);
-
             payloadProfile.getPayloads();
             Payload payload = getPayload("", MIME_TYPE_VALUE);
             result = Collections.singleton(payload);
         }};
         PartInfo partInfo = buildPartInfo();
 
-        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY));
+        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), getLegConfiguration(payloadProfile));
     }
 
     @Test
     void validateCidRegex() throws EbMS3Exception {
         PayloadProfile payloadProfile = getPayloadProfile(getPayload("Regex Cid", MIME_TYPE_VALUE, "regex((cid):([A-Za-z0-9._-])*)"));
-
-        new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(payloadProfile);
-        }};
         PartInfo partInfo = buildPartInfo("cid:test");
 
-        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY));
+        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), getLegConfiguration(payloadProfile));
     }
 
     @Test
     void validateCidMimeTypeRegex() throws EbMS3Exception {
         PayloadProfile payloadProfile = getPayloadProfile(getPayload("Regex Cid", "regex(.*)", "regex((cid):([A-Za-z0-9._-])*)"));
-
-        new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(payloadProfile);
-        }};
         PartInfo partInfo = buildPartInfo("cid:test");
 
-        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY));
+        payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), getLegConfiguration(payloadProfile));
     }
 
     private PayloadProfile getPayloadProfile(Payload... payloads) {
@@ -271,9 +225,6 @@ class PayloadProfileValidatorTest {
     @Test
     void invalidateCidRegex(@Injectable PayloadProfile payloadProfile) {
         new Expectations() {{
-            pModeProvider.getLegConfiguration(PMODE_KEY);
-            result = getLegConfiguration(payloadProfile);
-
             payloadProfile.getPayloads();
             Payload payload = getPayload("", MIME_TYPE_VALUE, "(noMatch):([A-Za-z0-9._-])*");
             result = Collections.singleton(payload);
@@ -281,7 +232,7 @@ class PayloadProfileValidatorTest {
         PartInfo partInfo = buildPartInfo("cid:test");
 
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), pModeProvider.getLegConfiguration(PMODE_KEY)));
+                () -> payloadProfileValidator.validate(userMessage, Collections.singletonList(partInfo), getLegConfiguration(payloadProfile)));
     }
 
     private Payload getPayload(String name, String mimeType) {

@@ -8,6 +8,7 @@ import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorCode;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.multitenancy.DomibusDomainException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -111,7 +112,7 @@ public class SplitAndJoinListener implements MessageListener {
 
                 final String pModeKey = message.getStringProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
 
-                splitAndJoinService.sendSourceMessageReceipt(sourceMessageId, pModeKey);
+                splitAndJoinService.sendSourceMessageReceipt(sourceMessageId, MessageExchangeConfiguration.fromPmodeKey(pModeKey));
             } else if (StringUtils.equals(messageType, UserMessageService.COMMAND_SPLIT_AND_JOIN_SEND_FAILED)) {
                 final String groupId = message.getStringProperty(UserMessageService.MSG_GROUP_ID);
                 //for SplitAndJoin the groupId is identical with the SourceMessage id
@@ -130,7 +131,7 @@ public class SplitAndJoinListener implements MessageListener {
                 final String ebms3ErrorDetail = message.getStringProperty(UserMessageService.MSG_EBMS3_ERROR_DETAIL);
                 final String pModeKey = message.getStringProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
 
-                splitAndJoinService.sendSignalError(messageId, ebms3ErrorCode, ebms3ErrorDetail, pModeKey);
+                splitAndJoinService.sendSignalError(messageId, ebms3ErrorCode, ebms3ErrorDetail, MessageExchangeConfiguration.fromPmodeKey(pModeKey));
             } else if (StringUtils.equals(messageType, UserMessageService.COMMAND_SPLIT_AND_JOIN_RECEIVE_FAILED)) {
                 final String groupId = message.getStringProperty(UserMessageService.MSG_GROUP_ID);
                 final String messageId = message.getStringProperty(UserMessageService.MSG_SOURCE_MESSAGE_ID);

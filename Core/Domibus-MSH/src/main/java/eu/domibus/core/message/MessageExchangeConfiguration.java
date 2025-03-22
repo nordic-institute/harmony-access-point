@@ -119,7 +119,6 @@ public class MessageExchangeConfiguration {
                 ", mpc='" + mpc + '\'' +
                 ", leg='" + leg + '\'' +
                 ", pmodeKey='" + pmodeKey + '\'' +
-                ", reversePmodeKey='" + reversePmodeKey + '\'' +
                 '}';
     }
 
