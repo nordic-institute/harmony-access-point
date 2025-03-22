@@ -40,11 +40,12 @@ import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
+import javax.activation.DataHandler;
+import javax.mail.util.ByteArrayDataSource;
 import javax.xml.soap.SOAPMessage;
 import java.io.*;
 import java.math.BigInteger;
@@ -53,6 +54,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ATTACHMENT_TEMP_STORAGE_LOCATION;
 import static eu.domibus.core.message.splitandjoin.SplitAndJoinDefaultService.ERROR_GENERATING_THE_SIGNAL_SOAPMESSAGE_FOR_SOURCE_MESSAGE;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -163,19 +165,16 @@ public class SplitAndJoinDefaultServiceTest {
     Path tempDir;
 
 
-    @SuppressWarnings("unused")
     @Test
-    @Disabled
-    void createUserFragmentsFromSourceFile(@Injectable SOAPMessage sourceMessageRequest,
-                                           @Injectable UserMessage userMessage,
-                                           @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration,
-                                           @Injectable LegConfiguration legConfiguration,
-                                           @Mocked File fileBase) throws EbMS3Exception, IOException {
+    public void createUserFragmentsFromSourceFile(@Injectable SOAPMessage sourceMessageRequest,
+                                                  @Injectable UserMessage userMessage,
+                                                  @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration,
+                                                  @Injectable LegConfiguration legConfiguration,
+                                                  @Mocked File fileBase) throws EbMS3Exception, IOException {
         String sourceMessageFileName = "invoice.pdf";
         long sourceMessageFileLength = 23L;
         String contentTypeString = "application/pdf";
         boolean compression = false;
-        String pModeKey = "mykey";
         String sourceMessageId = "123";
 
 
@@ -201,10 +200,10 @@ public class SplitAndJoinDefaultServiceTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = userMessageExchangeConfiguration;
 
-            userMessageExchangeConfiguration.getPmodeKey();
-            result = pModeKey;
+            userMessageExchangeConfiguration.getLeg();
+            result = "leg";
 
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfigurationByName("leg");
             result = legConfiguration;
 
 
@@ -280,7 +279,6 @@ public class SplitAndJoinDefaultServiceTest {
                               @Injectable MessageGroupEntity messageGroupEntity) {
         String sourceMessageId = "123";
         String contentType = "application/xml";
-
 
         new Expectations(splitAndJoinDefaultService) {{
             messageGroupDao.findByGroupIdWithMessageHeader(sourceMessageId);
@@ -381,18 +379,24 @@ public class SplitAndJoinDefaultServiceTest {
     }
 
     @Test
-    @Disabled
     public void rejoinMessageFragments(@Injectable MessageGroupEntity messageGroupEntity,
-                                @Mocked UserMessage userMessage1,
-                                @Injectable PartInfo partInfo) {
+                                       @Mocked UserMessage userMessage1,
+                                       @Injectable PartInfo partInfo) throws IOException {
         String groupId = "123";
         String fileName = "invoice.pdf";
+        String tempFilePath = tempDir.resolve("sj-" + UUID.randomUUID()).toString();
 
         List<UserMessage> userMessageFragments = Collections.singletonList(userMessage1);
 
         List<PartInfo> partInfoList = Collections.singletonList(partInfo);
 
         new Expectations(splitAndJoinDefaultService) {{
+            domibusPropertyProvider.getProperty(DOMIBUS_ATTACHMENT_TEMP_STORAGE_LOCATION);
+            result = tempDir.toString();
+
+            splitAndJoinDefaultService.generateSourceFileName(anyString);
+            result = tempFilePath;
+
             messageGroupDao.findByGroupId(groupId);
             result = messageGroupEntity;
 
@@ -402,6 +406,9 @@ public class SplitAndJoinDefaultServiceTest {
             partInfo.getFileName();
             result = fileName;
 
+            partInfo.getPayloadDatahandler();
+            result = createDataHandler("abcd");
+
             userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
             result = userMessageFragments;
 
@@ -410,22 +417,22 @@ public class SplitAndJoinDefaultServiceTest {
 
             partInfoDao.findPartInfoByUserMessageEntityId(ENTITY_ID);
             result = partInfoList;
-
-            partInfo.getFileName();
-            result = "fileName";
-
-//            splitAndJoinDefaultService.mergeSourceFile((List<File>) any, messageGroupEntity);
         }};
 
         splitAndJoinDefaultService.rejoinMessageFragments(groupId);
 
         new Verifications() {{
-            List<File> fragmentFilesInOrder;
+            List<DataHandler> dataHandlers;
 
-//            splitAndJoinDefaultService.mergeSourceFile(fragmentFilesInOrder = withCapture(), messageGroupEntity);
+            splitAndJoinDefaultService.mergeFiles(dataHandlers = withCapture(), withCapture());
 
-//            Assertions.assertEquals(1, fragmentFilesInOrder.size());
+            Assertions.assertEquals(1, dataHandlers.size());
+            Assertions.assertEquals("abcd", FileUtils.readFileToString(new File(tempFilePath)));
         }};
+    }
+
+    private DataHandler createDataHandler(String content) {
+        return new DataHandler(new ByteArrayDataSource(content.getBytes(Charset.defaultCharset()), "text/plain"));
     }
 
     @Test
@@ -693,10 +700,10 @@ public class SplitAndJoinDefaultServiceTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = userMessageExchangeContext;
 
-            userMessageExchangeContext.getPmodeKey();
-            result = pmodeKey;
+            userMessageExchangeContext.getLeg();
+            result = "leg";
 
-            pModeProvider.getLegConfiguration(pmodeKey);
+            pModeProvider.getLegConfigurationByName("leg");
             result = legConfiguration;
 
             legConfiguration.getSplitting().getJoinInterval();
@@ -1030,34 +1037,6 @@ public class SplitAndJoinDefaultServiceTest {
         }};
 
         Assertions.assertNotNull(splitAndJoinDefaultService.getUserMessage(sourceMessageFileName, contentTypeString));
-    }
-
-
-    @SuppressWarnings("AccessStaticViaInstance")
-    @Test
-    @Disabled
-    public void mergeFilesTest(@Mocked File file1,
-                        @Mocked File file2,
-                        @Injectable OutputStream mergingStream,
-                        @Injectable Files files,
-                        @Injectable Path path) throws IOException {
-        List<File> filesList = new ArrayList<>();
-        filesList.add(file1);
-        filesList.add(file2);
-        new Expectations(splitAndJoinDefaultService) {
-            {
-                file1.toPath();
-                result = path;
-            }
-        };
-//        splitAndJoinDefaultService.mergeFiles(filesList, mergingStream);
-        new Verifications() {{
-            files.copy(path, mergingStream);
-            times = 2;
-            mergingStream.flush();
-            times = 2;
-        }};
-
     }
 
 

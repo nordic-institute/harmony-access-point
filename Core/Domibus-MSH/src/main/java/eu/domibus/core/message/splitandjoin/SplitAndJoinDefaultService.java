@@ -517,9 +517,8 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     protected boolean isGroupExpired(final UserMessage userMessage, String groupId) {
         LegConfiguration legConfiguration;
         try {
-            MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
-            String sourcePmodeKey = userMessageExchangeContext.getPmodeKey();
-            legConfiguration = pModeProvider.getLegConfiguration(sourcePmodeKey);
+            MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
+            legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException("Error getting the pmodeKey", e);
         }
