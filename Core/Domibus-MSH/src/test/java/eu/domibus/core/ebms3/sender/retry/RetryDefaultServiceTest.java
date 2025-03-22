@@ -1,21 +1,19 @@
 
 package eu.domibus.core.ebms3.sender.retry;
 
-import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JmsMessage;
+import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.pull.MessagingLockDao;
 import eu.domibus.core.message.pull.PullMessageService;
-import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.messaging.MessageConstants;
 import mockit.*;
@@ -23,7 +21,6 @@ import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.jms.Queue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -49,19 +46,10 @@ public class RetryDefaultServiceTest {
     private RetryDefaultService retryService;
 
     @Injectable
-    private BackendNotificationService backendNotificationService;
-
-    @Injectable
     TsidUtil tsidUtil;
 
     @Injectable
     protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Injectable
-    private Queue sendMessageQueue;
-
-    @Injectable
-    private Queue sendLargeMessageQueue;
 
     @Injectable
     UserMessageDefaultService userMessageService;
@@ -70,16 +58,7 @@ public class RetryDefaultServiceTest {
     private UserMessageLogDao userMessageLogDao;
 
     @Injectable
-    private UserMessageDao userMessageDao;
-
-    @Injectable
     private PullMessageService pullMessageService;
-
-    @Injectable
-    private JMSManager jmsManager;
-
-    @Injectable
-    private UserMessageRawEnvelopeDao rawEnvelopeLogDao;
 
     @Injectable
     private MessagingLockDao messagingLockDao;
@@ -129,9 +108,6 @@ public class RetryDefaultServiceTest {
 
             userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
-//
-//            updateRetryLoggingService.getLegConfiguration(userMessage);
-//            result = legConfiguration;
 
             updateRetryLoggingService.failIfInvalidConfig(userMessage, legConfiguration);
             result = false;
@@ -139,9 +115,20 @@ public class RetryDefaultServiceTest {
             updateRetryLoggingService.failIfExpired(userMessage, legConfiguration);
             result = true;
 
+            userMessageLogDao.findByEntityId(messageEntityId);
+            result = userMessageLog;
+
+            userMessageLog.getProcessingType();
+            result = ProcessingType.PUSH;
+
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
+            result = "pmodekey";
+
+            pModeProvider.getLegConfiguration("pmodekey");
+            result = legConfiguration;
+
             userMessage.isSourceMessage();
             result = false;
-
         }};
 
         retryService.doEnqueueMessage(messageEntityId);
@@ -165,9 +152,6 @@ public class RetryDefaultServiceTest {
 
             userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
-//
-//            updateRetryLoggingService.getLegConfiguration(userMessage);
-//            result = legConfiguration;
 
             updateRetryLoggingService.failIfInvalidConfig(userMessage, legConfiguration);
             result = false;
@@ -177,6 +161,15 @@ public class RetryDefaultServiceTest {
 
             userMessageLogDao.findByEntityId(messageEntityId);
             result = userMessageLog;
+
+            userMessageLog.getProcessingType();
+            result = ProcessingType.PUSH;
+
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
+            result = "pmodekey";
+
+            pModeProvider.getLegConfiguration("pmodekey");
+            result = legConfiguration;
 
             userMessage.isSourceMessage();
             result = false;
