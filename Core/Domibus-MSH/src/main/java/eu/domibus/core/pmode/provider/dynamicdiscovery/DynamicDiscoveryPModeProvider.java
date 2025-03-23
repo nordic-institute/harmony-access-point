@@ -34,6 +34,7 @@ import eu.domibus.api.model.ProcessingType;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -241,26 +242,18 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         //get the party name eg red_gw
         final String partyToNameValue = userMessageExchangeContext.getReceiverParty();
-        String pModeKey = userMessageExchangeContext.getPmodeKey();
-        LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
+        LegConfiguration legConfiguration = getLegConfigurationByName(userMessageExchangeContext.getLeg());
 
-        SecurityProfileConfiguration securityProfileConfiguration = null;
+        SecurityProfileConfiguration securityProfileConfiguration;
         try {
             securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
-        } catch (final SecurityProfileException e) {
+            Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+        } catch (final SecurityProfileException | NullPointerException e) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("No security configuration found")
                     .mshRole(MSHRole.SENDING)
                     .cause(e)
-                    .build();
-        }
-
-        if (securityProfileConfiguration == null) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("No security configuration found")
-                    .mshRole(MSHRole.SENDING)
                     .build();
         }
 
@@ -532,15 +525,15 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                                                 Map<String, X509Certificate> allCertificates) throws EbMS3Exception {
         //it is important to call the findUserMessageExchangeContext from the super class so that we avoid recursion(endless loop)
         final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH /* TODO: EDELIVERY-12876 */, null /* securityProfile */, false /* beforeDynamicDiscovery */);
-        String pModeKey = userMessageExchangeContext.getPmodeKey();
-        LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
-        LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+        LegConfiguration legConfiguration = getLegConfigurationByName(userMessageExchangeContext.getLeg());
+        LOG.debug("Found leg [{}] for message exchange configuration [{}]", legConfiguration.getName(), userMessageExchangeContext);
 
 
-        SecurityProfileConfiguration securityProfileConfiguration = null;
+        SecurityProfileConfiguration securityProfileConfiguration;
         try {
             securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
-        } catch (final SecurityProfileException e) {
+            Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+        } catch (final SecurityProfileException | NullPointerException e) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("No security configuration found")

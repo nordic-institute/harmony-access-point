@@ -9,6 +9,7 @@ import eu.domibus.api.model.UserMessage;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
@@ -61,15 +62,16 @@ public class MessageSenderErrorHandler implements ErrorHandler {
         attempt.setStatus(MessageAttemptStatus.ERROR);
         attempt.setError(t.getMessage());
 
-        final String pModeKey;
+
+        final LegConfiguration legConfiguration;
         try {
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
+            MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
         } catch (final EbMS3Exception e) {
             LOG.error("Could not get the pMode key for message " + messageId, e);
             return;
         }
 
-        LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
         LOG.warn("Updating the retry logging for message [{}]", messageId);
         try {
             updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, attempt);

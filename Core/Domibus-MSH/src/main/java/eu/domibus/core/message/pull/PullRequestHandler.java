@@ -30,6 +30,7 @@ import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityMatcher;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.lang3.Validate;
 import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -129,23 +130,16 @@ public class PullRequestHandler {
                 }
                 LOG.info("Initiator is [{}]", initiatorPartyName);
 
-                SecurityProfileConfiguration securityProfileConfiguration = null;
+                SecurityProfileConfiguration securityProfileConfiguration;
                 try {
                     securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), leg.getSecurity().getSecurityProfile());
-                } catch (final SecurityProfileException e) {
+                    Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+                } catch (final SecurityProfileException | NullPointerException e) {
                     throw EbMS3ExceptionBuilder.getInstance()
                             .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                             .message("No security configuration found")
                             .mshRole(MSHRole.SENDING)
                             .cause(e)
-                            .build();
-                }
-
-                if (securityProfileConfiguration == null) {
-                    throw EbMS3ExceptionBuilder.getInstance()
-                            .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                            .message("No security configuration found")
-                            .mshRole(MSHRole.SENDING)
                             .build();
                 }
 

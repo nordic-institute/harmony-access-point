@@ -36,6 +36,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.BooleanUtils;
+import org.apache.commons.lang3.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -142,6 +143,7 @@ public class PullMessageSender {
         try {
             final String mpcQualifiedName = map.getStringProperty(PullContext.MPC);
             final String pModeKey = map.getStringProperty(PullContext.PMODE_KEY);
+            final MessageExchangeConfiguration exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pModeKey);
             pullRequestId = map.getStringProperty(PullContext.PULL_REQUEST_ID);
             notifyBusinessOnError = Boolean.valueOf(map.getStringProperty(PullContext.NOTIFY_BUSINNES_ON_ERROR));
             Ebms3SignalMessage signalMessage = new Ebms3SignalMessage();
@@ -150,31 +152,24 @@ public class PullMessageSender {
             signalMessage.setPullRequest(pullRequest);
             LOG.debug("Sending pull request with mpc:[{}]", mpcQualifiedName);
 
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+            legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             mpcName = legConfiguration.getDefaultMpc().getName();
-            Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
+            Party receiverParty = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
             LOG.trace("Build soap message");
 
             SOAPMessage soapMessage = messageBuilder.buildSOAPMessage(signalMessage, null);
             LOG.trace("Send soap message");
 
-            SecurityProfileConfiguration securityProfileConfiguration = null;
+            SecurityProfileConfiguration securityProfileConfiguration;
             try {
                 securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
-            } catch (final SecurityProfileException e) {
+                Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+            } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                         .message("No security configuration found")
                         .mshRole(MSHRole.RECEIVING)
                         .cause(e)
-                        .build();
-            }
-
-            if (securityProfileConfiguration == null) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("No security configuration found")
-                        .mshRole(MSHRole.RECEIVING)
                         .build();
             }
 

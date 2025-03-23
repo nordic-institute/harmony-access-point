@@ -80,7 +80,6 @@ class MessageSubmitterImplTest {
     private static final String ACTION = "TC2Leg1";
     private static final String LEG = "pushTestcase1tc2Action";
 
-    private final String pModeKey = new MessageExchangeConfiguration(AGREEMENT, GREEN, RED, SERVICE, ACTION, LEG).getPmodeKey();
 
     @Tested
     private MessageSubmitterImpl messageSubmitterImpl;
@@ -92,34 +91,10 @@ class MessageSubmitterImplTest {
     private PModeDefaultService pModeDefaultService;
 
     @Injectable
-    private UserMessageDefaultService userMessageDefaultService;
-
-    @Injectable
-    private UserMessageServiceHelper userMessageServiceHelper;
-
-    @Injectable
-    private JMSManager jmsManager;
-
-    @Injectable
     private AuthUtils authUtils;
 
     @Injectable
-    private LegConfiguration legConfiguration;
-
-    @Injectable
-    private SplitAndJoinService splitAndJoinService;
-
-    @Injectable
-    private MessagePropertyValidator messagePropertyValidator;
-
-    @Injectable
-    private Queue sendMessageQueue;
-
-    @Injectable
     private MessageExchangeService messageExchangeService;
-
-    @Injectable
-    private CompressionService compressionService;
 
     @Injectable
     private SubmissionAS4Transformer transformer;
@@ -134,9 +109,6 @@ class MessageSubmitterImplTest {
     private UserMessageLogDefaultService userMessageLogService;
 
     @Injectable
-    private SignalMessageLogDao signalMessageLogDao;
-
-    @Injectable
     private ErrorLogService errorLogService;
 
     @Injectable
@@ -146,25 +118,10 @@ class MessageSubmitterImplTest {
     private MessageIdGenerator messageIdGenerator;
 
     @Injectable
-    private PayloadProfileValidator payloadProfileValidator;
-
-    @Injectable
-    private PropertyProfileValidator propertyProfileValidator;
-
-    @Injectable
     private BackendMessageValidator backendMessageValidator;
 
     @Injectable
-    private PullMessageService pullMessageService;
-
-    @Injectable
     private UserMessageDefaultService userMessageService;
-
-    @Injectable
-    private UserMessageDao userMessageDao;
-
-    @Injectable
-    private PartInfoDao partInfoDao;
 
     @Injectable
     private MessageFragmentDao messageFragmentDao;
@@ -173,25 +130,13 @@ class MessageSubmitterImplTest {
     private MpcDictionaryService mpcDictionaryService;
 
     @Injectable
-    private MshRoleDao mshRoleDao;
-
-    @Injectable
     private PartInfoService partInfoService;
-
-    @Injectable
-    protected UserMessageHandlerServiceImpl userMessageHandlerService;
 
     @Injectable
     protected UserMessageValidatorSpiService userMessageValidatorSpiService;
 
     @Injectable
     protected UserMessageSecurityService userMessageSecurityService;
-
-    @Injectable
-    protected ApplicationEventPublisher applicationEventPublisher;
-
-    @Injectable
-    protected SplitAndJoinHelper splitAndJoinHelper;
 
     @Injectable
     protected SplitAndJoinConfigurationService splitAndJoinConfigurationService;
@@ -292,7 +237,7 @@ class MessageSubmitterImplTest {
 
     @Test
     void testSubmitMessageStoreNOk(@Injectable final Submission messageData,
-                                   @Injectable PartInfo partInfo) throws Exception {
+                                   @Injectable LegConfiguration legConfiguration) throws Exception {
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
             result = true;

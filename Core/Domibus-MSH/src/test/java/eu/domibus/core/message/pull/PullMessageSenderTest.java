@@ -91,8 +91,10 @@ class PullMessageSenderTest {
     @Injectable
     protected UserMessagePayloadService userMessagePayloadService;
 
+    MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("agreementName", "senderParty", "receiverParty", "service", "action", "leg");
+
     @Test
-    void processPullRequestClearCustomKeys(@Injectable Message map) {
+    void processPullRequestClearCustomKeys(@Injectable Message map) throws JMSException {
         String domibusKey = MDC_PROPERTY_PREFIX + "some_key";
         String otherKey = "some_key";
         MDC.put(domibusKey, "val1");
@@ -101,6 +103,9 @@ class PullMessageSenderTest {
         new Expectations() {{
             domibusStatusService.isNotReady();
             result = false;
+
+            map.getStringProperty(PullContext.PMODE_KEY);
+            result = messageExchangeConfiguration.getPmodeKey();
         }};
 
         pullMessageSender.processPullRequest(map);
@@ -125,15 +130,14 @@ class PullMessageSenderTest {
             map.getStringProperty(PullContext.MPC);
             result = mpcQualifiedName;
             map.getStringProperty(PullContext.PMODE_KEY);
-            String pModeKey = "pModeKey";
-            result = pModeKey;
+            result = messageExchangeConfiguration.getPmodeKey();
             map.getStringProperty(PullContext.PULL_REQUEST_ID);
             result = pullRequestId;
             map.getStringProperty(PullContext.NOTIFY_BUSINNES_ON_ERROR);
             String notifyBusinessOnError = "false";
             result = notifyBusinessOnError;
 
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfigurationByName("leg");
             LegConfiguration legConfiguration = new LegConfiguration();
             legConfiguration.setDefaultMpc(new Mpc());
             legConfiguration.getDefaultMpc().setName(mpcQualifiedName);
@@ -141,7 +145,7 @@ class PullMessageSenderTest {
             result = legConfiguration;
 
             Party receiverParty = new Party();
-            pModeProvider.getReceiverParty(pModeKey);
+            pModeProvider.getPartyByName("receiverParty");
             result = receiverParty;
         }};
 

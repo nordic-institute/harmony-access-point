@@ -8,6 +8,7 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
@@ -28,7 +29,6 @@ public class MessageSenderErrorHandlerTest {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageSenderErrorHandlerTest.class);
 
     public static final String MESSAGE_ID = "MESSAGE_ID";
-    public static final String PMODE_KEY = "PMODE_KEY";
 
     @Tested
     private MessageSenderErrorHandler messageSenderErrorHandler;
@@ -43,13 +43,13 @@ public class MessageSenderErrorHandlerTest {
     private UpdateRetryLoggingService updateRetryLoggingService;
 
     @Mocked
-    private Messaging messaging;
-
-    @Mocked
     LegConfiguration legConfiguration;
 
     @Mocked
     UserMessage userMessage;
+
+    @Mocked
+    MessageExchangeConfiguration messageExchangeConfiguration;
 
     @Test
     public void verifyHandler() throws EbMS3Exception {
@@ -58,10 +58,13 @@ public class MessageSenderErrorHandlerTest {
             userMessageDao.findByMessageId(anyString, MSHRole.SENDING);
             result = userMessage;
 
-            pModeProvider.findUserMessageExchangeContext((UserMessage)any, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
-            result = PMODE_KEY;
+            pModeProvider.findUserMessageExchangeContext((UserMessage)any, MSHRole.SENDING, ProcessingType.PUSH);
+            result = messageExchangeConfiguration;
 
-            pModeProvider.getLegConfiguration(PMODE_KEY);
+            messageExchangeConfiguration.getLeg();
+            result = "legName";
+
+            pModeProvider.getLegConfigurationByName(messageExchangeConfiguration.getLeg());
             result = legConfiguration;
 
             updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, (MessageAttempt)any);

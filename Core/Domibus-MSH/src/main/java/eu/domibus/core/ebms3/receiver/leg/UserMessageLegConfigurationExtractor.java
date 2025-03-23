@@ -37,12 +37,12 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
 
     @Override
     public LegConfiguration extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
-        final String pModeKey = getPModeKey(securityProfile);
-        setUpMessage(pModeKey);
-        return this.pModeProvider.getLegConfiguration(pModeKey);
+        final MessageExchangeConfiguration exchangeConfig = getMessageExchangeConfiguration(securityProfile);
+        setUpMessage(exchangeConfig.getPmodeKey());
+        return this.pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
     }
 
-    protected String getPModeKey(SecurityProfile securityProfile) throws EbMS3Exception {
+    protected MessageExchangeConfiguration getMessageExchangeConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
         message.put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.USER_MESSAGE);
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
         //TODO: EDELIVERY-13848: update DynamicDiscoveryPModeProvider.findUserMessageExchangeContext() to implement the method containing the SecurityProfile parameter as well
@@ -52,8 +52,7 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
 
         // FIXME: This does not work for signalmessages,
         // but if this was a signalMessage we would not be here (in this LegConfigurationExtractor) anyway
-        final MessageExchangeConfiguration userMessageExchangeContext = this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, processingType, securityProfile);
-        return userMessageExchangeContext.getPmodeKey();
+        return this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, processingType, securityProfile);
     }
 
     @Override

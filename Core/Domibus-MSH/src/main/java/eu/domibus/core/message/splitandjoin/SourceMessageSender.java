@@ -118,20 +118,13 @@ public class SourceMessageSender implements MessageSender {
             SecurityProfileConfiguration securityProfileConfiguration;
             try {
                 securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
-            } catch (final SecurityProfileException e) {
+                Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+            } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                         .message("No security configuration found")
                         .mshRole(MSHRole.SENDING)
                         .cause(e)
-                        .build();
-            }
-
-            if (securityProfileConfiguration == null) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("No security configuration found")
-                        .mshRole(MSHRole.SENDING)
                         .build();
             }
 

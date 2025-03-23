@@ -46,6 +46,7 @@ import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Validate;
 import org.apache.cxf.attachment.AttachmentDeserializer;
 import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.message.Message;
@@ -310,20 +311,13 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         SecurityProfileConfiguration securityProfileConfiguration;
         try {
             securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
-        } catch (final SecurityProfileException e) {
+            Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+        } catch (final SecurityProfileException | NullPointerException e) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("No security configuration found")
                     .mshRole(MSHRole.SENDING)
                     .cause(e)
-                    .build();
-        }
-
-        if (securityProfileConfiguration == null) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("No security configuration found")
-                    .mshRole(MSHRole.SENDING)
                     .build();
         }
 
