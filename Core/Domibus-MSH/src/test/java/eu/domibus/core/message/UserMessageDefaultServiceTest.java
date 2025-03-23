@@ -82,12 +82,6 @@ public class UserMessageDefaultServiceTest {
     private Queue sendPullReceiptQueue;
 
     @Injectable
-    private Queue retentionMessageQueue;
-
-    @Injectable
-    private UserMessageLogDao userMessageLogDao;
-
-    @Injectable
     private SignalMessageLogDao signalMessageLogDao;
 
     @Injectable
@@ -115,30 +109,6 @@ public class UserMessageDefaultServiceTest {
     DomibusCoreMapper coreMapper;
 
     @Injectable
-    PModeService pModeService;
-
-    @Injectable
-    PModeServiceHelper pModeServiceHelper;
-
-    @Injectable
-    MessageExchangeService messageExchangeService;
-
-    @Injectable
-    DomainContextProvider domainContextProvider;
-
-    @Injectable
-    private PullMessageService pullMessageService;
-
-    @Injectable
-    MessageGroupDao messageGroupDao;
-
-    @Injectable
-    UserMessageFactory userMessageFactory;
-
-    @Injectable
-    PModeProvider pModeProvider;
-
-    @Injectable
     MessageConverterService messageConverterService;
 
     @Injectable
@@ -157,18 +127,6 @@ public class UserMessageDefaultServiceTest {
     private PlatformTransactionManager transactionManager;
 
     @Injectable
-    private MessageAttemptDao messageAttemptDao;
-
-    @Injectable
-    private ErrorLogService errorLogService;
-
-    @Injectable
-    private MessagePropertyDao propertyDao;
-
-    @Injectable
-    private MessageAcknowledgementDao messageAcknowledgementDao;
-
-    @Injectable
     NonRepudiationService nonRepudiationService;
 
     @Injectable
@@ -178,31 +136,7 @@ public class UserMessageDefaultServiceTest {
     MessageCoreMapper messageCoreMapper;
 
     @Injectable
-    PartInfoDao partInfoDao;
-
-    @Injectable
-    MessagePropertyDao messagePropertyDao;
-
-    @Injectable
     private ReprogrammableService reprogrammableService;
-
-    @Injectable
-    private SignalMessageRawEnvelopeDao signalMessageRawEnvelopeDao;
-
-    @Injectable
-    private UserMessageRawEnvelopeDao userMessageRawEnvelopeDao;
-
-    @Injectable
-    private ReceiptDao receiptDao;
-
-    @Injectable
-    UserMessageDefaultRestoreService userMessageDefaultRestoreService;
-
-    @Injectable
-    EntityManager em;
-
-    @Injectable
-    private MessagesLogService messagesLogService;
 
     @Injectable
     private FileServiceUtil fileServiceUtil;
