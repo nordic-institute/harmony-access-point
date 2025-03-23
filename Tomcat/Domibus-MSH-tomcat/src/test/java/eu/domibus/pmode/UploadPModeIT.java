@@ -54,9 +54,9 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
     public static final String SCHEMAS_DIR = "schemas/";
     public static final String DOMIBUS_PMODE_XSD = "domibus-pmode.xsd";
 
-    private static final String BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY
+    private static final MessageExchangeConfiguration BLUE_2_RED_SERVICE1_ACTION1
         = new MessageExchangeConfiguration("agreement1110", "blue_gw", "red_gw",
-            "testService1", "tc1Action", "pushTestcase1tc1Action").getPmodeKey();
+            "testService1", "tc1Action", "pushTestcase1tc1Action");
 
 
     private static final String PREFIX_MPC_URI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/";
@@ -137,9 +137,9 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
         pModeProvider.refresh();
 
         // Starts to check that the content of the XML file has actually been saved!
-        Party receiverParty = pModeProvider.getReceiverParty(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        Party receiverParty = pModeProvider.getPartyByName(BLUE_2_RED_SERVICE1_ACTION1.getReceiverParty());
         Validate.notNull(receiverParty, "Responder party was not found");
-        Party senderParty = pModeProvider.getSenderParty(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        Party senderParty = pModeProvider.getPartyByName(BLUE_2_RED_SERVICE1_ACTION1.getSenderParty());
         Validate.notNull(senderParty, "Initiator party was not found");
         List<String> parties = new ArrayList<>();
         parties.add(receiverParty.getName());
@@ -153,29 +153,29 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
         }
         assertTrue(partyFound);
 
-        Action savedAction = pModeProvider.getAction(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        String savedActionName = BLUE_2_RED_SERVICE1_ACTION1.getAction();
         boolean actionFound = false;
         Iterator<Action> actionIterator = configuration.getBusinessProcesses().getActions().iterator();
         while (!actionFound && actionIterator.hasNext()) {
             Action action = actionIterator.next();
-            if (action.getName().equals(savedAction.getName())) {
+            if (action.getName().equals(savedActionName)) {
                 actionFound = true;
             }
         }
         assertTrue(actionFound);
 
-        Service savedService = pModeProvider.getService(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        String savedServiceName = BLUE_2_RED_SERVICE1_ACTION1.getService();
         boolean serviceFound = false;
         Iterator<Service> serviceIterator = configuration.getBusinessProcesses().getServices().iterator();
         while (!serviceFound && serviceIterator.hasNext()) {
             Service service = serviceIterator.next();
-            if (service.getName().equals(savedService.getName())) {
+            if (service.getName().equals(savedServiceName)) {
                 serviceFound = true;
             }
         }
         assertTrue(serviceFound);
 
-        LegConfiguration savedLegConf = pModeProvider.getLegConfiguration(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        LegConfiguration savedLegConf = pModeProvider.getLegConfigurationByName(BLUE_2_RED_SERVICE1_ACTION1.getLeg());
         boolean legConfFound = false;
         Iterator<LegConfiguration> legConfIterator = configuration.getBusinessProcesses().getLegConfigurations().iterator();
         while (!legConfFound && legConfIterator.hasNext()) {
@@ -186,12 +186,12 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
         }
         assertTrue(legConfFound);
 
-        Agreement savedAgreement = pModeProvider.getAgreement(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        String savedAgreementName = BLUE_2_RED_SERVICE1_ACTION1.getAgreementName();
         boolean agreementFound = false;
         Iterator<Agreement> agreementIterator = configuration.getBusinessProcesses().getAgreements().iterator();
         while (!agreementFound && agreementIterator.hasNext()) {
             Agreement agreement = agreementIterator.next();
-            if (agreement.getName().equals(savedAgreement.getName())) {
+            if (agreement.getName().equals(savedAgreementName)) {
                 agreementFound = true;
             }
         }
