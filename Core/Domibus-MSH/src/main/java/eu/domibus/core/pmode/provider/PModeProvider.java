@@ -371,7 +371,7 @@ public abstract class PModeProvider {
             }
 
             MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, service, action, leg, mpcValue);
-            LOG.debug("Found pmodeKey [{}] for message [{}]", exchangeConfig.getPmodeKey(), userMessage);
+            LOG.debug("Found message exchange configuration [{}] for message [{}]", exchangeConfig, userMessage);
             return exchangeConfig;
         } catch (EbMS3Exception e) {
             e.setRefToMessageId(messageId);
@@ -609,27 +609,7 @@ public abstract class PModeProvider {
 
     public abstract Party getPartyByIdentifier(String partyIdentifier);
 
-    public abstract Party getSenderParty(String pModeKey);
-
-    public abstract Party getReceiverParty(String pModeKey);
-
     public abstract Party getPartyByName(String partyName);
-
-    public abstract Service getService(String pModeKey);
-
-    public abstract Action getAction(String pModeKey);
-
-    public abstract Agreement getAgreement(String pModeKey);
-
-    /**
-     * Retrieves the LegConfiguration for a PModeKey. When in the PMode, multiple Legs that have the same configuration but different Security Profiles
-     * are defined it will return
-     * the LegConfiguration containing the Security Profile with the highest priority set by the domibus.security.profile.order property
-     *
-     * @param pModeKey the PModeKey used to identify the process
-     * @return the determined Leg configuration
-     */
-    public abstract LegConfiguration getLegConfiguration(String pModeKey);
 
     public abstract LegConfiguration getLegConfigurationByName(String legName);
 

@@ -99,7 +99,7 @@ public class DomainSecurityProfileProvider {
     }
 
     /**
-     * Returns a list of Security Profiles in the priority order specified by the domibus.security.profile.order property
+     * Returns a list of Security Profiles in the priority order specified by the domibus.security.profile.<profilename>.order property
      *
      * @return a list of ordered Security Profiles
      */

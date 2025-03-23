@@ -31,11 +31,11 @@ public interface SecurityProfileService {
     SecurityProfile extractSecurityProfile(List<SecurityProfile> securityProfiles, String alias);
 
     /**
-     * Returns the highest ranking Security Profile defined in the domibus.security.profile.order list property
+     * Returns the highest ranking Security Profile as defined in the domibus.security.profile.<profilename>.order list property
      *
      * @throws SecurityProfileException - if none of the Security Profiles from the order list property is defined
      *
-     * @return the highest ranking Security Profile defined in the domibus.security.profile.order list
+     * @return the highest ranking Security Profile as defined in the domibus.security.profile.<profilename>.order property
      */
     SecurityProfile getTheHighestRankingDefinedSecurityProfile(List<SecurityProfile> definedSecurityProfilesList,
                                                                List<SecurityProfile> securityProfilesOrderList) throws SecurityProfileException;

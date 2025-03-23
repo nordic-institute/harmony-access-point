@@ -35,14 +35,12 @@ public class DynamicDiscoveryUtil {
     protected final SecurityProfileProvider securityProfileProvider;
     private final DomainContextProviderImpl domainContextProviderImpl;
     private final SecurityProfileHelper securityProfileHelper;
-    protected SecurityProfileService securityProfileService;
 
-    public DynamicDiscoveryUtil(SecurityProfileService securityProfileService, DomibusPropertyProvider domibusPropertyProvider, SecurityProfileProvider securityProfileProvider, DomainContextProviderImpl domainContextProviderImpl, SecurityProfileHelper securityProfileHelper) {
+    public DynamicDiscoveryUtil(DomibusPropertyProvider domibusPropertyProvider, SecurityProfileProvider securityProfileProvider, DomainContextProviderImpl domainContextProviderImpl, SecurityProfileHelper securityProfileHelper) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.securityProfileProvider = securityProfileProvider;
         this.domainContextProviderImpl = domainContextProviderImpl;
         this.securityProfileHelper = securityProfileHelper;
-        this.securityProfileService = securityProfileService;
     }
 
     /**
@@ -66,7 +64,7 @@ public class DynamicDiscoveryUtil {
     public String getAvailableTransportProfileForHighestRankingSecurityProfile(List<String> transportProfiles) {
         final Domain currentDomain = domainContextProviderImpl.getCurrentDomain();
 
-        if(securityProfileHelper.areSecurityProfilesDisabled()) {
+        if (securityProfileHelper.areSecurityProfilesDisabled()) {
             final String defaultTransportProfile = DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4;
             LOG.debug("No security profiles priorities found for domain [{}]. Returning the default transport profile [{}]", currentDomain, defaultTransportProfile);
             return getTrimmedDomibusProperty(defaultTransportProfile);

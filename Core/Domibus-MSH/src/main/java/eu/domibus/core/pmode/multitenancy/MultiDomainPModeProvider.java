@@ -135,38 +135,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public Party getSenderParty(String pModeKey) {
-        return getCurrentPModeProvider().getSenderParty(pModeKey);
-    }
-
-    @Override
-    public Party getReceiverParty(String pModeKey) {
-        return getCurrentPModeProvider().getReceiverParty(pModeKey);
-    }
-
-    @Override
     public Party getPartyByIdentifier(String partyIdentifier) {
         return getCurrentPModeProvider().getPartyByIdentifier(partyIdentifier);
-    }
-
-    @Override
-    public eu.domibus.common.model.configuration.Service getService(String pModeKey) {
-        return getCurrentPModeProvider().getService(pModeKey);
-    }
-
-    @Override
-    public eu.domibus.common.model.configuration.Action getAction(String pModeKey) {
-        return getCurrentPModeProvider().getAction(pModeKey);
-    }
-
-    @Override
-    public Agreement getAgreement(String pModeKey) {
-        return getCurrentPModeProvider().getAgreement(pModeKey);
-    }
-
-    @Override
-    public LegConfiguration getLegConfiguration(String pModeKey) {
-        return getCurrentPModeProvider().getLegConfiguration(pModeKey);
     }
 
     @Override
@@ -283,7 +253,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
     public List<Process> findMatchingProcesses(String initiatorPartyId, String serviceValue) {
         return getCurrentPModeProvider().findMatchingProcesses(initiatorPartyId, serviceValue);
     }
-    
+
     @Override
     public LegConfigurationPerMpc getAllLegConfigurations() {
         return getCurrentPModeProvider().getAllLegConfigurations();

@@ -211,11 +211,11 @@ public class EventServiceImpl implements EventService {
             } else {
                 LOG.debug("Find UserMessage exchange context");
                 userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, role, ProcessingType.PUSH);
-                LOG.debug("Get receiverPartyName from exchange context pModeKey");
-                receiverPartyName = pModeProvider.getReceiverParty(userMessageExchangeContext.getPmodeKey()).getName();
+                LOG.debug("Get receiverPartyName from exchange context");
+                receiverPartyName = pModeProvider.getPartyByName(userMessageExchangeContext.getReceiverParty()).getName();
             }
 
-            final Party senderParty = pModeProvider.getSenderParty(userMessageExchangeContext.getPmodeKey());
+            final Party senderParty = pModeProvider.getPartyByName(userMessageExchangeContext.getSenderParty());
             LOG.debug("Create message event with receiverParty name: [{}], senderParty name: [{}]", receiverPartyName, senderParty.getName());
             event.addStringKeyValue(FROM_PARTY.name(), senderParty.getName());
             event.addStringKeyValue(TO_PARTY.name(), receiverPartyName);
