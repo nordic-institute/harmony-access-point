@@ -129,15 +129,14 @@ public class MessageExchangeConfiguration {
 
         MessageExchangeConfiguration that = (MessageExchangeConfiguration) o;
 
-        if (agreementName != null ? !agreementName.equalsIgnoreCase(that.agreementName) : that.agreementName != null)
-            return false;
-        if (!senderParty.equalsIgnoreCase(that.senderParty)) return false;
-        if (!receiverParty.equalsIgnoreCase(that.receiverParty)) return false;
-        if (!service.equalsIgnoreCase(that.service)) return false;
-        if (!action.equalsIgnoreCase(that.action)) return false;
-        if (!mpc.equalsIgnoreCase(that.mpc)) return false;
-        if (!leg.equalsIgnoreCase(that.leg)) return false;
-        return pmodeKey.equalsIgnoreCase(that.pmodeKey);
+        if (!StringUtils.equalsIgnoreCase(agreementName, that.agreementName)) return false;
+        if (!StringUtils.equalsIgnoreCase(senderParty, that.senderParty)) return false;
+        if (!StringUtils.equalsIgnoreCase(receiverParty, that.receiverParty)) return false;
+        if (!StringUtils.equalsIgnoreCase(service, that.service)) return false;
+        if (!StringUtils.equalsIgnoreCase(action, that.action)) return false;
+        if (!StringUtils.equalsIgnoreCase(mpc, that.mpc)) return false;
+        if (!StringUtils.equalsIgnoreCase(leg, that.leg)) return false;
+        return StringUtils.equalsIgnoreCase(pmodeKey, that.pmodeKey);
     }
 
     @Override

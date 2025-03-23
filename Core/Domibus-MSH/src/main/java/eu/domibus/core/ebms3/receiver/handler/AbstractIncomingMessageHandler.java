@@ -122,7 +122,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
 
     private SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata, MessageExchangeConfiguration exchangeConfig, UserMessage userMessage) {
         SOAPMessage responseMessage;
-        LOG.info("Using PModeKey {}", exchangeConfig.getPmodeKey());
+        LOG.info("Using message exchange configuration [{}]", exchangeConfig);
 
         SecurityProfile securityProfile = securityProfileProvider.determineSecurityProfile(domainContextProvider.getCurrentDomain(), ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
 

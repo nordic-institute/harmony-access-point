@@ -12,7 +12,6 @@ import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.ErrorResult;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.SoapElementsExtractorUtilImpl;
@@ -126,9 +125,8 @@ class IncomingUserMessageHandlerTest {
     @Test
     void testInvoke_tc1Process_HappyFlow(@Injectable Ebms3MessagingWithSecurityProfileMetadata messaging,
                                          @Injectable final UserMessage userMessage) throws Exception {
-
-        final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
-        final MessageExchangeConfiguration exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pmodeKey);
+        final MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "testService1", "tc1Action", "pushTestcase1tc1Action");
+        final String pmodeKey = exchangeConfig.getPmodeKey();
 
         new Expectations() {{
             soapRequestMessage.getProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
@@ -154,10 +152,13 @@ class IncomingUserMessageHandlerTest {
     void testInvoke_ErrorInNotifyingIncomingMessage(@Injectable final Ebms3MessagingWithSecurityProfileMetadata messaging,
                                                     @Injectable final UserMessage userMessage) throws EbMS3Exception, JAXBException, SOAPException, IOException, TransformerException {
 
-        final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
-        final MessageExchangeConfiguration exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pmodeKey);
+        final MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "testService1", "tc1Action", "pushTestcase1tc1Action");
+        final String pmodeKey = exchangeConfig.getPmodeKey();
 
         new Expectations() {{
+            soapRequestMessage.getProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
+            result = pmodeKey;
+
             userMessageHandlerService.handleNewUserMessage(withAny(exchangeConfig), withAny(ProcessingType.PUSH), withAny(soapRequestMessage), withAny(userMessage), null, null);
             result = EbMS3ExceptionBuilder.getInstance().build();
         }};
