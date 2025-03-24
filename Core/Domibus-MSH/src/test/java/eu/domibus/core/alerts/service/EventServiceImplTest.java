@@ -268,7 +268,7 @@ public class EventServiceImplTest {
 
     @Test
     public void enrichMessageEvent(@Mocked final UserMessage userMessage, @Mocked final Party senderParty, @Mocked final Party receiverParty,
-                                   @Mocked final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
+                                   @Mocked final MessageExchangeConfiguration exchangeConfig) throws EbMS3Exception {
         final Event event = new Event();
         final String messageId = "messageId";
         event.addStringKeyValue(MESSAGE_ID.name(), messageId);
@@ -285,12 +285,12 @@ public class EventServiceImplTest {
             result = userMessage;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
-            result = userMessageExchangeContext;
+            result = exchangeConfig;
 
-            userMessageExchangeContext.getSenderParty();
+            exchangeConfig.getSenderParty();
             result = fromParty;
 
-            userMessageExchangeContext.getReceiverParty();
+            exchangeConfig.getReceiverParty();
             result = toParty;
 
             errorLogService.getErrorsForMessage(messageId, MSHRole.SENDING);

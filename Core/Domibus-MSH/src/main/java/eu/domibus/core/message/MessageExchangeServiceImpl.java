@@ -388,6 +388,11 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         }
     }
 
+    /**
+     * Find the initiator party for the pull request.
+     * The initiator party must be either specified in the mpc attribute, or be the single initiator of the pull process.
+     * Any other case is considered an error.
+     */
     private Party findInitiatorParty(String mpcAttribute, Mpc mpc, Process process) {
         final Party initiatorParty;
 
@@ -401,8 +406,6 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                     .findFirst()
                     .orElseThrow(() -> new PModeException(DomibusCoreErrorCode.DOM_003, "Could not extract valid pull process initiator on mpc " + mpcAttribute));
         } else {
-            // TODO: handle initiator party specified in certificate - if possible - EDELIVERY-14841
-
             // initiator party not specified in the mpc attribute or in the certificate - use the process initiator
             if (CollectionUtils.isEmpty(process.getInitiatorParties())) {
                 throw new PModeException(DomibusCoreErrorCode.DOM_003, "No initiator parties found for pull process " + process.getName());

@@ -38,7 +38,7 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
     @Override
     public void extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
         final MessageExchangeConfiguration exchangeConfig = getMessageExchangeConfiguration(securityProfile);
-        setUpMessage(exchangeConfig.getPmodeKey());
+        setUpMessage(exchangeConfig);
     }
 
     protected MessageExchangeConfiguration getMessageExchangeConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {

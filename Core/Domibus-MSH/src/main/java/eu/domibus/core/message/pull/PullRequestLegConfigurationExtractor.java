@@ -63,8 +63,8 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
                     legConfiguration.getService().getName(),
                     legConfiguration.getAction().getName(),
                     legConfiguration.getName());
-            LOG.debug("Extracted the exchange configuration: [{}]", exchangeConfig);
-            setUpMessage(exchangeConfig.getPmodeKey());
+            LOG.debug("Extracted the message exchange configuration: [{}]", exchangeConfig);
+            setUpMessage(exchangeConfig);
         } catch (PModeException p) {
             EbMS3Exception ebMS3Exception =  EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)

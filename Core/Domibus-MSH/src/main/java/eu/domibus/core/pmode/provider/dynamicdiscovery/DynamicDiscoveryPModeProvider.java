@@ -195,12 +195,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, ProcessingType processingType, final SecurityProfile securityProfile) throws EbMS3Exception {
         try {
-            final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true);
+            final MessageExchangeConfiguration exchangeConfig = super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true);
 
             if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) { // on the sending side only
-                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
+                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, exchangeConfig);
             }
-            return userMessageExchangeContext;
+            return exchangeConfig;
         } catch (final EbMS3Exception e) {
             if (useDynamicDiscovery()) {
                 LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
@@ -215,11 +215,11 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, false);
     }
 
-    protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
-        Party receiverParty = this.getPartyByName(userMessageExchangeContext.getReceiverParty());
+    protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration exchangeConfig) throws EbMS3Exception {
+        Party receiverParty = this.getPartyByName(exchangeConfig.getReceiverParty());
 
         if (receiverParty == null) { // the receiver party was not yet added to the PMode
-            LOG.debug("Receiver party [{}] not found in the PMode", userMessageExchangeContext.getReceiverParty());
+            LOG.debug("Receiver party [{}] not found in the PMode", exchangeConfig.getReceiverParty());
             return;
         }
 
@@ -234,8 +234,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         LOG.info("Checking public certificate for dynamic receiver party [{}]", receiverParty.getName());
 
         //get the party name eg red_gw
-        final String partyToNameValue = userMessageExchangeContext.getReceiverParty();
-        LegConfiguration legConfiguration = getLegConfigurationByName(userMessageExchangeContext.getLeg());
+        final String partyToNameValue = exchangeConfig.getReceiverParty();
+        LegConfiguration legConfiguration = getLegConfigurationByName(exchangeConfig.getLeg());
 
         SecurityProfileConfiguration securityProfileConfiguration;
         try {
@@ -517,9 +517,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                                                 String certificateCn,
                                                 Map<String, X509Certificate> allCertificates) throws EbMS3Exception {
         //it is important to call the findUserMessageExchangeContext from the super class so that we avoid recursion(endless loop)
-        final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH /* TODO: EDELIVERY-12876 */, null /* securityProfile */, false /* beforeDynamicDiscovery */);
-        LegConfiguration legConfiguration = getLegConfigurationByName(userMessageExchangeContext.getLeg());
-        LOG.debug("Found leg [{}] for message exchange configuration [{}]", legConfiguration.getName(), userMessageExchangeContext);
+        final MessageExchangeConfiguration exchangeConfig = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH /* TODO: EDELIVERY-12876 */, null /* securityProfile */, false /* beforeDynamicDiscovery */);
+        LegConfiguration legConfiguration = getLegConfigurationByName(exchangeConfig.getLeg());
+        LOG.debug("Found leg [{}] for message exchange configuration [{}]", legConfiguration.getName(), exchangeConfig);
 
 
         SecurityProfileConfiguration securityProfileConfiguration;

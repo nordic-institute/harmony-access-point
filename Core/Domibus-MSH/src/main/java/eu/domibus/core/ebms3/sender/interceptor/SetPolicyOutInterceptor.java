@@ -6,8 +6,6 @@ import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.crypto.SecurityProfileHelper;
-import eu.domibus.core.ebms3.ws.policy.PolicyService;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
@@ -41,9 +39,6 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
 
     @Autowired
     private PModeProvider pModeProvider;
-
-    @Autowired
-    private PolicyService policyService;
 
     @Autowired
     protected SecurityProfileHelper securityProfileHelper;

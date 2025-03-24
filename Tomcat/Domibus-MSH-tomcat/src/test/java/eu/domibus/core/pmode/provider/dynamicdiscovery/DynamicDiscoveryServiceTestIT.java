@@ -562,8 +562,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             toParty.setToPartyId(fromPartyId);
 
             //no dynamic discovery should be triggered and no check of the public certificate is done; exception is not raised
-            final MessageExchangeConfiguration userMessageExchangeContext = multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
-            assertNotNull(userMessageExchangeContext);
+            final MessageExchangeConfiguration exchangeConfig = multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            assertNotNull(exchangeConfig);
 
         } finally {
             domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_SECURITY_ENCRYPTION_ENABLED, "true");

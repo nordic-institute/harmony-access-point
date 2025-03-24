@@ -202,12 +202,12 @@ public class EventServiceImpl implements EventService {
                 event.addStringKeyValue(DESCRIPTION.name(), StringUtils.truncate(errors, MAX_DESCRIPTION_LENGTH));
             }
 
-            final MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, role, processingType);
-            LOG.debug("Found UserMessage exchange context [{}]", userMessageExchangeContext);
+            final MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, role, processingType);
+            LOG.debug("Found UserMessage exchange context [{}]", exchangeConfig);
 
-            LOG.debug("Create message event with receiverParty name: [{}], senderParty name: [{}]", userMessageExchangeContext.getReceiverParty(), userMessageExchangeContext.getSenderParty());
-            event.addStringKeyValue(FROM_PARTY.name(), userMessageExchangeContext.getSenderParty());
-            event.addStringKeyValue(TO_PARTY.name(), userMessageExchangeContext.getReceiverParty());
+            LOG.debug("Create message event with receiverParty name: [{}], senderParty name: [{}]", exchangeConfig.getReceiverParty(), exchangeConfig.getSenderParty());
+            event.addStringKeyValue(FROM_PARTY.name(), exchangeConfig.getSenderParty());
+            event.addStringKeyValue(TO_PARTY.name(), exchangeConfig.getReceiverParty());
         } catch (EbMS3Exception e) {
             LOG.error("Message:[{}] Errors while enriching message event", messageId, e);
         }
