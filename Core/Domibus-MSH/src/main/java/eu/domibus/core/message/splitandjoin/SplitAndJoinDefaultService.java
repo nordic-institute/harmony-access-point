@@ -623,13 +623,13 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
             LOG.debug("Scheduling sending the Signal error for SourceMessage [{}]", sourceMessageId);
 
             final UserMessage messageFragment = userMessageFragments.iterator().next();
-            MessageExchangeConfiguration userMessageExchangeContext;
+            MessageExchangeConfiguration exchangeConfig;
             try {
-                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(messageFragment, MSHRole.RECEIVING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
+                exchangeConfig = pModeProvider.findUserMessageExchangeContext(messageFragment, MSHRole.RECEIVING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
             } catch (EbMS3Exception e) {
                 throw new SplitAndJoinException(ERROR_GENERATING_THE_SIGNAL_SOAPMESSAGE_FOR_SOURCE_MESSAGE + sourceMessageId + "]: could not get the MessageExchangeConfiguration", e);
             }
-            userMessageDefaultService.scheduleSendingSignalError(sourceMessageId, ebMS3ErrorCode, errorDetail, userMessageExchangeContext.getReversePmodeKey());
+            userMessageDefaultService.scheduleSendingSignalError(sourceMessageId, ebMS3ErrorCode, errorDetail, exchangeConfig.getReversePmodeKey());
         }
     }
 

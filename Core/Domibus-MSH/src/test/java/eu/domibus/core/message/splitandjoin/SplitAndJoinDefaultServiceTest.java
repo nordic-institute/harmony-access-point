@@ -686,7 +686,7 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void isGroupExpired(@Injectable final UserMessage userMessage,
-                        @Injectable MessageExchangeConfiguration userMessageExchangeContext,
+                        @Injectable MessageExchangeConfiguration exchangeConfig,
                         @Injectable LegConfiguration legConfiguration,
                         @Injectable UserMessageLog userMessageLog) throws EbMS3Exception {
         final long entityId = 123;
@@ -698,9 +698,9 @@ public class SplitAndJoinDefaultServiceTest {
             result = entityId;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
-            result = userMessageExchangeContext;
+            result = exchangeConfig;
 
-            userMessageExchangeContext.getLeg();
+            exchangeConfig.getLeg();
             result = "leg";
 
             pModeProvider.getLegConfigurationByName("leg");
@@ -817,7 +817,7 @@ public class SplitAndJoinDefaultServiceTest {
     void splitAndJoinReceiveFailed_exception(
             @Injectable UserMessage fragment,
             @Injectable MessageGroupEntity messageGroupEntity,
-            @Injectable MessageExchangeConfiguration userMessageExchangeContext,
+            @Injectable MessageExchangeConfiguration exchangeConfig,
             @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         String groupId = "123";
         final String ebMS3ErrorCode = "004";
@@ -861,7 +861,7 @@ public class SplitAndJoinDefaultServiceTest {
     @Test
     void splitAndJoinReceiveFailed(@Injectable UserMessage fragment,
                                    @Injectable MessageGroupEntity messageGroupEntity,
-                                   @Injectable MessageExchangeConfiguration userMessageExchangeContext,
+                                   @Injectable MessageExchangeConfiguration exchangeConfig,
                                    @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         String groupId = "123";
         final String ebMS3ErrorCode = "004";
@@ -877,9 +877,9 @@ public class SplitAndJoinDefaultServiceTest {
             result = messageGroupEntity;
 
             pModeProvider.findUserMessageExchangeContext(fragment, MSHRole.RECEIVING, ProcessingType.PUSH);
-            result = userMessageExchangeContext;
+            result = exchangeConfig;
 
-            userMessageExchangeContext.getReversePmodeKey();
+            exchangeConfig.getReversePmodeKey();
             result = reversePmodeKey;
 
             userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);

@@ -99,10 +99,9 @@ public class PullReceiptListener implements MessageListener {
             final String refToMessageId = message.getStringProperty(UserMessageService.PULL_RECEIPT_REF_TO_MESSAGE_ID);
             final String pModeKey = message.getStringProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
             LOG.info("Sending pull receipt for pulled UserMessage [{}], domain [{}].", refToMessageId, domainCode);
-            LOG.debug("pModekey is [{}]", pModeKey);
             MessageExchangeConfiguration exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pModeKey);
             final LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
-            final Party receiverParty = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
+            LOG.debug("Found leg [{}] for message exchange configuration [{}]", legConfiguration.getName(), exchangeConfig);
 
             SecurityProfileConfiguration securityProfileConfiguration;
             try {
@@ -143,6 +142,8 @@ public class PullReceiptListener implements MessageListener {
 
             final Ebms3SignalMessage ebms3SignalMessage = convert(receipt.getSignalMessage(), receipt);
             SOAPMessage soapMessage = messageBuilder.buildSOAPMessage(ebms3SignalMessage, legConfiguration);
+
+            final Party receiverParty = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
             pullReceiptSender.sendReceipt(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, exchangeConfig, refToMessageId);
         } catch (final JMSException | EbMS3Exception e) {
             LOG.error("Error processing JMS message", e);

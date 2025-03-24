@@ -189,7 +189,7 @@ public class EventServiceImpl implements EventService {
         final String messageId = messageIdProperty.get();
         final MSHRole role = MSHRole.valueOf(roleProperty.get());
         final UserMessage userMessage = userMessageDao.findByMessageId(messageId, role);
-        final MessageExchangeConfiguration userMessageExchangeContext;
+        final MessageExchangeConfiguration exchangeConfig;
         try {
             String errors = errorLogService
                     .getErrorsForMessage(messageId, role)
@@ -205,17 +205,17 @@ public class EventServiceImpl implements EventService {
             String receiverPartyName = null;
             if (mpcService.forcePullOnMpc(userMessage.getMpcValue())) { // TODO: remove force-pull-on-mpc - EDELIVERY-12876
                 LOG.debug("Find UserMessage exchange context (pull context)");
-                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
+                exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
                 LOG.debug("Extract receiverPartyName from mpc");
                 receiverPartyName = mpcService.extractInitiator(userMessage.getMpcValue());
             } else {
                 LOG.debug("Find UserMessage exchange context");
-                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, role, ProcessingType.PUSH);
+                exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, role, ProcessingType.PUSH);
                 LOG.debug("Get receiverPartyName from exchange context");
-                receiverPartyName = pModeProvider.getPartyByName(userMessageExchangeContext.getReceiverParty()).getName();
+                receiverPartyName = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty()).getName();
             }
 
-            final Party senderParty = pModeProvider.getPartyByName(userMessageExchangeContext.getSenderParty());
+            final Party senderParty = pModeProvider.getPartyByName(exchangeConfig.getSenderParty());
             LOG.debug("Create message event with receiverParty name: [{}], senderParty name: [{}]", receiverPartyName, senderParty.getName());
             event.addStringKeyValue(FROM_PARTY.name(), senderParty.getName());
             event.addStringKeyValue(TO_PARTY.name(), receiverPartyName);
