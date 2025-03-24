@@ -249,22 +249,6 @@ public class PullMessageServiceImpl implements PullMessageService {
         messagingLockDao.save(messagingLock);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    @Transactional
-    public void addPullMessageLock(final UserMessage userMessage,
-                                   final UserMessageLog messageLog) {
-        final String pmodeKey; // FIXME: This does not work for signalmessages - why would it work? the parameter is a userMessage, not a signalMessage
-        try {
-            pmodeKey = this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, true).getPmodeKey();
-        } catch (EbMS3Exception e) {
-            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not get the PMode key for message [" + userMessage.getMessageId() + "]", e);
-        }
-        addPullMessageLock(userMessage, userMessage.getPartyInfo().getToParty(), pmodeKey, messageLog);
-    }
-
     private MessagingLock prepareMessagingLock(UserMessage userMessage, String partyIdentifier, String pModeKey, UserMessageLog messageLog) {
         final String messageId = userMessage.getMessageId();
         final String mpc = userMessage.getMpcValue();

@@ -4,6 +4,7 @@ import com.google.common.collect.Lists;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
@@ -281,7 +282,7 @@ public class EventServiceImplTest {
             userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
             result = userMessage;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = userMessageExchangeContext;
 
             userMessageExchangeContext.getPmodeKey();

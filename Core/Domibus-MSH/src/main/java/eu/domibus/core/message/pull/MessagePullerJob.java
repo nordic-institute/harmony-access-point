@@ -31,7 +31,7 @@ public class MessagePullerJob extends DomibusQuartzJobBean {
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
         try {
-            messageExchangeService.initiatePullRequest();
+            messageExchangeService.initiatePullRequests();
         } catch (PModeException e) {
             LOG.warn("Invalid pmode configuration for pull request " + e.getMessage(), e);
         }

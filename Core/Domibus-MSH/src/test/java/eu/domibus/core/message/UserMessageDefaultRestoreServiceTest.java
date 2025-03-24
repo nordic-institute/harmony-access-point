@@ -245,7 +245,7 @@ public class UserMessageDefaultRestoreServiceTest {
             userMessageDao.findByEntityId(userMessageLog.getEntityId());
             times = 1;
 
-            pullMessageService.addPullMessageLock(userMessage, userMessageLog);
+            pullMessageService.addPullMessageLock(userMessage, anyString /* some party id */, anyString /* pmode key */, userMessageLog);
             times = 1;
         }};
     }

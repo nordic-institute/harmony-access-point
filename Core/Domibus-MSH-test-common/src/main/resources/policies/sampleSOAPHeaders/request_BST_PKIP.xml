@@ -12,11 +12,11 @@
                 <eb:PartyInfo>
                     <eb:From>
                         <eb:PartyId type="urn:oasis:names:tc:ebcore:partyid-type:unregistered">domibus-c2</eb:PartyId>
-                        <eb:Role>http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator</eb:Role>
+                        <eb:Role>http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender</eb:Role>
                     </eb:From>
                     <eb:To>
                         <eb:PartyId type="urn:oasis:names:tc:ebcore:partyid-type:unregistered">domibus-c3</eb:PartyId>
-                        <eb:Role>http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder</eb:Role>
+                        <eb:Role>http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver</eb:Role>
                     </eb:To>
                 </eb:PartyInfo>
                 <eb:CollaborationInfo>

@@ -4,6 +4,7 @@ import com.google.common.collect.Lists;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartyId;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.SecurityProfileService;
@@ -30,7 +31,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.api.model.ProcessingType;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -295,23 +295,22 @@ public abstract class CachingPModeProvider extends PModeProvider {
                                   final String service, final String action, final String mpc,
                                   final Role initiatorRole, final Role responderRole, final SecurityProfile securityProfile) throws EbMS3Exception {
         final List<LegConfiguration> candidates = new ArrayList<>();
-        ProcessTypePartyExtractor processTypePartyExtractor = processPartyExtractorProvider.getProcessTypePartyExtractor(
-                ONE_WAY_PULL.getUri(), senderParty, receiverParty);
         List<Process> processes = this.doGetConfiguration().getBusinessProcesses().getProcesses();
         processes = processes.stream().filter(process -> matchAgreement(process, agreementName))
                 .filter(process -> process.getMepBinding() != null && matchMepBinding(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PULL.getUri()))
                 .filter(process -> matchRole(process.getInitiatorRole(), initiatorRole))
                 .filter(process -> matchRole(process.getResponderRole(), responderRole))
-                .filter(process -> ONE_WAY_PULL.getUri().equals(process.getMepBinding().getValue())) // FIXME: remove this, it's already checked above
-                .filter(process -> matchInitiator(process, processTypePartyExtractor.getSenderParty()))
-                .filter(process -> matchResponder(process, processTypePartyExtractor.getReceiverParty())).collect(Collectors.toList());
+                .filter(process -> matchInitiator(process, receiverParty)) // the receiver initiates the pull process
+                .filter(process -> matchResponder(process, senderParty)) // the sender is the responder in the pull process
+                .collect(Collectors.toList());
 
         processes.stream().forEach(process -> candidates.addAll(process.getLegs()));
         if (candidates.isEmpty()) {
             LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
+            String errorDetail = "None of the Processes matched with message metadata. Process mismatch details:\n" + CURRENTLY_UNAVAILABLE; // TODO: matchingErrors.getProcessMismatchErrorDetails();
             throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                    .message("No Candidates for Legs found")
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message(errorDetail)
                     .build();
         }
 
@@ -332,19 +331,30 @@ public abstract class CachingPModeProvider extends PModeProvider {
         }
         LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, securityProfile, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
         throw EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                .message("No matching leg found")
+                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                .message("No matching Legs found")
                 .build();
     }
 
     protected boolean candidateMatches(LegConfiguration candidate, String service, String action, String mpc, SecurityProfile securityProfile) {
-        if (checkStringEqualityAndLog(candidate.getService().getName(), service, "service")
-                && checkStringEqualityAndLog(candidate.getAction().getName(), action, "action")
-                && checkStringEqualityAndLog(candidate.getDefaultMpc().getQualifiedName(), mpc, "mpc")
-                && isSecurityProfileEqualIfPresent(candidate, securityProfile)) {
-            return true;
+        if (!checkStringEqualityAndLog(candidate.getService().getName(), service, "service")) {
+            return false;
         }
-        return false;
+        if (!checkStringEqualityAndLog(candidate.getAction().getName(), action, "action")) {
+            return false;
+        }
+
+        if (StringUtils.isNotBlank(mpc)) {
+            boolean mpcValidationEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED);
+            if (mpcValidationEnabled && !checkStringEqualityAndLog(candidate.getDefaultMpc().getQualifiedName(), mpc, "mpc")) {
+                return false;
+            }
+        }
+
+        if (!isSecurityProfileEqualIfPresent(candidate, securityProfile)) {
+            return false;
+        }
+        return true;
     }
 
     protected boolean checkStringEqualityAndLog(String leftString, String rightString, String stringType) {
@@ -356,13 +366,15 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     protected boolean isSecurityProfileEqualIfPresent(LegConfiguration candidate, SecurityProfile securityProfile) {
-        String candidateSecurityProfile = candidate.getSecurity().getSecurityProfile();
-        if (candidateSecurityProfile != null) {
-            if (!candidateSecurityProfile.equals(securityProfile)) {
-                LOG.warn("Security profile [{}] configured in Leg configuration [{}] is not equal to security profile [{}]", candidateSecurityProfile, candidate.getName(), securityProfile);
-                return false;
-            }
+        if (securityProfile == null) {
+            LOG.trace("No security profile provided, skipping security profile check");
             return true;
+        }
+
+        String candidateSecurityProfile = candidate.getSecurity().getSecurityProfile();
+        if (!StringUtils.equalsIgnoreCase(securityProfile.getName(), candidateSecurityProfile)) {
+            LOG.warn("Security profile [{}] configured in Leg configuration [{}] is not equal to security profile [{}]", candidateSecurityProfile, candidate.getName(), securityProfile);
+            return false;
         }
         return true;
     }

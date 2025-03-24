@@ -27,7 +27,7 @@ public class MessagePullerImpl implements MessagePuller {
     @Timer(clazz = MessagePullerImpl.class, value = "initiatePull")
     @Counter(clazz = MessagePullerImpl.class, value = "initiatePull")
     public void initiatePull(String mpc) {
-        messageExchangeService.initiatePullRequest(mpc);
+        messageExchangeService.initiatePullRequests(mpc);
     }
 
 }

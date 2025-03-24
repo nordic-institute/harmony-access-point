@@ -3,7 +3,6 @@ package eu.domibus.core.ebms3.sender;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
-import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -14,12 +13,9 @@ import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
-import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.error.ErrorLogService;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageLogDao;
@@ -47,7 +43,7 @@ import java.util.UUID;
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
-public class AbstractEbms3UserMessageSenderTest {
+public class AbstractUserMessageSenderTest {
 
     @Tested
     AbstractUserMessageSender abstractUserMessageSender;
@@ -150,12 +146,12 @@ public class AbstractEbms3UserMessageSenderTest {
             result = messageId;
 
             abstractUserMessageSender.getLog();
-            result = DomibusLoggerFactory.getLogger(AbstractEbms3UserMessageSenderTest.class);
+            result = DomibusLoggerFactory.getLogger(AbstractUserMessageSenderTest.class);
 
             userMessage.getMessageId();
             result = messageId;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
             result = pModeKey;
 
             pModeProvider.getLegConfiguration(pModeKey);
@@ -240,12 +236,12 @@ public class AbstractEbms3UserMessageSenderTest {
         new Expectations(abstractUserMessageSender) {{
 
             abstractUserMessageSender.getLog();
-            result = DomibusLoggerFactory.getLogger(AbstractEbms3UserMessageSenderTest.class);
+            result = DomibusLoggerFactory.getLogger(AbstractUserMessageSenderTest.class);
 
             userMessage.getMessageId();
             result = messageId;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
             result = pModeKey;
 
             pModeProvider.getLegConfiguration(pModeKey);
@@ -343,9 +339,9 @@ public class AbstractEbms3UserMessageSenderTest {
             result = messageId;
 
             abstractUserMessageSender.getLog();
-            result = DomibusLoggerFactory.getLogger(AbstractEbms3UserMessageSenderTest.class);
+            result = DomibusLoggerFactory.getLogger(AbstractUserMessageSenderTest.class);
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
             result = pModeKey;
 
             pModeProvider.getLegConfiguration(pModeKey);

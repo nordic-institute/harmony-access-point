@@ -97,8 +97,8 @@ public class MessageDaoTestUtil {
     UserMessageDeletionService deletionService;
 
     final static String PARTY_ID_TYPE = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
-    final static String INITIATOR_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator";
-    final static String RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder";
+    final static String SENDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender";
+    final static String RECEIVER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver";
     @Autowired
     private ReceiptDao receiptDao;
 
@@ -163,12 +163,8 @@ public class MessageDaoTestUtil {
 
         PartyInfo partyInfo = new PartyInfo();
 
-        partyInfo.setFrom(createFrom(INITIATOR_ROLE, "domibus-blue"));
-        partyInfo.setTo(createTo(RESPONDER_ROLE, "domibus-red"));
-        if (StringUtils.contains(mpc, "pull")) {
-            partyInfo.setFrom(createFrom(RESPONDER_ROLE, "domibus-blue"));
-            partyInfo.setTo(createTo(INITIATOR_ROLE, "domibus-red"));
-        }
+        partyInfo.setFrom(createFrom(SENDER_ROLE, "domibus-blue"));
+        partyInfo.setTo(createTo(RECEIVER_ROLE, "domibus-red"));
         userMessage.setPartyInfo(partyInfo);
 
         final String serviceValue = isTestMessage ? "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/service" : "bdx:noprocess";

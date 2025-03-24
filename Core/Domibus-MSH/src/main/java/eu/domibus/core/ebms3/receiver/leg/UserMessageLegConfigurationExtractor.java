@@ -3,6 +3,7 @@ package eu.domibus.core.ebms3.receiver.leg;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageType;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -46,8 +47,12 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
         //TODO: EDELIVERY-13848: update DynamicDiscoveryPModeProvider.findUserMessageExchangeContext() to implement the method containing the SecurityProfile parameter as well
         //until then temporarily disable the support for multiple legs with same configuration but different security profiles
-        final MessageExchangeConfiguration userMessageExchangeContext = this.pModeProvider.findUserMessageExchangeContext(userMessage, securityProfile, MSHRole.RECEIVING, false /* isPull */);
-        // FIXME: This does not work for signalmessages
+
+        ProcessingType processingType = ProcessingType.PUSH; // this is an incoming userMessage, so it is always PUSH
+
+        // FIXME: This does not work for signalmessages,
+        // but if this was a signalMessage we would not be here (in this LegConfigurationExtractor) anyway
+        final MessageExchangeConfiguration userMessageExchangeContext = this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, processingType, securityProfile);
         return userMessageExchangeContext.getPmodeKey();
     }
 

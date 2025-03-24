@@ -121,7 +121,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     // default type in eDelivery profile
     protected static final String URN_TYPE_VALUE = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
-    protected static final String DEFAULT_RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder";
+    protected static final String DEFAULT_RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver";
     protected static final String MSH_ENDPOINT = "msh_endpoint";
 
     public DynamicDiscoveryPModeProvider(Domain domain) {
@@ -199,13 +199,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
      */
     @Override
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        return findUserMessageExchangeContextWithSecurityProfileHandling(userMessage, null, mshRole, isPull, processingType);
-    }
-
-    private MessageExchangeConfiguration findUserMessageExchangeContextWithSecurityProfileHandling(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, ProcessingType processingType, final SecurityProfile securityProfile) throws EbMS3Exception {
         try {
-            final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, true);
+            final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true);
 
             if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) { // on the sending side only
                 verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
@@ -222,7 +218,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             }
         }
         LOG.debug("Recalling findUserMessageExchangeContext after the dynamic discovery");
-        return super.findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, processingType, false);
+        return super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, false);
     }
 
     protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
@@ -535,7 +531,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                                                 String certificateCn,
                                                 Map<String, X509Certificate> allCertificates) throws EbMS3Exception {
         //it is important to call the findUserMessageExchangeContext from the super class so that we avoid recursion(endless loop)
-        final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, null /* securityProfile */, MSHRole.SENDING, false /* isPull */, null /* processingType */, false);
+        final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH /* TODO: EDELIVERY-12876 */, null /* securityProfile */, false /* beforeDynamicDiscovery */);
         String pModeKey = userMessageExchangeContext.getPmodeKey();
         LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
         LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);

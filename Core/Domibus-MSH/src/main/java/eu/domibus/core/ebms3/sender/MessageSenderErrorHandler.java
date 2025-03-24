@@ -4,6 +4,7 @@ package eu.domibus.core.ebms3.sender;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -62,7 +63,7 @@ public class MessageSenderErrorHandler implements ErrorHandler {
 
         final String pModeKey;
         try {
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
+            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
         } catch (final EbMS3Exception e) {
             LOG.error("Could not get the pMode key for message " + messageId, e);
             return;

@@ -16,10 +16,10 @@
     </mpcs>
     <businessProcesses>
         <roles>
-            <role name="defaultInitiatorRole"
-                  value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator"/>
-            <role name="defaultResponderRole"
-                  value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder"/>
+            <role name="defaultSenderRole"
+                  value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender"/>
+            <role name="defaultReceiverRole"
+                  value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver"/>
         </roles>
         <parties>
             <partyIdTypes>
@@ -201,8 +201,8 @@
                  agreement="agreementEmpty"
                  mep="oneway"
                  binding="push"
-                 initiatorRole="defaultInitiatorRole"
-                 responderRole="defaultResponderRole">
+                 initiatorRole="defaultSenderRole"
+                 responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="domibus_de"/>
                 <initiatorParty name="ibmgw"/>
@@ -229,8 +229,8 @@
                  agreement=""
                  mep="oneway"
                  binding="push"
-                 initiatorRole="defaultInitiatorRole"
-                 responderRole="defaultResponderRole">
+                 initiatorRole="defaultSenderRole"
+                 responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="domibus_de"/>
                 <initiatorParty name="ibmgw"/>
@@ -257,8 +257,8 @@
                  agreement="agreement1110"
                  mep="oneway"
                  binding="push"
-                 initiatorRole="defaultInitiatorRole"
-                 responderRole="defaultResponderRole">
+                 initiatorRole="defaultSenderRole"
+                 responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="domibus_de"/>
                 <initiatorParty name="ibmgw"/>
@@ -286,8 +286,8 @@
                  agreement="agreement1110"
                  mep="oneway"
                  binding="push"
-                 initiatorRole="defaultInitiatorRole"
-                 responderRole="defaultResponderRole">
+                 initiatorRole="defaultSenderRole"
+                 responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -304,8 +304,8 @@
                  agreement="agreement1110"
                  mep="oneway"
                  binding="push"
-                 initiatorRole="defaultInitiatorRole"
-                 responderRole="defaultResponderRole">
+                 initiatorRole="defaultSenderRole"
+                 responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>

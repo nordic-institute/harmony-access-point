@@ -50,7 +50,7 @@ public class PmodeProviderTestIT extends AbstractTomcatTestIT {
 
         UserMessage um = initUserMessage("dataset/pmode-matching/TC1Leg1_b2r.xml");
 
-        MessageExchangeConfiguration result = pModeProvider.findUserMessageExchangeContext(um, MSHRole.SENDING);
+        MessageExchangeConfiguration result = pModeProvider.findUserMessageExchangeContext(um, MSHRole.SENDING, ProcessingType.PUSH);
         Assertions.assertNotNull(result);
     }
 

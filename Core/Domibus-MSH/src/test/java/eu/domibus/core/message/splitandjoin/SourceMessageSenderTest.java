@@ -3,6 +3,7 @@ package eu.domibus.core.message.splitandjoin;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.multitenancy.Domain;
@@ -121,7 +122,7 @@ public class SourceMessageSenderTest {
             {
                 userMessage.getMessageId();
                 result = messageId;
-                pModeProvider.findUserMessageExchangeContext(userMessage, mshRole.SENDING).getPmodeKey();
+                pModeProvider.findUserMessageExchangeContext(userMessage, mshRole.SENDING, ProcessingType.PUSH).getPmodeKey();
                 result = pModeKey;
                 pModeProvider.getLegConfiguration(pModeKey);
                 result = legConfiguration;

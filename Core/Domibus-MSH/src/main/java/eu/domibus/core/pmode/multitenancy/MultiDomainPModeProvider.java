@@ -8,7 +8,6 @@ import eu.domibus.api.pmode.PModeArchiveInfo;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.api.util.xml.UnmarshallerResult;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -121,13 +120,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        return getCurrentPModeProvider().findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType);
-    }
-
-    @Override
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
-        return getCurrentPModeProvider().findUserMessageExchangeContext(userMessage, mshRole);
+    public MessageExchangeConfiguration findUserMessageExchangeContext(UserMessage userMessage, MSHRole mshRole, ProcessingType processingType, SecurityProfile securityProfile) throws EbMS3Exception {
+        return getCurrentPModeProvider().findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile);
     }
 
     @Override

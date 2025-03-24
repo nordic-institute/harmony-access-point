@@ -2,6 +2,7 @@ package eu.domibus.core.ebms3.sender;
 
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.model.Messaging;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -57,7 +58,7 @@ public class MessageSenderErrorHandlerTest {
             userMessageDao.findByMessageId(anyString, MSHRole.SENDING);
             result = userMessage;
 
-            pModeProvider.findUserMessageExchangeContext((UserMessage)any, MSHRole.SENDING).getPmodeKey();
+            pModeProvider.findUserMessageExchangeContext((UserMessage)any, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
             result = PMODE_KEY;
 
             pModeProvider.getLegConfiguration(PMODE_KEY);

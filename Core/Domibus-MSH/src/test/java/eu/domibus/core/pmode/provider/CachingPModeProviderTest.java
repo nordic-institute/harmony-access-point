@@ -87,8 +87,8 @@ public class CachingPModeProviderTest {
     final String agreement = "agreement1110";
     final String service = "noSecService";
     final String action = "noSecAction";
-    final Role initiatorRole = new Role("defaultInitiatorRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
-    final Role responderRole = new Role("defaultResponderRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder");
+    final Role initiatorRole = new Role("defaultSenderRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
+    final Role responderRole = new Role("defaultReceiverRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver");
     final ProcessTypePartyExtractor pushProcessPartyExtractor = new PushProcessPartyExtractor(senderParty, receiverParty);
 
     @Injectable
@@ -345,10 +345,10 @@ public class CachingPModeProviderTest {
         }};
         //TODO Use Mocking instead of real Instances
         Role expectedRole = new Role();
-        expectedRole.setName("defaultInitiatorRole");
-        expectedRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        expectedRole.setName("defaultSenderRole");
+        expectedRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
 
-        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         assertEquals(expectedRole, role);
     }
 
@@ -360,7 +360,7 @@ public class CachingPModeProviderTest {
             result = configuration.getBusinessProcesses().getRoles();
         }};
 
-        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator123");
+        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender123");
         Assertions.assertNull(role);
     }
 
@@ -787,7 +787,7 @@ public class CachingPModeProviderTest {
 
     @Test
     public void testFindLegNameMissingInitiatorRole() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final Role notMyInitiatorRole = new Role("defaultInitiatorRole", "notMyInitiator");
+        final Role notMyInitiatorRole = new Role("defaultSenderRole", "notMyInitiator");
         final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
 
@@ -816,7 +816,7 @@ public class CachingPModeProviderTest {
 
     @Test
     public void testFindLegNameMismatchResponderRole() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final Role notMyResponderRole = new Role("defaultResponderRole", "notMyResponder");
+        final Role notMyResponderRole = new Role("defaultReceiverRole", "notMyResponder");
         final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
 
@@ -879,8 +879,8 @@ public class CachingPModeProviderTest {
         String incorrectAgreement = "IncorrectAgreement";
         String incorrectSender = "BadSender";
         String incorrectReceiver = "BadReceiver";
-        Role incorrectInitiatorRole = new Role("defaultInitiatorRole", "notMyInitiator");
-        Role incorrectResponderRole = new Role("defaultResponderRole", "notMyResponder");
+        Role incorrectInitiatorRole = new Role("defaultSenderRole", "notMyInitiator");
+        Role incorrectResponderRole = new Role("defaultReceiverRole", "notMyResponder");
 
 
         new Expectations(cachingPModeProvider) {{
@@ -1294,7 +1294,7 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.findSenderParty(userMessage);
             result = senderParty;
 
-            cachingPModeProvider.findReceiverParty(userMessage, false, senderParty, false);
+            cachingPModeProvider.findReceiverParty(userMessage, ProcessingType.PUSH, senderParty, false);
             result = receiverParty;
 
             cachingPModeProvider.findSenderRole(userMessage);
@@ -1319,7 +1319,7 @@ public class CachingPModeProviderTest {
             result = legName;
         }};
 
-        MessageExchangeConfiguration messageExchangeConfiguration = cachingPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, null);
+        MessageExchangeConfiguration messageExchangeConfiguration = cachingPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL, null);
         assertEquals(senderParty + PMODEKEY_SEPARATOR + receiverParty + PMODEKEY_SEPARATOR + service + PMODEKEY_SEPARATOR + action + PMODEKEY_SEPARATOR + agreement + PMODEKEY_SEPARATOR + legName, messageExchangeConfiguration.getPmodeKey());
 
     }
@@ -1336,7 +1336,7 @@ public class CachingPModeProviderTest {
             result = partyId1;
         }};
 
-        EbMS3Exception ex = assertThrows(EbMS3Exception.class, () -> cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, true, null));
+        EbMS3Exception ex = assertThrows(EbMS3Exception.class, () -> cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, ProcessingType.PULL,null));
         assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
         assertEquals("Sender party could not be found for the value  " + partyId1, ex.getErrorDetail());
         assertEquals(mshRole1, ex.getMshRole());
@@ -1398,7 +1398,7 @@ public class CachingPModeProviderTest {
         }};
 
         try {
-            cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, true, null);
+            cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, ProcessingType.PULL, null);
             Assertions.fail("expected error that receiver party is missing");
         } catch (EbMS3Exception ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
@@ -1426,7 +1426,7 @@ public class CachingPModeProviderTest {
             result = expectedException;
         }};
         try {
-            cachingPModeProvider.findReceiverParty(userMessage, false, senderParty, false);
+            cachingPModeProvider.findReceiverParty(userMessage, ProcessingType.PUSH, senderParty, false);
             Assertions.fail("expected error:" + expectedException.getMessage());
         } catch (EbMS3Exception e) {
             assertEquals(expectedException, e);

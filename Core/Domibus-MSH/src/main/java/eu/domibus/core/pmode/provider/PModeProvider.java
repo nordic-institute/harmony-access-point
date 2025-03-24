@@ -291,38 +291,46 @@ public abstract class PModeProvider {
         return serializedPMode;
     }
 
-    public abstract MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception;
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final ProcessingType processingType) throws EbMS3Exception {
+        return findUserMessageExchangeContext(userMessage, mshRole, processingType, null /* securityProfile */);
+    }
+
+    public abstract MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final ProcessingType processingType, final SecurityProfile securityProfile) throws EbMS3Exception;
 
     /**
      * When mshRole = SENDING, the security profile is null because we don't know yet the legConfiguration
      * When mshRole = RECEIVING, the security profile is provided. The security profile is determined from the WS-Security header from the incoming SoapMessage
      */
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
-                                                                       SecurityProfile securityProfile,
+    protected MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
                                                                        final MSHRole mshRole,
-                                                                       final boolean isPull,
                                                                        ProcessingType processingType,
+                                                                       SecurityProfile securityProfile,
                                                                        boolean beforeDynamicDiscovery) throws EbMS3Exception {
         final String agreementName;
         final String service;
         final String action;
         final String leg;
-        String mpc;
+        String mpcValue;
         String senderParty;
         String receiverParty;
 
         setMDCContext(userMessage);
         final String messageId = userMessage.getMessageId();
-        LOG.debug("Finding the UserMessage exchange context for user message id [{}], mshRole [{}], isPull [{}], processingType [{}]", messageId, mshRole, isPull, processingType);
+        LOG.debug("Finding the UserMessage exchange context for user message id [{}], mshRole [{}], processingType [{}], securityProfile [{}]", messageId, mshRole, processingType, securityProfile);
 
         try {
+            if (processingType == null) { // TODO: this is temporary, there should not be any places left where we don't send the processingType
+                processingType = findProcessingType(userMessage);
+                LOG.warn("ProcessingType not defined, we'll use [{}]", processingType, new Exception("Dummy exception to log the stack trace"));
+            }
+
             agreementName = userMessage.getAgreementRef() == null ? null : findAgreementName(userMessage.getAgreementRef().getValue(), userMessage.getAgreementRef().getType());
             if (isNotEmpty(agreementName)) {
                 LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_AGREEMENT_FOUND, agreementName, userMessage.getAgreementRef());
             }
             senderParty = findSenderParty(userMessage);
-            receiverParty = findReceiverParty(userMessage, isPull, senderParty, beforeDynamicDiscovery);
+            receiverParty = findReceiverParty(userMessage, processingType, senderParty, beforeDynamicDiscovery);
             final Role senderRole = findSenderRole(userMessage);
             final Role receiverRole = findReceiverRole(userMessage);
 
@@ -333,28 +341,27 @@ public abstract class PModeProvider {
             action = findActionName(userMessage.getActionValue());
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, action, userMessage.getActionValue());
 
-            //TODO - refactor EDELIVERY-12876
-            Role initiatorRole = senderRole;
-            Role responderRole = receiverRole;
-
-            if (isPullContext(isPull, processingType, userMessage.getMpcValue())) { // in pull, the responder is the From party that sends the UserMessage
-                LOG.debug("Pull context, switching roles.");
-                initiatorRole = receiverRole;
-
-                responderRole = senderRole;
-            }
+            // for PUSH: the sender initiates the exchange, and the receiver responds
+            // for PULL: the receiver initiates the exchange, and the sender responds
+            Role initiatorRole = processingType == ProcessingType.PUSH ? senderRole : receiverRole;
+            Role responderRole = processingType == ProcessingType.PUSH ? receiverRole : senderRole;
+            String initiatorParty = processingType == ProcessingType.PUSH ? senderParty : receiverParty;
+            String responderParty = processingType == ProcessingType.PUSH ? receiverParty : senderParty;
             LOG.info("Found roles initiatorRole=[{}], responderRole=[{}]", initiatorRole, responderRole);
 
-            if (isPull && mpcService.forcePullOnMpc(userMessage.getMpcValue())) {
-                mpc = mpcService.extractBaseMpc(userMessage.getMpcValue());
-                LOG.debug("Extracted base mpc [{}] ", mpc);
-                leg = findPullLegName(agreementName, senderParty, receiverParty, service, action, mpc, initiatorRole, responderRole, securityProfile);
+            mpcValue = userMessage.getMpcValue();
+            if (processingType == ProcessingType.PULL) { // TODO: add tests for this change - refactor EDELIVERY-12876
+                if (isNotBlank(userMessage.getMpcValue())) {
+                    Mpc mpc = findMpcWithSplit(userMessage.getMpcValue());
+                    mpcValue = mpc.getQualifiedName();
+                }
+                LOG.debug("PULL mpc [{}] ", mpcValue);
+                leg = findPullLegName(agreementName, senderParty, receiverParty, service, action, mpcValue, initiatorRole, responderRole, securityProfile);
             } else {
-                mpc = userMessage.getMpcValue();
-                LOG.debug("UserMessage mpc [{}] ", mpc);
-                leg = findLegName(mshRole, agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc, securityProfile);
+                LOG.debug("UserMessage mpc [{}] ", mpcValue);
+                leg = findLegName(mshRole, agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpcValue, securityProfile);
             }
-            LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, service, action, mpc);
+            LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, service, action, mpcValue);
 
             if ((equalsIgnoreCase(action, Ebms3Constants.TEST_ACTION) && !equalsIgnoreCase(service, Ebms3Constants.TEST_SERVICE))) {
                 throw EbMS3ExceptionBuilder.getInstance()
@@ -364,7 +371,7 @@ public abstract class PModeProvider {
                         .build();
             }
 
-            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, service, action, leg, mpc);
+            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, service, action, leg, mpcValue);
             LOG.debug("Found pmodeKey [{}] for message [{}]", messageExchangeConfiguration.getPmodeKey(), userMessage);
             return messageExchangeConfiguration;
         } catch (EbMS3Exception e) {
@@ -463,7 +470,7 @@ public abstract class PModeProvider {
         return getBusinessProcessRole(senderRole);
     }
 
-    protected String findReceiverParty(UserMessage userMessage, boolean isPull, String senderParty, boolean beforeDynamicDiscovery) throws EbMS3Exception {
+    protected String findReceiverParty(UserMessage userMessage, ProcessingType processingType, String senderParty, boolean beforeDynamicDiscovery) throws EbMS3Exception {
         String receiverParty = StringUtils.EMPTY;
         final PartyId toPartyId = userMessage.getPartyInfo().getTo().getToPartyId();
         if (toPartyId == null) {
@@ -479,7 +486,7 @@ public abstract class PModeProvider {
             receiverParty = findPartyName(toPartyId);
             LOG.businessInfo(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_FOUND, receiverParty, toPartyId);
         } catch (EbMS3Exception exc) {
-            if (isPull && mpcService.forcePullOnMpc(userMessage)) {
+            if (processingType == ProcessingType.PULL && mpcService.forcePullOnMpc(userMessage)) {
                 LOG.info("Receiver party not found in pMode, extract from MPC");
                 receiverParty = mpcService.extractInitiator(userMessage.getMpcValue());
                 exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverParty + ", and SenderParty is " + senderParty);
@@ -511,21 +518,6 @@ public abstract class PModeProvider {
             LOG.debug("Error finding receiver role", e);
         }
         return null;
-    }
-
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, mshRole, false /* isPull */);
-    }
-
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final SecurityProfile securityProfile, final MSHRole mshRole, boolean isPull) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, securityProfile, mshRole, isPull, null /* processingType */, false);
-    }
-
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, boolean isPull) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, mshRole, isPull, null /* processingType */);
     }
 
     /**
@@ -583,10 +575,14 @@ public abstract class PModeProvider {
     }
 
     public String findMpcName(String mpcValue) throws EbMS3Exception {
-        Mpc mpc;
+        Mpc mpc = findMpcWithSplit(mpcValue);
+        return mpc.getName();
+    }
+
+    public Mpc findMpcWithSplit(String mpcValue) throws EbMS3Exception {
         try {
             LOG.debug("Find the mpc based on the mpc value [{}] from pullRequest or submission", mpcValue);
-            mpc = findMpc(mpcValue);
+            return findMpc(mpcValue);
         } catch (EbMS3Exception e) {
             LOG.debug("Could not find the mpc [{}], try to split mpc in base mpc and party", mpcValue);
             String separator = isBlank(mpcValue) ? null : domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR); // eg "EORI"
@@ -606,9 +602,8 @@ public abstract class PModeProvider {
             }
 
             String mpcQualifiedName = mpcValue.substring(0, separatorIndex);
-            mpc = findMpc(mpcQualifiedName);
+            return findMpc(mpcQualifiedName);
         }
-        return mpc.getName();
     }
 
     public abstract Party getGatewayParty();

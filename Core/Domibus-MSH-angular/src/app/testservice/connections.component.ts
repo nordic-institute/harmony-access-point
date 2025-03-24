@@ -329,4 +329,13 @@ export class ConnectionsComponent extends mix(BaseListComponent).with(ClientPage
   anyTestable() {
     return this.rows.some(el => el.testable);
   }
+
+  canSendPullRequests() {
+    return true; // TODO: check pmode to see if there are any pull requests to be sent - EDELIVERY-14841
+  }
+
+  async sendPullRequests() {
+    let result = await this.http.post(ConnectionsMonitorService.PULL_REQUESTS_URL, {}).toPromise();
+    this.alertService.success('Pull requests sent: ' + result);
+  }
 }

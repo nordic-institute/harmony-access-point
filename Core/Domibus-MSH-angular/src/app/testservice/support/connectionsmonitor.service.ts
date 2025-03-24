@@ -19,6 +19,7 @@ export class ConnectionsMonitorService {
   static readonly TESTING_SENDER_URL: string = ConnectionsMonitorService.TESTING_URL + '/sender';
   static readonly CONNECTION_MONITOR_URL: string = ConnectionsMonitorService.TESTING_URL + '/connectionmonitor';
   static readonly TESTING_ERRORS_URL: string = ConnectionsMonitorService.TESTING_URL + '/errors';
+  static readonly PULL_REQUESTS_URL: string = ConnectionsMonitorService.TESTING_URL + '/pullrequest';
 
   constructor(private http: HttpClient, private alertService: AlertService, private propertiesService: PropertiesService) {
   }

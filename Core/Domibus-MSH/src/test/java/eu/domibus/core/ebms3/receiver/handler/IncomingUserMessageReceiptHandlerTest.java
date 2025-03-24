@@ -69,8 +69,6 @@ public class IncomingUserMessageReceiptHandlerTest {
                                                       @Injectable final SignalMessage signalMessage,
                                                       @Injectable final UserMessage userMessage,
                                                       @Injectable final MessageExchangeConfiguration messageConfiguration,
-                                                      @Injectable final PullRequestResult pullRequestResult,
-                                                      @Injectable final MessagingLock messagingLock,
                                                       @Injectable final SOAPMessage soapMessage,
                                                       @Injectable final Reliability reliability,
                                                       @Injectable final LegConfiguration legConfiguration,
@@ -89,7 +87,7 @@ public class IncomingUserMessageReceiptHandlerTest {
             userMessageLogDao.findByMessageId(messageId, MSHRole.RECEIVING);
             result = userMessageLog;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PUSH);
             result = messageConfiguration;
 
             messageConfiguration.getPmodeKey();
@@ -130,8 +128,6 @@ public class IncomingUserMessageReceiptHandlerTest {
                                                       @Injectable final SignalMessage signalMessage,
                                                       @Injectable final UserMessage userMessage,
                                                       @Injectable final MessageExchangeConfiguration messageConfiguration,
-                                                      @Injectable final PullRequestResult pullRequestResult,
-                                                      @Injectable final MessagingLock messagingLock,
                                                       @Injectable final SOAPMessage soapMessage,
                                                       @Injectable final Reliability reliability,
                                                       @Injectable final LegConfiguration legConfiguration,
@@ -151,7 +147,7 @@ public class IncomingUserMessageReceiptHandlerTest {
             userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
             result = userMessageLog;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = messageConfiguration;
 
             messageConfiguration.getPmodeKey();

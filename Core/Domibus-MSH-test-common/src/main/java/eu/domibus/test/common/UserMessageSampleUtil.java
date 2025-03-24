@@ -43,7 +43,7 @@ public class UserMessageSampleUtil {
         PartyInfo partyInfo = new PartyInfo();
 
         From from = new From();
-        from.setFromRole(getRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator"));
+        from.setFromRole(getRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender"));
 
         from.setFromPartyId(new PartyId());
         from.getFromPartyId().setValue(DOMIBUS_GREEN);
@@ -51,7 +51,7 @@ public class UserMessageSampleUtil {
         partyInfo.setFrom(from);
 
         To to = new To();
-        to.setToRole(getRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder"));
+        to.setToRole(getRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver"));
         to.setToPartyId(new PartyId());
         to.getToPartyId().setValue(DOMIBUS_RED);
         to.getToPartyId().setType(DEF_PARTY_TYPE);

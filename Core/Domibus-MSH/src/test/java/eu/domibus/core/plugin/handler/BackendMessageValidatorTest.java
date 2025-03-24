@@ -46,10 +46,10 @@ class BackendMessageValidatorTest {
     private static final String MESSAGE_ID_PATTERN = "^[\\x20-\\x7E]*$";
     private static final String RED = "red_gw";
     private static final String BLUE = "blue_gw";
-    private static final String INITIATOR_ROLE_NAME = "defaultInitiatorRole";
-    private static final String RESPONDER_ROLE_NAME = "defaultResponderRole";
-    private static final String INITIATOR_ROLE_VALUE = "defaultInitiator";
-    private static final String RESPONDER_ROLE_VALUE = "defaultResponder";
+    private static final String SENDER_ROLE_NAME = "defaultSenderRole";
+    private static final String RECEIVER_ROLE_NAME = "defaultReceiverRole";
+    private static final String SENDER_ROLE_VALUE = "sender";
+    private static final String RECEIVER_ROLE_VALUE = "receiver";
 
 
     @Injectable
@@ -375,12 +375,12 @@ class BackendMessageValidatorTest {
     void validatePartiesRolesOk() throws Exception {
 
         final Role fromRole = new Role();
-        fromRole.setName(INITIATOR_ROLE_NAME);
-        fromRole.setValue(INITIATOR_ROLE_VALUE);
+        fromRole.setName(SENDER_ROLE_NAME);
+        fromRole.setValue(SENDER_ROLE_VALUE);
 
         final Role toRole = new Role();
-        toRole.setName(RESPONDER_ROLE_NAME);
-        toRole.setValue(RESPONDER_ROLE_VALUE);
+        toRole.setName(RECEIVER_ROLE_NAME);
+        toRole.setValue(RECEIVER_ROLE_VALUE);
 
         backendMessageValidatorObj.validatePartiesRoles(fromRole, toRole);
 
@@ -398,13 +398,13 @@ class BackendMessageValidatorTest {
     void validatePartiesRolesNOk() {
 
         final Role fromRole = new Role();
-        fromRole.setName(INITIATOR_ROLE_NAME);
-        fromRole.setValue(INITIATOR_ROLE_VALUE);
+        fromRole.setName(SENDER_ROLE_NAME);
+        fromRole.setValue(SENDER_ROLE_VALUE);
 
 
         final Role toRole = new Role();
-        toRole.setName(INITIATOR_ROLE_NAME);
-        toRole.setValue(INITIATOR_ROLE_VALUE);
+        toRole.setName(SENDER_ROLE_NAME);
+        toRole.setValue(SENDER_ROLE_VALUE);
 
         try {
             backendMessageValidatorObj.validatePartiesRoles(fromRole, toRole);

@@ -92,13 +92,13 @@ public void tearDown() throws Exception {
         From from = new From();
         from.setPartyId(preparePartyId("domibus-blue", partyIdType));
 
-        from.setRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        from.setRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         partyInfo.setFrom(from);
 
         //to
         To to = new To();
         to.setPartyId(preparePartyId("domibus-red", partyIdType));
-        to.setRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder");
+        to.setRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver");
         partyInfo.setTo(to);
 
         userMessage.setPartyInfo(partyInfo);
