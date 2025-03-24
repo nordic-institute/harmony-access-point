@@ -22,6 +22,13 @@ Release checklist:
                 - Run the appropriate DB migration script (mysql-5.1-to-5.2-upgrade.ddl for MySQL or oracle-5.1-to-5.2-upgrade.ddl for Oracle)
                 - For multi-tenancy, run the appropriate DB migration script(mysql-5.1-to-5.2-multi-tenancy-upgrade.ddl for MySQL or oracle-5.1-to-5.2-multi-tenancy-upgrade.ddl for Oracle)
                 - Run the appropriate DB migration script (mysql-5.1-to-5.2-upgrade-keys-tools.ddl for MySQL or oracle-5.1-to-5.2-upgrade-keys-tools.ddl for Oracle) to upgrade the primary keys to the new TSID format, for each of the MySQL databases or Oracle schemas:
+                    -- Requirements:
+                        -- step 2: the minimum required Java version to run the command in this step is Java 11;
+                        -- (Oracle only)
+                            -- steps 1 and 3: an Oracle directory object (mapped to a folder where the owner of the Oracle process has write permissions) on which the user has "GRANT READ, WRITE" the default name of this directory object is DATA_PUMP_DIR - this can be changed by changing the variable UPGRADE_UUID_TO_TSID.LOG_DIRECTORY_NAME
+                                -- for example:
+                                    CREATE OR REPLACE DIRECTORY LOG_DIRECTORY AS '/path/to/tsid-log/';
+                                    GRANT READ, WRITE ON DIRECTORY LOG_DIRECTORY TO <db_user>;
                     -- Note: Both single tenancy and multitenancy require the same set of steps as defined here, below;
                     -- Note: Step 2 generates a log file upgrade.log in the current folder; to change this, please edit logger.properties file
                     -- Warning: Step 4 cannot be undone (debugging possible problems related to the database upgrade would be difficult without the tables being cleaned up)
