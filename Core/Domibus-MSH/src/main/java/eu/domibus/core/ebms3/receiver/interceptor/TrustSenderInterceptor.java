@@ -225,16 +225,18 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
     }
 
     private String getSenderPartyName(SoapMessage message) {
-        return MessageExchangeConfiguration.getSenderPartyNameFromPModeKey(getPmodeKey(message));
+        MessageExchangeConfiguration exchangeConfig = getMessageExchangeConfiguration(message);
+        return exchangeConfig == null ? null : exchangeConfig.getSenderParty();
     }
 
     private String getReceiverPartyName(SoapMessage message) {
-        return MessageExchangeConfiguration.getReceiverPartyNameFromPModeKey(getPmodeKey(message));
+        MessageExchangeConfiguration exchangeConfig = getMessageExchangeConfiguration(message);
+        return exchangeConfig == null ? null : exchangeConfig.getReceiverParty();
     }
 
-    protected String getPmodeKey(SoapMessage message) {
+    private MessageExchangeConfiguration getMessageExchangeConfiguration(SoapMessage message) {
         String pmodeKey = (String) message.get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
-        return StringUtils.isBlank(pmodeKey) ? null : pmodeKey;
+        return StringUtils.isBlank(pmodeKey) ? null : MessageExchangeConfiguration.fromPmodeKey(pmodeKey);
     }
 
     protected List<? extends Certificate> getSenderCertificateChain(SoapMessage msg) {

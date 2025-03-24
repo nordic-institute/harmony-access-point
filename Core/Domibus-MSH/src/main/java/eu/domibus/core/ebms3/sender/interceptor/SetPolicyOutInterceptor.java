@@ -14,6 +14,7 @@ import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.binding.soap.interceptor.AbstractSoapInterceptor;
 import org.apache.cxf.interceptor.Fault;
@@ -74,13 +75,14 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
         message.getExchange().put(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, pModeKey);
         message.getInterceptorChain().add(new PrepareAttachmentInterceptor());
 
+        final MessageExchangeConfiguration exchangeConfig = StringUtils.isBlank(pModeKey) ? null : MessageExchangeConfiguration.fromPmodeKey(pModeKey);
         final SecurityProfileConfiguration securityProfileConfiguration = (SecurityProfileConfiguration) message.getContextualProperty(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
         message.getExchange().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
 
-        setSecurityPropertiesOnMessage(message, securityProfileConfiguration, pModeKey);
+        setSecurityPropertiesOnMessage(message, securityProfileConfiguration, exchangeConfig);
     }
 
-    protected void setSecurityPropertiesOnMessage(SoapMessage message, SecurityProfileConfiguration securityProfileConfiguration, String pModeKey) {
+    protected void setSecurityPropertiesOnMessage(SoapMessage message, SecurityProfileConfiguration securityProfileConfiguration, MessageExchangeConfiguration exchangeConfig) {
         final Map<String, Object> securityConfigurationAsMap = securityProfileHelper.getOutgoingSecurityConfigurationAsMap(securityProfileConfiguration);
         LOG.debug("Using the security profile configuration [{}]", securityConfigurationAsMap);
         for (Map.Entry<String, Object> entry : securityConfigurationAsMap.entrySet()) {
@@ -92,7 +94,7 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
         if (securityProfileConfiguration.isEncryptionEnabled()) {
             message.put(SecurityConstants.USE_ATTACHMENT_ENCRYPTION_CONTENT_ONLY_TRANSFORM, true);
 
-            String receiverPartyName = extractReceiverPartyName(pModeKey);
+            String receiverPartyName = extractReceiverPartyName(exchangeConfig);
 
             String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(receiverPartyName, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
 
@@ -101,8 +103,8 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
         }
     }
 
-    protected String extractReceiverPartyName(String pModeKey) {
-        String receiverPartyName = MessageExchangeConfiguration.getReceiverPartyNameFromPModeKey(pModeKey);
+    protected String extractReceiverPartyName(MessageExchangeConfiguration exchangeConfig) {
+        String receiverPartyName = exchangeConfig == null ? null : exchangeConfig.getReceiverParty();
 
         final Party receiverPartyByPartyName = pModeProvider.getPartyByName(receiverPartyName);
         if (receiverPartyByPartyName != null) {

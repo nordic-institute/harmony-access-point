@@ -48,30 +48,6 @@ public class MessageExchangeConfiguration {
         return new MessageExchangeConfiguration(pmodeKeyParts.get(4), pmodeKeyParts.get(0), pmodeKeyParts.get(1), pmodeKeyParts.get(2), pmodeKeyParts.get(3), pmodeKeyParts.get(5));
     }
 
-    public static String getSenderPartyNameFromPModeKey(final String pModeKey) {
-        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[0];
-    }
-
-    public static String getReceiverPartyNameFromPModeKey(final String pModeKey) {
-        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[1];
-    }
-
-    public static String getServiceNameFromPModeKey(final String pModeKey) {
-        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[2];
-    }
-
-    public static String getActionNameFromPModeKey(final String pModeKey) {
-        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[3];
-    }
-
-    public static String getAgreementRefNameFromPModeKey(final String pModeKey) {
-        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[4];
-    }
-
-    public static String getLegConfigurationNameFromPModeKey(final String pModeKey) {
-        return StringUtils.isBlank(pModeKey) ? null : pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[5];
-    }
-
     public String getAgreementName() {
         return agreementName;
     }
