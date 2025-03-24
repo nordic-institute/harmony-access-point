@@ -57,7 +57,7 @@ public class ReceiptLegConfigurationExtractor extends AbstractSignalLegConfigura
             exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
             LOG.debug("Exchange context (pull exchange): [{}]", exchangeConfig);
         }
-        setUpMessage(exchangeConfig.getPmodeKey());
+        setUpMessage(exchangeConfig);
         return pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
     }
 
