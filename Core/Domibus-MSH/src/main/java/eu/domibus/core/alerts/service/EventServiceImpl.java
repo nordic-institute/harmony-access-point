@@ -203,7 +203,7 @@ public class EventServiceImpl implements EventService {
             }
 
             String receiverPartyName = null;
-            if (mpcService.forcePullOnMpc(userMessage.getMpcValue())) { // TODO: remove force-pull-on-mpc - EDELIVERY-12876
+            if (mpcService.forcePullOnMpc(userMessage.getMpcValue())) { // TODO: remove force-pull-on-mpc - EDELIVERY-14841
                 LOG.debug("Find UserMessage exchange context (pull context)");
                 userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
                 LOG.debug("Extract receiverPartyName from mpc");
