@@ -273,6 +273,7 @@ public class EventServiceImplTest {
         final String messageId = "messageId";
         event.addStringKeyValue(MESSAGE_ID.name(), messageId);
         event.addStringKeyValue(ROLE.name(), "SENDING");
+        event.addStringKeyValue(PROCESSING_TYPE.name(), "PUSH");
         final ErrorLogEntry errorLogEntry = new ErrorLogEntry();
         final String error_detail = "Error detail";
         errorLogEntry.setErrorDetail(error_detail);
@@ -288,16 +289,8 @@ public class EventServiceImplTest {
 
             userMessageExchangeContext.getSenderParty();
             result = fromParty;
-            pModeProvider.getPartyByName(fromParty);
-            result = senderParty;
-            senderParty.getName();
-            result = fromParty;
 
             userMessageExchangeContext.getReceiverParty();
-            result = toParty;
-            pModeProvider.getPartyByName(toParty);
-            result = receiverParty;
-            receiverParty.getName();
             result = toParty;
 
             errorLogService.getErrorsForMessage(messageId, MSHRole.SENDING);
