@@ -26,6 +26,7 @@ import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.*;
 import eu.domibus.core.message.compression.CompressionException;
 import eu.domibus.core.message.dictionary.MpcDictionaryService;
+import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinConfigurationService;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
@@ -123,6 +124,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
     protected BackendConnectorService backendConnectorService;
 
     protected DomibusPropertyProvider domibusPropertyProvider;
+    private MpcService mpcService;
 
     public MessageSubmitterImpl() {
     }
@@ -149,7 +151,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                                 TestMessageValidator testMessageValidator,
                                 UserMessagePayloadService userMessagePayloadService,
                                 BackendConnectorService backendConnectorService,
-                                DomibusPropertyProvider domibusPropertyProvider) {
+                                DomibusPropertyProvider domibusPropertyProvider, MpcService mpcService) {
         this.authUtils = authUtils;
         this.splitAndJoinConfigurationService = splitAndJoinConfigurationService;
         this.pModeDefaultService = pModeDefaultService;
@@ -172,6 +174,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         this.userMessagePayloadService = userMessagePayloadService;
         this.backendConnectorService = backendConnectorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
+        this.mpcService = mpcService;
     }
 
     @Timer(clazz = MessageSubmitterImpl.class, value = "submitMessage")
@@ -228,11 +231,13 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatusForProcessingType(processingType);
             messageStatus = messageStatusEntity.getMessageStatus();
 
-            if (processingType == eu.domibus.api.model.ProcessingType.PULL && messageExchangeService.forcePullOnMpc(userMessage.getMpcValue())) {
-                to = createNewParty(userMessage.getMpcValue()); // TODO: remove force pull on mpc - EDELIVERY-12876
+            if (processingType == eu.domibus.api.model.ProcessingType.PULL) {
+                // TODO: remove force pull on mpc - EDELIVERY-12876
+                if (!StringUtils.equalsIgnoreCase(userMessage.getMpcValue(), exchangeConfig.getMpc())) {
+                    to = createNewParty(userMessage.getMpcValue());
+                }
             }
 
-            String pModeKey = exchangeConfig.getPmodeKey();
             if (to == null) {
                 //TODO validation should not return a business value
                 to = messageValidations(userMessage, partInfos, exchangeConfig, backendName);
@@ -517,18 +522,19 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         userMessage.setMpc(mpcEntity);
     }
 
-    protected Party createNewParty(String mpc) {
-        if (mpc == null) {
+    protected Party createNewParty(String mpcAttribute) {
+        if (mpcAttribute == null) {
             return null;
         }
+        String extractedPartyId = mpcService.extractInitiator(mpcAttribute);
         List<Identifier> identifiers = new ArrayList<>();
         Party party = new Party();
         Identifier identifier = new Identifier();
         identifiers.add(identifier);
         party.setIdentifiers(identifiers);
-        identifier.setPartyId(messageExchangeService.extractInitiator(mpc));
+        identifier.setPartyId(extractedPartyId);
         party.setIdentifiers(identifiers);
-        party.setName(messageExchangeService.extractInitiator(mpc));
+        party.setName(extractedPartyId);
 
         return party;
     }

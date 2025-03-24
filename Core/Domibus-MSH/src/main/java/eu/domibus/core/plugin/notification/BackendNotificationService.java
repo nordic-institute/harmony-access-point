@@ -374,7 +374,7 @@ public class BackendNotificationService {
         }
 
         MSHRole role = userMessage.getMshRole().getRole();
-        eventService.enqueueMessageStatusChangedEvent(userMessage.getMessageId(), messageLog.getMessageStatus(), newStatus, role);
+        eventService.enqueueMessageStatusChangedEvent(userMessage.getMessageId(), messageLog.getMessageStatus(), newStatus, role, messageLog.getProcessingType());
 
         handleLoggingContext(userMessage);
 

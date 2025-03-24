@@ -100,7 +100,7 @@ public class EventServiceImplTest {
             result = true;
         }};
 
-        eventService.enqueueMessageStatusChangedEvent(messageId, oldMessageStatus, newMessageStatus, mshRole);
+        eventService.enqueueMessageStatusChangedEvent(messageId, oldMessageStatus, newMessageStatus, mshRole, ProcessingType.PUSH);
 
         new Verifications() {{
             Event event;

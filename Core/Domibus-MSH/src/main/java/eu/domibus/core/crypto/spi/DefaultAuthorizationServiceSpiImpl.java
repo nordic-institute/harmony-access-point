@@ -8,7 +8,6 @@ import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.util.RegexUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -116,12 +115,13 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
             throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not find mpc " + mpcName, e);
         }
 
-        PullContext pullContext = messageExchangeService.extractProcessOnMpc(mpcQualified);
-        if (pullContext == null || pullContext.getProcess() == null) {
+        PullContext pullContext = messageExchangeService.extractPullContextByMpc(mpcQualified);
+        if (pullContext == null || pullContext.getProcess() == null) { // TODO: EDELIVERY-14841 - extractPullContextByMpc never returns null
             LOG.error("Could not extract process on mpc [{}]", mpcName);
             throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not extract process on mpc [{}]" + mpcName);
         }
 
+        // TODO: EDELIVERY-14841 - try to make this work with multiple initiator parties (choosing the correct one based on the certificate)
         if (CollectionUtils.isEmpty(pullContext.getProcess().getInitiatorParties()) ||
                 pullContext.getProcess().getInitiatorParties().size() > 1) {
             LOG.error("Default authorization of Pull Request requires one initiator per pull process");

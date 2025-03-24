@@ -1,12 +1,11 @@
 package eu.domibus.core.message;
 
-import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatusEntity;
 import eu.domibus.api.model.ProcessingType;
-import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.message.pull.PullContext;
 
@@ -46,30 +45,17 @@ public interface MessageExchangeService {
     String retrieveReadyToPullUserMessageId(String mpc, Party initiator);
 
     /**
-     * When a pull request comes in, there is very little information.  From this information we retrieve
-     * the initiator, the responder and the pull process leg configuration from wich we can retrieve security information
+     * When a pull request comes in, there is very little information.  From this information,
+     * and taking the pmode in consideration, we retrieve the initiator, the responder and the pull process;
+     * the leg configuration will be chosen based on the incoming security information.
      *
      * @param mpcQualifiedName the mpc attribute within the pull request.
      * @return a pullcontext with all the information needed to continue with the pull process.
      */
-    PullContext extractProcessOnMpc(String mpcQualifiedName);
+    PullContext extractPullContextByMpc(String mpcQualifiedName);
 
     void verifyReceiverCertificate(SecurityProfileConfiguration securityProfileConfiguration, final LegConfiguration legConfiguration, String receiverName);
 
     void verifySenderCertificate(SecurityProfileConfiguration securityProfileConfiguration, LegConfiguration legConfiguration, String receiverName);
 
-    /**
-     * See {@link MpcService#forcePullOnMpc(String)}
-     */
-    boolean forcePullOnMpc(String mpc);
-
-    /**
-     * See {@link MpcService#extractInitiator(String)}
-     */
-    String extractInitiator(String mpc);
-
-    /**
-     * See {@link MpcService#extractBaseMpc(String)}
-     */
-    String extractBaseMpc(String mpc);
 }

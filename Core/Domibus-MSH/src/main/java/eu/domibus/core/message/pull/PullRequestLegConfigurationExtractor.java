@@ -49,26 +49,17 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
         try {
             String mpc = pullRequest.getMpc();
             LOG.debug("Handling incoming pull request with mpc=[{}]", mpc);
-            PullContext pullContext = messageExchangeService.extractProcessOnMpc(mpc);
+            PullContext pullContext = messageExchangeService.extractPullContextByMpc(mpc);
 
             // NOTE: we know that there may be multiple matching legs, but we just choose one of them (the leg is not used below in a significant way)
             // TODO: maybe improve on this -> Ion Perpegel 03-01-25 [EDELIVERY-12876] PULL refactoring
             //the LegConfiguration should not be determined at this stage because we don't know what UserMessage will be sent back; the LegConfiguration should be determined after the UserMessage is retrieved from the database
             LegConfiguration legConfiguration = getLegConfiguration(securityProfile, pullContext);
 
-            String initiatorPartyName = null;
-            if (pullContext.getInitiator() != null) {
-                LOG.debug("Get initiator from pull context");
-                initiatorPartyName = pullContext.getInitiator().getName();
-            } else if (messageExchangeService.forcePullOnMpc(mpc)) {
-                LOG.debug("Extract initiator from mpc");
-                initiatorPartyName = messageExchangeService.extractInitiator(mpc);
-            }
-            LOG.debug("Initiator is [{}]", initiatorPartyName);
 
             MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration(pullContext.getAgreement(),
                     pullContext.getResponder().getName(),
-                    initiatorPartyName,
+                    pullContext.getInitiator().getName(),
                     legConfiguration.getService().getName(),
                     legConfiguration.getAction().getName(),
                     legConfiguration.getName());

@@ -11,14 +11,14 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageType;
 import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.DomibusCertificateException;
-import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
@@ -28,6 +28,7 @@ import eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageDao;
@@ -35,6 +36,7 @@ import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityMatcher;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
+import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.security.AuthorizationServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -43,6 +45,7 @@ import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.WebServiceException;
 import java.sql.Timestamp;
@@ -85,6 +88,9 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
     private PartInfoDao partInfoDao;
 
     @Autowired
+    private PModeProvider pModeProvider;
+
+    @Autowired
     private ReliabilityMatcher pullRequestMatcher;
 
     @Autowired
@@ -102,34 +108,46 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
     public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) throws EbMS3Exception {
         Ebms3Messaging messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         Ebms3PullRequest pullRequest = messaging.getSignalMessage().getPullRequest();
-        authorizationService.authorizePullRequest(request, pullRequest.getMpc());
-        LOG.trace("before pull request.");
 
         String refToMessageId = messaging.getSignalMessage().getMessageInfo() == null ? null :
                 messaging.getSignalMessage().getMessageInfo().getMessageId();
-        LOG.trace("Incoming pull request with id [{}] and mpc [{}]", refToMessageId, pullRequest.getMpc());
 
-        final SOAPMessage soapMessage = handleIncomingPullRequest(pullRequest.getMpc(), refToMessageId);
+        final MessageExchangeConfiguration exchangeConfig;
+        try {
+            String pmodeKey = (String) request.getProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
+            exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pmodeKey);
+        } catch (SOAPException e) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
+                    .message("Invalid incoming pull request.")
+                    .refToMessageId(refToMessageId)
+                    .build();
+        }
+
+        authorizationService.authorizePullRequest(request, pullRequest.getMpc());
+
+        LOG.trace("Incoming pull request with id [{}] and mpc [{}] and message exchange configuration [{}]", refToMessageId, pullRequest.getMpc(), exchangeConfig);
+
+        final SOAPMessage soapMessage = handleIncomingPullRequest(exchangeConfig, pullRequest.getMpc(), refToMessageId);
         LOG.trace("returning pull request message.");
         return soapMessage;
     }
 
-    protected SOAPMessage handleIncomingPullRequest(String mpc, String refToMessageId) {
-        LOG.debug("Extract process on MPC [{}]", mpc);
-        PullContext pullContext = messageExchangeService.extractProcessOnMpc(mpc);
+    protected SOAPMessage handleIncomingPullRequest(MessageExchangeConfiguration exchangeConfig, String mpcAttribute, String refToMessageId) {
+        Party initiatorParty = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
 
-        LOG.debug("Retrieve ready to pull User message for mpc: [{}]", mpc);
-        String messageId = messageExchangeService.retrieveReadyToPullUserMessageId(mpc, pullContext.getInitiator());
+        LOG.debug("Retrieve ready to pull User message for mpc: [{}] and initiator: [{}]", mpcAttribute, initiatorParty);
+        String messageId = messageExchangeService.retrieveReadyToPullUserMessageId(mpcAttribute, initiatorParty);
         if (messageId == null) {
-            LOG.trace("No message for received pull request [{}] with pull context mpc [{}]", refToMessageId, pullContext.getMpcQualifiedName());
-            return handleNoMessageResponse(pullContext, refToMessageId);
+            LOG.trace("No message for received pull request [{}] with pull context mpc [{}]", refToMessageId, mpcAttribute);
+            return prepareNoMessageResponse(exchangeConfig, refToMessageId);
         }
 
-        LOG.info("Message id [{}] for received pull request [{}] with pull context mpc [{}]", messageId, refToMessageId, pullContext.getMpcQualifiedName());
-        return handleUserMessageResponse(messageId, pullContext);
+        LOG.info("Message id [{}] for received pull request [{}] with pull context mpc [{}] and initiator [{}]", messageId, refToMessageId, mpcAttribute, initiatorParty.getName());
+        return prepareUserMessageResponse(messageId, exchangeConfig);
     }
 
-    protected SOAPMessage handleNoMessageResponse(PullContext pullContext, String refToMessageId) {
+    protected SOAPMessage prepareNoMessageResponse(MessageExchangeConfiguration exchangeConfig, String refToMessageId) {
         return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0006)
                 .message("There is no message available for\npulling from this MPC at this moment.")
@@ -137,7 +155,7 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
                 .build());
     }
 
-    public SOAPMessage handleUserMessageResponse(String messageId, PullContext pullContext) {
+    protected SOAPMessage prepareUserMessageResponse(String messageId, MessageExchangeConfiguration exchangeConfig) {
         LegConfiguration leg = null;
         ReliabilityChecker.CheckResult checkResult = ReliabilityChecker.CheckResult.PULL_FAILED;
         MessageAttemptStatus attemptStatus = MessageAttemptStatus.SUCCESS;
@@ -149,19 +167,9 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
             userMessage = userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
             LOG.debug("Found mesage [{}] with SENDING role", userMessage);
             //[EDELIVERY-12876] PULL refactoring the leg should be determined based on the UserMessage
-            leg = pullContext.filterLegOnMpc();
+            leg = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
+            // TODO: call again pModeProvider.findUserMessageExchangeContext() for the userMessage
             try {
-                String initiatorPartyName = null;
-                final String mpc = userMessage.getMpcValue();
-                if (pullContext.getInitiator() != null) {
-                    LOG.debug("Get initiator from pull context");
-                    initiatorPartyName = pullContext.getInitiator().getName();
-                } else if (initiatorPartyName == null && messageExchangeService.forcePullOnMpc(mpc)) {
-                    LOG.debug("Extract initiator from mpc");
-                    initiatorPartyName = messageExchangeService.extractInitiator(mpc);
-                }
-                LOG.info("Initiator is [{}]", initiatorPartyName);
-
                 SecurityProfileConfiguration securityProfileConfiguration;
                 try {
                     securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(leg.getSecurity().getSecurityProfile());
@@ -176,11 +184,10 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
                 }
 
                 if (policyService.isSecurityPolicySet(securityProfileConfiguration)) {
-                    messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, leg, initiatorPartyName);
-                    messageExchangeService.verifySenderCertificate(securityProfileConfiguration, leg, pullContext.getResponder().getName());
+                    messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, leg, exchangeConfig.getReceiverParty());
+                    messageExchangeService.verifySenderCertificate(securityProfileConfiguration, leg, exchangeConfig.getSenderParty());
                 }
-                //[EDELIVERY-12876] PULL refactoring this method was already called above
-                leg = pullContext.filterLegOnMpc();
+                //[EDELIVERY-12876] PULL refactoring - we need the leg for the outgoing usermessage at this point
 
                 final List<PartInfo> partInfoList = partInfoDao.findPartInfoByUserMessageEntityId(userMessage.getEntityId());
                 soapMessage = messageBuilder.buildSOAPMessage(userMessage, partInfoList, leg);
@@ -216,7 +223,7 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
         } catch (ChainCertificateInvalidException e) {
             checkResult = ABORT;
             LOG.debug("Skipped checking the reliability for message [{}]: message sending has been aborted", messageId);
-            LOG.error("Cannot handle pullrequest for message:[{}], Receivever:[{}] certificate is not valid or it has been revoked ", messageId, pullContext.getInitiator().getName(), e);
+            LOG.error("Cannot handle pullrequest for message:[{}], Receiver:[{}] certificate is not valid or it has been revoked ", messageId, exchangeConfig.getReceiverParty(), e);
         } catch (EbMS3Exception e) {
             LOG.error("EbMS3 exception occurred when handling pull request for message with ID [{}]", messageId, e);
             attemptError = e.getMessage();

@@ -103,7 +103,7 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public void enqueueMessageStatusChangedEvent(final String messageId, final MessageStatus oldStatus, final MessageStatus newStatus, final MSHRole role) {
+    public void enqueueMessageStatusChangedEvent(final String messageId, final MessageStatus oldStatus, final MessageStatus newStatus, final MSHRole role, final ProcessingType processingType) {
         AlertType alertType = EventType.MSG_STATUS_CHANGED.geDefaultAlertType();
         MessagingModuleConfiguration configuration = (MessagingModuleConfiguration) alertConfigurationService.getConfiguration(alertType);
         if (!configuration.isActive()) {
@@ -121,7 +121,7 @@ public class EventServiceImpl implements EventService {
         event.addStringKeyValue(NEW_STATUS.name(), newStatus.name());
         event.addStringKeyValue(MESSAGE_ID.name(), messageId);
         event.addStringKeyValue(ROLE.name(), role.name());
-
+        event.addStringKeyValue(PROCESSING_TYPE.name(), processingType.name());
         enrichMessageEvent(event);
 
         enqueueEvent(event);
@@ -186,10 +186,10 @@ public class EventServiceImpl implements EventService {
             LOG.error("Message id and role are mandatory for message event[{}].", event);
             throw new IllegalStateException("Message id and role are mandatory for message event.");
         }
+        final ProcessingType processingType = ProcessingType.valueOf(event.findStringProperty(PROCESSING_TYPE.name()).orElseThrow(() -> new IllegalStateException("Processing type is mandatory for message event.")));
         final String messageId = messageIdProperty.get();
         final MSHRole role = MSHRole.valueOf(roleProperty.get());
         final UserMessage userMessage = userMessageDao.findByMessageId(messageId, role);
-        final MessageExchangeConfiguration userMessageExchangeContext;
         try {
             String errors = errorLogService
                     .getErrorsForMessage(messageId, role)
@@ -202,23 +202,12 @@ public class EventServiceImpl implements EventService {
                 event.addStringKeyValue(DESCRIPTION.name(), StringUtils.truncate(errors, MAX_DESCRIPTION_LENGTH));
             }
 
-            String receiverPartyName = null;
-            if (mpcService.forcePullOnMpc(userMessage.getMpcValue())) { // TODO: remove force-pull-on-mpc - EDELIVERY-14841
-                LOG.debug("Find UserMessage exchange context (pull context)");
-                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
-                LOG.debug("Extract receiverPartyName from mpc");
-                receiverPartyName = mpcService.extractInitiator(userMessage.getMpcValue());
-            } else {
-                LOG.debug("Find UserMessage exchange context");
-                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, role, ProcessingType.PUSH);
-                LOG.debug("Get receiverPartyName from exchange context");
-                receiverPartyName = pModeProvider.getPartyByName(userMessageExchangeContext.getReceiverParty()).getName();
-            }
+            final MessageExchangeConfiguration userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, role, processingType);
+            LOG.debug("Found UserMessage exchange context [{}]", userMessageExchangeContext);
 
-            final Party senderParty = pModeProvider.getPartyByName(userMessageExchangeContext.getSenderParty());
-            LOG.debug("Create message event with receiverParty name: [{}], senderParty name: [{}]", receiverPartyName, senderParty.getName());
-            event.addStringKeyValue(FROM_PARTY.name(), senderParty.getName());
-            event.addStringKeyValue(TO_PARTY.name(), receiverPartyName);
+            LOG.debug("Create message event with receiverParty name: [{}], senderParty name: [{}]", userMessageExchangeContext.getReceiverParty(), userMessageExchangeContext.getSenderParty());
+            event.addStringKeyValue(FROM_PARTY.name(), userMessageExchangeContext.getSenderParty());
+            event.addStringKeyValue(TO_PARTY.name(), userMessageExchangeContext.getReceiverParty());
         } catch (EbMS3Exception e) {
             LOG.error("Message:[{}] Errors while enriching message event", messageId, e);
         }

@@ -248,7 +248,7 @@ public class MessageExchangeServiceImplTest {
     public void extractProcessOnMpc() throws Exception {
         List<Process> processes = Lists.newArrayList(PojoInstaciatorUtil.instanciate(Process.class, "mep[name:oneway]", "mepBinding[name:pull]", "legs{[name:leg1,defaultMpc[name:test1,qualifiedName:qn1]];[name:leg2,defaultMpc[name:test2,qualifiedName:qn2]]}", "initiatorParties{[name:resp1]}"));
         when(pModeProvider.findPullProcessByMpc("qn1")).thenReturn(processes);
-        PullContext pullContext = messageExchangeService.extractProcessOnMpc("qn1");
+        PullContext pullContext = messageExchangeService.extractPullContextByMpc("qn1");
         assertEquals("resp1", pullContext.getInitiator().getName());
         assertEquals("party1", pullContext.getResponder().getName());
         assertEquals("oneway", pullContext.getProcess().getMep().getName());
@@ -260,7 +260,7 @@ public class MessageExchangeServiceImplTest {
         lenient().doThrow(new PModeException(DomibusCoreErrorCode.DOM_003, "pMode exception")).when(pullProcessValidator).validatePullProcess(any());
 
         Assertions.assertThrows(PModeException.class,
-                () -> messageExchangeService.extractProcessOnMpc("qn1"));
+                () -> messageExchangeService.extractPullContextByMpc("qn1"));
 
     }
 
@@ -269,7 +269,7 @@ public class MessageExchangeServiceImplTest {
         when(pModeProvider.findPullProcessByMpc("qn1")).thenReturn(Lists.newArrayList(new Process(), new Process()));
         lenient().doThrow(new PModeException(DomibusCoreErrorCode.DOM_003, "pMode exception")).when(pullProcessValidator).validatePullProcess(any());
         Assertions.assertThrows(PModeException.class,
-                () -> messageExchangeService.extractProcessOnMpc("qn1"));
+                () -> messageExchangeService.extractPullContextByMpc("qn1"));
     }
 
     @Test

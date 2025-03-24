@@ -4,7 +4,9 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.model.*;
+import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.MessageStatusEntity;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.pmode.PModeException;
@@ -41,8 +43,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
  * @author Thomas Dussart
@@ -355,80 +356,100 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     }
 
     /**
-     * µ
      * {@inheritDoc}
      */
     @Override
-    public PullContext extractProcessOnMpc(final String mpcQualifiedName) {
+    public PullContext extractPullContextByMpc(final String mpcAttribute) {
         try {
             // identify mpc - it is sent in the pull request (but maybe suffixed with the party identifier):
-            String mpc = mpcQualifiedName;
+            final Mpc mpc;
+            try {
+                mpc = pModeProvider.findMpcWithSplit(mpcAttribute);
+            } catch (Exception e) {
+                throw new PModeException(e); // TODO:
+            }
+
+            // choose process
+            final Process chosenProcess = chooseProcess(mpcAttribute, mpc);
+
+            // identify initiator party - from mpc or from the process
+            final Party initiatorParty = findInitiatorParty(mpcAttribute, mpc, chosenProcess);
 
             // identify responder party - it is the gateway party:
             final Party gatewayParty = pModeProvider.getGatewayParty();
 
-            // identify the pull process - it is the process that corresponds to the mpc:
-            List<Process> processes = pModeProvider.findPullProcessByMpc(mpc);
-            if (CollectionUtils.isEmpty(processes) && mpcService.forcePullOnMpc(mpc)) {
-                LOG.debug("No process corresponds to mpc:[{}]", mpc);
-                mpc = mpcService.extractBaseMpc(mpc);
-                processes = pModeProvider.findPullProcessByMpc(mpc);
-            }
-            if (LOG.isDebugEnabled()) {
-                for (Process process : processes) {
-                    LOG.debug("Process:[{}] corresponds to mpc:[{}]; mpcQualifiedName: [{}}", process.getName(), mpc, mpcQualifiedName);
-                }
-            }
-            if (CollectionUtils.isEmpty(processes)) {
-                LOG.warn("Could not find any pull process for mpc:[{}] mpcQualifiedName:[{}]", mpc, mpcQualifiedName);
-            }
-            pullProcessValidator.validatePullProcess(processes);
-
-            // FIXME: this is a possible cause for EDELIVERY-12807 - Ion Perpegel, August 2023
-            if (CollectionUtils.size(processes) > 1) {
-                LOG.warn("[{}] pull processes found for mpc=[{}] : [{}]. The first one will be used.",
-                        processes.size(), mpcQualifiedName, processes.stream().map(p -> p.getName()).collect(Collectors.joining(",")));
-            }
-
-            Process chosenProcess = processes.get(0); // we choose the first one. To be refactored in EDELIVERY-12876
-
-            // identify initiator party - from mpc or from the process:
-            Party initiatorParty = null;
-
-            String initiatorPartyName = extractInitiator(mpcQualifiedName); // eg "CBPull@DE6373283"
-            if (initiatorPartyName != null) {
-                initiatorParty = pModeProvider.findAllParties().stream()
-                        .filter(p -> StringUtils.equalsIgnoreCase(p.getName(), initiatorPartyName)).findFirst().orElse(null);
-                if (initiatorParty == null) {
-                    // try to find the party by partyId
-                    initiatorParty = pModeProvider.findAllParties().stream()
-                            .filter(p -> p.getIdentifiers().stream().anyMatch(i -> StringUtils.equalsIgnoreCase(i.getPartyId(), initiatorPartyName))).findFirst().orElse(null);
-                    if (initiatorParty != null) {
-                        LOG.warn("Could not find initiator party by name [{}], but found by partyId [{}]", initiatorPartyName);
-                    }
-                }
-                if (initiatorParty != null) { // initiator party specified in the mpc exists in the pmode
-                    // now check if it is (or can be) an initiator of the chosen process
-                    if (!pModeProvider.hasInitiatorParty(chosenProcess, initiatorParty.getName())) {
-                        LOG.warn("Initiator party [{}] specified in the mpc [{}] is not an initiator of the chosen process [{}].",
-                                initiatorParty.getName(), mpcQualifiedName, chosenProcess.getName());
-                        initiatorParty = null;
-                    }
-                }
-            } else { // initiator party not specified in the mpc
-                if (CollectionUtils.size(chosenProcess.getInitiatorParties()) == 1) {
-                    initiatorParty = chosenProcess.getInitiatorParties().iterator().next();
-                }
-            }
-
-            return new PullContext(chosenProcess, gatewayParty, initiatorParty, mpc);
+            return new PullContext(chosenProcess, gatewayParty, initiatorParty, mpc.getQualifiedName());
         } catch (IllegalArgumentException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_003, "No pmode configuration found");
         } catch (Exception e) {
             if (e instanceof PModeException) throw e;
             else
-                throw new PModeException(DomibusCoreErrorCode.DOM_003, "Could not extract valid pull process on mpc " + mpcQualifiedName);
+                throw new PModeException(DomibusCoreErrorCode.DOM_003, "Could not extract valid pull process on mpc " + mpcAttribute);
         }
+    }
+
+    private Party findInitiatorParty(String mpcAttribute, Mpc mpc, Process process) {
+        final Party initiatorParty;
+
+        // initiator party specified in the mpc attribute
+        if (!StringUtils.equalsIgnoreCase(mpcAttribute, mpc.getQualifiedName())) { // TODO: rewrite this condition for better readability - EDELIVERY-14841
+            String initiatorPartyId = mpcService.extractInitiator(mpcAttribute);
+
+            // find the party by partyId
+            initiatorParty = pModeProvider.findAllParties().stream()
+                    .filter(p -> p.getIdentifiers().stream().anyMatch(i -> StringUtils.equalsIgnoreCase(i.getPartyId(), initiatorPartyId)))
+                    .findFirst()
+                    .orElseThrow(() -> new PModeException(DomibusCoreErrorCode.DOM_003, "Could not extract valid pull process initiator on mpc " + mpcAttribute));
+        } else {
+            // TODO: handle initiator party specified in certificate - if possible - EDELIVERY-14841
+
+            // initiator party not specified in the mpc attribute or in the certificate - use the process initiator
+            if (CollectionUtils.isEmpty(process.getInitiatorParties())) {
+                throw new PModeException(DomibusCoreErrorCode.DOM_003, "No initiator parties found for pull process " + process.getName());
+            }
+
+            if (CollectionUtils.size(process.getInitiatorParties()) > 1) {
+                throw new PModeException(DomibusCoreErrorCode.DOM_003, "More than one initiator party found for pull process " + process.getName());
+            }
+
+            initiatorParty = process.getInitiatorParties().iterator().next(); // only one initiator in the process
+        }
+
+        // check that the initiator party is allowed in the process
+        if (process.isDynamicInitiator() && domibusPropertyProvider.getBooleanProperty(DOMIBUS_PULL_DYNAMIC_INITIATOR)) {
+            LOG.debug("Party [{}] is a dynamic initiator in the process [{}]", initiatorParty.getName(), process.getName());
+            return initiatorParty;
+        }
+        if (process.getInitiatorParties().stream().anyMatch(p -> p.equals(initiatorParty))) {
+            LOG.debug("Party [{}] is an initiator in the process [{}]", initiatorParty.getName(), process.getName());
+            return initiatorParty;
+        }
+
+        throw new PModeException(DomibusCoreErrorCode.DOM_003, "Party [" + initiatorParty.getName() + "] is not an initiator in the process [" + process.getName() + "]");
+    }
+
+    private Process chooseProcess(String mpcAttribute, Mpc mpc) {
+        // identify the pull process - it is the process that corresponds to the mpc:
+        List<Process> processes = pModeProvider.findPullProcessByMpc(mpc.getQualifiedName());
+
+        if (LOG.isDebugEnabled()) {
+            for (Process process : processes) {
+                LOG.debug("Process:[{}] corresponds to mpc attribute:[{}]; mpcQualifiedName: [{}}", process.getName(), mpcAttribute, mpc.getQualifiedName());
+            }
+        }
+        if (CollectionUtils.isEmpty(processes)) {
+            LOG.warn("Could not find any pull process for mpc attribute:[{}] mpcQualifiedName:[{}]", mpcAttribute, mpc.getQualifiedName());
+        }
+        // FIXME: this is a possible cause for EDELIVERY-12807 - Ion Perpegel, August 2023
+        if (CollectionUtils.size(processes) > 1) {
+            LOG.warn("[{}] pull processes found for mpc=[{}] : [{}]. The first one will be used.",
+                    processes.size(), mpcAttribute, processes.stream().map(p -> p.getName()).collect(Collectors.joining(",")));
+        }
+
+        pullProcessValidator.validatePullProcess(processes);
+
+        Process chosenProcess = processes.get(0); // we choose the first one. To be refactored in EDELIVERY-12876
+        return chosenProcess;
     }
 
     @Override
@@ -452,21 +473,6 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                 throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage, e);
             }
         }
-    }
-
-    @Override
-    public boolean forcePullOnMpc(String mpc) {
-        return mpcService.forcePullOnMpc(mpc);
-    }
-
-    @Override
-    public String extractInitiator(String mpc) {
-        return mpcService.extractInitiator(mpc);
-    }
-
-    @Override
-    public String extractBaseMpc(String mpc) {
-        return mpcService.extractBaseMpc(mpc);
     }
 
     @Override

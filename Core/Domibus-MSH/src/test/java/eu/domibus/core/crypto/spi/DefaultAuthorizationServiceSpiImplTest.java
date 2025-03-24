@@ -489,11 +489,11 @@ public class DefaultAuthorizationServiceSpiImplTest {
             result = false;
             pModeProvider.getMpcByName(testMpcName);
             result = mpc;
-            messageExchangeService.extractProcessOnMpc(testQualifiedMpc);
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc);
             result = pullContext;
-            messageExchangeService.extractProcessOnMpc(testQualifiedMpc).getProcess().getInitiatorParties();
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc).getProcess().getInitiatorParties();
             result = parties;
-            messageExchangeService.extractProcessOnMpc(testQualifiedMpc).getProcess().getLegs();
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc).getProcess().getLegs();
             result = legConfigurations;
             legConfigurations.iterator().next().getSecurity().getSecurityProfile();
             result = "rsa";
@@ -520,7 +520,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
         new Expectations(defaultAuthorizationServiceSpi) {{
             pModeProvider.getMpcByName(testMpcName);
             result = mpc;
-            messageExchangeService.extractProcessOnMpc(testQualifiedMpc);
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc);
             result = pullContext;
         }};
 
@@ -544,7 +544,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
         new Expectations(defaultAuthorizationServiceSpi) {{
             pModeProvider.getMpcByName(testMpcName);
             result = mpc;
-            messageExchangeService.extractProcessOnMpc(testQualifiedMpc);
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc);
             result = null;
         }};
 

@@ -31,10 +31,10 @@ public interface MpcService {
     /**
      * This method extracts the initiator name (e.g BE1234567890)
      *
-     * @param mpc the full qualified mpc
+     * @param mpcAttribute the full qualified mpc with the initiator name
      * @return the initiator name
      */
-    String extractInitiator(String mpc);
+    String extractInitiator(String mpcAttribute);
 
     /**
      * This method extracts the base mpc (e.g urn:fdc:ec.europa.eu:2019:eu_ics2_c2t)

@@ -388,16 +388,6 @@ public abstract class PModeProvider {
         }
     }
 
-    protected boolean isPullContext(final boolean isPull, ProcessingType processingType, String mpc) {
-        if ((processingType == ProcessingType.PULL) ||
-                isPull ||
-                mpcService.forcePullOnMpc(mpc)) {
-            LOG.debug("Pull context true");
-            return true;
-        }
-        return false;
-    }
-
     public String findSenderParty(UserMessage userMessage) throws EbMS3Exception {
         return findParty(userMessage, true);
     }
@@ -639,7 +629,7 @@ public abstract class PModeProvider {
 
     public abstract List<Process> findPullProcessesByInitiator(final Party party);
 
-    public abstract List<Process> findPullProcessByMpc(final String mpc);
+    public abstract List<Process> findPullProcessByMpc(final String mpcQualifiedName);
 
     public abstract List<Process> findAllProcesses();
 

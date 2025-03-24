@@ -1178,8 +1178,8 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public List<Process> findPullProcessByMpc(final String mpc) {
-        List<Process> processes = pullProcessByMpcCache.get(mpc);
+    public List<Process> findPullProcessByMpc(final String mpcQualifiedName) {
+        List<Process> processes = pullProcessByMpcCache.get(mpcQualifiedName);
         if (processes == null) {
             return Lists.newArrayList();
         }
