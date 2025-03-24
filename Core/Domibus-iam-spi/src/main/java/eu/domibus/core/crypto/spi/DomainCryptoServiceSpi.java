@@ -1,6 +1,7 @@
 package eu.domibus.core.crypto.spi;
 
 import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
+import eu.domibus.ext.domain.SecurityProfileDTO;
 import eu.domibus.ext.domain.UserMessageDTO;
 import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
@@ -41,7 +42,12 @@ public interface DomainCryptoServiceSpi {
 
     //if this method is implemented by the custom implementation, the method eu.domibus.core.crypto.spi.DomainCryptoServiceSpi.verifyTrust(java.security.cert.X509Certificate[], boolean, java.util.Collection<java.util.regex.Pattern>, java.util.Collection<java.util.regex.Pattern>)
     //should not be implemented
-    default void verifyTrust(X509Certificate[] certs, boolean enableRevocation, Collection<Pattern> subjectCertConstraints, Collection<Pattern> issuerCertConstraints, UserMessageDTO userMessageDTO) throws WSSecurityException {
+    default void verifyTrust(X509Certificate[] certs,
+                             boolean enableRevocation,
+                             Collection<Pattern> subjectCertConstraints,
+                             Collection<Pattern> issuerCertConstraints,
+                             UserMessageDTO userMessageDTO,
+                             SecurityProfileDTO securityProfileDTO) throws WSSecurityException {
         //to be implemented by the custom implementation
     }
 

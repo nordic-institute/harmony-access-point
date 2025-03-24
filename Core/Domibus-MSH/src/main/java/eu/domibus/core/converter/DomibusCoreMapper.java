@@ -6,6 +6,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pmode.PModeArchiveInfo;
 import eu.domibus.api.property.encryption.PasswordEncryptionResult;
 import eu.domibus.api.routing.RoutingCriteria;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.core.crypto.TruststoreEntity;
 import eu.domibus.core.crypto.spi.DomainSpi;
 import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
@@ -13,6 +14,7 @@ import eu.domibus.core.logging.LoggingEntry;
 import eu.domibus.core.plugin.routing.RoutingCriteriaEntity;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.domain.PasswordEncryptionResultDTO;
+import eu.domibus.ext.domain.SecurityProfileDTO;
 import eu.domibus.web.rest.ro.*;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -71,4 +73,6 @@ public interface DomibusCoreMapper {
     MessagesActionRequest messagesActionRequestROT0MessagesActionRequest(MessagesActionRequestRO request);
 
     KeyStoreContentInfoDTO keyStoreContentInfoToKeyStoreContentInfoDTO(eu.domibus.api.pki.KeyStoreContentInfo storeInfo);
+
+    SecurityProfileDTO securityProfileApiToDTO(SecurityProfile securityProfile);
 }
