@@ -64,11 +64,6 @@ public interface MessageExchangeService {
     boolean forcePullOnMpc(String mpc);
 
     /**
-     * See {@link MpcService#forcePullOnMpc(UserMessage)}
-     */
-    boolean forcePullOnMpc(UserMessage userMessage);
-
-    /**
      * See {@link MpcService#extractInitiator(String)}
      */
     String extractInitiator(String mpc);

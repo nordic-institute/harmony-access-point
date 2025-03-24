@@ -23,15 +23,6 @@ public class MpcServiceImpl implements MpcService {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
-
-    @Override
-    public boolean forcePullOnMpc(UserMessage userMessage) {
-        if (userMessage == null) {
-            return false;
-        }
-        return forcePullOnMpc(userMessage.getMpcValue());
-    }
-
     @Override
     public boolean forcePullOnMpc(String mpc) {
         if (mpc == null) {

@@ -484,7 +484,7 @@ public abstract class PModeProvider {
             receiverParty = findPartyName(toPartyId);
             LOG.businessInfo(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_FOUND, receiverParty, toPartyId);
         } catch (EbMS3Exception exc) {
-            if (processingType == ProcessingType.PULL && mpcService.forcePullOnMpc(userMessage)) {
+            if (processingType == ProcessingType.PULL && mpcService.forcePullOnMpc(userMessage.getMpcValue())) {
                 LOG.info("Receiver party not found in pMode, extract from MPC");
                 receiverParty = mpcService.extractInitiator(userMessage.getMpcValue());
                 exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverParty + ", and SenderParty is " + senderParty);

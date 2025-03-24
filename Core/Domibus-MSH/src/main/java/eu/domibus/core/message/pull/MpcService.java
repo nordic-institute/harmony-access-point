@@ -29,15 +29,6 @@ public interface MpcService {
     boolean forcePullOnMpc(String mpc);
 
     /**
-     * Verify the conditions for pull: DOMIBUS_PULL_FORCE_BY_MPC enabled and the
-     * mpc in the UserMessage contains the initiator party
-     *
-     * @param userMessage containing full qualified mpc
-     * @return true when pull is enforced
-     */
-    boolean forcePullOnMpc(UserMessage userMessage);
-
-    /**
      * This method extracts the initiator name (e.g BE1234567890)
      *
      * @param mpc the full qualified mpc

@@ -460,11 +460,6 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     }
 
     @Override
-    public boolean forcePullOnMpc(UserMessage userMessage) {
-        return mpcService.forcePullOnMpc(userMessage);
-    }
-
-    @Override
     public String extractInitiator(String mpc) {
         return mpcService.extractInitiator(mpc);
     }

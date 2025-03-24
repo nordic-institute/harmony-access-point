@@ -228,7 +228,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatusForProcessingType(processingType);
             messageStatus = messageStatusEntity.getMessageStatus();
 
-            if (processingType == eu.domibus.api.model.ProcessingType.PULL && messageExchangeService.forcePullOnMpc(userMessage)) {
+            if (processingType == eu.domibus.api.model.ProcessingType.PULL && messageExchangeService.forcePullOnMpc(userMessage.getMpcValue())) {
                 to = createNewParty(userMessage.getMpcValue()); // TODO: remove force pull on mpc - EDELIVERY-12876
             }
 
