@@ -42,7 +42,7 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
     }
 
     @Override
-    public LegConfiguration process(SecurityProfile securityProfile) throws EbMS3Exception {
+    protected void process(SecurityProfile securityProfile) throws EbMS3Exception {
         message.put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.SIGNAL_MESSAGE);
         message.put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.USER_MESSAGE);
         Ebms3PullRequest pullRequest = ebms3Messaging.getSignalMessage().getPullRequest();
@@ -74,7 +74,6 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
                     legConfiguration.getName());
             LOG.debug("Extracted the exchange configuration: [{}]", exchangeConfig);
             setUpMessage(exchangeConfig.getPmodeKey());
-            return legConfiguration;
         } catch (PModeException p) {
             EbMS3Exception ebMS3Exception =  EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)

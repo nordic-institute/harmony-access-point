@@ -132,7 +132,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             }
 
             //we need to call this method so that it sets the PModeConstants.PMODE_KEY_CONTEXT_PROPERTY on the message and message exchange
-            legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
+           legConfigurationExtractor.extractMessageConfiguration(securityProfile);
 
             LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_INCOMING_USE, securityProfile);
 

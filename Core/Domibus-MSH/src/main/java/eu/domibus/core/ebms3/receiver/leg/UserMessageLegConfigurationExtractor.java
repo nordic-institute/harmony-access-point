@@ -36,10 +36,9 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
     }
 
     @Override
-    public LegConfiguration extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
+    public void extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
         final MessageExchangeConfiguration exchangeConfig = getMessageExchangeConfiguration(securityProfile);
         setUpMessage(exchangeConfig.getPmodeKey());
-        return this.pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
     }
 
     protected MessageExchangeConfiguration getMessageExchangeConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {

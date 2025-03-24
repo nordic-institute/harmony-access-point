@@ -40,7 +40,7 @@ public class ReceiptLegConfigurationExtractor extends AbstractSignalLegConfigura
     }
 
     @Override
-    public LegConfiguration process(SecurityProfile securityProfile) throws EbMS3Exception {
+    protected void process(SecurityProfile securityProfile) throws EbMS3Exception {
         LOG.debug("Extracting configuration for receipt");
         String messageId = ebms3Messaging.getSignalMessage().getMessageInfo().getRefToMessageId();
         //@thom check it the MessageAcknowledge service is not a better choice here. The getMessage is not exposed via the api.
@@ -58,7 +58,6 @@ public class ReceiptLegConfigurationExtractor extends AbstractSignalLegConfigura
             LOG.debug("Exchange context (pull exchange): [{}]", exchangeConfig);
         }
         setUpMessage(exchangeConfig.getPmodeKey());
-        return pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
     }
 
     @Override
