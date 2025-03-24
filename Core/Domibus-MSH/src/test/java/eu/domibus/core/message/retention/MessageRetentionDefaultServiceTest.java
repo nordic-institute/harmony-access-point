@@ -47,10 +47,6 @@ public class MessageRetentionDefaultServiceTest {
     @Injectable
     UserMessageDao userMessageDao;
     @Injectable
-    PartitionService partitionService;
-    @Injectable
-    DomibusConfigurationService domibusConfigurationService;
-    @Injectable
     MessageRetentionPartitionsService retentionPartitionsService;
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
@@ -66,15 +62,9 @@ public class MessageRetentionDefaultServiceTest {
     @Injectable
     UserMessageServiceHelper userMessageServiceHelper;
     @Injectable
-    UserMessageDefaultServiceHelper userMessageDefaultServiceHelper;
-    @Injectable
     PartInfoService partInfoService;
     @Injectable
     BackendNotificationService backendNotificationService;
-    @Injectable
-    DbSchemaUtil dbSchemaUtil;
-    @Injectable
-    DomainContextProvider domainContextProvider;
     @Injectable
     DatabaseUtil databaseUtil;
 

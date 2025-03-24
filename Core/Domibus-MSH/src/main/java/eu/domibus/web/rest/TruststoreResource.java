@@ -105,7 +105,7 @@ public class TruststoreResource extends TruststoreResourceBase {
 
     @GetMapping(value = {"/securityProfiles"})
     public List<String> getSecurityProfiles() {
-        final List<SecurityProfile> definedSecurityProfiles = securityProfileProvider.getDefinedSecurityProfiles(domainContextProvider.getCurrentDomain());
+        final List<SecurityProfile> definedSecurityProfiles = securityProfileProvider.getDefinedSecurityProfiles();
         return definedSecurityProfiles.stream().map(SecurityProfile::getCode).collect(Collectors.toList());
     }
 

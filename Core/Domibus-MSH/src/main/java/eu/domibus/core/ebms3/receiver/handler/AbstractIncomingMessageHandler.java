@@ -8,12 +8,10 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.message.MessageExchangeConfiguration;
@@ -76,9 +74,6 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
     protected SecurityProfileProvider securityProfileProvider;
 
     @Autowired
-    protected DomainContextProvider domainContextProvider;
-
-    @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Override
@@ -124,7 +119,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         SOAPMessage responseMessage;
         LOG.info("Using message exchange configuration [{}]", exchangeConfig);
 
-        SecurityProfile securityProfile = securityProfileProvider.determineSecurityProfile(domainContextProvider.getCurrentDomain(), ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
+        SecurityProfile securityProfile = securityProfileProvider.determineSecurityProfile(ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
 
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         try {

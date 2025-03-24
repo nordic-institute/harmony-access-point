@@ -93,7 +93,7 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
                           SecurityProfileDTO securityProfileDTO,
                           UserMessagePmodeData userMessagePmodeData) throws AuthorizationException {
 
-        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfileDTO.getCode());
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileDTO.getCode());
         String alias = securityProfileService.getCertificateAliasForPurpose(userMessagePmodeData.getPartyName(), securityProfileConfiguration, CertificatePurpose.SIGN);
         doAuthorize(signingCertificate, alias);
     }
@@ -136,7 +136,7 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
             securityProfileValue = legConfigurations.iterator().next().getSecurity().getSecurityProfile();
         }
 
-        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainProvider.getCurrentDomain(), securityProfileValue);
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileValue);
         String alias = securityProfileService.getCertificateAliasForPurpose(initiatorName, securityProfileConfiguration, CertificatePurpose.SIGN);
 
         doAuthorize(signingCertificate, alias);

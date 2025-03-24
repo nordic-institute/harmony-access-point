@@ -96,9 +96,6 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
     @Autowired
     private PullMessageService pullMessageService;
 
-    @Autowired
-    private DomainContextProvider domainContextProvider;
-
     @Override
     @Timer(clazz = IncomingPullRequestHandler.class, value = "incoming_pull_request")
     @Counter(clazz = IncomingPullRequestHandler.class, value = "incoming_pull_request")
@@ -167,7 +164,7 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
 
                 SecurityProfileConfiguration securityProfileConfiguration;
                 try {
-                    securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), leg.getSecurity().getSecurityProfile());
+                    securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(leg.getSecurity().getSecurityProfile());
                     Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
                 } catch (final SecurityProfileException | NullPointerException e) {
                     throw EbMS3ExceptionBuilder.getInstance()

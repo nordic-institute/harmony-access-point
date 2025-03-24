@@ -1,6 +1,5 @@
 package eu.domibus.core.crypto;
 
-import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -9,15 +8,12 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.core.ebms3.SoapElementsExtractorUtilImpl;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS;
 
 /**
  * Provides services needed by the Security Profiles feature
@@ -30,23 +26,15 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SecurityProfileServiceImpl.class);
 
 
-    protected final PModeProvider pModeProvider;
-
-    protected final DomainContextProvider domainContextProvider;
-
     protected final SoapElementsExtractorUtilImpl soapElementsExtractorUtil;
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
     protected SecurityProfileHelper securityProfileHelper;
 
-    public SecurityProfileServiceImpl(PModeProvider pModeProvider,
-                                      DomainContextProvider domainContextProvider,
-                                      SoapElementsExtractorUtilImpl soapElementsExtractorUtil,
+    public SecurityProfileServiceImpl(SoapElementsExtractorUtilImpl soapElementsExtractorUtil,
                                       DomibusPropertyProvider domibusPropertyProvider,
                                       SecurityProfileHelper securityProfileHelper) {
-        this.pModeProvider = pModeProvider;
-        this.domainContextProvider = domainContextProvider;
         this.soapElementsExtractorUtil = soapElementsExtractorUtil;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.securityProfileHelper = securityProfileHelper;
@@ -80,7 +68,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
     @Override
     public CertificatePurpose extractCertificatePurpose(String alias) {
         final String purposeValue = StringUtils.substringAfterLast(alias, "_");
-        if(StringUtils.isEmpty(purposeValue)) {
+        if (StringUtils.isEmpty(purposeValue)) {
             throw new DomibusCertificateException("No certificate purpose found for alias [" + alias + "]");
         }
         return CertificatePurpose.lookupByName(purposeValue);
