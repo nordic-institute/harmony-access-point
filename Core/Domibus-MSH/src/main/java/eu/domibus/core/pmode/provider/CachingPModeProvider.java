@@ -290,95 +290,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         legFilterCriteria.appendProcessMismatchErrors(process, "Responder:[" + processTypePartyExtractor.getReceiverParty() + DOES_NOT_MATCH_END_STRING);
     }
 
-    @Override
-    public String findPullLegName(final String agreementName, final String senderParty, final String receiverParty,
-                                  final String service, final String action, final String mpc,
-                                  final Role initiatorRole, final Role responderRole, final SecurityProfile securityProfile) throws EbMS3Exception {
-        final List<LegConfiguration> candidates = new ArrayList<>();
-        List<Process> processes = this.doGetConfiguration().getBusinessProcesses().getProcesses();
-        processes = processes.stream().filter(process -> matchAgreement(process, agreementName))
-                .filter(process -> process.getMepBinding() != null && matchMepBinding(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PULL.getUri()))
-                .filter(process -> matchRole(process.getInitiatorRole(), initiatorRole))
-                .filter(process -> matchRole(process.getResponderRole(), responderRole))
-                .filter(process -> matchInitiator(process, receiverParty)) // the receiver initiates the pull process
-                .filter(process -> matchResponder(process, senderParty)) // the sender is the responder in the pull process
-                .collect(Collectors.toList());
-
-        processes.stream().forEach(process -> candidates.addAll(process.getLegs()));
-        if (candidates.isEmpty()) {
-            LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
-            String errorDetail = "None of the Processes matched with message metadata. Process mismatch details:\n" + CURRENTLY_UNAVAILABLE; // TODO: matchingErrors.getProcessMismatchErrorDetails();
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message(errorDetail)
-                    .build();
-        }
-
-        List<LegConfiguration> matchingLegs = candidates.stream()
-                .filter(candidate -> candidateMatches(candidate, service, action, mpc, securityProfile))
-                .collect(Collectors.toList());
-
-        if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
-            LOG.info("Multiple matching legs found: [{}]. Matching processes: [{}].",
-                    matchingLegs.stream().map(leg -> leg.getName()).collect(Collectors.joining(",")),
-                    processes.stream().filter(proc -> proc.getLegs().stream().anyMatch(leg -> matchingLegs.contains(leg))).map(proc -> proc.getName()).collect(Collectors.joining(",")));
-        }
-
-        Optional<LegConfiguration> optional = matchingLegs.stream().findFirst();
-        String pullLegName = optional.isPresent() ? optional.get().getName() : null;
-        if (pullLegName != null) {
-            return pullLegName;
-        }
-        LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, securityProfile, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
-        throw EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                .message("No matching Legs found")
-                .build();
-    }
-
-    protected boolean candidateMatches(LegConfiguration candidate, String service, String action, String mpc, SecurityProfile securityProfile) {
-        if (!checkStringEqualityAndLog(candidate.getService().getName(), service, "service")) {
-            return false;
-        }
-        if (!checkStringEqualityAndLog(candidate.getAction().getName(), action, "action")) {
-            return false;
-        }
-
-        if (StringUtils.isNotBlank(mpc)) {
-            boolean mpcValidationEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED);
-            if (mpcValidationEnabled && !checkStringEqualityAndLog(candidate.getDefaultMpc().getQualifiedName(), mpc, "mpc")) {
-                return false;
-            }
-        }
-
-        if (!isSecurityProfileEqualIfPresent(candidate, securityProfile)) {
-            return false;
-        }
-        return true;
-    }
-
-    protected boolean checkStringEqualityAndLog(String leftString, String rightString, String stringType) {
-        if (!equalsIgnoreCase(leftString, rightString)) {
-            LOG.warn("[{}] [{}] is not equal to [{}]", stringType, leftString, rightString);
-            return false;
-        }
-        return true;
-    }
-
-    protected boolean isSecurityProfileEqualIfPresent(LegConfiguration candidate, SecurityProfile securityProfile) {
-        if (securityProfile == null) {
-            LOG.trace("No security profile provided, skipping security profile check");
-            return true;
-        }
-
-        String candidateSecurityProfile = candidate.getSecurity().getSecurityProfile();
-        if (!StringUtils.equalsIgnoreCase(securityProfile.getName(), candidateSecurityProfile)) {
-            LOG.warn("Security profile [{}] configured in Leg configuration [{}] is not equal to security profile [{}]", candidateSecurityProfile, candidate.getName(), securityProfile);
-            return false;
-        }
-        return true;
-    }
-
     /**
      * From the list of processes in the pmode {@link Configuration}, filters the list of {@link Process} matching the input parameters
      * and then filters the list of {@link LegConfiguration} matching the input parameters.<br/>
@@ -662,17 +573,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         }
         LOG.debug("Mpc:[{}] does not match for Leg:[{}]", legFilterCriteria.getMpc(), candidateLeg.getName());
         legFilterCriteria.appendLegMismatchErrors(candidateLeg, "Mpc:[" + legFilterCriteria.getMpc() + DOES_NOT_MATCH_END_STRING);
-        return false;
-    }
-
-
-    protected boolean matchMepBinding(final String processMepBiding, final String messageProcessingType) {
-        if (Objects.equals(processMepBiding, messageProcessingType)) {
-            LOG.debug("Mep binding do  match:processMepBiding[{}]==messageProcessingType[{}]", processMepBiding, messageProcessingType);
-            return true;
-        }
-
-        LOG.trace("Mep binding do not match:processMepBiding[{}]!=messageProcessingType[{}]", processMepBiding, messageProcessingType);
         return false;
     }
 

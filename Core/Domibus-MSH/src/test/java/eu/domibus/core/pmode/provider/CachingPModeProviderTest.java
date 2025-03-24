@@ -550,88 +550,6 @@ public class CachingPModeProviderTest {
     }
 
     @Test
-    public void testFindPullLegExeption() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(PULL_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-        }};
-
-        try {
-            cachingPModeProvider.findPullLegName("agreementName", "senderParty", "receiverParty", "service", "action", "mpc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
-            fail();
-        } catch (EbMS3Exception exc) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
-        }
-    }
-
-    @Test
-    public void testFindPullLeg() throws EbMS3Exception, InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(PULL_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-            cachingPModeProvider.matchAgreement((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.matchInitiator((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.matchResponder((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, MessageTestUtility.SECURITY_PROFILE_RSA);
-            result = true;
-        }};
-
-        String legName = cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
-        Assertions.assertNotNull(legName);
-    }
-
-    @Test
-    public void testFindPullLegNoCandidate() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(PULL_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-            cachingPModeProvider.matchAgreement((Process) any, anyString);
-            result = false;
-        }};
-
-        try {
-            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
-            fail();
-        } catch (EbMS3Exception exc) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
-        }
-    }
-
-    @Test
-    public void testFindPullLegNoMatchingCandidate() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(PULL_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-            cachingPModeProvider.matchAgreement((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.matchInitiator((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.matchResponder((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString, MessageTestUtility.SECURITY_PROFILE_RSA);
-            result = false;
-        }};
-
-        try {
-            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"), MessageTestUtility.SECURITY_PROFILE_RSA);
-            fail();
-        } catch (EbMS3Exception exc) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getEbMS3ErrorCode());
-        }
-    }
-
-    @Test
     public void testGetGatewayParty() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
 
@@ -726,17 +644,17 @@ public class CachingPModeProviderTest {
         Assertions.assertFalse(cachingPModeProvider.matchResponder(process, processTypePartyExtractor.getReceiverParty()));
     }
 
-    @Test
-    public void testCandidateMatches() {
-        LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-        Assertions.assertTrue(cachingPModeProvider.candidateMatches(candidate, "s1", "a1", "mpc_qn", MessageTestUtility.SECURITY_PROFILE_RSA));
-    }
-
-    @Test
-    public void testCandidateNotMatches() {
-        LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-        Assertions.assertFalse(cachingPModeProvider.candidateMatches(candidate, "s2", "a2", "mpc_qn", MessageTestUtility.SECURITY_PROFILE_RSA));
-    }
+//    @Test
+//    public void testCandidateMatches() {
+//        LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
+//        Assertions.assertTrue(cachingPModeProvider.candidateMatches(candidate, "s1", "a1", "mpc_qn", MessageTestUtility.SECURITY_PROFILE_RSA));
+//    }
+//
+//    @Test
+//    public void testCandidateNotMatches() {
+//        LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
+//        Assertions.assertFalse(cachingPModeProvider.candidateMatches(candidate, "s2", "a2", "mpc_qn", MessageTestUtility.SECURITY_PROFILE_RSA));
+//    }
 
     @Test
     public void testGetMpcByName() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, EbMS3Exception {

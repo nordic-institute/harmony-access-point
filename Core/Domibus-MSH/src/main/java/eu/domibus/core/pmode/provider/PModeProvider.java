@@ -349,17 +349,16 @@ public abstract class PModeProvider {
             LOG.info("Found roles initiatorRole=[{}], responderRole=[{}]", initiatorRole, responderRole);
 
             mpcValue = userMessage.getMpcValue();
-            if (processingType == ProcessingType.PULL) { // TODO: add tests for this change - refactor EDELIVERY-12876
+            if (processingType == ProcessingType.PULL) { // TODO: add tests for this change - refactor EDELIVERY-14841
                 if (isNotBlank(userMessage.getMpcValue())) {
                     Mpc mpc = findMpcWithSplit(userMessage.getMpcValue());
                     mpcValue = mpc.getQualifiedName();
                 }
-                LOG.debug("PULL mpc [{}] ", mpcValue);
-                leg = findPullLegName(agreementName, senderParty, receiverParty, service, action, mpcValue, initiatorRole, responderRole, securityProfile);
-            } else {
-                LOG.debug("UserMessage mpc [{}] ", mpcValue);
-                leg = findLegName(mshRole, agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpcValue, securityProfile);
             }
+            LOG.debug("UserMessage mpc [{}] ", mpcValue);
+
+            leg = findLegName(mshRole, agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpcValue, securityProfile);
+
             LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, service, action, mpcValue);
 
             if ((equalsIgnoreCase(action, Ebms3Constants.TEST_ACTION) && !equalsIgnoreCase(service, Ebms3Constants.TEST_SERVICE))) {
@@ -545,9 +544,6 @@ public abstract class PModeProvider {
     public abstract String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty, String service,
                                        String action, Role initiatorRole, Role responderRole, ProcessingType processingType,
                                        String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
-
-    public abstract String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service,
-                                           String action, String mpc, Role initiatorRole, Role responderRole, SecurityProfile securityProfile) throws EbMS3Exception;
 
     public abstract String findActionName(String actionValue) throws EbMS3Exception;
 

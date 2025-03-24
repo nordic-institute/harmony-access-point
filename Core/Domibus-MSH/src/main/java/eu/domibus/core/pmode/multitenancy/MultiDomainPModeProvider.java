@@ -90,11 +90,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, String mpc, Role initiatorRole, Role responderRole, SecurityProfile securityProfile) throws EbMS3Exception {
-        return getCurrentPModeProvider().findPullLegName(agreementRef, senderParty, receiverParty, service, action, mpc, initiatorRole, responderRole, securityProfile);
-    }
-
-    @Override
     public String findActionName(String action) throws EbMS3Exception {
         return getCurrentPModeProvider().findActionName(action);
     }
