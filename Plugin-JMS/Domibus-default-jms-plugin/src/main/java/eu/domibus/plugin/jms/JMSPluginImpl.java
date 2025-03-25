@@ -201,7 +201,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
             // an administrative user for delivering the message to the OUT queue
             setAuthenticationToSecurityContext("jms_deliver_user", "jms_deliver_password", AuthRole.ROLE_ADMIN);
 
-            mshToBackendTemplate.send(queueValue, new DownloadMessageCreator(messageId, messageEntityId, queueValue));// TODO IB TRACE 15
+            mshToBackendTemplate.send(queueValue, new DownloadMessageCreator(messageId, messageEntityId, queueValue));
         } finally {
             SecurityContextHolder.clearContext();
         }
