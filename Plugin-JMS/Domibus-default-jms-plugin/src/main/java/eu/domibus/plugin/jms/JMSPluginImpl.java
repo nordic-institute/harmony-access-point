@@ -29,12 +29,17 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.jms.core.JmsOperations;
 import org.springframework.jms.core.MessageCreator;
 import org.springframework.jms.support.destination.JndiDestinationResolver;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import javax.jms.*;
 import java.text.MessageFormat;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import static eu.domibus.logging.DomibusMessageCode.DUPLICATE_MESSAGEID;
 import static eu.domibus.plugin.jms.JMSMessageConstants.*;
@@ -192,7 +197,14 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         QueueContext queueContext = createQueueContext(event);
         final String queueValue = jmsPluginQueueService.getJMSQueue(queueContext, JMSPLUGIN_QUEUE_OUT, JMSPLUGIN_QUEUE_OUT_ROUTING);
         LOG.info("Sending message to queue [{}]", queueValue);
-        mshToBackendTemplate.send(queueValue, new DownloadMessageCreator(messageId, messageEntityId, queueValue));
+        try {
+            // an administrative user for delivering the message to the OUT queue
+            setAuthenticationToSecurityContext("jms_deliver_user", "jms_deliver_password", AuthRole.ROLE_ADMIN);
+
+            mshToBackendTemplate.send(queueValue, new DownloadMessageCreator(messageId, messageEntityId, queueValue));// TODO IB TRACE 15
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     @Override
@@ -362,5 +374,11 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     @Override
     public DomibusPropertyManagerExt getPropertyManager() {
         return jmsPluginPropertyManager;
+    }
+
+    private void setAuthenticationToSecurityContext(String user, String password, AuthRole authRole) {
+        final Set<SimpleGrantedAuthority> authorities = Collections.singleton(new SimpleGrantedAuthority(authRole.name()));
+        final UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(user, password, authorities);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
     }
 }
