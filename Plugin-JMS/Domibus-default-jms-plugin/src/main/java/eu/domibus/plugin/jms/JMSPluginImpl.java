@@ -198,7 +198,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         final String queueValue = jmsPluginQueueService.getJMSQueue(queueContext, JMSPLUGIN_QUEUE_OUT, JMSPLUGIN_QUEUE_OUT_ROUTING);
         LOG.info("Sending message to queue [{}]", queueValue);
         try {
-            // an administrative user for delivering the message to the OUT queue
+            // an administrative user for delivering a received message to the OUT queue.
             setAuthenticationToSecurityContext("jms_deliver_user", "jms_deliver_password", AuthRole.ROLE_ADMIN);
 
             mshToBackendTemplate.send(queueValue, new DownloadMessageCreator(messageId, messageEntityId, queueValue));
