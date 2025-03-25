@@ -9,8 +9,6 @@ import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
@@ -18,7 +16,7 @@ import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
-import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
@@ -66,12 +64,6 @@ public class SourceMessageSenderTest {
     protected DomainContextProvider domainContextProvider;
 
     @Injectable
-    protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Injectable
-    protected UpdateRetryLoggingService updateRetryLoggingService;
-
-    @Injectable
     protected SplitAndJoinService splitAndJoinService;
 
     @Injectable
@@ -79,9 +71,6 @@ public class SourceMessageSenderTest {
 
     @Injectable
     protected UserMessageLog userMessageLog;
-
-    @Injectable
-    protected MultiDomainCryptoService multiDomainCertificateProvider;
 
     @Injectable
     protected PartInfoDao partInfoDao;
@@ -115,23 +104,23 @@ public class SourceMessageSenderTest {
                                              @Injectable SOAPMessage soapMessage,
                                              @Injectable MessageAttempt attempt,
                                              @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws EbMS3Exception {
-        String pModeKey = "pModeKey";
+        MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "leg");
         String messageId = "test";
         String senderParty = "red_gw";
         new Expectations() {
             {
                 userMessage.getMessageId();
                 result = messageId;
-                pModeProvider.findUserMessageExchangeContext(userMessage, mshRole.SENDING, ProcessingType.PUSH).getPmodeKey();
-                result = pModeKey;
-                pModeProvider.getLegConfiguration(pModeKey);
+                pModeProvider.findUserMessageExchangeContext(userMessage, mshRole.SENDING, ProcessingType.PUSH);
+                result = exchangeConfig;
+                pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
                 result = legConfiguration;
                 times = 1;
                 party.getName();
                 result = senderParty;
-                pModeProvider.getSenderParty(pModeKey);
+                pModeProvider.getPartyByName(exchangeConfig.getSenderParty());
                 result = party;
-                pModeProvider.getReceiverParty(pModeKey);
+                pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
                 result = party;
                 messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, legConfiguration, senderParty);
                 times = 1;

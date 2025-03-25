@@ -864,26 +864,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         return null;
     }
 
-    @Override
-    public Party getSenderParty(final String pModeKey) {
-        final String partyKey = this.getSenderPartyNameFromPModeKey(pModeKey);
-        for (final Party party : this.doGetConfiguration().getBusinessProcesses().getParties()) {
-            if (equalsIgnoreCase(party.getName(), partyKey)) {
-                return party;
-            }
-        }
-        throw new ConfigurationException("No matching sender party found with name: " + partyKey);
-    }
-
-    @Override
-    public Party getReceiverParty(final String pModeKey) {
-        final String partyKey = this.getReceiverPartyNameFromPModeKey(pModeKey);
-        final Party receiverPartyByPartyName = getPartyByName(partyKey);
-        if (receiverPartyByPartyName != null) {
-            return receiverPartyByPartyName;
-        }
-        throw new ConfigurationException("No matching receiver party found with name: " + partyKey);
-    }
 
     /**
      * Removes party from the list of responderParties from all processes->responderParties
@@ -956,39 +936,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         return null;
     }
 
-    @Override
-    public Service getService(final String pModeKey) {
-        final String serviceKey = this.getServiceNameFromPModeKey(pModeKey);
-        for (final Service service : this.doGetConfiguration().getBusinessProcesses().getServices()) {
-            if (equalsIgnoreCase(service.getName(), serviceKey)) {
-                return service;
-            }
-        }
-        throw new ConfigurationException("no matching service found with name: " + serviceKey);
-    }
-
-    @Override
-    public Action getAction(final String pModeKey) {
-        final String actionKey = this.getActionNameFromPModeKey(pModeKey);
-        for (final Action action : this.doGetConfiguration().getBusinessProcesses().getActions()) {
-            if (equalsIgnoreCase(action.getName(), actionKey)) {
-                return action;
-            }
-        }
-        throw new ConfigurationException("no matching action found with name: " + actionKey);
-    }
-
-    @Override
-    public Agreement getAgreement(final String pModeKey) {
-        final String agreementKey = this.getAgreementRefNameFromPModeKey(pModeKey);
-        for (final Agreement agreement : this.doGetConfiguration().getBusinessProcesses().getAgreements()) {
-            if (equalsIgnoreCase(agreement.getName(), agreementKey)) {
-                return agreement;
-            }
-        }
-        throw new ConfigurationException("no matching agreement found with name: " + agreementKey);
-    }
-
     private LegConfiguration getLegConfigurationMatchingSecurityProfile(Set<LegConfiguration> matchingLegs, SecurityProfile securityProfile) {
         return matchingLegs.stream()
                 .filter(legConf -> isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
@@ -996,27 +943,12 @@ public abstract class CachingPModeProvider extends PModeProvider {
                 .orElse(null);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public LegConfiguration getLegConfiguration(String pModeKey) throws SecurityProfileException {
-        final String legKey = this.getLegConfigurationNameFromPModeKey(pModeKey);
-
-        final LegConfiguration legConfigurationByLegName = getLegConfigurationByLegName(legKey);
-        if (legConfigurationByLegName != null) {
-            return legConfigurationByLegName;
-        }
-
-        throw new ConfigurationException("no matching legConfiguration found with name: " + legKey);
-    }
-
-    @Override
-    public LegConfiguration getLegConfigurationByLegName(String legName) {
-        LOG.debug("Finding leg configuration with name [{}]", legName);
+    public LegConfiguration getLegConfigurationByName(String legName) {
+        LOG.trace("Finding leg configuration with name [{}]", legName);
         for (final LegConfiguration legConfiguration : this.doGetConfiguration().getBusinessProcesses().getLegConfigurations()) {
             if (equalsIgnoreCase(legConfiguration.getName(), legName)) {
-                LOG.debug("Found legConfiguration [{}]", legName);
+                LOG.trace("Found legConfiguration [{}]", legName);
                 return legConfiguration;
             }
         }

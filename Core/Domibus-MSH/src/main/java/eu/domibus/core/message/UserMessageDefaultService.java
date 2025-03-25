@@ -17,7 +17,6 @@ import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.converter.MessageCoreMapper;
-import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.jms.DispatchMessageCreator;
 import eu.domibus.core.message.converter.MessageConverterService;
 import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
@@ -112,9 +111,6 @@ public class UserMessageDefaultService implements UserMessageService {
 
     @Autowired
     private MessageCoreMapper messageCoreMapper;
-
-    @Autowired
-    private ErrorLogService errorLogService;
 
     @Autowired
     MessageConverterService messageConverterService;

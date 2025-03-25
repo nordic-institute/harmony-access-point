@@ -3,7 +3,6 @@ package eu.domibus.core.message;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.model.*;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
@@ -13,12 +12,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
 
-import static eu.domibus.common.ErrorCode.EBMS_0001;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TestMessageValidatorTest {
-    String pmodeKey = "pmodeKey";
 
     private static final String STRING_TYPE = "string";
     private static final String DEF_PARTY_TYPE = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";

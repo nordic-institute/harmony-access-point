@@ -16,6 +16,7 @@ import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
@@ -38,13 +39,13 @@ import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.neethi.Policy;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
+import javax.activation.DataHandler;
+import javax.mail.util.ByteArrayDataSource;
 import javax.xml.soap.SOAPMessage;
 import java.io.*;
 import java.math.BigInteger;
@@ -53,6 +54,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ATTACHMENT_TEMP_STORAGE_LOCATION;
 import static eu.domibus.core.message.splitandjoin.SplitAndJoinDefaultService.ERROR_GENERATING_THE_SIGNAL_SOAPMESSAGE_FOR_SOURCE_MESSAGE;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -62,7 +64,6 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SuppressWarnings({"ResultOfMethodCallIgnored", "unchecked", "ConstantConditions"})
 @ExtendWith(JMockitExtension.class)
-@Disabled
 public class SplitAndJoinDefaultServiceTest {
 
     public static final long ENTITY_ID = 1L;
@@ -157,13 +158,15 @@ public class SplitAndJoinDefaultServiceTest {
     @Injectable
     UserMessagePayloadService userMessagePayloadService;
 
+    @Injectable
+    protected SecurityProfileProviderImpl securityProfileProvider;
+
     @TempDir
     Path tempDir;
 
 
-    @SuppressWarnings("unused")
     @Test
-    void createUserFragmentsFromSourceFile(@Injectable SOAPMessage sourceMessageRequest,
+    public void createUserFragmentsFromSourceFile(@Injectable SOAPMessage sourceMessageRequest,
                                                   @Injectable UserMessage userMessage,
                                                   @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration,
                                                   @Injectable LegConfiguration legConfiguration,
@@ -172,7 +175,6 @@ public class SplitAndJoinDefaultServiceTest {
         long sourceMessageFileLength = 23L;
         String contentTypeString = "application/pdf";
         boolean compression = false;
-        String pModeKey = "mykey";
         String sourceMessageId = "123";
 
 
@@ -198,10 +200,10 @@ public class SplitAndJoinDefaultServiceTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = userMessageExchangeConfiguration;
 
-            userMessageExchangeConfiguration.getPmodeKey();
-            result = pModeKey;
+            userMessageExchangeConfiguration.getLeg();
+            result = "leg";
 
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfigurationByName("leg");
             result = legConfiguration;
 
 
@@ -225,10 +227,10 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void rejoinSourceMessage(@Injectable final SOAPMessage sourceRequest,
-                                    @Injectable final Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata,
-                                    @Injectable final Ebms3UserMessage ebms3UserMessage,
-                                    @Injectable final UserMessage userMessage,
-                                    @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration) throws EbMS3Exception {
+                             @Injectable final Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata,
+                             @Injectable final Ebms3UserMessage ebms3UserMessage,
+                             @Injectable final UserMessage userMessage,
+                             @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration) throws EbMS3Exception {
         String sourceMessageId = "123";
         String sourceMessageFile = "invoice.pdf";
         String backendName = "mybackend";
@@ -236,7 +238,7 @@ public class SplitAndJoinDefaultServiceTest {
         String reversePModeKey = "reversemykey";
 
 
-        Ebms3Messaging ebms3Messaging =  ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         new Expectations(splitAndJoinDefaultService) {{
             splitAndJoinDefaultService.rejoinSourceMessage(sourceMessageId, (File) any);
             result = sourceRequest;
@@ -274,10 +276,9 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void rejoinSourceMessage1(@Injectable File sourceMessageFile,
-                                     @Injectable MessageGroupEntity messageGroupEntity) {
+                              @Injectable MessageGroupEntity messageGroupEntity) {
         String sourceMessageId = "123";
         String contentType = "application/xml";
-
 
         new Expectations(splitAndJoinDefaultService) {{
             messageGroupDao.findByGroupIdWithMessageHeader(sourceMessageId);
@@ -299,19 +300,19 @@ public class SplitAndJoinDefaultServiceTest {
     @Test
     void sendSourceMessageReceipt(@Injectable final SOAPMessage sourceRequest) throws EbMS3Exception {
         String sourceMessageId = "123";
-        String pModeKey = "mykey";
+        MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "serviceType", "leg");
 
         new Expectations(splitAndJoinDefaultService) {{
             as4ReceiptService.generateReceipt(sourceMessageId, MSHRole.RECEIVING, false);
             result = sourceRequest;
 
-            splitAndJoinDefaultService.sendSignalMessage(sourceRequest, pModeKey);
+            splitAndJoinDefaultService.sendSignalMessage(sourceRequest, exchangeConfig);
         }};
 
-        splitAndJoinDefaultService.sendSourceMessageReceipt(sourceMessageId, pModeKey);
+        splitAndJoinDefaultService.sendSourceMessageReceipt(sourceMessageId, exchangeConfig);
 
         new Verifications() {{
-            splitAndJoinDefaultService.sendSignalMessage(sourceRequest, pModeKey);
+            splitAndJoinDefaultService.sendSignalMessage(sourceRequest, exchangeConfig);
             times = 1;
         }};
     }
@@ -319,7 +320,7 @@ public class SplitAndJoinDefaultServiceTest {
     @Test
     void sendSignalError(@Injectable SOAPMessage soapMessage) throws EbMS3Exception {
         String messageId = "123";
-        String pModeKey = "mykey";
+        MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "serviceType", "leg");
         String ebMS3ErrorCode = ErrorCode.EbMS3ErrorCode.EBMS_0004.getCode().getErrorCode().getErrorCodeName();
         String errorDetail = "Split and Joing error";
 
@@ -328,7 +329,7 @@ public class SplitAndJoinDefaultServiceTest {
             result = soapMessage;
         }};
 
-        splitAndJoinDefaultService.sendSignalError(messageId, ebMS3ErrorCode, errorDetail, pModeKey);
+        splitAndJoinDefaultService.sendSignalError(messageId, ebMS3ErrorCode, errorDetail, exchangeConfig);
 
         new Verifications() {{
             Ebms3Error error;
@@ -337,34 +338,34 @@ public class SplitAndJoinDefaultServiceTest {
             Assertions.assertEquals(error.getErrorCode(), ebMS3ErrorCode);
             Assertions.assertEquals(error.getErrorDetail(), errorDetail);
 
-            splitAndJoinDefaultService.sendSignalMessage(soapMessage, pModeKey);
+            splitAndJoinDefaultService.sendSignalMessage(soapMessage, exchangeConfig);
         }};
     }
 
     @Test
     void sendSignalMessage(@Injectable SOAPMessage soapMessage,
-                                  @Injectable LegConfiguration legConfiguration,
-                                  @Injectable Party receiverParty,
-                                  @Injectable SecurityProfileConfiguration securityProfileConfiguration
+                           @Injectable LegConfiguration legConfiguration,
+                           @Injectable Party receiverParty,
+                           @Injectable SecurityProfileConfiguration securityProfileConfiguration
     ) throws EbMS3Exception {
-        String pModeKey = "mykey";
+        MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "serviceType", "leg");
         String endpoint = "http://localhost/msh";
 
         new Expectations() {{
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             result = legConfiguration;
 
-            pModeProvider.getReceiverParty(pModeKey);
+            pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
             result = receiverParty;
 
             receiverParty.getEndpoint();
             result = endpoint;
         }};
 
-        splitAndJoinDefaultService.sendSignalMessage(soapMessage, pModeKey);
+        splitAndJoinDefaultService.sendSignalMessage(soapMessage, exchangeConfig);
 
         new Verifications() {{
-            mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
         }};
     }
 
@@ -374,21 +375,28 @@ public class SplitAndJoinDefaultServiceTest {
 
         final String generateSourceFileName = splitAndJoinDefaultService.generateSourceFileName(directory);
 
-        Assertions.assertTrue(StringUtils.contains(generateSourceFileName, directory + "/" ));
+        Assertions.assertTrue(StringUtils.contains(generateSourceFileName, directory + "/"));
     }
 
     @Test
-    void rejoinMessageFragments(@Injectable MessageGroupEntity messageGroupEntity,
+    public void rejoinMessageFragments(@Injectable MessageGroupEntity messageGroupEntity,
                                        @Mocked UserMessage userMessage1,
-                                       @Injectable PartInfo partInfo) {
+                                       @Injectable PartInfo partInfo) throws IOException {
         String groupId = "123";
         String fileName = "invoice.pdf";
+        String tempFilePath = tempDir.resolve("sj-" + UUID.randomUUID()).toString();
 
         List<UserMessage> userMessageFragments = Collections.singletonList(userMessage1);
 
         List<PartInfo> partInfoList = Collections.singletonList(partInfo);
 
         new Expectations(splitAndJoinDefaultService) {{
+            domibusPropertyProvider.getProperty(DOMIBUS_ATTACHMENT_TEMP_STORAGE_LOCATION);
+            result = tempDir.toString();
+
+            splitAndJoinDefaultService.generateSourceFileName(anyString);
+            result = tempFilePath;
+
             messageGroupDao.findByGroupId(groupId);
             result = messageGroupEntity;
 
@@ -398,6 +406,9 @@ public class SplitAndJoinDefaultServiceTest {
             partInfo.getFileName();
             result = fileName;
 
+            partInfo.getPayloadDatahandler();
+            result = createDataHandler("abcd");
+
             userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
             result = userMessageFragments;
 
@@ -406,39 +417,39 @@ public class SplitAndJoinDefaultServiceTest {
 
             partInfoDao.findPartInfoByUserMessageEntityId(ENTITY_ID);
             result = partInfoList;
-
-            partInfo.getFileName();
-            result = "fileName";
-
-//            splitAndJoinDefaultService.mergeSourceFile((List<File>) any, messageGroupEntity);
         }};
 
         splitAndJoinDefaultService.rejoinMessageFragments(groupId);
 
         new Verifications() {{
-            List<File> fragmentFilesInOrder;
+            List<DataHandler> dataHandlers;
 
-//            splitAndJoinDefaultService.mergeSourceFile(fragmentFilesInOrder = withCapture(), messageGroupEntity);
+            splitAndJoinDefaultService.mergeFiles(dataHandlers = withCapture(), withCapture());
 
-//            Assertions.assertEquals(1, fragmentFilesInOrder.size());
+            Assertions.assertEquals(1, dataHandlers.size());
+            Assertions.assertEquals("abcd", FileUtils.readFileToString(new File(tempFilePath)));
         }};
+    }
+
+    private DataHandler createDataHandler(String content) {
+        return new DataHandler(new ByteArrayDataSource(content.getBytes(Charset.defaultCharset()), "text/plain"));
     }
 
     @Test
     void setUserMessageFragmentAsFailedSendEnqueued(@Injectable UserMessage userMessage,
-                                                           @Injectable UserMessageLog messageLog) {
+                                                    @Injectable UserMessageLog messageLog) {
         setUserMessageFragmentAsFailed(userMessage, messageLog, MessageStatus.SEND_ENQUEUED);
     }
 
     @Test
     void setUserMessageFragmentAsFailedWaitingForRetry(@Injectable UserMessage userMessage,
-                                                              @Injectable UserMessageLog messageLog) {
+                                                       @Injectable UserMessageLog messageLog) {
         setUserMessageFragmentAsFailed(userMessage, messageLog, MessageStatus.WAITING_FOR_RETRY);
     }
 
     @Test
     void setUserMessageFragmentAsFailedAcknowledged(@Injectable UserMessage userMessage,
-                                                           @Injectable UserMessageLog messageLog) {
+                                                    @Injectable UserMessageLog messageLog) {
         String messageId = "123";
         new Expectations() {{
             userMessageLogDao.findByMessageIdSafely(messageId, MSHRole.RECEIVING);
@@ -479,7 +490,7 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void setUserMessageFragmentAsFailedWithOtherStatus(@Injectable UserMessage userMessage,
-                                                              @Injectable UserMessageLog messageLog) {
+                                                       @Injectable UserMessageLog messageLog) {
         String messageId = "123";
         new Expectations() {{
             userMessageLogDao.findByMessageIdSafely(messageId, MSHRole.RECEIVING);
@@ -554,7 +565,7 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void setReceivedGroupAsExpired(@Injectable MessageGroupEntity group1,
-                                          @Injectable UserMessage userMessage) {
+                                   @Injectable UserMessage userMessage) {
         String groupId = "123";
 
         new Expectations() {{
@@ -620,7 +631,7 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void isReceivedGroupExpired(@Injectable MessageGroupEntity group,
-                                       @Injectable UserMessage userMessageFragment) {
+                                @Injectable UserMessage userMessageFragment) {
         String groupId = "123";
 
         final List<UserMessage> fragments = Collections.singletonList(userMessageFragment);
@@ -646,7 +657,7 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void isSendGroupExpired(@Injectable MessageGroupEntity group,
-                                   @Injectable final UserMessage sourceUserMessage) {
+                            @Injectable final UserMessage sourceUserMessage) {
         String sourceMessageId = "123";
 
         new Expectations(splitAndJoinDefaultService) {{
@@ -675,9 +686,9 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void isGroupExpired(@Injectable final UserMessage userMessage,
-                               @Injectable MessageExchangeConfiguration userMessageExchangeContext,
-                               @Injectable LegConfiguration legConfiguration,
-                               @Injectable UserMessageLog userMessageLog) throws EbMS3Exception {
+                        @Injectable MessageExchangeConfiguration exchangeConfig,
+                        @Injectable LegConfiguration legConfiguration,
+                        @Injectable UserMessageLog userMessageLog) throws EbMS3Exception {
         final long entityId = 123;
         String pmodeKey = "pModeKey";
 
@@ -687,12 +698,12 @@ public class SplitAndJoinDefaultServiceTest {
             result = entityId;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
-            result = userMessageExchangeContext;
+            result = exchangeConfig;
 
-            userMessageExchangeContext.getPmodeKey();
-            result = pmodeKey;
+            exchangeConfig.getLeg();
+            result = "leg";
 
-            pModeProvider.getLegConfiguration(pmodeKey);
+            pModeProvider.getLegConfigurationByName("leg");
             result = legConfiguration;
 
             legConfiguration.getSplitting().getJoinInterval();
@@ -737,7 +748,7 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void sendSplitAndJoinFailed(@Injectable UserMessage userMessage,
-                                       @Injectable MessageGroupEntity messageGroupEntity) {
+                                @Injectable MessageGroupEntity messageGroupEntity) {
         String groupId = "123";
 
         new Expectations() {{
@@ -806,7 +817,7 @@ public class SplitAndJoinDefaultServiceTest {
     void splitAndJoinReceiveFailed_exception(
             @Injectable UserMessage fragment,
             @Injectable MessageGroupEntity messageGroupEntity,
-            @Injectable MessageExchangeConfiguration userMessageExchangeContext,
+            @Injectable MessageExchangeConfiguration exchangeConfig,
             @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         String groupId = "123";
         final String ebMS3ErrorCode = "004";
@@ -849,9 +860,9 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void splitAndJoinReceiveFailed(@Injectable UserMessage fragment,
-                                          @Injectable MessageGroupEntity messageGroupEntity,
-                                          @Injectable MessageExchangeConfiguration userMessageExchangeContext,
-                                          @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
+                                   @Injectable MessageGroupEntity messageGroupEntity,
+                                   @Injectable MessageExchangeConfiguration exchangeConfig,
+                                   @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         String groupId = "123";
         final String ebMS3ErrorCode = "004";
         final String errorDetail = "Random error";
@@ -866,9 +877,9 @@ public class SplitAndJoinDefaultServiceTest {
             result = messageGroupEntity;
 
             pModeProvider.findUserMessageExchangeContext(fragment, MSHRole.RECEIVING, ProcessingType.PUSH);
-            result = userMessageExchangeContext;
+            result = exchangeConfig;
 
-            userMessageExchangeContext.getReversePmodeKey();
+            exchangeConfig.getReversePmodeKey();
             result = reversePmodeKey;
 
             userMessageDao.findUserMessageByGroupId(groupId, MSHRole.RECEIVING);
@@ -1010,8 +1021,8 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void getUserMessage(@Injectable FileInputStream fileInputStream,
-                               @Injectable InputStream inputStream,
-                               @Injectable MessageGroupEntity messageGroupEntity) throws IOException {
+                        @Injectable InputStream inputStream,
+                        @Injectable MessageGroupEntity messageGroupEntity) throws IOException {
 
         final File sourceMessageFileName = Files.createFile(tempDir.resolve("file1.txt")).toFile();
 
@@ -1029,39 +1040,11 @@ public class SplitAndJoinDefaultServiceTest {
     }
 
 
-    @SuppressWarnings("AccessStaticViaInstance")
-    @Test
-    void mergeFilesTest(@Mocked File file1,
-                               @Mocked File file2,
-                               @Injectable OutputStream mergingStream,
-                               @Injectable Files files,
-                               @Injectable Path path) throws IOException {
-        List<File> filesList = new ArrayList<>();
-        filesList.add(file1);
-        filesList.add(file2);
-        new Expectations(splitAndJoinDefaultService) {
-            {
-                file1.toPath();
-                result = path;
-            }
-        };
-//        splitAndJoinDefaultService.mergeFiles(filesList, mergingStream);
-        new Verifications() {{
-            files.copy(path, mergingStream);
-            times = 2;
-            mergingStream.flush();
-            times = 2;
-        }};
-
-    }
-
-
-
     @Test
     void testHandleMessageFragment_createMessageGroup(@Injectable UserMessage userMessage,
-                                                             @Injectable Ebms3MessageFragmentType ebms3MessageFragmentType,
-                                                             @Injectable LegConfiguration legConfiguration,
-                                                             @Injectable Ebms3MessageHeaderType ebms3MessageHeaderType) throws EbMS3Exception {
+                                                      @Injectable Ebms3MessageFragmentType ebms3MessageFragmentType,
+                                                      @Injectable LegConfiguration legConfiguration,
+                                                      @Injectable Ebms3MessageHeaderType ebms3MessageHeaderType) throws EbMS3Exception {
         new Expectations(splitAndJoinDefaultService) {{
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";
@@ -1118,9 +1101,9 @@ public class SplitAndJoinDefaultServiceTest {
 
     @Test
     void testHandleMessageFragmentWithGroupAlreadyExisting(@Injectable UserMessage userMessage,
-                                                                  @Injectable Ebms3MessageFragmentType ebms3MessageFragmentType,
-                                                                  @Injectable MessageGroupEntity messageGroupEntity,
-                                                                  @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
+                                                           @Injectable Ebms3MessageFragmentType ebms3MessageFragmentType,
+                                                           @Injectable MessageGroupEntity messageGroupEntity,
+                                                           @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         new Expectations(splitAndJoinDefaultService) {{
             ebms3MessageFragmentType.getGroupId();
             result = "groupId";

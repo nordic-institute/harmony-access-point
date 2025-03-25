@@ -8,27 +8,16 @@ import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageHeaderType;
 import eu.domibus.api.model.*;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
-import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.pki.CertificateService;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.routing.BackendFilter;
-import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.compression.CompressionException;
 import eu.domibus.core.message.compression.CompressionService;
 import eu.domibus.core.message.dictionary.MshRoleDao;
-import eu.domibus.core.message.dictionary.PartPropertyDictionaryService;
 import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
-import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
-import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.receipt.AS4ReceiptService;
-import eu.domibus.core.message.signal.SignalMessageDao;
-import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.message.splitandjoin.MessageGroupDao;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
 import eu.domibus.core.payload.PayloadProfileValidator;
@@ -37,26 +26,20 @@ import eu.domibus.core.payload.persistence.InvalidPayloadSizeException;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.core.plugin.validation.SubmissionValidatorService;
-import eu.domibus.core.pmode.PModeDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.validation.validators.MessagePropertyValidator;
 import eu.domibus.core.pmode.validation.validators.PropertyProfileValidator;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
-import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
-import eu.domibus.core.util.TimestampDateFormatter;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.xml.bind.JAXBContext;
-import javax.xml.soap.MessageFactory;
 import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
-import javax.xml.transform.TransformerFactory;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.util.HashSet;
@@ -78,9 +61,6 @@ public class UserMessageHandlerServiceImplTest {
     SubmissionValidatorService submissionValidatorService;
 
     @Injectable
-    XMLUtil xmlUtil;
-
-    @Injectable
     DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Injectable
@@ -99,37 +79,13 @@ public class UserMessageHandlerServiceImplTest {
     MessagingService messagingService;
 
     @Injectable
-    SignalMessageDao signalMessageDao;
-
-    @Injectable
-    SignalMessageLogDao signalMessageLogDao;
-
-    @Injectable
-    MessageFactory messageFactory;
-
-    @Injectable
     UserMessageLogDao userMessageLogDao;
-
-    @Injectable
-    UserMessageLogDefaultService userMessageLogService;
-
-    @Injectable
-    JAXBContext jaxbContextEBMS;
-
-    @Injectable
-    TransformerFactory transformerFactory;
 
     @Injectable
     PModeProvider pModeProvider;
 
     @Injectable
-    TimestampDateFormatter timestampDateFormatter;
-
-    @Injectable
     CompressionService compressionService;
-
-    @Injectable
-    MessageIdGenerator messageIdGenerator;
 
     @Injectable
     PayloadProfileValidator payloadProfileValidator;
@@ -138,19 +94,10 @@ public class UserMessageHandlerServiceImplTest {
     PropertyProfileValidator propertyProfileValidator;
 
     @Injectable
-    CertificateService certificateService;
-
-    @Injectable
     SOAPMessage soapRequestMessage;
 
     @Injectable
     SOAPMessage soapResponseMessage;
-
-    @Injectable
-    UserMessageRawEnvelopeDao rawEnvelopeLogDao;
-
-    @Injectable
-    protected MessageUtil messageUtil;
 
     @Injectable
     protected MessageGroupDao messageGroupDao;
@@ -162,15 +109,6 @@ public class UserMessageHandlerServiceImplTest {
     protected AS4ReceiptService as4ReceiptService;
 
     @Injectable
-    DomibusTaskExecutor domainTaskExecutor;
-
-    @Injectable
-    DomainContextProvider domainContextProvider;
-
-    @Injectable
-    DomibusPropertyProvider domibusPropertyProvider;
-
-    @Injectable
     SplitAndJoinService splitAndJoinService;
 
     @Injectable
@@ -180,9 +118,6 @@ public class UserMessageHandlerServiceImplTest {
     PartInfoServiceImpl partInfoService;
 
     @Injectable
-    PartPropertyDictionaryService partPropertyDictionaryService;
-
-    @Injectable
     MshRoleDao mshRoleDao;
 
     @Injectable
@@ -190,12 +125,6 @@ public class UserMessageHandlerServiceImplTest {
 
     @Tested
     UserMessageHandlerServiceImpl userMessageHandlerService;
-
-    @Injectable
-    PModeDefaultService pModeDefaultService;
-
-    @Injectable
-    PullMessageService pullMessageService;
 
     @Injectable
     UserMessagePersistenceService userMessagePersistenceService;
@@ -237,8 +166,8 @@ public class UserMessageHandlerServiceImplTest {
     @Injectable
     protected MetricRegistry metricRegistry;
 
-    String pmodeKey = "pmodeKey";
-
+    final MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "testService1", "tc1Action", "pushTestcase1tc1Action");
+    private static final String LEG = "pushTestcase1tc1Action";
     private static final String STRING_TYPE = "string";
     private static final String DEF_PARTY_TYPE = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
     private static final String RED = "red_gw";
@@ -258,11 +187,9 @@ public class UserMessageHandlerServiceImplTest {
     @Test
     public void testInvoke_tc1Process_HappyFlow() throws Exception {
 
-        final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
-
         new Expectations() {{
 
-            pModeProvider.checkSelfSending(pmodeKey);
+            pModeProvider.checkSelfSending(exchangeConfig);
             result = false;
 
             userMessage.getMessageId();
@@ -271,10 +198,10 @@ public class UserMessageHandlerServiceImplTest {
             routingService.getMatchingBackendFilter(userMessage);
             result = matchingBackendFilter;
 
-            pModeProvider.checkSelfSending(pmodeKey);
+            pModeProvider.checkSelfSending(exchangeConfig);
             result = false;
 
-            pModeProvider.getLegConfiguration(pmodeKey);
+            pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             result = legConfiguration;
 
             legConfiguration.getReliability().getReplyPattern();
@@ -296,7 +223,7 @@ public class UserMessageHandlerServiceImplTest {
             result = new SignalMessageResult();
         }};
 
-        userMessageHandlerService.handleNewUserMessage(pmodeKey, ProcessingType.PUSH, soapRequestMessage, userMessage, null, null);
+        userMessageHandlerService.handleNewUserMessage(exchangeConfig, ProcessingType.PUSH, soapRequestMessage, userMessage, null, null);
 
         new Verifications() {{
             soapUtil.logMessage(soapRequestMessage);
@@ -317,8 +244,6 @@ public class UserMessageHandlerServiceImplTest {
     @Test
     public void testInvoke_tc1Process_SelfSending_HappyFlow() throws Exception {
 
-        final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
-
         new Expectations(userMessageHandlerService) {{
             routingService.getMatchingBackendFilter(userMessage);
             result = matchingBackendFilter;
@@ -329,12 +254,12 @@ public class UserMessageHandlerServiceImplTest {
             userMessage.getMessageId();
             result = "1234";
 
-            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, ProcessingType.PUSH, userMessage, null, null, "backEndName", null, (Runnable) any);
+            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, exchangeConfig, ProcessingType.PUSH, userMessage, null, null, "backEndName", null, (Runnable) any);
             result = "persist";
 
         }};
 
-        userMessageHandlerService.handleIncomingMessage(legConfiguration, pmodeKey, ProcessingType.PUSH, soapRequestMessage, userMessage, null, null, false, null);
+        userMessageHandlerService.handleIncomingMessage(legConfiguration, exchangeConfig, ProcessingType.PUSH, soapRequestMessage, userMessage, null, null, false, null);
 
         new Verifications() {{
             soapUtil.logMessage(soapRequestMessage);
@@ -348,8 +273,6 @@ public class UserMessageHandlerServiceImplTest {
     @Test
     public void testInvoke_tc1Process_SelfSending_HappyFlow_withFragment() throws Exception {
 
-        final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
-
         new Expectations() {{
             matchingBackendFilter.getBackendName();
             result = "backEndName";
@@ -362,7 +285,7 @@ public class UserMessageHandlerServiceImplTest {
 
         }};
 
-        userMessageHandlerService.handleIncomingMessage(legConfiguration, pmodeKey, ProcessingType.PUSH, soapRequestMessage, userMessage, new Ebms3MessageFragmentType(), null, false, null);
+        userMessageHandlerService.handleIncomingMessage(legConfiguration, exchangeConfig, ProcessingType.PUSH, soapRequestMessage, userMessage, new Ebms3MessageFragmentType(), null, false, null);
 
         new Verifications() {{
             soapUtil.logMessage(soapRequestMessage);
@@ -380,11 +303,10 @@ public class UserMessageHandlerServiceImplTest {
     public void testInvoke_TestMessage()
             throws EbMS3Exception, TransformerException, IOException, SOAPException {
 
-        final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
         boolean selfSending = false;
 
         new Expectations() {{
-            pModeProvider.checkSelfSending(pmodeKey);
+            pModeProvider.checkSelfSending(exchangeConfig);
             result = false;
 
             userMessage.getMessageId();
@@ -393,11 +315,11 @@ public class UserMessageHandlerServiceImplTest {
             partInfoService.checkPartInfoCharset(userMessage, null);
             times = 1;
 
-            pModeProvider.checkSelfSending(pmodeKey);
+            pModeProvider.checkSelfSending(exchangeConfig);
             result = selfSending;
             times = 1;
 
-            pModeProvider.getLegConfiguration(pmodeKey);
+            pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             result = legConfiguration;
 
             legConfiguration.getReliability().getReplyPattern();
@@ -413,7 +335,7 @@ public class UserMessageHandlerServiceImplTest {
             result = new SignalMessageResult();
         }};
 
-        userMessageHandlerService.handleNewUserMessage(pmodeKey, ProcessingType.PUSH, soapRequestMessage, userMessage, null, null);
+        userMessageHandlerService.handleNewUserMessage(exchangeConfig, ProcessingType.PUSH, soapRequestMessage, userMessage, null, null);
 
         new Verifications() {{
             soapUtil.logMessage(soapRequestMessage);
@@ -444,18 +366,14 @@ public class UserMessageHandlerServiceImplTest {
     public void testPersistReceivedMessage_ValidationException(@Injectable LegConfiguration legConfiguration,
                                                                @Injectable PayloadProfile payloadProfile)
             throws EbMS3Exception {
-        final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
 
         new Expectations() {{
             userMessage.getMessageId();
             result = "messageId";
 
-            pModeProvider.getLegConfiguration(pmodeKey);
-            result = legConfiguration;
-
             compressionService.handleDecompression(userMessage, null, legConfiguration);
 
-            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
+            propertyProfileValidator.validate(userMessage, legConfiguration);
             result = EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("Property missing exception")
@@ -463,10 +381,8 @@ public class UserMessageHandlerServiceImplTest {
                     .build();
         }};
 
-        pModeProvider.getLegConfiguration(pmodeKey);
-
         try {
-            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, ProcessingType.PUSH, userMessage, null, null, "", null, () -> {
+            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, exchangeConfig, ProcessingType.PUSH, userMessage, null, null, "", null, () -> {
             });
             fail();
         } catch (Exception e) {
@@ -475,20 +391,15 @@ public class UserMessageHandlerServiceImplTest {
         }
 
         new FullVerifications() {{
-            payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
-            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
+            payloadProfileValidator.validate(userMessage, null, legConfiguration);
+            propertyProfileValidator.validate(userMessage, legConfiguration);
         }};
     }
 
     @Test
     public void testPersistReceivedMessage_CompressionError() throws EbMS3Exception {
-        final String pmodeKey = "blue_gw:red_gw:testService1:tc1Action:OAE:pushTestcase1tc1Action";
-
         new Expectations() {{
             compressionService.handleDecompression(userMessage, null, legConfiguration);
-
-            pModeProvider.getLegConfiguration(pmodeKey);
-            result = legConfiguration;
 
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, anyString);
             result = new CompressionException("Could not store binary data for message ", null);
@@ -497,10 +408,8 @@ public class UserMessageHandlerServiceImplTest {
             result = "TestMessageId123";
         }};
 
-        pModeProvider.getLegConfiguration(pmodeKey);
-
         try {
-            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, pmodeKey, ProcessingType.PUSH, userMessage, null, null, "", null, () -> {
+            userMessageHandlerService.persistReceivedMessage(soapRequestMessage, legConfiguration, exchangeConfig, ProcessingType.PUSH, userMessage, null, null, "", null, () -> {
             });
             fail("Exception for compression failure expected!");
         } catch (EbMS3Exception e) {
@@ -508,8 +417,8 @@ public class UserMessageHandlerServiceImplTest {
         }
 
         new FullVerifications() {{
-            payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
-            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
+            payloadProfileValidator.validate(userMessage, null, legConfiguration);
+            propertyProfileValidator.validate(userMessage, legConfiguration);
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, anyString);
             userMessageLogDao.create((UserMessageLog) any);
             times = 0;
@@ -631,11 +540,11 @@ public class UserMessageHandlerServiceImplTest {
             matchingBackendFilter.getBackendName();
             result = backendName;
 
-            userMessageHandlerService.persistReceivedSourceMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, null, backendName, userMessage, null, null);
+            userMessageHandlerService.persistReceivedSourceMessage(request, legConfiguration, exchangeConfig, ProcessingType.PUSH, null, backendName, userMessage, null, null);
             result = "persists";
         }};
 
-        userMessageHandlerService.handleIncomingSourceMessage(legConfiguration, pmodeKey, ProcessingType.PUSH, request, userMessage, null, messageExists);
+        userMessageHandlerService.handleIncomingSourceMessage(legConfiguration, exchangeConfig, ProcessingType.PUSH, request, userMessage, null, messageExists);
 
         new Verifications() {{
 //            userMessage.setSourceMessage(true);
@@ -653,11 +562,11 @@ public class UserMessageHandlerServiceImplTest {
 
         new Expectations(userMessageHandlerService) {{
 
-            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, ebms3MessageFragmentType, backendName, userMessage, null, null, (Runnable) any);
+            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, exchangeConfig, ProcessingType.PUSH, ebms3MessageFragmentType, backendName, userMessage, null, null, (Runnable) any);
             result = "received";
         }};
 
-        userMessageHandlerService.persistReceivedSourceMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, ebms3MessageFragmentType, backendName, userMessage, null, null);
+        userMessageHandlerService.persistReceivedSourceMessage(request, legConfiguration, exchangeConfig, ProcessingType.PUSH, ebms3MessageFragmentType, backendName, userMessage, null, null);
 
         new FullVerifications() {{
             userMessage.setSourceMessage(true);
@@ -673,17 +582,12 @@ public class UserMessageHandlerServiceImplTest {
             userMessage.getMessageId();
             result = messageId;
 
-            pModeProvider.getLegConfiguration(pmodeKey);
-            result = legConfiguration;
-
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, backendName);
             result = new CompressionException();
         }};
 
-        pModeProvider.getLegConfiguration(pmodeKey);
-
         try {
-            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, null, backendName, userMessage, null, null, () -> {
+            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, exchangeConfig, ProcessingType.PUSH, null, backendName, userMessage, null, null, () -> {
             });
             fail();
         } catch (EbMS3Exception e) {
@@ -691,10 +595,10 @@ public class UserMessageHandlerServiceImplTest {
         }
 
         new FullVerifications() {{
-            payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
+            payloadProfileValidator.validate(userMessage, null, legConfiguration);
             times = 1;
 
-            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
+            propertyProfileValidator.validate(userMessage, legConfiguration);
             times = 1;
         }};
 
@@ -709,9 +613,6 @@ public class UserMessageHandlerServiceImplTest {
             userMessage.getMessageId();
             result = messageId;
 
-            pModeProvider.getLegConfiguration(pmodeKey);
-            result = legConfiguration;
-
             messagingService.storeMessagePayloads(userMessage, null, MSHRole.RECEIVING, legConfiguration, backendName);
             result = new InvalidPayloadSizeException("ERROR");
 
@@ -725,10 +626,8 @@ public class UserMessageHandlerServiceImplTest {
             result = "payloadProfileName";
         }};
 
-        pModeProvider.getLegConfiguration(pmodeKey);
-
         try {
-            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, null, backendName, userMessage, null, null, () -> {
+            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, exchangeConfig, ProcessingType.PUSH, null, backendName, userMessage, null, null, () -> {
             });
             fail();
         } catch (EbMS3Exception e) {
@@ -736,17 +635,15 @@ public class UserMessageHandlerServiceImplTest {
         }
 
         new Verifications() {{
-            payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
+            payloadProfileValidator.validate(userMessage, null, legConfiguration);
             times = 1;
 
-            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
+            propertyProfileValidator.validate(userMessage, legConfiguration);
             times = 1;
 
             partInfoService.clearFileSystemPayloads(null);
             times = 1;
-
         }};
-
     }
 
     @Test
@@ -764,9 +661,6 @@ public class UserMessageHandlerServiceImplTest {
           /*  storageProvider.isPayloadsPersistenceFileSystemConfigured();
             result = false;*/
 
-            pModeProvider.getLegConfiguration(pmodeKey);
-            result = legConfiguration;
-
             legConfiguration.getPayloadProfile().getMaxSize();
             result = 10L;
 
@@ -775,10 +669,8 @@ public class UserMessageHandlerServiceImplTest {
 
         }};
 
-        pModeProvider.getLegConfiguration(pmodeKey);
-
         try {
-            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, pmodeKey, ProcessingType.PUSH, null, backendName, userMessage, null, null, () -> {
+            userMessageHandlerService.saveReceivedMessage(request, legConfiguration, exchangeConfig, ProcessingType.PUSH, null, backendName, userMessage, null, null, () -> {
             });
             fail();
         } catch (EbMS3Exception e) {
@@ -786,13 +678,12 @@ public class UserMessageHandlerServiceImplTest {
         }
 
         new Verifications() {{
-            payloadProfileValidator.validate(userMessage, null, pModeProvider.getLegConfiguration(pmodeKey));
+            payloadProfileValidator.validate(userMessage, null, legConfiguration);
             times = 1;
 
-            propertyProfileValidator.validate(userMessage, pModeProvider.getLegConfiguration(pmodeKey));
+            propertyProfileValidator.validate(userMessage, legConfiguration);
             times = 1;
         }};
-
     }
 
 
@@ -1093,15 +984,13 @@ public class UserMessageHandlerServiceImplTest {
 
     @Test
     public void handleNewSourceUserMessageTest() throws IOException, EbMS3Exception, TransformerException {
-
-        String pmodeKey = "pmodeKey";
         boolean messageExists = true;
 
         new Expectations() {{
             userMessage.getMessageId();
             result = "TestMessageId";
 
-            pModeProvider.getLegConfiguration(pmodeKey);
+            pModeProvider.getLegConfigurationByName(LEG);
             result = legConfiguration;
 
             legConfiguration.getReceptionAwareness().getDuplicateDetection();
@@ -1112,13 +1001,13 @@ public class UserMessageHandlerServiceImplTest {
 
         }};
 
-        userMessageHandlerService.handleNewSourceUserMessage(pmodeKey, ProcessingType.PUSH, request, userMessage, null);
+        userMessageHandlerService.handleNewSourceUserMessage(exchangeConfig, ProcessingType.PUSH, request, userMessage, null);
 
         new FullVerifications() {{
             partInfoService.checkPartInfoCharset(userMessage, null);
             times = 1;
 
-            userMessageHandlerService.handleIncomingSourceMessage(legConfiguration, pmodeKey, ProcessingType.PUSH, request, userMessage, null, messageExists);
+            userMessageHandlerService.handleIncomingSourceMessage(legConfiguration, exchangeConfig, ProcessingType.PUSH, request, userMessage, null, messageExists);
             times = 1;
             soapUtil.logMessage(request);
             messagePropertyValidator.validate(userMessage, MSHRole.RECEIVING);

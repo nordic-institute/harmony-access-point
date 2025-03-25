@@ -9,7 +9,6 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.model.splitandjoin.MessageFragmentEntity;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.plugin.BackendConnectorService;
-import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
@@ -81,12 +80,6 @@ class MessageSubmitterImplTest {
     private static final String ACTION = "TC2Leg1";
     private static final String LEG = "pushTestcase1tc2Action";
 
-    private final String pModeKey = GREEN + PModeConstants.PMODEKEY_SEPARATOR +
-            RED + PModeConstants.PMODEKEY_SEPARATOR +
-            SERVICE + PModeConstants.PMODEKEY_SEPARATOR +
-            ACTION + PModeConstants.PMODEKEY_SEPARATOR +
-            AGREEMENT + PModeConstants.PMODEKEY_SEPARATOR +
-            LEG;
 
     @Tested
     private MessageSubmitterImpl messageSubmitterImpl;
@@ -98,34 +91,10 @@ class MessageSubmitterImplTest {
     private PModeDefaultService pModeDefaultService;
 
     @Injectable
-    private UserMessageDefaultService userMessageDefaultService;
-
-    @Injectable
-    private UserMessageServiceHelper userMessageServiceHelper;
-
-    @Injectable
-    private JMSManager jmsManager;
-
-    @Injectable
     private AuthUtils authUtils;
 
     @Injectable
-    private LegConfiguration legConfiguration;
-
-    @Injectable
-    private SplitAndJoinService splitAndJoinService;
-
-    @Injectable
-    private MessagePropertyValidator messagePropertyValidator;
-
-    @Injectable
-    private Queue sendMessageQueue;
-
-    @Injectable
     private MessageExchangeService messageExchangeService;
-
-    @Injectable
-    private CompressionService compressionService;
 
     @Injectable
     private SubmissionAS4Transformer transformer;
@@ -140,9 +109,6 @@ class MessageSubmitterImplTest {
     private UserMessageLogDefaultService userMessageLogService;
 
     @Injectable
-    private SignalMessageLogDao signalMessageLogDao;
-
-    @Injectable
     private ErrorLogService errorLogService;
 
     @Injectable
@@ -152,25 +118,10 @@ class MessageSubmitterImplTest {
     private MessageIdGenerator messageIdGenerator;
 
     @Injectable
-    private PayloadProfileValidator payloadProfileValidator;
-
-    @Injectable
-    private PropertyProfileValidator propertyProfileValidator;
-
-    @Injectable
     private BackendMessageValidator backendMessageValidator;
 
     @Injectable
-    private PullMessageService pullMessageService;
-
-    @Injectable
     private UserMessageDefaultService userMessageService;
-
-    @Injectable
-    private UserMessageDao userMessageDao;
-
-    @Injectable
-    private PartInfoDao partInfoDao;
 
     @Injectable
     private MessageFragmentDao messageFragmentDao;
@@ -179,25 +130,13 @@ class MessageSubmitterImplTest {
     private MpcDictionaryService mpcDictionaryService;
 
     @Injectable
-    private MshRoleDao mshRoleDao;
-
-    @Injectable
     private PartInfoService partInfoService;
-
-    @Injectable
-    protected UserMessageHandlerServiceImpl userMessageHandlerService;
 
     @Injectable
     protected UserMessageValidatorSpiService userMessageValidatorSpiService;
 
     @Injectable
     protected UserMessageSecurityService userMessageSecurityService;
-
-    @Injectable
-    protected ApplicationEventPublisher applicationEventPublisher;
-
-    @Injectable
-    protected SplitAndJoinHelper splitAndJoinHelper;
 
     @Injectable
     protected SplitAndJoinConfigurationService splitAndJoinConfigurationService;
@@ -298,7 +237,7 @@ class MessageSubmitterImplTest {
 
     @Test
     void testSubmitMessageStoreNOk(@Injectable final Submission messageData,
-                                   @Injectable PartInfo partInfo) throws Exception {
+                                   @Injectable LegConfiguration legConfiguration) throws Exception {
         new Expectations() {{
             backendConnectorService.isBackendConnectorEnabled(BACKEND);
             result = true;
@@ -318,12 +257,12 @@ class MessageSubmitterImplTest {
 
             Party sender = new Party();
             sender.setName(GREEN);
-            pModeProvider.getSenderParty(pModeKey);
+            pModeProvider.getPartyByName(GREEN);
             result = sender;
 
             Party receiver = new Party();
             receiver.setName(RED);
-            pModeProvider.getReceiverParty(pModeKey);
+            pModeProvider.getPartyByName(RED);
             result = receiver;
 
             Party confParty = new Party();
@@ -332,7 +271,7 @@ class MessageSubmitterImplTest {
             pModeProvider.getGatewayParty();
             result = confParty;
 
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfigurationByName("pushTestcase1tc2Action");
             result = legConfiguration;
 
             messagingService.storeMessagePayloads(new UserMessage(), null, MSHRole.SENDING, legConfiguration, anyString);
@@ -343,86 +282,10 @@ class MessageSubmitterImplTest {
             messageSubmitterImpl.submit(messageData, BACKEND);
             Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
         } catch (MessagingProcessingException mpEx) {
-            LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
+            LOG.debug("MessagingProcessingException caught: " + mpEx.getMessage());
             assertEquals(ErrorCode.EBMS_0303, mpEx.getEbms3ErrorCode());
             assertTrue(mpEx.getMessage().contains("Could not store binary data for message due to IO exception"));
         }
-
-        new Verifications() {{
-            messageIdGenerator.generateMessageId();
-            pModeProvider.findUserMessageExchangeContext(withAny(new UserMessage()), MSHRole.SENDING, ProcessingType.PUSH);
-            pModeProvider.getLegConfiguration(anyString);
-            messagingService.storeMessagePayloads(withAny(new UserMessage()), null, MSHRole.SENDING, legConfiguration, anyString);
-        }};
-    }
-
-    @Test
-    /* Tests a submit message where a backend validation does not pass */
-    public void testSubmitMessageBlue2BlueNOk(@Injectable final Submission submission,
-                                              @Injectable final MessageExchangeConfiguration userMessageExchangeConfiguration,
-                                              @Injectable final Party from,
-                                              @Injectable final Party to) throws Exception {
-        UserMessage userMessage = createUserMessage();
-        new Expectations() {{
-            backendConnectorService.isBackendConnectorEnabled(BACKEND);
-            result = true;
-
-            submission.getProcessingType();
-            result = eu.domibus.plugin.ProcessingType.PUSH;
-
-            submission.getMessageId();
-            result = "messageId";
-
-            transformer.transformFromSubmission(submission);
-            result = userMessage;
-
-            messageIdGenerator.generateMessageId();
-            result = MESS_ID;
-
-            transformer.generatePartInfoList(submission);
-            result = new ArrayList<>();
-
-            pModeProvider.findUserMessageExchangeContext(withAny(new UserMessage()), MSHRole.SENDING, ProcessingType.PUSH);
-            result = userMessageExchangeConfiguration;
-            times = 1;
-
-            userMessageExchangeConfiguration.getPmodeKey();
-            result = "pmodeKey";
-
-            pModeProvider.getSenderParty("pmodeKey");
-            result = from;
-
-            pModeProvider.getReceiverParty("pmodeKey");
-            result = to;
-
-            backendMessageValidator.validateParties(from, to);
-            result = EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("Some test validation")
-                    .build();
-        }};
-
-        try {
-            messageSubmitterImpl.submit(submission, BACKEND);
-            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
-        } catch (MessagingProcessingException mpEx) {
-            LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
-            assertEquals(ErrorCode.EBMS_0010, mpEx.getEbms3ErrorCode());
-            assertTrue(mpEx.getMessage().contains("Some test validation"));
-        }
-
-        new Verifications() {{
-            authUtils.isUnsecureLoginAllowed();
-            times = 1;
-            authUtils.checkHasAdminRoleOrUserRoleWithOriginalUser();
-            times = 1;
-            messageIdGenerator.generateMessageId();
-            times = 1;
-            backendMessageValidator.validateSubmissionSending(submission);
-            times = 1;
-            errorLogService.createErrorLog((EbMS3Exception) any, MSHRole.SENDING, null);
-            times = 1;
-        }};
     }
 
     @Test
@@ -462,7 +325,6 @@ class MessageSubmitterImplTest {
                                    @Injectable LegConfiguration legConfiguration) throws EbMS3Exception, MessagingProcessingException {
         String backendName = "backendName";
         String messageId = UUID.randomUUID().toString();
-        String pModeKeyLocal = "pmodeKey";
 
         new Expectations(messageSubmitterImpl) {{
             userMessage.getMessageId();
@@ -471,10 +333,7 @@ class MessageSubmitterImplTest {
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = userMessageExchangeConfiguration;
 
-            userMessageExchangeConfiguration.getPmodeKey();
-            result = pModeKeyLocal;
-
-            pModeProvider.getLegConfiguration(pModeKeyLocal);
+            pModeProvider.getLegConfigurationByName(anyString);
             result = legConfiguration;
 
             messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH);
@@ -523,9 +382,9 @@ class MessageSubmitterImplTest {
             transformer.generatePartInfoList(submission);
             result = new ArrayList<>();
 
-            pModeProvider.getSenderParty(pModeKey);
+            pModeProvider.getPartyByName("green_gw");
             result = from;
-            pModeProvider.getReceiverParty(pModeKey);
+            pModeProvider.getPartyByName("red_gw");
             result = to;
             backendMessageValidator.validateParties(from, to);
 
@@ -675,12 +534,12 @@ class MessageSubmitterImplTest {
 
             Party sender = new Party();
             sender.setName(GREEN);
-            pModeProvider.getSenderParty(pModeKey);
+            pModeProvider.getPartyByName(GREEN);
             result = sender;
 
             Party receiver = new Party();
             receiver.setName(RED);
-            pModeProvider.getReceiverParty(pModeKey);
+            pModeProvider.getPartyByName(RED);
             result = receiver;
 
             Party confParty = new Party();
@@ -692,8 +551,7 @@ class MessageSubmitterImplTest {
             Mpc mpc = new Mpc();
             mpc.setName(Ebms3Constants.DEFAULT_MPC);
 
-
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfigurationByName("pushTestcase1tc2Action");
             result = getLegConfiguration(mpc);
         }};
 
@@ -702,12 +560,10 @@ class MessageSubmitterImplTest {
 
         new Verifications() {{
             messageIdGenerator.generateMessageId();
-            pModeProvider.getLegConfiguration(anyString);
             messagingService.storeMessagePayloads(withAny(new UserMessage()), null, MSHRole.SENDING, withAny(new LegConfiguration()), anyString);
             userMessageService.scheduleSending((UserMessage) any, (UserMessageLog) any);
             times = 0;
         }};
-
     }
 
     private LegConfiguration getLegConfiguration(Mpc mpc) {

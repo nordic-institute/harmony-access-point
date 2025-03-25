@@ -12,11 +12,9 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
-import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.message.pull.*;
@@ -59,16 +57,12 @@ public class MessageExchangeServiceImplTest {
 
     @Mock
     private JMSManager jmsManager;
-    @Mock
-    private UserMessageDao userMessageDao;
+
     @Mock
     private MessageStatusDao messageStatusDao;
 
     @Mock
     private EbMS3MessageBuilder messageBuilder;
-
-    @Mock
-    private UserMessageLogDao userMessageLogDao;
 
     @Mock
     private PullMessageService pullMessageService;
@@ -87,9 +81,6 @@ public class MessageExchangeServiceImplTest {
 
     @Mock
     private PullRequestDao pullRequestDao;
-
-    @Mock
-    protected UserMessageService userMessageService;
 
     @InjectMocks
     private MessageExchangeServiceImpl messageExchangeService;
@@ -317,7 +308,6 @@ public class MessageExchangeServiceImplTest {
         UserMessageLog userMessageLog = new UserMessageLog();
         MessageStatusEntity messageStatus = getPullMessageStatusEntity(MessageStatus.READY_TO_PULL);
         userMessageLog.setMessageStatus(messageStatus);
-        lenient().when(userMessageLogDao.findByMessageId(testMessageId, MSHRole.RECEIVING)).thenReturn(userMessageLog);
 
         final String messageId = messageExchangeService.retrieveReadyToPullUserMessageId(mpc, party);
         assertEquals(testMessageId, messageId);

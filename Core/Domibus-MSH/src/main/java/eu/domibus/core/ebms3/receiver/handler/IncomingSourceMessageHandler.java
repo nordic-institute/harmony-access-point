@@ -10,6 +10,7 @@ import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessagePayloadService;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
@@ -47,7 +48,7 @@ public class IncomingSourceMessageHandler extends AbstractIncomingMessageHandler
     }
 
     @Override
-    protected SOAPMessage processMessage(SecurityProfile securityProfile, String pmodeKey, ProcessingType processingType, SOAPMessage request, Ebms3Messaging ebms3Messaging) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException {
+    protected SOAPMessage processMessage(SecurityProfile securityProfile, MessageExchangeConfiguration exchangeConfig, ProcessingType processingType, SOAPMessage request, Ebms3Messaging ebms3Messaging) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException {
         LOG.debug("Processing SourceMessage");
 
         final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
@@ -65,6 +66,6 @@ public class IncomingSourceMessageHandler extends AbstractIncomingMessageHandler
 
         List<PartInfo> partInfoList = userMessagePayloadService.handlePayloads(request, ebms3Messaging, null);
         UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
-        return userMessageHandlerService.handleNewSourceUserMessage(pmodeKey, processingType, request, userMessage, partInfoList);
+        return userMessageHandlerService.handleNewSourceUserMessage(exchangeConfig, processingType, request, userMessage, partInfoList);
     }
 }

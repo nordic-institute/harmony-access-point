@@ -7,6 +7,7 @@ import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.user.UserEntityBase;
+import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.common.AlertModuleConfiguration;
 import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration;
@@ -266,8 +267,8 @@ public class EventServiceImplTest {
     }
 
     @Test
-    public void enrichMessageEvent(@Mocked final UserMessage userMessage,
-                                   @Mocked final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
+    public void enrichMessageEvent(@Mocked final UserMessage userMessage, @Mocked final Party senderParty, @Mocked final Party receiverParty,
+                                   @Mocked final MessageExchangeConfiguration exchangeConfig) throws EbMS3Exception {
         final Event event = new Event();
         final String messageId = "messageId";
         event.addStringKeyValue(MESSAGE_ID.name(), messageId);
@@ -283,17 +284,20 @@ public class EventServiceImplTest {
             result = userMessage;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
-            result = userMessageExchangeContext;
+            result = exchangeConfig;
 
-            userMessageExchangeContext.getPmodeKey();
-            result = "pmodekey";
-
-            pModeProvider.getSenderParty(userMessageExchangeContext.getPmodeKey()).getName();
-
+            exchangeConfig.getSenderParty();
+            result = fromParty;
+            pModeProvider.getPartyByName(fromParty);
+            result = senderParty;
+            senderParty.getName();
             result = fromParty;
 
-            pModeProvider.getReceiverParty(userMessageExchangeContext.getPmodeKey()).getName();
-
+            exchangeConfig.getReceiverParty();
+            result = toParty;
+            pModeProvider.getPartyByName(toParty);
+            result = receiverParty;
+            receiverParty.getName();
             result = toParty;
 
             errorLogService.getErrorsForMessage(messageId, MSHRole.SENDING);

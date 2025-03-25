@@ -9,7 +9,6 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeArchiveInfo;
-import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
@@ -320,7 +319,7 @@ public abstract class PModeProvider {
         LOG.debug("Finding the UserMessage exchange context for user message id [{}], mshRole [{}], processingType [{}], securityProfile [{}]", messageId, mshRole, processingType, securityProfile);
 
         try {
-            if (processingType == null) { // TODO: this is temporary, there should not be any places left where we don't send the processingType
+            if (processingType == null) { // TODO: this is temporary, there should not be any places left where we don't send the processingType - EDELIVERY-14841
                 processingType = findProcessingType(userMessage);
                 LOG.warn("ProcessingType not defined, we'll use [{}]", processingType, new Exception("Dummy exception to log the stack trace"));
             }
@@ -371,9 +370,9 @@ public abstract class PModeProvider {
                         .build();
             }
 
-            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, service, action, leg, mpcValue);
-            LOG.debug("Found pmodeKey [{}] for message [{}]", messageExchangeConfiguration.getPmodeKey(), userMessage);
-            return messageExchangeConfiguration;
+            MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, service, action, leg, mpcValue);
+            LOG.debug("Found message exchange configuration [{}] for message [{}]", exchangeConfig, userMessage);
+            return exchangeConfig;
         } catch (EbMS3Exception e) {
             e.setRefToMessageId(messageId);
             e.setMshRole(mshRole);
@@ -523,17 +522,17 @@ public abstract class PModeProvider {
     /**
      * It will check if the messages are sent to the same Domibus instance
      *
-     * @param pmodeKey pmode key
+     * @param exchangeConfig pmode key as a MessageExchangeConfiguration object
      * @return boolean true if there is the same AP
      */
-    public boolean checkSelfSending(String pmodeKey) {
+    public boolean checkSelfSending(MessageExchangeConfiguration exchangeConfig) {
         if (BooleanUtils.isNotTrue(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_SELF_SENDING_VALIDATION_ACTIVE))) {
             LOG.debug("Self sending check is deactivated");
             return false;
         }
 
-        final Party receiver = getReceiverParty(pmodeKey);
-        final Party sender = getSenderParty(pmodeKey);
+        final Party receiver = getPartyByName(exchangeConfig.getReceiverParty());
+        final Party sender = getPartyByName(exchangeConfig.getSenderParty());
 
         //check endpoint
         return trimToEmpty(receiver.getEndpoint()).equalsIgnoreCase(trimToEmpty(sender.getEndpoint()));
@@ -610,29 +609,9 @@ public abstract class PModeProvider {
 
     public abstract Party getPartyByIdentifier(String partyIdentifier);
 
-    public abstract Party getSenderParty(String pModeKey);
-
-    public abstract Party getReceiverParty(String pModeKey);
-
     public abstract Party getPartyByName(String partyName);
 
-    public abstract Service getService(String pModeKey);
-
-    public abstract Action getAction(String pModeKey);
-
-    public abstract Agreement getAgreement(String pModeKey);
-
-    /**
-     * Retrieves the LegConfiguration for a PModeKey. When in the PMode, multiple Legs that have the same configuration but different Security Profiles
-     * are defined it will return
-     * the LegConfiguration containing the Security Profile with the highest priority set by the domibus.security.profile.order property
-     *
-     * @param pModeKey the PModeKey used to identify the process
-     * @return the determined Leg configuration
-     */
-    public abstract LegConfiguration getLegConfiguration(String pModeKey);
-
-    public abstract LegConfiguration getLegConfigurationByLegName(String legName);
+    public abstract LegConfiguration getLegConfigurationByName(String legName);
 
     public abstract boolean isMpcExistant(String mpc);
 
@@ -657,30 +636,6 @@ public abstract class PModeProvider {
     public abstract int getRetentionMaxBatchByMpcURI(final String mpcURI, final int defaultValue);
 
     public abstract Role getBusinessProcessRole(String roleValue) throws EbMS3Exception;
-
-    public String getSenderPartyNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[0];
-    }
-
-    public String getReceiverPartyNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[1];
-    }
-
-    public String getServiceNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[2];
-    }
-
-    public String getActionNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[3];
-    }
-
-    public String getAgreementRefNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[4];
-    }
-
-    public String getLegConfigurationNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[5];
-    }
 
     public abstract boolean hasInitiatorParty(Process process, String partyName);
 

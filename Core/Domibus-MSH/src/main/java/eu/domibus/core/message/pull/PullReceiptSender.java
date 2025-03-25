@@ -3,18 +3,15 @@ package eu.domibus.core.message.pull;
 import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.security.SecurityProfileConfiguration;
-import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.neethi.Policy;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -35,20 +32,13 @@ public class PullReceiptSender {
     @Autowired
     protected MessageUtil messageUtil;
 
-    @Autowired
-    private DomainContextProvider domainContextProvider;
-
-    @Autowired
-    SecurityProfileService securityProfileService;
-
     @Transactional(propagation = Propagation.REQUIRED)
-    public void sendReceipt(final SOAPMessage soapMessage, final String endpoint, SecurityProfileConfiguration securityProfileConfiguration, final LegConfiguration legConfiguration, final String pModeKey, final String messsageId, String domainCode) throws EbMS3Exception {
-        domainContextProvider.setCurrentDomain(domainCode);
+    public void sendReceipt(final SOAPMessage soapMessage, final String endpoint, SecurityProfileConfiguration securityProfileConfiguration, final LegConfiguration legConfiguration, final MessageExchangeConfiguration exchangeConfig, final String messsageId) throws EbMS3Exception {
         LOG.trace("[sendReceipt] Message:[{}] dispatch receipt", messsageId);
         final SOAPMessage acknowledgementResult;
 
         try {
-            acknowledgementResult = mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, pModeKey);
+            acknowledgementResult = mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
             LOG.trace("[sendReceipt] Message:[{}] receipt result", messsageId);
             handleDispatchReceiptResult(acknowledgementResult);
         } catch (EbMS3Exception e) {

@@ -7,7 +7,6 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
@@ -20,7 +19,7 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.MessageSender;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
-import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
@@ -74,12 +73,6 @@ public class SourceMessageSender implements MessageSender {
     protected DomainContextProvider domainContextProvider;
 
     @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Autowired
-    protected UpdateRetryLoggingService updateRetryLoggingService;
-
-    @Autowired
     protected SplitAndJoinService splitAndJoinService;
 
     @Autowired
@@ -113,32 +106,25 @@ public class SourceMessageSender implements MessageSender {
 
         ReliabilityChecker.CheckResult reliabilityCheck = ReliabilityChecker.CheckResult.SEND_FAIL;
         try {
-            final String pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey(); // FIXME: split and join with pull - EDELIVERY-4092
-            LOG.debug("PMode key found : [{}]", pModeKey);
-            LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+            final MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
+            LOG.debug("Message exchange configuration found : [{}]", exchangeConfig);
+            LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
 
-            Party sendingParty = pModeProvider.getSenderParty(pModeKey);
+            Party sendingParty = pModeProvider.getPartyByName(exchangeConfig.getSenderParty());
             Validate.notNull(sendingParty, "Initiator party was not found");
-            Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
+            Party receiverParty = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
             Validate.notNull(receiverParty, "Responder party was not found");
 
-            SecurityProfileConfiguration securityProfileConfiguration = null;
+            SecurityProfileConfiguration securityProfileConfiguration;
             try {
                 securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
-            } catch (final SecurityProfileException e) {
+                Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+            } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                         .message("No security configuration found")
                         .mshRole(MSHRole.SENDING)
                         .cause(e)
-                        .build();
-            }
-
-            if (securityProfileConfiguration == null) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("No security configuration found")
-                        .mshRole(MSHRole.SENDING)
                         .build();
             }
 

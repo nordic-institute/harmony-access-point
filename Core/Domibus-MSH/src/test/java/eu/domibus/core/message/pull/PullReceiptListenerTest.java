@@ -2,7 +2,6 @@ package eu.domibus.core.message.pull;
 
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.ReceiptEntity;
-import eu.domibus.api.model.SignalMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -11,16 +10,12 @@ import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
-import eu.domibus.core.ebms3.ws.policy.PolicyService;
-import eu.domibus.core.message.MessageStatusDao;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.ReceiptDao;
-import eu.domibus.core.message.UserMessageHandlerService;
-import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.messaging.MessageConstants;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
-import org.apache.neethi.Policy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -48,8 +43,6 @@ public class PullReceiptListenerTest {
     @Injectable
     protected PModeProvider pModeProvider;
 
-    @Injectable
-    protected PolicyService policyService;
 
     @Injectable
     protected DomainContextProvider domainContextProvider;
@@ -58,19 +51,12 @@ public class PullReceiptListenerTest {
     private EbMS3MessageBuilder messageBuilder;
 
     @Injectable
-    private SignalMessageDao signalMessageDao;
-
-    @Injectable
-    private UserMessageHandlerService userMessageHandlerService;
-
-    @Injectable
     private UserMessageService userMessageService;
 
     @Injectable
     private ReceiptDao receiptDao;
 
-    @Injectable
-    private MessageStatusDao messageStatusDao;
+    private final String pModeKey = new MessageExchangeConfiguration("agreementName", "senderParty", "receiverParty", "service", "action", "leg").getPmodeKey();
 
     @Test
     public void onMessageTest_retry(@Injectable Message message, @Injectable ReceiptEntity receiptEntity) throws JMSException, EbMS3Exception {
@@ -82,7 +68,7 @@ public class PullReceiptListenerTest {
             result = "refToMessageId";
 
             message.getStringProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
-            result = "pModeKey";
+            result = pModeKey;
 
             receiptDao.findBySignalRefToMessageIdAndRole("refToMessageId", MSHRole.SENDING);
             result = null;
@@ -98,10 +84,10 @@ public class PullReceiptListenerTest {
 
         new Verifications() {{
             pullReceiptSender.sendReceipt((SOAPMessage) any, anyString, (SecurityProfileConfiguration) any,
-                    (LegConfiguration) any, "pModeKey", "refToMessageId", "mydomain");
+                    (LegConfiguration) any, (MessageExchangeConfiguration) any, "refToMessageId");
             times = 0;
 
-            userMessageService.scheduleSendingPullReceipt("refToMessageId", "pModeKey", 2);
+            userMessageService.scheduleSendingPullReceipt("refToMessageId", pModeKey, 2);
             times = 1;
         }};
     }
@@ -116,7 +102,7 @@ public class PullReceiptListenerTest {
             result = "refToMessageId";
 
             message.getStringProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
-            result = "pModeKey";
+            result = pModeKey;
 
             receiptDao.findBySignalRefToMessageIdAndRole("refToMessageId", MSHRole.SENDING);
             result = receiptEntity;
@@ -132,10 +118,10 @@ public class PullReceiptListenerTest {
 
         new Verifications() {{
             pullReceiptSender.sendReceipt((SOAPMessage) any, anyString, (SecurityProfileConfiguration) any,
-                    (LegConfiguration) any, "pModeKey", "refToMessageId", "mydomain");
+                    (LegConfiguration) any, (MessageExchangeConfiguration) any, "refToMessageId");
             times = 1;
 
-            userMessageService.scheduleSendingPullReceipt("refToMessageId", "pModeKey", 1);
+            userMessageService.scheduleSendingPullReceipt("refToMessageId", pModeKey, 1);
             times = 0;
         }};
     }
@@ -149,7 +135,7 @@ public class PullReceiptListenerTest {
             message.getStringProperty(UserMessageService.PULL_RECEIPT_REF_TO_MESSAGE_ID);
             result = "refToMessageId";
             message.getStringProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
-            result = "pModeKey";
+            result = pModeKey;
 
             receiptDao.findBySignalRefToMessageIdAndRole("refToMessageId", MSHRole.SENDING);
             result = null;
@@ -158,10 +144,10 @@ public class PullReceiptListenerTest {
         pullReceiptListener.onMessage(message);
 
         new Verifications() {{
-            userMessageService.scheduleSendingPullReceipt("refToMessageId", "pModeKey", 1);
+            userMessageService.scheduleSendingPullReceipt("refToMessageId", pModeKey, 1);
             times = 1;
             pullReceiptSender.sendReceipt((SOAPMessage) any, anyString, (SecurityProfileConfiguration) any,
-                    (LegConfiguration) any, "pModeKey", "refToMessageId", "mydomain");
+                    (LegConfiguration) any, (MessageExchangeConfiguration) any, "refToMessageId");
             times = 0;
         }};
     }

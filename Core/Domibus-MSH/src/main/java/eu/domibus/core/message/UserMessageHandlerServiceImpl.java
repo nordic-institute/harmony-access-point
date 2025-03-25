@@ -8,11 +8,7 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.model.splitandjoin.MessageFragmentEntity;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
 import eu.domibus.api.model.splitandjoin.MessageHeaderEntity;
-import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.routing.BackendFilter;
-import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
@@ -21,7 +17,6 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.message.compression.CompressionException;
 import eu.domibus.core.message.compression.CompressionService;
 import eu.domibus.core.message.dictionary.MshRoleDao;
-import eu.domibus.core.message.dictionary.PartPropertyDictionaryService;
 import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.message.receipt.AS4ReceiptService;
 import eu.domibus.core.message.splitandjoin.MessageGroupDao;
@@ -34,12 +29,10 @@ import eu.domibus.core.payload.persistence.InvalidPayloadSizeException;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.core.plugin.validation.SubmissionValidatorService;
-import eu.domibus.core.pmode.PModeDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.validation.validators.MessagePropertyValidator;
 import eu.domibus.core.pmode.validation.validators.PropertyProfileValidator;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
-import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -79,13 +72,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
     protected SoapUtil soapUtil;
 
     @Autowired
-    protected XMLUtil xmlUtil;
-
-    @Autowired
     private PModeProvider pModeProvider;
-
-    @Autowired
-    protected PModeDefaultService pModeDefaultService;
 
     @Autowired
     private CompressionService compressionService;
@@ -112,9 +99,6 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
     protected NonRepudiationService nonRepudiationService;
 
     @Autowired
-    protected MessageUtil messageUtil;
-
-    @Autowired
     protected MessageGroupDao messageGroupDao;
 
     @Autowired
@@ -122,15 +106,6 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
 
     @Autowired
     protected AS4ReceiptService as4ReceiptService;
-
-    @Autowired
-    protected DomibusTaskExecutor domainTaskExecutor;
-
-    @Autowired
-    protected DomainContextProvider domainContextProvider;
-
-    @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     protected SplitAndJoinService splitAndJoinService;
@@ -143,9 +118,6 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
 
     @Autowired
     protected PartInfoServiceImpl partInfoService;
-
-    @Autowired
-    protected PartPropertyDictionaryService partPropertyDictionaryService;
 
     @Autowired
     protected MshRoleDao mshRoleDao;
@@ -171,10 +143,10 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
     @Override
     @Timer(clazz = UserMessageHandlerServiceImpl.class, value = "handleNewUserMessage")
     @Counter(clazz = UserMessageHandlerServiceImpl.class, value = "handleNewUserMessage")
-    public SOAPMessage handleNewUserMessage(String pmodeKey, ProcessingType processingType, final SOAPMessage request, final UserMessage userMessage, Ebms3MessageFragmentType ebms3MessageFragmentType, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException {
+    public SOAPMessage handleNewUserMessage(MessageExchangeConfiguration exchangeConfig, ProcessingType processingType, final SOAPMessage request, final UserMessage userMessage, Ebms3MessageFragmentType ebms3MessageFragmentType, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException {
         //check if the message is sent to the same Domibus instance
-        final boolean selfSendingFlag = pModeProvider.checkSelfSending(pmodeKey);
-        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
+        final boolean selfSendingFlag = pModeProvider.checkSelfSending(exchangeConfig);
+        final LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
         LOG.debug("legConfiguration for received userMessage is [{}]", legConfiguration.getName());
 
         final SOAPMessage responseMessage = as4ReceiptService.generateReceipt(
@@ -200,7 +172,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         }
 
         try {
-            handleIncomingMessage(legConfiguration, pmodeKey, processingType, request, userMessage, ebms3MessageFragmentType, partInfoList, false, signalMessageResult);
+            handleIncomingMessage(legConfiguration, exchangeConfig, processingType, request, userMessage, ebms3MessageFragmentType, partInfoList, false, signalMessageResult);
             return responseMessage;
         } catch (DataIntegrityViolationException e) {
             LOG.warn("Message is a duplicate", e);
@@ -230,20 +202,20 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
 
     @Transactional
     @Override
-    public SOAPMessage handleNewSourceUserMessage(String pmodeKey, ProcessingType processingType, SOAPMessage request, UserMessage userMessage, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException {
-        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
+    public SOAPMessage handleNewSourceUserMessage(MessageExchangeConfiguration exchangeConfig, ProcessingType processingType, SOAPMessage request, UserMessage userMessage, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException {
+        final LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
 
         //check if the message is sent to the same Domibus instance
         final boolean messageExists = legConfiguration.getReceptionAwareness().getDuplicateDetection() && this.checkDuplicate(userMessage);
 
-        handleIncomingSourceMessage(legConfiguration, pmodeKey, processingType, request, userMessage, partInfoList, messageExists);
+        handleIncomingSourceMessage(legConfiguration, exchangeConfig, processingType, request, userMessage, partInfoList, messageExists);
 
         return null;
     }
 
     protected void handleIncomingSourceMessage(
             final LegConfiguration legConfiguration,
-            String pmodeKey,
+            MessageExchangeConfiguration exchangeConfig,
             ProcessingType processingType,
             final SOAPMessage request,
             final UserMessage userMessage,
@@ -265,13 +237,13 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         final boolean testMessage = testMessageValidator.checkTestMessage(userMessage);
         if (testMessage) {
             // ping messages are only stored and not notified to the plugins
-            String messageInfoId = persistReceivedSourceMessage(request, legConfiguration, pmodeKey, processingType,null, null, userMessage, partInfoList, null);
+            String messageInfoId = persistReceivedSourceMessage(request, legConfiguration, exchangeConfig, processingType,null, null, userMessage, partInfoList, null);
             LOG.debug("Test source message saved: [{}]", messageInfoId);
         } else {
             final BackendFilter matchingBackendFilter = routingService.getMatchingBackendFilter(userMessage);
             String backendName = (matchingBackendFilter != null ? matchingBackendFilter.getBackendName() : null);
 
-            String messageInfoId = persistReceivedSourceMessage(request, legConfiguration, pmodeKey, processingType, null, backendName, userMessage, partInfoList, null);
+            String messageInfoId = persistReceivedSourceMessage(request, legConfiguration, exchangeConfig, processingType, null, backendName, userMessage, partInfoList, null);
             LOG.debug("Source message saved: [{}]", messageInfoId);
 
             try {
@@ -291,7 +263,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
     @Counter(clazz = UserMessageHandlerServiceImpl.class, value = "handleIncomingMessage")
     protected void handleIncomingMessage(
             final LegConfiguration legConfiguration,
-            String pmodeKey,
+            MessageExchangeConfiguration exchangeConfig,
             final ProcessingType processingType,
             final SOAPMessage request,
             final UserMessage userMessage,
@@ -328,7 +300,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
 
         String backendName = matchingBackendFilter.getBackendName();
         try {
-            persistReceivedMessage(request, legConfiguration, pmodeKey, processingType, userMessage, partInfoList, ebms3MessageFragmentType, backendName, signalMessageResult, () -> notifyMessageReceived(legConfiguration, userMessage, messageId, matchingBackendFilter, backendName));
+            persistReceivedMessage(request, legConfiguration, exchangeConfig, processingType, userMessage, partInfoList, ebms3MessageFragmentType, backendName, signalMessageResult, () -> notifyMessageReceived(legConfiguration, userMessage, messageId, matchingBackendFilter, backendName));
         } catch (PluginMessageReceiveException e) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PLUGIN_RECEIVE_FAILED, backendName);
             throw EbMS3ExceptionBuilder.getInstance()
@@ -362,7 +334,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
     protected String persistReceivedMessage(
             final SOAPMessage request,
             final LegConfiguration legConfiguration,
-            final String pmodeKey,
+            final MessageExchangeConfiguration exchangeConfig,
             final ProcessingType processingType,
             final UserMessage userMessage,
             List<PartInfo> partInfoList,
@@ -380,7 +352,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
 
         compressionService.handleDecompression(userMessage, partInfoList, legConfiguration);
 
-        final String messageId = saveReceivedMessage(request, legConfiguration, pmodeKey, processingType, ebms3MessageFragmentType, backendName, userMessage, partInfoList, signalMessageResult, notifyRunnable);
+        final String messageId = saveReceivedMessage(request, legConfiguration, exchangeConfig, processingType, ebms3MessageFragmentType, backendName, userMessage, partInfoList, signalMessageResult, notifyRunnable);
 
         if (ebms3MessageFragmentType != null) {
             handleMessageFragment(userMessage, ebms3MessageFragmentType, legConfiguration);
@@ -391,14 +363,14 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
     /**
      * Persists the incoming SourceMessage
      */
-    protected String persistReceivedSourceMessage(final SOAPMessage request, final LegConfiguration legConfiguration, final String pmodeKey, ProcessingType processingType, Ebms3MessageFragmentType ebms3MessageFragmentType, final String backendName, UserMessage userMessage, List<PartInfo> partInfoList, SignalMessageResult signalMessageResult) throws EbMS3Exception {
+    protected String persistReceivedSourceMessage(final SOAPMessage request, final LegConfiguration legConfiguration, final MessageExchangeConfiguration exchangeConfig, ProcessingType processingType, Ebms3MessageFragmentType ebms3MessageFragmentType, final String backendName, UserMessage userMessage, List<PartInfo> partInfoList, SignalMessageResult signalMessageResult) throws EbMS3Exception {
         LOG.info("Persisting received SourceMessage");
         userMessage.setSourceMessage(true);
-        return saveReceivedMessage(request, legConfiguration, pmodeKey, processingType, ebms3MessageFragmentType, backendName, userMessage, partInfoList, signalMessageResult, () -> {
+        return saveReceivedMessage(request, legConfiguration, exchangeConfig, processingType, ebms3MessageFragmentType, backendName, userMessage, partInfoList, signalMessageResult, () -> {
         });
     }
 
-    protected String saveReceivedMessage(SOAPMessage request, LegConfiguration legConfiguration, String pmodeKey, ProcessingType processingType, Ebms3MessageFragmentType ebms3MessageFragmentType, String backendName, UserMessage userMessage, List<PartInfo> partInfoList, SignalMessageResult signalMessageResult, Runnable notifyBackend) throws EbMS3Exception {
+    protected String saveReceivedMessage(SOAPMessage request, LegConfiguration legConfiguration, MessageExchangeConfiguration exchangeConfig, ProcessingType processingType, Ebms3MessageFragmentType ebms3MessageFragmentType, String backendName, UserMessage userMessage, List<PartInfo> partInfoList, SignalMessageResult signalMessageResult, Runnable notifyBackend) throws EbMS3Exception {
         //skip payload and property profile validations for message fragments
         if (ebms3MessageFragmentType == null) {
             try {
@@ -448,7 +420,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
                     .build();
         }
 
-        Party to = pModeProvider.getReceiverParty(pmodeKey);
+        Party to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
         Validate.notNull(to, "Responder party was not found");
 
         NotificationStatus notificationStatus = (legConfiguration.getErrorHandling() != null && legConfiguration.getErrorHandling().isBusinessErrorNotifyConsumer()) ? NotificationStatus.REQUIRED : NotificationStatus.NOT_REQUIRED;
@@ -506,7 +478,6 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         messageFragmentEntity.setGroup(messageGroupEntity);
         messageFragmentEntity.setFragmentNumber(ebms3MessageFragmentType.getFragmentNum());
         messageFragmentDao.create(messageFragmentEntity);
-
 
     }
 

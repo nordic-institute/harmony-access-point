@@ -34,6 +34,7 @@ import eu.domibus.api.model.ProcessingType;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -201,12 +202,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, ProcessingType processingType, final SecurityProfile securityProfile) throws EbMS3Exception {
         try {
-            final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true);
+            final MessageExchangeConfiguration exchangeConfig = super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true);
 
             if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) { // on the sending side only
-                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
+                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, exchangeConfig);
             }
-            return userMessageExchangeContext;
+            return exchangeConfig;
         } catch (final EbMS3Exception e) {
             if (useDynamicDiscovery()) {
                 LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
@@ -221,11 +222,11 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, false);
     }
 
-    protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
-        Party receiverParty = this.getPartyByName(userMessageExchangeContext.getReceiverParty());
+    protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration exchangeConfig) throws EbMS3Exception {
+        Party receiverParty = this.getPartyByName(exchangeConfig.getReceiverParty());
 
         if (receiverParty == null) { // the receiver party was not yet added to the PMode
-            LOG.debug("Receiver party [{}] not found in the PMode", userMessageExchangeContext.getReceiverParty());
+            LOG.debug("Receiver party [{}] not found in the PMode", exchangeConfig.getReceiverParty());
             return;
         }
 
@@ -240,27 +241,19 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         LOG.info("Checking public certificate for dynamic receiver party [{}]", receiverParty.getName());
 
         //get the party name eg red_gw
-        final String partyToNameValue = userMessageExchangeContext.getReceiverParty();
-        String pModeKey = userMessageExchangeContext.getPmodeKey();
-        LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
+        final String partyToNameValue = exchangeConfig.getReceiverParty();
+        LegConfiguration legConfiguration = getLegConfigurationByName(exchangeConfig.getLeg());
 
-        SecurityProfileConfiguration securityProfileConfiguration = null;
+        SecurityProfileConfiguration securityProfileConfiguration;
         try {
             securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
-        } catch (final SecurityProfileException e) {
+            Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+        } catch (final SecurityProfileException | NullPointerException e) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("No security configuration found")
                     .mshRole(MSHRole.SENDING)
                     .cause(e)
-                    .build();
-        }
-
-        if (securityProfileConfiguration == null) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("No security configuration found")
-                    .mshRole(MSHRole.SENDING)
                     .build();
         }
 
@@ -531,16 +524,16 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                                                 String certificateCn,
                                                 Map<String, X509Certificate> allCertificates) throws EbMS3Exception {
         //it is important to call the findUserMessageExchangeContext from the super class so that we avoid recursion(endless loop)
-        final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH /* TODO: EDELIVERY-12876 */, null /* securityProfile */, false /* beforeDynamicDiscovery */);
-        String pModeKey = userMessageExchangeContext.getPmodeKey();
-        LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
-        LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+        final MessageExchangeConfiguration exchangeConfig = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH /* TODO: EDELIVERY-12876 */, null /* securityProfile */, false /* beforeDynamicDiscovery */);
+        LegConfiguration legConfiguration = getLegConfigurationByName(exchangeConfig.getLeg());
+        LOG.debug("Found leg [{}] for message exchange configuration [{}]", legConfiguration.getName(), exchangeConfig);
 
 
-        SecurityProfileConfiguration securityProfileConfiguration = null;
+        SecurityProfileConfiguration securityProfileConfiguration;
         try {
             securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
-        } catch (final SecurityProfileException e) {
+            Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+        } catch (final SecurityProfileException | NullPointerException e) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("No security configuration found")

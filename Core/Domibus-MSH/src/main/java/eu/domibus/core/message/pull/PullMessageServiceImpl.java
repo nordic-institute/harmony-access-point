@@ -5,13 +5,11 @@ import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
-import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.reliability.ReliabilityException;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Process;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
@@ -24,7 +22,6 @@ import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pulling.PullRequest;
 import eu.domibus.core.pulling.PullRequestDao;
 import eu.domibus.core.scheduler.ReprogrammableService;
@@ -93,12 +90,6 @@ public class PullMessageServiceImpl implements PullMessageService {
 
     @Autowired
     private MessagingLockDao messagingLockDao;
-
-    @Autowired
-    private PModeProvider pModeProvider;
-
-    @Autowired
-    protected MpcService mpcService;
 
     @Autowired
     private UserMessageService userMessageService;
@@ -243,17 +234,16 @@ public class PullMessageServiceImpl implements PullMessageService {
      */
     @Override
     @Transactional
-    public void addPullMessageLock(final UserMessage userMessage, String partyIdentifier, final String pModeKey,
+    public void addPullMessageLock(final UserMessage userMessage, final String partyIdentifier, final LegConfiguration legConfiguration,
                                    final UserMessageLog messageLog) {
-        MessagingLock messagingLock = prepareMessagingLock(userMessage, partyIdentifier, pModeKey, messageLog);
+        MessagingLock messagingLock = prepareMessagingLock(userMessage, partyIdentifier, legConfiguration, messageLog);
         messagingLockDao.save(messagingLock);
     }
 
-    private MessagingLock prepareMessagingLock(UserMessage userMessage, String partyIdentifier, String pModeKey, UserMessageLog messageLog) {
+    private MessagingLock prepareMessagingLock(UserMessage userMessage, String partyIdentifier, LegConfiguration legConfiguration, UserMessageLog messageLog) {
         final String messageId = userMessage.getMessageId();
         final String mpc = userMessage.getMpcValue();
         LOG.trace("Saving message lock with partyID:[{}], mpc:[{}]", partyIdentifier, mpc);
-        final LegConfiguration legConfiguration = this.pModeProvider.getLegConfiguration(pModeKey);
         final Date staledDate = updateRetryLoggingService.getMessageExpirationDate(messageLog, legConfiguration);
 
         return new MessagingLock(

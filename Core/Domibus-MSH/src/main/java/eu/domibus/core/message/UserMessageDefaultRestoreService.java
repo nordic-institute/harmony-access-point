@@ -111,9 +111,9 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         final MessageStatusEntity newMessageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
 
         UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
-        final MessageExchangeConfiguration userMessageExchangeConfiguration;
+        final MessageExchangeConfiguration exchangeConfig;
         try {
-            userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
+            exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
         } catch (EbMS3Exception ebms3Ex) { // the message does not match the PMode anymore
             LOG.error("Error restoring user message [{}] to [{}]", userMessage.getMessageId(), newMessageStatus.getMessageStatus(), ebms3Ex);
             throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "] to [" + newMessageStatus.getMessageStatus() + "]", ebms3Ex);
@@ -126,7 +126,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         userMessageLog.setFailed(null);
         userMessageLog.setNextAttempt(currentDate);
 
-        Integer newMaxAttempts = computeNewMaxAttempts(userMessageLog, userMessageExchangeConfiguration.getLeg());
+        Integer newMaxAttempts = computeNewMaxAttempts(userMessageLog, exchangeConfig.getLeg());
         LOG.debug("Increasing the max attempts for message [{}] from [{}] to [{}]", messageId, userMessageLog.getSendAttemptsMax(), newMaxAttempts);
         userMessageLog.setSendAttemptsMax(newMaxAttempts);
 
@@ -137,7 +137,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         } else {
             LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", userMessage.getMessageId());
             String toPartyIdentifier = userMessage.getPartyInfo().getToParty();
-            pullMessageService.addPullMessageLock(userMessage, toPartyIdentifier, userMessageExchangeConfiguration.getPmodeKey(), userMessageLog);
+            pullMessageService.addPullMessageLock(userMessage, toPartyIdentifier, pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg()), userMessageLog);
         }
     }
 

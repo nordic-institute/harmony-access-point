@@ -13,6 +13,7 @@ import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.ResponseResult;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
@@ -21,8 +22,6 @@ import eu.domibus.core.message.reliability.ReliabilityService;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.core.util.MessageUtil;
-import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -54,10 +53,8 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
     private final ResponseHandler responseHandler;
     private final PModeProvider pModeProvider;
     private final UserMessageDao userMessageDao;
-    protected final MessageUtil messageUtil;
-    protected final SoapUtil soapUtil;
-    protected Ebms3Converter ebms3Converter;
-    protected PartInfoDao partInfoDao;
+    protected final Ebms3Converter ebms3Converter;
+    protected final PartInfoDao partInfoDao;
 
     public IncomingUserMessageReceiptHandler(ReliabilityService reliabilityService,
                                              ReliabilityChecker reliabilityChecker,
@@ -66,8 +63,6 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
                                              ResponseHandler responseHandler,
                                              PModeProvider pModeProvider,
                                              UserMessageDao userMessageDao,
-                                             MessageUtil messageUtil,
-                                             SoapUtil soapUtil,
                                              Ebms3Converter ebms3Converter,
                                              PartInfoDao partInfoDao) {
         this.reliabilityService = reliabilityService;
@@ -77,8 +72,6 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
         this.responseHandler = responseHandler;
         this.pModeProvider = pModeProvider;
         this.userMessageDao = userMessageDao;
-        this.messageUtil = messageUtil;
-        this.soapUtil = soapUtil;
         this.ebms3Converter = ebms3Converter;
         this.partInfoDao = partInfoDao;
     }
@@ -114,8 +107,8 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
         LegConfiguration legConfiguration = null;
         UserMessage sentUserMessage = null;
         try {
-            sentUserMessage = userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
-            if(sentUserMessage == null){
+            sentUserMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
+            if (sentUserMessage == null) {
                 LOG.error("Couldn't find sent user message with message ID [{}]", messageId);
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
@@ -124,11 +117,11 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
                         .mshRole(MSHRole.SENDING)
                         .build();
             }
-            String pModeKey = pModeProvider.findUserMessageExchangeContext(sentUserMessage, MSHRole.SENDING, userMessageLog.getProcessingType()).getPmodeKey();
-            LOG.debug("PMode key found : {}", pModeKey);
+            MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(sentUserMessage, MSHRole.SENDING, userMessageLog.getProcessingType());
+            LOG.debug("Message exchange configuration found : [{}]", exchangeConfig);
 
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-            LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+            legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
+            LOG.debug("Found leg [{}]", legConfiguration.getName());
 
             SOAPMessage soapMessage = getSoapMessage(legConfiguration, sentUserMessage);
             responseResult = responseHandler.verifyResponse(request, messageId);
@@ -143,7 +136,7 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
             LOG.error("EbMS3 exception occurred when handling receipt for message with ID [{}]", messageId, e);
             reliabilityChecker.handleEbms3Exception(e, sentUserMessage);
         } finally {
-            if(sentUserMessage != null) {
+            if (sentUserMessage != null) {
                 reliabilityService.handleReliability(sentUserMessage, userMessageLog, reliabilityCheckSuccessful, null, request, responseResult, legConfiguration, null);
                 if (ReliabilityChecker.CheckResult.OK == reliabilityCheckSuccessful) {
                     final boolean isTestMessage = sentUserMessage.isTestMessage();

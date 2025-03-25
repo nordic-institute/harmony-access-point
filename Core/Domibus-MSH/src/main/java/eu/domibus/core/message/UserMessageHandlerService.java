@@ -23,7 +23,7 @@ public interface UserMessageHandlerService {
     /**
      * Handles incoming UserMessages
      *
-     * @param pmodeKey
+     * @param exchangeConfig
      * @param request
      * @param userMessage
      * @return
@@ -33,12 +33,12 @@ public interface UserMessageHandlerService {
      * @throws JAXBException
      * @throws SOAPException
      */
-    SOAPMessage handleNewUserMessage(String pmodeKey, ProcessingType processingType, SOAPMessage request, UserMessage userMessage, Ebms3MessageFragmentType ebms3MessageFragmentType, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
+    SOAPMessage handleNewUserMessage(MessageExchangeConfiguration exchangeConfig, ProcessingType processingType, SOAPMessage request, UserMessage userMessage, Ebms3MessageFragmentType ebms3MessageFragmentType, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
 
     /**
      * Handles incoming source messages for SplitAndJoin
      *
-     * @param pmodeKey
+     * @param exchangeConfig
      * @param request
      * @return
      * @throws EbMS3Exception
@@ -47,6 +47,6 @@ public interface UserMessageHandlerService {
      * @throws JAXBException
      * @throws SOAPException
      */
-    SOAPMessage handleNewSourceUserMessage(String pmodeKey, ProcessingType processingType, SOAPMessage request, UserMessage userMessage, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
+    SOAPMessage handleNewSourceUserMessage(MessageExchangeConfiguration exchangeConfig, ProcessingType processingType, SOAPMessage request, UserMessage userMessage, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
 
 }

@@ -22,10 +22,9 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.error.ErrorLogService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageExchangeService;
-import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageServiceHelper;
-import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityService;
 import eu.domibus.core.metrics.Counter;
@@ -77,9 +76,6 @@ public abstract class AbstractUserMessageSender implements MessageSender {
     protected ResponseHandler responseHandler;
 
     @Autowired
-    protected NonRepudiationService nonRepudiationService;
-
-    @Autowired
     protected MessageExchangeService messageExchangeService;
 
     @Autowired
@@ -90,9 +86,6 @@ public abstract class AbstractUserMessageSender implements MessageSender {
 
     @Autowired
     private ErrorLogService errorLogService;
-
-    @Autowired
-    protected PartInfoDao partInfoDao;
 
     @Autowired
     protected UserMessageServiceHelper userMessageServiceHelper;
@@ -126,7 +119,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
         String requestRawXMLMessage = null;
 
         LegConfiguration legConfiguration = null;
-        final String pModeKey;
+        final MessageExchangeConfiguration messageExchangeConfiguration;
 
         try {
             try {
@@ -140,9 +133,9 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 return;
             }
 
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
-            getLog().debug("PMode found [{}]", pModeKey);
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
+            messageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            getLog().debug("PMode found [{}]", messageExchangeConfiguration);
+            legConfiguration = pModeProvider.getLegConfigurationByName(messageExchangeConfiguration.getLeg());
 
             try {
                 smartCheckDestinationParty(userMessage, userMessageLog);
@@ -155,10 +148,11 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 return;
             }
 
-            SecurityProfileConfiguration securityProfileConfiguration = null;
+            SecurityProfileConfiguration securityProfileConfiguration;
             try {
                 securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
-            } catch (final SecurityProfileException e) {
+                Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+            } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                         .message("No security configuration found")
@@ -167,18 +161,10 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                         .build();
             }
 
-            if (securityProfileConfiguration == null) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("No security configuration found")
-                        .mshRole(MSHRole.SENDING)
-                        .build();
-            }
-
-            getLog().debug("pModeKey is [{}]", pModeKey);
-            Party sendingParty = pModeProvider.getSenderParty(pModeKey);
+            getLog().debug("Message exchange configuration is [{}]", messageExchangeConfiguration);
+            Party sendingParty = pModeProvider.getPartyByName(messageExchangeConfiguration.getSenderParty());
             Validate.notNull(sendingParty, "Initiator party was not found");
-            Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
+            Party receiverParty = pModeProvider.getPartyByName(messageExchangeConfiguration.getReceiverParty());
             Validate.notNull(receiverParty, "Responder party was not found");
 
             if (!policyService.isNoSecurityPolicy(securityProfileConfiguration)) {
@@ -197,12 +183,12 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 }
             }
 
-            getLog().debug("PMode found : [{}]", pModeKey);
+            getLog().debug("PMode found : [{}]", messageExchangeConfiguration);
             SOAPMessage requestSoapMessage = createSOAPMessage(userMessage, legConfiguration);
 
             String receiverUrl = pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), userMessageServiceHelper.getFinalRecipientValue(userMessage));
             requestSoapMessage = userMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(requestSoapMessage);
-            responseSoapMessage = mshDispatcher.dispatch(requestSoapMessage, receiverUrl, securityProfileConfiguration, legConfiguration, pModeKey);
+            responseSoapMessage = mshDispatcher.dispatch(requestSoapMessage, receiverUrl, securityProfileConfiguration, legConfiguration, messageExchangeConfiguration.getPmodeKey());
             signalMessageSoapEnvelopeSpiDelegate.afterReceiving(responseSoapMessage);
 
             requestRawXMLMessage = soapUtil.getRawXMLMessage(requestSoapMessage);

@@ -16,10 +16,7 @@ import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.error.ErrorLogService;
-import eu.domibus.core.message.MessageExchangeService;
-import eu.domibus.core.message.PartInfoDao;
-import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.message.UserMessageServiceHelper;
+import eu.domibus.core.message.*;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
@@ -76,9 +73,6 @@ public class AbstractUserMessageSenderTest {
     protected ResponseHandler responseHandler;
 
     @Injectable
-    protected MessageAttemptService messageAttemptService;
-
-    @Injectable
     protected MessageExchangeService messageExchangeService;
 
     @Injectable
@@ -88,19 +82,7 @@ public class AbstractUserMessageSenderTest {
     protected ReliabilityService reliabilityService;
 
     @Injectable
-    protected UserMessageLogDao userMessageLogDao;
-
-    @Injectable
     protected ErrorLogService errorLogService;
-
-    @Injectable
-    protected MshRoleDao mshRoleDao;
-
-    @Injectable
-    protected PartInfoDao partInfoDao;
-
-    @Injectable
-    NonRepudiationService nonRepudiationService;
 
     @Injectable
     SoapUtil soapUtil;
@@ -118,10 +100,8 @@ public class AbstractUserMessageSenderTest {
 
     private final String senderName = "domibus-blue";
     private final String receiverName = "domibus-red";
-    private final String pModeKey = "toto";
-    private final String configPolicy = "tototiti";
-    static final String POLICIES = "policies/";
-
+    private final MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("", "blue_gw", "red_gw", "testService", "tc1Action",  "pushTestLeg");
+    private final String pModeKey = messageExchangeConfiguration.getPmodeKey();
 
     @Test
     public void testSendMessage(@Injectable Messaging messaging,
@@ -151,16 +131,16 @@ public class AbstractUserMessageSenderTest {
             userMessage.getMessageId();
             result = messageId;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
-            result = pModeKey;
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            result = messageExchangeConfiguration;
 
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfigurationByName("pushTestLeg");
             result = legConfiguration;
 
-            pModeProvider.getSenderParty(pModeKey);
+            pModeProvider.getPartyByName("blue_gw");
             result = senderParty;
 
-            pModeProvider.getReceiverParty(pModeKey);
+            pModeProvider.getPartyByName("red_gw");
             result = receiverParty;
 
             receiverParty.getName();
@@ -241,16 +221,16 @@ public class AbstractUserMessageSenderTest {
             userMessage.getMessageId();
             result = messageId;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
-            result = pModeKey;
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            result = messageExchangeConfiguration;
 
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfigurationByName("pushTestLeg");
             result = legConfiguration;
 
-            pModeProvider.getSenderParty(pModeKey);
+            pModeProvider.getPartyByName("blue_gw");
             result = senderParty;
 
-            pModeProvider.getReceiverParty(pModeKey);
+            pModeProvider.getPartyByName("red_gw");
             result = receiverParty;
 
             receiverParty.getName();
@@ -304,15 +284,6 @@ public class AbstractUserMessageSenderTest {
         return partyId;
     }
 
-   /* private LegConfiguration getLegConfiguration() {
-        LegConfiguration legConfiguration = new LegConfiguration();
-        legConfiguration.setName("legconfiguration");
-        Security security = new Security();
-        security.setPolicy(configPolicy);
-        security.setProfile(RSA);
-        legConfiguration.setSecurity(security);
-        return legConfiguration;
-    }*/
 
     @Test
     public void testSendMessage_DispatchError_Exception(final @Injectable Messaging messaging,
@@ -341,25 +312,16 @@ public class AbstractUserMessageSenderTest {
             abstractUserMessageSender.getLog();
             result = DomibusLoggerFactory.getLogger(AbstractUserMessageSenderTest.class);
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH).getPmodeKey();
-            result = pModeKey;
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            result = messageExchangeConfiguration;
 
-            pModeProvider.getLegConfiguration(pModeKey);
+            pModeProvider.getLegConfigurationByName("pushTestLeg");
             result = legConfiguration;
 
-//            legConfiguration.getSecurity().getPolicy();
-//            result = configPolicy;
-
-//            policyService.parsePolicy(POLICIES + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getSecurityProfile());
-//            result = policy;
-
-         /*   policyService.isNoSecurityPolicy(policy);
-            result = false;*/
-
-            pModeProvider.getSenderParty(pModeKey);
+            pModeProvider.getPartyByName("blue_gw");
             result = senderParty;
 
-            pModeProvider.getReceiverParty(pModeKey);
+            pModeProvider.getPartyByName("red_gw");
             result = receiverParty;
 
             receiverParty.getName();
