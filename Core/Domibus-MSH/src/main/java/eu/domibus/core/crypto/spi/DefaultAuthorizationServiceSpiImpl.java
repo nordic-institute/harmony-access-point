@@ -115,25 +115,22 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
             throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not find mpc " + mpcName, e);
         }
 
-        PullContext pullContext = messageExchangeService.extractPullContextByMpc(mpcQualified);
-        if (pullContext == null || pullContext.getProcess() == null) { // TODO: EDELIVERY-14841 - extractPullContextByMpc never returns null
-            LOG.error("Could not extract process on mpc [{}]", mpcName);
-            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not extract process on mpc [{}]" + mpcName);
+        PullContext pullContext;
+        // NOTE: pullContext is never null and always has exactly one initiator.
+        // If any inconsistency, an exception is thrown when trying to extract it.
+        try {
+            pullContext = messageExchangeService.extractPullContextByMpc(mpcQualified);
+        } catch (Exception e) {
+            LOG.error("Could not extract pull context for mpc value [{}] with mpc name [{}]", mpcQualified, mpcName, e);
+            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not extract pull context for mpc " + mpcQualified, e);
         }
 
-        // TODO: EDELIVERY-14841 - try to make this work with multiple initiator parties (choosing the correct one based on the certificate)
-        if (CollectionUtils.isEmpty(pullContext.getProcess().getInitiatorParties()) ||
-                pullContext.getProcess().getInitiatorParties().size() > 1) {
-            LOG.error("Default authorization of Pull Request requires one initiator per pull process");
-            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_REJECTED, "Default authorization of Pull Request requires one initiator per pull process");
-        }
-
-        Party initiator = pullContext.getProcess().getInitiatorParties().iterator().next(); // There is exactly one initiator at this point
-        String initiatorName = initiator.getName();
+        final String initiatorName = pullContext.getInitiator().getName();
         String securityProfileValue = null;
         Set<LegConfiguration> legConfigurations = pullContext.getProcess().getLegs();
         if (legConfigurations.iterator().hasNext()) {
             securityProfileValue = legConfigurations.iterator().next().getSecurity().getSecurityProfile();
+            // TODO: EDELIVERY-14841 - use here the same security profile as already selected in the interceptor (from the leg?)
         }
 
         final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileValue);

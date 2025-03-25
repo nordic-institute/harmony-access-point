@@ -30,12 +30,12 @@ public interface AuthorizationService {
      * Authorize a PullRequest
      * @param signingCertificateTrustChain the chain of certificate contained in the UserMessage.
      * @param signingCertificate the signing certificate.
-     * @param mpc the mpc contained in the pull request.
+     * @param mpcValue the mpc contained in the pull request.
      */
     void authorize(
             List<X509Certificate> signingCertificateTrustChain,
             X509Certificate signingCertificate,
-            String mpc);
+            String mpcValue);
 
 
 }

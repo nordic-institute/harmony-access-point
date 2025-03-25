@@ -63,23 +63,5 @@ public class PullContext {
         return responder;
     }
 
-    public LegConfiguration filterLegOnMpc() {
-        if (mpcQualifiedName != null) {
-            Collection<LegConfiguration> filter = Collections2.filter(process.getLegs(), new Predicate<LegConfiguration>() {
-                @Override
-                public boolean apply(LegConfiguration legConfiguration) {
-                    return mpcQualifiedName.equalsIgnoreCase(legConfiguration.getDefaultMpc().getQualifiedName());
-                }
-            });
-
-            LegConfiguration legConfiguration = filter.iterator().next();
-            if (CollectionUtils.size(filter) > 1) {
-                LOG.debug("[{}] legs found for mpc [{}], the first one will be used: [{}]", CollectionUtils.size(filter), mpcQualifiedName, legConfiguration.getName());
-            }
-
-            return legConfiguration;
-        } else throw new IllegalArgumentException("Method should be called after correct context setup.");
-    }
-
 
 }
