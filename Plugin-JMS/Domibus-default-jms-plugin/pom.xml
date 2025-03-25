@@ -108,8 +108,6 @@
             <artifactId>metrics-core</artifactId>
             <scope>provided</scope>
         </dependency>
-
-
         <!--        Start TEST        -->
         <dependency>
             <groupId>org.jmockit</groupId>
