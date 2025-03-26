@@ -29,6 +29,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.jms.core.JmsOperations;
 import org.springframework.jms.core.MessageCreator;
 import org.springframework.jms.support.destination.JndiDestinationResolver;
+import eu.domibus.ext.services.AuthenticationExtService;
 
 import javax.jms.*;
 import java.text.MessageFormat;
@@ -59,6 +60,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     protected final JndiDestinationResolver jndiDestinationResolver;
     protected final JmsPluginPropertyManager jmsPluginPropertyManager;
     protected final TsidUtilExtService tsidUtilExtService;
+    protected final AuthenticationExtService authenticationExtService;
 
     public JMSPluginImpl(MetricRegistry metricRegistry,
                          JMSExtService jmsExtService,
@@ -68,7 +70,8 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
                          JMSMessageTransformer jmsMessageTransformer,
                          JndiDestinationResolver jndiDestinationResolver,
                          JmsPluginPropertyManager jmsPluginPropertyManager,
-                         TsidUtilExtService tsidUtilExtService) {
+                         TsidUtilExtService tsidUtilExtService,
+                         AuthenticationExtService authenticationExtService) {
         super(PLUGIN_NAME);
         this.jmsExtService = jmsExtService;
         this.domainContextExtService = domainContextExtService;
@@ -79,6 +82,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         this.jndiDestinationResolver = jndiDestinationResolver;
         this.jmsPluginPropertyManager = jmsPluginPropertyManager;
         this.tsidUtilExtService = tsidUtilExtService;
+        this.authenticationExtService = authenticationExtService;
     }
 
     @Override
@@ -174,6 +178,12 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     @Counter(clazz = JMSPluginImpl.class, value = "deliverMessage")
     @MDCKey({DomibusLogger.MDC_CONVERSATION_ID})
     public void deliverMessage(final DeliverMessageEvent event) {
+        // an administrative user for delivering a received message to the OUT queue.
+        authenticationExtService.runWithSecurityContext(() -> doDeliverMessage(event),
+                "jms_deliver_user", "jms_deliver_password", AuthRole.ROLE_ADMIN);
+    }
+
+    protected void doDeliverMessage(final DeliverMessageEvent event) {
         checkEnabled();
 
         final String messageId = event.getMessageId();
