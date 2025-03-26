@@ -29,17 +29,13 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.jms.core.JmsOperations;
 import org.springframework.jms.core.MessageCreator;
 import org.springframework.jms.support.destination.JndiDestinationResolver;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
+import eu.domibus.ext.services.AuthenticationExtService;
 
 import javax.jms.*;
 import java.text.MessageFormat;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 
 import static eu.domibus.logging.DomibusMessageCode.DUPLICATE_MESSAGEID;
 import static eu.domibus.plugin.jms.JMSMessageConstants.*;
@@ -64,6 +60,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     protected final JndiDestinationResolver jndiDestinationResolver;
     protected final JmsPluginPropertyManager jmsPluginPropertyManager;
     protected final TsidUtilExtService tsidUtilExtService;
+    protected final AuthenticationExtService authenticationExtService;
 
     public JMSPluginImpl(MetricRegistry metricRegistry,
                          JMSExtService jmsExtService,
@@ -73,7 +70,8 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
                          JMSMessageTransformer jmsMessageTransformer,
                          JndiDestinationResolver jndiDestinationResolver,
                          JmsPluginPropertyManager jmsPluginPropertyManager,
-                         TsidUtilExtService tsidUtilExtService) {
+                         TsidUtilExtService tsidUtilExtService,
+                         AuthenticationExtService authenticationExtService) {
         super(PLUGIN_NAME);
         this.jmsExtService = jmsExtService;
         this.domainContextExtService = domainContextExtService;
@@ -84,6 +82,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         this.jndiDestinationResolver = jndiDestinationResolver;
         this.jmsPluginPropertyManager = jmsPluginPropertyManager;
         this.tsidUtilExtService = tsidUtilExtService;
+        this.authenticationExtService = authenticationExtService;
     }
 
     @Override
@@ -179,6 +178,12 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     @Counter(clazz = JMSPluginImpl.class, value = "deliverMessage")
     @MDCKey({DomibusLogger.MDC_CONVERSATION_ID})
     public void deliverMessage(final DeliverMessageEvent event) {
+        // an administrative user for delivering a received message to the OUT queue.
+        authenticationExtService.runWithSecurityContext(() -> doDeliverMessage(event),
+                "jms_deliver_user", "jms_deliver_password", AuthRole.ROLE_ADMIN);
+    }
+
+    protected void doDeliverMessage(final DeliverMessageEvent event) {
         checkEnabled();
 
         final String messageId = event.getMessageId();
@@ -197,14 +202,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         QueueContext queueContext = createQueueContext(event);
         final String queueValue = jmsPluginQueueService.getJMSQueue(queueContext, JMSPLUGIN_QUEUE_OUT, JMSPLUGIN_QUEUE_OUT_ROUTING);
         LOG.info("Sending message to queue [{}]", queueValue);
-        try {
-            // an administrative user for delivering a received message to the OUT queue.
-            setAuthenticationToSecurityContext("jms_deliver_user", "jms_deliver_password", AuthRole.ROLE_ADMIN);
-
-            mshToBackendTemplate.send(queueValue, new DownloadMessageCreator(messageId, messageEntityId, queueValue));
-        } finally {
-            SecurityContextHolder.clearContext();
-        }
+        mshToBackendTemplate.send(queueValue, new DownloadMessageCreator(messageId, messageEntityId, queueValue));
     }
 
     @Override
@@ -374,11 +372,5 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     @Override
     public DomibusPropertyManagerExt getPropertyManager() {
         return jmsPluginPropertyManager;
-    }
-
-    private void setAuthenticationToSecurityContext(String user, String password, AuthRole authRole) {
-        final Set<SimpleGrantedAuthority> authorities = Collections.singleton(new SimpleGrantedAuthority(authRole.name()));
-        final UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(user, password, authorities);
-        SecurityContextHolder.getContext().setAuthentication(authentication);
     }
 }
