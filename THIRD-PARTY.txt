@@ -113,5 +113,5 @@ Lists of 115 third-party dependencies.
      (Apache-2.0) spring-session-core (org.springframework.session:spring-session-core:2.7.4 - https://spring.io/projects/spring-session)
      (Apache-2.0) spring-session-jdbc (org.springframework.session:spring-session-jdbc:2.7.4 - https://spring.io/projects/spring-session)
      (Apache-2.0) swagger-annotations (io.swagger.core.v3:swagger-annotations:2.2.22 - https://github.com/swagger-api/swagger-core/modules/swagger-annotations)
-     (Apache-2.0) tomcat-embed-core (org.apache.tomcat.embed:tomcat-embed-core:9.0.91 - https://tomcat.apache.org/)
-     (Apache-2.0) tomcat-embed-websocket (org.apache.tomcat.embed:tomcat-embed-websocket:9.0.91 - https://tomcat.apache.org/)
+     (Apache-2.0) tomcat-embed-core (org.apache.tomcat.embed:tomcat-embed-core:9.0.99 - https://tomcat.apache.org/)
+     (Apache-2.0) tomcat-embed-websocket (org.apache.tomcat.embed:tomcat-embed-websocket:9.0.99 - https://tomcat.apache.org/)
