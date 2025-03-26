@@ -170,8 +170,8 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
 
             // Now that we have the UserMessage, we can determine the final message exchange configuration
             final MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
-            final LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
-            LOG.debug("Found leg [{}] for message exchange configuration [{}]", legConfiguration.getName(), exchangeConfig);
+            leg = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
+            LOG.debug("Found leg [{}] for message exchange configuration [{}]", leg.getName(), exchangeConfig);
 
             try {
                 SecurityProfileConfiguration securityProfileConfiguration;

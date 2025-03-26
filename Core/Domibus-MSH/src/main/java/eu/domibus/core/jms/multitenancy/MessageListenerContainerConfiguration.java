@@ -9,7 +9,7 @@ import eu.domibus.core.earchive.listener.EArchiveNotificationDlqListener;
 import eu.domibus.core.earchive.listener.EArchiveNotificationListener;
 import eu.domibus.core.ebms3.sender.MessageErrorHandler;
 import eu.domibus.core.ebms3.sender.MessageSenderListener;
-import eu.domibus.core.message.pull.PullMessageSender;
+import eu.domibus.core.message.pull.PullRequestSender;
 import eu.domibus.core.message.pull.PullReceiptListener;
 import eu.domibus.core.message.retention.RetentionListener;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinListener;
@@ -119,7 +119,7 @@ public class MessageListenerContainerConfiguration {
     private RetentionListener retentionListener;
 
     @Autowired
-    PullMessageSender pullMessageListener;
+    PullRequestSender pullMessageListener;
 
     @Autowired
     @Qualifier(DomibusJMSConstants.DOMIBUS_JMS_CONNECTION_FACTORY)

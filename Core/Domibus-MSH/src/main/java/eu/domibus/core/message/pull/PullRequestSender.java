@@ -58,9 +58,9 @@ import java.util.Set;
  * Jms listener in charge of sending pullrequest.
  */
 @Component
-public class PullMessageSender {
+public class PullRequestSender {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PullMessageSender.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PullRequestSender.class);
 
     @Autowired
     protected MessageUtil messageUtil;
@@ -111,8 +111,8 @@ public class PullMessageSender {
     protected UserMessagePayloadService userMessagePayloadService;
 
     @SuppressWarnings("squid:S2583") //TODO: SONAR version updated!
-    @Timer(clazz = PullMessageSender.class, value = "outgoing_pull_request")
-    @Counter(clazz = PullMessageSender.class, value = "outgoing_pull_request")
+    @Timer(clazz = PullRequestSender.class, value = "outgoing_pull_request")
+    @Counter(clazz = PullRequestSender.class, value = "outgoing_pull_request")
     public void processPullRequest(final Message map) {
         if (domibusStatusService.isNotReady()) {
             return;
@@ -223,7 +223,7 @@ public class PullMessageSender {
 
         // Find legConfiguration for the received UserMessage
         MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PULL);
-        LOG.debug("pModeKey for received userMessage is [{}]", exchangeConfig.getPmodeKey());
+        LOG.debug("Message exchange configuration for received userMessage is [{}]", exchangeConfig);
 
         userMessageHandlerService.handleNewUserMessage(exchangeConfig, ProcessingType.PULL, response, userMessage, null, partInfos);
 
