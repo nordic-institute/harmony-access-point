@@ -467,11 +467,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
         mpc.setQualifiedName(testQualifiedMpc);
         PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpcName);
         X509Certificate signingCertificate = loadCertificateFromJKSFile(RESOURCE_PATH + TEST_KEYSTORE, ALIAS_TEST_AUTH, TEST_KEYSTORE_PASSWORD);
-        Process process = new Process();
-        Party party = new Party();
-        party.setName("initiator");
-        process.addInitiator(party);
-        PullContext pullContext = new PullContext(process, new Party(), new Party(), testQualifiedMpc);
+        PullContext pullContext = new PullContext(new Party(), new Party(), testQualifiedMpc);
         LegConfiguration legConfiguration = new LegConfiguration();
         legConfiguration.setName("myLegConfiguration");
         Security security = new Security();
@@ -491,10 +487,6 @@ public class DefaultAuthorizationServiceSpiImplTest {
             result = mpc;
             messageExchangeService.extractPullContextByMpc(testQualifiedMpc, null);
             result = pullContext;
-            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, null).getProcess().getInitiatorParties();
-            result = parties;
-            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, null).getProcess().getLegs();
-            result = legConfigurations;
             legConfigurations.iterator().next().getSecurity().getSecurityProfile();
             result = "rsa";
         }};
@@ -515,8 +507,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
         mpc.setName(testMpcName);
         mpc.setQualifiedName(testQualifiedMpc);
         PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpcName);
-        Process process = new Process();
-        PullContext pullContext = new PullContext(process, new Party(), new Party(), testQualifiedMpc);
+        PullContext pullContext = new PullContext(new Party(), new Party(), testQualifiedMpc);
         new Expectations(defaultAuthorizationServiceSpi) {{
             pModeProvider.getMpcByName(testMpcName);
             result = mpc;

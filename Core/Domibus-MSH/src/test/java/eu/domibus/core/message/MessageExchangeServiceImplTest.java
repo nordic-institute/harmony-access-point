@@ -251,7 +251,6 @@ public class MessageExchangeServiceImplTest {
         PullContext pullContext = messageExchangeService.extractPullContextByMpc("qn1", null);
         assertEquals("resp1", pullContext.getInitiator().getName());
         assertEquals("party1", pullContext.getResponder().getName());
-        assertEquals("oneway", pullContext.getProcess().getMep().getName());
     }
 
     @Test

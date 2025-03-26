@@ -21,7 +21,6 @@ import java.util.Collection;
 public class PullContext {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PullContext.class);
 
-    private Process process;
     private Party responder;
     private Party initiator;
     private String mpcQualifiedName;
@@ -30,25 +29,13 @@ public class PullContext {
     public static final String PMODE_KEY = "pmodKey";
     public static final String NOTIFY_BUSINNES_ON_ERROR = "NOTIFY_BUSINNES_ON_ERROR";
 
-    public PullContext(final Process process, final Party responder, final Party initiator, final String mpcQualifiedName) {
-        Validate.notNull(process);
+    public PullContext(final Party responder, final Party initiator, final String mpcQualifiedName) {
         Validate.notNull(responder);
+        Validate.notNull(initiator);
         Validate.notNull(mpcQualifiedName);
-        this.process = process;
         this.mpcQualifiedName = mpcQualifiedName;
         this.responder = responder;
         this.initiator = initiator;
-    }
-
-    public String getAgreement() {
-        if (process.getAgreement() != null) {
-            return process.getAgreement().getName();
-        }
-        return "";
-    }
-
-    public Process getProcess() {
-        return process;
     }
 
     public Party getInitiator() {

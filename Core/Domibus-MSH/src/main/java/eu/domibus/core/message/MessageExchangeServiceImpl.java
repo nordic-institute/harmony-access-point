@@ -397,20 +397,26 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                 throw new PModeException(DomibusCoreErrorCode.DOM_003, "No pull processes found for mpc " + mpcAttribute + " with security profile " + securityProfile.getCode());
             }
 
-            // still too many candidates left?
-            if (candidateProcesses.size() > 1) {
-                // TODO: EDELIVERY-14841 don't throw an exception here if there are exactly 2 matching processes
-                //  that are different only by their agreement; the agreement from the userMessage will be used to choose between them
-                throw new PModeException(DomibusCoreErrorCode.DOM_003, "More than one matching pull process found for pull request with mpc " + mpcAttribute + ": "
-                        + candidateProcesses.stream().map(Process::getName).collect(Collectors.joining(", ")));
+            // identify initiator party:
+            final Party initiatorParty;
+            if (initiatorFromPR != null) { // initiator exists in PR
+                initiatorParty = initiatorFromPR;
+            } else { // no initiator in PR - we must have chosen a process with exactly one initiator
+
+                // too many candidates left?
+                if (candidateProcesses.size() > 1) {
+                    // TODO: EDELIVERY-14841
+                    // don't throw an exception here if there are exactly 2 matching processes that are different
+                    // only by their agreement; the agreement from the userMessage will be used to choose between them
+                    throw new PModeException(DomibusCoreErrorCode.DOM_003, "More than one matching pull process found for pull request with mpc " + mpcAttribute + ": "
+                            + candidateProcesses.stream().map(Process::getName).collect(Collectors.joining(", ")));
+                }
+
+                final Process chosenProcess = candidateProcesses.get(0);
+                initiatorParty = chosenProcess.getInitiatorParties().stream().iterator().next();
             }
 
-            final Process chosenProcess = candidateProcesses.get(0);
-
-            // if there was no initiator in the PR, we must have chosen a process with exactly one initiator
-            final Party initiatorParty = initiatorFromPR != null ? initiatorFromPR : chosenProcess.getInitiatorParties().stream().iterator().next();
-
-            return new PullContext(chosenProcess, responderParty, initiatorParty, mpc.getQualifiedName());
+            return new PullContext(responderParty, initiatorParty, mpc.getQualifiedName());
 
         } catch (IllegalArgumentException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_003, "No pmode configuration found");
