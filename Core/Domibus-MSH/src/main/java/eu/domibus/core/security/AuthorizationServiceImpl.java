@@ -48,12 +48,12 @@ public class AuthorizationServiceImpl {
     private AuthorizationService authorizationService;
 
 
-    public void authorizePullRequest(SOAPMessage request, String mpcValue) throws EbMS3Exception {
+    public void authorizePullRequest(SOAPMessage request, String mpcValue, SecurityProfile securityProfile) throws EbMS3Exception {
         if (!isAuthorizationEnabled(request)) {
             return;
         }
         final CertificateTrust certificateTrust = getCertificateTrust(request);
-        authorizationService.authorize(certificateTrust.getTrustChain(), certificateTrust.getSigningCertificate(), mpcValue);
+        authorizationService.authorize(certificateTrust.getTrustChain(), certificateTrust.getSigningCertificate(), mpcValue, securityProfile);
     }
 
     public void authorizeUserMessage(SOAPMessage request, UserMessage userMessage, SecurityProfile securityProfile) throws EbMS3Exception {

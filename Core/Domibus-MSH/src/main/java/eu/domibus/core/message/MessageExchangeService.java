@@ -2,6 +2,7 @@ package eu.domibus.core.message;
 
 import eu.domibus.api.model.MessageStatusEntity;
 import eu.domibus.api.model.ProcessingType;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
@@ -45,17 +46,18 @@ public interface MessageExchangeService {
     String retrieveReadyToPullUserMessageId(String mpc, Party initiator);
 
     /**
-     * When a pull request comes in, there is very little information.  From this information,
+     * When a pull request comes in, there is very little information. From this information,
      * and taking the pmode in consideration, we retrieve the initiator, the responder and the pull process;
      * the leg configuration will be chosen based on the incoming security information.
      *
      * @param mpcQualifiedName the mpc attribute within the pull request.
+     * @param securityProfile the security profile of the incoming request. Not used for now, it will be used soon.
      * @return a pullcontext with all the information needed to continue with the pull process.
      */
-    PullContext extractPullContextByMpc(String mpcQualifiedName);
+    PullContext extractPullContextByMpc(String mpcQualifiedName, SecurityProfile securityProfile);
 
     void verifyReceiverCertificate(SecurityProfileConfiguration securityProfileConfiguration, final LegConfiguration legConfiguration, String receiverName);
 
-    void verifySenderCertificate(SecurityProfileConfiguration securityProfileConfiguration, LegConfiguration legConfiguration, String receiverName);
+    void verifySenderCertificate(SecurityProfileConfiguration securityProfileConfiguration, LegConfiguration legConfiguration, String senderName);
 
 }

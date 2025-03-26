@@ -109,7 +109,6 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
     public void handleMessage(SoapMessage message) throws Fault {
         SecurityProfile securityProfile = null;
         String messageId = null;
-        LegConfiguration legConfiguration;
         Ebms3Messaging ebms3Messaging = null;
 
         try {

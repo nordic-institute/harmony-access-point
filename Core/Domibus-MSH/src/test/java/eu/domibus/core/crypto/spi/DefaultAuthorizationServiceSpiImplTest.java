@@ -489,17 +489,17 @@ public class DefaultAuthorizationServiceSpiImplTest {
             result = false;
             pModeProvider.getMpcByName(testMpcName);
             result = mpc;
-            messageExchangeService.extractPullContextByMpc(testQualifiedMpc);
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, null);
             result = pullContext;
-            messageExchangeService.extractPullContextByMpc(testQualifiedMpc).getProcess().getInitiatorParties();
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, null).getProcess().getInitiatorParties();
             result = parties;
-            messageExchangeService.extractPullContextByMpc(testQualifiedMpc).getProcess().getLegs();
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, null).getProcess().getLegs();
             result = legConfigurations;
             legConfigurations.iterator().next().getSecurity().getSecurityProfile();
             result = "rsa";
         }};
 
-        defaultAuthorizationServiceSpi.authorize(null, signingCertificate, null, pullRequestPmodeData);
+        defaultAuthorizationServiceSpi.authorize(null, signingCertificate, null, null, pullRequestPmodeData);
 
         new Verifications() {{
             defaultAuthorizationServiceSpi.doAuthorize(signingCertificate, ALIAS_TEST_AUTH);
@@ -520,12 +520,12 @@ public class DefaultAuthorizationServiceSpiImplTest {
         new Expectations(defaultAuthorizationServiceSpi) {{
             pModeProvider.getMpcByName(testMpcName);
             result = mpc;
-            messageExchangeService.extractPullContextByMpc(testQualifiedMpc);
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, null);
             result = pullContext;
         }};
 
         Assertions.assertThrows(AuthorizationException. class,
-        () -> defaultAuthorizationServiceSpi.authorize(null, null, null, pullRequestPmodeData));
+        () -> defaultAuthorizationServiceSpi.authorize(null, null, null, null, pullRequestPmodeData));
 
         new Verifications() {{
             defaultAuthorizationServiceSpi.doAuthorize(null, ALIAS_TEST_AUTH);
@@ -544,12 +544,12 @@ public class DefaultAuthorizationServiceSpiImplTest {
         new Expectations(defaultAuthorizationServiceSpi) {{
             pModeProvider.getMpcByName(testMpcName);
             result = mpc;
-            messageExchangeService.extractPullContextByMpc(testQualifiedMpc);
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, null);
             result = null;
         }};
 
         Assertions.assertThrows(AuthorizationException. class,
-        () -> defaultAuthorizationServiceSpi.authorize(null, null, null, pullRequestPmodeData));
+        () -> defaultAuthorizationServiceSpi.authorize(null, null, null, null, pullRequestPmodeData));
 
         new Verifications() {{
             defaultAuthorizationServiceSpi.doAuthorize(null, ALIAS_TEST_AUTH);
@@ -561,7 +561,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
     void authorizePullTestNullMpc() {
         PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(null);
         Assertions.assertThrows(AuthorizationException. class,
-        () -> defaultAuthorizationServiceSpi.authorize(null, null, null, pullRequestPmodeData));
+        () -> defaultAuthorizationServiceSpi.authorize(null, null, null, null, pullRequestPmodeData));
     }
 
 }

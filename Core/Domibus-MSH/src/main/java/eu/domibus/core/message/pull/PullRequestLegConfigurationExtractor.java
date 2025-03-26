@@ -45,49 +45,7 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
     protected void process(SecurityProfile securityProfile) throws EbMS3Exception {
         message.put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.SIGNAL_MESSAGE);
         message.put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.USER_MESSAGE);
-        Ebms3PullRequest pullRequest = ebms3Messaging.getSignalMessage().getPullRequest();
-        try {
-            String mpc = pullRequest.getMpc();
-            LOG.debug("Handling incoming pull request with mpc=[{}]", mpc);
-            PullContext pullContext = messageExchangeService.extractPullContextByMpc(mpc);
-
-            // NOTE: we know that there may be multiple matching legs, but we just choose one of them (the leg is not used below in a significant way)
-            // TODO: maybe improve on this -> Ion Perpegel 03-01-25 [EDELIVERY-12876] PULL refactoring
-            //the LegConfiguration should not be determined at this stage because we don't know what UserMessage will be sent back; the LegConfiguration should be determined after the UserMessage is retrieved from the database
-            LegConfiguration legConfiguration = getLegConfiguration(securityProfile, pullContext);
-
-
-            MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration(pullContext.getAgreement(),
-                    pullContext.getResponder().getName(),
-                    pullContext.getInitiator().getName(),
-                    legConfiguration.getService().getName(),
-                    legConfiguration.getAction().getName(),
-                    legConfiguration.getName());
-            LOG.debug("Extracted the message exchange configuration: [{}]", exchangeConfig);
-            setUpMessage(exchangeConfig);
-        } catch (PModeException p) {
-            EbMS3Exception ebMS3Exception =  EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message( "Error for pullrequest with mpc:" + pullRequest.getMpc() + " " + p.getMessage())
-                    .cause(p)
-                    .build();
-            LOG.warn("Could not extract pull request leg configuration from pMode", ebMS3Exception);
-            throw ebMS3Exception;
-        }
-    }
-
-    private LegConfiguration getLegConfiguration(SecurityProfile securityProfile, PullContext pullContext) {
-        Set<LegConfiguration> legConfigurations = pullContext.getProcess().getLegs();
-
-        return legConfigurations.stream()
-                //implement security profile after [EDELIVERY-12876] PULL refactoring is implemented
-//                .filter(legConf -> isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
-                .findFirst()
-                .orElseThrow(NoSuchElementException::new);
-    }
-
-    private Boolean isSecurityProfileProfileEqualInsideTheLegConfiguration(SecurityProfile securityProfile, LegConfiguration legConfiguration) {
-        return legConfiguration.getSecurity().getSecurityProfile() != null && legConfiguration.getSecurity().getSecurityProfile().equals(securityProfile);
+        setUpMessage(null); // no MessageExchangeConfiguration at this point (we don't know the UserMessage to be returned yet)
     }
 
     @Override

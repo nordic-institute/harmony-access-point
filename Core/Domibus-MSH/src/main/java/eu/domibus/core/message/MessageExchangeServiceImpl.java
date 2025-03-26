@@ -359,7 +359,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
      * {@inheritDoc}
      */
     @Override
-    public PullContext extractPullContextByMpc(final String mpcAttribute) {
+    public PullContext extractPullContextByMpc(final String mpcAttribute, SecurityProfile securityProfile) {
         try {
             // identify mpc - it is sent in the pull request (but maybe suffixed with the party identifier):
             final Mpc mpc;
@@ -369,6 +369,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                 throw new PModeException(e); // TODO:
             }
 
+            // TODO: choose the process based also on initiator and responder and possibly security profile
             // choose process
             final Process chosenProcess = chooseProcess(mpcAttribute, mpc);
 

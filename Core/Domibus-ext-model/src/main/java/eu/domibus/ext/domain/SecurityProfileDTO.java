@@ -42,4 +42,13 @@ public class SecurityProfileDTO {
     public void setOrder(Integer order) {
         this.order = order;
     }
+
+    @Override
+    public String toString() {
+        return "SecurityProfileDTO{" +
+                "code='" + code + '\'' +
+                ", name='" + name + '\'' +
+                ", order=" + order +
+                '}';
+    }
 }
