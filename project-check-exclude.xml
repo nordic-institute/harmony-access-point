@@ -554,6 +554,8 @@
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.springframework\.security/spring\-security\-crypto@.*$</packageUrl>
         <vulnerabilityName>CVE-2020-5408</vulnerabilityName>
+        <!-- Probability is very low since the vulnerability is manifesting when passwords are above 72 characters and then the first 72 characters must be identical -->
+        <vulnerabilityName>CVE-2025-22228</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
