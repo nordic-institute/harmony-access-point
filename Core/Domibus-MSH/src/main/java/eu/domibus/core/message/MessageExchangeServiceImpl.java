@@ -360,7 +360,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
      * {@inheritDoc}
      */
     @Override
-    public PullContext extractPullContextByMpc(final String mpcAttribute, SecurityProfile securityProfile) {
+    public PullContext extractPullContextByMpc(final String mpcAttribute, SecurityProfile securityProfile) throws PModeException {
         try {
             // identify mpc - it is sent in the pull request (but maybe suffixed with the party identifier):
             // NOTE: we don't support Pull Requests with no mpc attribute
@@ -429,7 +429,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
 
     private boolean processResponderMismatch(String mpcAttribute, Party responderParty, Process process) {
         // TODO: check if there is any use case where the gateway party is a dynamic responder
-        return !process.getResponderParties().contains(responderParty);
+        return process.getResponderParties().stream().noneMatch(party -> StringUtils.equalsIgnoreCase(party.getName(), responderParty.getName()));
     }
 
     private boolean allowDynamicInitiatorOnPullRequests() {
@@ -491,7 +491,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             return null;
         }
         if (StringUtils.equalsIgnoreCase(mpcAttribute, mpc.getQualifiedName())) {
-            // TODO: review this condition - is there any use case where we need to handle the mpc including the initiator party in the responder's pmode?
+            // TODO: review this condition - is there any use case where we need to handle the mpc including the initiator party in the responder's pmode? EDELIVERY-14841
             LOG.trace("The mpc attribute in the pull request matches the mpc from the pmode means no initiator party in the pull request");
             return null;
         }

@@ -1088,33 +1088,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         return super.updatePModes(bytes, description);
     }
 
-    @Override
-    public List<Process> findPullProcessesByMessageContext(final MessageExchangeConfiguration messageExchangeConfiguration) {
-        List<Process> allProcesses = findAllProcesses();
-        List<Process> result = new ArrayList<>();
-        for (Process process : allProcesses) {
-            boolean pullProcess = pModeValidationHelper.isPullProcess(process);
-            if (!pullProcess) {
-                continue;
-            }
-
-            boolean hasLeg = hasLeg(process, messageExchangeConfiguration.getLeg());
-            if (!hasLeg) {
-                continue;
-            }
-            boolean hasInitiatorParty = hasInitiatorParty(process, messageExchangeConfiguration.getReceiverParty());
-            if (!hasInitiatorParty) {
-                continue;
-            }
-            boolean hasResponderParty = hasResponderParty(process, messageExchangeConfiguration.getSenderParty());
-            if (!hasResponderParty) {
-                continue;
-            }
-            result.add(process);
-        }
-        return result;
-    }
-
     /**
      * Calls a method that tries to persist the pMode by using optimistic locking; needed for synchronization between nodes in the cluster
      * If more than one node tries to add some parties, the last one overrites the parties added by others

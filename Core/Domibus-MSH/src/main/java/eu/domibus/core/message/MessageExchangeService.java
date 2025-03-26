@@ -51,7 +51,7 @@ public interface MessageExchangeService {
      * the leg configuration will be chosen based on the incoming security information.
      *
      * @param mpcQualifiedName the mpc attribute within the pull request.
-     * @param securityProfile the security profile of the incoming request. Not used for now, it will be used soon.
+     * @param securityProfile the security profile of the incoming request.
      * @return a pullcontext with all the information needed to continue with the pull process.
      */
     PullContext extractPullContextByMpc(String mpcQualifiedName, SecurityProfile securityProfile);

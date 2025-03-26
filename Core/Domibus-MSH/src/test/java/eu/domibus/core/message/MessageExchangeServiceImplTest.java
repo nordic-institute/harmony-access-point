@@ -7,14 +7,21 @@ import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JmsMessage;
-import eu.domibus.api.model.*;
+import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.MessageStatusEntity;
+import eu.domibus.api.model.ProcessingType;
+import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.message.pull.*;
@@ -71,6 +78,12 @@ public class MessageExchangeServiceImplTest {
     private DomainContextProvider domainProvider;
 
     @Mock
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
+    @Mock
+    protected SecurityProfileProvider securityProfileProvider;
+
+    @Mock
     MpcService mpcService;
 
     @Mock
@@ -89,10 +102,16 @@ public class MessageExchangeServiceImplTest {
 
     private Party correctParty;
 
+    private Party responderParty;
+
+    private final static SecurityProfile securityProfile = new SecurityProfile("rsa", "rsa", 1);
+
     @BeforeEach
-    public void init() {
+    public void init() throws EbMS3Exception {
         correctParty = new Party();
         correctParty.setName("party1");
+        responderParty = new Party();
+        responderParty.setName("responder");
         process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:oneway]", "legs{[name:leg1,defaultMpc[name:test1,qualifiedName:qn1]];[name:leg2,defaultMpc[name:test2,qualifiedName:qn2]]}", "responderParties{[name:responder]}", "initiatorParties{[name:initiator]}");
 
         Service service = new Service();
@@ -102,6 +121,11 @@ public class MessageExchangeServiceImplTest {
         service = new Service();
         service.setName("service2");
         findLegByName("leg2").setService(service);
+
+        Mpc mpc = new Mpc();
+        mpc.setQualifiedName("qn1");
+        mpc.setName("mpc1");
+        lenient().when(pModeProvider.findMpcWithSplit("qn1")).thenReturn(mpc);
 
         lenient().when(pModeProvider.getGatewayParty()).thenReturn(correctParty);
         lenient().when(configurationDao.configurationExists()).thenReturn(true);
@@ -172,22 +196,6 @@ public class MessageExchangeServiceImplTest {
     }
 
     @Test
-    @Disabled("EDELIVERY-12876 - rewrite test to be relevant")
-    void testIncorrectMultipleProcessFoundForConfiguration() {
-        MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("agreementName", "senderParty", "receiverParty", "service", "action", "leg");
-        List<Process> processes = Lists.newArrayList();
-        Process process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:oneway]", "mepBinding[name:pull]");
-        processes.add(process);
-        process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:oneway]", "mepBinding[name:push]");
-        processes.add(process);
-        when(pModeProvider.findPullProcessesByMessageContext(messageExchangeConfiguration)).thenReturn(processes);
-        lenient().doThrow(new PModeException(DomibusCoreErrorCode.DOM_003, "pMode exception")).when(pullProcessValidator).validatePullProcess(any());
-//
-//        Assertions.assertThrows(PModeException.class,
-//                () -> messageExchangeService.getMessageStatus(messageExchangeConfiguration, ProcessingType.PULL));
-    }
-
-    @Test
     @Disabled("EDELIVERY-6896")
     public void testInitiatePullRequest() {
         when(pModeProvider.isConfigurationLoaded()).thenReturn(true);
@@ -239,24 +247,25 @@ public class MessageExchangeServiceImplTest {
 
         List<Process> processes = Lists.newArrayList(process);
         lenient().when(pModeProvider.findPullProcessesByInitiator(correctParty)).thenReturn(processes);
-        lenient().when(pModeProvider.findPullProcessesByMessageContext(any(MessageExchangeConfiguration.class))).thenReturn(Lists.newArrayList(process));
         messageExchangeService.initiatePullRequests();
         verify(jmsManager, times(0)).sendMessageToQueue(any(JmsMessage.class), any(Queue.class));
     }
 
     @Test
     public void extractProcessOnMpc() throws Exception {
-        List<Process> processes = Lists.newArrayList(PojoInstaciatorUtil.instanciate(Process.class, "mep[name:oneway]", "mepBinding[name:pull]", "legs{[name:leg1,defaultMpc[name:test1,qualifiedName:qn1]];[name:leg2,defaultMpc[name:test2,qualifiedName:qn2]]}", "initiatorParties{[name:resp1]}"));
+        List<Process> processes = Lists.newArrayList(PojoInstaciatorUtil.instanciate(Process.class, "mep[name:oneway]", "mepBinding[name:pull]", "legs{[name:leg1,defaultMpc[name:test1,qualifiedName:qn1]];[name:leg2,defaultMpc[name:test2,qualifiedName:qn2]]}", "initiatorParties{[name:party1]}", "responderParties{[name:responder]}"));
         when(pModeProvider.findPullProcessByMpc("qn1")).thenReturn(processes);
-        PullContext pullContext = messageExchangeService.extractPullContextByMpc("qn1", null);
-        assertEquals("resp1", pullContext.getInitiator().getName());
-        assertEquals("party1", pullContext.getResponder().getName());
+        when(pModeProvider.getGatewayParty()).thenReturn(responderParty);
+        when(securityProfileProvider.getSecurityProfileWithRSAAsDefault(anyString())).thenReturn(securityProfile);
+
+        PullContext pullContext = messageExchangeService.extractPullContextByMpc("qn1", securityProfile);
+        assertEquals("party1", pullContext.getInitiator().getName());
+        assertEquals("responder", pullContext.getResponder().getName());
     }
 
     @Test
-    void extractProcessMpcWithNoProcess() {
+    public void extractPullContextByMpcWhenNoProcess() throws EbMS3Exception {
         when(pModeProvider.findPullProcessByMpc("qn1")).thenReturn(new ArrayList<>());
-        lenient().doThrow(new PModeException(DomibusCoreErrorCode.DOM_003, "pMode exception")).when(pullProcessValidator).validatePullProcess(any());
 
         Assertions.assertThrows(PModeException.class,
                 () -> messageExchangeService.extractPullContextByMpc("qn1", null));
@@ -264,11 +273,11 @@ public class MessageExchangeServiceImplTest {
     }
 
     @Test
-     void extractProcessMpcWithNoToManyProcess() throws Exception {
+    public void extractPullContextByMpcWhenTooManyProcesses() throws Exception {
         when(pModeProvider.findPullProcessByMpc("qn1")).thenReturn(Lists.newArrayList(new Process(), new Process()));
-        lenient().doThrow(new PModeException(DomibusCoreErrorCode.DOM_003, "pMode exception")).when(pullProcessValidator).validatePullProcess(any());
+
         Assertions.assertThrows(PModeException.class,
-                () -> messageExchangeService.extractPullContextByMpc("qn1", null));
+                () -> messageExchangeService.extractPullContextByMpc("qn1", securityProfile));
     }
 
     @Test
@@ -351,7 +360,6 @@ public class MessageExchangeServiceImplTest {
                 "serv1",
                 "action1",
                 "leg1");
-        lenient().when(pModeProvider.findPullProcessesByMessageContext(messageExchangeConfiguration)).thenReturn(Lists.<Process>newArrayList());
         lenient().when(messageStatusDao.findOrCreate(MessageStatus.SEND_ENQUEUED)).thenReturn(getPullMessageStatusEntity(MessageStatus.SEND_ENQUEUED));
 
         final MessageStatus messageStatus = messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH).getMessageStatus();

@@ -195,11 +195,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public List<Process> findPullProcessesByMessageContext(MessageExchangeConfiguration messageExchangeConfiguration) {
-        return getCurrentPModeProvider().findPullProcessesByMessageContext(messageExchangeConfiguration);
-    }
-
-    @Override
     public List<Process> findPullProcessesByInitiator(Party party) {
         return getCurrentPModeProvider().findPullProcessesByInitiator(party);
     }

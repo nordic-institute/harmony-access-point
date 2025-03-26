@@ -625,8 +625,6 @@ public abstract class PModeProvider {
 
     public abstract boolean hasInitiatorParty(Process process, String partyName);
 
-    public abstract List<Process> findPullProcessesByMessageContext(final MessageExchangeConfiguration messageExchangeConfiguration);
-
     public abstract List<Process> findPullProcessesByInitiator(final Party party);
 
     public abstract List<Process> findPullProcessByMpc(final String mpcQualifiedName);

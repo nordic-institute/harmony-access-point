@@ -1,14 +1,17 @@
 package eu.domibus.core.crypto.spi;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.api.util.RegexUtil;
 import eu.domibus.common.model.configuration.*;
-import eu.domibus.common.model.configuration.Process;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.crypto.spi.model.AuthorizationError;
@@ -17,6 +20,8 @@ import eu.domibus.core.crypto.spi.model.UserMessagePmodeData;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.pull.PullContext;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.ext.domain.PullRequestDTO;
+import eu.domibus.ext.domain.SecurityProfileDTO;
 import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.test.common.PKIUtil;
 import mockit.*;
@@ -50,7 +55,6 @@ public class DefaultAuthorizationServiceSpiImplTest {
     private static final String ALIAS_CN_AVAILABLE = "blue_gw";
     private static final String ALIAS_TEST_AUTH = "test_auth";
     private static final String TEST_KEYSTORE_PASSWORD = "test123";
-
 
 
     @Tested
@@ -392,8 +396,8 @@ public class DefaultAuthorizationServiceSpiImplTest {
             result = null;
         }};
 
-        Assertions.assertThrows(AuthorizationException. class,
-        () -> defaultAuthorizationServiceSpi.authorizeAgainstTruststoreAlias(signingCertificate, ALIAS_CN_AVAILABLE));
+        Assertions.assertThrows(AuthorizationException.class,
+                () -> defaultAuthorizationServiceSpi.authorizeAgainstTruststoreAlias(signingCertificate, ALIAS_CN_AVAILABLE));
     }
 
 
@@ -409,8 +413,8 @@ public class DefaultAuthorizationServiceSpiImplTest {
             result = loadCertificateFromJKSFile(RESOURCE_PATH + TEST_TRUSTSTORE, ALIAS_CN_AVAILABLE, TEST_KEYSTORE_PASSWORD);
         }};
 
-        Assertions.assertThrows(AuthorizationException. class,
-        () -> defaultAuthorizationServiceSpi.authorizeAgainstTruststoreAlias(signingCertificate, ALIAS_CN_AVAILABLE));
+        Assertions.assertThrows(AuthorizationException.class,
+                () -> defaultAuthorizationServiceSpi.authorizeAgainstTruststoreAlias(signingCertificate, ALIAS_CN_AVAILABLE));
     }
 
     @Test
@@ -458,23 +462,23 @@ public class DefaultAuthorizationServiceSpiImplTest {
         }};
     }
 
+    final String testMpcName = "mpc_for_test_name";
+    final String testQualifiedMpc = "qualified_mpc_for_test";
+    final PullContext pullContext = new PullContext(new Party(), new Party(), testQualifiedMpc);
+    final PullRequestDTO pullRequestDTO = new PullRequestDTO(testQualifiedMpc);
+    final PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpcName);
+    final SecurityProfileDTO securityProfileDTO = new SecurityProfileDTO("rsa", "rsa", 1);
+
     @Test
     public void authorizePullTest() throws Exception {
-        final String testMpcName = "mpc_for_test_name";
-        String testQualifiedMpc = "qualified_mpc_for_test";
-        Mpc mpc = new Mpc();
-        mpc.setName(testMpcName);
-        mpc.setQualifiedName(testQualifiedMpc);
-        PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpcName);
         X509Certificate signingCertificate = loadCertificateFromJKSFile(RESOURCE_PATH + TEST_KEYSTORE, ALIAS_TEST_AUTH, TEST_KEYSTORE_PASSWORD);
-        PullContext pullContext = new PullContext(new Party(), new Party(), testQualifiedMpc);
+
         LegConfiguration legConfiguration = new LegConfiguration();
         legConfiguration.setName("myLegConfiguration");
         Security security = new Security();
         security.setSecurityProfile("rsa");
         legConfiguration.setSecurity(security);
         Set<LegConfiguration> legConfigurations = Collections.singleton(legConfiguration);
-        Set<Party> parties = Collections.singleton(new Party());
 
         new Expectations() {{
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_TRUST_VALIDATION_TRUSTSTORE_ALIAS);
@@ -483,15 +487,13 @@ public class DefaultAuthorizationServiceSpiImplTest {
             result = "";
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_SUBJECT_CHECK);
             result = false;
-            pModeProvider.getMpcByName(testMpcName);
-            result = mpc;
-            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, null);
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, (SecurityProfile) any);
             result = pullContext;
             legConfigurations.iterator().next().getSecurity().getSecurityProfile();
             result = "rsa";
         }};
 
-        defaultAuthorizationServiceSpi.authorize(null, signingCertificate, null, null, pullRequestPmodeData);
+        defaultAuthorizationServiceSpi.authorize(null, signingCertificate, pullRequestDTO, securityProfileDTO, pullRequestPmodeData);
 
         new Verifications() {{
             defaultAuthorizationServiceSpi.doAuthorize(signingCertificate, ALIAS_TEST_AUTH);
@@ -500,23 +502,13 @@ public class DefaultAuthorizationServiceSpiImplTest {
     }
 
     @Test
-    void authorizePullTestInitiatorException() throws Exception {
-        final String testMpcName = "mpc_for_test_name";
-        String testQualifiedMpc = "qualified_mpc_for_test";
-        Mpc mpc = new Mpc();
-        mpc.setName(testMpcName);
-        mpc.setQualifiedName(testQualifiedMpc);
-        PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpcName);
-        PullContext pullContext = new PullContext(new Party(), new Party(), testQualifiedMpc);
+    public void authorizePullTestSecurityProfileException() throws Exception {
         new Expectations(defaultAuthorizationServiceSpi) {{
-            pModeProvider.getMpcByName(testMpcName);
-            result = mpc;
-            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, null);
-            result = pullContext;
+            securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault("rsa");
+            result = new SecurityProfileException("some error");
         }};
-
-        Assertions.assertThrows(AuthorizationException. class,
-        () -> defaultAuthorizationServiceSpi.authorize(null, null, null, null, pullRequestPmodeData));
+        Assertions.assertThrows(AuthorizationException.class,
+                () -> defaultAuthorizationServiceSpi.authorize(null, null, pullRequestDTO, securityProfileDTO, pullRequestPmodeData));
 
         new Verifications() {{
             defaultAuthorizationServiceSpi.doAuthorize(null, ALIAS_TEST_AUTH);
@@ -525,34 +517,19 @@ public class DefaultAuthorizationServiceSpiImplTest {
     }
 
     @Test
-    void authorizePullTestPullContextException() throws Exception {
-        final String testMpcName = "mpc_for_test_name";
-        String testQualifiedMpc = "qualified_mpc_for_test";
-        Mpc mpc = new Mpc();
-        mpc.setName(testMpcName);
-        mpc.setQualifiedName(testQualifiedMpc);
-        PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpcName);
+    public void authorizePullTestPullContextException() throws Exception {
         new Expectations(defaultAuthorizationServiceSpi) {{
-            pModeProvider.getMpcByName(testMpcName);
-            result = mpc;
-            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, null);
-            result = null;
+            messageExchangeService.extractPullContextByMpc(testQualifiedMpc, (SecurityProfile) any);
+            result = new PModeException(DomibusCoreErrorCode.DOM_001, "pmode mismatch");
         }};
 
-        Assertions.assertThrows(AuthorizationException. class,
-        () -> defaultAuthorizationServiceSpi.authorize(null, null, null, null, pullRequestPmodeData));
+        Assertions.assertThrows(AuthorizationException.class,
+                () -> defaultAuthorizationServiceSpi.authorize(null, null, pullRequestDTO, securityProfileDTO, pullRequestPmodeData));
 
         new Verifications() {{
             defaultAuthorizationServiceSpi.doAuthorize(null, ALIAS_TEST_AUTH);
             times = 0;
         }};
-    }
-
-    @Test
-    void authorizePullTestNullMpc() {
-        PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(null);
-        Assertions.assertThrows(AuthorizationException. class,
-        () -> defaultAuthorizationServiceSpi.authorize(null, null, null, null, pullRequestPmodeData));
     }
 
 }
