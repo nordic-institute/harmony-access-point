@@ -87,11 +87,8 @@ public class IncomingPullReceiptHandlerTest {
         userMessageLog.setMessageStatus(messageStatus);
         userMessageLog.setProcessingType(ProcessingType.PULL);
         new Expectations() {{
-            userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageDao.findByEntityId(anyLong);
             result = userMessage;
-
-            userMessageLogDao.findByEntityId(anyLong);
-            result = userMessageLog;
 
             pullMessageService.getLock(messageId);
             result = messagingLock;
@@ -115,7 +112,7 @@ public class IncomingPullReceiptHandlerTest {
             result = pullRequestResult;
         }};
 
-        incomingPullReceiptHandler.handlePullRequestReceipt(request, messageId);
+        incomingPullReceiptHandler.handlePullRequestReceipt(request, messageId, userMessageLog);
 
         new Verifications() {{
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
@@ -144,11 +141,8 @@ public class IncomingPullReceiptHandlerTest {
         userMessageLog.setMessageStatus(messageStatus);
         userMessageLog.setProcessingType(ProcessingType.PULL);
         new Expectations(incomingPullReceiptHandler) {{
-            userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageDao.findByEntityId(anyLong);
             result = userMessage;
-
-            userMessageLogDao.findByEntityId(anyLong);
-            result = userMessageLog;
 
             pullMessageService.getLock(messageId);
             result = messagingLock;
@@ -165,7 +159,7 @@ public class IncomingPullReceiptHandlerTest {
             ;
         }};
 
-        incomingPullReceiptHandler.handlePullRequestReceipt(request, messageId);
+        incomingPullReceiptHandler.handlePullRequestReceipt(request, messageId, userMessageLog);
 
         new Verifications() {{
             pullMessageService.updatePullMessageAfterReceipt(ReliabilityChecker.CheckResult.PULL_FAILED, null, null, request, userMessageLog, legConfiguration, userMessage);
@@ -173,7 +167,6 @@ public class IncomingPullReceiptHandlerTest {
             pullMessageService.releaseLockAfterReceipt(pullRequestResult);
             times = 1;
         }};
-
     }
 
 
@@ -191,11 +184,8 @@ public class IncomingPullReceiptHandlerTest {
         userMessageLog.setMessageStatus(messageStatus);
         userMessageLog.setProcessingType(ProcessingType.PULL);
         new Expectations(incomingPullReceiptHandler) {{
-            userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageDao.findByEntityId(anyLong);
             result = userMessage;
-
-            userMessageLogDao.findByEntityId(anyLong);
-            result = userMessageLog;
 
             messagingLock.getMessageState();
             result = MessageState.WAITING;
@@ -207,7 +197,7 @@ public class IncomingPullReceiptHandlerTest {
             result = soapMessage;
         }};
 
-        SOAPMessage response = incomingPullReceiptHandler.handlePullRequestReceipt(request, messageId);
+        SOAPMessage response = incomingPullReceiptHandler.handlePullRequestReceipt(request, messageId, userMessageLog);
         Assertions.assertNotNull(response);
 
         new Verifications() {{
@@ -216,6 +206,5 @@ public class IncomingPullReceiptHandlerTest {
             pullMessageService.releaseLockAfterReceipt(pullRequestResult);
             times = 1;
         }};
-
     }
 }
