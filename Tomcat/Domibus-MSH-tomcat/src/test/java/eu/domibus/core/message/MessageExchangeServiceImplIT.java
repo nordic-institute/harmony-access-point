@@ -113,7 +113,7 @@ public class MessageExchangeServiceImplIT extends AbstractTomcatTestIT {
      * Somehow, the delete PullRequest (eu.domibus.core.pulling.PullRequestDao#deletePullRequest(java.lang.String))
      * is not working so on the third initiate Pull Request: the system goes into pause count PR > frequency
      * I planned for the 5th response to have a message to be pull so the system would go to high frequency
-     * todo EDELIVERY-12876 improve this test
+     * todo EDELIVERY-14841 improve this test
      */
     @Test
     @Disabled

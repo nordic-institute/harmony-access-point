@@ -3,7 +3,6 @@ package eu.domibus.core.pmode.provider;
 import com.google.common.collect.Collections2;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
-import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
@@ -20,17 +19,13 @@ import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.message.pull.PullProcessValidator;
 import eu.domibus.core.pmode.*;
-import eu.domibus.core.pmode.validation.PModeValidationHelper;
-import eu.domibus.core.pmode.validation.PModeValidationHelperImpl;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.test.common.PojoInstaciatorUtil;
 import mockit.Expectations;
 import mockit.FullVerifications;
@@ -43,7 +38,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.util.ReflectionUtils;
 
 import javax.jms.Topic;
@@ -165,12 +159,6 @@ public class CachingPModeProviderTest {
     @Injectable
     LegConfiguration legConfiguration;
 
-    @Injectable
-    private DomibusLocalCacheService domibusLocalCacheService;
-
-    @Injectable
-    PModeValidationHelper pModeValidationHelper;
-
     @Tested
     CachingPModeProvider cachingPModeProvider;
 
@@ -186,73 +174,6 @@ public class CachingPModeProviderTest {
         m.invoke(configuration);
 
         return configuration;
-    }
-
-    @Test
-    public void testIsMpcExistant() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(Boolean.TRUE, cachingPModeProvider.isMpcExistant(DEFAULTMPC.toUpperCase()));
-    }
-
-    @Test
-    public void testIsMpcExistantNOK() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(Boolean.FALSE, cachingPModeProvider.isMpcExistant(NONEXISTANTMPC));
-    }
-
-    @Test
-    public void testGetRetentionDownloadedByMpcName() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(3, cachingPModeProvider.getRetentionDownloadedByMpcName(ANOTHERMPC.toLowerCase()));
-    }
-
-    @Test
-    public void testGetRetentionDownloadedByMpcNameNOK() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(0, cachingPModeProvider.getRetentionDownloadedByMpcName(NONEXISTANTMPC));
-    }
-
-    @Test
-    public void testGetRetentionUnDownloadedByMpcName() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(5, cachingPModeProvider.getRetentionUndownloadedByMpcName(ANOTHERMPC.toUpperCase()));
-    }
-
-    @Test
-    public void testGetRetentionUnDownloadedByMpcNameNOK() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(-1, cachingPModeProvider.getRetentionUndownloadedByMpcName(NONEXISTANTMPC));
     }
 
     @Test
@@ -377,8 +298,6 @@ public class CachingPModeProviderTest {
             result = configuration;
         }};
 
-        ReflectionTestUtils.setField(cachingPModeProvider, "pModeValidationHelper", new PModeValidationHelperImpl());
-
         cachingPModeProvider.init();
 
         List<Process> pullProcessesByInitiator = cachingPModeProvider.findPullProcessesByInitiator(red_gw);
@@ -415,8 +334,6 @@ public class CachingPModeProviderTest {
             configurationDAO.readEager();
             result = configuration;
         }};
-
-        ReflectionTestUtils.setField(cachingPModeProvider, "pModeValidationHelper", new PModeValidationHelperImpl());
 
         cachingPModeProvider.init();
         List<Process> pullProcessesByMpc = cachingPModeProvider.findPullProcessByMpc(mpcName);
@@ -1067,9 +984,6 @@ public class CachingPModeProviderTest {
             cachingPModeProvider.findAgreementName(anyString, anyString);
             result = agreement;
 
-            cachingPModeProvider.findSenderParty(userMessage);
-            result = senderParty;
-
             cachingPModeProvider.findReceiverParty(userMessage, ProcessingType.PUSH, senderParty, false);
             result = receiverParty;
 
@@ -1119,48 +1033,6 @@ public class CachingPModeProviderTest {
     }
 
     @Test
-    public void findSenderParty() {
-
-        new Expectations() {{
-            userMessage.getPartyInfo().getFrom().getFromPartyId();
-            result = null;
-        }};
-        try {
-            cachingPModeProvider.findSenderParty(userMessage);
-            Assertions.fail("expected error that sender party is missing");
-        } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
-            assertEquals("Mandatory field From PartyId is not provided.", ex.getErrorDetail());
-        }
-    }
-
-    @Test
-    public void findSenderParty_IdNotFound() throws EbMS3Exception {
-        final Set<PartyId> fromPartyId = new HashSet<>();
-        PartyId partyId1 = new PartyId();
-        partyId1.setValue("domibus-blue");
-        fromPartyId.add(partyId1);
-
-        Exception expectedException = EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                .message("No matching party found for type [] and value []")
-                .build();
-        new Expectations(cachingPModeProvider) {{
-            userMessage.getPartyInfo().getFrom().getFromPartyId();
-            result = fromPartyId;
-
-            cachingPModeProvider.findPartyName(partyId1);
-            result = expectedException;
-        }};
-        try {
-            cachingPModeProvider.findSenderParty(userMessage);
-            Assertions.fail("expected error:" + expectedException.getMessage());
-        } catch (EbMS3Exception e) {
-            assertEquals(expectedException, e);
-        }
-    }
-
-    @Test
     public void testFindUserMessageExchangeContextReceiverNotProvided() throws EbMS3Exception {
 
         MSHRole mshRole1 = MSHRole.SENDING;
@@ -1168,9 +1040,6 @@ public class CachingPModeProviderTest {
         new Expectations(cachingPModeProvider) {{
             userMessage.getPartyInfo().getTo().getToPartyId();
             result = null;
-
-            cachingPModeProvider.findSenderParty(userMessage);
-            result = senderParty;
         }};
 
         try {

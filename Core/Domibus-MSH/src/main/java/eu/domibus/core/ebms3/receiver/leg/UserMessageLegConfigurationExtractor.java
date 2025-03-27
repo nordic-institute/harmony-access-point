@@ -44,7 +44,7 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
     protected MessageExchangeConfiguration getMessageExchangeConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
         message.put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.USER_MESSAGE);
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
-        //TODO: EDELIVERY-13848: update DynamicDiscoveryPModeProvider.findUserMessageExchangeContext() to implement the method containing the SecurityProfile parameter as well
+        //TODO: EDELIVERY-14841: update DynamicDiscoveryPModeProvider.findUserMessageExchangeContext() to implement the method containing the SecurityProfile parameter as well
         //until then temporarily disable the support for multiple legs with same configuration but different security profiles
 
         ProcessingType processingType = ProcessingType.PUSH; // this is an incoming userMessage, so it is always PUSH

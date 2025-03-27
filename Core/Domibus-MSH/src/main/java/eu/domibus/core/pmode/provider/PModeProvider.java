@@ -294,7 +294,9 @@ public abstract class PModeProvider {
         return findUserMessageExchangeContext(userMessage, mshRole, processingType, null /* securityProfile */);
     }
 
-    public abstract MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final ProcessingType processingType, final SecurityProfile securityProfile) throws EbMS3Exception;
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final ProcessingType processingType, final SecurityProfile securityProfile) throws EbMS3Exception {
+        return findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true /* beforeDynamicDiscovery */);
+    }
 
     /**
      * When mshRole = SENDING, the security profile is null because we don't know yet the legConfiguration
@@ -388,11 +390,11 @@ public abstract class PModeProvider {
         }
     }
 
-    public String findSenderParty(UserMessage userMessage) throws EbMS3Exception {
+    private String findSenderParty(UserMessage userMessage) throws EbMS3Exception {
         return findParty(userMessage, true);
     }
 
-    public String findReceiverParty(UserMessage userMessage) throws EbMS3Exception {
+    private String findReceiverParty(UserMessage userMessage) throws EbMS3Exception {
         return findParty(userMessage, false);
     }
 
@@ -599,13 +601,7 @@ public abstract class PModeProvider {
 
     public abstract LegConfiguration getLegConfigurationByName(String legName);
 
-    public abstract boolean isMpcExistant(String mpc);
-
-    public abstract int getRetentionDownloadedByMpcName(String mpcName);
-
     public abstract int getRetentionDownloadedByMpcURI(final String mpcURI);
-
-    public abstract int getRetentionUndownloadedByMpcName(String mpcName);
 
     public abstract int getRetentionUndownloadedByMpcURI(final String mpcURI);
 
@@ -622,8 +618,6 @@ public abstract class PModeProvider {
     public abstract int getRetentionMaxBatchByMpcURI(final String mpcURI, final int defaultValue);
 
     public abstract Role getBusinessProcessRole(String roleValue) throws EbMS3Exception;
-
-    public abstract boolean hasInitiatorParty(Process process, String partyName);
 
     public abstract List<Process> findPullProcessesByInitiator(final Party party);
 
@@ -672,6 +666,18 @@ public abstract class PModeProvider {
     public void removeParties(List<String> partyNamesToDelete) {
     }
 
+    /**
+     * The match means that either the party is explicitly listed as an initiator in the process
+     * OR the process supports dynamic initiators.
+     * <p>
+     * IMPORTANT NOTE: checking that the collection of initiators is empty is not a reliable way of checking
+     * that a process supports dynamic initiators (because an initiator may have been added dynamically);
+     * instead, we need to check the isDynamicInitiator flag on the process, as this is initialized from the xml
+     * configuration and doesn't change when initiators are added dynamically.
+     *
+     * @param process     the process containing the initiators
+     * @param partyName the partyName
+     */
     protected boolean matchInitiator(final Process process, final String partyName) {
         // if the party is already an initiator in the process, it's a match:
         for (final Party party : CollectionUtils.emptyIfNull(process.getInitiatorParties())) {
@@ -694,7 +700,7 @@ public abstract class PModeProvider {
         return process.isDynamicResponder();
     }
 
-    private ProcessingType getProcessingType(Process process) {
+    protected ProcessingType getProcessingType(Process process) {
         if (equalsIgnoreCase(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PUSH.getUri())) {
             return ProcessingType.PUSH;
         }

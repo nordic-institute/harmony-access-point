@@ -201,7 +201,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     }
 
     private int initiateSendPullRequestForProcessAndMpc(String mpc, Party initiator, Process pullProcess) {
-        //TODO [EDELIVERY-12876] PULL refactoring mpc is not taken into account when getting the the legs
+        //TODO [EDELIVERY-14841] PULL refactoring mpc is not taken into account when getting the the legs
 
         Set<LegConfiguration> legConfigurationsForSendingPullRequest = getLegConfigurationsForSendingPullRequest(pullProcess.getLegs());
         if (LOG.isDebugEnabled()) {

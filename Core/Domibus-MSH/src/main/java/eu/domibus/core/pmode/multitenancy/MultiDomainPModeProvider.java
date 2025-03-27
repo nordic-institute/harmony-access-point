@@ -135,23 +135,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public boolean isMpcExistant(String mpc) {
-        return getCurrentPModeProvider().isMpcExistant(mpc);
-    }
-
-    @Override
-    public int getRetentionDownloadedByMpcName(String mpcName) {
-        return getCurrentPModeProvider().getRetentionDownloadedByMpcName(mpcName);
-    }
-
-    @Override
     public int getRetentionDownloadedByMpcURI(String mpcURI) {
         return getCurrentPModeProvider().getRetentionDownloadedByMpcURI(mpcURI);
-    }
-
-    @Override
-    public int getRetentionUndownloadedByMpcName(String mpcName) {
-        return getCurrentPModeProvider().getRetentionUndownloadedByMpcName(mpcName);
     }
 
     @Override
@@ -293,11 +278,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public LegConfiguration getLegConfigurationByName(String legName) {
         return getCurrentPModeProvider().getLegConfigurationByName(legName);
-    }
-
-    @Override
-    public boolean hasInitiatorParty(Process process, String partyName) {
-        return getCurrentPModeProvider().hasInitiatorParty(process, partyName);
     }
 
     @Override
