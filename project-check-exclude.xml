@@ -1105,5 +1105,30 @@
         <!--Used in testing environment-->
         <vulnerabilityName>CVE-2024-57699</vulnerabilityName>
     </suppress>
-
+    <suppress>
+        <notes><![CDATA[
+   file name: commons-vfs2-2.9.0.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.commons/commons\-vfs2@.*$</packageUrl>
+        <!-- FSPlugin is used and administered in a controlled environment therefore the file path is not a parameter received from outside -->
+        <vulnerabilityName>CVE-2025-27553</vulnerabilityName>
+        <!-- Domibus does not log passwords -->
+        <vulnerabilityName>CVE-2025-30474</vulnerabilityName>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: tomcat-embed-core-9.0.x.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.tomcat\.embed/tomcat\-embed\-core@.*$</packageUrl>
+        <!--Used in testing environment-->
+        <cve>CVE-2025-24813</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: tomcat-embed-websocket-9.0.x.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.tomcat\.embed/tomcat\-embed\-websocket@.*$</packageUrl>
+        <!--Used in testing environment-->
+        <cve>CVE-2025-24813</cve>
+    </suppress>
 </suppressions>
