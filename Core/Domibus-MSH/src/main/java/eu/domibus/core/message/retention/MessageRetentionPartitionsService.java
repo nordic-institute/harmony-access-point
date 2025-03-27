@@ -363,6 +363,8 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         //  Check if -1 is present in the retention Values. If present , -1 will be the maxRetention value
         boolean containsMinusOne = retentionValues.contains(maxRetention);
 
+        LOG.debug("The default retention value -1 is present in the mpc's: [{}]", containsMinusOne);
+
         maxRetention = containsMinusOne ? maxRetention : retentionValues.stream().max(Integer::compare).orElse(maxRetention);
 
         LOG.debug("Max retention for all MPCs and message statuses is [{}]", maxRetention);
