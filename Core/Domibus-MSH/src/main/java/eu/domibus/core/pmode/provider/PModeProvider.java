@@ -613,7 +613,7 @@ public abstract class PModeProvider {
 
     public abstract boolean isDeleteMessageMetadataByMpcURI(final String mpcURI);
 
-    public abstract int getMetadataRetentionOffsetByMpcURI(String mpc);
+    public abstract int getMetadataRetentionOffsetByMpcURI(String mpcURI);
 
     public abstract int getRetentionMaxBatchByMpcURI(final String mpcURI, final int defaultValue);
 
@@ -785,8 +785,9 @@ public abstract class PModeProvider {
             final Set<ProcessingType> processingTypes = processes.stream().map(process -> getProcessingType(process))
                     .filter(Objects::nonNull).collect(Collectors.toSet()); // matching processing types (distinct)
             if (processingTypes.size() > 1) {
-                String errorDetail = "Multiple Processes with different processing types";
-                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName, null, null);
+                String processessNames = processes.stream().map(Process::getName).collect(Collectors.joining(", "));
+                String errorDetail = "Multiple Processes with different processing types. Processes: " + processessNames;
+                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName, processessNames, null);
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                         .message(errorDetail)

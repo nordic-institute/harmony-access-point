@@ -25,7 +25,6 @@ import eu.domibus.core.error.ErrorLogEntry;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageDao;
-import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -73,14 +72,12 @@ public class EventServiceImpl implements EventService {
 
     private final Queue alertMessageQueue;
 
-    protected final MpcService mpcService;
-
     private final AlertConfigurationService alertConfigurationService;
 
     public EventServiceImpl(EventDao eventDao, PModeProvider pModeProvider, UserMessageDao userMessageDao,
                             ErrorLogService errorLogService, EventMapper eventMapper, JMSManager jmsManager,
                             @Qualifier(ALERT_MESSAGE_QUEUE) Queue alertMessageQueue,
-                            MpcService mpcService, AlertConfigurationService alertConfigurationService) {
+                            AlertConfigurationService alertConfigurationService) {
         this.eventDao = eventDao;
         this.pModeProvider = pModeProvider;
         this.userMessageDao = userMessageDao;
@@ -88,7 +85,6 @@ public class EventServiceImpl implements EventService {
         this.eventMapper = eventMapper;
         this.jmsManager = jmsManager;
         this.alertMessageQueue = alertMessageQueue;
-        this.mpcService = mpcService;
         this.alertConfigurationService = alertConfigurationService;
     }
 

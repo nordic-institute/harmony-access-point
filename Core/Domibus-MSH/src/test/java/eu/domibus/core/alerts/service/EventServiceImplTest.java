@@ -77,9 +77,6 @@ public class EventServiceImplTest {
     private Queue alertMessageQueue;
 
     @Injectable
-    protected MpcService mpcService;
-
-    @Injectable
     private AlertConfigurationService alertConfigurationService;
 
     @Test

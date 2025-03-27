@@ -45,6 +45,7 @@ public class IncomingMessageHandlerDefaultFactory implements IncomingMessageHand
                 LOG.trace("Using incomingMessagePullRequestHandler");
                 return incomingMessagePullRequestHandler;
             } else if (signalMessage.getReceipt() != null) {
+                // TODO EDELIVERY-14842: This is an incomplete solution to differentiate between pull receipts and S&J receipts
                 final String contentsOfReceipt = signalMessage.getReceipt().getAny().get(0);
                 //ebms3Messaging.getOtherAttributes().size() is used to differentiate between pull mode with no security policy and split and join
                 if (ebms3Messaging.getUserMessage() == null &&

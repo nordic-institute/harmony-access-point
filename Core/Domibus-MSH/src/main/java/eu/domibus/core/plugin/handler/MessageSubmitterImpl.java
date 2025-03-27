@@ -124,6 +124,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
     protected BackendConnectorService backendConnectorService;
 
     protected DomibusPropertyProvider domibusPropertyProvider;
+
     private MpcService mpcService;
 
     public MessageSubmitterImpl() {

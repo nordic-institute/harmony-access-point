@@ -317,17 +317,11 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         return totalPullRequests;
     }
 
-    public String getAgreement(Process pullProcess) {
+    private String getAgreement(Process pullProcess) {
         if (pullProcess.getAgreement() != null) {
             return pullProcess.getAgreement().getName();
         }
         return "";
-    }
-
-    protected <T> Predicate<T> distinctByKey(
-            Function<? super T, ?> keyExtractor) {
-        Map<Object, Boolean> mcpMap = new ConcurrentHashMap<>();
-        return t -> mcpMap.putIfAbsent(keyExtractor.apply(t), Boolean.TRUE) == null;
     }
 
     @Override
