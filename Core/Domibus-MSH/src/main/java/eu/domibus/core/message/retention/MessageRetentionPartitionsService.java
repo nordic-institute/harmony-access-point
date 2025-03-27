@@ -320,19 +320,11 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
                 retention = pModeProvider.getRetentionUndownloadedByMpcURI(mpc);
                 break;
             case ACKNOWLEDGED:
+                retention = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
+                break;
             case SEND_FAILURE:
-                if (pModeProvider.getRetentionSentSuccessByMpcURI(mpc) != -1) {
-                    retention = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
-                    break;
-                }
-                if (pModeProvider.getRetentionSentFailureByMpcURI(mpc) != -1) {
-                    retention = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
-                    break;
-                }
-                if (pModeProvider.getRetentionSentByMpcURI(mpc) != -1) {
-                    retention = pModeProvider.getRetentionSentByMpcURI(mpc);
-                    break;
-                }
+                retention = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
+                break;
 
             default:
                 retention = -1;
@@ -343,42 +335,35 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
 
 
     /**
-     * @return maximum retention value configured or -1 if no custom retention is set; retention values set to -1 are ignored
+     * @return maximum retention value configured or -1 if no custom retention is set.
+     * If any retention properties are not configured in the pmode, the default value -1 will consider as the maximum retention value (Partitions won't get deleted infinitely) .
      */
     protected int getMaxRetention() {
         final List<String> mpcs = pModeProvider.getMpcURIList();
         int maxRetention = -1;
+        List<Integer> retentionValues = new ArrayList<>();
         for (String mpc : mpcs) {
             int retention = pModeProvider.getRetentionDownloadedByMpcURI(mpc);
             LOG.trace("Retention downloaded [{}] for mpc [{}]", retention, mpc);
-            if (maxRetention < retention) {
-                maxRetention = retention;
-            }
+            retentionValues.add(retention);
 
             retention = pModeProvider.getRetentionUndownloadedByMpcURI(mpc);
             LOG.trace("Retention undownloaded [{}] for mpc [{}]", retention, mpc);
-            if (maxRetention < retention) {
-                maxRetention = retention;
-            }
-
-            retention = pModeProvider.getRetentionSentByMpcURI(mpc);
-            LOG.trace("Retention sent [{}] for mpc [{}]", retention, mpc);
-            if (maxRetention < retention) {
-                maxRetention = retention;
-            }
+            retentionValues.add(retention);
 
             retention = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
             LOG.trace("Retention sent success [{}] for mpc [{}]", retention, mpc);
-            if (maxRetention < retention) {
-                maxRetention = retention;
-            }
+            retentionValues.add(retention);
 
             retention = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
             LOG.trace("Retention sent failure [{}] for mpc [{}]", retention, mpc);
-            if (maxRetention < retention) {
-                maxRetention = retention;
-            }
+            retentionValues.add(retention);
         }
+
+        //  Check if -1 is present in the retention Values. If present , -1 will be the maxRetention value
+        boolean containsMinusOne = retentionValues.contains(maxRetention);
+
+        maxRetention = containsMinusOne ? maxRetention : retentionValues.stream().max(Integer::compare).orElse(maxRetention);
 
         LOG.debug("Max retention for all MPCs and message statuses is [{}]", maxRetention);
         return maxRetention;

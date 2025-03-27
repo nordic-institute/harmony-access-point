@@ -1086,25 +1086,43 @@ public abstract class CachingPModeProvider extends PModeProvider {
     @Override
     public int getRetentionSentSuccessByMpcURI(final String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
+        int maxRetention = -1;
+
         if (mpc.isPresent()) {
-            return mpc.get().getRetentionSentSuccess();
+            int retention_sent = mpc.get().getRetentionSent();
+            int retention_sent_success = mpc.get().getRetentionSentSuccess();
+
+            if (retention_sent > maxRetention && retention_sent_success > maxRetention) {
+                return retention_sent_success;
+            } else if (retention_sent > maxRetention && retention_sent_success == maxRetention) {
+                return retention_sent;
+            }
         }
 
         LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for acknowledged messages.", mpcURI);
 
-        return -1;
+        return maxRetention;
     }
 
     @Override
     public int getRetentionSentFailureByMpcURI(final String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
+        int maxRetention = -1;
+
         if (mpc.isPresent()) {
-            return mpc.get().getRetentionSentFailure();
+            int retention_sent = mpc.get().getRetentionSent();
+            int retention_sent_failure = mpc.get().getRetentionSentFailure();
+
+            if (retention_sent > maxRetention && retention_sent_failure > maxRetention) {
+                return retention_sent_failure;
+            } else if (retention_sent > maxRetention && retention_sent_failure == maxRetention) {
+                return retention_sent;
+            }
         }
 
         LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for sent failure messages.", mpcURI);
 
-        return -1;
+        return maxRetention;
     }
 
     public int getMetadataRetentionOffsetByMpcURI(String mpcURI) {
