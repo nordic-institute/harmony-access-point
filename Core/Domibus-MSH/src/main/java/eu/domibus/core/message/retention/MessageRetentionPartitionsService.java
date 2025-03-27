@@ -336,7 +336,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
 
     /**
      * @return maximum retention value configured or -1 if no custom retention is set.
-     * If any retention properties are not configured in the pmode, the default value -1 will consider as the maximum retention value (Partitions won't get deleted infinitely) .
+     * If no retention properties are configured in the pmode, the default value -1 will consider as the maximum retention value (Partitions will never get deleted) .
      */
     protected int getMaxRetention() {
         final List<String> mpcs = pModeProvider.getMpcURIList();
