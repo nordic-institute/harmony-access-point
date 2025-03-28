@@ -197,11 +197,8 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
                         " " + processId + " " + processIdScheme + " using the AS4 Protocol " + transportProfile);
             }
 
-
             final Map<String, X509Certificate> certificates = endpoint.getCertificates();
-            if(MapUtils.isEmpty(certificates)) {
-                throw new ConfigurationException("Could not validate certificate: certificate is empty for participant identifier [" + finalRecipientValue + "] and scheme [" + finalRecipientType + "]");
-            }
+            checkForEmptyCertificates(certificates, finalRecipientValue, finalRecipientType);
 
             x509CertificateService.validateClientX509Certificates(certificates.values().toArray(new X509Certificate[0]));
 
@@ -212,6 +209,19 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
             // log error, because cause in ConfigurationException is consumed.
             LOG.error(msg, exc);
             throw new ConfigurationException(msg, exc);
+        }
+    }
+
+    protected void checkForEmptyCertificates(Map<String, X509Certificate> certificates, String finalRecipientValue, String finalRecipientType) {
+        if (MapUtils.isEmpty(certificates)) {
+            throw new ConfigurationException("Could not validate certificate: certificate is empty for participant identifier [" + finalRecipientValue + "] and scheme [" + finalRecipientType + "]");
+        }
+        for (Map.Entry<String, X509Certificate> entry : certificates.entrySet()) {
+            if (entry.getValue() == null) {
+                String message = String.format("Could not validate certificate: certificate is empty for code [%s], participant identifier [%s], and scheme [%s]",
+                        entry.getKey(), finalRecipientValue, finalRecipientType);
+                throw new ConfigurationException(message);
+            }
         }
     }
 
