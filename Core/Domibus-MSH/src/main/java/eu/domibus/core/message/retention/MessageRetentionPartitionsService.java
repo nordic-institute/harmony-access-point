@@ -365,9 +365,13 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
 
         LOG.debug("The default retention value -1 is present in the mpc's: [{}]", containsMinusOne);
 
-        maxRetention = containsMinusOne ? maxRetention : retentionValues.stream().max(Integer::compare).orElse(maxRetention);
+        maxRetention = containsMinusOne ? -1 : getHigherRetentionValue(retentionValues);
 
         LOG.debug("Max retention for all MPCs and message statuses is [{}]", maxRetention);
         return maxRetention;
+    }
+
+    private static Integer getHigherRetentionValue(List<Integer> retentionValues) {
+        return retentionValues.stream().max(Integer::compare).orElse(-1);
     }
 }

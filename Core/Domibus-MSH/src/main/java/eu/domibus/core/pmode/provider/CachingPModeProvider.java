@@ -1089,19 +1089,25 @@ public abstract class CachingPModeProvider extends PModeProvider {
         int maxRetention = -1;
 
         if (mpc.isPresent()) {
-            int retention_sent = mpc.get().getRetentionSent();
-            int retention_sent_success = mpc.get().getRetentionSentSuccess();
+            int retentionSent = mpc.get().getRetentionSent();
+            int retentionSentSuccess = mpc.get().getRetentionSentSuccess();
 
-            if (retention_sent > maxRetention && retention_sent_success > maxRetention) {
-                LOG.warn("Ignoring the 'retention_sent' value. The 'retention_sent_success' value is present in the pMode, so the retention of 'ACKNOWLEDGED' messages will be performed based on this value.");
-                return retention_sent_success;
-            } else if (retention_sent > maxRetention && retention_sent_success == maxRetention) {
-                return retention_sent;
-            }
+            return getRetentionValue(retentionSent, maxRetention, retentionSentSuccess);
+
         }
 
         LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for acknowledged messages.", mpcURI);
 
+        return maxRetention;
+    }
+
+    private static Integer getRetentionValue(int retentionSent, int maxRetention, int retentionSentSuccessOrFailure) {
+        if (retentionSent > maxRetention && retentionSentSuccessOrFailure > maxRetention) {
+            LOG.warn("Ignoring the 'retention_sent' value. The 'retention_sent_success' or 'retention_sent_failure' value is present in the pMode, so the retention of 'ACKNOWLEDGED' or 'SEND_FAILURE' messages will be performed based on this value.");
+            return retentionSentSuccessOrFailure;
+        } else if (retentionSent > maxRetention && retentionSentSuccessOrFailure == maxRetention) {
+            return retentionSent;
+        }
         return maxRetention;
     }
 
@@ -1111,15 +1117,9 @@ public abstract class CachingPModeProvider extends PModeProvider {
         int maxRetention = -1;
 
         if (mpc.isPresent()) {
-            int retention_sent = mpc.get().getRetentionSent();
-            int retention_sent_failure = mpc.get().getRetentionSentFailure();
-
-            if (retention_sent > maxRetention && retention_sent_failure > maxRetention) {
-                LOG.warn("Ignoring the 'retention_sent' value. The 'retention_sent_failure' value is present in the pMode, so the retention of 'SEND_FAILURE' messages will be performed based on this value.");
-                return retention_sent_failure;
-            } else if (retention_sent > maxRetention && retention_sent_failure == maxRetention) {
-                return retention_sent;
-            }
+            int retentionSent = mpc.get().getRetentionSent();
+            int retentionSentFailure = mpc.get().getRetentionSentFailure();
+            return getRetentionValue(retentionSent, maxRetention, retentionSentFailure);
         }
 
         LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for sent failure messages.", mpcURI);
