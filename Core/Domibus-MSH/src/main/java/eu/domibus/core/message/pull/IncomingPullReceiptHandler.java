@@ -10,7 +10,6 @@ import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.ebms3.receiver.handler.IncomingMessageHandler;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.ResponseResult;
@@ -20,8 +19,6 @@ import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityMatcher;
-import eu.domibus.core.metrics.Counter;
-import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -44,7 +41,7 @@ import java.util.List;
  * @since 4.1
  */
 @Service
-public class IncomingPullReceiptHandler implements IncomingMessageHandler {
+public class IncomingPullReceiptHandler {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(IncomingPullReceiptHandler.class);
 
@@ -82,35 +79,13 @@ public class IncomingPullReceiptHandler implements IncomingMessageHandler {
         this.partInfoDao = partInfoDao;
     }
 
-    @Override
-    @Timer(clazz = IncomingPullReceiptHandler.class, value = "incoming_pull_request_receipt")
-    @Counter(clazz = IncomingPullReceiptHandler.class, value = "incoming_pull_request_receipt")
-    public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
-        LOG.trace("before pull receipt.");
-
-        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
-
-        String messageId = ebms3Messaging.getSignalMessage().getMessageInfo().getRefToMessageId();
-        final SOAPMessage soapMessage = handlePullRequestReceipt(request, messageId);
-        LOG.trace("returning pull receipt.");
-        return soapMessage;
-    }
-
-    protected SOAPMessage handlePullRequestReceipt(SOAPMessage request, String messageId) {
+    public SOAPMessage handlePullRequestReceipt(SOAPMessage request, String messageId, final UserMessageLog userMessageLog) {
         ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.PULL_FAILED;
         ResponseHandler.ResponseStatus isOk = null;
         LegConfiguration legConfiguration = null;
-        UserMessage userMessage = userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
-        if (userMessage == null) {
-            LOG.error("[PULL_RECEIPT]:Message:[{}] received a pull acknowledgement but the user message is not found", messageId);
-            return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0302)
-                    .message(String.format("No message in waiting for callback state found for receipt referring to :[%s]", messageId))
-                    .refToMessageId(messageId)
-                    .build());
-        }
+        UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
         LOG.debug("Handle PULL request receipt [{}]", userMessage);
-        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(userMessage.getEntityId());
+
         if (MessageStatus.WAITING_FOR_RECEIPT != userMessageLog.getMessageStatus()) {
             LOG.error("[PULL_RECEIPT]:Message:[{}] receipt a pull acknowledgement but its status is [{}]", messageId, userMessageLog.getMessageStatus());
             return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()
