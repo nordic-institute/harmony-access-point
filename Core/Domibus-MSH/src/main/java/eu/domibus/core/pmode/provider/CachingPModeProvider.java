@@ -1093,7 +1093,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
             int retention_sent_success = mpc.get().getRetentionSentSuccess();
 
             if (retention_sent > maxRetention && retention_sent_success > maxRetention) {
-                LOG.warn("Ignoring the 'retention_sent' value. Both 'retention_sent_success' and 'retention_sent values' are present in the pmode. In this case the retention will be performed based on 'retention_sent_success' value.");
+                LOG.warn("Ignoring the 'retention_sent' value. The 'retention_sent_success' value is present in the pMode, so the retention of 'ACKNOWLEDGED' messages will be performed based on this value.");
                 return retention_sent_success;
             } else if (retention_sent > maxRetention && retention_sent_success == maxRetention) {
                 return retention_sent;
@@ -1115,7 +1115,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
             int retention_sent_failure = mpc.get().getRetentionSentFailure();
 
             if (retention_sent > maxRetention && retention_sent_failure > maxRetention) {
-                LOG.warn("Ignoring the 'retention_sent' value. Both 'retention_sent_failure' and 'retention_sent values' are present in the pmode. In this case the retention will be performed based on 'retention_sent_failure' value.");
+                LOG.warn("Ignoring the 'retention_sent' value. The 'retention_sent_failure' value is present in the pMode, so the retention of 'SEND_FAILURE' messages will be performed based on this value.");
                 return retention_sent_failure;
             } else if (retention_sent > maxRetention && retention_sent_failure == maxRetention) {
                 return retention_sent;
