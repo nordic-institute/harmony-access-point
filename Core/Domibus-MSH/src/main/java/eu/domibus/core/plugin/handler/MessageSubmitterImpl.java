@@ -511,6 +511,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
     }
 
     private void fillMpc(UserMessage userMessage, LegConfiguration legConfiguration, Party to) {
+        // use mpc from leg, if possible; use default mpc in other cases
         final Map<Party, Mpc> mpcMap = legConfiguration.getPartyMpcMap();
         String mpc = Ebms3Constants.DEFAULT_MPC;
         if (legConfiguration.getDefaultMpc() != null) {

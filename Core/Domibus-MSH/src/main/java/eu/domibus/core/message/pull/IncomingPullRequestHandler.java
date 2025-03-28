@@ -9,7 +9,6 @@ import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
 import eu.domibus.api.model.*;
 import eu.domibus.api.pki.DomibusCertificateException;
-import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.security.*;
 import eu.domibus.common.ErrorCode;
@@ -41,7 +40,6 @@ import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.WebServiceException;
 import java.sql.Timestamp;
@@ -78,7 +76,7 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
     private SecurityProfileProviderImpl securityProfileProvider;
 
     @Autowired
-    private  PolicyService policyService;
+    private PolicyService policyService;
 
     @Autowired
     private PartInfoDao partInfoDao;
@@ -118,11 +116,11 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
         try {
             pullContext = messageExchangeService.extractPullContextByMpc(pullRequest.getMpc(), securityProfile);
         } catch (PModeException e) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
-                        .message("Invalid incoming pull request.")
-                        .refToMessageId(refToMessageId)
-                        .build();
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
+                    .message("Invalid incoming pull request.")
+                    .refToMessageId(refToMessageId)
+                    .build();
         }
 
         authorizationService.authorizePullRequest(request, pullRequest.getMpc(), securityProfile);
@@ -173,55 +171,21 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
             leg = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             LOG.debug("Found leg [{}] for message exchange configuration [{}]", leg.getName(), exchangeConfig);
 
-            try {
-                SecurityProfileConfiguration securityProfileConfiguration;
-                try {
-                    securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(leg.getSecurity().getSecurityProfile());
-                    Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
-                } catch (final SecurityProfileException | NullPointerException e) {
-                    throw EbMS3ExceptionBuilder.getInstance()
-                            .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                            .message("No security configuration found")
-                            .mshRole(MSHRole.SENDING)
-                            .cause(e)
-                            .build();
-                }
+            verifySecurityPolicy(messageId, pullContext, leg);
 
-                if (policyService.isSecurityPolicySet(securityProfileConfiguration)) {
-                    messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, leg, pullContext.getInitiator().getName());
-                    messageExchangeService.verifySenderCertificate(securityProfileConfiguration, leg, pullContext.getResponder().getName());
-                }
+            final List<PartInfo> partInfoList = partInfoDao.findPartInfoByUserMessageEntityId(userMessage.getEntityId());
+            soapMessage = messageBuilder.buildSOAPMessage(userMessage, partInfoList, leg);
 
-                final List<PartInfo> partInfoList = partInfoDao.findPartInfoByUserMessageEntityId(userMessage.getEntityId());
-                soapMessage = messageBuilder.buildSOAPMessage(userMessage, partInfoList, leg);
-                PhaseInterceptorChain.getCurrentMessage().getExchange().put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.USER_MESSAGE);
-                if (pullRequestMatcher.matchReliableCallBack(leg.getReliability()) &&
-                        leg.getReliability().isNonRepudiation()) {
-                    PhaseInterceptorChain.getCurrentMessage().getExchange().put(DispatchClientDefaultProvider.MESSAGE_ID, messageId);
-                    PhaseInterceptorChain.getCurrentMessage().getExchange()
-                            .put(DispatchClientDefaultProvider.MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
-                }
-                checkResult = WAITING_FOR_CALLBACK;
-                LOG.info("Sending message");
-                return soapMessage;
-            } catch (DomibusCertificateException dcEx) {
-                LOG.error(dcEx.getMessage(), dcEx);
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0101)
-                        .message(dcEx.getMessage())
-                        .refToMessageId(messageId)
-                        .cause(dcEx)
-                        .mshRole(MSHRole.SENDING)
-                        .build();
-            } catch (ConfigurationException e) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("Policy configuration invalid")
-                        .refToMessageId(messageId)
-                        .cause(e)
-                        .mshRole(MSHRole.SENDING)
-                        .build();
+            PhaseInterceptorChain.getCurrentMessage().getExchange().put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.USER_MESSAGE);
+            if (pullRequestMatcher.matchReliableCallBack(leg.getReliability()) &&
+                    leg.getReliability().isNonRepudiation()) {
+                PhaseInterceptorChain.getCurrentMessage().getExchange().put(DispatchClientDefaultProvider.MESSAGE_ID, messageId);
+                PhaseInterceptorChain.getCurrentMessage().getExchange()
+                        .put(DispatchClientDefaultProvider.MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
             }
+            checkResult = WAITING_FOR_CALLBACK;
+            LOG.info("Sending message");
+            return soapMessage;
 
         } catch (ChainCertificateInvalidException e) {
             checkResult = ABORT;
@@ -260,6 +224,45 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
             }
         }
         return soapMessage;
+    }
+
+    protected void verifySecurityPolicy(String messageId, PullContext pullContext, LegConfiguration leg) throws EbMS3Exception {
+        try {
+            SecurityProfileConfiguration securityProfileConfiguration;
+            try {
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(leg.getSecurity().getSecurityProfile());
+                Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+            } catch (final SecurityProfileException | NullPointerException e) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("No security configuration found")
+                        .mshRole(MSHRole.SENDING)
+                        .cause(e)
+                        .build();
+            }
+
+            if (policyService.isSecurityPolicySet(securityProfileConfiguration)) {
+                messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, leg, pullContext.getInitiator().getName());
+                messageExchangeService.verifySenderCertificate(securityProfileConfiguration, leg, pullContext.getResponder().getName());
+            }
+        } catch (DomibusCertificateException dcEx) {
+            LOG.error(dcEx.getMessage(), dcEx);
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0101)
+                    .message(dcEx.getMessage())
+                    .refToMessageId(messageId)
+                    .cause(dcEx)
+                    .mshRole(MSHRole.SENDING)
+                    .build();
+        } catch (ConfigurationException e) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Policy configuration invalid")
+                    .refToMessageId(messageId)
+                    .cause(e)
+                    .mshRole(MSHRole.SENDING)
+                    .build();
+        }
     }
 
 }
