@@ -1,5 +1,6 @@
 package eu.domibus.core.ebms3.receiver.handler;
 
+import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
@@ -17,6 +18,7 @@ import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
+import eu.domibus.core.message.pull.IncomingPullReceiptHandler;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityService;
 import eu.domibus.core.metrics.Counter;
@@ -34,7 +36,7 @@ import javax.xml.ws.soap.SOAPFaultException;
 import java.util.List;
 
 /**
- * Handles the incoming AS4 receipts
+ * Handles the incoming AS4 receipts for User Messages (that were sent with either PUSH or PULL).
  *
  * @author Cosmin Baciu
  * @since 4.1
@@ -55,6 +57,7 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
     private final UserMessageDao userMessageDao;
     protected final Ebms3Converter ebms3Converter;
     protected final PartInfoDao partInfoDao;
+    protected final IncomingPullReceiptHandler incomingPullReceiptHandler;
 
     public IncomingUserMessageReceiptHandler(ReliabilityService reliabilityService,
                                              ReliabilityChecker reliabilityChecker,
@@ -64,7 +67,8 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
                                              PModeProvider pModeProvider,
                                              UserMessageDao userMessageDao,
                                              Ebms3Converter ebms3Converter,
-                                             PartInfoDao partInfoDao) {
+                                             PartInfoDao partInfoDao,
+                                             IncomingPullReceiptHandler incomingPullReceiptHandler) {
         this.reliabilityService = reliabilityService;
         this.reliabilityChecker = reliabilityChecker;
         this.userMessageLogDao = userMessageLogDao;
@@ -74,6 +78,7 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
         this.userMessageDao = userMessageDao;
         this.ebms3Converter = ebms3Converter;
         this.partInfoDao = partInfoDao;
+        this.incomingPullReceiptHandler = incomingPullReceiptHandler;
     }
 
     @Transactional
@@ -82,17 +87,29 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
     @Counter(clazz = IncomingUserMessageReceiptHandler.class, value = "incoming_user_message_receipt")
     public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         LOG.debug("Processing UserMessage receipt");
-        SignalMessageResult signalMessageResult = ebms3Converter.convertFromEbms3(ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging());
-        return handleUserMessageReceipt(request, signalMessageResult.getSignalMessage());
+
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
+        String refToMessageId = ebms3Messaging.getSignalMessage().getMessageInfo().getRefToMessageId();
+
+        return handleIncomingReceipt(request, refToMessageId);
     }
 
-    protected SOAPMessage handleUserMessageReceipt(SOAPMessage request, SignalMessage signalMessage) {
-        String messageId = signalMessage.getRefToMessageId();
-
+    protected SOAPMessage handleIncomingReceipt(SOAPMessage request, String messageId) {
         final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
         if (userMessageLog == null) {
             throw new MessageNotFoundException(messageId);
         }
+
+        if (userMessageLog.getProcessingType() == ProcessingType.PULL) {
+            return incomingPullReceiptHandler.handlePullRequestReceipt(request, messageId, userMessageLog);
+        } else if (userMessageLog.getProcessingType() == ProcessingType.PUSH) {
+            return handlePushUserMessageReceipt(request, messageId, userMessageLog);
+        } else {
+            throw new MessageNotFoundException("Processing type not found for message with ID [" + messageId + "]");
+        }
+    }
+
+    protected SOAPMessage handlePushUserMessageReceipt(SOAPMessage request, String messageId, final UserMessageLog userMessageLog) {
         if (MessageStatus.ACKNOWLEDGED == userMessageLog.getMessageStatus()) {
             LOG.error("Received a UserMessage receipt for an already acknowledged message with status [{}]", userMessageLog.getMessageStatus());
             return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()

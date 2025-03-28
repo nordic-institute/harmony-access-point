@@ -14,6 +14,7 @@ import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
+import eu.domibus.core.message.pull.IncomingPullReceiptHandler;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityService;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -56,10 +57,11 @@ public class IncomingUserMessageReceiptHandlerTest {
     Ebms3Converter ebms3Converter;
     @Injectable
     PartInfoDao partInfoDao;
+    @Injectable
+    IncomingPullReceiptHandler incomingPullReceiptHandler;
 
     @Test
     public void testHandleUserMessageReceipt_HappyFlow(@Injectable final SOAPMessage request,
-                                                       @Injectable final SignalMessage signalMessage,
                                                        @Injectable final UserMessage userMessage,
                                                        @Injectable final SOAPMessage soapMessage,
                                                        @Injectable final Reliability reliability,
@@ -76,11 +78,6 @@ public class IncomingUserMessageReceiptHandlerTest {
         legConfiguration.setName("leg");
         final MessageExchangeConfiguration messageConfiguration = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "leg");
         new Expectations(incomingUserMessageReceiptHandler) {{
-            signalMessage.getRefToMessageId();
-            result = messageId;
-
-            userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
-            result = userMessageLog;
 
             userMessageDao.findByEntityId(userMessageLog.getEntityId());
             result = userMessage;
@@ -112,7 +109,7 @@ public class IncomingUserMessageReceiptHandlerTest {
             result = new PartyInfo();
         }};
 
-        incomingUserMessageReceiptHandler.handleUserMessageReceipt(request, signalMessage);
+        incomingUserMessageReceiptHandler.handlePushUserMessageReceipt(request, messageId, userMessageLog);
 
         new FullVerifications() {};
 
@@ -120,7 +117,6 @@ public class IncomingUserMessageReceiptHandlerTest {
 
     @Test
     public void testHandleUserMessageReceipt_Exception(@Injectable final SOAPMessage request,
-                                                       @Injectable final SignalMessage signalMessage,
                                                        @Injectable final UserMessage userMessage,
                                                        @Injectable final SOAPMessage soapMessage,
                                                        @Injectable final Reliability reliability,
@@ -137,11 +133,6 @@ public class IncomingUserMessageReceiptHandlerTest {
         legConfiguration.setName("leg");
         final MessageExchangeConfiguration messageConfiguration = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "leg");
         new Expectations(incomingUserMessageReceiptHandler) {{
-            signalMessage.getRefToMessageId();
-            result = messageId;
-
-            userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
-            result = userMessageLog;
 
             userMessageDao.findByEntityId(userMessageLog.getEntityId());
             result = userMessage;
@@ -167,7 +158,7 @@ public class IncomingUserMessageReceiptHandlerTest {
             reliabilityService.handleReliability(userMessage, userMessageLog, ReliabilityChecker.CheckResult.ABORT, null, request, null, legConfiguration, null);
         }};
 
-        incomingUserMessageReceiptHandler.handleUserMessageReceipt(request, signalMessage);
+        incomingUserMessageReceiptHandler.handlePushUserMessageReceipt(request, messageId, userMessageLog);
 
         new FullVerifications() {};
 

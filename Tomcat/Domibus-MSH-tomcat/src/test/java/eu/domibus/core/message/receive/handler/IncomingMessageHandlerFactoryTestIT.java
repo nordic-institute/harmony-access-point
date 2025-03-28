@@ -37,12 +37,8 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractTomcatTestIT {
     @Autowired
     IncomingMessageHandlerDefaultFactory incomingMessageHandlerDefaultFactory;
 
-
     @Autowired
     protected IncomingUserMessageReceiptHandler incomingUserMessageReceiptHandler;
-
-    @Autowired
-    protected IncomingPullReceiptHandler incomingMessagePullReceiptHandler;
 
     @Test
     public void testIncomingSplitAndJoinSourceMessageReceiptMessageHandler() throws Exception {
@@ -63,7 +59,7 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractTomcatTestIT {
 
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapMessage);
         final IncomingMessageHandler messageHandler = incomingMessageHandlerDefaultFactory.getMessageHandler(soapMessage, secondEbms3Messaging);
-        Assertions.assertEquals(incomingMessagePullReceiptHandler, messageHandler);
+        Assertions.assertEquals(incomingUserMessageReceiptHandler, messageHandler);
     }
 
     @Test
