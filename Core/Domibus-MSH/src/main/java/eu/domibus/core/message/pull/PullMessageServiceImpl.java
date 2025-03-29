@@ -185,8 +185,6 @@ public class PullMessageServiceImpl implements PullMessageService {
                         userMessage.getPartyInfo().getFromParty(), userMessage.getPartyInfo().getToParty());
                 messageRetentionService.deletePayloadOnSendSuccess(userMessage, userMessageLog);
 
-                userMessageLogService.update(userMessageLog);
-
                 return new PullRequestResult(messageId, userMessageLog);
             case PULL_FAILED:
                 return pullFailedOnReceipt(userMessage, legConfiguration, userMessageLog);
