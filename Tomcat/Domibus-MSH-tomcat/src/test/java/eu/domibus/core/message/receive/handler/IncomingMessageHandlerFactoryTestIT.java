@@ -3,7 +3,6 @@ package eu.domibus.core.message.receive.handler;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.core.ebms3.receiver.handler.*;
-import eu.domibus.core.message.pull.IncomingPullReceiptHandler;
 import eu.domibus.core.message.pull.IncomingPullRequestHandler;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.test.common.SoapSampleUtil;

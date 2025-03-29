@@ -147,6 +147,7 @@ public class IncomingUserMessageReceiptHandlerTest {
             result = EbMS3ExceptionBuilder
                     .getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+                    .message("Mock Error")
                     .refToMessageId(messageId)
                     .build();
 

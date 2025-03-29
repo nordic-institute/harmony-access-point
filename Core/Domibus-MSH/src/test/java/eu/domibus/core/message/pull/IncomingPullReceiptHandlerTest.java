@@ -16,9 +16,7 @@ import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityMatcher;
-import eu.domibus.core.message.reliability.ReliabilityService;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -87,7 +85,7 @@ public class IncomingPullReceiptHandlerTest {
         userMessageLog.setMessageStatus(messageStatus);
         userMessageLog.setProcessingType(ProcessingType.PULL);
         new Expectations() {{
-            userMessageDao.findByEntityId(anyLong);
+             userMessageDao.findByEntityId(userMessageLog.getEntityId());
             result = userMessage;
 
             pullMessageService.getLock(messageId);
@@ -141,7 +139,7 @@ public class IncomingPullReceiptHandlerTest {
         userMessageLog.setMessageStatus(messageStatus);
         userMessageLog.setProcessingType(ProcessingType.PULL);
         new Expectations(incomingPullReceiptHandler) {{
-            userMessageDao.findByEntityId(anyLong);
+            userMessageDao.findByEntityId(userMessageLog.getEntityId());
             result = userMessage;
 
             pullMessageService.getLock(messageId);
