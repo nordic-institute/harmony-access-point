@@ -426,7 +426,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         NotificationStatus notificationStatus = (legConfiguration.getErrorHandling() != null && legConfiguration.getErrorHandling().isBusinessErrorNotifyConsumer()) ? NotificationStatus.REQUIRED : NotificationStatus.NOT_REQUIRED;
         LOG.debug("NotificationStatus [{}]", notificationStatus);
 
-        UserMessageRaw userMessageRaw = null;
+        final UserMessageRaw userMessageRaw;
         try {
             userMessageRaw = nonRepudiationService.createUserMessageRaw(request);
         } catch (TransformerException e) {
@@ -439,9 +439,8 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
                     .build();
         }
 
-        final UserMessageRaw finalUserMessageRaw = userMessageRaw;
         metricRegistry.timer(name("saveIncomingMessage.timer")).time(
-                () -> userMessagePersistenceService.saveIncomingMessage(legConfiguration, userMessage, processingType, partInfoList, notificationStatus, backendName, finalUserMessageRaw, signalMessageResult, notifyBackend)
+                () -> userMessagePersistenceService.saveIncomingMessage(legConfiguration, userMessage, processingType, partInfoList, notificationStatus, backendName, userMessageRaw, signalMessageResult, notifyBackend)
         );
 
         return userMessage.getMessageId();

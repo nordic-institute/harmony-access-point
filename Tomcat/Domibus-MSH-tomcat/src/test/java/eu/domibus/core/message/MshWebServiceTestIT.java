@@ -270,7 +270,7 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
         final String expectedReceivedRawXml = IOUtils.toString(this.getClass().getClassLoader().getResourceAsStream("dataset/as4/mshwebserviceit-soapenvelope.xml"), StandardCharsets.UTF_8);
         assertEquals(StringUtils.trim(expectedReceivedRawXml), StringUtils.trim(receivedUserMessageRawXml));
 
-        nonRepudiationService.saveResponse(soapResponse, userMessage.getEntityId());
+        nonRepudiationService.saveSignalMessageRawEnvelope(soapResponse, userMessage.getEntityId());
         final SignalMessageRaw signalMessageRaw = signalMessageRawEnvelopeDao.read(userMessage.getEntityId());
         assertNotNull(signalMessageRaw);
         final String signalMessageRawString = new String(signalMessageRaw.getRawXML());

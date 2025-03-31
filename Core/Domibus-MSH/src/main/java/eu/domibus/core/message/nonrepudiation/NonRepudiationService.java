@@ -21,9 +21,9 @@ public interface NonRepudiationService {
 
     UserMessageRaw createUserMessageRaw(SOAPMessage request) throws TransformerException;
 
-    void saveRequest(SOAPMessage request, UserMessage userMessage);
+    void saveUserMessageRawEnvelope(SOAPMessage message, Long messageEntityId);
 
-    void saveResponse(SOAPMessage response, Long userMessageEntityId);
+    void saveSignalMessageRawEnvelope(SOAPMessage message, Long messageEntityId);
 
     /**
      * Retrieves the user message envelope xml

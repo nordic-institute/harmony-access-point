@@ -133,7 +133,7 @@ public class ResponseHandler {
         signalMessage.setUserMessage(message);
         signalMessageDao.create(signalMessage);
 
-        nonRepudiationService.saveResponse(response, signalMessage.getEntityId());
+        nonRepudiationService.saveSignalMessageRawEnvelope(response, signalMessage.getEntityId());
 
         // Builds the signal message log
         // Updating the reference to the signal message

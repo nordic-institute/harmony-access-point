@@ -14,8 +14,8 @@ import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -95,51 +95,61 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
     }
 
     @Override
-    public void saveRequest(SOAPMessage request, UserMessage userMessage) {
+    @Transactional
+    public void saveUserMessageRawEnvelope(SOAPMessage message, Long messageEntityId) {
         if (isNonRepudiationAuditDisabled()) {
             LOG.debug(NON_REPUDIATION_AUDIT_IS_DISABLED_SKIP_SAVING_NON_REPUDIATION_DATA);
             return;
         }
 
+        final String rawXMLMessage = extractRawXMLMessage(message);
+        if (StringUtils.isBlank(rawXMLMessage)) {
+            LOG.warn("Could not save the outgoing raw envelope for message with entity id [{}]: raw envelope is null", messageEntityId);
+            return;
+        }
+        LOG.debug(PERSIST_RAW_XML_ENVELOPE, rawXMLMessage);
+
         try {
-            String rawXMLMessage = soapUtil.getRawXMLMessage(request);
-            LOG.debug(PERSIST_RAW_XML_ENVELOPE, rawXMLMessage);
             UserMessageRaw rawEnvelopeLog = new UserMessageRaw();
-            if (userMessage != null) {
-                rawEnvelopeLog.setUserMessage(userMessageDao.findByReference(userMessage.getEntityId()));
+            if (messageEntityId != null) {
+                rawEnvelopeLog.setUserMessage(userMessageDao.findByReference(messageEntityId));
             }
             rawEnvelopeLog.setRawXML(rawXMLMessage);
             rawEnvelopeLogDao.create(rawEnvelopeLog);
-        } catch (TransformerException e) {
+        } catch (Exception e) {
             LOG.warn("Unable to log the raw message XML due to: ", e);
         }
     }
 
     @Override
-    public void saveResponse(SOAPMessage response, Long signalMessageEntityId) {
+    @Transactional
+    public void saveSignalMessageRawEnvelope(SOAPMessage message, Long messageEntityId) {
         if (isNonRepudiationAuditDisabled()) {
             LOG.debug(NON_REPUDIATION_AUDIT_IS_DISABLED_SKIP_SAVING_NON_REPUDIATION_DATA);
             return;
         }
 
-        String rawXMLMessage = null;
-        try {
-            rawXMLMessage = soapUtil.getRawXMLMessage(response);
-        } catch (TransformerException e) {
-            LOG.warn("Unable to get the raw message XML", e);
-        }
-
+        final String rawXMLMessage = extractRawXMLMessage(message);
         if (StringUtils.isBlank(rawXMLMessage)) {
-            LOG.warn("Could not save the Signal raw envelope for signal message with entity id [{}]: raw envelope is null", signalMessageEntityId);
+            LOG.warn("Could not save the outgoing raw envelope for message with entity id [{}]: raw envelope is null", messageEntityId);
             return;
         }
+        LOG.debug(PERSIST_RAW_XML_ENVELOPE, rawXMLMessage);
 
         try {
-            LOG.debug(PERSIST_RAW_XML_ENVELOPE, rawXMLMessage);
-            signalMessageRawService.saveSignalMessageRawService(rawXMLMessage, signalMessageEntityId);
+            signalMessageRawService.saveSignalMessageRawService(rawXMLMessage, messageEntityId);
         } catch (Exception e) {//a typical error is DataIntegrityViolationException see EDELIVERY-12914
-            LOG.error("Could not persist Signal raw envelope for signal message with id [{}]: [{}]", signalMessageEntityId, rawXMLMessage);
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Error saving the signal raw message with id [" + signalMessageEntityId + "]", e);
+            LOG.error("Could not persist Signal raw envelope for signal message with id [{}]: [{}]", messageEntityId, rawXMLMessage);
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Error saving the signal raw message with id [" + messageEntityId + "]", e);
+        }
+    }
+
+    private String extractRawXMLMessage(SOAPMessage message) {
+        try {
+            return soapUtil.getRawXMLMessage(message);
+        } catch (TransformerException e) {
+            LOG.warn("Unable to get the raw message XML", e);
+            return null;
         }
     }
 

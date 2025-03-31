@@ -49,7 +49,7 @@ public class SaveRawEnvelopeInterceptorTest {
         saveRawEnvelopeInterceptor.handleMessage(message);
 
         new Verifications() {{
-            nonRepudiationService.saveResponse((SOAPMessage) any, userMessageEntityId);
+            nonRepudiationService.saveSignalMessageRawEnvelope((SOAPMessage) any, userMessageEntityId);
         }};
     }
 }

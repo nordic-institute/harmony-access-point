@@ -1,10 +1,13 @@
 package eu.domibus.core.message.nonrepudiation;
 
+import eu.domibus.api.model.MessageType;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.UserMessageContextKeyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.BooleanUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.binding.soap.interceptor.AbstractSoapInterceptor;
 import org.apache.cxf.binding.soap.interceptor.SoapOutInterceptor;
@@ -41,8 +44,7 @@ public class SaveRawEnvelopeInterceptor extends AbstractSoapInterceptor {
 
     @Override
     public void handleMessage(SoapMessage message) throws Fault {
-
-        LOG.debug("Entering save signal envelope method");
+        LOG.debug("Saving raw xml envelope of outgoing message");
 
         final SOAPMessage jaxwsMessage = message.getContent(SOAPMessage.class);
 
@@ -50,14 +52,23 @@ public class SaveRawEnvelopeInterceptor extends AbstractSoapInterceptor {
         String userMessageEntityIdValue = (String) message.getExchange().get(UserMessage.USER_MESSAGE_ID_KEY_CONTEXT_PROPERTY);
         boolean duplicateMessage = BooleanUtils.toBoolean(userMessageContextKeyProvider.getKeyFromTheCurrentMessage(UserMessage.USER_MESSAGE_DUPLICATE_KEY));
 
-        if (userMessageEntityIdValue != null && !duplicateMessage) {
+        if (StringUtils.isBlank(userMessageEntityIdValue) || duplicateMessage) {
+            LOG.debug("Skip saving the outgoing message raw xml envelope");
+            return;
+        }
+
+        try {
             Long userMessageEntityId = Long.valueOf(userMessageEntityIdValue);
-            try {
-                nonRepudiationService.saveResponse(jaxwsMessage, userMessageEntityId);
-                LOG.debug("Saved the signal message envelope for user message id [{}], entity id [{}]", userMessageId, userMessageEntityIdValue);
-            } catch (Exception e) {//saving the signal message raw envelope should not prevent the successful exchange of messages
-                LOG.error("Could not save Signal message raw envelope", e);
+            MessageType messageType = (MessageType) message.getExchange().get(MSHDispatcher.MESSAGE_TYPE_OUT);
+
+            if (messageType == MessageType.USER_MESSAGE) {
+                nonRepudiationService.saveUserMessageRawEnvelope(jaxwsMessage, userMessageEntityId);
+            } else {
+                nonRepudiationService.saveSignalMessageRawEnvelope(jaxwsMessage, userMessageEntityId);
             }
+            LOG.debug("Saved the outgoing message envelope for user message id [{}], entity id [{}]", userMessageId, userMessageEntityIdValue);
+        } catch (Exception e) { //saving the raw envelope should not prevent the successful exchange of messages
+            LOG.error("Could not save outgoing message raw envelope", e);
         }
     }
 
