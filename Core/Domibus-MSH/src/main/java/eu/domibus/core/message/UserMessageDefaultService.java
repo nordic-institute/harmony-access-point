@@ -643,7 +643,6 @@ public class UserMessageDefaultService implements UserMessageService {
             LOG.debug("Could not find message envelopes with id [{}].", messageId);
             return new byte[0];
         }
-        auditService.addMessageEnvelopesDownloadedAudit(messageId, ModificationType.USER_MESSAGE_ENVELOPE_DOWNLOADED);
         try {
             return zipFiles(envelopes);
         } catch (IOException e) {
