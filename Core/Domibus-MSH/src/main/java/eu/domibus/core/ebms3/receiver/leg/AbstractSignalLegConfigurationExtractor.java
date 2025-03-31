@@ -20,7 +20,6 @@ public abstract class AbstractSignalLegConfigurationExtractor extends AbstractLe
     @Override
     public void extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
         message.put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.SIGNAL_MESSAGE);
-        message.put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.USER_MESSAGE);
         process(securityProfile);
     }
 
