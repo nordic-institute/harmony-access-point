@@ -156,7 +156,7 @@ public class AuditServiceImpl implements AuditService {
     /**
      * {@inheritDoc}
      */
-    @Transactional(propagation = Propagation.REQUIRED)
+    @Transactional
     @Override
     public void addMessageDownloadedAudit(final String messageId, MSHRole mshRole) {
         auditDao.saveMessageAudit(
