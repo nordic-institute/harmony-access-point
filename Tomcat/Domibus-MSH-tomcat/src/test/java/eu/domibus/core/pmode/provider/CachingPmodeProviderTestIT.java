@@ -4,6 +4,7 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.property.DomibusProperty;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.Action;
@@ -12,17 +13,23 @@ import eu.domibus.common.model.configuration.Mpc;
 import eu.domibus.common.model.configuration.Service;
 import eu.domibus.core.property.DomibusPropertyResourceHelperImpl;
 import eu.domibus.messaging.XmlProcessingException;
+import eu.domibus.web.rest.PModeResource;
+import eu.domibus.web.rest.ro.ValidationResponseRO;
+import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY;
-
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 
 /**
@@ -42,6 +49,9 @@ public class CachingPmodeProviderTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     DomibusPropertyProvider domibusPropertyProvider;
+
+    @Autowired
+    PModeResource adminGui;
 
     @BeforeEach
     public void setUp() throws Exception {
@@ -187,5 +197,103 @@ public class CachingPmodeProviderTestIT extends AbstractTomcatTestIT {
 
         // THEN
         Assertions.assertEquals(0, maxRetryTimeout);
+    }
+
+
+    @Test
+    public void getRetentionSentSuccessByMpcURI() throws Exception {
+        // GIVEN
+        String pmodeName = "domibus-pmode-retention.xml";
+        String mpcURI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC";
+
+        InputStream is = getClass().getClassLoader().getResourceAsStream("samplePModes/" + pmodeName);
+        MultipartFile pModeContent = new MockMultipartFile("domibus-pmode-retention", pmodeName, "text/xml", IOUtils.toByteArray(is));
+        try {
+            ValidationResponseRO response = adminGui.uploadPMode(pModeContent, "description");
+            assertEquals("PMode file has been successfully uploaded.", response.getMessage());
+        } catch (PModeValidationException ex) {
+            assertEquals(0, ex.getIssues().size());
+
+        }
+        final CachingPModeProvider pmodeProvider = (CachingPModeProvider) pModeProviderFactory.createDomainPModeProvider(domainContextProvider.getCurrentDomain());
+
+        // WHEN
+        int retentionValue = pModeProvider.getRetentionSentSuccessByMpcURI(mpcURI);
+
+        // THEN
+        Assertions.assertEquals(5, retentionValue);
+    }
+
+    @Test
+    public void getRetentionWithoutSentFailureByMpcURI() throws Exception {
+        // GIVEN
+        String pmodeName = "domibus-pmode-retention.xml";
+        String mpcURI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC";
+        InputStream is = getClass().getClassLoader().getResourceAsStream("samplePModes/" + pmodeName);
+        MultipartFile pModeContent = new MockMultipartFile("domibus-pmode-retention", pmodeName, "text/xml", IOUtils.toByteArray(is));
+        try {
+            ValidationResponseRO response = adminGui.uploadPMode(pModeContent, "description");
+            assertEquals("PMode file has been successfully uploaded.", response.getMessage());
+        } catch (PModeValidationException ex) {
+            assertEquals(0, ex.getIssues().size());
+
+        }
+
+        final CachingPModeProvider pmodeProvider = (CachingPModeProvider) pModeProviderFactory.createDomainPModeProvider(domainContextProvider.getCurrentDomain());
+
+        // WHEN
+        int retentionValue = pModeProvider.getRetentionSentFailureByMpcURI(mpcURI);
+
+        // retention_sent_failure is not set in the pmode, so will return retention_sent value
+        Assertions.assertEquals(4, retentionValue);
+    }
+
+    @Test
+    public void getRetentionWithSentFailureByMpcURI() throws Exception {
+        // GIVEN
+        String pmodeName = "domibus-pmode-retention_sent_failure.xml";
+        String mpcURI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC";
+        InputStream is = getClass().getClassLoader().getResourceAsStream("samplePModes/" + pmodeName);
+        MultipartFile pModeContent = new MockMultipartFile("domibus-pmode-retention_sent_failure", pmodeName, "text/xml", IOUtils.toByteArray(is));
+        try {
+            ValidationResponseRO response = adminGui.uploadPMode(pModeContent, "description");
+            assertEquals("PMode file has been successfully uploaded.", response.getMessage());
+        } catch (PModeValidationException ex) {
+            assertEquals(0, ex.getIssues().size());
+
+        }
+
+        final CachingPModeProvider pmodeProvider = (CachingPModeProvider) pModeProviderFactory.createDomainPModeProvider(domainContextProvider.getCurrentDomain());
+
+        // WHEN
+        int retentionValue = pModeProvider.getRetentionSentFailureByMpcURI(mpcURI);
+
+        // retention_sent_failure is  set in the pmode, so will return retention_sent_failure value
+        Assertions.assertEquals(10, retentionValue);
+    }
+
+
+    @Test
+    public void getRetentionSentByMpcURI() throws Exception {
+        // GIVEN
+        String pmodeName = "domibus-pmode-retention.xml";
+        String mpcURI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC";
+        InputStream is = getClass().getClassLoader().getResourceAsStream("samplePModes/" + pmodeName);
+        MultipartFile pModeContent = new MockMultipartFile("domibus-pmode-retention", pmodeName, "text/xml", IOUtils.toByteArray(is));
+        try {
+            ValidationResponseRO response = adminGui.uploadPMode(pModeContent, "description");
+            assertEquals("PMode file has been successfully uploaded.", response.getMessage());
+        } catch (PModeValidationException ex) {
+            assertEquals(0, ex.getIssues().size());
+
+        }
+
+        final CachingPModeProvider pmodeProvider = (CachingPModeProvider) pModeProviderFactory.createDomainPModeProvider(domainContextProvider.getCurrentDomain());
+
+        // WHEN
+        int retentionValue = pModeProvider.getRetentionSentByMpcURI(mpcURI);
+
+        // THEN
+        Assertions.assertEquals(4, retentionValue);
     }
 }
