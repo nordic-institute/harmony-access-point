@@ -30,7 +30,7 @@ import java.util.*;
  */
 @SuppressWarnings({"ResultOfMethodCallIgnored", "DataFlowIssue"})
 @ExtendWith(JMockitExtension.class)
-public class PluginUserEbms3ServiceImplTest {
+public class PluginUserServiceImplTest {
 
     @Tested
     private PluginUserServiceImpl pluginUserService;
@@ -343,7 +343,7 @@ public class PluginUserEbms3ServiceImplTest {
         UserManagementException userManagementException = Assertions.assertThrows(UserManagementException.class,
                 () -> pluginUserService.checkUsers(Collections.singletonList(addedUser), new ArrayList<>()));
 
-        Assertions.assertEquals("[DOM_001]:Plugin User should be alphanumeric with allowed special characters .@_", userManagementException.getMessage());
+        Assertions.assertEquals("[DOM_001]:Plugin User username contains unsupported characters. Allowed characters are: letters (a-z, A-Z), digits (0-9), and the symbols '.', '@', '_' and '-'.", userManagementException.getMessage());
 
     }
 
@@ -356,7 +356,7 @@ public class PluginUserEbms3ServiceImplTest {
 
         UserManagementException userManagementException = Assertions.assertThrows(UserManagementException.class,
                 () -> pluginUserService.checkUsers(Collections.singletonList(addedUser), new ArrayList<>()));
-        Assertions.assertEquals("[DOM_001]:Plugin User Username should be between 4 and 255 characters long.", userManagementException.getMessage());
+        Assertions.assertEquals("[DOM_001]:Plugin User username should be between 4 and 255 characters long.", userManagementException.getMessage());
     }
 
     @Test
