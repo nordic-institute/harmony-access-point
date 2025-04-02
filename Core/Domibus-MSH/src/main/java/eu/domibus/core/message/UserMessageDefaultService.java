@@ -16,6 +16,7 @@ import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.core.audit.AuditService;
+import eu.domibus.core.audit.envers.ModificationType;
 import eu.domibus.core.converter.MessageCoreMapper;
 import eu.domibus.core.jms.DispatchMessageCreator;
 import eu.domibus.core.message.converter.MessageConverterService;
@@ -626,7 +627,6 @@ public class UserMessageDefaultService implements UserMessageService {
     }
 
     @Override
-    @Transactional
     public byte[] getMessageWithAttachmentsAsZip(String messageId, MSHRole mshRole) throws MessageNotFoundException, IOException {
         checkCanGetMessageContent(messageId, mshRole);
         Map<String, InputStream> message = getMessageContentWithAttachments(messageId, mshRole);
@@ -635,7 +635,6 @@ public class UserMessageDefaultService implements UserMessageService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public byte[] getMessageEnvelopesAsZip(String messageId, MSHRole mshRole) {
         Map<String, InputStream> envelopes = nonRepudiationService.getMessageEnvelopes(messageId, mshRole);
         if (envelopes.isEmpty()) {
