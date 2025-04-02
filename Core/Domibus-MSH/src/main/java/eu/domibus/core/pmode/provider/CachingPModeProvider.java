@@ -58,6 +58,8 @@ public abstract class CachingPModeProvider extends PModeProvider {
     private static final String DOES_NOT_MATCH_END_STRING = "] does not match";
     private static final String CURRENTLY_UNAVAILABLE = "currently unavailable";
 
+    private int MAX_RETENTION = -1;
+
     protected Domain domain;
 
     @Autowired
@@ -1086,21 +1088,31 @@ public abstract class CachingPModeProvider extends PModeProvider {
     @Override
     public int getRetentionSentSuccessByMpcURI(final String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
-        int maxRetention = -1;
 
         if (mpc.isPresent()) {
             int retentionSent = mpc.get().getRetentionSent();
             int retentionSentSuccess = mpc.get().getRetentionSentSuccess();
 
-            return getRetentionValue(retentionSent, maxRetention, retentionSentSuccess);
+            return getRetentionValue(retentionSent, MAX_RETENTION, retentionSentSuccess);
 
         }
 
         LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for acknowledged messages.", mpcURI);
 
-        return maxRetention;
+        return MAX_RETENTION;
     }
 
+    /**
+     * Get the correct retention value by checking the 'retention_sent', 'retention_sent_success' or 'retention_sent_failure' values configuration in the PMode.
+     * If no value is configured for any retention attribute, the default value will be -1.
+     * Exclude the 'retention_sent' value, if the 'retention_sent_success' or 'retention_sent_failure' is configuration in the PMode. The deletion of expired ACKNOWLEDGED or SENT_FAILURE messages will be performed based on those values of 'retention_sent_success' or 'retention_sent_failure'.
+     * ex: If retention_sent= 5 and retention_sent_success = 4 are configuration in the PMode, the retention value will be 4.
+     * ex: If retention_sent= 5 and retention_sent_failure = 4 are configuration in the PMode, the retention value will be 4.
+     * ex: If retention_sent= 5 and 'retention_sent_success' , retention_sent_failure  are not configuration in the PMode, the retention value will be 5.
+     * ex: If 'retention_sent', 'retention_sent_success', 'retention_sent_failure'  are not configuration in the PMode, the default retention value will be -1.
+     *
+     * @return Integer retention value
+     */
     private static Integer getRetentionValue(int retentionSent, int maxRetention, int retentionSentSuccessOrFailure) {
         if (retentionSent > maxRetention && retentionSentSuccessOrFailure > maxRetention) {
             LOG.warn("Ignoring the 'retention_sent' value. The 'retention_sent_success' or 'retention_sent_failure' value is present in the pMode, so the retention of 'ACKNOWLEDGED' or 'SEND_FAILURE' messages will be performed based on this value.");
