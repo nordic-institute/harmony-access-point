@@ -98,7 +98,7 @@ public class EArchivingRetentionService {
                     LOG.debug("Clean folder [{}]", folderToClean);
 
                     try {
-                        if (batch.getEArchiveBatchStatus() != EArchiveBatchStatus.DELETED) {
+                        if (batch.getEArchiveBatchStatus() == null) {
                             LOG.debug("Deleting eArchive files from disk [{}]", folderToClean);
                             FileUtils.deleteDirectory(folderToClean.toFile());
                         }

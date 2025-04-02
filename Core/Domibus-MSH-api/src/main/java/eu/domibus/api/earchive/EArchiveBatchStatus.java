@@ -39,5 +39,6 @@ public enum EArchiveBatchStatus {
      *
      * Deletes only filesystem data!
      */
-    DELETED,
+    @Deprecated(since = "5.2")
+    DELETED
 }

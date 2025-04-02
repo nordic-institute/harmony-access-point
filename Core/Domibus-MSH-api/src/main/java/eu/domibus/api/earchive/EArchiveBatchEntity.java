@@ -17,6 +17,7 @@ import java.util.List;
 @NamedQuery(name = "EArchiveBatchEntity.findByEntityId", query = "FROM EArchiveBatchEntity batch where batch.entityId = :BATCH_ENTITY_ID")
 @NamedQuery(name = "EArchiveBatchEntity.findByBatchId", query = "FROM EArchiveBatchEntity batch where batch.batchId = :BATCH_ID")
 @NamedQuery(name = "EArchiveBatchEntity.findByStatus", query = "FROM EArchiveBatchEntity b where b.eArchiveBatchStatus in :STATUSES order by b.entityId asc")
+@NamedQuery(name = "EArchiveBatchEntity.findByStatusOrDeleted", query = "FROM EArchiveBatchEntity b where b.deletionTime is not null or b.eArchiveBatchStatus in :STATUSES order by b.entityId asc")
 @NamedQuery(name = "EArchiveBatchEntity.updateStatusByDate", query = "UPDATE EArchiveBatchEntity b set b.eArchiveBatchStatus=:NEW_STATUS where b.eArchiveBatchStatus in :STATUSES and b.dateRequested < :LIMIT_DATE")
 public class EArchiveBatchEntity extends AbstractBaseEntity {
 
@@ -61,6 +62,10 @@ public class EArchiveBatchEntity extends AbstractBaseEntity {
 
     @Column(name = "MANIFEST_CHECK_SUM")
     protected String manifestChecksum;
+
+    @Column(name = "DELETION_TIME")
+    @Temporal(TemporalType.TIMESTAMP)
+    protected Date deletionTime;
 
     @Transient
     private List<EArchiveBatchUserMessage> eArchiveBatchUserMessages;
@@ -177,6 +182,15 @@ public class EArchiveBatchEntity extends AbstractBaseEntity {
         this.manifestChecksum = manifestChecksum;
     }
 
+    public Date getDeletionTime() {
+        return deletionTime;
+    }
+
+    public EArchiveBatchEntity setDeletionTime(Date deletionTime) {
+        this.deletionTime = deletionTime;
+        return this;
+    }
+
     @Override
     public String toString() {
         return "EArchiveBatchEntity{" +
@@ -193,6 +207,7 @@ public class EArchiveBatchEntity extends AbstractBaseEntity {
                 ", description='" + message + '\'' +
                 ", storageLocation='" + storageLocation + '\'' +
                 ", manifestChecksum='" + manifestChecksum + '\'' +
+                ", deletionTime=" + deletionTime +
                 '}';
     }
 

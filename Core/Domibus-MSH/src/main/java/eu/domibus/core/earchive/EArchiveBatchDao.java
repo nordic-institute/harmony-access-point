@@ -1,12 +1,13 @@
 package eu.domibus.core.earchive;
 
 import eu.domibus.api.earchive.*;
-import eu.domibus.api.model.AbstractBaseEntity;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.MessageStatusEntity;
 import eu.domibus.core.dao.BasicDao;
 import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.util.QueryUtil;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,7 +17,6 @@ import javax.persistence.criteria.*;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static java.util.Collections.singletonList;
 import static org.apache.commons.collections4.CollectionUtils.isEmpty;
@@ -27,6 +27,8 @@ import static org.apache.commons.collections4.CollectionUtils.isEmpty;
  */
 @Repository
 public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveBatchDao.class);
 
     private final QueryUtil queryUtil;
 
@@ -60,7 +62,12 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
 
     @Transactional
     public EArchiveBatchEntity setStatus(EArchiveBatchEntity eArchiveBatchByBatchId, EArchiveBatchStatus status, String message, String code) {
-        eArchiveBatchByBatchId.setEArchiveBatchStatus(status);
+        if (status == EArchiveBatchStatus.DELETED && eArchiveBatchByBatchId.getDeletionTime() == null) {
+            eArchiveBatchByBatchId.setDeletionTime(new Date());
+        }
+        if (status != EArchiveBatchStatus.DELETED) {
+            eArchiveBatchByBatchId.setEArchiveBatchStatus(status);
+        }
         eArchiveBatchByBatchId.setMessage(message);
         eArchiveBatchByBatchId.setDomibusCode(code);
         return merge(eArchiveBatchByBatchId);
@@ -77,7 +84,15 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
 
     @Transactional
     public List<EArchiveBatchEntity> findBatchesByStatus(List<EArchiveBatchStatus> statuses, Integer pageSize) {
-        TypedQuery<EArchiveBatchEntity> query = this.em.createNamedQuery("EArchiveBatchEntity.findByStatus", EArchiveBatchEntity.class);
+        TypedQuery<EArchiveBatchEntity> query;
+        if (statuses.contains(EArchiveBatchStatus.DELETED)) {
+            statuses.remove(EArchiveBatchStatus.DELETED);
+            query = em.createNamedQuery("EArchiveBatchEntity.findByStatusOrDeleted", EArchiveBatchEntity.class);;
+            LOG.debug("Searching eArchive batches that were deleted or that have one of the statuses [{}]", statuses);
+        } else {
+            query = em.createNamedQuery("EArchiveBatchEntity.findByStatus", EArchiveBatchEntity.class);
+            LOG.debug("Searching eArchive batches that have one of the statuses [{}]", statuses);
+        }
         query.setParameter("STATUSES", statuses);
         queryUtil.setPaginationParametersToQuery(query, 0, pageSize);
         return query.getResultList();

@@ -13,6 +13,8 @@ public class BatchStatusDTO {
     protected ExportedBatchStatusType status;
     protected String message;
 
+    protected Date deletionTime;
+
     public String getBatchId() {
         return batchId;
     }
@@ -43,5 +45,14 @@ public class BatchStatusDTO {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public Date getDeletionTime() {
+        return deletionTime;
+    }
+
+    public BatchStatusDTO setDeletionTime(Date deletionTime) {
+        this.deletionTime = deletionTime;
+        return this;
     }
 }
