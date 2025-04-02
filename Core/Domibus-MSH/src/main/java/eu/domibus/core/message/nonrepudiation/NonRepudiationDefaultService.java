@@ -154,7 +154,7 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public String getUserMessageEnvelope(String messageId, MSHRole mshRole) {
         UserMessage userMessage = getUserMessageById(messageId, mshRole);
 
@@ -170,7 +170,7 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public String getSignalMessageEnvelope(String userMessageId, MSHRole mshRole) {
         RawEnvelopeDto rawEnvelopeDto = signalMessageRawEnvelopeDao.findSignalMessageByUserMessageId(userMessageId, mshRole);
         if (rawEnvelopeDto == null) {
@@ -187,7 +187,7 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public Map<String, InputStream> getMessageEnvelopes(String messageId, MSHRole mshRole) {
         Map<String, InputStream> result = new HashMap<>();
 
