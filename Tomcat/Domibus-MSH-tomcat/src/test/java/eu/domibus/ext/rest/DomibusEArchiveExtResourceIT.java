@@ -1,5 +1,6 @@
 package eu.domibus.ext.rest;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.EArchiveBatchEntity;
 import eu.domibus.api.earchive.EArchiveBatchStatus;
@@ -342,8 +343,8 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
         // then
         String content = result.getResponse().getContentAsString();
         assertThat("The response should contain the batch id", content, containsString(batch1.getBatchId()));
-        assertThat("The response should not contain the status DELETED", content, not(containsString("DELETED")));
-        assertThat("The response should not contain the status DELETED", content, containsString("DELETED"));
+        assertThat("The response should contain the status ARCHIVED", content, containsString("ARCHIVED"));
+        assertTrue(content.matches(".*\"dateDeleted\":\"[^\"]+\".*"), "The response should contain a not empty dateDeleted");
         EArchiveBatchEntity eArchiveBatchByBatchId = eArchiveBatchDao.findEArchiveBatchByBatchId(batch1.getBatchId());
 
         eArchiveListener.onMessage(getActiveMQTextMessage("default", eArchiveBatchByBatchId.getEntityId() + "", eArchiveBatchByBatchId.getBatchId(), "ARCHIVED"));
