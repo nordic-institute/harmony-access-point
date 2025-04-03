@@ -17,7 +17,7 @@ import java.util.List;
 @NamedQuery(name = "EArchiveBatchEntity.findByEntityId", query = "FROM EArchiveBatchEntity batch where batch.entityId = :BATCH_ENTITY_ID")
 @NamedQuery(name = "EArchiveBatchEntity.findByBatchId", query = "FROM EArchiveBatchEntity batch where batch.batchId = :BATCH_ID")
 @NamedQuery(name = "EArchiveBatchEntity.findByStatus", query = "FROM EArchiveBatchEntity b where b.eArchiveBatchStatus in :STATUSES order by b.entityId asc")
-@NamedQuery(name = "EArchiveBatchEntity.findByStatusOrDeleted", query = "FROM EArchiveBatchEntity b where b.deletionTime is not null or b.eArchiveBatchStatus in :STATUSES order by b.entityId asc")
+@NamedQuery(name = "EArchiveBatchEntity.findByStatusOrDeleted", query = "FROM EArchiveBatchEntity b where b.dateDeleted is not null or b.eArchiveBatchStatus in :STATUSES order by b.entityId asc")
 @NamedQuery(name = "EArchiveBatchEntity.updateStatusByDate", query = "UPDATE EArchiveBatchEntity b set b.eArchiveBatchStatus=:NEW_STATUS where b.eArchiveBatchStatus in :STATUSES and b.dateRequested < :LIMIT_DATE")
 public class EArchiveBatchEntity extends AbstractBaseEntity {
 
@@ -63,9 +63,9 @@ public class EArchiveBatchEntity extends AbstractBaseEntity {
     @Column(name = "MANIFEST_CHECK_SUM")
     protected String manifestChecksum;
 
-    @Column(name = "DELETION_TIME")
+    @Column(name = "DATE_DELETED")
     @Temporal(TemporalType.TIMESTAMP)
-    protected Date deletionTime;
+    protected Date dateDeleted;
 
     @Transient
     private List<EArchiveBatchUserMessage> eArchiveBatchUserMessages;
@@ -182,12 +182,12 @@ public class EArchiveBatchEntity extends AbstractBaseEntity {
         this.manifestChecksum = manifestChecksum;
     }
 
-    public Date getDeletionTime() {
-        return deletionTime;
+    public Date getDateDeleted() {
+        return dateDeleted;
     }
 
-    public EArchiveBatchEntity setDeletionTime(Date deletionTime) {
-        this.deletionTime = deletionTime;
+    public EArchiveBatchEntity setDateDeleted(Date dateDeleted) {
+        this.dateDeleted = dateDeleted;
         return this;
     }
 
@@ -207,7 +207,7 @@ public class EArchiveBatchEntity extends AbstractBaseEntity {
                 ", description='" + message + '\'' +
                 ", storageLocation='" + storageLocation + '\'' +
                 ", manifestChecksum='" + manifestChecksum + '\'' +
-                ", deletionTime=" + deletionTime +
+                ", dateDeleted=" + dateDeleted +
                 '}';
     }
 
@@ -233,6 +233,7 @@ public class EArchiveBatchEntity extends AbstractBaseEntity {
                 .append(manifestChecksum, that.manifestChecksum)
                 .append(reExported, that.reExported)
                 .append(originalBatchId, that.originalBatchId)
+                .append(dateDeleted, that.dateDeleted)
                 .isEquals();
     }
 

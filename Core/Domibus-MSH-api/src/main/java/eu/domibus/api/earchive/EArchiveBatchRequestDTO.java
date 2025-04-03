@@ -31,7 +31,7 @@ public class EArchiveBatchRequestDTO {
     String manifestChecksum;
 
     List<String> messages;
-    private Date deletionTime;
+    private Date dateDeleted;
 
     public EArchiveBatchRequestDTO() {
     }
@@ -151,12 +151,12 @@ public class EArchiveBatchRequestDTO {
         this.messages = messages;
     }
 
-    public void setDeletionTime(Date deletionTime) {
-        this.deletionTime = deletionTime;
+    public void setDateDeleted(Date dateDeleted) {
+        this.dateDeleted = dateDeleted;
     }
 
-    public Date getDeletionTime() {
-        return deletionTime;
+    public Date getDateDeleted() {
+        return dateDeleted;
     }
 
     @Override
@@ -171,7 +171,7 @@ public class EArchiveBatchRequestDTO {
                 ", timestamp='" + timestamp + '\'' +
                 ", messageStartDate='" + messageStartId + '\'' +
                 ", messageEndDate='" + messageEndId + '\'' +
-                ", deletionTime='" + deletionTime + '\'' +
+                ", dateDeleted='" + dateDeleted + '\'' +
                 ", manifestChecksum='" + manifestChecksum + '\'' +
                 ", messages=" + messages +
                 '}';
