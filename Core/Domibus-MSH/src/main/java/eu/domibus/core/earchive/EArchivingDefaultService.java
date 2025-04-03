@@ -322,7 +322,7 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
         LOG.debug("Update messages archived date for batch [{}]", eArchiveBatchByBatchId.getBatchId());
         userMessageLogDefaultService.updateUserMessagesArchived(eArchiveBatchUtil.getEntityIds(userMessageDtos));
         if (eArchiveBatchByBatchId.getEArchiveBatchStatus() != ARCHIVED &&
-                eArchiveBatchByBatchId.getDeletionTime() != null) {  // batch was already deleted from file system
+                eArchiveBatchByBatchId.getDeletionTime() == null) {  // batch was already deleted from file system
             LOG.debug("Set batch status ARCHIVED, for batch [{}], previous status [{}]", eArchiveBatchByBatchId.getBatchId(), eArchiveBatchByBatchId.getEArchiveBatchStatus());
             setStatus(eArchiveBatchByBatchId, ARCHIVED); // status has to be set, useful for replacing DELETED  status with a date
         }
