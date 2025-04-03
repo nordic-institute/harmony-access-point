@@ -73,18 +73,21 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
         final MessageExchangeConfiguration exchangeConfig = StringUtils.isBlank(pModeKey) ? null : MessageExchangeConfiguration.fromPmodeKey(pModeKey);
         final SecurityProfileConfiguration securityProfileConfiguration = (SecurityProfileConfiguration) message.getContextualProperty(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
         message.getExchange().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
+        LOG.debug("Setting the security profile configuration [{}] on message", securityProfileConfiguration);
 
         setSecurityPropertiesOnMessage(message, securityProfileConfiguration, exchangeConfig);
     }
 
     protected void setSecurityPropertiesOnMessage(SoapMessage message, SecurityProfileConfiguration securityProfileConfiguration, MessageExchangeConfiguration exchangeConfig) {
         final Map<String, Object> securityConfigurationAsMap = securityProfileHelper.getOutgoingSecurityConfigurationAsMap(securityProfileConfiguration);
-        LOG.debug("Using the security profile configuration [{}]", securityConfigurationAsMap);
+        LOG.debug("Using the outgoing security configuration map [{}]", securityConfigurationAsMap);
         for (Map.Entry<String, Object> entry : securityConfigurationAsMap.entrySet()) {
             message.put(entry.getKey(), entry.getValue());
         }
 
-        LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_OUTGOING_USE, securityProfileConfiguration);
+        LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_OUTGOING_USE, securityProfileConfiguration.getSignatureOutSignatureAlgorithm());
+
+        LOG.info("Security profile configuration details are: isLegacyConfiguration [{}], signaturePrivateKeyAlias [{}], encryptionPrivateKeyAlias [{}] securityProfileCode [{}] usePkiPath [{}] signatureOutKeyIdentifier [{}].", securityProfileConfiguration.isLegacyConfiguration(), securityProfileConfiguration.getSignaturePrivateKeyAlias(), securityProfileConfiguration.getEncryptionPrivateKeyAlias(), securityProfileConfiguration.getSecurityProfile().getCode(), securityProfileConfiguration.isUsePkiPath(), securityProfileConfiguration.getSignatureOutKeyIdentifier());
 
         if (securityProfileConfiguration.isEncryptionEnabled()) {
             message.put(SecurityConstants.USE_ATTACHMENT_ENCRYPTION_CONTENT_ONLY_TRANSFORM, true);
