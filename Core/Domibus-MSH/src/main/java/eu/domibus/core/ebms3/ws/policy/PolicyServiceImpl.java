@@ -43,7 +43,7 @@ public class PolicyServiceImpl implements PolicyService {
     @Override
     public boolean isNoEncryptionPolicy(SecurityProfileConfiguration securityProfileConfiguration) {
         if (!securityProfileConfiguration.isEncryptionEnabled()) {
-            LOG.securityWarn(DomibusMessageCode.SEC_NO_SECURITY_POLICY_USED, "Encryption is not enabled");
+            LOG.securityDebug(DomibusMessageCode.SEC_NO_SECURITY_POLICY_USED, "Encryption is not enabled");
             return true;
         }
         return false;
