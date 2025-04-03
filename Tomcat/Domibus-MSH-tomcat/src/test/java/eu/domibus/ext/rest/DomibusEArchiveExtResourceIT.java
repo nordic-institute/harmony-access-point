@@ -26,6 +26,7 @@ import org.apache.activemq.command.ActiveMQTextMessage;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.hamcrest.CoreMatchers;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +53,7 @@ import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
@@ -339,7 +341,9 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertTrue(StringUtils.contains(content, batch1.getBatchId()) && StringUtils.contains(content, "DELETED"));
+        assertThat("The response should contain the batch id", content, containsString(batch1.getBatchId()));
+        assertThat("The response should not contain the status DELETED", content, not(containsString("DELETED")));
+        assertThat("The response should not contain the status DELETED", content, containsString("DELETED"));
         EArchiveBatchEntity eArchiveBatchByBatchId = eArchiveBatchDao.findEArchiveBatchByBatchId(batch1.getBatchId());
 
         eArchiveListener.onMessage(getActiveMQTextMessage("default", eArchiveBatchByBatchId.getEntityId() + "", eArchiveBatchByBatchId.getBatchId(), "ARCHIVED"));
