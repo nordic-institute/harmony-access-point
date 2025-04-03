@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+import static eu.domibus.api.earchive.EArchiveBatchStatus.DELETED;
 import static java.util.Collections.singletonList;
 import static org.apache.commons.collections4.CollectionUtils.isEmpty;
 
@@ -62,10 +63,10 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
 
     @Transactional
     public EArchiveBatchEntity setStatus(EArchiveBatchEntity eArchiveBatchByBatchId, EArchiveBatchStatus status, String message, String code) {
-        if (status == EArchiveBatchStatus.DELETED && eArchiveBatchByBatchId.getDeletionTime() == null) {
+        if (status == DELETED && eArchiveBatchByBatchId.getDeletionTime() == null) {
             eArchiveBatchByBatchId.setDeletionTime(new Date());
         }
-        if (status != EArchiveBatchStatus.DELETED) {
+        if (status != DELETED) {
             eArchiveBatchByBatchId.setEArchiveBatchStatus(status);
         }
         eArchiveBatchByBatchId.setMessage(message);
@@ -85,8 +86,8 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
     @Transactional
     public List<EArchiveBatchEntity> findBatchesByStatus(List<EArchiveBatchStatus> statuses, Integer pageSize) {
         TypedQuery<EArchiveBatchEntity> query;
-        if (statuses.contains(EArchiveBatchStatus.DELETED)) {
-            statuses.remove(EArchiveBatchStatus.DELETED);
+        if (statuses.contains(DELETED)) {
+            statuses.remove(DELETED);
             query = em.createNamedQuery("EArchiveBatchEntity.findByStatusOrDeleted", EArchiveBatchEntity.class);;
             LOG.debug("Searching eArchive batches that were deleted or that have one of the statuses [{}]", statuses);
         } else {
@@ -169,9 +170,16 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
         }
 
         // filter by batch status list.
-        if (filter.getStatusList() != null && !filter.getStatusList().isEmpty()) {
+        List<EArchiveBatchStatus> statusList = filter.getStatusList();
+        if (statusList != null && !statusList.isEmpty()) {
+            boolean searchForDeletedStatus = statusList.remove(DELETED);
             Expression<EArchiveBatchStatus> statusExpression = eArchiveBatchRoot.get(EArchiveBatchEntity_.eArchiveBatchStatus);
-            predicates.add(statusExpression.in(filter.getStatusList()));
+            if (searchForDeletedStatus) {
+                Path<Date> deletionTimeExpression = eArchiveBatchRoot.get(EArchiveBatchEntity_.deletionTime);
+                predicates.add(builder.or(statusExpression.in(statusList), deletionTimeExpression.isNotNull()));
+            } else {
+                predicates.add(statusExpression.in(statusList));
+            }
         }
 
         // by default (null) or if values is false return all batches which do not have exported set to true

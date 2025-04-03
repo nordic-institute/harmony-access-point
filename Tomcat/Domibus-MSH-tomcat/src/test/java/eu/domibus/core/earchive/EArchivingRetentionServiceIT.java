@@ -41,6 +41,7 @@ import java.util.*;
 import static eu.domibus.api.earchive.EArchiveBatchStatus.DELETED;
 import static eu.domibus.api.earchive.EArchiveBatchStatus.EXPIRED;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
 
 /**
