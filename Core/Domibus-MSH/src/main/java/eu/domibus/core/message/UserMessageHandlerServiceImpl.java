@@ -348,7 +348,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         if (StringUtils.isNotBlank(userMessage.getMessageId())) {
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, userMessage.getMessageId());
         }
-        LOG.info("Persisting received message");
+        LOG.info("Persisting received message with processing type [{}]", processingType);
 
         compressionService.handleDecompression(userMessage, partInfoList, legConfiguration);
 

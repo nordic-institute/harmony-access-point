@@ -2,6 +2,7 @@ package eu.domibus.core.message.nonrepudiation;
 
 import eu.domibus.api.model.MessageType;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.UserMessageContextKeyProvider;
 import eu.domibus.logging.DomibusLogger;
@@ -17,6 +18,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.xml.soap.SOAPMessage;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_NONREPUDIATION_AUDIT_ACTIVE;
 
 /**
  * Interceptor to save the raw xml envelope of a signal message.
@@ -37,6 +40,9 @@ public class SaveRawEnvelopeInterceptor extends AbstractSoapInterceptor {
     @Autowired
     protected UserMessageContextKeyProvider userMessageContextKeyProvider;
 
+    @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
     public SaveRawEnvelopeInterceptor() {
         super(Phase.WRITE_ENDING);
         addAfter(SoapOutInterceptor.SoapOutEndingInterceptor.class.getName());
@@ -44,6 +50,11 @@ public class SaveRawEnvelopeInterceptor extends AbstractSoapInterceptor {
 
     @Override
     public void handleMessage(SoapMessage message) throws Fault {
+        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_NONREPUDIATION_AUDIT_ACTIVE)) {
+            LOG.debug("Skip saving the outgoing message raw xml envelope: {} is not set", DOMIBUS_NONREPUDIATION_AUDIT_ACTIVE);
+            return;
+        }
+
         LOG.debug("Saving raw xml envelope of outgoing message");
 
         final SOAPMessage jaxwsMessage = message.getContent(SOAPMessage.class);
@@ -66,9 +77,9 @@ public class SaveRawEnvelopeInterceptor extends AbstractSoapInterceptor {
             } else {
                 nonRepudiationService.saveSignalMessageRawEnvelope(jaxwsMessage, userMessageEntityId);
             }
-            LOG.debug("Saved the outgoing message envelope for user message id [{}], entity id [{}]", userMessageId, userMessageEntityIdValue);
+            LOG.debug("Saved the outgoing message envelope for user message id [{}], entity id [{}]", userMessageId, userMessageEntityId);
         } catch (Exception e) { //saving the raw envelope should not prevent the successful exchange of messages
-            LOG.error("Could not save outgoing message raw envelope", e);
+            LOG.error("Could not save outgoing message raw envelope for message entity id [{}]", userMessageEntityIdValue, e);
         }
     }
 
