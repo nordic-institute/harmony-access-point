@@ -3,7 +3,6 @@ package eu.domibus.core.ebms3.sender;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
-import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeService;
@@ -16,10 +15,11 @@ import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.error.ErrorLogService;
-import eu.domibus.core.message.*;
-import eu.domibus.core.message.dictionary.MshRoleDao;
-import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.message.MessageExchangeService;
+import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
+import eu.domibus.core.message.reliability.ReliabilityDTO;
 import eu.domibus.core.message.reliability.ReliabilityService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
@@ -191,10 +191,10 @@ public class AbstractUserMessageSenderTest {
 //            Assertions.assertEquals(legConfiguration.getName(), legConfigurationActual.getName());
             Assertions.assertEquals(senderName, senderPartyNameActual);
 
-            ReliabilityChecker.CheckResult checkResultActual;
+            ReliabilityDTO checkResultActual;
 
-            reliabilityService.handleReliability(userMessage, userMessageLog, checkResultActual = withCapture(), null, response, responseResult, legConfiguration, null);
-            Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual);
+            reliabilityService.handleReliability(checkResultActual = withCapture());
+            Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual.getReliabilityCheck());
 
         }};
     }
@@ -244,10 +244,10 @@ public class AbstractUserMessageSenderTest {
         abstractUserMessageSender.sendMessage(userMessage, userMessageLog);
 
         new FullVerifications(abstractUserMessageSender) {{
-            ReliabilityChecker.CheckResult checkResultActual;
-            reliabilityService.handleReliability(userMessage, userMessageLog, checkResultActual = withCapture(), null, null, null, legConfiguration, null);
+            ReliabilityDTO checkResultActual;
+            reliabilityService.handleReliability(checkResultActual = withCapture());
             errorLogService.createErrorLog(messageId, ErrorCode.EBMS_0004, chainCertificateInvalidException.getMessage(), MSHRole.SENDING, userMessage);
-            Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual);
+            Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual.getReliabilityCheck());
 
         }};
     }
@@ -351,9 +351,9 @@ public class AbstractUserMessageSenderTest {
         abstractUserMessageSender.sendMessage(userMessage, userMessageLog);
 
         new Verifications() {{
-            ReliabilityChecker.CheckResult checkResultActual;
-            reliabilityService.handleReliability(userMessage, userMessageLog, checkResultActual = withCapture(), null, null, null, legConfiguration, null);
-            Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual);
+            ReliabilityDTO checkResultActual;
+            reliabilityService.handleReliability(checkResultActual = withCapture());
+            Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual.getReliabilityCheck());
         }};
     }
 }

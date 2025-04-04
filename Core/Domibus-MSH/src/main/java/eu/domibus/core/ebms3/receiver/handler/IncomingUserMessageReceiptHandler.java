@@ -170,7 +170,7 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
                         .legConfiguration(legConfiguration);
 
                 reliabilityService.handleReliability(reliabilityDTOBuilder.build());
-                if (ReliabilityChecker.CheckResult.OK == reliabilityCheckSuccessful) {
+                if (ReliabilityChecker.CheckResult.OK == reliabilityCheckResult) {
                     final boolean isTestMessage = sentUserMessage.isTestMessage();
                     LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_RECEIPT_RECEIVED_SUCCESS, ProcessingType.PUSH);
                     LOG.businessInfo(isTestMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_SEND_SUCCESS : DomibusMessageCode.BUS_MESSAGE_SEND_SUCCESS,

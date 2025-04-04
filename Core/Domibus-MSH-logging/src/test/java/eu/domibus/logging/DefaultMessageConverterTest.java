@@ -1,8 +1,8 @@
 package eu.domibus.logging;
 
 import eu.domibus.logging.api.MessageCode;
-import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -17,7 +17,7 @@ public class DefaultMessageConverterTest {
 
     private DefaultMessageConverter defaultMessageConverter;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         defaultMessageConverter = new DefaultMessageConverter();
     }

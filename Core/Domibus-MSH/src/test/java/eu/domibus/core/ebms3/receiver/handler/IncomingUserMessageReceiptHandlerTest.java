@@ -15,12 +15,12 @@ import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.IncomingPullReceiptHandler;
+import eu.domibus.core.message.pull.MessagingLock;
+import eu.domibus.core.message.pull.PullRequestResult;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityDTO;
 import eu.domibus.core.message.reliability.ReliabilityService;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.core.util.MessageUtil;
-import eu.domibus.core.util.SoapUtil;
 import eu.domibus.test.common.UserMessageSampleUtil;
 import mockit.Expectations;
 import mockit.FullVerifications;
@@ -67,12 +67,10 @@ public class IncomingUserMessageReceiptHandlerTest {
     @Test
     public void testHandleUserMessageReceipt_HappyFlow(@Injectable final SOAPMessage request,
                                                       @Injectable final SignalMessage signalMessage,
-                                                      @Injectable final MessageExchangeConfiguration messageConfiguration,
                                                       @Injectable final PullRequestResult pullRequestResult,
                                                       @Injectable final MessagingLock messagingLock,
                                                       @Injectable final SOAPMessage soapMessage,
                                                       @Injectable final Reliability reliability,
-                                                      @Injectable final LegConfiguration legConfiguration,
                                                       @Injectable ResponseResult responseResult) throws EbMS3Exception {
         final String messageId = "12345";
         final String pModeKey = "pmodeKey";
@@ -126,12 +124,10 @@ public class IncomingUserMessageReceiptHandlerTest {
     @Test
     public void testHandleUserMessageReceipt_Exception(@Injectable final SOAPMessage request,
                                                       @Injectable final SignalMessage signalMessage,
-                                                      @Injectable final MessageExchangeConfiguration messageConfiguration,
                                                       @Injectable final PullRequestResult pullRequestResult,
                                                       @Injectable final MessagingLock messagingLock,
                                                       @Injectable final SOAPMessage soapMessage,
                                                       @Injectable final Reliability reliability,
-                                                      @Injectable final LegConfiguration legConfiguration,
                                                       @Injectable ResponseResult responseResult) throws EbMS3Exception {
         final String messageId = "12345";
         final String pModeKey = "pmodeKey";

@@ -13,7 +13,6 @@ import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.message.MessageExchangeConfiguration;
@@ -98,14 +97,13 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
         if (userMessage.isTestMessage()) {
-            String finalPmodeKey = pmodeKey;
             try {
                 return metricRegistry.timer(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "timer")).time(() -> {
                     com.codahale.metrics.Counter testMessageCounter = null;
                     try {
                         testMessageCounter = metricRegistry.counter(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "counter"));
                         testMessageCounter.inc();
-                        return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, exchangeConfig, userMessage, true);
+                        return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, exchangeConfig, userMessage);
                     } finally {
                         Optional.ofNullable(testMessageCounter).ifPresent(com.codahale.metrics.Counter::dec);
                     }
@@ -127,7 +125,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
 
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         try {
-            responseMessage = processMessage(securityProfile, exchangeConfig, ProcessingType.PUSH, legConfiguration, pmodeKey, request, ebms3Messaging, testMessage);
+            responseMessage = processMessage(securityProfile, exchangeConfig, ProcessingType.PUSH, request, ebms3Messaging);
 
             boolean testMessage = userMessage.isTestMessage();
             LOG.businessInfo(testMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED, ProcessingType.PUSH, ebms3Messaging.getUserMessage().getFromFirstPartyId(), ebms3Messaging.getUserMessage().getToFirstPartyId());
