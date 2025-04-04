@@ -11,8 +11,6 @@ import org.springframework.stereotype.Service;
 /**
  * @author Arun Raj
  * @since 3.3
- * <p>
- * JIRA: EDELIVERY-6671 showed the {@link PolicyServiceImpl} has a runtime dependency to the bean algorithmSuiteLoader
  */
 @Service
 public class PolicyServiceImpl implements PolicyService {
