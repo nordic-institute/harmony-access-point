@@ -54,6 +54,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
+import static eu.domibus.api.model.ProcessingType.PUSH;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ATTACHMENT_TEMP_STORAGE_LOCATION;
 import static eu.domibus.core.message.splitandjoin.SplitAndJoinDefaultService.ERROR_GENERATING_THE_SIGNAL_SOAPMESSAGE_FOR_SOURCE_MESSAGE;
 import static org.junit.jupiter.api.Assertions.*;
@@ -463,7 +464,7 @@ public class SplitAndJoinDefaultServiceTest {
         splitAndJoinDefaultService.setUserMessageFragmentAsFailed(messageId);
 
         new Verifications() {{
-            updateRetryLoggingService.messageFailed(userMessage, messageLog);
+            updateRetryLoggingService.messageFailed(userMessage, messageLog, PUSH);
             times = 0;
         }};
     }
@@ -483,7 +484,7 @@ public class SplitAndJoinDefaultServiceTest {
         splitAndJoinDefaultService.setUserMessageFragmentAsFailed(messageId);
 
         new Verifications() {{
-            updateRetryLoggingService.messageFailed(userMessage, messageLog);
+            updateRetryLoggingService.messageFailed(userMessage, messageLog, PUSH);
             times = 1;
         }};
     }
@@ -503,7 +504,7 @@ public class SplitAndJoinDefaultServiceTest {
         splitAndJoinDefaultService.setUserMessageFragmentAsFailed(messageId);
 
         new Verifications() {{
-            updateRetryLoggingService.messageFailed(userMessage, messageLog);
+            updateRetryLoggingService.messageFailed(userMessage, messageLog, PUSH);
             times = 0;
 
         }};

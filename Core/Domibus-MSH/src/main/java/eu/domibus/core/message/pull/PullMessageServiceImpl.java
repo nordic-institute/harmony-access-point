@@ -42,6 +42,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_DYNAMIC_INITIATOR;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_MULTIPLE_LEGS;
 import static eu.domibus.core.message.pull.PullContext.PMODE_KEY;
 import static eu.domibus.core.message.pull.PullContext.PULL_REQUEST_ID;
 import static eu.domibus.jms.spi.InternalJMSConstants.PULL_MESSAGE_QUEUE;
@@ -182,6 +184,7 @@ public class PullMessageServiceImpl implements PullMessageService {
                 }
                 backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog, legConfiguration.isAsyncNotification());
                 LOG.businessInfo(userMessage.isTestMessage() ? DomibusMessageCode.BUS_TEST_MESSAGE_SEND_SUCCESS : DomibusMessageCode.BUS_MESSAGE_SEND_SUCCESS,
+                        ProcessingType.PULL,
                         userMessage.getPartyInfo().getFromParty(), userMessage.getPartyInfo().getToParty());
                 messageRetentionService.deletePayloadOnSendSuccess(userMessage, userMessageLog);
 
@@ -308,7 +311,7 @@ public class PullMessageServiceImpl implements PullMessageService {
         lock.setSendAttempts(userMessageLog.getSendAttempts());
         reprogrammableService.setRescheduleInfo(lock, userMessageLog.getNextAttempt());
         messagingLockDao.save(lock);
- 
+
         backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT, new Timestamp(System.currentTimeMillis()), legConfiguration.isAsyncNotification());
         userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(MessageStatus.WAITING_FOR_RECEIPT));
         userMessageLogService.update(userMessageLog);

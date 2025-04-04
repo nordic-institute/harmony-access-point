@@ -134,6 +134,7 @@ class IncomingUserMessageHandlerTest {
 
             userMessageHandlerService.handleNewUserMessage(withEqual(exchangeConfig), withEqual(ProcessingType.PUSH), withEqual(soapRequestMessage), withEqual(userMessage), null, null);
             result = soapResponseMessage;
+
         }};
 
         incomingUserMessageHandler.processMessage(soapRequestMessage, messaging);

@@ -23,11 +23,9 @@ import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
 import java.io.IOException;
-import java.time.ZonedDateTime;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
-
-import static eu.domibus.api.util.DateUtil.DEFAULT_FORMATTER;
-import static eu.domibus.logging.DomibusMessageCode.BUS_MSG_RECEIVED;
 
 /**
  * Handles the incoming AS4 UserMessages
@@ -94,9 +92,7 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
 
         authorizationService.authorizeUserMessage(request, userMessage, securityProfile);
         final SOAPMessage response = userMessageHandlerService.handleNewUserMessage(exchangeConfig, processingType, request, userMessage, ebms3MessageFragmentType, partInfoList);
-        ZonedDateTime creationDateTime = tsidUtil.getZonedDateTimeFromTsid(userMessage.getEntityId());
 
-        LOG.businessInfo(BUS_MSG_RECEIVED, userMessage.getMessageId(), userMessage.getEntityId(), creationDateTime.format(DEFAULT_FORMATTER));
         attachmentCleanupService.cleanAttachments(request);
         return response;
     }

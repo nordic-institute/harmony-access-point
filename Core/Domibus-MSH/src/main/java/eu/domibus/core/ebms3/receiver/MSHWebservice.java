@@ -21,7 +21,6 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.cxf.phase.PhaseInterceptorChain;
@@ -76,7 +75,6 @@ public class MSHWebservice implements Provider<SOAPMessage> {
     @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID}, cleanOnStart = true)
     @Override
     public SOAPMessage invoke(final SOAPMessage request) {
-        try {
             LOG.trace("Message received");
             setCurrentDomain(request);
 
@@ -117,12 +115,7 @@ public class MSHWebservice implements Provider<SOAPMessage> {
             final SoapMessageMetadata soapMessageMetadata = getSoapMessageMetadata(request);
             soapMessage = signalMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(soapMessage, soapMessageMetadata, httpServletRequest, httpServletResponse);
 
-            return soapMessage;
-        } catch (Exception e) {
-            LOG.businessError(DomibusMessageCode.BUS_MSG_NOT_RECEIVED, e);
-            throw e;
-        }
-
+        return soapMessage;
     }
 
     protected void setCurrentDomain(final SOAPMessage request) {

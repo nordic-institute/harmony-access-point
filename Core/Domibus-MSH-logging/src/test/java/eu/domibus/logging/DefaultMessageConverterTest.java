@@ -15,8 +15,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @ExtendWith(JMockitExtension.class)
 public class DefaultMessageConverterTest {
 
-    @Tested
-    DefaultMessageConverter defaultMessageConverter;
+    private DefaultMessageConverter defaultMessageConverter;
+
+    @Before
+    public void setUp() throws Exception {
+        defaultMessageConverter = new DefaultMessageConverter();
+    }
 
     @Test
     public void testGetMessageWithMarker() throws Exception {
