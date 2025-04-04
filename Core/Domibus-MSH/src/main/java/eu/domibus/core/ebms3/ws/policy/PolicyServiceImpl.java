@@ -11,8 +11,6 @@ import org.springframework.stereotype.Service;
 /**
  * @author Arun Raj
  * @since 3.3
- * <p>
- * JIRA: EDELIVERY-6671 showed the {@link PolicyServiceImpl} has a runtime dependency to the bean algorithmSuiteLoader
  */
 @Service
 public class PolicyServiceImpl implements PolicyService {
@@ -43,7 +41,7 @@ public class PolicyServiceImpl implements PolicyService {
     @Override
     public boolean isNoEncryptionPolicy(SecurityProfileConfiguration securityProfileConfiguration) {
         if (!securityProfileConfiguration.isEncryptionEnabled()) {
-            LOG.securityWarn(DomibusMessageCode.SEC_NO_SECURITY_POLICY_USED, "Encryption is not enabled");
+            LOG.securityDebug(DomibusMessageCode.SEC_NO_SECURITY_POLICY_USED, "Encryption is not enabled");
             return true;
         }
         return false;
