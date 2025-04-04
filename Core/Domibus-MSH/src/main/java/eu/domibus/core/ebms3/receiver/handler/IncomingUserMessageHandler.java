@@ -5,14 +5,11 @@ import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
 import eu.domibus.api.model.*;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.api.util.TsidUtil;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessagePayloadService;
 import eu.domibus.core.message.dictionary.MshRoleDao;
-import eu.domibus.core.multitenancy.DomainContextProviderImpl;
 import eu.domibus.core.security.AuthorizationServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -23,8 +20,6 @@ import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
 import java.io.IOException;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 
 /**
@@ -48,20 +43,16 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
 
     protected final UserMessagePayloadService userMessagePayloadService;
 
-    private final TsidUtil tsidUtil;
-
     public IncomingUserMessageHandler(AttachmentCleanupService attachmentCleanupService,
                                       AuthorizationServiceImpl authorizationService,
                                       UserMessageValidatorSpiService userMessageValidatorSpiService,
                                       MshRoleDao mshRoleDao,
-                                      UserMessagePayloadService userMessagePayloadService,
-                                      TsidUtil tsidUtil) {
+                                      UserMessagePayloadService userMessagePayloadService) {
         this.attachmentCleanupService = attachmentCleanupService;
         this.authorizationService = authorizationService;
         this.userMessageValidatorSpiService = userMessageValidatorSpiService;
         this.mshRoleDao = mshRoleDao;
         this.userMessagePayloadService = userMessagePayloadService;
-        this.tsidUtil = tsidUtil;
     }
 
     @Override

@@ -98,16 +98,18 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
         if (userMessage.isTestMessage()) {
             try {
-                return metricRegistry.timer(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "timer")).time(() -> {
-                    com.codahale.metrics.Counter testMessageCounter = null;
-                    try {
-                        testMessageCounter = metricRegistry.counter(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "counter"));
-                        testMessageCounter.inc();
-                        return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, exchangeConfig, userMessage);
-                    } finally {
-                        Optional.ofNullable(testMessageCounter).ifPresent(com.codahale.metrics.Counter::dec);
-                    }
-                });
+                return metricRegistry.timer(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "timer")).time(
+                        () -> {
+                            com.codahale.metrics.Counter testMessageCounter = null;
+                            try {
+                                testMessageCounter = metricRegistry.counter(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "counter"));
+                                testMessageCounter.inc();
+                                return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, exchangeConfig, userMessage);
+                            } finally {
+                                Optional.ofNullable(testMessageCounter).ifPresent(com.codahale.metrics.Counter::dec);
+                            }
+                        }
+                );
             } catch (RuntimeException e) {
                 throw e;
             } catch (Exception e) {

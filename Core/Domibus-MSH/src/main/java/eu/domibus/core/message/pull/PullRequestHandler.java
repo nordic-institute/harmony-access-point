@@ -100,7 +100,11 @@ public class PullRequestHandler {
     }
 
     SOAPMessage notifyNoMessage(PullContext pullContext, String refToMessageId) {
-        return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance().ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0006).message("There is no message available for\npulling from this MPC at this moment.").refToMessageId(refToMessageId).build());
+        return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()
+                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0006)
+                .message("There is no message available for\npulling from this MPC at this moment.")
+                .refToMessageId(refToMessageId)
+                .build());
     }
 
     public SOAPMessage handleRequest(String messageId, PullContext pullContext) {
@@ -166,9 +170,21 @@ public class PullRequestHandler {
                 return soapMessage;
             } catch (DomibusCertificateException dcEx) {
                 LOG.error(dcEx.getMessage(), dcEx);
-                throw EbMS3ExceptionBuilder.getInstance().ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0101).message(dcEx.getMessage()).refToMessageId(messageId).cause(dcEx).mshRole(MSHRole.SENDING).build();
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0101)
+                        .message(dcEx.getMessage())
+                        .refToMessageId(messageId)
+                        .cause(dcEx)
+                        .mshRole(MSHRole.SENDING)
+                        .build();
             } catch (ConfigurationException e) {
-                throw EbMS3ExceptionBuilder.getInstance().ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010).message("Policy configuration invalid").refToMessageId(messageId).cause(e).mshRole(MSHRole.SENDING).build();
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("Policy configuration invalid")
+                        .refToMessageId(messageId)
+                        .cause(e)
+                        .mshRole(MSHRole.SENDING)
+                        .build();
             }
 
         } catch (ChainCertificateInvalidException e) {
