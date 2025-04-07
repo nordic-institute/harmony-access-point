@@ -64,6 +64,8 @@ public class SaveRawEnvelopeInterceptor extends AbstractSoapInterceptor {
             return;
         }
 
+        LOG.info("Saving the outgoing message raw xml envelope: message type is [{}]; message id is [{}]; user message entity id is [{}]", messageType, userMessageId == null ? messageId : userMessageId, userMessageEntityId);
+
         try {
             SOAPMessage soapContent = message.getContent(SOAPMessage.class);
             String rawXMLMessage = soapUtil.getRawXMLMessage(soapContent);
