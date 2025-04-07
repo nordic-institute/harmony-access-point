@@ -77,7 +77,7 @@ public class IncomingPullReceiptHandler {
     }
 
     public SOAPMessage handlePullRequestReceipt(SOAPMessage request, String messageId, final UserMessageLog userMessageLog) {
-        ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.PULL_FAILED;
+        ReliabilityChecker.CheckResult reliabilityCheckResult = ReliabilityChecker.CheckResult.PULL_FAILED;
         ResponseHandler.ResponseStatus isOk = null;
         LegConfiguration legConfiguration = null;
         final UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
@@ -120,7 +120,7 @@ public class IncomingPullReceiptHandler {
             responseResult = responseHandler.verifyResponse(request, messageId);
             isOk = responseResult.getResponseStatus();
 
-            reliabilityCheckSuccessful = reliabilityChecker.check(soapMessage, request, responseResult, legConfiguration, pullReceiptMatcher);
+            reliabilityCheckResult = reliabilityChecker.check(soapMessage, request, responseResult, legConfiguration.getReliability(), pullReceiptMatcher);
         } catch (final SOAPFaultException soapFEx) {
             LOG.error("A SOAP fault occurred when handling pull receipt for message with ID [{}]", messageId, soapFEx);
             if (soapFEx.getCause() instanceof Fault && soapFEx.getCause().getCause() instanceof EbMS3Exception) {
@@ -132,11 +132,11 @@ public class IncomingPullReceiptHandler {
         } catch (ReliabilityException r) {
             LOG.error("Reliability exception occurred when handling pull receipt for message with ID [{}]", messageId, r);
         } finally {
-            final PullRequestResult pullRequestResult = pullMessageService.updatePullMessageAfterReceipt(reliabilityCheckSuccessful, isOk, responseResult, request, userMessageLog, legConfiguration, userMessage);
+            final PullRequestResult pullRequestResult = pullMessageService.updatePullMessageAfterReceipt(reliabilityCheckResult, isOk, responseResult, request, userMessageLog, legConfiguration, userMessage);
             pullMessageService.releaseLockAfterReceipt(pullRequestResult);
         }
         if ((isOk != ResponseHandler.ResponseStatus.OK && isOk != ResponseHandler.ResponseStatus.WARNING) ||
-                (reliabilityCheckSuccessful != ReliabilityChecker.CheckResult.OK)) {
+                (reliabilityCheckResult != ReliabilityChecker.CheckResult.OK)) {
             return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0302)
                     .message(String.format("There was an error processing the receipt for pulled message:[%s].", messageId))

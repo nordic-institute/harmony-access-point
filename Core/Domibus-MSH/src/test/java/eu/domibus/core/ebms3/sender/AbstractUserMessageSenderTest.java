@@ -116,7 +116,7 @@ public class AbstractUserMessageSenderTest {
                                 @Injectable ResponseResult responseResult,
                                 @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws Exception {
 
-        final ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.SEND_FAIL;
+        final ReliabilityChecker.CheckResult reliabilityCheckResult = ReliabilityChecker.CheckResult.SEND_FAIL;
         String messageId = "123";
         String finalRecipient = "0151:123";
         String receiverURL = "http://localhost";
@@ -167,8 +167,8 @@ public class AbstractUserMessageSenderTest {
             responseHandler.verifyResponse(response, messageId);
             result = responseResult;
 
-            reliabilityChecker.check(soapMessage, response, responseResult, legConfiguration);
-            result = reliabilityCheckSuccessful;
+            reliabilityChecker.check(soapMessage, response, responseResult, legConfiguration.getReliability());
+            result = reliabilityCheckResult;
 
         }};
 
@@ -194,7 +194,7 @@ public class AbstractUserMessageSenderTest {
             ReliabilityChecker.CheckResult checkResultActual;
 
             reliabilityService.handleReliability(userMessage, userMessageLog, checkResultActual = withCapture(), null, response, responseResult, legConfiguration, null);
-            Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual);
+            Assertions.assertEquals(reliabilityCheckResult, checkResultActual);
 
         }};
     }
@@ -210,7 +210,7 @@ public class AbstractUserMessageSenderTest {
                                                                   @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws Exception {
         final String chainExceptionMessage = "certificate invalid";
         final ChainCertificateInvalidException chainCertificateInvalidException = new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage);
-        final ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.SEND_FAIL;
+        final ReliabilityChecker.CheckResult reliabilityCheckResult = ReliabilityChecker.CheckResult.SEND_FAIL;
 
 
         new Expectations(abstractUserMessageSender) {{
@@ -247,7 +247,7 @@ public class AbstractUserMessageSenderTest {
             ReliabilityChecker.CheckResult checkResultActual;
             reliabilityService.handleReliability(userMessage, userMessageLog, checkResultActual = withCapture(), null, null, null, legConfiguration, null);
             errorLogService.createErrorLog(messageId, ErrorCode.EBMS_0004, chainCertificateInvalidException.getMessage(), MSHRole.SENDING, userMessage);
-            Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual);
+            Assertions.assertEquals(reliabilityCheckResult, checkResultActual);
 
         }};
     }
@@ -298,7 +298,7 @@ public class AbstractUserMessageSenderTest {
                                                         @Injectable ResponseResult responseResult,
                                                         @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws Exception {
 
-        final ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.SEND_FAIL;
+        final ReliabilityChecker.CheckResult reliabilityCheckResult = ReliabilityChecker.CheckResult.SEND_FAIL;
 
         String attemptError = "OutOfMemory mock error occurred while dispatching messages";
         String finalRecipient = "0151:123";
@@ -353,7 +353,7 @@ public class AbstractUserMessageSenderTest {
         new Verifications() {{
             ReliabilityChecker.CheckResult checkResultActual;
             reliabilityService.handleReliability(userMessage, userMessageLog, checkResultActual = withCapture(), null, null, null, legConfiguration, null);
-            Assertions.assertEquals(reliabilityCheckSuccessful, checkResultActual);
+            Assertions.assertEquals(reliabilityCheckResult, checkResultActual);
         }};
     }
 }

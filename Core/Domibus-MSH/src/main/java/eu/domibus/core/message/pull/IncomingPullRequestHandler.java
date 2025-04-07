@@ -177,11 +177,9 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
             soapMessage = messageBuilder.buildSOAPMessage(userMessage, partInfoList, leg);
 
             PhaseInterceptorChain.getCurrentMessage().getExchange().put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.USER_MESSAGE);
-            if (pullRequestMatcher.matchReliableCallBack(leg.getReliability()) &&
-                    leg.getReliability().isNonRepudiation()) {
+            if (pullRequestMatcher.matchReliableCallBack(leg.getReliability()) && leg.getReliability().isNonRepudiation()) {
                 PhaseInterceptorChain.getCurrentMessage().getExchange().put(DispatchClientDefaultProvider.MESSAGE_ID, messageId);
-                PhaseInterceptorChain.getCurrentMessage().getExchange()
-                        .put(DispatchClientDefaultProvider.MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
+                PhaseInterceptorChain.getCurrentMessage().getExchange().put(DispatchClientDefaultProvider.MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
             }
             checkResult = WAITING_FOR_CALLBACK;
             LOG.info("Sending message");

@@ -150,7 +150,7 @@ public class PullMessageServiceImpl implements PullMessageService {
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public PullRequestResult updatePullMessageAfterReceipt(
-            ReliabilityChecker.CheckResult reliabilityCheckSuccessful,
+            ReliabilityChecker.CheckResult reliabilityCheckResult,
             ResponseHandler.ResponseStatus isOk,
             ResponseResult responseResult,
             SOAPMessage responseSoapMessage,
@@ -158,9 +158,9 @@ public class PullMessageServiceImpl implements PullMessageService {
             LegConfiguration legConfiguration,
             UserMessage userMessage) {
         final String messageId = userMessage.getMessageId();
-        LOG.debug("[PULL_RECEIPT]:Updating userMessageLog [{}] after receipt. ResponseStatus:[{}] ReliabilityCheckResult: [{}]", messageId, isOk, reliabilityCheckSuccessful);
+        LOG.debug("[PULL_RECEIPT]:Updating userMessageLog [{}] after receipt. ResponseStatus:[{}] ReliabilityCheckResult:[{}]", messageId, isOk, reliabilityCheckResult);
 
-        switch (reliabilityCheckSuccessful) {
+        switch (reliabilityCheckResult) {
             case OK:
                 if (responseResult != null) {
                     LOG.warn("Saving signal message to the database");

@@ -119,7 +119,7 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
                     .build());
         }
 
-        ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.ABORT;
+        ReliabilityChecker.CheckResult reliabilityCheckResult = ReliabilityChecker.CheckResult.ABORT;
         ResponseResult responseResult = null;
         LegConfiguration legConfiguration = null;
         UserMessage sentUserMessage = null;
@@ -143,7 +143,7 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
             SOAPMessage soapMessage = getSoapMessage(legConfiguration, sentUserMessage);
             responseResult = responseHandler.verifyResponse(request, messageId);
 
-            reliabilityCheckSuccessful = reliabilityChecker.check(soapMessage, request, responseResult, getSourceMessageReliability());
+            reliabilityCheckResult = reliabilityChecker.check(soapMessage, request, responseResult, getSourceMessageReliability());
         } catch (final SOAPFaultException soapFEx) {
             LOG.error("A SOAP fault occurred when handling receipt for message with ID [{}]", messageId, soapFEx);
             if (soapFEx.getCause() instanceof Fault && soapFEx.getCause().getCause() instanceof EbMS3Exception) {
@@ -154,8 +154,8 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
             reliabilityChecker.handleEbms3Exception(e, sentUserMessage);
         } finally {
             if (sentUserMessage != null) {
-                reliabilityService.handleReliability(sentUserMessage, userMessageLog, reliabilityCheckSuccessful, null, request, responseResult, legConfiguration, null);
-                if (ReliabilityChecker.CheckResult.OK == reliabilityCheckSuccessful) {
+                reliabilityService.handleReliability(sentUserMessage, userMessageLog, reliabilityCheckResult, null, request, responseResult, legConfiguration, null);
+                if (ReliabilityChecker.CheckResult.OK == reliabilityCheckResult) {
                     final boolean isTestMessage = sentUserMessage.isTestMessage();
                     LOG.businessInfo(isTestMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_SEND_SUCCESS : DomibusMessageCode.BUS_MESSAGE_SEND_SUCCESS,
                             sentUserMessage.getPartyInfo().getFromParty(), sentUserMessage.getPartyInfo().getToParty());

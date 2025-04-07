@@ -59,7 +59,7 @@ public interface PullMessageService {
 
     /**
      * Manage the status of the pull message when the receipt arrives.
-     * @param reliabilityCheckSuccessful the state of the reality check process.
+     * @param reliabilityCheckResult     the state of the reliability check process.
      * @param isOk                       the OK or WARNING state of the acknowledgement.
      * @param userMessageLog             the message log.
      * @param legConfiguration           contains the context of the configured message exchange.
@@ -67,7 +67,7 @@ public interface PullMessageService {
      * @return the PullRequestResult of the userMessageLog
      */
     PullRequestResult updatePullMessageAfterReceipt(
-            ReliabilityChecker.CheckResult reliabilityCheckSuccessful,
+            ReliabilityChecker.CheckResult reliabilityCheckResult,
             ResponseHandler.ResponseStatus isOk,
             ResponseResult responseResult,
             SOAPMessage responseSoapMessage,

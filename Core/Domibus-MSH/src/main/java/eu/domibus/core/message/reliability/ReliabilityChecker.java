@@ -9,7 +9,6 @@ import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Reliability;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
@@ -88,16 +87,11 @@ public class ReliabilityChecker {
         return checkReliability(request, response, responseResult, reliability, pushMatcher);
     }
 
-    public CheckResult check(final SOAPMessage request, final SOAPMessage response, final ResponseResult responseResult, final LegConfiguration legConfiguration) throws EbMS3Exception {
-        return check(request, response, responseResult, legConfiguration, pushMatcher);
+    public CheckResult check(final SOAPMessage request, final SOAPMessage response, final ResponseResult responseResult, final Reliability reliability, final ReliabilityMatcher matcher) throws EbMS3Exception {
+        return checkReliability(request, response, responseResult, reliability, matcher);
     }
 
-
-    public CheckResult check(final SOAPMessage request, final SOAPMessage response, final ResponseResult responseResult, final LegConfiguration legConfiguration, final ReliabilityMatcher matcher) throws EbMS3Exception {
-        return checkReliability(request, response, responseResult, legConfiguration.getReliability(), matcher);
-    }
-
-    protected CheckResult checkReliability(final SOAPMessage request, final SOAPMessage response, final ResponseResult responseResult, Reliability reliability, final ReliabilityMatcher matcher) throws EbMS3Exception {
+    protected CheckResult checkReliability(final SOAPMessage request, final SOAPMessage response, final ResponseResult responseResult, final Reliability reliability, final ReliabilityMatcher matcher) throws EbMS3Exception {
         String messageId = null;
 
         if (matcher.matchReliableCallBack(reliability)) {
@@ -107,7 +101,7 @@ public class ReliabilityChecker {
 
         if (matcher.matchReliableReceipt(reliability)) {
             LOG.debug("Checking reliability for outgoing message");
-            if(responseResult.getResponseMessaging() == null ||
+            if (responseResult.getResponseMessaging() == null ||
                     responseResult.getResponseMessaging().getSignalMessage() == null ||
                     responseResult.getResponseMessaging().getSignalMessage().getReceipt() == null) {
 
@@ -243,11 +237,12 @@ public class ReliabilityChecker {
 
     /**
      * Method returns NonRepudiationDetails element or EBMS3 exception if element does not exists
-     * @param response: soap as4 NonRepudiation receipt
+     *
+     * @param response:  soap as4 NonRepudiation receipt
      * @param messageId: outgoing message is
      * @return NonRepudiationDetails node
      * @throws EbMS3Exception: element NonRepudiationDetails does not exist in response
-     * @throws SOAPException: error when parsing response
+     * @throws SOAPException:  error when parsing response
      */
     protected Node getNonRepudiationDetailsNodeFromReceipt(final SOAPMessage response, final String messageId) throws EbMS3Exception, SOAPException {
         final NodeList nodeList = response.getSOAPHeader().getElementsByTagNameNS(NonRepudiationConstants.NS_NRR, NonRepudiationConstants.NRR_LN);
@@ -266,7 +261,7 @@ public class ReliabilityChecker {
 
 
     protected String soapPartToString(SOAPMessage soapMessage) {
-        if(soapMessage == null) {
+        if (soapMessage == null) {
             return null;
         }
         try (StringWriter stringWriter = new StringWriter()) {
@@ -280,7 +275,7 @@ public class ReliabilityChecker {
     }
 
     protected String getMessageId(Ebms3SignalMessage ebms3SignalMessage) {
-        if(ebms3SignalMessage == null || ebms3SignalMessage.getMessageInfo() == null) {
+        if (ebms3SignalMessage == null || ebms3SignalMessage.getMessageInfo() == null) {
             return null;
         }
         return ebms3SignalMessage.getMessageInfo().getMessageId();

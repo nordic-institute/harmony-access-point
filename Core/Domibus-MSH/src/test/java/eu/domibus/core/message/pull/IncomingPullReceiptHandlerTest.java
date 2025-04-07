@@ -103,7 +103,7 @@ public class IncomingPullReceiptHandlerTest {
             responseResult.getResponseStatus();
             result = ResponseHandler.ResponseStatus.WARNING;
 
-            reliabilityChecker.check(soapMessage, request, responseResult, legConfiguration, pullReceiptMatcher);
+            reliabilityChecker.check(soapMessage, request, responseResult, legConfiguration.getReliability(), pullReceiptMatcher);
             result = ReliabilityChecker.CheckResult.OK;
 
             pullMessageService.updatePullMessageAfterReceipt(ReliabilityChecker.CheckResult.OK, ResponseHandler.ResponseStatus.WARNING, responseResult, request, userMessageLog, legConfiguration, userMessage);

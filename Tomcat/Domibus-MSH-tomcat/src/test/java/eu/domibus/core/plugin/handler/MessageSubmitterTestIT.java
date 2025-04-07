@@ -13,6 +13,7 @@ import eu.domibus.common.MessageSendSuccessEvent;
 import eu.domibus.common.NotificationType;
 import eu.domibus.common.PayloadSubmittedEvent;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.common.model.configuration.Reliability;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.MessageSenderListener;
 import eu.domibus.core.ebms3.sender.ResponseResult;
@@ -147,13 +148,13 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
 
     @Test
     void testReliability() throws EbMS3Exception {
-        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(LegConfiguration.class))).thenReturn(ReliabilityChecker.CheckResult.OK);
+        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(Reliability.class))).thenReturn(ReliabilityChecker.CheckResult.OK);
 
         final SOAPMessage requestSoapMessage = Mockito.mock(SOAPMessage.class);
         final SOAPMessage responseSoapMessage = Mockito.mock(SOAPMessage.class);
         final ResponseResult responseResult = Mockito.mock(ResponseResult.class);
         final LegConfiguration legConfiguration = Mockito.mock(LegConfiguration.class);
-        ReliabilityChecker.CheckResult reliabilityCheckResult = reliabilityChecker.check(requestSoapMessage, responseSoapMessage, responseResult, legConfiguration);
+        ReliabilityChecker.CheckResult reliabilityCheckResult = reliabilityChecker.check(requestSoapMessage, responseSoapMessage, responseResult, legConfiguration.getReliability());
         Assertions.assertNotNull(reliabilityCheckResult);
     }
 
@@ -223,7 +224,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.anyString(), Mockito.any(SecurityProfileConfiguration.class), Mockito.any(LegConfiguration.class), Mockito.anyString())).thenReturn(soapMessage);
 
         //reliability is OK
-        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(LegConfiguration.class))).thenReturn(ReliabilityChecker.CheckResult.OK);
+        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(Reliability.class))).thenReturn(ReliabilityChecker.CheckResult.OK);
 
         //upload the Pmode for dynamic discovery
         uploadPMode(null, "dataset/pmode/PModeDynamicDiscovery.xml", null);
