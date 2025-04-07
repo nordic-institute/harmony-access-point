@@ -147,18 +147,6 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    void testReliability() throws EbMS3Exception {
-        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(Reliability.class))).thenReturn(ReliabilityChecker.CheckResult.OK);
-
-        final SOAPMessage requestSoapMessage = Mockito.mock(SOAPMessage.class);
-        final SOAPMessage responseSoapMessage = Mockito.mock(SOAPMessage.class);
-        final ResponseResult responseResult = Mockito.mock(ResponseResult.class);
-        final LegConfiguration legConfiguration = Mockito.mock(LegConfiguration.class);
-        ReliabilityChecker.CheckResult reliabilityCheckResult = reliabilityChecker.check(requestSoapMessage, responseSoapMessage, responseResult, legConfiguration.getReliability());
-        Assertions.assertNotNull(reliabilityCheckResult);
-    }
-
-    @Test
     void messageSendSuccessWithStaticDiscovery() throws Exception {
         //we save the JMS manager to restore it later
         savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);

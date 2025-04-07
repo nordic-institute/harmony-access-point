@@ -132,7 +132,7 @@ public class IncomingPullReceiptHandler {
         } catch (ReliabilityException r) {
             LOG.error("Reliability exception occurred when handling pull receipt for message with ID [{}]", messageId, r);
         } finally {
-            final PullRequestResult pullRequestResult = pullMessageService.updatePullMessageAfterReceipt(reliabilityCheckResult, isOk, responseResult, request, userMessageLog, legConfiguration, userMessage);
+            final PullRequestResult pullRequestResult = pullMessageService.updatePullMessageAfterIncomingReceipt(reliabilityCheckResult, isOk, responseResult, request, userMessageLog, legConfiguration, userMessage);
             pullMessageService.releaseLockAfterReceipt(pullRequestResult);
         }
         if ((isOk != ResponseHandler.ResponseStatus.OK && isOk != ResponseHandler.ResponseStatus.WARNING) ||

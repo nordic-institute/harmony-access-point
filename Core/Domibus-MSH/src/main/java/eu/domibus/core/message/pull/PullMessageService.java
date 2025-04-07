@@ -66,7 +66,7 @@ public interface PullMessageService {
      * @param userMessage                not used.
      * @return the PullRequestResult of the userMessageLog
      */
-    PullRequestResult updatePullMessageAfterReceipt(
+    PullRequestResult updatePullMessageAfterIncomingReceipt(
             ReliabilityChecker.CheckResult reliabilityCheckResult,
             ResponseHandler.ResponseStatus isOk,
             ResponseResult responseResult,
@@ -150,12 +150,4 @@ public interface PullMessageService {
      */
     void addMpcToFrequencyHelper(List<eu.domibus.common.model.configuration.Process> processes);
 
-    /**
-     * In case of a pull message, the output soap envelope needs to be saved in order to be saved in order to check the
-     * non repudiation.
-     *  @param rawXml    the soap envelope
-     * @param messageId the user message
-     * @param mshRole
-     */
-    void saveRawXml(String rawXml, String messageId, MSHRole mshRole);
 }

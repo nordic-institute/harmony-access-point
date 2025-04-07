@@ -149,7 +149,7 @@ public class PullMessageServiceImpl implements PullMessageService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public PullRequestResult updatePullMessageAfterReceipt(
+    public PullRequestResult updatePullMessageAfterIncomingReceipt(
             ReliabilityChecker.CheckResult reliabilityCheckResult,
             ResponseHandler.ResponseStatus isOk,
             ResponseResult responseResult,
@@ -158,15 +158,15 @@ public class PullMessageServiceImpl implements PullMessageService {
             LegConfiguration legConfiguration,
             UserMessage userMessage) {
         final String messageId = userMessage.getMessageId();
-        LOG.debug("[PULL_RECEIPT]:Updating userMessageLog [{}] after receipt. ResponseStatus:[{}] ReliabilityCheckResult:[{}]", messageId, isOk, reliabilityCheckResult);
+        LOG.debug("[PULL_RECEIPT]:Updating userMessageLog [{}] after incoming receipt. ResponseStatus:[{}] ReliabilityCheckResult:[{}]", messageId, isOk, reliabilityCheckResult);
 
         switch (reliabilityCheckResult) {
             case OK:
                 if (responseResult != null) {
-                    LOG.warn("Saving signal message to the database");
+                    LOG.warn("Saving signal message of incoming pull receipt to the database");
                     responseHandler.saveResponse(responseSoapMessage, userMessage, responseResult.getResponseMessaging());
                 } else {
-                    LOG.warn("Could not save signal message in the database, invalid response result");
+                    LOG.warn("Could not save signal message of incoming pull receipt in the database, invalid response result");
                 }
                 switch (isOk) {
                     case OK:
@@ -549,16 +549,16 @@ public class PullMessageServiceImpl implements PullMessageService {
      * @param messageId the user message
      * @param mshRole
      */
-    @Transactional(propagation = Propagation.REQUIRED)
-    @Override
-    public void saveRawXml(String rawXml, String messageId, MSHRole mshRole) {
-        LOG.debug("Saving rawXML for message [{}]", messageId);
-
-        UserMessageRaw newRawEnvelopeLog = new UserMessageRaw();
-        newRawEnvelopeLog.setRawXML(rawXml);
-        UserMessage userMessage = userMessageService.getByMessageId(messageId, mshRole);
-        newRawEnvelopeLog.setUserMessage(userMessage);
-        rawEnvelopeLogDao.create(newRawEnvelopeLog);
-    }
+//    @Transactional(propagation = Propagation.REQUIRED)
+//    @Override
+//    public void saveRawXml(String rawXml, String messageId, MSHRole mshRole) {
+//        LOG.debug("Saving rawXML for message [{}]", messageId);
+//
+//        UserMessageRaw newRawEnvelopeLog = new UserMessageRaw();
+//        newRawEnvelopeLog.setRawXML(rawXml);
+//        UserMessage userMessage = userMessageService.getByMessageId(messageId, mshRole);
+//        newRawEnvelopeLog.setUserMessage(userMessage);
+//        rawEnvelopeLogDao.create(newRawEnvelopeLog);
+//    }
 
 }

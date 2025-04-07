@@ -17,13 +17,13 @@ import java.util.Map;
 
 public interface NonRepudiationService {
 
-    void saveRawEnvelope(String rawXMLMessage, UserMessage userMessage);
+    void saveUserMessageRawEnvelope(String rawXMLMessage, Long messageEntityId);
+
+    void saveSignalMessageRawEnvelope(String rawXMLMessage, Long messageEntityId);
 
     UserMessageRaw createUserMessageRaw(SOAPMessage request) throws TransformerException;
 
-    void saveUserMessageRawEnvelope(SOAPMessage message, Long messageEntityId);
-
-    void saveSignalMessageRawEnvelope(SOAPMessage message, Long messageEntityId);
+    String extractRawXMLMessage(SOAPMessage message);
 
     /**
      * Retrieves the user message envelope xml

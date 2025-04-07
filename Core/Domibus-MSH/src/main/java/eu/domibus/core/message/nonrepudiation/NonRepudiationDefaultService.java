@@ -65,7 +65,8 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
     protected SignalMessageRawService signalMessageRawService;
 
     @Override
-    public void saveRawEnvelope(String rawXMLMessage, UserMessage userMessage) {
+    @Transactional
+    public void saveUserMessageRawEnvelope(String rawXMLMessage, Long messageEntityId) {
         if (isNonRepudiationAuditDisabled()) {
             LOG.debug(NON_REPUDIATION_AUDIT_IS_DISABLED_SKIP_SAVING_NON_REPUDIATION_DATA);
             return;
@@ -73,7 +74,7 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
 
         LOG.debug(PERSIST_RAW_XML_ENVELOPE, rawXMLMessage);
         UserMessageRaw rawEnvelopeLog = new UserMessageRaw();
-        rawEnvelopeLog.setUserMessage(userMessageDao.findByReference(userMessage.getEntityId()));
+        rawEnvelopeLog.setUserMessage(userMessageDao.findByReference(messageEntityId));
         rawEnvelopeLog.setRawXML(rawXMLMessage);
         rawEnvelopeLogDao.create(rawEnvelopeLog);
     }
@@ -96,44 +97,16 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
 
     @Override
     @Transactional
-    public void saveUserMessageRawEnvelope(SOAPMessage message, Long messageEntityId) {
+    public void saveSignalMessageRawEnvelope(String rawXMLMessage, Long messageEntityId) {
         if (isNonRepudiationAuditDisabled()) {
             LOG.debug(NON_REPUDIATION_AUDIT_IS_DISABLED_SKIP_SAVING_NON_REPUDIATION_DATA);
             return;
         }
-
-        final String rawXMLMessage = extractRawXMLMessage(message);
         if (StringUtils.isBlank(rawXMLMessage)) {
-            LOG.warn("Could not save the outgoing raw envelope for message with entity id [{}]: raw envelope is null", messageEntityId);
-            return;
-        }
-        LOG.debug(PERSIST_RAW_XML_ENVELOPE, rawXMLMessage);
-
-        try {
-            UserMessageRaw rawEnvelopeLog = new UserMessageRaw();
-            if (messageEntityId != null) {
-                rawEnvelopeLog.setUserMessage(userMessageDao.findByReference(messageEntityId));
-            }
-            rawEnvelopeLog.setRawXML(rawXMLMessage);
-            rawEnvelopeLogDao.create(rawEnvelopeLog);
-        } catch (Exception e) {
-            LOG.warn("Unable to log the raw message XML due to: ", e);
-        }
-    }
-
-    @Override
-    @Transactional
-    public void saveSignalMessageRawEnvelope(SOAPMessage message, Long messageEntityId) {
-        if (isNonRepudiationAuditDisabled()) {
-            LOG.debug(NON_REPUDIATION_AUDIT_IS_DISABLED_SKIP_SAVING_NON_REPUDIATION_DATA);
+            LOG.warn("Could not save the outgoing raw envelope for signal message with entity id [{}]: raw envelope is null", messageEntityId);
             return;
         }
 
-        final String rawXMLMessage = extractRawXMLMessage(message);
-        if (StringUtils.isBlank(rawXMLMessage)) {
-            LOG.warn("Could not save the outgoing raw envelope for message with entity id [{}]: raw envelope is null", messageEntityId);
-            return;
-        }
         LOG.debug(PERSIST_RAW_XML_ENVELOPE, rawXMLMessage);
 
         try {
@@ -144,7 +117,8 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
         }
     }
 
-    private String extractRawXMLMessage(SOAPMessage message) {
+    @Override
+    public String extractRawXMLMessage(SOAPMessage message) {
         try {
             return soapUtil.getRawXMLMessage(message);
         } catch (TransformerException e) {

@@ -94,8 +94,8 @@ public class ReliabilityServiceImpl implements ReliabilityService {
 
         switch (reliabilityCheckResult) {
             case OK:
-                if(StringUtils.isNotBlank(requestRawXMLMessage)) {
-                    nonRepudiationService.saveRawEnvelope(requestRawXMLMessage, userMessage);
+                if (StringUtils.isNotBlank(requestRawXMLMessage)) {
+                    nonRepudiationService.saveUserMessageRawEnvelope(requestRawXMLMessage, userMessage.getEntityId());
                 }
                 responseHandler.saveResponse(responseSoapMessage, userMessage, responseResult.getResponseMessaging());
 

@@ -192,10 +192,9 @@ public class PullRequestSender {
             partInfos = userMessagePayloadService.handlePayloads(response, ebms3Messaging, null);
             handleResponse(response, userMessage, partInfos);
 
-            String sendMessageId = messageId;
             try {
-                LOG.debug("Schedule sending pull receipt for message [{}]", sendMessageId);
-                userMessageDefaultService.scheduleSendingPullReceipt(sendMessageId, pModeKey);
+                LOG.debug("Schedule sending pull receipt for message [{}]", messageId);
+                userMessageDefaultService.scheduleSendingPullReceipt(messageId, userMessage.getEntityId(), pModeKey);
             } catch (Exception ex) {
                 LOG.warn("Message[{}] exception while sending receipt asynchronously.", messageId, ex);
             }

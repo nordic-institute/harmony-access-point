@@ -39,6 +39,8 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
     public void extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
         message.put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.USER_MESSAGE);
         message.put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.SIGNAL_MESSAGE);
+        message.getExchange().put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.USER_MESSAGE);
+        message.getExchange().put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.SIGNAL_MESSAGE);
         final MessageExchangeConfiguration exchangeConfig = getMessageExchangeConfiguration(securityProfile);
         setUpMessage(exchangeConfig);
     }
