@@ -90,7 +90,7 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
             query = em.createNamedQuery("EArchiveBatchEntity.findByStatusOrDeleted", EArchiveBatchEntity.class);;
             LOG.debug("Searching eArchive batches that were deleted or that have one of the statuses [{}]", statuses);
         } else {
-            query = em.createNamedQuery("EArchiveBatchEntity.findByStatus", EArchiveBatchEntity.class);
+            query = em.createNamedQuery("EArchiveBatchEntity.findByStatusAndNotDeleted", EArchiveBatchEntity.class);
             LOG.debug("Searching eArchive batches that have one of the statuses [{}]", statuses);
         }
         query.setParameter("STATUSES", statuses);
