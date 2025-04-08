@@ -1,9 +1,6 @@
 package eu.domibus.core.message.pull;
 
-import eu.domibus.api.ebms3.model.Ebms3Error;
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
-import eu.domibus.api.ebms3.model.Ebms3PullRequest;
-import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
+import eu.domibus.api.ebms3.model.*;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.MSHRole;
@@ -22,6 +19,7 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.*;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
@@ -48,6 +46,7 @@ import javax.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
 import javax.xml.ws.WebServiceException;
 import java.io.IOException;
+import java.util.Date;
 import java.util.List;
 import java.util.Set;
 
@@ -108,6 +107,9 @@ public class PullRequestSender {
     private PullRequestDao pullRequestDao;
 
     @Autowired
+    protected MessageIdGenerator messageIdGenerator;
+
+    @Autowired
     protected UserMessagePayloadService userMessagePayloadService;
 
     @SuppressWarnings("squid:S2583") //TODO: SONAR version updated!
@@ -115,6 +117,7 @@ public class PullRequestSender {
     @Counter(clazz = PullRequestSender.class, value = "outgoing_pull_request")
     public void processPullRequest(final Message map) {
         if (domibusStatusService.isNotReady()) {
+            LOG.debug("Domibus is not ready, skipping sending pull request");
             return;
         }
         LOG.clearCustomKeys();
@@ -150,6 +153,11 @@ public class PullRequestSender {
             Ebms3PullRequest pullRequest = new Ebms3PullRequest();
             pullRequest.setMpc(mpcQualifiedName);
             signalMessage.setPullRequest(pullRequest);
+            Ebms3MessageInfo messageInfo = new Ebms3MessageInfo();
+            messageInfo.setMessageId(this.messageIdGenerator.generatePullRequestMessageId());
+            messageInfo.setTimestamp(new Date());
+            signalMessage.setMessageInfo(messageInfo);
+
             LOG.debug("Sending pull request with mpc:[{}]", mpcQualifiedName);
 
             legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());

@@ -157,7 +157,7 @@ public class AS4ReceiptServiceImpl implements AS4ReceiptService {
                     final String rawXml = rawXmlByMessageId.getRawXmlMessage();
                     requestMessage = new StreamSource(new StringReader(rawXml));
                 } else {
-                    messageId = messageIdGenerator.generateMessageId();
+                    messageId = messageIdGenerator.generateReceiptMessageId();
                     timestamp = timestampDateFormatter.generateTimestamp();
                     requestMessage = request.getSOAPPart().getContent();
                 }
