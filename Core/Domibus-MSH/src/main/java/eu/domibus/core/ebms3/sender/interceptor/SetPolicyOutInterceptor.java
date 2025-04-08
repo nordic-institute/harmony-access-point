@@ -85,9 +85,9 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
             message.put(entry.getKey(), entry.getValue());
         }
 
-        LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_OUTGOING_USE, securityProfileConfiguration.getSignatureOutSignatureAlgorithm());
+        LOG.businessDebug(DomibusMessageCode.BUS_SECURITY_ALGORITHM_OUTGOING_USE, securityProfileConfiguration.getSignatureOutSignatureAlgorithm());
 
-        LOG.info("Security profile configuration details are: isLegacyConfiguration [{}], signaturePrivateKeyAlias [{}], encryptionPrivateKeyAlias [{}] securityProfileCode [{}] usePkiPath [{}] signatureOutKeyIdentifier [{}].", securityProfileConfiguration.isLegacyConfiguration(), securityProfileConfiguration.getSignaturePrivateKeyAlias(), securityProfileConfiguration.getEncryptionPrivateKeyAlias(), securityProfileConfiguration.getSecurityProfile().getCode(), securityProfileConfiguration.isUsePkiPath(), securityProfileConfiguration.getSignatureOutKeyIdentifier());
+        LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_OUTGOING_USE, securityProfileConfiguration.isLegacyConfiguration(), securityProfileConfiguration.getSignaturePrivateKeyAlias(), securityProfileConfiguration.getEncryptionPrivateKeyAlias(), securityProfileConfiguration.getSecurityProfile().getCode(), securityProfileConfiguration.isUsePkiPath(), securityProfileConfiguration.getSignatureOutKeyIdentifier());
 
         if (securityProfileConfiguration.isEncryptionEnabled()) {
             message.put(SecurityConstants.USE_ATTACHMENT_ENCRYPTION_CONTENT_ONLY_TRANSFORM, true);

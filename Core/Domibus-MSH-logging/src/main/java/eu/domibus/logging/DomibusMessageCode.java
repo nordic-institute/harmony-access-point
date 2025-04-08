@@ -59,7 +59,7 @@ public enum DomibusMessageCode implements MessageCode {
     BUS_MESSAGE_STATUS_UPDATE("BUS-048", "Message with type [{}] has status updated to [{}]"),
     BUS_MESSAGE_PAYLOAD_DATA_CLEARED("BUS-049", "All payloads data for user message have been cleared"),
     BUS_SECURITY_POLICY_OUTGOING_NOT_FOUND("BUS-050", "Security policy [{}] was not found for outgoing message"),
-    BUS_SECURITY_POLICY_OUTGOING_USE("BUS-051", "Security policy [{}] is used for outgoing message"),
+    BUS_SECURITY_POLICY_OUTGOING_USE("BUS-051", "Security profile configuration details are: isLegacyConfiguration [{}], signaturePrivateKeyAlias [{}], encryptionPrivateKeyAlias [{}], securityProfileCode [{}], usePkiPath [{}], signatureOutKeyIdentifier [{}]"),
     BUS_SECURITY_ALGORITHM_OUTGOING_USE("BUS-052", "Security algorithm [{}] is used for outgoing message"),
     BUS_SECURITY_ALGORITHM_INCOMING_USE("BUS-053", "Security algorithm [{}] is used for incoming message"),
     BUS_SECURITY_USER_OUTGOING_USE("BUS-054", "Security encryption username [{}] is used for outgoing message"),
