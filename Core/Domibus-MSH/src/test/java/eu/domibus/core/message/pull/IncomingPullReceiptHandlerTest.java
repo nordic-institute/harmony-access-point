@@ -16,12 +16,11 @@ import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityMatcher;
-import eu.domibus.core.message.reliability.ReliabilityService;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
+import org.apache.commons.lang3.RandomUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -184,9 +183,10 @@ public class IncomingPullReceiptHandlerTest {
         messageStatus.setMessageStatus(MessageStatus.WAITING_FOR_RECEIPT);
         userMessageLog.setMessageStatus(messageStatus);
         userMessageLog.setProcessingType(ProcessingType.PULL);
+        userMessageLog.setEntityId(RandomUtils.nextLong());
         new Expectations(incomingPullReceiptHandler) {{
-            userMessageLogDao.findByEntityId(anyLong);
-            result = userMessageLog;
+            userMessageDao.findByEntityId(userMessageLog.getEntityId());
+            result = userMessage;
 
             messagingLock.getMessageState();
             result = MessageState.WAITING;

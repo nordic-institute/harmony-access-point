@@ -229,8 +229,9 @@ public class PullMessageSender {
 
         Boolean testMessage = testMessageValidator.checkTestMessage(userMessage);
         LOG.businessInfo(testMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED,
-                userMessage.getPartyInfo().getFromParty(), userMessage.getPartyInfo().getToParty());
-
+                ProcessingType.PULL,
+                userMessage.getPartyInfo().getFromParty(),
+                userMessage.getPartyInfo().getToParty());
     }
 
     private void logError(Ebms3SignalMessage signalMessage) {

@@ -1,4 +1,3 @@
-
 package eu.domibus.core.ebms3.sender.retry;
 
 import eu.domibus.api.message.attempt.MessageAttempt;
@@ -24,6 +23,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.Date;
+
+import static eu.domibus.api.model.ProcessingType.PUSH;
 
 import static eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService.MESSAGE_EXPIRATION_DELAY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -114,16 +115,16 @@ public class UpdateRetryLoggingServiceTest {
             updateRetryLoggingService.hasAttemptsLeft(userMessageLog, legConfiguration);
             result = false;
 
-            updateRetryLoggingService.messageFailed(userMessage, userMessageLog);
+            updateRetryLoggingService.messageFailed(userMessage, userMessageLog, PUSH);
             updateRetryLoggingService.getScheduledStartDate(userMessageLog);
         }};
 
 
-        updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, null);
+        updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, null, null);
 
         new Verifications() {{
             userMessageLogDao.update(userMessageLog);
-            updateRetryLoggingService.messageFailed(userMessage, userMessageLog);
+            updateRetryLoggingService.messageFailed(userMessage, userMessageLog, PUSH);
         }};
     }
 
@@ -153,7 +154,7 @@ public class UpdateRetryLoggingServiceTest {
         }};
 
 
-        updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, null);
+        updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, null, null);
 
         new Verifications() {{
             userMessageLog.setSendAttempts(3);
@@ -161,8 +162,7 @@ public class UpdateRetryLoggingServiceTest {
     }
 
     @Test
-    public void testUpdateMessageLogNextAttemptDateForRestoredMessage(@Injectable LegConfiguration legConfiguration,
-                                                                      @Injectable UserMessageLog userMessageLog) {
+    public void testUpdateMessageLogNextAttemptDateForRestoredMessage(@Injectable LegConfiguration legConfiguration, @Injectable UserMessageLog userMessageLog) {
 
         new Expectations() {{
             userMessageLog.getNextAttempt();
@@ -221,7 +221,7 @@ public class UpdateRetryLoggingServiceTest {
             result = userMessageLog;
         }};
 
-        updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, null);
+        updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, null, null);
 
         new Verifications() {{
             messageLogService.setMessageAsSendFailure(userMessage, userMessageLog);
@@ -266,7 +266,7 @@ public class UpdateRetryLoggingServiceTest {
         }};
 
 
-        updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, null);
+        updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, null, null);
 
 
         new Verifications() {{
@@ -328,7 +328,7 @@ public class UpdateRetryLoggingServiceTest {
             updateRetryLoggingService.updateNextAttemptAndNotify(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, userMessageLog);
         }};
 
-        updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, messageAttempt);
+        updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, messageAttempt, null);
 
         new Verifications() {{
             userMessageLogDao.update(userMessageLog);
@@ -422,7 +422,7 @@ public class UpdateRetryLoggingServiceTest {
             updateRetryLoggingService.isExpired(legConfiguration, userMessageLog);
             result = true;
 
-            updateRetryLoggingService.messageFailed(userMessage, userMessageLog);
+            updateRetryLoggingService.messageFailed(userMessage, userMessageLog, PUSH);
         }};
 
         //tested method
@@ -430,7 +430,7 @@ public class UpdateRetryLoggingServiceTest {
         Assertions.assertTrue(result);
 
         new FullVerifications(updateRetryLoggingService) {{
-            updateRetryLoggingService.messageFailed(userMessage, userMessageLog);
+            updateRetryLoggingService.messageFailed(userMessage, userMessageLog, PUSH);
 
             updateRetryLoggingService.setMessageFailed(userMessage, userMessageLog);
         }};
@@ -493,8 +493,7 @@ public class UpdateRetryLoggingServiceTest {
     }
 
     @Test
-    public void setSourceMessageAsFailed(@Injectable UserMessage userMessage,
-                                         @Injectable UserMessageLog messageLog) {
+    public void setSourceMessageAsFailed(@Injectable UserMessage userMessage, @Injectable UserMessageLog messageLog) {
         final long entityId = 123;
 
         new Expectations() {{
@@ -508,7 +507,7 @@ public class UpdateRetryLoggingServiceTest {
         updateRetryLoggingService.setSourceMessageAsFailed(userMessage);
 
         new Verifications() {{
-            updateRetryLoggingService.messageFailed(userMessage, messageLog);
+            updateRetryLoggingService.messageFailed(userMessage, messageLog, PUSH);
             times = 1;
         }};
     }

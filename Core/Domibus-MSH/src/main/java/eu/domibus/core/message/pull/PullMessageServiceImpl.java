@@ -182,6 +182,7 @@ public class PullMessageServiceImpl implements PullMessageService {
                 }
                 backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog, legConfiguration.isAsyncNotification());
                 LOG.businessInfo(userMessage.isTestMessage() ? DomibusMessageCode.BUS_TEST_MESSAGE_SEND_SUCCESS : DomibusMessageCode.BUS_MESSAGE_SEND_SUCCESS,
+                        ProcessingType.PULL,
                         userMessage.getPartyInfo().getFromParty(), userMessage.getPartyInfo().getToParty());
                 messageRetentionService.deletePayloadOnSendSuccess(userMessage, userMessageLog);
 
@@ -308,7 +309,7 @@ public class PullMessageServiceImpl implements PullMessageService {
         lock.setSendAttempts(userMessageLog.getSendAttempts());
         reprogrammableService.setRescheduleInfo(lock, userMessageLog.getNextAttempt());
         messagingLockDao.save(lock);
- 
+
         backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT, new Timestamp(System.currentTimeMillis()), legConfiguration.isAsyncNotification());
         userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(MessageStatus.WAITING_FOR_RECEIPT));
         userMessageLogService.update(userMessageLog);

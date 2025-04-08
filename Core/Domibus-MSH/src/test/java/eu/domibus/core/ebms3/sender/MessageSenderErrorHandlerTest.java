@@ -67,7 +67,7 @@ public class MessageSenderErrorHandlerTest {
             pModeProvider.getLegConfigurationByName(messageExchangeConfiguration.getLeg());
             result = legConfiguration;
 
-            updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, (MessageAttempt)any);
+            updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, (MessageAttempt) any, null);
         }};
 
         messageSenderErrorHandler.handleError(new RuntimeException("Unexpected exception occured"));

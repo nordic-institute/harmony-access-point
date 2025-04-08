@@ -390,6 +390,13 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Matt Benson, James Carman, Stephen Colebourne, Robert Burrell Donkin, Morgan Delagrange, Gary Gregory, Matthew Hawthorne, Dipanjan Laha, Geir Magnusson, Luc Maisonobe, Craig McClanahan, Thomas Neidhart, Adrian Nistor, Arun M. Thomas, Rodney Waldhoff, Henri Yandell, Rob Tompkins
 
+***org.apache.commons:commons-configuration2:2.11.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Daniel Rall, Jason van Zyl, Martin Poeschl, dIon Gillard, Henning P. Schmiedehausen, Eric Pugh, Brian E. Dunbar, Emmanuel Bourg, Oliver Heger, Jörg Schaible, Ralph Goers, Gary Gregory, Claude Warren, Rob Tompkins
+
 ***org.apache.commons:commons-lang3:3.15.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
@@ -600,6 +607,13 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024 GlassFish Community (http://glassfish.org), Kin-man Chung
 
+***org.glassfish.main.javaee-api:javax.jws:3.1.2.2*** 
+- License: CDDL+GPLv2-with-classpath-exception
+- Url: http://glassfish.java.net/nonav/public/CDDL+GPL.html
+- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
+- Copyright:
+  - Copyright (c) 2024 GlassFish Community (http://glassfish.java.net)
+
 ***org.hibernate:hibernate-core:5.6.15.Final*** 
 - License: LGPL-2.1+
 - Url: https://www.opensource.org/licenses/LGPL-2.1
@@ -797,21 +811,21 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024 SpringSource (https://www.springsource.com), Dave Syer
 
-***org.springframework.security:spring-security-config:5.8.14*** 
+***org.springframework.security:spring-security-config:5.8.16*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
 
-***org.springframework.security:spring-security-core:5.8.14*** 
+***org.springframework.security:spring-security-core:5.8.16*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
 
-***org.springframework.security:spring-security-web:5.8.14*** 
+***org.springframework.security:spring-security-web:5.8.16*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt

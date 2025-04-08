@@ -74,7 +74,7 @@ public class MessageSenderErrorHandler implements ErrorHandler {
 
         LOG.warn("Updating the retry logging for message [{}]", messageId);
         try {
-            updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, attempt);
+            updateRetryLoggingService.updatePushedMessageRetryLogging(userMessage, legConfiguration, attempt, t);
         } catch (Exception e) {
             // NOTE: just log the exception here
             // we don't want the errorHandler of a Message listener container to fail:

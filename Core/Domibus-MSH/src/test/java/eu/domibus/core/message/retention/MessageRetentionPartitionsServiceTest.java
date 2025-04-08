@@ -103,7 +103,7 @@ public static final Long NOW_AS_NUMBER = 230702090000000000L;
             pModeProvider.getRetentionUndownloadedByMpcURI(anyString);
             result = 1300;
 
-            pModeProvider.getRetentionSentByMpcURI(anyString);
+            pModeProvider.getRetentionSentFailureByMpcURI(anyString);
             result = 600;
 
             pModeProvider.getMpcURIList();
