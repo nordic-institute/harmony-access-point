@@ -119,7 +119,7 @@ public interface PullMessageService {
      * @param legConfiguration
      * @param messageExchangeConfiguration
      */
-    void sendPullMessage(LegConfiguration legConfiguration, MessageExchangeConfiguration messageExchangeConfiguration);
+    void sendPullRequest(LegConfiguration legConfiguration, MessageExchangeConfiguration messageExchangeConfiguration);
 
     /**
      * Check if ongoingPullRequestNumber > maxPullRequestNumber (Domain dependant)

@@ -488,7 +488,7 @@ public class PullMessageServiceImpl implements PullMessageService {
 
     @Transactional
     @Override
-    public void sendPullMessage(LegConfiguration legConfiguration, MessageExchangeConfiguration messageExchangeConfiguration) {
+    public void sendPullRequest(LegConfiguration legConfiguration, MessageExchangeConfiguration messageExchangeConfiguration) {
         eu.domibus.core.pulling.PullRequest pullRequest = new PullRequest();
         String uuid = messageIdGenerator.generatePullRequestId();
         pullRequest.setUuid(uuid);

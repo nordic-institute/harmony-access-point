@@ -9,6 +9,7 @@ import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
 import eu.domibus.api.model.*;
 import eu.domibus.api.pki.DomibusCertificateException;
+import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.security.*;
 import eu.domibus.common.ErrorCode;
@@ -150,6 +151,7 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
     }
 
     protected SOAPMessage prepareNoMessageResponse(PullContext pullContext, String refToMessageId) {
+        // TODO: EDELIVERY-14841 we should set the pmodekey in the context in this case too
         return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0006)
                 .message("There is no message available for\npulling from this MPC at this moment.")
@@ -179,6 +181,7 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
             final MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
             leg = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             LOG.debug("Found leg [{}] for message exchange configuration [{}]", leg.getName(), exchangeConfig);
+            PhaseInterceptorChain.getCurrentMessage().getExchange().put(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, exchangeConfig.getPmodeKey());
 
             verifySecurityPolicy(messageId, pullContext, leg);
 

@@ -158,7 +158,7 @@ public class PullRequestSender {
             messageInfo.setTimestamp(new Date());
             signalMessage.setMessageInfo(messageInfo);
 
-            LOG.debug("Sending pull request with mpc:[{}]", mpcQualifiedName);
+            LOG.debug("Sending pull request [{}] with mpc:[{}]", messageInfo.getMessageId(), mpcQualifiedName);
 
             legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             mpcName = legConfiguration.getDefaultMpc().getName();

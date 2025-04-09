@@ -39,9 +39,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -160,7 +157,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         String mpcQualifiedName = legConfiguration.getDefaultMpc().getQualifiedName();
         LOG.debug("Sending pull request for mpcFQN:[{}] to mpcName:[{}]", mpcQualifiedName, mpcName);
 
-        pullMessageService.sendPullMessage(legConfiguration, messageExchangeConfiguration);
+        pullMessageService.sendPullRequest(legConfiguration, messageExchangeConfiguration);
     }
 
     /**
@@ -310,7 +307,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             Integer pullRequestNumberForResponder = pullMessageService.getPullRequestNumberForMpc(mpcName);
             LOG.debug("Sending:[{}] pull request for mpcFQN:[{}] to mpc:[{}]", pullRequestNumberForResponder, mpcQualifiedName, mpcName);
             for (int i = 0; i < pullRequestNumberForResponder; i++) {
-                pullMessageService.sendPullMessage(legConfiguration, messageExchangeConfiguration);
+                pullMessageService.sendPullRequest(legConfiguration, messageExchangeConfiguration);
             }
             totalPullRequests += pullRequestNumberForResponder;
         }
@@ -503,19 +500,22 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             return;
         }
 
+        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING)) {
+            LOG.debug("Validation of the receiver certificate is skipped due to property [{}] being false.", DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING);
+            return;
+        }
+
         String alias = securityProfileService.getCertificateAliasForPurpose(receiverName, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
 
-        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING)) {
-            String chainExceptionMessage = "Cannot send message: receiver certificate is not valid or it has been revoked [" + alias + "]";
-            try {
-                boolean certificateChainValid = multiDomainCertificateProvider.isCertificateChainValid(domainProvider.getCurrentDomain(), alias);
-                if (!certificateChainValid) {
-                    throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage);
-                }
-                LOG.info("Receiver certificate exists and is valid [{}]", alias);
-            } catch (DomibusCertificateException | CryptoException e) {
-                throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage, e);
+        String chainExceptionMessage = "Cannot send message: receiver certificate is not valid or it has been revoked [" + alias + "]";
+        try {
+            boolean certificateChainValid = multiDomainCertificateProvider.isCertificateChainValid(domainProvider.getCurrentDomain(), alias);
+            if (!certificateChainValid) {
+                throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage);
             }
+            LOG.info("Receiver certificate exists and is valid [{}]", alias);
+        } catch (DomibusCertificateException | CryptoException e) {
+            throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage, e);
         }
     }
 
@@ -526,25 +526,28 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             return;
         }
 
+        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING)) {
+            LOG.debug("Validation of the sender certificate is skipped due to property [{}] being false.", DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING);
+            return;
+        }
+
         String alias = securityProfileService.getCertificateAliasForPurpose(senderName, securityProfileConfiguration, CertificatePurpose.SIGN);
 
-        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING)) {
-            String chainExceptionMessage = "Cannot send message: sender certificate is not valid or it has been revoked [" + alias + "]";
-            try {
-                X509Certificate certificate = multiDomainCertificateProvider.getCertificateFromKeystore(domainProvider.getCurrentDomain(), alias);
-                if (certificate == null) {
-                    throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, "Cannot send message: " +
-                            "sender[" + senderName + "] certificate with alias [" + alias + "] not found in Keystore");
-                }
-                if (!certificateService.isCertificateValid(certificate)) {
-                    throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage);
-                }
-                LOG.info("Sender certificate exists and is valid [{}]", alias);
-            } catch (DomibusCertificateException | KeyStoreException | CryptoException ex) {
-                // Is this an error and we stop the sending or we just log a warning that we were not able to validate the cert?
-                // my opinion is that since the option is enabled, we should validate no matter what => this is an error
-                throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage, ex);
+        String chainExceptionMessage = "Cannot send message: sender certificate is not valid or it has been revoked [" + alias + "]";
+        try {
+            X509Certificate certificate = multiDomainCertificateProvider.getCertificateFromKeystore(domainProvider.getCurrentDomain(), alias);
+            if (certificate == null) {
+                throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, "Cannot send message: " +
+                        "sender[" + senderName + "] certificate with alias [" + alias + "] not found in Keystore");
             }
+            if (!certificateService.isCertificateValid(certificate)) {
+                throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage);
+            }
+            LOG.info("Sender certificate exists and is valid [{}]", alias);
+        } catch (DomibusCertificateException | KeyStoreException | CryptoException ex) {
+            // Is this an error and we stop the sending or we just log a warning that we were not able to validate the cert?
+            // my opinion is that since the option is enabled, we should validate no matter what => this is an error
+            throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage, ex);
         }
     }
 }
