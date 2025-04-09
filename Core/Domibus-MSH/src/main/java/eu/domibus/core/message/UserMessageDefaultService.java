@@ -760,7 +760,7 @@ public class UserMessageDefaultService implements UserMessageService {
             return messagePayloadNameWithExtension;
         }
 
-        if(CollectionUtils.isNotEmpty(info.getPartProperties())) {
+        if (CollectionUtils.isNotEmpty(info.getPartProperties())) {
             for (PartProperty property : info.getPartProperties()) {
                 if (StringUtils.equals(property.getName(), PAYLOAD_NAME)) {
                     LOG.debug("Payload Name for cid [{}] is [{}]", info.getHref(), property.getName());
@@ -774,7 +774,7 @@ public class UserMessageDefaultService implements UserMessageService {
 
     protected String getPayloadExtension(PartInfo info) {
         String extension = "";
-        if(CollectionUtils.isNotEmpty(info.getPartProperties())) {
+        if (CollectionUtils.isNotEmpty(info.getPartProperties())) {
             extension = info.getPartProperties().stream()
                     .filter(property -> MIME_TYPE.equalsIgnoreCase(property.getName()) && property.getValue() != null)
                     .map(PartProperty::getValue)
@@ -790,7 +790,7 @@ public class UserMessageDefaultService implements UserMessageService {
     }
 
     private boolean isCompressedFile(PartInfo info) {
-        if(CollectionUtils.isEmpty(info.getPartProperties())) {
+        if (CollectionUtils.isEmpty(info.getPartProperties())) {
             LOG.debug("No PartProperties: default -> no compression");
             return false;
         }

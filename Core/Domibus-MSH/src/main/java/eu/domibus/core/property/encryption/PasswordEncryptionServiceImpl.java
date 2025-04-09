@@ -9,6 +9,7 @@ import eu.domibus.api.property.encryption.PasswordEncryptionContext;
 import eu.domibus.api.property.encryption.PasswordEncryptionResult;
 import eu.domibus.api.property.encryption.PasswordEncryptionSecret;
 import eu.domibus.api.property.encryption.PasswordEncryptionService;
+import eu.domibus.api.spring.SpringContextProvider;
 import eu.domibus.api.util.EncryptionUtil;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
@@ -22,8 +23,8 @@ import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -68,12 +69,6 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
     @Autowired
     protected BackupService backupService;
 
-    // we need Lazy here to avoid circular dependency
-    // passwordEncryptionExtService->passwordEncryptionContextFactory->domibusPropertyEncryptionNotifier->FSPluginPropertyEncryptionListener
-    @Autowired
-    @Lazy
-    protected DomibusPropertyEncryptionNotifier domibusPropertyEncryptionListenerDelegate;
-
     @Autowired
     protected PasswordEncryptionContextFactory passwordEncryptionContextFactory;
 
@@ -102,7 +97,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
             encryptPasswords(domains);
         }
 
-        domibusPropertyEncryptionListenerDelegate.signalEncryptPasswords();
+        SpringContextProvider.getApplicationContext().getBean(DomibusPropertyEncryptionNotifier.class).signalEncryptPasswords();
 
         LOG.debug("Finished encrypting passwords");
     }

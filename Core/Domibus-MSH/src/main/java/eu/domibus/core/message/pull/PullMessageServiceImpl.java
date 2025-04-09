@@ -36,7 +36,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.jms.Queue;
 import javax.xml.soap.SOAPMessage;
-import java.sql.Timestamp;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
@@ -163,7 +162,7 @@ public class PullMessageServiceImpl implements PullMessageService {
         switch (reliabilityCheckSuccessful) {
             case OK:
                 if (responseResult != null) {
-                    LOG.warn("Saving signal message to the database");
+                    LOG.warn("Saving signal message of incoming pull receipt to the database, ref to messageId [{}]", messageId);
                     responseHandler.saveResponse(responseSoapMessage, userMessage, responseResult.getResponseMessaging());
                 } else {
                     LOG.warn("Could not save signal message in the database, invalid response result");
@@ -310,9 +309,8 @@ public class PullMessageServiceImpl implements PullMessageService {
         reprogrammableService.setRescheduleInfo(lock, userMessageLog.getNextAttempt());
         messagingLockDao.save(lock);
 
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT, new Timestamp(System.currentTimeMillis()), legConfiguration.isAsyncNotification());
-        userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(MessageStatus.WAITING_FOR_RECEIPT));
-        userMessageLogService.update(userMessageLog);
+        userMessageLogService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT, new Timestamp(System.currentTimeMillis()));
+        userMessageLogDao.update(userMessageLog);
     }
 
     /**
@@ -368,7 +366,7 @@ public class PullMessageServiceImpl implements PullMessageService {
         LOG.debug("[PULL_RECEIPT]:Message:[{}] failed on pull message acknowledgement", userMessage.getMessageId());
         if (attemptNumberLeftIsStrictlyLowerThanMaxAttempts(userMessageLog, legConfiguration)) {
             LOG.debug("[PULL_RECEIPT]:Message:[{}] has been pulled [{}] times", userMessage.getMessageId(), userMessageLog.getSendAttempts() + 1);
-            pullMessageStateService.reset(userMessageLog, userMessage.getMessageId());
+            pullMessageStateService.reset(userMessageLog, userMessage);
             LOG.debug("[pullFailedOnReceipt]:Message:[{}] add lock", userMessage.getMessageId());
             LOG.debug("[PULL_RECEIPT]:Message:[{}] will be available for pull at [{}]", userMessage.getMessageId(), userMessageLog.getNextAttempt());
         } else {
@@ -419,7 +417,7 @@ public class PullMessageServiceImpl implements PullMessageService {
         }
         if (lock.getSendAttempts() < lock.getSendAttemptsMax() && lock.getStaled().getTime() > System.currentTimeMillis()) {
             LOG.debug("[resetWaitingForReceiptPullMessages]:Message:[{}] set ready for pulling", lock.getMessageId());
-            pullMessageStateService.reset(userMessageLog, messageId);
+            pullMessageStateService.reset(userMessageLog, userMessageLog.getUserMessage());
             lock.setMessageState(MessageState.READY);
             messagingLockDao.save(lock);
         } else {

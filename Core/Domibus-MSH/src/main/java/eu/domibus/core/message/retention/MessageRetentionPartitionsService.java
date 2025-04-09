@@ -127,16 +127,15 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
 
         List<DatabasePartition> toDeletePartition = getPartitionsToDelete(expiredPartitionNames, maxPartitionsDrop);
 
-        if (CollectionUtils.isNotEmpty(toDeletePartition)) {
-            String strPartitions = toDeletePartition.stream().map(DatabasePartition::getPartitionName).collect(Collectors.joining(","));
-            LOG.info("Deleting [{}] partitions [{}]", toDeletePartition.size(), strPartitions);
-            userMessageDao.dropPartitions(strPartitions);
-
-            partInfoService.deleteAllPayloadFromFileSystem(toDeletePartition);
-
-        } else {
+        if (CollectionUtils.isEmpty(toDeletePartition)) {
             LOG.info("There was no partition to delete.");
+            return;
         }
+        String strPartitions = toDeletePartition.stream().map(DatabasePartition::getPartitionName).collect(Collectors.joining(","));
+        LOG.info("Deleting [{}] partitions [{}]", toDeletePartition.size(), strPartitions);
+        userMessageDao.dropPartitions(strPartitions);
+
+        partInfoService.deleteAllPayloadFromFileSystem(toDeletePartition);
     }
 
     private List<DatabasePartition> getPartitionsToDelete(List<DatabasePartition> expiredPartitionNames, int maxPartitionsDrop) {
@@ -177,6 +176,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         }
         return toDeletePartitionNames;
     }
+
 
     protected void enqueuePartitionCheckEvent(String partitionName) {
         eventService.enqueueEvent(EventType.PARTITION_CHECK, partitionName, new EventProperties(partitionName));

@@ -90,6 +90,9 @@ public class PullMessageServiceImplTest {
     @Injectable
     private ErrorLogService errorLogService;
 
+    @Injectable
+    private UserMessageLogDefaultService userMessageLogService;
+
     @Tested
     private PullMessageServiceImpl pullMessageService;
 
@@ -277,25 +280,21 @@ public class PullMessageServiceImplTest {
             result = false;
 
             updateRetryLoggingService.updateMessageLogNextAttemptDate(legConfiguration, userMessageLog);
-
-            messageStatusDao.findOrCreate(MessageStatus.WAITING_FOR_RECEIPT);
-            result = messageStatusEntity;
         }};
 
         pullMessageService.waitingForCallBack(userMessage, legConfiguration, userMessageLog);
 
-        new Verifications() {{
+        new FullVerifications() {{
             lock.setMessageState(MessageState.WAITING);
             lock.setSendAttempts(userMessageLog.getSendAttempts());
             reprogrammableService.setRescheduleInfo(lock, userMessageLog.getNextAttempt());
-            messageStatusDao.findOrCreate(MessageStatus.WAITING_FOR_RECEIPT);
-            userMessageLog.setMessageStatus(messageStatusEntity);
             messagingLockDao.save(lock);
             userMessageLogDao.update(userMessageLog);
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT, withAny(timestamp), anyBoolean);
             legConfiguration.getReceptionAwareness();
             userMessageLog.getSendAttemptsMax();
             timestamp.toString();
+
+            userMessageLogService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT);
         }};
     }
 
@@ -444,7 +443,7 @@ public class PullMessageServiceImplTest {
         }};
         pullMessageService.pullFailedOnReceipt(userMessage, legConfiguration, userMessageLog);
         new VerificationsInOrder() {{
-            pullMessageStateService.reset(userMessageLog, messageID);
+            pullMessageStateService.reset(userMessageLog, userMessage);
             times = 1;
         }};
 

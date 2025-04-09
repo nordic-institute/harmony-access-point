@@ -119,7 +119,7 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
         return userMessageLog;
     }
 
-    protected void updateUserMessageStatus(final UserMessage userMessage, final UserMessageLog messageLog, final MessageStatus newStatus) {
+    public void updateUserMessageStatus(final UserMessage userMessage, final UserMessageLog messageLog, final MessageStatus newStatus) {
         LOG.debug("Updating message status to [{}]", newStatus);
 
         if (!userMessage.isTestMessage()) {
@@ -206,6 +206,14 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
     @Transactional(propagation = Propagation.REQUIRED)
     public void updateStatusToExported(List<Long> entityIds) {
         userMessageLogDao.updateExported(entityIds);
+    }
+
+    public void update(UserMessageLog userMessageLog) {
+        userMessageLogDao.update(userMessageLog);
+    }
+
+    public List<String> findFailedMessages(String finalRecipient, String originalUser, Long failedStartDate, Long failedEndDate) {
+        return userMessageLogDao.findFailedMessages(finalRecipient, originalUser, failedStartDate, failedEndDate);
     }
 
     public List<String> findFailedMessages(String finalRecipient, String originalUser) {
