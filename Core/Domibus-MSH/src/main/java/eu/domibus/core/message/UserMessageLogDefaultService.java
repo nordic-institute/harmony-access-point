@@ -11,6 +11,7 @@ import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -120,10 +121,15 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
     }
 
     public void updateUserMessageStatus(final UserMessage userMessage, final UserMessageLog messageLog, final MessageStatus newStatus) {
+        updateUserMessageStatus(userMessage, messageLog, newStatus, null);
+    }
+
+    public void updateUserMessageStatus(final UserMessage userMessage, final UserMessageLog messageLog, final MessageStatus newStatus, Boolean asyncNotification) {
         LOG.debug("Updating message status to [{}]", newStatus);
 
         if (!userMessage.isTestMessage()) {
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, newStatus, new Timestamp(System.currentTimeMillis()), messageLog.getAsyncNotificationOverride());
+            boolean asyncNotificationOverride = BooleanUtils.isTrue(messageLog.getAsyncNotificationOverride()) ||  BooleanUtils.isTrue(asyncNotification);
+            backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, newStatus, new Timestamp(System.currentTimeMillis()), asyncNotificationOverride);
         } else {
             eventService.enqueueMonitoringEvent(userMessage.getMessageId(), messageLog.getMshRole().getRole(), messageLog.getMessageStatus(),
                     newStatus, userMessage.getPartyInfo().getFromParty(), userMessage.getPartyInfo().getToParty());
@@ -206,10 +212,6 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
     @Transactional(propagation = Propagation.REQUIRED)
     public void updateStatusToExported(List<Long> entityIds) {
         userMessageLogDao.updateExported(entityIds);
-    }
-
-    public void update(UserMessageLog userMessageLog) {
-        userMessageLogDao.update(userMessageLog);
     }
 
     public List<String> findFailedMessages(String finalRecipient, String originalUser, Long failedStartDate, Long failedEndDate) {

@@ -13,6 +13,7 @@ import eu.domibus.core.ebms3.sender.interceptor.HttpHeaderInInterceptor;
 import eu.domibus.core.ebms3.sender.interceptor.HttpHeaderOutInterceptor;
 import eu.domibus.core.logging.cxf.DomibusLoggingEventSender;
 import eu.domibus.core.message.nonrepudiation.SaveRawEnvelopeInterceptor;
+import eu.domibus.core.message.pull.SaveRawPulledMessageInterceptor;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.ext.logging.LoggingFeature;
@@ -57,6 +58,7 @@ public class MSHWebserviceConfiguration {
                         HttpHeaderInInterceptor httpHeaderInInterceptor,
                         ClearMDCInterceptor clearMDCInterceptor,
                         SetPolicyOutInterceptorServer setPolicyOutInterceptorServer,
+                        SaveRawPulledMessageInterceptor saveRawPulledMessageInterceptor,
                         SaveRawEnvelopeInterceptor saveRawEnvelopeInterceptor,
                         HttpHeaderOutInterceptor httpHeaderOutInterceptor,
                         @Qualifier("domibusSetCodeValueFaultOutInterceptor") SetCodeValueFaultOutInterceptor setCodeValueFaultOutInterceptor,

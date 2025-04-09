@@ -3,12 +3,12 @@ package eu.domibus.core.message;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
-import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.pmode.PModeServiceHelper;
 import eu.domibus.api.pmode.domain.LegConfiguration;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.audit.AuditService;
+import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.resend.MessageResendEntity;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -146,7 +146,8 @@ public class UserMessageDefaultRestoreServiceTest {
 
     @Test
     public void testRestorePushedMessage(@Injectable final UserMessageLog userMessageLog,
-                                         @Injectable final UserMessage userMessage) {
+                                         @Injectable final MessageExchangeConfiguration messageExchangeConfiguration,
+                                         @Injectable final UserMessage userMessage) throws EbMS3Exception {
         final String messageId = "1";
         final Integer newMaxAttempts = 5;
         MessageStatusEntity messageStatusEntity = new MessageStatusEntity();
@@ -162,8 +163,17 @@ public class UserMessageDefaultRestoreServiceTest {
             messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH);
             result = messageStatusEntity;
 
-            restoreService.computeNewMaxAttempts(userMessageLog, anyString);
+            messageExchangeConfiguration.getLeg();
+            result = "leg";
+
+            restoreService.computeNewMaxAttempts(userMessageLog, "leg");
             result = newMaxAttempts;
+
+            userMessageLog.getSendAttemptsMax();
+            result = 4;
+
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            result = messageExchangeConfiguration;
 
             userMessageLog.getMessageStatus();
             result = MessageStatus.SEND_ENQUEUED;
@@ -174,8 +184,8 @@ public class UserMessageDefaultRestoreServiceTest {
 
         restoreService.restoreFailedMessage(messageId);
 
-        new FullVerifications(restoreService) {{
-            userMessageLogDefaultService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.SEND_ENQUEUED, withAny(new Timestamp(System.currentTimeMillis())), anyBoolean);
+        new FullVerifications() {{
+            userMessageLogDefaultService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.SEND_ENQUEUED);
 
             userMessageLog.setRestored(withAny(new Date()));
             userMessageLog.setFailed(null);

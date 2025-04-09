@@ -1,8 +1,6 @@
 package eu.domibus.core.message.pull;
 
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.model.*;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.UserMessageDao;
@@ -118,22 +116,15 @@ public class PullMessageStateServiceImplTest {
 
     @Test
     public void resetTest(@Injectable UserMessageLog userMessageLog,
+                          @Injectable UserMessage userMessage,
                           @Injectable MessageStatusEntity readyToPull) {
-        final String messageId = "messageId";
 
-        new Expectations() {{
-            messageStatusDao.findOrCreate(MessageStatus.READY_TO_PULL);
-            result = readyToPull;
-        }};
-
-        pullMessageStateService.reset(userMessageLog, messageId);
+        pullMessageStateService.reset(userMessageLog, userMessage);
 
         new Verifications() {{
-            userMessageLog.setMessageStatus(readyToPull);
-            userMessageLogDao.update(userMessageLog);
+            userMessageLogDefaultService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.READY_TO_PULL);
             times = 1;
-            times = 1;
-            backendNotificationService.notifyOfMessageStatusChange(userMessageLog, MessageStatus.READY_TO_PULL, (Timestamp) any, anyBoolean);
+            userMessageLogDefaultService.update(userMessageLog);
             times = 1;
         }};
     }

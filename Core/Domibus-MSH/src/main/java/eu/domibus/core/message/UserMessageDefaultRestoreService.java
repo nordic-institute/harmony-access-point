@@ -104,32 +104,31 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
                 throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "]. Message status is [" + MessageStatus.DELETED + "]");
             }
 
-        // We always keep the same processing type when restoring a failed message.
-        // TODO: Change here if we ever need to restore a message to a different processing type - EDELIVERY-14834
+            // We always keep the same processing type when restoring a failed message.
+            // TODO: Change here if we ever need to restore a message to a different processing type - EDELIVERY-14834
 
-        ProcessingType processingType = userMessageLog.getProcessingType();
-        final MessageStatusEntity newMessageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
+            ProcessingType processingType = userMessageLog.getProcessingType();
+            final MessageStatusEntity newMessageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
 
-        UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
-        final MessageExchangeConfiguration exchangeConfig;
-        try {
-            exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
-        } catch (EbMS3Exception ebms3Ex) { // the message does not match the PMode anymore
-            LOG.error("Error restoring user message [{}] to [{}]", userMessage.getMessageId(), newMessageStatus.getMessageStatus(), ebms3Ex);
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "] to [" + newMessageStatus.getMessageStatus() + "]", ebms3Ex);
-        }
+            UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
+            final MessageExchangeConfiguration exchangeConfig;
+            try {
+                exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
+            } catch (EbMS3Exception ebms3Ex) { // the message does not match the PMode anymore
+                LOG.error("Error restoring user message [{}] to [{}]", userMessage.getMessageId(), newMessageStatus.getMessageStatus(), ebms3Ex);
+                throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "] to [" + newMessageStatus.getMessageStatus() + "]", ebms3Ex);
+            }
 
-            final MessageStatusEntity newMessageStatus = messageExchangeService.retrieveMessageRestoreStatus(messageId, userMessage.getMshRole().getRole());
-            userMessageLogDefaultService.updateUserMessageStatus(userMessage, userMessageLog, newMessageStatus.getMessageStatus(), new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
+            userMessageLogDefaultService.updateUserMessageStatus(userMessage, userMessageLog, newMessageStatus.getMessageStatus());
 
             final Date currentDate = new Date();
             userMessageLog.setRestored(currentDate);
             userMessageLog.setFailed(null);
             userMessageLog.setNextAttempt(currentDate);
 
-        Integer newMaxAttempts = computeNewMaxAttempts(userMessageLog, exchangeConfig.getLeg());
-        LOG.debug("Increasing the max attempts for message [{}] from [{}] to [{}]", messageId, userMessageLog.getSendAttemptsMax(), newMaxAttempts);
-        userMessageLog.setSendAttemptsMax(newMaxAttempts);
+            Integer newMaxAttempts = computeNewMaxAttempts(userMessageLog, exchangeConfig.getLeg());
+            LOG.debug("Increasing the max attempts for message [{}] from [{}] to [{}]", messageId, userMessageLog.getSendAttemptsMax(), newMaxAttempts);
+            userMessageLog.setSendAttemptsMax(newMaxAttempts);
 
             userMessageLogDefaultService.update(userMessageLog);
 
@@ -139,7 +138,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             } else {
                 LOG.businessError(BUS_MESSAGE_RESTORED_FAILED);
                 try {
-                    MessageExchangeConfiguration userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, true);
+                    MessageExchangeConfiguration userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
                     String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
                     LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", userMessage.getMessageId());
                     String toPartyIdentifier = userMessage.getPartyInfo().getToParty();

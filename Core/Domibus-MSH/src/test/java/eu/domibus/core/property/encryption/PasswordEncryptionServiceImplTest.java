@@ -20,8 +20,10 @@ import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.codec.binary.Base64;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.ObjectProvider;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
@@ -80,7 +82,7 @@ public class PasswordEncryptionServiceImplTest {
     PasswordEncryptionServiceImpl passwordEncryptionService;
 
     @Test
-    @Ignore
+    @Disabled
     public void encryptPasswordsNonMultitenancy(@Injectable PasswordEncryptionContext passwordEncryptionContext) {
         new Expectations(passwordEncryptionService) {{
             passwordEncryptionContextFactory.getPasswordEncryptionContext(null);
@@ -103,7 +105,7 @@ public class PasswordEncryptionServiceImplTest {
     }
 
     @Test
-    @Ignore
+    @Disabled
     public void encryptPasswordsMultitenancy(@Injectable Domain domain1,
                                              @Injectable Domain domain2,
                                              @Injectable PasswordEncryptionContext passwordEncryptionContext) {

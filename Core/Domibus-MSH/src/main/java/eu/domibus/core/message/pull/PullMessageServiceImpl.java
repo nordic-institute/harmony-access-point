@@ -309,8 +309,8 @@ public class PullMessageServiceImpl implements PullMessageService {
         reprogrammableService.setRescheduleInfo(lock, userMessageLog.getNextAttempt());
         messagingLockDao.save(lock);
 
-        userMessageLogService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT, new Timestamp(System.currentTimeMillis()));
-        userMessageLogDao.update(userMessageLog);
+        userMessageLogService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.WAITING_FOR_RECEIPT, legConfiguration.isAsyncNotification());
+        userMessageLogService.update(userMessageLog);
     }
 
     /**

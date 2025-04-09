@@ -51,13 +51,7 @@ public class PartInfoServiceImplTest {
     private PartInfoDao partInfoDao;
 
     @Injectable
-    protected PayloadFileStorageProvider storageProvider;
-
-    @Injectable
     private PayloadPersistenceHelper payloadPersistenceHelper;
-
-    @Injectable
-    protected DomainContextProvider domainContextProvider;
 
     @Injectable
     private TsidUtil tsidUtil;

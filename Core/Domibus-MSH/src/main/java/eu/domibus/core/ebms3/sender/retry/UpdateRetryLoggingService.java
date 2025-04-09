@@ -7,8 +7,6 @@ import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageLogDefaultService;
@@ -30,7 +28,6 @@ import java.util.Date;
 
 import static eu.domibus.api.model.ProcessingType.PUSH;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_RETRY_MESSAGE_EXPIRATION_DELAY;
-import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RETRY_MESSAGE_ATTEMPT;
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RETRY_MESSAGE_ATTEMPT;
 
 /**
@@ -238,7 +235,7 @@ public class UpdateRetryLoggingService {
     }
 
     public void saveAndNotify(UserMessage userMessage, MessageStatus messageStatus, UserMessageLog userMessageLog) {
-        userMessageLogService.updateUserMessageStatus(userMessage, userMessageLog, messageStatus, new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
+        userMessageLogService.updateUserMessageStatus(userMessage, userMessageLog, messageStatus);
         userMessageLogService.update(userMessageLog);
     }
 

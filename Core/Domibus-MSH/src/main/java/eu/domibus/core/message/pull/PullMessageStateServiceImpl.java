@@ -106,7 +106,7 @@ public class PullMessageStateServiceImpl implements PullMessageStateService {
     @Transactional
     @Override
     public void reset(final UserMessageLog userMessageLog, UserMessage userMessage) {
-        userMessageLogService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.READY_TO_PULL, new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
+        userMessageLogService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.READY_TO_PULL);
         userMessageLogService.update(userMessageLog);
     }
 

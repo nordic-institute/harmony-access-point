@@ -90,9 +90,6 @@ public class PullMessageServiceImplTest {
     @Injectable
     private ErrorLogService errorLogService;
 
-    @Injectable
-    private UserMessageLogDefaultService userMessageLogService;
-
     @Tested
     private PullMessageServiceImpl pullMessageService;
 
