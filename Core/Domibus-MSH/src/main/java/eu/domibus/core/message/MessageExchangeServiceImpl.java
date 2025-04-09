@@ -4,7 +4,9 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.model.*;
+import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.MessageStatusEntity;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.pmode.PModeException;
@@ -27,7 +29,8 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -36,13 +39,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
  * @author Thomas Dussart
@@ -156,9 +155,9 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         String mpcName = legConfiguration.getDefaultMpc().getName();
 
         String mpcQualifiedName = legConfiguration.getDefaultMpc().getQualifiedName();
-        LOG.debug("Sending pull request for mpcFQN:[{}] to mpc:[{}]", mpcQualifiedName, mpcName);
+        LOG.debug("Sending pull request for mpcFQN:[{}] to mpcName:[{}]", mpcQualifiedName, mpcName);
 
-        pullMessageService.sendPullMessage(legConfiguration, messageExchangeConfiguration);
+        pullMessageService.sendPullRequest(legConfiguration, messageExchangeConfiguration);
     }
 
     /**
@@ -172,7 +171,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         }
         Party initiator = pModeProvider.getGatewayParty();
         List<Process> pullProcesses = pModeProvider.findPullProcessesByInitiator(initiator);
-        LOG.trace("Initiating pull requests:");
+        LOG.trace("Initiating pull requests with initiator [{}]:", initiator.getName());
         if (pullProcesses.isEmpty()) {
             LOG.trace("No pull process configured !");
             return 0; // 0 pull requests initiated
@@ -199,7 +198,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     }
 
     private int initiateSendPullRequestForProcessAndMpc(String mpc, Party initiator, Process pullProcess) {
-        //TODO [EDELIVERY-12876] PULL refactoring mpc is not taken into account when getting the the legs
+        //TODO [EDELIVERY-14841] PULL refactoring mpc is not taken into account when getting the the legs
 
         Set<LegConfiguration> legConfigurationsForSendingPullRequest = getLegConfigurationsForSendingPullRequest(pullProcess.getLegs());
         if (LOG.isDebugEnabled()) {
@@ -308,24 +307,18 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             Integer pullRequestNumberForResponder = pullMessageService.getPullRequestNumberForMpc(mpcName);
             LOG.debug("Sending:[{}] pull request for mpcFQN:[{}] to mpc:[{}]", pullRequestNumberForResponder, mpcQualifiedName, mpcName);
             for (int i = 0; i < pullRequestNumberForResponder; i++) {
-                pullMessageService.sendPullMessage(legConfiguration, messageExchangeConfiguration);
+                pullMessageService.sendPullRequest(legConfiguration, messageExchangeConfiguration);
             }
             totalPullRequests += pullRequestNumberForResponder;
         }
         return totalPullRequests;
     }
 
-    public String getAgreement(Process pullProcess) {
+    private String getAgreement(Process pullProcess) {
         if (pullProcess.getAgreement() != null) {
             return pullProcess.getAgreement().getName();
         }
         return "";
-    }
-
-    protected <T> Predicate<T> distinctByKey(
-            Function<? super T, ?> keyExtractor) {
-        Map<Object, Boolean> mcpMap = new ConcurrentHashMap<>();
-        return t -> mcpMap.putIfAbsent(keyExtractor.apply(t), Boolean.TRUE) == null;
     }
 
     @Override
@@ -355,80 +348,149 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     }
 
     /**
-     * µ
      * {@inheritDoc}
      */
     @Override
-    public PullContext extractProcessOnMpc(final String mpcQualifiedName) {
+    public PullContext extractPullContextByMpc(final String mpcAttribute, SecurityProfile securityProfile) throws PModeException {
         try {
             // identify mpc - it is sent in the pull request (but maybe suffixed with the party identifier):
-            String mpc = mpcQualifiedName;
-
-            // identify responder party - it is the gateway party:
-            final Party gatewayParty = pModeProvider.getGatewayParty();
-
-            // identify the pull process - it is the process that corresponds to the mpc:
-            List<Process> processes = pModeProvider.findPullProcessByMpc(mpc);
-            if (CollectionUtils.isEmpty(processes) && mpcService.forcePullOnMpc(mpc)) {
-                LOG.debug("No process corresponds to mpc:[{}]", mpc);
-                mpc = mpcService.extractBaseMpc(mpc);
-                processes = pModeProvider.findPullProcessByMpc(mpc);
+            // NOTE: we don't support Pull Requests with no mpc attribute
+            final Mpc mpc;
+            try {
+                mpc = pModeProvider.findMpcWithSplit(mpcAttribute);
+            } catch (Exception e) {
+                LOG.debug("Could not extract mpc from mpc attribute [{}]", mpcAttribute);
+                throw new PModeException(e);
             }
-            if (LOG.isDebugEnabled()) {
-                for (Process process : processes) {
-                    LOG.debug("Process:[{}] corresponds to mpc:[{}]; mpcQualifiedName: [{}}", process.getName(), mpc, mpcQualifiedName);
+
+            final List<Process> candidateProcesses = pModeProvider.findPullProcessByMpc(mpc.getQualifiedName());
+            if (candidateProcesses.isEmpty()) {
+                throw new PModeException(DomibusCoreErrorCode.DOM_003, "No pull processes found for mpc " + mpcAttribute);
+            }
+
+            // keep only the candidate processes where the gateway party can respond
+            final Party responderParty = pModeProvider.getGatewayParty();
+            candidateProcesses.removeIf(process -> processResponderMismatch(mpcAttribute, responderParty, process));
+            if (candidateProcesses.isEmpty()) {
+                throw new PModeException(DomibusCoreErrorCode.DOM_003, "No pull processes found for mpc " + mpcAttribute + " and responder party " + responderParty.getName());
+            }
+
+            // keep only candidate processes where the initiatorFromPR (if present) can be an initiator
+            final Party initiatorFromPR = findInitiatorPartyFromPullRequest(mpcAttribute, mpc);
+            candidateProcesses.removeIf(process -> processInitiatorMismatch(mpcAttribute, initiatorFromPR, process));
+            if (candidateProcesses.isEmpty()) {
+                throw new PModeException(DomibusCoreErrorCode.DOM_003, "No pull processes initiators found in pmode for mpc " + mpcAttribute);
+            }
+
+            // keep only candidate processes that match the security profile
+            candidateProcesses.removeIf(process -> processSecurityProfileMismatch(mpcAttribute, securityProfile, process));
+            if (candidateProcesses.isEmpty()) {
+                throw new PModeException(DomibusCoreErrorCode.DOM_003, "No pull processes found for mpc " + mpcAttribute + " with security profile " + securityProfile.getCode());
+            }
+
+            // identify initiator party:
+            final Party initiatorParty;
+            if (initiatorFromPR != null) { // initiator exists in PR
+                initiatorParty = initiatorFromPR;
+            } else { // no initiator in PR - we must have chosen a process with exactly one initiator
+
+                // too many candidates left?
+                if (candidateProcesses.size() > 1) {
+                    // TODO: EDELIVERY-14841
+                    // don't throw an exception here if there are exactly 2 matching processes that are different
+                    // only by their agreement; the agreement from the userMessage will be used to choose between them
+                    throw new PModeException(DomibusCoreErrorCode.DOM_003, "More than one matching pull process found for pull request with mpc " + mpcAttribute + ": "
+                            + candidateProcesses.stream().map(Process::getName).collect(Collectors.joining(", ")));
                 }
-            }
-            if (CollectionUtils.isEmpty(processes)) {
-                LOG.warn("Could not find any pull process for mpc:[{}] mpcQualifiedName:[{}]", mpc, mpcQualifiedName);
-            }
-            pullProcessValidator.validatePullProcess(processes);
 
-            // FIXME: this is a possible cause for EDELIVERY-12807 - Ion Perpegel, August 2023
-            if (CollectionUtils.size(processes) > 1) {
-                LOG.warn("[{}] pull processes found for mpc=[{}] : [{}]. The first one will be used.",
-                        processes.size(), mpcQualifiedName, processes.stream().map(p -> p.getName()).collect(Collectors.joining(",")));
+                final Process chosenProcess = candidateProcesses.get(0);
+                initiatorParty = chosenProcess.getInitiatorParties().stream().iterator().next();
             }
 
-            Process chosenProcess = processes.get(0); // we choose the first one. To be refactored in EDELIVERY-12876
+            return new PullContext(responderParty, initiatorParty, mpc.getQualifiedName());
 
-            // identify initiator party - from mpc or from the process:
-            Party initiatorParty = null;
-
-            String initiatorPartyName = extractInitiator(mpcQualifiedName); // eg "CBPull@DE6373283"
-            if (initiatorPartyName != null) {
-                initiatorParty = pModeProvider.findAllParties().stream()
-                        .filter(p -> StringUtils.equalsIgnoreCase(p.getName(), initiatorPartyName)).findFirst().orElse(null);
-                if (initiatorParty == null) {
-                    // try to find the party by partyId
-                    initiatorParty = pModeProvider.findAllParties().stream()
-                            .filter(p -> p.getIdentifiers().stream().anyMatch(i -> StringUtils.equalsIgnoreCase(i.getPartyId(), initiatorPartyName))).findFirst().orElse(null);
-                    if (initiatorParty != null) {
-                        LOG.warn("Could not find initiator party by name [{}], but found by partyId [{}]", initiatorPartyName);
-                    }
-                }
-                if (initiatorParty != null) { // initiator party specified in the mpc exists in the pmode
-                    // now check if it is (or can be) an initiator of the chosen process
-                    if (!pModeProvider.hasInitiatorParty(chosenProcess, initiatorParty.getName())) {
-                        LOG.warn("Initiator party [{}] specified in the mpc [{}] is not an initiator of the chosen process [{}].",
-                                initiatorParty.getName(), mpcQualifiedName, chosenProcess.getName());
-                        initiatorParty = null;
-                    }
-                }
-            } else { // initiator party not specified in the mpc
-                if (CollectionUtils.size(chosenProcess.getInitiatorParties()) == 1) {
-                    initiatorParty = chosenProcess.getInitiatorParties().iterator().next();
-                }
-            }
-
-            return new PullContext(chosenProcess, gatewayParty, initiatorParty, mpc);
         } catch (IllegalArgumentException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_003, "No pmode configuration found");
         } catch (Exception e) {
             if (e instanceof PModeException) throw e;
             else
-                throw new PModeException(DomibusCoreErrorCode.DOM_003, "Could not extract valid pull process on mpc " + mpcQualifiedName);
+                throw new PModeException(DomibusCoreErrorCode.DOM_003, "Could not extract valid pull process on mpc " + mpcAttribute);
         }
+    }
+
+    private boolean processResponderMismatch(String mpcAttribute, Party responderParty, Process process) {
+        // TODO: check if there is any use case where the gateway party is a dynamic responder
+        return process.getResponderParties().stream().noneMatch(party -> StringUtils.equalsIgnoreCase(party.getName(), responderParty.getName()));
+    }
+
+    private boolean allowDynamicInitiatorOnPullRequests() {
+        return BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PULL_DYNAMIC_INITIATOR));
+    }
+
+    private boolean pmodeDiagnosticsEnabled() {
+        return BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED));
+    }
+
+    private boolean processSecurityProfileMismatch(String mpcAttribute, SecurityProfile securityProfile, Process process) {
+        if (securityProfile == null) {
+            LOG.warn("No security profile found in the pull request with mpc [{}]", mpcAttribute);
+            return false; // no mismatch if no security profile // TODO: is this a valid use case ? EDELIVERY-14841
+        }
+
+        // check security profile - the pull process must have at least a leg with this security profile
+        boolean noMatch = process.getLegs().stream().noneMatch(leg -> {
+            SecurityProfile legSecurityProfile = securityProfileProvider.getSecurityProfileWithRSAAsDefault(leg.getSecurity().getSecurityProfile());
+            return legSecurityProfile != null && legSecurityProfile.equals(securityProfile);
+        });
+
+        if (noMatch && pmodeDiagnosticsEnabled()) {
+            LOG.info("Process [{}] does not have a leg with security profile [{}]", process.getName(), securityProfile.getCode());
+            process.getLegs().stream().forEach(leg -> LOG.info("Leg [{}] has security profile [{}] ([{}])", leg.getName(), leg.getSecurity().getSecurityProfile(), securityProfileProvider.getSecurityProfileWithRSAAsDefault(leg.getSecurity().getSecurityProfile())));
+        }
+
+        return noMatch;
+    }
+
+    private boolean processInitiatorMismatch(String mpcAttribute, Party initiatorFromPR, Process process) {
+        if (initiatorFromPR == null) {
+            // there was no initiator in the PR - keep the pull process only if it has exactly one initiator and it is not dynamic
+            if (CollectionUtils.size(process.getInitiatorParties()) == 1 && !process.isDynamicInitiator()) {
+                return false;
+            }
+        } else {
+            // there was an initiator in the PR - keep the pull process only if it supports this initiator
+            if (process.getInitiatorParties().stream().anyMatch(p -> p.equals(initiatorFromPR))) {
+                LOG.debug("Party [{}] is an initiator in the process [{}]", initiatorFromPR.getName(), process.getName());
+                return false;
+            }
+            // check that the initiator party is allowed in the process
+            if (process.isDynamicInitiator() && allowDynamicInitiatorOnPullRequests()) {
+                LOG.debug("Party [{}] is a dynamic initiator in the process [{}]", initiatorFromPR.getName(), process.getName());
+                return false;
+            }
+        }
+
+        if (pmodeDiagnosticsEnabled()) {
+            LOG.info("Process [{}] is not a match for the incoming pull request with mpc [{}]", process.getName(), mpcAttribute);
+        }
+        return true;
+    }
+
+    private Party findInitiatorPartyFromPullRequest(String mpcAttribute, Mpc mpc) {
+        if (StringUtils.isBlank(mpcAttribute)) {
+            LOG.trace("No mpc attribute found in the pull request means no initiator party in the pull request");
+            return null;
+        }
+        if (StringUtils.equalsIgnoreCase(mpcAttribute, mpc.getQualifiedName())) {
+            // TODO: review this condition - is there any use case where we need to handle the mpc including the initiator party in the responder's pmode? EDELIVERY-14841
+            LOG.trace("The mpc attribute in the pull request matches the mpc from the pmode means no initiator party in the pull request");
+            return null;
+        }
+        String initiatorPartyId = mpcService.extractInitiator(mpcAttribute);
+        return pModeProvider.findAllParties().stream()
+                .filter(p -> p.getIdentifiers().stream().anyMatch(i -> StringUtils.equalsIgnoreCase(i.getPartyId(), initiatorPartyId)))
+                .findFirst()
+                .orElseThrow(() -> new PModeException(DomibusCoreErrorCode.DOM_003, "Could not extract valid pull process initiator on mpc " + mpcAttribute));
     }
 
     @Override
@@ -438,40 +500,23 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             return;
         }
 
+        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING)) {
+            LOG.debug("Validation of the receiver certificate is skipped due to property [{}] being false.", DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING);
+            return;
+        }
+
         String alias = securityProfileService.getCertificateAliasForPurpose(receiverName, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
 
-        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING)) {
-            String chainExceptionMessage = "Cannot send message: receiver certificate is not valid or it has been revoked [" + alias + "]";
-            try {
-                boolean certificateChainValid = multiDomainCertificateProvider.isCertificateChainValid(domainProvider.getCurrentDomain(), alias);
-                if (!certificateChainValid) {
-                    throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage);
-                }
-                LOG.info("Receiver certificate exists and is valid [{}]", alias);
-            } catch (DomibusCertificateException | CryptoException e) {
-                throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage, e);
+        String chainExceptionMessage = "Cannot send message: receiver certificate is not valid or it has been revoked [" + alias + "]";
+        try {
+            boolean certificateChainValid = multiDomainCertificateProvider.isCertificateChainValid(domainProvider.getCurrentDomain(), alias);
+            if (!certificateChainValid) {
+                throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage);
             }
+            LOG.info("Receiver certificate exists and is valid [{}]", alias);
+        } catch (DomibusCertificateException | CryptoException e) {
+            throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage, e);
         }
-    }
-
-    @Override
-    public boolean forcePullOnMpc(String mpc) {
-        return mpcService.forcePullOnMpc(mpc);
-    }
-
-    @Override
-    public boolean forcePullOnMpc(UserMessage userMessage) {
-        return mpcService.forcePullOnMpc(userMessage);
-    }
-
-    @Override
-    public String extractInitiator(String mpc) {
-        return mpcService.extractInitiator(mpc);
-    }
-
-    @Override
-    public String extractBaseMpc(String mpc) {
-        return mpcService.extractBaseMpc(mpc);
     }
 
     @Override
@@ -481,25 +526,28 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             return;
         }
 
+        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING)) {
+            LOG.debug("Validation of the sender certificate is skipped due to property [{}] being false.", DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING);
+            return;
+        }
+
         String alias = securityProfileService.getCertificateAliasForPurpose(senderName, securityProfileConfiguration, CertificatePurpose.SIGN);
 
-        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING)) {
-            String chainExceptionMessage = "Cannot send message: sender certificate is not valid or it has been revoked [" + alias + "]";
-            try {
-                X509Certificate certificate = multiDomainCertificateProvider.getCertificateFromKeystore(domainProvider.getCurrentDomain(), alias);
-                if (certificate == null) {
-                    throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, "Cannot send message: " +
-                            "sender[" + senderName + "] certificate with alias [" + alias + "] not found in Keystore");
-                }
-                if (!certificateService.isCertificateValid(certificate)) {
-                    throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage);
-                }
-                LOG.info("Sender certificate exists and is valid [{}]", alias);
-            } catch (DomibusCertificateException | KeyStoreException | CryptoException ex) {
-                // Is this an error and we stop the sending or we just log a warning that we were not able to validate the cert?
-                // my opinion is that since the option is enabled, we should validate no matter what => this is an error
-                throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage, ex);
+        String chainExceptionMessage = "Cannot send message: sender certificate is not valid or it has been revoked [" + alias + "]";
+        try {
+            X509Certificate certificate = multiDomainCertificateProvider.getCertificateFromKeystore(domainProvider.getCurrentDomain(), alias);
+            if (certificate == null) {
+                throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, "Cannot send message: " +
+                        "sender[" + senderName + "] certificate with alias [" + alias + "] not found in Keystore");
             }
+            if (!certificateService.isCertificateValid(certificate)) {
+                throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage);
+            }
+            LOG.info("Sender certificate exists and is valid [{}]", alias);
+        } catch (DomibusCertificateException | KeyStoreException | CryptoException ex) {
+            // Is this an error and we stop the sending or we just log a warning that we were not able to validate the cert?
+            // my opinion is that since the option is enabled, we should validate no matter what => this is an error
+            throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage, ex);
         }
     }
 }

@@ -109,7 +109,6 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
     public void handleMessage(SoapMessage message) throws Fault {
         SecurityProfile securityProfile = null;
         String messageId = null;
-        LegConfiguration legConfiguration;
         Ebms3Messaging ebms3Messaging = null;
 
         try {
@@ -132,7 +131,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             }
 
             //we need to call this method so that it sets the PModeConstants.PMODE_KEY_CONTEXT_PROPERTY on the message and message exchange
-            legConfiguration = legConfigurationExtractor.extractMessageConfiguration(securityProfile);
+           legConfigurationExtractor.extractMessageConfiguration(securityProfile);
 
             LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_INCOMING_USE, securityProfile);
 
@@ -140,9 +139,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             message.getInterceptorChain().add(new SOAPMessageBuilderInterceptor());
             message.getInterceptorChain().add(wss4JInInterceptor);
 
-            final Domain currentDomain = domainContextProvider.getCurrentDomain();
-
-            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(currentDomain, securityProfile.getCode());
+            final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfile.getCode());
             if (securityProfileConfiguration == null) {
                 throw new DomibusCoreException("Could not determine security profile configuration for security profile [" + securityProfile.getCode() + "] for the incoming message");
             }
@@ -184,7 +181,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
     private SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();
-        return securityProfileProvider.determineSecurityProfile(domainContextProvider.getCurrentDomain(), securityProfileMetadata);
+        return securityProfileProvider.determineSecurityProfile(securityProfileMetadata);
     }
 
     protected void saveRawMessageMessageContext(SoapMessage message) throws IOException {

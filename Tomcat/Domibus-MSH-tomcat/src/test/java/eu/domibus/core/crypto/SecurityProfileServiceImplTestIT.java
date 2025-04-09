@@ -25,7 +25,7 @@ public class SecurityProfileServiceImplTestIT extends AbstractTomcatTestIT {
         securityProfileMetadata.setEncryptionKeyTransportAlgorithm("http://www.w3.org/2009/xmlenc11#rsa-oaep");
         securityProfileMetadata.setEncryptionMGFAlgorithm("http://www.w3.org/2009/xmlenc11#mgf1sha256");
         securityProfileMetadata.setEncryptionDigestAlgorithm("http://www.w3.org/2001/04/xmlenc#sha256");
-        final SecurityProfile securityProfileBasedOnWSSecurityMetadata = securityProfileProvider.determineSecurityProfile(DomainService.DEFAULT_DOMAIN, securityProfileMetadata);
+        final SecurityProfile securityProfileBasedOnWSSecurityMetadata = securityProfileProvider.determineSecurityProfile(securityProfileMetadata);
         Assertions.assertEquals("rsa", securityProfileBasedOnWSSecurityMetadata.getCode());
     }
 }

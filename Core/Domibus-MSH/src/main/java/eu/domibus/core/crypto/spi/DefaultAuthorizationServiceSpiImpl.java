@@ -6,18 +6,16 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.api.util.RegexUtil;
-import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.crypto.spi.model.AuthorizationError;
 import eu.domibus.core.crypto.spi.model.AuthorizationException;
 import eu.domibus.core.crypto.spi.model.UserMessagePmodeData;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.pull.PullContext;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -26,11 +24,11 @@ import eu.domibus.ext.domain.SecurityProfileDTO;
 import eu.domibus.ext.domain.UserMessageDTO;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Validate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import org.springframework.util.CollectionUtils;
 
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
@@ -93,7 +91,7 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
                           SecurityProfileDTO securityProfileDTO,
                           UserMessagePmodeData userMessagePmodeData) throws AuthorizationException {
 
-        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), securityProfileDTO.getCode());
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileDTO.getCode());
         String alias = securityProfileService.getCertificateAliasForPurpose(userMessagePmodeData.getPartyName(), securityProfileConfiguration, CertificatePurpose.SIGN);
         doAuthorize(signingCertificate, alias);
     }
@@ -101,42 +99,37 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
     /**
      * {@inheritDoc}
      */
-    public void authorize(List<X509Certificate> signingCertificateTrustChain, X509Certificate signingCertificate, PullRequestDTO pullRequestDTO, PullRequestPmodeData pullRequestPmodeData) throws AuthorizationException {
-        String mpcName = pullRequestPmodeData.getMpcName();
-        if (mpcName == null) {
-            LOG.error("Mpc is null, cannot authorize against a null mpc");
-            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Mpc is null, cannot authorize against a null mpc");
-        }
+    @Override
+    public void authorize(List<X509Certificate> signingCertificateTrustChain,
+                          X509Certificate signingCertificate,
+                          PullRequestDTO pullRequestDTO,
+                          SecurityProfileDTO securityProfileDTO,
+                          PullRequestPmodeData pullRequestPmodeData) throws AuthorizationException {
 
-        String mpcQualified;
+        LOG.debug("Authorizing pull request with mpc [{}] and mpc name [{}] using Default authorization", pullRequestDTO.getMpc(), pullRequestPmodeData.getMpcName());
+
+        final SecurityProfileConfiguration securityProfileConfiguration;
         try {
-            mpcQualified = pModeProvider.getMpcByName(mpcName).getQualifiedName();
-        } catch (EbMS3Exception e) {
-            LOG.error("Could not find mpc [{}]", mpcName, e);
-            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not find mpc " + mpcName, e);
+            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileDTO.getCode());
+            Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+        } catch (final SecurityProfileException | PModeException | NullPointerException e) {
+            LOG.error("Could not authorize pull request with invalid security profile [{}]", securityProfileDTO, e);
+            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not authorize pull context with security profile " + (securityProfileDTO == null ? null : securityProfileDTO.getCode()), e);
         }
 
-        PullContext pullContext = messageExchangeService.extractProcessOnMpc(mpcQualified);
-        if (pullContext == null || pullContext.getProcess() == null) {
-            LOG.error("Could not extract process on mpc [{}]", mpcName);
-            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not extract process on mpc [{}]" + mpcName);
+        final PullContext pullContext;
+        // NOTE: pullContext is never null and always has exactly one initiator.
+        // If any inconsistency, an exception is thrown when trying to extract it.
+        try {
+            pullContext = messageExchangeService.extractPullContextByMpc(pullRequestDTO.getMpc(), securityProfileConfiguration.getSecurityProfile());
+        } catch (Exception e) {
+            LOG.error("Could not extract pull context for mpc value [{}]", pullRequestDTO.getMpc(), e);
+            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_OTHER, "Could not extract pull context for mpc " + pullRequestDTO.getMpc(), e);
         }
 
-        if (CollectionUtils.isEmpty(pullContext.getProcess().getInitiatorParties()) ||
-                pullContext.getProcess().getInitiatorParties().size() > 1) {
-            LOG.error("Default authorization of Pull Request requires one initiator per pull process");
-            throw new AuthorizationException(AuthorizationError.AUTHORIZATION_REJECTED, "Default authorization of Pull Request requires one initiator per pull process");
-        }
+        LOG.debug("Authorizing pull request with mpc [{}] and initiator [{}] using Default authorization", pullRequestDTO.getMpc(), pullContext.getInitiator().getName());
 
-        Party initiator = pullContext.getProcess().getInitiatorParties().iterator().next(); // There is exactly one initiator at this point
-        String initiatorName = initiator.getName();
-        String securityProfileValue = null;
-        Set<LegConfiguration> legConfigurations = pullContext.getProcess().getLegs();
-        if (legConfigurations.iterator().hasNext()) {
-            securityProfileValue = legConfigurations.iterator().next().getSecurity().getSecurityProfile();
-        }
-
-        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainProvider.getCurrentDomain(), securityProfileValue);
+        final String initiatorName = pullContext.getInitiator().getName();
         String alias = securityProfileService.getCertificateAliasForPurpose(initiatorName, securityProfileConfiguration, CertificatePurpose.SIGN);
 
         doAuthorize(signingCertificate, alias);

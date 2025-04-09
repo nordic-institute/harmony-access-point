@@ -13,15 +13,17 @@ import java.util.List;
  */
 public interface SecurityProfileProvider {
 
-    List<SecurityProfileConfiguration> getSecurityProfileConfigurations(Domain domain);;
+    List<SecurityProfileConfiguration> getSecurityProfileConfigurations(Domain domain);
 
-    SecurityProfile determineSecurityProfile(Domain domain, SecurityProfileMetadata securityProfileMetadata);
+    SecurityProfile determineSecurityProfile(SecurityProfileMetadata securityProfileMetadata);
 
-    SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(Domain domain, String securityProfileCode);
+    SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(String securityProfileCode);
+
+    SecurityProfile getSecurityProfileWithRSAAsDefault(String securityProfileCode);
 
     List<SecurityProfile> getSecurityProfilesPriorityList(Domain domain);
 
     SecurityProfile getSecurityProfileWithHighestPriority(Domain domain);
 
-    List<SecurityProfile> getDefinedSecurityProfiles(Domain currentDomain);
+    List<SecurityProfile> getDefinedSecurityProfiles();
 }

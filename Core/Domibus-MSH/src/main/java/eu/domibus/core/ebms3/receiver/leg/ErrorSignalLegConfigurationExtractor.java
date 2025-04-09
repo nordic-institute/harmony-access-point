@@ -35,7 +35,7 @@ public class ErrorSignalLegConfigurationExtractor extends AbstractSignalLegConfi
     }
 
     @Override
-    public LegConfiguration process(SecurityProfile securityProfile) throws EbMS3Exception {
+    protected void process(SecurityProfile securityProfile) throws EbMS3Exception {
         String refToMessageId = null;
         if (ebms3Messaging.getSignalMessage() != null && ebms3Messaging.getSignalMessage().getMessageInfo() != null) {
             refToMessageId = ebms3Messaging.getSignalMessage().getMessageInfo().getRefToMessageId();
@@ -60,7 +60,6 @@ public class ErrorSignalLegConfigurationExtractor extends AbstractSignalLegConfi
                     .refToMessageId(refToMessageId)
                     .build();
         }
-        return legConfiguration;
     }
 
     @Override

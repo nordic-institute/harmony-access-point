@@ -335,7 +335,7 @@ export class ConnectionsComponent extends mix(BaseListComponent).with(ClientPage
   }
 
   async sendPullRequests() {
-    let result = await this.http.post(ConnectionsMonitorService.PULL_REQUESTS_URL, {}).toPromise();
+    let result = await this.http.post(ConnectionsMonitorService.PULL_REQUESTS_URL, null).toPromise();
     this.alertService.success('Pull requests sent: ' + result);
   }
 }

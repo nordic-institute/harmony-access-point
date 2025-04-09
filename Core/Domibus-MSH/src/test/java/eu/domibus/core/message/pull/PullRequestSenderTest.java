@@ -24,7 +24,6 @@ import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
-import org.apache.neethi.Policy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.MDC;
@@ -36,9 +35,9 @@ import static eu.domibus.logging.DomibusLogger.MDC_PROPERTY_PREFIX;
 import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(JMockitExtension.class)
-class PullMessageSenderTest {
+class PullRequestSenderTest {
     @Tested
-    private PullMessageSender pullMessageSender;
+    private PullRequestSender pullRequestSender;
     
     @Injectable
     protected MessageUtil messageUtil;
@@ -108,7 +107,7 @@ class PullMessageSenderTest {
             result = messageExchangeConfiguration.getPmodeKey();
         }};
 
-        pullMessageSender.processPullRequest(map);
+        pullRequestSender.processPullRequest(map);
 
         assertNull(MDC.get(domibusKey));
         assertNotNull(MDC.get(otherKey));
@@ -149,7 +148,7 @@ class PullMessageSenderTest {
             result = receiverParty;
         }};
 
-        pullMessageSender.processPullRequest(map);
+        pullRequestSender.processPullRequest(map);
 
         new Verifications(){{
             Ebms3SignalMessage signalMessage;

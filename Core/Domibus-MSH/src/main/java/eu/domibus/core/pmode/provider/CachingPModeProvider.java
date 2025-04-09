@@ -12,7 +12,6 @@ import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
@@ -21,12 +20,10 @@ import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
-import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.PullProcessValidator;
 import eu.domibus.core.pmode.CallableMethod;
 import eu.domibus.core.pmode.ProcessPartyExtractorProvider;
 import eu.domibus.core.pmode.ProcessTypePartyExtractor;
-import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -70,9 +67,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
 
     @Autowired
     protected SecurityProfileService securityProfileService;
-
-    @Autowired
-    private PModeValidationHelper pModeValidationHelper;
 
     //Don't access directly, use getter instead
     private volatile Configuration configuration;
@@ -157,14 +151,14 @@ public abstract class CachingPModeProvider extends PModeProvider {
     protected List<Process> getPullProcessesWithInitiator(Party initiator) {
         final List<Process> pullProcesses = getAllPullProcesses();
         return pullProcesses.stream()
-                .filter(process -> hasInitiatorParty(process, initiator.getName()))
+                .filter(process -> matchInitiator(process, initiator.getName()))
                 .collect(Collectors.toList());
     }
 
     protected List<Process> getAllPullProcesses() {
         final List<Process> processes = doGetConfiguration().getBusinessProcesses().getProcesses();
         return processes.stream()
-                .filter(pModeValidationHelper::isPullProcess)
+                .filter(process -> getProcessingType(process) == ProcessingType.PULL)
                 .collect(Collectors.toList());
     }
 
@@ -221,35 +215,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         legFilterCriteria.appendProcessMismatchErrors(process, "Agreement:[" + legFilterCriteria.getAgreementName() + DOES_NOT_MATCH_END_STRING);
     }
 
-    /**
-     * The match means that either the process supports dynamic initiators (and this is allowed
-     * by configuration) OR the initiator name matches
-     * <p>
-     * IMPORTANT NOTE: checking that the collection of initiators is empty is not a reliable way of checking
-     * that a process supports dynamic initiators (because an initiator may have been added dynamically);
-     * instead, we need to check the isDynamicInitiator flag on the process, as this is initialized from the xml
-     * configuration and doesn't change when initiators are added dynamically.
-     *
-     * @param process     the process containing the initiators
-     * @param senderParty the senderParty
-     */
-    @Override
-    protected boolean matchInitiator(final Process process, final String senderParty) {
-        // if the initiator is already present in the process, we don't need to check for dynamic initiator:
-        if (CollectionUtils.isNotEmpty(process.getInitiatorParties())) {
-            for (final Party party : process.getInitiatorParties()) {
-                if (equalsIgnoreCase(party.getName(), senderParty)) {
-                    return true;
-                }
-            }
-        }
-        // if the initiator is not explicitly present in the process, we need to check if dynamic initiator is allowed:
-        if (process.isDynamicInitiator() && pullProcessValidator.allowDynamicInitiatorInPullProcess()) {
-            return true;
-        }
-        return false;
-    }
-
     protected void checkInitiatorMismatch(Process process, ProcessTypePartyExtractor processTypePartyExtractor, LegFilterCriteria legFilterCriteria) {
         if (matchInitiator(process, processTypePartyExtractor.getSenderParty())) {
             LOG.debug("Initiator:[{}] matched for Process:[{}]", processTypePartyExtractor.getSenderParty(), process.getName());
@@ -258,127 +223,12 @@ public abstract class CachingPModeProvider extends PModeProvider {
         legFilterCriteria.appendProcessMismatchErrors(process, "Initiator:[" + processTypePartyExtractor.getSenderParty() + DOES_NOT_MATCH_END_STRING);
     }
 
-    /**
-     * The match requires that the responder exists in the process
-     *
-     * @param process       the process containing the responder
-     * @param receiverParty the receiverParty
-     */
-    protected boolean matchResponder(final Process process, final String receiverParty) {
-        final Party responderParty = getResponderParty(process, receiverParty);
-        if (responderParty != null) {
-            return true;
-        }
-        return false;
-    }
-
-    protected Party getResponderParty(final Process process, final String receiverParty) {
-        if (CollectionUtils.isEmpty(process.getResponderParties())) {
-            return null;
-        }
-        for (final Party party : process.getResponderParties()) {
-            if (equalsIgnoreCase(party.getName(), receiverParty)) {
-                return party;
-            }
-        }
-        return null;
-    }
-
     protected void checkResponderMismatch(Process process, ProcessTypePartyExtractor processTypePartyExtractor, LegFilterCriteria legFilterCriteria) {
         if (matchResponder(process, processTypePartyExtractor.getReceiverParty())) {
             LOG.debug("Responder:[{}] matched for Process:[{}]", processTypePartyExtractor.getReceiverParty(), process.getName());
             return;
         }
         legFilterCriteria.appendProcessMismatchErrors(process, "Responder:[" + processTypePartyExtractor.getReceiverParty() + DOES_NOT_MATCH_END_STRING);
-    }
-
-    @Override
-    public String findPullLegName(final String agreementName, final String senderParty, final String receiverParty,
-                                  final String service, final String action, final String mpc,
-                                  final Role initiatorRole, final Role responderRole, final SecurityProfile securityProfile) throws EbMS3Exception {
-        final List<LegConfiguration> candidates = new ArrayList<>();
-        List<Process> processes = this.doGetConfiguration().getBusinessProcesses().getProcesses();
-        processes = processes.stream().filter(process -> matchAgreement(process, agreementName))
-                .filter(process -> process.getMepBinding() != null && matchMepBinding(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PULL.getUri()))
-                .filter(process -> matchRole(process.getInitiatorRole(), initiatorRole))
-                .filter(process -> matchRole(process.getResponderRole(), responderRole))
-                .filter(process -> matchInitiator(process, receiverParty)) // the receiver initiates the pull process
-                .filter(process -> matchResponder(process, senderParty)) // the sender is the responder in the pull process
-                .collect(Collectors.toList());
-
-        processes.stream().forEach(process -> candidates.addAll(process.getLegs()));
-        if (candidates.isEmpty()) {
-            LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
-            String errorDetail = "None of the Processes matched with message metadata. Process mismatch details:\n" + CURRENTLY_UNAVAILABLE; // TODO: matchingErrors.getProcessMismatchErrorDetails();
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message(errorDetail)
-                    .build();
-        }
-
-        List<LegConfiguration> matchingLegs = candidates.stream()
-                .filter(candidate -> candidateMatches(candidate, service, action, mpc, securityProfile))
-                .collect(Collectors.toList());
-
-        if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
-            LOG.info("Multiple matching legs found: [{}]. Matching processes: [{}].",
-                    matchingLegs.stream().map(leg -> leg.getName()).collect(Collectors.joining(",")),
-                    processes.stream().filter(proc -> proc.getLegs().stream().anyMatch(leg -> matchingLegs.contains(leg))).map(proc -> proc.getName()).collect(Collectors.joining(",")));
-        }
-
-        Optional<LegConfiguration> optional = matchingLegs.stream().findFirst();
-        String pullLegName = optional.isPresent() ? optional.get().getName() : null;
-        if (pullLegName != null) {
-            return pullLegName;
-        }
-        LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, service, action, securityProfile, CURRENTLY_UNAVAILABLE, CURRENTLY_UNAVAILABLE);
-        throw EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                .message("No matching Legs found")
-                .build();
-    }
-
-    protected boolean candidateMatches(LegConfiguration candidate, String service, String action, String mpc, SecurityProfile securityProfile) {
-        if (!checkStringEqualityAndLog(candidate.getService().getName(), service, "service")) {
-            return false;
-        }
-        if (!checkStringEqualityAndLog(candidate.getAction().getName(), action, "action")) {
-            return false;
-        }
-
-        if (StringUtils.isNotBlank(mpc)) {
-            boolean mpcValidationEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED);
-            if (mpcValidationEnabled && !checkStringEqualityAndLog(candidate.getDefaultMpc().getQualifiedName(), mpc, "mpc")) {
-                return false;
-            }
-        }
-
-        if (!isSecurityProfileEqualIfPresent(candidate, securityProfile)) {
-            return false;
-        }
-        return true;
-    }
-
-    protected boolean checkStringEqualityAndLog(String leftString, String rightString, String stringType) {
-        if (!equalsIgnoreCase(leftString, rightString)) {
-            LOG.warn("[{}] [{}] is not equal to [{}]", stringType, leftString, rightString);
-            return false;
-        }
-        return true;
-    }
-
-    protected boolean isSecurityProfileEqualIfPresent(LegConfiguration candidate, SecurityProfile securityProfile) {
-        if (securityProfile == null) {
-            LOG.trace("No security profile provided, skipping security profile check");
-            return true;
-        }
-
-        String candidateSecurityProfile = candidate.getSecurity().getSecurityProfile();
-        if (!StringUtils.equalsIgnoreCase(securityProfile.getName(), candidateSecurityProfile)) {
-            LOG.warn("Security profile [{}] configured in Leg configuration [{}] is not equal to security profile [{}]", candidateSecurityProfile, candidate.getName(), securityProfile);
-            return false;
-        }
-        return true;
     }
 
     /**
@@ -456,7 +306,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
             if (securityProfile != null && StringUtils.isNotBlank(legSecurityProfile)) {
                 if (!StringUtils.equalsIgnoreCase(securityProfile.getCode(), legSecurityProfile)) {
                     throw new ConfigurationException("The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
-
                 }
             }
 
@@ -503,7 +352,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         if (legSecurity == null) {
             LOG.debug("No security details found in leg configuration [{}]", legConfiguration.getName());
             return false;
-
         }
 
         final String legSecurityProfile = legSecurity.getSecurityProfile();
@@ -664,17 +512,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         }
         LOG.debug("Mpc:[{}] does not match for Leg:[{}]", legFilterCriteria.getMpc(), candidateLeg.getName());
         legFilterCriteria.appendLegMismatchErrors(candidateLeg, "Mpc:[" + legFilterCriteria.getMpc() + DOES_NOT_MATCH_END_STRING);
-        return false;
-    }
-
-
-    protected boolean matchMepBinding(final String processMepBiding, final String messageProcessingType) {
-        if (Objects.equals(processMepBiding, messageProcessingType)) {
-            LOG.debug("Mep binding do  match:processMepBiding[{}]==messageProcessingType[{}]", processMepBiding, messageProcessingType);
-            return true;
-        }
-
-        LOG.trace("Mep binding do not match:processMepBiding[{}]!=messageProcessingType[{}]", processMepBiding, messageProcessingType);
         return false;
     }
 
@@ -870,7 +707,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
     /**
      * Removes party from the list of responderParties from all processes->responderParties
      */
-    public synchronized void removeReceiverParty(String partyName) {
+    private synchronized void removeReceiverParty(String partyName) {
         //Removes party from the list of responderParties from all processes->responderParties
         final List<Process> allProcesses = findAllProcesses();
         for (Process process : allProcesses) {
@@ -884,7 +721,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
     /**
      * Removes party from the list of initiatorParties from all processes->initiatorParties
      */
-    public synchronized void removeInitiatorParty(String partyName) {
+    private synchronized void removeInitiatorParty(String partyName) {
         //Removes party from the list of initiatorParties from all processes->initiatorParties
         final List<Process> allProcesses = findAllProcesses();
         for (Process process : allProcesses) {
@@ -958,29 +795,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public boolean isMpcExistant(final String mpc) {
-        for (final Mpc mpc1 : this.doGetConfiguration().getMpcs()) {
-            if (equalsIgnoreCase(mpc1.getName(), mpc)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    @Override
-    public int getRetentionDownloadedByMpcName(final String mpcName) {
-        for (final Mpc mpc1 : this.doGetConfiguration().getMpcs()) {
-            if (equalsIgnoreCase(mpc1.getName(), mpcName)) {
-                return mpc1.getRetentionDownloaded();
-            }
-        }
-
-        LOG.error("No MPC with name: [{}] found. Assuming message retention of 0 for downloaded messages.", mpcName);
-
-        return 0;
-    }
-
-    @Override
     public int getRetentionDownloadedByMpcURI(final String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
         if (mpc.isPresent()) {
@@ -990,19 +804,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         LOG.error("No MPC with name: [{}] found. Assuming message retention of 0 for downloaded messages.", mpcURI);
 
         return 0;
-    }
-
-    @Override
-    public int getRetentionUndownloadedByMpcName(final String mpcName) {
-        for (final Mpc mpc1 : this.doGetConfiguration().getMpcs()) {
-            if (equalsIgnoreCase(mpc1.getName(), mpcName)) {
-                return mpc1.getRetentionUndownloaded();
-            }
-        }
-
-        LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for undownloaded messages.", mpcName);
-
-        return -1;
     }
 
     @Override
@@ -1083,6 +884,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
         return maxRetention;
     }
 
+    @Override
     public int getMetadataRetentionOffsetByMpcURI(String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
         if (mpc.isPresent()) {
@@ -1220,33 +1022,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         return super.updatePModes(bytes, description);
     }
 
-    @Override
-    public List<Process> findPullProcessesByMessageContext(final MessageExchangeConfiguration messageExchangeConfiguration) {
-        List<Process> allProcesses = findAllProcesses();
-        List<Process> result = new ArrayList<>();
-        for (Process process : allProcesses) {
-            boolean pullProcess = pModeValidationHelper.isPullProcess(process);
-            if (!pullProcess) {
-                continue;
-            }
-
-            boolean hasLeg = hasLeg(process, messageExchangeConfiguration.getLeg());
-            if (!hasLeg) {
-                continue;
-            }
-            boolean hasInitiatorParty = hasInitiatorParty(process, messageExchangeConfiguration.getReceiverParty());
-            if (!hasInitiatorParty) {
-                continue;
-            }
-            boolean hasResponderParty = hasResponderParty(process, messageExchangeConfiguration.getSenderParty());
-            if (!hasResponderParty) {
-                continue;
-            }
-            result.add(process);
-        }
-        return result;
-    }
-
     /**
      * Calls a method that tries to persist the pMode by using optimistic locking; needed for synchronization between nodes in the cluster
      * If more than one node tries to add some parties, the last one overrites the parties added by others
@@ -1282,23 +1057,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         }
     }
 
-    protected boolean hasLeg(Process process, String legName) {
-        return process.getLegs().stream().anyMatch(leg -> StringUtils.equals(leg.getName(), legName));
-    }
-
-    @Override
-    public boolean hasInitiatorParty(Process process, String partyName) {
-        return matchInitiator(process, partyName);
-    }
-
-    protected boolean hasResponderParty(Process process, String partyName) {
-        return matchResponder(process, partyName);
-    }
-
-    protected boolean matchesParty(Set<Party> parties, String partyName) {
-        return parties.stream().anyMatch(initiatorParty -> StringUtils.equals(initiatorParty.getName(), partyName));
-    }
-
     @Override
     public List<Process> findPullProcessesByInitiator(final Party party) {
         final List<Process> processes = pullProcessesByInitiatorCache.get(party);
@@ -1310,12 +1068,12 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public List<Process> findPullProcessByMpc(final String mpc) {
-        List<Process> processes = pullProcessByMpcCache.get(mpc);
+    public List<Process> findPullProcessByMpc(final String mpcQualifiedName) {
+        List<Process> processes = pullProcessByMpcCache.get(mpcQualifiedName);
         if (processes == null) {
             return Lists.newArrayList();
         }
-        return processes;
+        return Lists.newArrayList(processes);
     }
 
     @Override
@@ -1359,8 +1117,8 @@ public abstract class CachingPModeProvider extends PModeProvider {
         for (Process process : processes) {
             for (LegConfiguration legConfiguration : process.getLegs()) {
                 LOG.trace("Find Party in leg [{}]", legConfiguration.getName());
-                if (legConfiguration.getService() != null && equalsIgnoreCase(legConfiguration.getService().getValue(), service)
-                        && legConfiguration.getAction() != null && equalsIgnoreCase(legConfiguration.getAction().getValue(), action)) {
+                if (equalsIgnoreCase(legConfiguration.getService().getValue(), service)
+                        && equalsIgnoreCase(legConfiguration.getAction().getValue(), action)) {
                     result.addAll(getProcessPartiesId(process, getCorrespondingPartiesFn));
                 }
             }

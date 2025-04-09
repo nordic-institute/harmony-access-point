@@ -1,9 +1,6 @@
 package eu.domibus.core.message.pull;
 
-import eu.domibus.api.ebms3.model.Ebms3Error;
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
-import eu.domibus.api.ebms3.model.Ebms3PullRequest;
-import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
+import eu.domibus.api.ebms3.model.*;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.MSHRole;
@@ -22,6 +19,7 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.*;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
@@ -48,6 +46,7 @@ import javax.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
 import javax.xml.ws.WebServiceException;
 import java.io.IOException;
+import java.util.Date;
 import java.util.List;
 import java.util.Set;
 
@@ -58,9 +57,9 @@ import java.util.Set;
  * Jms listener in charge of sending pullrequest.
  */
 @Component
-public class PullMessageSender {
+public class PullRequestSender {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PullMessageSender.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PullRequestSender.class);
 
     @Autowired
     protected MessageUtil messageUtil;
@@ -108,13 +107,17 @@ public class PullMessageSender {
     private PullRequestDao pullRequestDao;
 
     @Autowired
+    protected MessageIdGenerator messageIdGenerator;
+
+    @Autowired
     protected UserMessagePayloadService userMessagePayloadService;
 
     @SuppressWarnings("squid:S2583") //TODO: SONAR version updated!
-    @Timer(clazz = PullMessageSender.class, value = "outgoing_pull_request")
-    @Counter(clazz = PullMessageSender.class, value = "outgoing_pull_request")
+    @Timer(clazz = PullRequestSender.class, value = "outgoing_pull_request")
+    @Counter(clazz = PullRequestSender.class, value = "outgoing_pull_request")
     public void processPullRequest(final Message map) {
         if (domibusStatusService.isNotReady()) {
+            LOG.debug("Domibus is not ready, skipping sending pull request");
             return;
         }
         LOG.clearCustomKeys();
@@ -150,7 +153,12 @@ public class PullMessageSender {
             Ebms3PullRequest pullRequest = new Ebms3PullRequest();
             pullRequest.setMpc(mpcQualifiedName);
             signalMessage.setPullRequest(pullRequest);
-            LOG.debug("Sending pull request with mpc:[{}]", mpcQualifiedName);
+            Ebms3MessageInfo messageInfo = new Ebms3MessageInfo();
+            messageInfo.setMessageId(this.messageIdGenerator.generatePullRequestMessageId());
+            messageInfo.setTimestamp(new Date());
+            signalMessage.setMessageInfo(messageInfo);
+
+            LOG.debug("Sending pull request [{}] with mpc:[{}]", messageInfo.getMessageId(), mpcQualifiedName);
 
             legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             mpcName = legConfiguration.getDefaultMpc().getName();
@@ -162,7 +170,7 @@ public class PullMessageSender {
 
             SecurityProfileConfiguration securityProfileConfiguration;
             try {
-                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(legConfiguration.getSecurity().getSecurityProfile());
                 Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
             } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
@@ -192,10 +200,9 @@ public class PullMessageSender {
             partInfos = userMessagePayloadService.handlePayloads(response, ebms3Messaging, null);
             handleResponse(response, userMessage, partInfos);
 
-            String sendMessageId = messageId;
             try {
-                LOG.debug("Schedule sending pull receipt for message [{}]", sendMessageId);
-                userMessageDefaultService.scheduleSendingPullReceipt(sendMessageId, pModeKey);
+                LOG.debug("Schedule sending pull receipt for message [{}]", messageId);
+                userMessageDefaultService.scheduleSendingPullReceipt(messageId, userMessage.getEntityId(), pModeKey);
             } catch (Exception ex) {
                 LOG.warn("Message[{}] exception while sending receipt asynchronously.", messageId, ex);
             }
@@ -223,7 +230,7 @@ public class PullMessageSender {
 
         // Find legConfiguration for the received UserMessage
         MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PULL);
-        LOG.debug("pModeKey for received userMessage is [{}]", exchangeConfig.getPmodeKey());
+        LOG.debug("Message exchange configuration for received userMessage is [{}]", exchangeConfig);
 
         userMessageHandlerService.handleNewUserMessage(exchangeConfig, ProcessingType.PULL, response, userMessage, null, partInfos);
 

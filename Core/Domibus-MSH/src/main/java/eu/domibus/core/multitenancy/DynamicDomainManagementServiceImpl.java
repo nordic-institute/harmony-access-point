@@ -72,7 +72,7 @@ public class DynamicDomainManagementServiceImpl implements DynamicDomainManageme
 
     @Override
     public void addDomain(String domainCode, boolean notifyClusterNodes) {
-        LOG.debug("Adding domain [{}]", domainCode);
+        LOG.info("Adding domain [{}]", domainCode);
 
         validateAddition(domainCode);
 
@@ -84,12 +84,12 @@ public class DynamicDomainManagementServiceImpl implements DynamicDomainManageme
             notifyClusterNodesOfAddition(domainCode);
         }
 
-        LOG.debug("Finished adding domain [{}]", domainCode);
+        LOG.info("Domain [{}] added", domainCode);
     }
 
     @Override
     public void removeDomain(String domainCode, boolean notifyClusterNodes) {
-        LOG.debug("Removing domain [{}]", domainCode);
+        LOG.info("Removing domain [{}]", domainCode);
 
         validateRemoval(domainCode);
 
@@ -103,7 +103,7 @@ public class DynamicDomainManagementServiceImpl implements DynamicDomainManageme
             notifyClusterNodesOfRemoval(domainCode);
         }
 
-        LOG.debug("Finished removing domain [{}]", domainCode);
+        LOG.info("Domain [{}] removed", domainCode);
     }
 
     protected void validateRemoval(String domainCode) {

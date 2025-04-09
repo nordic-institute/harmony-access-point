@@ -45,20 +45,24 @@ public class BackupFileServiceImpl {
     }
 
     protected File createBackupFileInLocation(File originalFile, String backupLocation) throws IOException {
-        File backupFile = new File(backupLocation);
+        File backupPath = new File(backupLocation);
         if (!Files.exists(Paths.get(backupLocation).normalize())) {
             LOG.debug("Creating backup directory [{}]", backupLocation);
             try {
-                FileUtils.forceMkdir(backupFile);
+                FileUtils.forceMkdir(backupPath);
             } catch (IOException e) {
                 throw new IOException("Could not create backup directory", e);
             }
         }
-        return getBackupFile(originalFile, backupFile);
+        return getBackupFile(originalFile, backupPath);
     }
 
-    protected File getBackupFile(File originalFile, File backupFile) {
+    protected File getBackupFile(File originalFile, File backupPath) {
         String backupFileName = originalFile.getName() + BACKUP_EXT + getCurrentTime(BACKUP_FILE_FORMATTER);
-        return new File(backupFile, backupFileName);
+        File newBackupFile = new File(backupPath, backupFileName);
+        if (newBackupFile.exists()) {
+            newBackupFile = new File(backupPath, backupFileName + "." + (Math.random() + "").substring(2));
+        }
+        return newBackupFile;
     }
 }

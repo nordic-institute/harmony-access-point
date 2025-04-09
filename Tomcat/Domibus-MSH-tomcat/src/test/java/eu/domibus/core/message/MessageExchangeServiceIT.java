@@ -5,6 +5,7 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.*;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.messaging.XmlProcessingException;
@@ -37,6 +38,9 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
     MessageExchangeService messageExchangeService;
 
     @Autowired
+    protected NonRepudiationService nonRepudiationService;
+
+    @Autowired
     PullMessageService pullMessageService;
 
     @Autowired
@@ -62,7 +66,7 @@ public class MessageExchangeServiceIT extends AbstractTomcatTestIT {
         String msgId = MSG_ID + "findUserMessageById";
         UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog(msgId, new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED);
         listMessage.add(userMessageLog.getEntityId());
-        pullMessageService.saveRawXml(testXMLEnvelope, msgId, MSHRole.RECEIVING);
+        nonRepudiationService.saveUserMessageRawEnvelope(testXMLEnvelope, userMessageLog.getEntityId());
         RawEnvelopeDto rawXmlByMessageId = userMessageRawEnvelopeDao.findRawXmlByMessageIdAndRole(msgId, MSHRole.RECEIVING);
         String rawXmlMessage = rawXmlByMessageId.getRawXmlMessage();
         Assertions.assertEquals(testXMLEnvelope, rawXmlMessage);

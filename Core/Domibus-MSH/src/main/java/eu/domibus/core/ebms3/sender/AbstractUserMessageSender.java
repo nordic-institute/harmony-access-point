@@ -7,7 +7,6 @@ import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
 import eu.domibus.api.model.*;
-import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.party.PartyNotReachableException;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.security.ChainCertificateInvalidException;
@@ -97,9 +96,6 @@ public abstract class AbstractUserMessageSender implements MessageSender {
     MessageSenderService messageSenderService;
 
     @Autowired
-    DomainContextProvider domainContextProvider;
-
-    @Autowired
     SignalMessageSoapEnvelopeSpiDelegate signalMessageSoapEnvelopeSpiDelegate;
 
     @Autowired
@@ -156,7 +152,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
 
             SecurityProfileConfiguration securityProfileConfiguration;
             try {
-                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(legConfiguration.getSecurity().getSecurityProfile());
                 Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
             } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
@@ -200,7 +196,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
             requestRawXMLMessage = soapUtil.getRawXMLMessage(requestSoapMessage);
             responseResult = responseHandler.verifyResponse(responseSoapMessage, messageId);
 
-            reliabilityCheckResult = reliabilityChecker.check(requestSoapMessage, responseSoapMessage, responseResult, legConfiguration);
+            reliabilityCheckResult = reliabilityChecker.check(requestSoapMessage, responseSoapMessage, responseResult, legConfiguration.getReliability());
         } catch (final SOAPFaultException soapFEx) {
             getLog().error("A SOAP fault occurred when sending message with ID [{}]", messageId, soapFEx);
             if (soapFEx.getCause() instanceof Fault && soapFEx.getCause().getCause() instanceof EbMS3Exception) {

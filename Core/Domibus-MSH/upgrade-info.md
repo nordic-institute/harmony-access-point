@@ -109,6 +109,10 @@ Release checklist:
                     - Use domibus.security.tls.generic.truststore.type from domibus.properties instead of domibus.dss.ssl.trust.store.type from authentication-dss-extension.properties
                     - Be sure domibus property domibus.security.tls.generic.use.cacerts is set to true to allow use of cacerts together with the TLS
                     - Move any trusted certificates from DSS dss-tls-truststore.p12 to Domibus TLS Generic truststore 
+#### Custom authorization only
+                - If domibus-authorization-uumds-extension extension is used, upgrade it to the latest version.
+                - If a custom authorization extension is used, make sure it is compatible with Domibus 5.2.
+
 ## Domibus 5.1.8 (from 5.1.7)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"

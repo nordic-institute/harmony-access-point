@@ -11,6 +11,7 @@ import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.*;
 import eu.domibus.core.message.dictionary.MpcDictionaryService;
+import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinConfigurationService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinHelper;
@@ -106,7 +107,8 @@ public class MessageSubmitterImplTest {
 
     @Injectable
     protected UserMessagePayloadService userMessagePayloadServiceImpl;
-
+    @Injectable
+    private MpcService mpcService;
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
 
@@ -116,7 +118,7 @@ public class MessageSubmitterImplTest {
         String initiator = "initiator";
         // Given
         new Expectations() {{
-            messageExchangeService.extractInitiator(mpc);
+            mpcService.extractInitiator(mpc);
             result = initiator;
         }};
         Party party = messageSubmitter.createNewParty(mpc);

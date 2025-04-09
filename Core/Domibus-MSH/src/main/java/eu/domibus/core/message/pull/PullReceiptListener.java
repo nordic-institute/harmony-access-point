@@ -22,10 +22,12 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.ReceiptDao;
+import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.multitenancy.DomibusDomainException;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.MDCKey;
@@ -41,6 +43,7 @@ import javax.jms.JMSException;
 import javax.jms.Message;
 import javax.jms.MessageListener;
 import javax.xml.soap.SOAPMessage;
+import javax.xml.transform.TransformerException;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -74,38 +77,35 @@ public class PullReceiptListener implements MessageListener {
     @Autowired
     protected ReceiptDao receiptDao;
 
+    @Autowired
+    private SoapUtil soapUtil;
+
+    @Autowired
+    private NonRepudiationService nonRepudiationService;
+
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     @Timer(clazz = PullReceiptListener.class, value = "outgoing_pull_receipt")
     @Counter(clazz = PullReceiptListener.class, value = "outgoing_pull_receipt")
     public void onMessage(final Message message) {
         try {
-            String domainCode = null;
-            try {
-                domainCode = message.getStringProperty(MessageConstants.DOMAIN);
-            } catch (final JMSException e) {
-                LOG.error("Error processing JMS message", e);
-            }
-            if (StringUtils.isBlank(domainCode)) {
-                LOG.error("Domain is empty: could not send message");
+            String domainCode = setCurrentDomain(message);
+            if (domainCode == null) {
                 return;
             }
-            try {
-                domainContextProvider.setCurrentDomainWithValidation(domainCode);
-            } catch (DomibusDomainException ex) {
-                LOG.error("Invalid domain: [{}]", domainCode, ex);
-                return;
-            }
+
             final String refToMessageId = message.getStringProperty(UserMessageService.PULL_RECEIPT_REF_TO_MESSAGE_ID);
+            final Long messageEntityId = findMessageEntityId(message);
+            LOG.info("Sending pull receipt for pulled UserMessage [{}] with message id [{}] on domain [{}].", messageEntityId, refToMessageId, domainCode);
+
             final String pModeKey = message.getStringProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
-            LOG.info("Sending pull receipt for pulled UserMessage [{}], domain [{}].", refToMessageId, domainCode);
             MessageExchangeConfiguration exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pModeKey);
             final LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             LOG.debug("Found leg [{}] for message exchange configuration [{}]", legConfiguration.getName(), exchangeConfig);
 
             SecurityProfileConfiguration securityProfileConfiguration;
             try {
-                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(legConfiguration.getSecurity().getSecurityProfile());
                 Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
             } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
@@ -116,27 +116,9 @@ public class PullReceiptListener implements MessageListener {
                         .build();
             }
 
-            final ReceiptEntity receipt = receiptDao.findBySignalRefToMessageIdAndRole(refToMessageId, MSHRole.SENDING);
-            LOG.debug("Found receipt [{}]", receipt != null ? receipt.getSignalMessage() : null);
-            int retryCount = 0;
-            try {
-                if (message.propertyExists(MessageConstants.RETRY_COUNT)) {
-                    retryCount = message.getIntProperty(MessageConstants.RETRY_COUNT);
-                }
-            } catch (final NumberFormatException nfe) {
-                LOG.trace("Error getting message properties", nfe);
-                //This is ok, no delay has been set
-            } catch (final JMSException e) {
-                LOG.error("Error processing JMS message", e);
-            }
-
+            final ReceiptEntity receipt = getReceipt(message, refToMessageId, pModeKey);
             if (receipt == null) {
-                if (retryCount < MAX_RETRY_COUNT) {
-                    userMessageService.scheduleSendingPullReceipt(refToMessageId, pModeKey, retryCount + 1);
-                    LOG.warn("Pull receipt not found, retry count is [{}] -> reschedule sending", retryCount);
-                    return;
-                }
-                LOG.warn("Pull receipt for [{}] not found for [{}] times and will not be sent", refToMessageId, retryCount);
+                LOG.trace("Pull receipt for user message [{}] not found", refToMessageId);
                 return;
             }
 
@@ -145,12 +127,90 @@ public class PullReceiptListener implements MessageListener {
 
             final Party receiverParty = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
             pullReceiptSender.sendReceipt(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, exchangeConfig, refToMessageId);
+
+            try {
+                String rawReceiptXml = soapUtil.getRawXMLMessage(soapMessage);
+                nonRepudiationService.saveSignalMessageRawEnvelope(rawReceiptXml, messageEntityId);
+            } catch (TransformerException e) {
+                LOG.error("Error while getting the raw XML receipt from the SOAPMessage", e);
+            }
+
         } catch (final JMSException | EbMS3Exception e) {
             LOG.error("Error processing JMS message", e);
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Error processing JMS message", e);
         }
 
         LOG.trace("[PullReceiptListener] ~~~ The end of onMessage ~~~");
+    }
+
+    private ReceiptEntity getReceipt(Message message, String refToMessageId, String pModeKey) {
+        final ReceiptEntity receipt = receiptDao.findBySignalRefToMessageIdAndRole(refToMessageId, MSHRole.SENDING);
+        LOG.debug("Found receipt [{}]", receipt != null ? receipt.getSignalMessage() : null);
+        if (receipt != null) {
+            return receipt;
+        }
+
+        // If the receipt is not found, we will try to reschedule the sending of the pull receipt
+        int retryCount = 0;
+        try {
+            if (message.propertyExists(MessageConstants.RETRY_COUNT)) {
+                retryCount = message.getIntProperty(MessageConstants.RETRY_COUNT);
+            }
+        } catch (final NumberFormatException nfe) {
+            LOG.trace("Error getting message properties", nfe);
+            //This is ok, no delay has been set
+        } catch (final JMSException e) {
+            LOG.error("Error processing JMS message", e);
+        }
+
+        if (retryCount >= MAX_RETRY_COUNT) {
+            LOG.warn("Pull receipt for [{}] not found for [{}] times and will not be sent", refToMessageId, retryCount);
+            return null;
+        }
+
+        Long messageEntityId = findMessageEntityId(message);
+
+        userMessageService.scheduleSendingPullReceipt(refToMessageId, messageEntityId, pModeKey, retryCount + 1);
+        LOG.warn("Pull receipt not found, retry count is [{}] -> reschedule sending", retryCount);
+        return null;
+    }
+
+    private Long findMessageEntityId(Message message) {
+        try {
+            final String messageEntityIdStr = message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID);
+            Long messageEntityId = StringUtils.isBlank(messageEntityIdStr) ? null : Long.valueOf(messageEntityIdStr);
+            if (messageEntityId != null) {
+                return messageEntityId;
+            }
+
+            final String refToMessageId = message.getStringProperty(UserMessageService.PULL_RECEIPT_REF_TO_MESSAGE_ID);
+            eu.domibus.api.model.UserMessage userMessage = userMessageService.getByMessageId(refToMessageId, MSHRole.RECEIVING);
+            return userMessage == null ? null : userMessage.getEntityId();
+        } catch (final JMSException e) {
+            LOG.error("Error processing JMS message", e);
+            return null;
+        }
+    }
+
+    protected String setCurrentDomain(final Message message) {
+        final String domainCode;
+        try {
+            domainCode = message.getStringProperty(MessageConstants.DOMAIN);
+        } catch (final JMSException e) {
+            LOG.error("Error processing JMS message", e);
+            return null;
+        }
+        if (StringUtils.isBlank(domainCode)) {
+            LOG.error("Domain is empty: could not send message");
+            return null;
+        }
+        try {
+            domainContextProvider.setCurrentDomainWithValidation(domainCode);
+        } catch (DomibusDomainException ex) {
+            LOG.error("Invalid domain: [{}]", domainCode, ex);
+            return null;
+        }
+        return domainCode;
     }
 
     protected Ebms3SignalMessage convert(SignalMessage signalMessage, ReceiptEntity receiptEntity) {
@@ -167,12 +227,4 @@ public class PullReceiptListener implements MessageListener {
         return result;
     }
 
-    protected String removePrefix(String messageId, String prefix) {
-        String result = messageId;
-        if (messageId.endsWith(prefix)) {
-            result = messageId.substring(0, messageId.length() - prefix.length());
-            LOG.info("Cut prefix from messageId [{}], result is [{}]", messageId, result);
-        }
-        return result;
-    }
 }

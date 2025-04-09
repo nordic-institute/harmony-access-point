@@ -12,9 +12,8 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_PULL_CRON;
 import static org.apache.commons.lang3.StringUtils.isBlank;
@@ -24,7 +23,7 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
  * @since 5.2
  * <p>
  * Pull job might run too late in comparison to the reception awareness of the leg.
- * A warning is created in case the cron interval between two runs of the the pull job is superior to the retryTimout
+ * A warning is created in case the cron interval between two runs of the pull job is superior to the retryTimout
  * of a pull leg.
  * <p>
  */
@@ -51,13 +50,20 @@ public class PullJobValidator implements PModeValidator {
             return issues;
         }
         long durationBetweenExecutions = getDurationBetweenExecutions(pullCron);
+        Map<Long, List<LegConfiguration>> legsByRetryTimeout = new HashMap<>();
+
         configuration.getBusinessProcesses().getProcesses().stream()
                 .filter(pModeValidationHelper::isPullProcess)
                 .flatMap(process -> process.getLegs().stream())
                 .distinct()
                 .filter(leg -> leg.getReceptionAwareness() != null)
                 .filter(leg -> durationBetweenExecutions > leg.getReceptionAwareness().getRetryTimeout())
-                .forEach(leg -> issues.add(createWarning(durationBetweenExecutions, leg)));
+                .forEach(leg -> {
+                    long retryTimeout = leg.getReceptionAwareness().getRetryTimeout();
+                    legsByRetryTimeout.computeIfAbsent(retryTimeout, k -> new ArrayList<>()).add(leg);
+                });
+
+        legsByRetryTimeout.forEach((retryTimeout, legs) -> issues.add(createWarning(durationBetweenExecutions, legs)));
         return Collections.unmodifiableList(issues);
     }
 
@@ -77,10 +83,14 @@ public class PullJobValidator implements PModeValidator {
         return firstRun;
     }
 
-    protected ValidationIssue createWarning(long interval, LegConfiguration leg) {
-        String message = String.format("Leg [%s] retryTimeout [%d min] is inferior to Pull cron job interval [%s]: [%d min]",
-                leg.getName(),
-                leg.getReceptionAwareness().getRetryTimeout(),
+    protected ValidationIssue createWarning(long interval, List<LegConfiguration> legs) {
+        String legNames = legs.stream()
+                .map(LegConfiguration::getName)
+                .collect(Collectors.joining(", "));
+        long retryTimeout = legs.get(0).getReceptionAwareness().getRetryTimeout();
+        String message = String.format("Legs [%s] retryTimeout [%d min] is inferior to Pull cron job interval [%s]: [%d min]",
+                legNames,
+                retryTimeout,
                 DOMIBUS_MSH_PULL_CRON,
                 interval);
         return new ValidationIssue(message, ValidationIssue.Level.WARNING);

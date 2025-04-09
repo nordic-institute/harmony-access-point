@@ -2,6 +2,7 @@ package eu.domibus.core.alerts.service;
 
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.model.service.Event;
@@ -24,8 +25,9 @@ public interface EventService {
      * @param oldStatus the old status of the message.
      * @param newStatus the new status of the message.
      * @param role      the role of the access point.
+     * @param processingType the processingType of the message.
      */
-    void enqueueMessageStatusChangedEvent(String messageId, MessageStatus oldStatus, MessageStatus newStatus, MSHRole role);
+    void enqueueMessageStatusChangedEvent(String messageId, MessageStatus oldStatus, MessageStatus newStatus, MSHRole role, ProcessingType processingType);
 
     /**
      * Will create a certificate imminent expiration event and enqueue it to the alert/event monitoring queue.

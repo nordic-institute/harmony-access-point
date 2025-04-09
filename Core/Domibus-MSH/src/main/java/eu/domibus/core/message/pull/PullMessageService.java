@@ -59,15 +59,15 @@ public interface PullMessageService {
 
     /**
      * Manage the status of the pull message when the receipt arrives.
-     * @param reliabilityCheckSuccessful the state of the reality check process.
+     * @param reliabilityCheckResult     the state of the reliability check process.
      * @param isOk                       the OK or WARNING state of the acknowledgement.
      * @param userMessageLog             the message log.
      * @param legConfiguration           contains the context of the configured message exchange.
      * @param userMessage                not used.
      * @return the PullRequestResult of the userMessageLog
      */
-    PullRequestResult updatePullMessageAfterReceipt(
-            ReliabilityChecker.CheckResult reliabilityCheckSuccessful,
+    PullRequestResult updatePullMessageAfterIncomingReceipt(
+            ReliabilityChecker.CheckResult reliabilityCheckResult,
             ResponseHandler.ResponseStatus isOk,
             ResponseResult responseResult,
             SOAPMessage responseSoapMessage,
@@ -119,7 +119,7 @@ public interface PullMessageService {
      * @param legConfiguration
      * @param messageExchangeConfiguration
      */
-    void sendPullMessage(LegConfiguration legConfiguration, MessageExchangeConfiguration messageExchangeConfiguration);
+    void sendPullRequest(LegConfiguration legConfiguration, MessageExchangeConfiguration messageExchangeConfiguration);
 
     /**
      * Check if ongoingPullRequestNumber > maxPullRequestNumber (Domain dependant)
@@ -150,12 +150,4 @@ public interface PullMessageService {
      */
     void addMpcToFrequencyHelper(List<eu.domibus.common.model.configuration.Process> processes);
 
-    /**
-     * In case of a pull message, the output soap envelope needs to be saved in order to be saved in order to check the
-     * non repudiation.
-     *  @param rawXml    the soap envelope
-     * @param messageId the user message
-     * @param mshRole
-     */
-    void saveRawXml(String rawXml, String messageId, MSHRole mshRole);
 }

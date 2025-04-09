@@ -392,7 +392,7 @@ public class BackendNotificationServiceTest {
         backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
         new VerificationsInOrder() {{
-            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
+            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role, ProcessingType.PUSH);
             times = 1;
         }};
     }
@@ -450,7 +450,7 @@ public class BackendNotificationServiceTest {
         backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
         new VerificationsInOrder() {{
-            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
+            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role, ProcessingType.PUSH);
             times = 1;
         }};
     }
@@ -507,7 +507,7 @@ public class BackendNotificationServiceTest {
         backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
         new VerificationsInOrder() {{
-            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
+            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role, ProcessingType.PUSH);
             times = 1;
         }};
     }
@@ -529,6 +529,9 @@ public class BackendNotificationServiceTest {
             messageLog.getMessageStatus();
             result = previousStatus;
 
+            messageLog.getProcessingType();
+            result = ProcessingType.PUSH;
+
             userMessage.getMessageId();
             result = messageId;
 
@@ -542,7 +545,7 @@ public class BackendNotificationServiceTest {
         backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
         new FullVerifications() {{
-            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
+            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role, ProcessingType.PUSH);
             times = 1;
         }};
     }

@@ -294,7 +294,9 @@ public abstract class PModeProvider {
         return findUserMessageExchangeContext(userMessage, mshRole, processingType, null /* securityProfile */);
     }
 
-    public abstract MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final ProcessingType processingType, final SecurityProfile securityProfile) throws EbMS3Exception;
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final ProcessingType processingType, final SecurityProfile securityProfile) throws EbMS3Exception {
+        return findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true /* beforeDynamicDiscovery */);
+    }
 
     /**
      * When mshRole = SENDING, the security profile is null because we don't know yet the legConfiguration
@@ -349,17 +351,16 @@ public abstract class PModeProvider {
             LOG.info("Found roles initiatorRole=[{}], responderRole=[{}]", initiatorRole, responderRole);
 
             mpcValue = userMessage.getMpcValue();
-            if (processingType == ProcessingType.PULL) { // TODO: add tests for this change - refactor EDELIVERY-12876
+            if (processingType == ProcessingType.PULL) { // TODO: add tests for this change - refactor EDELIVERY-14841
                 if (isNotBlank(userMessage.getMpcValue())) {
                     Mpc mpc = findMpcWithSplit(userMessage.getMpcValue());
                     mpcValue = mpc.getQualifiedName();
                 }
-                LOG.debug("PULL mpc [{}] ", mpcValue);
-                leg = findPullLegName(agreementName, senderParty, receiverParty, service, action, mpcValue, initiatorRole, responderRole, securityProfile);
-            } else {
-                LOG.debug("UserMessage mpc [{}] ", mpcValue);
-                leg = findLegName(mshRole, agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpcValue, securityProfile);
             }
+            LOG.debug("UserMessage mpc [{}] ", mpcValue);
+
+            leg = findLegName(mshRole, agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpcValue, securityProfile);
+
             LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, service, action, mpcValue);
 
             if ((equalsIgnoreCase(action, Ebms3Constants.TEST_ACTION) && !equalsIgnoreCase(service, Ebms3Constants.TEST_SERVICE))) {
@@ -389,21 +390,11 @@ public abstract class PModeProvider {
         }
     }
 
-    protected boolean isPullContext(final boolean isPull, ProcessingType processingType, String mpc) {
-        if ((processingType == ProcessingType.PULL) ||
-                isPull ||
-                mpcService.forcePullOnMpc(mpc)) {
-            LOG.debug("Pull context true");
-            return true;
-        }
-        return false;
-    }
-
-    public String findSenderParty(UserMessage userMessage) throws EbMS3Exception {
+    private String findSenderParty(UserMessage userMessage) throws EbMS3Exception {
         return findParty(userMessage, true);
     }
 
-    public String findReceiverParty(UserMessage userMessage) throws EbMS3Exception {
+    private String findReceiverParty(UserMessage userMessage) throws EbMS3Exception {
         return findParty(userMessage, false);
     }
 
@@ -485,7 +476,7 @@ public abstract class PModeProvider {
             receiverParty = findPartyName(toPartyId);
             LOG.businessInfo(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_FOUND, receiverParty, toPartyId);
         } catch (EbMS3Exception exc) {
-            if (processingType == ProcessingType.PULL && mpcService.forcePullOnMpc(userMessage)) {
+            if (processingType == ProcessingType.PULL && mpcService.forcePullOnMpc(userMessage.getMpcValue())) {
                 LOG.info("Receiver party not found in pMode, extract from MPC");
                 receiverParty = mpcService.extractInitiator(userMessage.getMpcValue());
                 exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverParty + ", and SenderParty is " + senderParty);
@@ -545,9 +536,6 @@ public abstract class PModeProvider {
     public abstract String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty, String service,
                                        String action, Role initiatorRole, Role responderRole, ProcessingType processingType,
                                        String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
-
-    public abstract String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service,
-                                           String action, String mpc, Role initiatorRole, Role responderRole, SecurityProfile securityProfile) throws EbMS3Exception;
 
     public abstract String findActionName(String actionValue) throws EbMS3Exception;
 
@@ -613,13 +601,7 @@ public abstract class PModeProvider {
 
     public abstract LegConfiguration getLegConfigurationByName(String legName);
 
-    public abstract boolean isMpcExistant(String mpc);
-
-    public abstract int getRetentionDownloadedByMpcName(String mpcName);
-
     public abstract int getRetentionDownloadedByMpcURI(final String mpcURI);
-
-    public abstract int getRetentionUndownloadedByMpcName(String mpcName);
 
     public abstract int getRetentionUndownloadedByMpcURI(final String mpcURI);
 
@@ -631,19 +613,15 @@ public abstract class PModeProvider {
 
     public abstract boolean isDeleteMessageMetadataByMpcURI(final String mpcURI);
 
-    public abstract int getMetadataRetentionOffsetByMpcURI(String mpc);
+    public abstract int getMetadataRetentionOffsetByMpcURI(String mpcURI);
 
     public abstract int getRetentionMaxBatchByMpcURI(final String mpcURI, final int defaultValue);
 
     public abstract Role getBusinessProcessRole(String roleValue) throws EbMS3Exception;
 
-    public abstract boolean hasInitiatorParty(Process process, String partyName);
-
-    public abstract List<Process> findPullProcessesByMessageContext(final MessageExchangeConfiguration messageExchangeConfiguration);
-
     public abstract List<Process> findPullProcessesByInitiator(final Party party);
 
-    public abstract List<Process> findPullProcessByMpc(final String mpc);
+    public abstract List<Process> findPullProcessByMpc(final String mpcQualifiedName);
 
     public abstract List<Process> findAllProcesses();
 
@@ -688,6 +666,18 @@ public abstract class PModeProvider {
     public void removeParties(List<String> partyNamesToDelete) {
     }
 
+    /**
+     * The match means that either the party is explicitly listed as an initiator in the process
+     * OR the process supports dynamic initiators.
+     * <p>
+     * IMPORTANT NOTE: checking that the collection of initiators is empty is not a reliable way of checking
+     * that a process supports dynamic initiators (because an initiator may have been added dynamically);
+     * instead, we need to check the isDynamicInitiator flag on the process, as this is initialized from the xml
+     * configuration and doesn't change when initiators are added dynamically.
+     *
+     * @param process     the process containing the initiators
+     * @param partyName the partyName
+     */
     protected boolean matchInitiator(final Process process, final String partyName) {
         // if the party is already an initiator in the process, it's a match:
         for (final Party party : CollectionUtils.emptyIfNull(process.getInitiatorParties())) {
@@ -710,7 +700,7 @@ public abstract class PModeProvider {
         return process.isDynamicResponder();
     }
 
-    private ProcessingType getProcessingType(Process process) {
+    protected ProcessingType getProcessingType(Process process) {
         if (equalsIgnoreCase(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PUSH.getUri())) {
             return ProcessingType.PUSH;
         }
@@ -795,8 +785,9 @@ public abstract class PModeProvider {
             final Set<ProcessingType> processingTypes = processes.stream().map(process -> getProcessingType(process))
                     .filter(Objects::nonNull).collect(Collectors.toSet()); // matching processing types (distinct)
             if (processingTypes.size() > 1) {
-                String errorDetail = "Multiple Processes with different processing types";
-                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName, null, null);
+                String processessNames = processes.stream().map(Process::getName).collect(Collectors.joining(", "));
+                String errorDetail = "Multiple Processes with different processing types. Processes: " + processessNames;
+                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName, processessNames, null);
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                         .message(errorDetail)

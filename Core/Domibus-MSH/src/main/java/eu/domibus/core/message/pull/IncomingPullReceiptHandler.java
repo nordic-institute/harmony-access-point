@@ -83,10 +83,18 @@ public class IncomingPullReceiptHandler {
     }
 
     public SOAPMessage handlePullRequestReceipt(SOAPMessage request, String messageId, final UserMessageLog userMessageLog) {
-        ReliabilityChecker.CheckResult reliabilityCheckSuccessful = ReliabilityChecker.CheckResult.PULL_FAILED;
+        ReliabilityChecker.CheckResult reliabilityCheckResult = ReliabilityChecker.CheckResult.PULL_FAILED;
         ResponseHandler.ResponseStatus isOk = null;
         LegConfiguration legConfiguration = null;
-        UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
+        final UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
+        if (userMessage == null) {
+            LOG.error("[PULL_RECEIPT]:Message:[{}] received a pull acknowledgement but the user message is not found", messageId);
+            return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0302)
+                    .message(String.format("No message in waiting for callback state found for receipt referring to :[%s]", messageId))
+                    .refToMessageId(messageId)
+                    .build());
+        }
         LOG.putMDC(DomibusLogger.MDC_FROM, userMessage.getPartyInfo().getFromParty());
         LOG.putMDC(DomibusLogger.MDC_TO, userMessage.getPartyInfo().getToParty());
         LOG.putMDC(DomibusLogger.MDC_CONVERSATION_ID, userMessage.getConversationId());
@@ -123,7 +131,7 @@ public class IncomingPullReceiptHandler {
             responseResult = responseHandler.verifyResponse(request, messageId);
             isOk = responseResult.getResponseStatus();
 
-            reliabilityCheckSuccessful = reliabilityChecker.check(soapMessage, request, responseResult, legConfiguration, pullReceiptMatcher);
+            reliabilityCheckResult = reliabilityChecker.check(soapMessage, request, responseResult, legConfiguration.getReliability(), pullReceiptMatcher);
         } catch (final SOAPFaultException soapFEx) {
             throwable = soapFEx;
             LOG.error("A SOAP fault occurred when handling pull receipt for message with ID [{}]", messageId, soapFEx);
@@ -140,11 +148,11 @@ public class IncomingPullReceiptHandler {
         } catch (Throwable tr){
            throwable = tr;
         } finally {
-            final PullRequestResult pullRequestResult = pullMessageService.updatePullMessageAfterReceipt(reliabilityCheckSuccessful, isOk, responseResult, request, userMessageLog, legConfiguration, userMessage);
+            final PullRequestResult pullRequestResult = pullMessageService.updatePullMessageAfterIncomingReceipt(reliabilityCheckResult, isOk, responseResult, request, userMessageLog, legConfiguration, userMessage);
             pullMessageService.releaseLockAfterReceipt(pullRequestResult);
         }
         if ((isOk != ResponseHandler.ResponseStatus.OK && isOk != ResponseHandler.ResponseStatus.WARNING) ||
-                (reliabilityCheckSuccessful != ReliabilityChecker.CheckResult.OK)) {
+                (reliabilityCheckResult != ReliabilityChecker.CheckResult.OK)) {
             LOG.businessError(BUS_MESSAGE_RECEIPT_RECEIVED_FAILED, throwable, ProcessingType.PULL);
             return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0302)
