@@ -38,6 +38,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import static eu.domibus.logging.DomibusMessageCode.DUPLICATE_MESSAGEID;
+
+import static eu.domibus.logging.DomibusMessageCode.*;
 import static eu.domibus.plugin.jms.JMSMessageConstants.*;
 
 /**
@@ -143,8 +145,10 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
                 messageID = messageSubmitResult.getAs4MessageId();
                 queueContext.setMessageEntityId(messageSubmitResult.getMessageEntityId());
             } catch (final MessagingProcessingException e) {
-                if (e instanceof DuplicateMessageException){
+                if (e instanceof DuplicateMessageException) {
                     LOG.businessError(DUPLICATE_MESSAGEID, messageID);
+                } else {
+                    LOG.businessError(BUS_MSG_RECEIVED_FROM_JMS_IN_QUEUE_FAILED, e);
                 }
                 LOG.error("Exception occurred receiving message [{}}], jmsCorrelationID [{}}]", messageID, jmsCorrelationID, e);
                 errorMessage = e.getMessage() + ": Error Code: " + (e.getEbms3ErrorCode() != null ? e.getEbms3ErrorCode().getErrorCodeName() : " not set");
@@ -155,6 +159,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
 
             LOG.info("Submitted message with messageId [{}], jmsCorrelationID [{}]", messageID, jmsCorrelationID);
         } catch (Exception e) {
+            LOG.businessError(BUS_MSG_RECEIVED_FROM_JMS_IN_QUEUE_FAILED, e);
             throw new DefaultJmsPluginException("Exception occurred while receiving message [" + map + "]", e);
         }
     }
@@ -199,10 +204,15 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         LOG.businessInfo(DomibusMessageCode.BUS_MSG_DELIVERED_TO_JMS_OUT_QUEUE, messageId, messageEntityId,creationDateTime.format(DEFAULT_FORMATTER), conversationId);
         LOG.debug("Delivering message with id [{}], message entity id [{}] for final recipient [{}]", messageId, messageEntityId, event.getProps().get(MessageConstants.FINAL_RECIPIENT));
 
-        QueueContext queueContext = createQueueContext(event);
-        final String queueValue = jmsPluginQueueService.getJMSQueue(queueContext, JMSPLUGIN_QUEUE_OUT, JMSPLUGIN_QUEUE_OUT_ROUTING);
-        LOG.info("Sending message to queue [{}]", queueValue);
-        mshToBackendTemplate.send(queueValue, new DownloadMessageCreator(messageId, messageEntityId, queueValue));
+        try {
+            QueueContext queueContext = createQueueContext(event);
+            final String queueValue = jmsPluginQueueService.getJMSQueue(queueContext, JMSPLUGIN_QUEUE_OUT, JMSPLUGIN_QUEUE_OUT_ROUTING);
+            LOG.info("Sending message to queue [{}]", queueValue);
+            mshToBackendTemplate.send(queueValue, new DownloadMessageCreator(messageId, messageEntityId, queueValue));
+        } catch (Exception e) {
+            LOG.businessError(BUS_MSG_DELIVERED_TO_JMS_OUT_QUEUE_FAILED, e);
+            throw e;
+        }
     }
 
     @Override

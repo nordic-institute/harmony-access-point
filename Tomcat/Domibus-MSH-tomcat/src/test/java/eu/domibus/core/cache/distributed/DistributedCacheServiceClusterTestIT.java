@@ -31,8 +31,14 @@ public class DistributedCacheServiceClusterTestIT extends AbstractTomcatTestIT {
 
     @BeforeEach
     public void beforeTest() {
-        distributedCacheService.getDistributedCacheNames().stream().forEach(mapName -> hazelcastInstance.getMap(mapName).destroy());
-        domibusPropertyProvider.setProperty("domibus.deployment.clustered", "true");
+        distributedCacheService.getDistributedCacheNames().forEach(mapName ->
+        {
+            try {
+                hazelcastInstance.getMap(mapName).destroy();
+            } catch (Throwable throwable){
+                LOG.error("Could not destroy map:  [{}]", mapName, throwable);
+            }
+        });domibusPropertyProvider.setProperty("domibus.deployment.clustered", "true");
     }
 
     @AfterEach

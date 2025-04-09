@@ -20,6 +20,7 @@ import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
+import org.apache.commons.lang3.RandomUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -85,7 +86,7 @@ public class IncomingPullReceiptHandlerTest {
         userMessageLog.setMessageStatus(messageStatus);
         userMessageLog.setProcessingType(ProcessingType.PULL);
         new Expectations() {{
-             userMessageDao.findByEntityId(userMessageLog.getEntityId());
+            userMessageDao.findByEntityId(userMessageLog.getEntityId());
             result = userMessage;
 
             pullMessageService.getLock(messageId);
@@ -165,6 +166,7 @@ public class IncomingPullReceiptHandlerTest {
             pullMessageService.releaseLockAfterReceipt(pullRequestResult);
             times = 1;
         }};
+
     }
 
 
@@ -181,8 +183,9 @@ public class IncomingPullReceiptHandlerTest {
         messageStatus.setMessageStatus(MessageStatus.WAITING_FOR_RECEIPT);
         userMessageLog.setMessageStatus(messageStatus);
         userMessageLog.setProcessingType(ProcessingType.PULL);
+        userMessageLog.setEntityId(RandomUtils.nextLong());
         new Expectations(incomingPullReceiptHandler) {{
-            userMessageDao.findByEntityId(anyLong);
+            userMessageDao.findByEntityId(userMessageLog.getEntityId());
             result = userMessage;
 
             messagingLock.getMessageState();
@@ -204,5 +207,6 @@ public class IncomingPullReceiptHandlerTest {
             pullMessageService.releaseLockAfterReceipt(pullRequestResult);
             times = 1;
         }};
+
     }
 }

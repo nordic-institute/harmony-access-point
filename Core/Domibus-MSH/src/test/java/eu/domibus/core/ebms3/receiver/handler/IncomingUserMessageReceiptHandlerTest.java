@@ -15,9 +15,13 @@ import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.IncomingPullReceiptHandler;
+import eu.domibus.core.message.pull.MessagingLock;
+import eu.domibus.core.message.pull.PullRequestResult;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
+import eu.domibus.core.message.reliability.ReliabilityDTO;
 import eu.domibus.core.message.reliability.ReliabilityService;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.test.common.UserMessageSampleUtil;
 import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
@@ -62,11 +66,16 @@ public class IncomingUserMessageReceiptHandlerTest {
 
     @Test
     public void testHandleUserMessageReceipt_HappyFlow(@Injectable final SOAPMessage request,
-                                                       @Injectable final UserMessage userMessage,
-                                                       @Injectable final SOAPMessage soapMessage,
-                                                       @Injectable final Reliability reliability,
-                                                       @Injectable ResponseResult responseResult) throws EbMS3Exception {
+                                                      @Injectable final SignalMessage signalMessage,
+                                                      @Injectable final PullRequestResult pullRequestResult,
+                                                      @Injectable final MessagingLock messagingLock,
+                                                      @Injectable final SOAPMessage soapMessage,
+                                                      @Injectable final Reliability reliability,
+                                                      @Injectable ResponseResult responseResult) throws EbMS3Exception {
         final String messageId = "12345";
+        final String pModeKey = "pmodeKey";
+        UserMessage userMessage = UserMessageSampleUtil.createUserMessage();
+
         final UserMessageLog userMessageLog = new UserMessageLog();
         MessageStatusEntity messageStatusEntity = new MessageStatusEntity();
         messageStatusEntity.setMessageStatus(MessageStatus.WAITING_FOR_RECEIPT);
@@ -78,7 +87,6 @@ public class IncomingUserMessageReceiptHandlerTest {
         legConfiguration.setName("leg");
         final MessageExchangeConfiguration messageConfiguration = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "leg");
         new Expectations(incomingUserMessageReceiptHandler) {{
-
             userMessageDao.findByEntityId(userMessageLog.getEntityId());
             result = userMessage;
 
@@ -100,28 +108,30 @@ public class IncomingUserMessageReceiptHandlerTest {
             reliabilityChecker.check(soapMessage, request, responseResult, reliability);
             result = ReliabilityChecker.CheckResult.OK;
 
-            reliabilityService.handleReliability(userMessage, userMessageLog, ReliabilityChecker.CheckResult.OK, null, request, responseResult, legConfiguration, null);
-
-            userMessage.isTestMessage();
-            result = false;
-
-            userMessage.getPartyInfo();
-            result = new PartyInfo();
+            userMessageDao.findByEntityId(userMessageLog.getEntityId());
+            result = userMessage;
         }};
 
         incomingUserMessageReceiptHandler.handlePushUserMessageReceipt(request, messageId, userMessageLog);
 
-        new FullVerifications() {};
+        new FullVerifications() {{
+            reliabilityService.handleReliability((ReliabilityDTO) any);
+            times = 1;
+        }};
 
     }
 
     @Test
     public void testHandleUserMessageReceipt_Exception(@Injectable final SOAPMessage request,
-                                                       @Injectable final UserMessage userMessage,
-                                                       @Injectable final SOAPMessage soapMessage,
-                                                       @Injectable final Reliability reliability,
-                                                       @Injectable ResponseResult responseResult) throws EbMS3Exception {
+                                                      @Injectable final SignalMessage signalMessage,
+                                                      @Injectable final PullRequestResult pullRequestResult,
+                                                      @Injectable final MessagingLock messagingLock,
+                                                      @Injectable final SOAPMessage soapMessage,
+                                                      @Injectable final Reliability reliability,
+                                                      @Injectable ResponseResult responseResult) throws EbMS3Exception {
         final String messageId = "12345";
+        final String pModeKey = "pmodeKey";
+        UserMessage userMessage = UserMessageSampleUtil.createUserMessage();
         final UserMessageLog userMessageLog = new UserMessageLog();
         MessageStatusEntity messageStatusEntity = new MessageStatusEntity();
         messageStatusEntity.setMessageStatus(MessageStatus.WAITING_FOR_RECEIPT);
@@ -133,7 +143,6 @@ public class IncomingUserMessageReceiptHandlerTest {
         legConfiguration.setName("leg");
         final MessageExchangeConfiguration messageConfiguration = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "leg");
         new Expectations(incomingUserMessageReceiptHandler) {{
-
             userMessageDao.findByEntityId(userMessageLog.getEntityId());
             result = userMessage;
 
@@ -156,12 +165,16 @@ public class IncomingUserMessageReceiptHandlerTest {
             incomingUserMessageReceiptHandler.getSoapMessage(legConfiguration, userMessage);
             result = soapMessage;
 
-            reliabilityService.handleReliability(userMessage, userMessageLog, ReliabilityChecker.CheckResult.ABORT, null, request, null, legConfiguration, null);
+            reliabilityChecker.handleEbms3Exception((EbMS3Exception) any, userMessage);
+
         }};
 
         incomingUserMessageReceiptHandler.handlePushUserMessageReceipt(request, messageId, userMessageLog);
 
-        new FullVerifications() {};
+        new FullVerifications() {{
+            reliabilityService.handleReliability((ReliabilityDTO) any);
+            times = 1;
+        }};
 
     }
 }
