@@ -252,7 +252,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         assertTrue(receivedMessageFolder.exists());
         final File metadataFile = new File(receivedMessageFolder, "metadata.xml");
         assertTrue(metadataFile.exists());
-        final File messageFile = new File(receivedMessageFolder, ".._2F.._2FxmlName3.xml");
+        final File messageFile = new File(receivedMessageFolder, "message.xml");
         assertTrue(messageFile.exists());
 
         final byte[] metadataBytes = FileUtils.readFileToByteArray(metadataFile);

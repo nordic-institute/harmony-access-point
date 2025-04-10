@@ -183,39 +183,6 @@ public class FSPluginImplTest {
         rootDir.deleteAll();
     }
 
-
-    private void expectationsDeliverMessage(String domain, UserMessage userMessage, Map<String, FSPayload> fsPayloads) throws MessageNotFoundException, FileSystemException {
-        new Expectations(backendFS) {{
-            backendFS.browseMessage(messageId, MSHRole.RECEIVING, null);
-            result = new FSMessage(fsPayloads, userMessage);
-
-            backendFS.downloadMessage(messageId, null);
-            result = new FSMessage(fsPayloads, userMessage);
-
-            fsFilesManager.setUpFileSystem(domain);
-            result = rootDir;
-
-            fsDomainService.getFSPluginDomain();
-            result = FSSendMessagesService.DEFAULT_DOMAIN;
-
-            fsFilesManager.getEnsureChildFolder(rootDir, FSFilesManager.INCOMING_FOLDER);
-            result = incomingFolder;
-
-            fsFilesManager.getEnsureChildFolder(incomingFolder, finalRecipientFolder);
-            result = incomingFolderByRecipient;
-
-            fsFilesManager.getEnsureChildFolder(incomingFolderByRecipient, messageIdFolder);
-            result = incomingFolderByMessageId;
-
-            backendFS.getFileNameExtension(TEXT_XML);
-            result = ".xml";
-
-            backendFS.isEnabled(anyString);
-            result = true;
-        }};
-    }
-
-
     @Test
     void testDeliverMessage_MessageNotFound(@Injectable final FSMessage fsMessage) throws MessageNotFoundException {
 
