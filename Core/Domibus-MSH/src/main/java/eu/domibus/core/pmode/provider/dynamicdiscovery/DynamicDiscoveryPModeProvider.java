@@ -1,10 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.PartyId;
-import eu.domibus.api.model.PartyRole;
-import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
@@ -30,7 +27,6 @@ import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.api.model.ProcessingType;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -95,9 +91,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     @Autowired
     protected CertificateService certificateService;
-
-    @Autowired
-    DomainContextProvider domainContextProvider;
 
     @Autowired
     protected PartyRoleDictionaryService partyRoleDictionaryService;
@@ -246,7 +239,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         SecurityProfileConfiguration securityProfileConfiguration;
         try {
-            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(legConfiguration.getSecurity().getSecurityProfile());
             Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
         } catch (final SecurityProfileException | NullPointerException e) {
             throw EbMS3ExceptionBuilder.getInstance()
@@ -524,14 +517,14 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                                                 String certificateCn,
                                                 Map<String, X509Certificate> allCertificates) throws EbMS3Exception {
         //it is important to call the findUserMessageExchangeContext from the super class so that we avoid recursion(endless loop)
-        final MessageExchangeConfiguration exchangeConfig = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH /* TODO: EDELIVERY-12876 */, null /* securityProfile */, false /* beforeDynamicDiscovery */);
+        final MessageExchangeConfiguration exchangeConfig = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH /* TODO: EDELIVERY-14841 */, null /* securityProfile */, false /* beforeDynamicDiscovery */);
         LegConfiguration legConfiguration = getLegConfigurationByName(exchangeConfig.getLeg());
         LOG.debug("Found leg [{}] for message exchange configuration [{}]", legConfiguration.getName(), exchangeConfig);
 
 
         SecurityProfileConfiguration securityProfileConfiguration;
         try {
-            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(domainContextProvider.getCurrentDomain(), legConfiguration.getSecurity().getSecurityProfile());
+            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(legConfiguration.getSecurity().getSecurityProfile());
             Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
         } catch (final SecurityProfileException | NullPointerException e) {
             throw EbMS3ExceptionBuilder.getInstance()

@@ -10,7 +10,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
  */
 //@thom test this hierarchy of class
 public interface LegConfigurationExtractor {
-    LegConfiguration extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception;
+    void extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception;
 
     void accept(MessageLegConfigurationVisitor visitor);
 }

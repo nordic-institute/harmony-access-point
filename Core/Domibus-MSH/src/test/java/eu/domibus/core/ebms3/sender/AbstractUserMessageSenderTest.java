@@ -167,7 +167,7 @@ public class AbstractUserMessageSenderTest {
             responseHandler.verifyResponse(response, messageId);
             result = responseResult;
 
-            reliabilityChecker.check(soapMessage, response, responseResult, legConfiguration);
+            reliabilityChecker.check(soapMessage, response, responseResult, legConfiguration.getReliability());
             result = reliabilityCheckSuccessful;
 
         }};

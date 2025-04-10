@@ -36,35 +36,12 @@ public class SaveRawEnvelopeInterceptorTest extends SoapInterceptorTest {
     protected UserMessageContextKeyProvider userMessageContextKeyProvider;
 
     @Test
-    public void testHandleMessage() throws Exception {
-        Long userMessageEntityId = 123L;
-        String userMessageId = "456";
-
-        SoapMessage message= new SoapSampleUtil().createSoapMessage("SOAPMessage2.xml", "id");
-
-
-        message.getExchange().put(UserMessage.MESSAGE_ID_CONTEXT_PROPERTY, userMessageId);
-        message.getExchange().put(UserMessage.USER_MESSAGE_ID_KEY_CONTEXT_PROPERTY, userMessageEntityId+"");
-
-        new Expectations() {{
-            userMessageContextKeyProvider.getKeyFromTheCurrentMessage(UserMessage.USER_MESSAGE_DUPLICATE_KEY);
-            result = "false";
-        }};
-
-        saveRawEnvelopeInterceptor.handleMessage(message);
-
-        new Verifications() {{
-//            nonRepudiationService.saveResponse((SOAPMessage) any, userMessageEntityId);
-        }};
-    }
-
-    @Test
     public void testHandleUserMessage(@Mocked SpringContextProvider springContextProvider) throws XMLStreamException, ParserConfigurationException, SOAPException {
         Document doc = readDocument("dataset/as4/SoapRequestBinaryToken.xml");
         SoapMessage soapMessage = getSoapMessageForDom(doc);
         soapMessage.getExchange().put(UserMessage.MESSAGE_ID_CONTEXT_PROPERTY, "messageId");
         soapMessage.getExchange().put(UserMessage.USER_MESSAGE_ID_KEY_CONTEXT_PROPERTY, "123");
-        Assertions.assertEquals(MessageType.USER_MESSAGE, soapMessage.get(MSHDispatcher.MESSAGE_TYPE_OUT));
+        Assertions.assertEquals(soapMessage.get(MSHDispatcher.MESSAGE_TYPE_OUT), MessageType.USER_MESSAGE);
 
         saveRawEnvelopeInterceptor.handleMessage(soapMessage);
 

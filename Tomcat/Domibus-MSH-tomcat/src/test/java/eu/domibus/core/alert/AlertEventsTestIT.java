@@ -3,6 +3,7 @@ package eu.domibus.core.alert;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.common.MessageDaoTestUtil;
@@ -101,7 +102,7 @@ class AlertEventsTestIT extends AbstractTomcatTestIT {
     void sendMessagingEvent() {
         String messageId = this.getClass().getName() + "msg-test-1";
         UserMessageLog uml = messageDaoTestUtil.createTestMessage(messageId);
-        eventService.enqueueMessageStatusChangedEvent(messageId, MessageStatus.SEND_ENQUEUED, MessageStatus.SEND_FAILURE, MSHRole.SENDING);
+        eventService.enqueueMessageStatusChangedEvent(messageId, MessageStatus.SEND_ENQUEUED, MessageStatus.SEND_FAILURE, MSHRole.SENDING, ProcessingType.PUSH);
 
         Assertions.assertEquals(1, dispatchedAlerts.size());
         Alert alert = dispatchedAlerts.get(0);
@@ -110,7 +111,7 @@ class AlertEventsTestIT extends AbstractTomcatTestIT {
         Event event = alert.getEvents().toArray(new Event[0])[0];
         Assertions.assertEquals(EventType.MSG_STATUS_CHANGED, event.getType());
         Map<String, AbstractPropertyValue> properties = event.getProperties();
-        Assertions.assertEquals(4, properties.size());
+        Assertions.assertEquals(5, properties.size());
         Assertions.assertEquals(properties.get("OLD_STATUS").getValue(), MessageStatus.SEND_ENQUEUED.name());
         Assertions.assertEquals(properties.get("NEW_STATUS").getValue(), MessageStatus.SEND_FAILURE.name());
         Assertions.assertEquals(properties.get("MESSAGE_ID").getValue(), messageId);
@@ -122,7 +123,7 @@ class AlertEventsTestIT extends AbstractTomcatTestIT {
     void sendMessagingEventStatusWithoutAlert() {
         String messageId = this.getClass().getName() + "msg-test-2";
         UserMessageLog uml = messageDaoTestUtil.createTestMessage(messageId);
-        eventService.enqueueMessageStatusChangedEvent(messageId, MessageStatus.SEND_ENQUEUED, MessageStatus.ACKNOWLEDGED, MSHRole.SENDING);
+        eventService.enqueueMessageStatusChangedEvent(messageId, MessageStatus.SEND_ENQUEUED, MessageStatus.ACKNOWLEDGED, MSHRole.SENDING, ProcessingType.PUSH);
 
 
         Assertions.assertEquals(0, dispatchedAlerts.size());

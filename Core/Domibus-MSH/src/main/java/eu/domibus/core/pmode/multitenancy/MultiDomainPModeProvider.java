@@ -90,11 +90,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, String mpc, Role initiatorRole, Role responderRole, SecurityProfile securityProfile) throws EbMS3Exception {
-        return getCurrentPModeProvider().findPullLegName(agreementRef, senderParty, receiverParty, service, action, mpc, initiatorRole, responderRole, securityProfile);
-    }
-
-    @Override
     public String findActionName(String action) throws EbMS3Exception {
         return getCurrentPModeProvider().findActionName(action);
     }
@@ -140,23 +135,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public boolean isMpcExistant(String mpc) {
-        return getCurrentPModeProvider().isMpcExistant(mpc);
-    }
-
-    @Override
-    public int getRetentionDownloadedByMpcName(String mpcName) {
-        return getCurrentPModeProvider().getRetentionDownloadedByMpcName(mpcName);
-    }
-
-    @Override
     public int getRetentionDownloadedByMpcURI(String mpcURI) {
         return getCurrentPModeProvider().getRetentionDownloadedByMpcURI(mpcURI);
-    }
-
-    @Override
-    public int getRetentionUndownloadedByMpcName(String mpcName) {
-        return getCurrentPModeProvider().getRetentionUndownloadedByMpcName(mpcName);
     }
 
     @Override
@@ -197,11 +177,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public Role getBusinessProcessRole(String roleValue) throws EbMS3Exception {
         return getCurrentPModeProvider().getBusinessProcessRole(roleValue);
-    }
-
-    @Override
-    public List<Process> findPullProcessesByMessageContext(MessageExchangeConfiguration messageExchangeConfiguration) {
-        return getCurrentPModeProvider().findPullProcessesByMessageContext(messageExchangeConfiguration);
     }
 
     @Override
@@ -303,11 +278,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public LegConfiguration getLegConfigurationByName(String legName) {
         return getCurrentPModeProvider().getLegConfigurationByName(legName);
-    }
-
-    @Override
-    public boolean hasInitiatorParty(Process process, String partyName) {
-        return getCurrentPModeProvider().hasInitiatorParty(process, partyName);
     }
 
     @Override

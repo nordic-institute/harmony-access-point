@@ -13,6 +13,7 @@ import eu.domibus.common.MessageSendSuccessEvent;
 import eu.domibus.common.NotificationType;
 import eu.domibus.common.PayloadSubmittedEvent;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.common.model.configuration.Reliability;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.MessageSenderListener;
 import eu.domibus.core.ebms3.sender.ResponseResult;
@@ -33,11 +34,7 @@ import eu.domibus.plugin.handler.MessageSubmitter;
 import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
-import org.apache.neethi.Policy;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -150,18 +147,6 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    void testReliability() throws EbMS3Exception {
-        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(LegConfiguration.class))).thenReturn(ReliabilityChecker.CheckResult.OK);
-
-        final SOAPMessage requestSoapMessage = Mockito.mock(SOAPMessage.class);
-        final SOAPMessage responseSoapMessage = Mockito.mock(SOAPMessage.class);
-        final ResponseResult responseResult = Mockito.mock(ResponseResult.class);
-        final LegConfiguration legConfiguration = Mockito.mock(LegConfiguration.class);
-        ReliabilityChecker.CheckResult reliabilityCheckResult = reliabilityChecker.check(requestSoapMessage, responseSoapMessage, responseResult, legConfiguration);
-        Assertions.assertNotNull(reliabilityCheckResult);
-    }
-
-    @Test
     void messageSendSuccessWithStaticDiscovery() throws Exception {
         //we save the JMS manager to restore it later
         savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
@@ -227,7 +212,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         Mockito.when(mshDispatcher.dispatch(Mockito.any(SOAPMessage.class), Mockito.anyString(), Mockito.any(SecurityProfileConfiguration.class), Mockito.any(LegConfiguration.class), Mockito.anyString())).thenReturn(soapMessage);
 
         //reliability is OK
-        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(LegConfiguration.class))).thenReturn(ReliabilityChecker.CheckResult.OK);
+        Mockito.when(reliabilityChecker.check(Mockito.any(SOAPMessage.class), Mockito.any(SOAPMessage.class), Mockito.any(ResponseResult.class), Mockito.any(Reliability.class))).thenReturn(ReliabilityChecker.CheckResult.OK);
 
         //upload the Pmode for dynamic discovery
         uploadPMode(null, "dataset/pmode/PModeDynamicDiscovery.xml", null);

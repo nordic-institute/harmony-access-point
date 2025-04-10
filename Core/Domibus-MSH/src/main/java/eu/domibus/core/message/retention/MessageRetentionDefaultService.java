@@ -4,12 +4,9 @@ import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
-import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.PartInfoService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
-import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.core.message.*;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
@@ -69,8 +66,6 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
 
     @Autowired
     private UserMessageServiceHelper userMessageServiceHelper;
-    @Autowired
-    private UserMessageDefaultServiceHelper userMessageDefaultServiceHelper;
 
     @Autowired
     protected PartInfoService partInfoService;
@@ -83,15 +78,6 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
 
     @Autowired
     private MessageRetentionPartitionsService retentionPartitionsService;
-
-    @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
-
-    @Autowired
-    private DbSchemaUtil dbSchemaUtil;
-
-    @Autowired
-    private DomainContextProvider domainContextProvider;
 
     @Autowired
     private DatabaseUtil databaseUtil;

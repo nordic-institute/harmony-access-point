@@ -320,7 +320,7 @@ class MessageSubmitterImplTest {
                                    @Injectable MessageStatusEntity messageStatus,
                                    @Injectable MSHRole mshRole,
                                    @Injectable ObjectFactory ebMS3Of,
-                                   @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration,
+                                   @Injectable MessageExchangeConfiguration exchangeConfig,
                                    @Injectable Party to,
                                    @Injectable LegConfiguration legConfiguration) throws EbMS3Exception, MessagingProcessingException {
         String backendName = "backendName";
@@ -331,7 +331,7 @@ class MessageSubmitterImplTest {
             result = messageId;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
-            result = userMessageExchangeConfiguration;
+            result = exchangeConfig;
 
             pModeProvider.getLegConfigurationByName(anyString);
             result = legConfiguration;

@@ -90,6 +90,7 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
     @Counter(clazz = IncomingUserMessageReceiptHandler.class, value = "incoming_user_message_receipt")
     public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         LOG.debug("Processing UserMessage receipt");
+
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         String refToMessageId = ebms3Messaging.getSignalMessage().getMessageInfo().getRefToMessageId();
 
@@ -106,8 +107,10 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
 
         if (userMessageLog.getProcessingType() == ProcessingType.PULL) {
             return incomingPullReceiptHandler.handlePullRequestReceipt(request, messageId, userMessageLog);
-        } else {
+        } else if (userMessageLog.getProcessingType() == ProcessingType.PUSH) {
             return handlePushUserMessageReceipt(request, messageId, userMessageLog);
+        } else {
+            throw new MessageNotFoundException("Processing type not found for message with ID [" + messageId + "]");
         }
     }
 
@@ -170,6 +173,7 @@ public class IncomingUserMessageReceiptHandler implements IncomingMessageHandler
                         .legConfiguration(legConfiguration);
 
                 reliabilityService.handleReliability(reliabilityDTOBuilder.build());
+                
                 if (ReliabilityChecker.CheckResult.OK == reliabilityCheckResult) {
                     final boolean isTestMessage = sentUserMessage.isTestMessage();
                     LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_RECEIPT_RECEIVED_SUCCESS, ProcessingType.PUSH);

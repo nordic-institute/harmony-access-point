@@ -169,7 +169,7 @@ public class SplitAndJoinDefaultServiceTest {
     @Test
     public void createUserFragmentsFromSourceFile(@Injectable SOAPMessage sourceMessageRequest,
                                                   @Injectable UserMessage userMessage,
-                                                  @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration,
+                                                  @Injectable MessageExchangeConfiguration exchangeConfig,
                                                   @Injectable LegConfiguration legConfiguration,
                                                   @Mocked File fileBase) throws EbMS3Exception, IOException {
         String sourceMessageFileName = "invoice.pdf";
@@ -199,9 +199,9 @@ public class SplitAndJoinDefaultServiceTest {
             result = sourceMessageFileLength;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
-            result = userMessageExchangeConfiguration;
+            result = exchangeConfig;
 
-            userMessageExchangeConfiguration.getLeg();
+            exchangeConfig.getLeg();
             result = "leg";
 
             pModeProvider.getLegConfigurationByName("leg");
@@ -231,7 +231,7 @@ public class SplitAndJoinDefaultServiceTest {
                              @Injectable final Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata,
                              @Injectable final Ebms3UserMessage ebms3UserMessage,
                              @Injectable final UserMessage userMessage,
-                             @Injectable MessageExchangeConfiguration userMessageExchangeConfiguration) throws EbMS3Exception {
+                             @Injectable MessageExchangeConfiguration exchangeConfig) throws EbMS3Exception {
         String sourceMessageId = "123";
         String sourceMessageFile = "invoice.pdf";
         String backendName = "mybackend";
@@ -254,15 +254,15 @@ public class SplitAndJoinDefaultServiceTest {
             result = userMessage;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PUSH);
-            result = userMessageExchangeConfiguration;
+            result = exchangeConfig;
 
-            userMessageExchangeConfiguration.getPmodeKey();
+            exchangeConfig.getPmodeKey();
             result = pModeKey;
 
             userMessage.getMessageId();
             result = sourceMessageId;
 
-            userMessageExchangeConfiguration.getReversePmodeKey();
+            exchangeConfig.getReversePmodeKey();
             result = reversePModeKey;
         }};
 

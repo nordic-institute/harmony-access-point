@@ -1,6 +1,7 @@
 package eu.domibus.core.crypto;
 
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.security.SecurityProfile;
@@ -31,6 +32,9 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     @Autowired
     DomainSecurityProfileProviderFactory domainSecurityProfileProviderFactory;
 
+    @Autowired
+    private DomainContextProvider domainContextProvider;
+
     public DomainSecurityProfileProvider getDomainSecurityProfileProvider(Domain domain) {
         LOG.debug("Get domain SecurityProfileProviderMap for domain [{}]", domain);
         if (domainSecurityProfileProviderMap.get(domain) == null) {
@@ -52,7 +56,8 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     }
 
     @Override
-    public SecurityProfile determineSecurityProfile(Domain domain, SecurityProfileMetadata securityProfileMetadata) {
+    public SecurityProfile determineSecurityProfile(SecurityProfileMetadata securityProfileMetadata) {
+        Domain domain = domainContextProvider.getCurrentDomain();
         //get all configured security profile configurations
         final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
         final List<SecurityProfileConfiguration> securityProfileConfigurations = securityProfileProvider.getSecurityProfileConfigurations();
@@ -114,9 +119,16 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     }
 
     @Override
-    public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(Domain domain, String securityProfileCode) throws PModeException {
+    public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(String securityProfileCode) throws PModeException {
+        Domain domain = domainContextProvider.getCurrentDomain();
         final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
         return securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileCode);
+    }
+
+    @Override
+    public SecurityProfile getSecurityProfileWithRSAAsDefault(String securityProfileCode) throws PModeException {
+        SecurityProfileConfiguration securityProfileConfiguration = getSecurityProfileConfigurationWithRSAAsDefault(securityProfileCode);
+        return securityProfileConfiguration == null ? null : securityProfileConfiguration.getSecurityProfile();
     }
 
     @Override
@@ -137,13 +149,9 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     }
 
     @Override
-    public List<SecurityProfile> getDefinedSecurityProfiles(Domain currentDomain) {
-        final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(currentDomain);
+    public List<SecurityProfile> getDefinedSecurityProfiles() {
+        Domain domain = domainContextProvider.getCurrentDomain();
+        final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
         return securityProfileProvider.getSecurityProfilesPriorityList();
-    }
-
-    public SecurityProfile getSecurityProfileByName(Domain currentDomain, String securityProfileValue) {
-        final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(currentDomain);
-        return securityProfileProvider.getSecurityProfileByName(securityProfileValue);
     }
 }

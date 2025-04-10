@@ -77,9 +77,6 @@ public class EventServiceImplTest {
     private Queue alertMessageQueue;
 
     @Injectable
-    protected MpcService mpcService;
-
-    @Injectable
     private AlertConfigurationService alertConfigurationService;
 
     @Test
@@ -100,7 +97,7 @@ public class EventServiceImplTest {
             result = true;
         }};
 
-        eventService.enqueueMessageStatusChangedEvent(messageId, oldMessageStatus, newMessageStatus, mshRole);
+        eventService.enqueueMessageStatusChangedEvent(messageId, oldMessageStatus, newMessageStatus, mshRole, ProcessingType.PUSH);
 
         new Verifications() {{
             Event event;
@@ -273,6 +270,7 @@ public class EventServiceImplTest {
         final String messageId = "messageId";
         event.addStringKeyValue(MESSAGE_ID.name(), messageId);
         event.addStringKeyValue(ROLE.name(), "SENDING");
+        event.addStringKeyValue(PROCESSING_TYPE.name(), "PUSH");
         final ErrorLogEntry errorLogEntry = new ErrorLogEntry();
         final String error_detail = "Error detail";
         errorLogEntry.setErrorDetail(error_detail);
@@ -288,16 +286,8 @@ public class EventServiceImplTest {
 
             exchangeConfig.getSenderParty();
             result = fromParty;
-            pModeProvider.getPartyByName(fromParty);
-            result = senderParty;
-            senderParty.getName();
-            result = fromParty;
 
             exchangeConfig.getReceiverParty();
-            result = toParty;
-            pModeProvider.getPartyByName(toParty);
-            result = receiverParty;
-            receiverParty.getName();
             result = toParty;
 
             errorLogService.getErrorsForMessage(messageId, MSHRole.SENDING);

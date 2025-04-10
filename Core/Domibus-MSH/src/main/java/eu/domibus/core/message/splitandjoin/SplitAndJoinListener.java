@@ -71,11 +71,11 @@ public class SplitAndJoinListener implements MessageListener {
             String messageType = message.getStringProperty(UserMessageService.MSG_TYPE);
             LOG.debug("Processing splitAndJoin message [{}]", messageType);
 
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.RECEIVING.name());
             if (StringUtils.equals(messageType, UserMessageService.COMMAND_SOURCE_MESSAGE_REJOIN_FILE)) {
                 final String groupId = message.getStringProperty(UserMessageService.MSG_GROUP_ID);
                 //for SplitAndJoin the groupId is identical with the SourceMessage id
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, groupId);
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.RECEIVING.name());
 
                 final String backendName = message.getStringProperty(UserMessageService.MSG_BACKEND_NAME);
                 final Domain currentDomain = domainContextProvider.getCurrentDomain();
@@ -94,6 +94,7 @@ public class SplitAndJoinListener implements MessageListener {
                 final String groupId = message.getStringProperty(UserMessageService.MSG_GROUP_ID);
                 //for SplitAndJoin the groupId is identical with the SourceMessage id
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, groupId);
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.RECEIVING.name());
 
                 final String sourceMessageFile = message.getStringProperty(UserMessageService.MSG_SOURCE_MESSAGE_FILE);
                 final String backendName = message.getStringProperty(UserMessageService.MSG_BACKEND_NAME);
@@ -109,6 +110,7 @@ public class SplitAndJoinListener implements MessageListener {
             } else if (StringUtils.equals(messageType, UserMessageService.COMMAND_SOURCE_MESSAGE_RECEIPT)) {
                 final String sourceMessageId = message.getStringProperty(UserMessageService.MSG_SOURCE_MESSAGE_ID);
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, sourceMessageId);
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.RECEIVING.name());
 
                 final String pModeKey = message.getStringProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
 
@@ -117,16 +119,19 @@ public class SplitAndJoinListener implements MessageListener {
                 final String groupId = message.getStringProperty(UserMessageService.MSG_GROUP_ID);
                 //for SplitAndJoin the groupId is identical with the SourceMessage id
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, groupId);
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
 
                 final String errorDetail = message.getStringProperty(UserMessageService.MSG_EBMS3_ERROR_DETAIL);
                 splitAndJoinService.splitAndJoinSendFailed(groupId, errorDetail);
             } else if (StringUtils.equals(messageType, UserMessageService.COMMAND_SET_MESSAGE_FRAGMENT_AS_FAILED)) {
                 final String messageId = message.getStringProperty(UserMessageService.MSG_USER_MESSAGE_ID);
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
                 splitAndJoinService.setUserMessageFragmentAsFailed(messageId);
             } else if (StringUtils.equals(messageType, UserMessageService.COMMAND_SEND_SIGNAL_ERROR)) {
                 final String messageId = message.getStringProperty(UserMessageService.MSG_USER_MESSAGE_ID);
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.RECEIVING.name());
                 final String ebms3ErrorCode = message.getStringProperty(UserMessageService.MSG_EBMS3_ERROR_CODE);
                 final String ebms3ErrorDetail = message.getStringProperty(UserMessageService.MSG_EBMS3_ERROR_DETAIL);
                 final String pModeKey = message.getStringProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
@@ -136,6 +141,7 @@ public class SplitAndJoinListener implements MessageListener {
                 final String groupId = message.getStringProperty(UserMessageService.MSG_GROUP_ID);
                 final String messageId = message.getStringProperty(UserMessageService.MSG_SOURCE_MESSAGE_ID);
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.RECEIVING.name());
                 final String ebms3ErrorCode = message.getStringProperty(UserMessageService.MSG_EBMS3_ERROR_CODE);
                 final String ebms3ErrorDetail = message.getStringProperty(UserMessageService.MSG_EBMS3_ERROR_DETAIL);
 

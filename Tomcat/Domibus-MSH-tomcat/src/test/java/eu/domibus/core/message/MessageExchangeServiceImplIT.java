@@ -10,7 +10,7 @@ import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.pull.MpcPullFrequency;
 import eu.domibus.core.message.pull.PullFrequencyHelper;
-import eu.domibus.core.message.pull.PullMessageSender;
+import eu.domibus.core.message.pull.PullRequestSender;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.pulling.PullRequestDao;
 import eu.domibus.messaging.MessageConstants;
@@ -48,7 +48,7 @@ public class MessageExchangeServiceImplIT extends AbstractTomcatTestIT {
     private MessageExchangeServiceImpl messageExchangeService;
 
     @Autowired
-    private PullMessageSender sender;
+    private PullRequestSender sender;
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
     @Autowired
@@ -113,7 +113,7 @@ public class MessageExchangeServiceImplIT extends AbstractTomcatTestIT {
      * Somehow, the delete PullRequest (eu.domibus.core.pulling.PullRequestDao#deletePullRequest(java.lang.String))
      * is not working so on the third initiate Pull Request: the system goes into pause count PR > frequency
      * I planned for the 5th response to have a message to be pull so the system would go to high frequency
-     * todo EDELIVERY-12876 improve this test
+     * todo EDELIVERY-14841 improve this test
      */
     @Test
     @Disabled

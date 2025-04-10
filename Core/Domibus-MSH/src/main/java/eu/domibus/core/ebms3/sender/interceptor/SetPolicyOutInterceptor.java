@@ -65,8 +65,13 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
     @Override
     public void handleMessage(final SoapMessage message) throws Fault {
         LOG.debug("SetPolicyOutInterceptor");
-        final String pModeKey = (String) message.getContextualProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
+        String pModeKey = (String) message.getContextualProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
+        // FIXME: refactor here EDELIVERY-14841
+        if (StringUtils.isBlank(pModeKey)) {
+            pModeKey = (String) message.getExchange().get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
+        }
         LOG.debug("Using pModeKey [{}]", pModeKey);
+
         message.getExchange().put(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, pModeKey);
         message.getInterceptorChain().add(new PrepareAttachmentInterceptor());
 

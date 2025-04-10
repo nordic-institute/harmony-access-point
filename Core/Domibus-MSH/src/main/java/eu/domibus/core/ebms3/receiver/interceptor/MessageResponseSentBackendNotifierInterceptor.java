@@ -41,8 +41,6 @@ public class MessageResponseSentBackendNotifierInterceptor extends AbstractSoapI
 
     @Override
     public void handleMessage(SoapMessage message) throws Fault {
-        Boolean asyncNotificationForLeg = (Boolean) userMessageContextKeyProvider.getObjectFromTheCurrentMessage(ASYNC_NOTIFICATION_FOR_LEG);
-        BackendFilter matchingBackendFilter = (BackendFilter) userMessageContextKeyProvider.getObjectFromTheCurrentMessage(BACKEND_FILTER);
         UserMessage userMessage = (UserMessage) userMessageContextKeyProvider.getObjectFromTheCurrentMessage(USER_MESSAGE);
         if (userMessage == null) {
             // This was not a response to an incoming user message, so we'll not notify the backend.
@@ -50,6 +48,9 @@ public class MessageResponseSentBackendNotifierInterceptor extends AbstractSoapI
             LOG.debug("User message was not present in the userMessageContextKeyProvider; exiting.");
             return;
         }
+
+        Boolean asyncNotificationForLeg = (Boolean) userMessageContextKeyProvider.getObjectFromTheCurrentMessage(ASYNC_NOTIFICATION_FOR_LEG);
+        BackendFilter matchingBackendFilter = (BackendFilter) userMessageContextKeyProvider.getObjectFromTheCurrentMessage(BACKEND_FILTER);
         LOG.debug("Notifying plugin of message response sent event for message [{}]", userMessage);
 
         try {

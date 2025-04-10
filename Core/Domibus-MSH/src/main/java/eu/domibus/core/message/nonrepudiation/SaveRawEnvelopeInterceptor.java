@@ -41,6 +41,8 @@ public class SaveRawEnvelopeInterceptor extends AbstractSoapInterceptor {
 
     @Autowired
     protected UserMessageContextKeyProvider userMessageContextKeyProvider;
+    @Autowired
+    protected SoapUtil soapUtil;
 
     @Autowired
     protected SoapUtil soapUtil;

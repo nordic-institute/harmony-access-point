@@ -121,7 +121,7 @@ public class PullMessageServiceImpl implements PullMessageService {
             return;
         }
 
-        UserMessageLog userMessageLog = userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
+        UserMessageLog userMessageLog = userMessageLogService.findByEntityId(userMessage.getEntityId());
         final int sendAttempts = userMessageLog.getSendAttempts() + 1;
         LOG.debug("[PULL_REQUEST]:Message[{}]:Increasing send attempts to[{}]", messageId, sendAttempts);
         userMessageLog.setSendAttempts(sendAttempts);
@@ -148,8 +148,8 @@ public class PullMessageServiceImpl implements PullMessageService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public PullRequestResult updatePullMessageAfterReceipt(
-            ReliabilityChecker.CheckResult reliabilityCheckSuccessful,
+    public PullRequestResult updatePullMessageAfterIncomingReceipt(
+            ReliabilityChecker.CheckResult reliabilityCheckResult,
             ResponseHandler.ResponseStatus isOk,
             ResponseResult responseResult,
             SOAPMessage responseSoapMessage,
@@ -157,15 +157,15 @@ public class PullMessageServiceImpl implements PullMessageService {
             LegConfiguration legConfiguration,
             UserMessage userMessage) {
         final String messageId = userMessage.getMessageId();
-        LOG.debug("[PULL_RECEIPT]:Updating userMessageLog [{}] after receipt. ResponseStatus:[{}] ReliabilityCheckResult: [{}]", messageId, isOk, reliabilityCheckSuccessful);
+        LOG.debug("[PULL_RECEIPT]:Updating userMessageLog [{}] after incoming receipt. ResponseStatus:[{}] ReliabilityCheckResult:[{}]", messageId, isOk, reliabilityCheckResult);
 
-        switch (reliabilityCheckSuccessful) {
+        switch (reliabilityCheckResult) {
             case OK:
                 if (responseResult != null) {
                     LOG.warn("Saving signal message of incoming pull receipt to the database, ref to messageId [{}]", messageId);
                     responseHandler.saveResponse(responseSoapMessage, userMessage, responseResult.getResponseMessaging());
                 } else {
-                    LOG.warn("Could not save signal message in the database, invalid response result");
+                    LOG.warn("Could not save signal message of incoming pull receipt in the database, invalid response result");
                 }
                 switch (isOk) {
                     case OK:
@@ -486,7 +486,7 @@ public class PullMessageServiceImpl implements PullMessageService {
 
     @Transactional
     @Override
-    public void sendPullMessage(LegConfiguration legConfiguration, MessageExchangeConfiguration messageExchangeConfiguration) {
+    public void sendPullRequest(LegConfiguration legConfiguration, MessageExchangeConfiguration messageExchangeConfiguration) {
         eu.domibus.core.pulling.PullRequest pullRequest = new PullRequest();
         String uuid = messageIdGenerator.generatePullRequestId();
         pullRequest.setUuid(uuid);
@@ -548,16 +548,16 @@ public class PullMessageServiceImpl implements PullMessageService {
      * @param messageId the user message
      * @param mshRole
      */
-    @Transactional(propagation = Propagation.REQUIRED)
-    @Override
-    public void saveRawXml(String rawXml, String messageId, MSHRole mshRole) {
-        LOG.debug("Saving rawXML for message [{}]", messageId);
-
-        UserMessageRaw newRawEnvelopeLog = new UserMessageRaw();
-        newRawEnvelopeLog.setRawXML(rawXml);
-        UserMessage userMessage = userMessageService.getByMessageId(messageId, mshRole);
-        newRawEnvelopeLog.setUserMessage(userMessage);
-        rawEnvelopeLogDao.create(newRawEnvelopeLog);
-    }
+//    @Transactional(propagation = Propagation.REQUIRED)
+//    @Override
+//    public void saveRawXml(String rawXml, String messageId, MSHRole mshRole) {
+//        LOG.debug("Saving rawXML for message [{}]", messageId);
+//
+//        UserMessageRaw newRawEnvelopeLog = new UserMessageRaw();
+//        newRawEnvelopeLog.setRawXML(rawXml);
+//        UserMessage userMessage = userMessageService.getByMessageId(messageId, mshRole);
+//        newRawEnvelopeLog.setUserMessage(userMessage);
+//        rawEnvelopeLogDao.create(newRawEnvelopeLog);
+//    }
 
 }

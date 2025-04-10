@@ -2,6 +2,7 @@ package eu.domibus.core.ebms3.sender;
 
 import eu.domibus.api.model.MessageType;
 import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.model.MessageType;
 import eu.domibus.api.model.RawEnvelopeDto;
 import eu.domibus.api.model.SignalMessage;
 import eu.domibus.api.model.UserMessage;
