@@ -1,7 +1,6 @@
 package eu.domibus.plugin.fs.worker;
 
 
-import eu.domibus.ext.services.AuthenticationExtService;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomibusConfigurationExtService;
 import eu.domibus.ext.services.JMSExtService;
@@ -14,7 +13,6 @@ import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.vfs2.*;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,9 +52,6 @@ public class FSSendMessagesServiceTest {
     private FSFilesManager fsFilesManager;
 
     @Injectable
-    private AuthenticationExtService authenticationExtService;
-
-    @Injectable
     private DomibusConfigurationExtService domibusConfigurationExtService;
 
     @Injectable
@@ -83,6 +78,9 @@ public class FSSendMessagesServiceTest {
 
     @Injectable
     FSErrorMessageHelper fsErrorMessageHelper;
+
+    @Injectable
+    FSAuthenticationService fsAuthenticationService;
 
     private FileObject rootDir;
     private FileObject outgoingFolder;
@@ -131,9 +129,6 @@ public class FSSendMessagesServiceTest {
     public void test_SendMessages_Root_Domain1() {
         final String domain0 = FSSendMessagesService.DEFAULT_DOMAIN;
         new Expectations(instance) {{
-            domibusConfigurationExtService.isSecuredLoginRequired();
-            result = true;
-
             fsDomainService.getFSPluginDomain();
             result = domain0;
         }};
@@ -142,18 +137,17 @@ public class FSSendMessagesServiceTest {
         instance.sendMessages();
 
         new FullVerifications(instance) {{
+            fsAuthenticationService.authenticateForDomain(anyString);
+
             instance.sendMessages(domain0);
             times = 1;
         }};
     }
 
     @Test
-    public void testSendMessages_RootDomain_NoMultitenancy() throws MessagingProcessingException, FileSystemException, FSSetUpException {
+    public void testSendMessages_RootDomain_NoMultitenancy() throws FileSystemException, FSSetUpException {
         final String domain = null; //root
         new Expectations( instance) {{
-            domibusConfigurationExtService.isSecuredLoginRequired();
-            result = false;
-
             fsFilesManager.setUpFileSystem(domain);
             result = rootDir;
 
@@ -171,6 +165,8 @@ public class FSSendMessagesServiceTest {
         instance.sendMessages(domain);
 
         new VerificationsInOrder() {{
+            fsAuthenticationService.authenticateForDomain(domain);
+
             FileObject fileActual;
             instance.enqueueProcessableFile(fileActual = withCapture());
             Assertions.assertEquals(contentFile, fileActual);
@@ -181,15 +177,6 @@ public class FSSendMessagesServiceTest {
     public void test_SendMessages_RootDomain_Multitenancy() throws FileSystemException, FSSetUpException {
         final String domainDefault = FSSendMessagesService.DEFAULT_DOMAIN;
         new Expectations( instance) {{
-            domibusConfigurationExtService.isSecuredLoginRequired();
-            result = true;
-
-            fsPluginProperties.getAuthenticationUser(domainDefault);
-            result = "user1";
-
-            fsPluginProperties.getAuthenticationPassword(domainDefault);
-            result = "pass1";
-
             fsFilesManager.setUpFileSystem(domainDefault);
             result = rootDir;
 
@@ -207,7 +194,7 @@ public class FSSendMessagesServiceTest {
         instance.sendMessages(domainDefault);
 
         new VerificationsInOrder() {{
-            authenticationExtService.basicAuthenticate(anyString, anyString);
+            fsAuthenticationService.authenticateForDomain(anyString);
 
             FileObject fileActual;
             instance.enqueueProcessableFile(fileActual = withCapture());
@@ -219,9 +206,6 @@ public class FSSendMessagesServiceTest {
     public void testSendMessages_Domain1() throws MessagingProcessingException, FileSystemException {
         final String domain1 = "DOMAIN1";
         new Expectations( instance) {{
-            domibusConfigurationExtService.isSecuredLoginRequired();
-            result = true;
-
             fsFilesManager.setUpFileSystem(domain1);
             result = rootDir;
 
@@ -231,12 +215,6 @@ public class FSSendMessagesServiceTest {
             fsFilesManager.findAllDescendantFiles(outgoingFolder);
             result = new FileObject[]{metadataFile, contentFile};
 
-            fsPluginProperties.getAuthenticationUser(anyString);
-            result = "user1";
-
-            fsPluginProperties.getAuthenticationPassword(anyString);
-            result = "pass1";
-
             instance.canReadFileSafely((FileObject) any, anyString);
             result = true;
         }};
@@ -244,7 +222,7 @@ public class FSSendMessagesServiceTest {
         instance.sendMessages(domain1);
 
         new Verifications() {{
-            authenticationExtService.basicAuthenticate(anyString, anyString);
+            fsAuthenticationService.authenticateForDomain(anyString);
 
             FileObject fileActual;
             instance.enqueueProcessableFile(fileActual = withCapture());
@@ -253,18 +231,9 @@ public class FSSendMessagesServiceTest {
     }
 
     @Test
-    public void testSendMessages_Domain1_BadConfiguration() throws MessagingProcessingException, FileSystemException, FSSetUpException {
+    public void testSendMessages_Domain1_BadConfiguration() throws FileSystemException, FSSetUpException {
         final String domain1 = "DOMAIN1";
         new Expectations( instance) {{
-            domibusConfigurationExtService.isSecuredLoginRequired();
-            result = true;
-
-            fsPluginProperties.getAuthenticationUser(anyString);
-            result = "user1";
-
-            fsPluginProperties.getAuthenticationPassword(anyString);
-            result = "pass1";
-
             fsFilesManager.setUpFileSystem("DOMAIN1");
             result = new FSSetUpException("Test-forced exception");
         }};
@@ -272,8 +241,8 @@ public class FSSendMessagesServiceTest {
         instance.sendMessages(domain1);
 
         new Verifications() {{
-            authenticationExtService.basicAuthenticate(anyString, anyString);
-
+            fsAuthenticationService.authenticateForDomain(anyString);
+            
             instance.enqueueProcessableFile((FileObject) any);
             maxTimes = 0;
         }};
