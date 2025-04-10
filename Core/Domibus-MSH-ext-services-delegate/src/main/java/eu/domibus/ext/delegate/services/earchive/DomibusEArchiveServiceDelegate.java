@@ -209,6 +209,7 @@ public class DomibusEArchiveServiceDelegate implements DomibusEArchiveExtService
         archiveBatchFilter.setMessageStartId(startMessageId);
         archiveBatchFilter.setMessageEndId(endMessageId);
         archiveBatchFilter.setIncludeReExportedBatches(filter.getIncludeReExportedBatches());
+        archiveBatchFilter.setIncludeDeletedBatches(filter.getIncludeDeletedBatches());
 
         // set pagination
         archiveBatchFilter.setPageSize(pageSize);

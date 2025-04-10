@@ -33,12 +33,5 @@ public enum EArchiveBatchStatus {
     /**
      * Batch client notified of a failure in the archiving process
      */
-    ARCHIVE_FAILED,
-    /**
-     * Deleted by the Domibus if the batch is EXPIRED, or ARCHIVED or failed to archived by client
-     *
-     * Deletes only filesystem data!
-     */
-    @Deprecated(since = "5.2")
-    DELETED
+    ARCHIVE_FAILED
 }

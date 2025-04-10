@@ -70,17 +70,19 @@ public class EArchivingRetentionService {
 
         final Integer maxBatchesToDelete = domibusPropertyProvider.getIntegerProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_MAX);
 
-        Set<EArchiveBatchStatus> eligibleStatuses = EnumSet.of(EArchiveBatchStatus.EXPIRED,
+        List<EArchiveBatchStatus> eligibleStatuses = Arrays.asList(EArchiveBatchStatus.EXPIRED,
                 EArchiveBatchStatus.ARCHIVED,
                 EArchiveBatchStatus.ARCHIVE_FAILED,
                 EArchiveBatchStatus.FAILED);
 
         final boolean deleteFromDB = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB);
+        List<EArchiveBatchEntity> batches;
         if (deleteFromDB) {
             // for getting old, not-deleted batches from db (when deleteFromDB was false)
-            eligibleStatuses.add(EArchiveBatchStatus.DELETED);
+            batches = eArchiveBatchDao.findByStatusIncludingDeleted(eligibleStatuses, maxBatchesToDelete);
+        } else {
+            batches = eArchiveBatchDao.findByStatusExcludingDeleted(eligibleStatuses, maxBatchesToDelete);
         }
-        List<EArchiveBatchEntity> batches = eArchiveBatchDao.findBatchesByStatus(new ArrayList<>(eligibleStatuses), maxBatchesToDelete);
         LOG.debug("[{}] batches eligible for deletion found", batches.size());
 
         batches.forEach((batch) -> deleteBatch(batch, deleteFromDB));
@@ -107,7 +109,7 @@ public class EArchivingRetentionService {
                             eArchiveBatchDao.delete(batch);
                         } else {
                             LOG.debug("Marking as deleted the batch [{}]", batch.getBatchId());
-                            eArchiveBatchDao.setStatus(batch, EArchiveBatchStatus.DELETED, "", "");
+                            eArchiveBatchDao.markAsDeleted(batch);
                         }
                     } catch (Exception e) {
                         LOG.error("Error when deleting batch [{}]", batch.getBatchId(), e);

@@ -19,9 +19,11 @@ Release checklist:
                 - Use new property domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS MSH requests
                 - Use new property domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests
                 - The property default.domibus.cacerts.download.enabled is no longer used
-                - Run the appropriate DB migration script (mysql-5.1-to-5.2-upgrade.ddl for MySQL or oracle-5.1-to-5.2-upgrade.ddl for Oracle)
-                - For multi-tenancy, run the appropriate DB migration script(mysql-5.1-to-5.2-multi-tenancy-upgrade.ddl for MySQL or oracle-5.1-to-5.2-multi-tenancy-upgrade.ddl for Oracle)
-                - Run the appropriate DB migration script (mysql-5.1-to-5.2-upgrade-keys-tools.ddl for MySQL or oracle-5.1-to-5.2-upgrade-keys-tools.ddl for Oracle) to upgrade the primary keys to the new TSID format, for each of the MySQL databases or Oracle schemas:
+                - Run the appropriate DB upgrade script (mysql-5.1-to-5.2-upgrade.ddl for MySQL or oracle-5.1-to-5.2-upgrade.ddl for Oracle)
+                - For multi-tenancy, run the appropriate DB upgrade script (mysql-5.1-to-5.2-multi-tenancy-upgrade.ddl for MySQL or oracle-5.1-to-5.2-multi-tenancy-upgrade.ddl for Oracle)
+                - After the DB upgrade scripts above are executed, run the appropriate data upgrade script (mysql-5.1-to-5.2-data-upgrade.ddl for MySQL or oracle-5.1-to-5.2-data-upgrade.ddl for Oracle). For multi-tenancy environments run this script on the domain schemas.
+                    -- Warning: This data upgrade script deletes from the database the TB_EARCHIVE_BATCH records with BATCH_STATUS='DELETED' as this status is not used by the application anymore. However, you can make a backup of these records manually before running the data upgrade (for eg. by running SELECT * FROM TB_EARCHIVE_BATCH WHERE BATCH_STATUS='DELETED' on the schemas where you intend to run the data upgrade script)
+                - Run the appropriate DB upgrade script (mysql-5.1-to-5.2-upgrade-keys-tools.ddl for MySQL or oracle-5.1-to-5.2-upgrade-keys-tools.ddl for Oracle) to upgrade the primary keys to the new TSID format, for each of the MySQL databases or Oracle schemas:
                     -- Requirements:
                         -- step 2: the minimum required Java version to run the command in this step is Java 11;
                         -- (Oracle only)

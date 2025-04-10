@@ -38,7 +38,6 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.*;
 
-import static eu.domibus.api.earchive.EArchiveBatchStatus.DELETED;
 import static eu.domibus.api.earchive.EArchiveBatchStatus.EXPIRED;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static java.util.Collections.emptyList;
@@ -184,7 +183,7 @@ public void tearDown() throws IOException {
     public void expireBatches() {
         eArchivingRetentionService.expireBatches();
 
-        EArchiveBatchFilter filter = new EArchiveBatchFilter(singletonList(EXPIRED), null, null, null, null, null, null, null, null);
+        EArchiveBatchFilter filter = new EArchiveBatchFilter(singletonList(EXPIRED), null, null, null, null, null, null, null, null, false);
         List<EArchiveBatchRequestDTO> batchRequestsCount = eArchivingService.getBatchRequestList(filter);
         // Only one expired
         Assertions.assertEquals(1, batchRequestsCount.size());
@@ -214,7 +213,7 @@ public void tearDown() throws IOException {
 
         eArchivingRetentionService.cleanStoredBatches();
 
-        EArchiveBatchFilter filter = new EArchiveBatchFilter(singletonList(DELETED), null, null, null, null, null, null, null, null);
+        EArchiveBatchFilter filter = new EArchiveBatchFilter(emptyList(), null, null, null, null, null, null, null, null, true);
         List<EArchiveBatchRequestDTO> batchRequestsCount = eArchivingService.getBatchRequestList(filter);
         // Only one deleted
         Assertions.assertEquals(1, batchRequestsCount.size());

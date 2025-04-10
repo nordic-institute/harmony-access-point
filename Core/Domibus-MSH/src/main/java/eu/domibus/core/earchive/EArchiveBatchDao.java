@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-import static eu.domibus.api.earchive.EArchiveBatchStatus.DELETED;
 import static java.util.Collections.singletonList;
 import static org.apache.commons.collections4.CollectionUtils.isEmpty;
 
@@ -62,16 +61,22 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
     }
 
     @Transactional
-    public EArchiveBatchEntity setStatus(EArchiveBatchEntity eArchiveBatchByBatchId, EArchiveBatchStatus status, String message, String code) {
-        if (status == DELETED && eArchiveBatchByBatchId.getDateDeleted() == null) {
-            eArchiveBatchByBatchId.setDateDeleted(new Date());
+    public void markAsDeleted(EArchiveBatchEntity eArchiveBatch) {
+        if (eArchiveBatch.getDateDeleted() == null) {
+            LOG.info("Marking as deleted eArchive batch [{}]", eArchiveBatch.getBatchId());
+            eArchiveBatch.setDateDeleted(new Date());
         }
-        if (status != DELETED) {
-            eArchiveBatchByBatchId.setEArchiveBatchStatus(status);
+        else {
+            LOG.warn("The eArchive batch with id [{}] was already marked as deleted on [{}]", eArchiveBatch.getBatchId(), eArchiveBatch.getDateDeleted());
         }
-        eArchiveBatchByBatchId.setMessage(message);
-        eArchiveBatchByBatchId.setDomibusCode(code);
-        return merge(eArchiveBatchByBatchId);
+    }
+
+    @Transactional
+    public EArchiveBatchEntity setStatus(EArchiveBatchEntity eArchiveBatch, EArchiveBatchStatus status, String message, String code) {
+        eArchiveBatch.setEArchiveBatchStatus(status);
+        eArchiveBatch.setMessage(message);
+        eArchiveBatch.setDomibusCode(code);
+        return merge(eArchiveBatch);
     }
 
     @Transactional
@@ -84,15 +89,18 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
     }
 
     @Transactional
-    public List<EArchiveBatchEntity> findBatchesByStatus(List<EArchiveBatchStatus> statuses, Integer pageSize) {
-        TypedQuery<EArchiveBatchEntity> query;
-        if (statuses.contains(DELETED)) {
-            query = em.createNamedQuery("EArchiveBatchEntity.findByStatusOrDeleted", EArchiveBatchEntity.class);;
-            LOG.debug("Searching eArchive batches that were deleted or that have one of the statuses [{}]", statuses);
-        } else {
-            query = em.createNamedQuery("EArchiveBatchEntity.findByStatusAndNotDeleted", EArchiveBatchEntity.class);
-            LOG.debug("Searching eArchive batches that have one of the statuses [{}]", statuses);
-        }
+    public List<EArchiveBatchEntity> findByStatusExcludingDeleted(List<EArchiveBatchStatus> statuses, Integer pageSize) {
+        TypedQuery<EArchiveBatchEntity> query = em.createNamedQuery("EArchiveBatchEntity.findByStatusExcludingDeleted", EArchiveBatchEntity.class);
+        LOG.debug("Searching eArchive batches that have one of the statuses [{}]", statuses);
+        query.setParameter("STATUSES", statuses);
+        queryUtil.setPaginationParametersToQuery(query, 0, pageSize);
+        return query.getResultList();
+    }
+
+    @Transactional
+    public List<EArchiveBatchEntity> findByStatusIncludingDeleted(List<EArchiveBatchStatus> statuses, Integer pageSize) {
+        TypedQuery<EArchiveBatchEntity> query = em.createNamedQuery("EArchiveBatchEntity.findByStatusIncludingDeleted", EArchiveBatchEntity.class);;
+        LOG.debug("Searching eArchive batches that were deleted or that have one of the statuses [{}]", statuses);
         query.setParameter("STATUSES", statuses);
         queryUtil.setPaginationParametersToQuery(query, 0, pageSize);
         return query.getResultList();
@@ -171,9 +179,8 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
         // filter by batch status list.
         List<EArchiveBatchStatus> statusList = filter.getStatusList();
         if (statusList != null && !statusList.isEmpty()) {
-            boolean searchForDeletedStatus = statusList.contains(DELETED);
             Expression<EArchiveBatchStatus> statusExpression = eArchiveBatchRoot.get(EArchiveBatchEntity_.eArchiveBatchStatus);
-            if (searchForDeletedStatus) {
+            if (filter.getIncludeDeletedBatches()) {
                 Path<Date> dateDeletedExpression = eArchiveBatchRoot.get(EArchiveBatchEntity_.dateDeleted);
                 predicates.add(builder.or(statusExpression.in(statusList), dateDeletedExpression.isNotNull()));
             } else {

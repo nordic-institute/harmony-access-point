@@ -19,15 +19,16 @@ public class EArchiveBatchFilter {
     Integer pageSize;
     List<EArchiveBatchStatus> statusList;
     Boolean includeReExportedBatches;
+    boolean includeDeletedBatches  = false;
 
     public EArchiveBatchFilter() {
     }
 
     public EArchiveBatchFilter(List<EArchiveRequestType> requestTypes, Date startDate, Date endDate, Integer pageStart, Integer pageSize) {
-        this(new ArrayList<>(), requestTypes, startDate, endDate, null, null, null, pageStart, pageSize);
+        this(new ArrayList<>(), requestTypes, startDate, endDate, null, null, null, pageStart, pageSize, false);
     }
 
-    public EArchiveBatchFilter(List<EArchiveBatchStatus> statusList, List<EArchiveRequestType> requestTypes, Date startDate, Date endDate, Long messageStartId, Long messageEndId, Boolean includeReExportedBatches, Integer pageStart, Integer pageSize) {
+    public EArchiveBatchFilter(List<EArchiveBatchStatus> statusList, List<EArchiveRequestType> requestTypes, Date startDate, Date endDate, Long messageStartId, Long messageEndId, Boolean includeReExportedBatches, Integer pageStart, Integer pageSize, boolean includeDeletedBatches) {
         this.requestTypes = requestTypes;
         this.startDate = startDate;
         this.endDate = endDate;
@@ -37,6 +38,7 @@ public class EArchiveBatchFilter {
         this.pageSize = pageSize;
         this.statusList = statusList;
         this.includeReExportedBatches = includeReExportedBatches;
+        this.includeDeletedBatches = includeDeletedBatches;
     }
 
     public Boolean getIncludeReExportedBatches() {
@@ -45,6 +47,15 @@ public class EArchiveBatchFilter {
 
     public void setIncludeReExportedBatches(Boolean includeReExportedBatches) {
         this.includeReExportedBatches = includeReExportedBatches;
+    }
+
+    public boolean getIncludeDeletedBatches() {
+        return includeDeletedBatches;
+    }
+
+    public EArchiveBatchFilter setIncludeDeletedBatches(boolean includeDeletedBatches) {
+        this.includeDeletedBatches = includeDeletedBatches;
+        return this;
     }
 
     public List<EArchiveRequestType> getRequestTypes() {
