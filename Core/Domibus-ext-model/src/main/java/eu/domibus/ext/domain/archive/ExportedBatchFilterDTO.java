@@ -13,7 +13,7 @@ public class ExportedBatchFilterDTO {
     protected Long messageEndDate;
     protected List<ExportedBatchStatusType> statuses;
     Boolean includeReExportedBatches;
-    boolean includeDeletedBatches = false;
+    Boolean includeDeletedBatches;
 
     public ExportedBatchFilterDTO() {
     }
@@ -36,11 +36,11 @@ public class ExportedBatchFilterDTO {
         this.includeReExportedBatches = includeReExportedBatches;
     }
 
-    public boolean getIncludeDeletedBatches() {
+    public Boolean getIncludeDeletedBatches() {
         return includeDeletedBatches;
     }
 
-    public ExportedBatchFilterDTO setIncludeDeletedBatches(boolean includeDeletedBatches) {
+    public ExportedBatchFilterDTO setIncludeDeletedBatches(Boolean includeDeletedBatches) {
         this.includeDeletedBatches = includeDeletedBatches;
         return this;
     }

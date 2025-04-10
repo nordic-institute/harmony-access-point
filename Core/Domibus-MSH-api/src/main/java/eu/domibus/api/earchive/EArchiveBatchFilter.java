@@ -19,7 +19,7 @@ public class EArchiveBatchFilter {
     Integer pageSize;
     List<EArchiveBatchStatus> statusList;
     Boolean includeReExportedBatches;
-    boolean includeDeletedBatches  = false;
+    Boolean includeDeletedBatches;
 
     public EArchiveBatchFilter() {
     }
@@ -49,11 +49,11 @@ public class EArchiveBatchFilter {
         this.includeReExportedBatches = includeReExportedBatches;
     }
 
-    public boolean getIncludeDeletedBatches() {
+    public Boolean getIncludeDeletedBatches() {
         return includeDeletedBatches;
     }
 
-    public EArchiveBatchFilter setIncludeDeletedBatches(boolean includeDeletedBatches) {
+    public EArchiveBatchFilter setIncludeDeletedBatches(Boolean includeDeletedBatches) {
         this.includeDeletedBatches = includeDeletedBatches;
         return this;
     }

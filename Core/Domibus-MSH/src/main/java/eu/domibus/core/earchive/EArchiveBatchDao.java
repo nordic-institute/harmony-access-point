@@ -178,14 +178,24 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
 
         // filter by batch status list.
         List<EArchiveBatchStatus> statusList = filter.getStatusList();
+        Path<Date> dateDeletedExpression = eArchiveBatchRoot.get(EArchiveBatchEntity_.dateDeleted);
         if (statusList != null && !statusList.isEmpty()) {
             Expression<EArchiveBatchStatus> statusExpression = eArchiveBatchRoot.get(EArchiveBatchEntity_.eArchiveBatchStatus);
-            if (filter.getIncludeDeletedBatches()) {
-                Path<Date> dateDeletedExpression = eArchiveBatchRoot.get(EArchiveBatchEntity_.dateDeleted);
+            if (filter.getIncludeDeletedBatches() != null && filter.getIncludeDeletedBatches()) {
                 predicates.add(builder.or(statusExpression.in(statusList), dateDeletedExpression.isNotNull()));
-            } else {
+            }
+            if (filter.getIncludeDeletedBatches() != null && !filter.getIncludeDeletedBatches()) {
+                predicates.add(statusExpression.in(statusList));
+                predicates.add(dateDeletedExpression.isNull());
+            }
+            if (filter.getIncludeDeletedBatches() == null) {
                 predicates.add(statusExpression.in(statusList));
             }
+
+        } else if (filter.getIncludeDeletedBatches() != null && filter.getIncludeDeletedBatches()) {
+            predicates.add(dateDeletedExpression.isNotNull());
+        } else if (filter.getIncludeDeletedBatches() != null && !filter.getIncludeDeletedBatches()) {
+            predicates.add(dateDeletedExpression.isNull());
         }
 
         // by default (null) or if values is false return all batches which do not have exported set to true

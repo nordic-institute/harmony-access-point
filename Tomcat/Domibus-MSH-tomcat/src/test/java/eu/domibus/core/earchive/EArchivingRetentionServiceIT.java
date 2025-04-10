@@ -173,7 +173,7 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
     }
 
     @AfterEach
-public void tearDown() throws IOException {
+    public void tearDown() throws IOException {
         FileUtils.deleteDirectory(temp);
         LOG.info("temp folder deleted: [{}]", temp.getAbsolutePath());
     }
