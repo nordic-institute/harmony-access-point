@@ -71,6 +71,10 @@ public class PullMessageStateServiceImplTest {
         final String messageId = "messageId";
 
         UserMessage userMessage = new UserMessage();
+        MSHRoleEntity mshRole = new MSHRoleEntity();
+        mshRole.setRole(MSHRole.SENDING);
+        userMessage.setMshRole(mshRole);
+        userMessage.setPartyInfo(new PartyInfo());
         new Expectations() {{
             userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
             result = userMessage;

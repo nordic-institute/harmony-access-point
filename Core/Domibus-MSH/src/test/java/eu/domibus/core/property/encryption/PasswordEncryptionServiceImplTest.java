@@ -67,7 +67,7 @@ public class PasswordEncryptionServiceImplTest {
     protected ObjectProvider<DomibusPropertyEncryptionNotifier> domibusPropertyEncryptionListenerDelegate;
 
     @Injectable
-    protected PasswordEncryptionContextFactory passwordEncryptionContextFactory;
+    protected ObjectProvider<PasswordEncryptionContextFactory> passwordEncryptionContextFactory;
 
     @Injectable
     PasswordDecryptionHelper passwordDecryptionHelper;
@@ -81,11 +81,20 @@ public class PasswordEncryptionServiceImplTest {
     @Tested
     PasswordEncryptionServiceImpl passwordEncryptionService;
 
+    @Injectable
+    DomibusPropertyEncryptionNotifier domibusPropertyEncryptionListenerDelegateObject;
+
+    @Injectable
+    PasswordEncryptionContextFactory passwordEncryptionContextFactoryObject;
+
     @Test
     @Disabled
     public void encryptPasswordsNonMultitenancy(@Injectable PasswordEncryptionContext passwordEncryptionContext) {
         new Expectations(passwordEncryptionService) {{
-            passwordEncryptionContextFactory.getPasswordEncryptionContext(null);
+            passwordEncryptionContextFactory.getObject();
+            result = passwordEncryptionContextFactoryObject;
+
+            passwordEncryptionContextFactoryObject.getPasswordEncryptionContext(null);
             result = passwordEncryptionContext;
 
             domibusConfigurationService.isMultiTenantAware();
@@ -120,7 +129,10 @@ public class PasswordEncryptionServiceImplTest {
             domainService.getDomains();
             result = domains;
 
-            passwordEncryptionContextFactory.getPasswordEncryptionContext((Domain) any);
+            passwordEncryptionContextFactory.getObject();
+            result = passwordEncryptionContextFactoryObject;
+
+            passwordEncryptionContextFactoryObject.getPasswordEncryptionContext((Domain) any);
             result = passwordEncryptionContext;
 
             passwordEncryptionService.encryptPasswords(passwordEncryptionContext);
@@ -741,8 +753,10 @@ public class PasswordEncryptionServiceImplTest {
                     return domibusConfigurationManagerSpi;
                 }
             };
+            passwordEncryptionContextFactory.getObject();
+            result = passwordEncryptionContextFactoryObject;
 
-            passwordEncryptionContextFactory.getPasswordEncryptionContext(domain);
+            passwordEncryptionContextFactoryObject.getPasswordEncryptionContext(domain);
             result = passwordEncryptionContext;
 
             passwordEncryptionContext.isPasswordEncryptionActive();
@@ -792,15 +806,16 @@ public class PasswordEncryptionServiceImplTest {
                                           @Injectable DomibusConfigurationManagerSpi domibusConfigurationManagerSpi) {
         Domain domain = DomainService.DEFAULT_DOMAIN;
         new Expectations(passwordEncryptionService) {{
-
             new MockUp<DomibusConfigurationManagerSpiProvider>() {
                 @Mock
                 public DomibusConfigurationManagerSpi getConfigurationProvider() {
                     return domibusConfigurationManagerSpi;
                 }
             };
+            passwordEncryptionContextFactory.getObject();
+            result = passwordEncryptionContextFactoryObject;
 
-            passwordEncryptionContextFactory.getPasswordEncryptionContext(domain);
+            passwordEncryptionContextFactoryObject.getPasswordEncryptionContext(domain);
             result = passwordEncryptionContext;
 
             passwordEncryptionContext.isPasswordEncryptionActive();
@@ -824,7 +839,10 @@ public class PasswordEncryptionServiceImplTest {
     public void encryptProperty_notActive(@Injectable PasswordEncryptionContext passwordEncryptionContext) {
         Domain domain = DomainService.DEFAULT_DOMAIN;
         new Expectations() {{
-            passwordEncryptionContextFactory.getPasswordEncryptionContext(domain);
+            passwordEncryptionContextFactory.getObject();
+            result = passwordEncryptionContextFactoryObject;
+
+            passwordEncryptionContextFactoryObject.getPasswordEncryptionContext(domain);
             result = passwordEncryptionContext;
 
             passwordEncryptionContext.isPasswordEncryptionActive();
