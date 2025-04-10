@@ -60,6 +60,25 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
      */
     @Override
     public void validateSMPCertificate(X509Certificate certificate, SignatureValidationContext context) throws CertificateException {
+        // if cvs is null, use default strategy TRUSTSTORE
+        SignatureValidationContext.CertificateValidationStrategy certificateValidationStrategy =
+                Optional.ofNullable(context).map(SignatureValidationContext::getCertificateValidationStrategy)
+                        .orElse(SignatureValidationContext.CertificateValidationStrategy.TRUSTSTORE);
+
+        switch (certificateValidationStrategy) {
+            case TRUSTSTORE:
+                validateTruststore(certificate);
+                break;
+            case TRUSTED_CERTIFICATES:
+                validateTruststoreCertificates(certificate);
+                break;
+            case CERTIFICATE_SUBJECT_VALIDATION_AND_TRUSTSTORE:
+                validateCertificateSubjectAndTruststore(certificate);
+                break;
+        }
+    }
+
+    private void validateTruststore(X509Certificate certificate) throws CertificateException {
         String subjectName = getSubjectDN(certificate);
         LOG.debug("Certificate validator for certificate: [{}]", subjectName);
         // validate
@@ -83,6 +102,14 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
         }
 
         LOG.debug("The Certificate is valid and trusted: [{}]", subjectName);
+    }
+
+    private void validateTruststoreCertificates(X509Certificate certificate) {
+        // check if certificate used to sign response is present in the list of certificates
+    }
+
+    private void validateCertificateSubjectAndTruststore(X509Certificate certificate) {
+        // similar
     }
 
     /**

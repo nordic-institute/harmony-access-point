@@ -33,11 +33,8 @@ import eu.europa.ec.dynamicdiscovery.enums.DNSLookupType;
 import eu.europa.ec.dynamicdiscovery.exception.ConnectionException;
 import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
 import eu.europa.ec.dynamicdiscovery.model.SMPEndpoint;
-import eu.europa.ec.dynamicdiscovery.model.SMPServiceMetadata;
-import eu.europa.ec.dynamicdiscovery.model.SMPTransportProfile;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPDocumentIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
-import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -56,10 +53,8 @@ import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static org.apache.commons.lang3.StringUtils.trim;
 
 /**
  * Abstract class implement common methods for Oasis and Peppol dynamic discovery
@@ -178,23 +173,26 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
                 processIdScheme);
 
         try {
-            SMPServiceMetadata serviceMetadata = getServiceMetadata(finalRecipientValue, finalRecipientType, documentId, processId, processIdScheme);
+            DynamicDiscovery smpClient = createDynamicDiscoveryClient();
+            eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService smpClientService = (eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService) smpClient.getService();
 
-            LOG.debug("ServiceMetadata Response: [{}]", serviceMetadata.getEndpoints());
+            LOG.debug("Getting Request details for ServiceMetadata");
+            final SMPParticipantIdentifier participantIdentifier = participantIdentifiers.getObject(finalRecipientValue, finalRecipientType);
+            final SMPDocumentIdentifier documentIdentifier = createDocumentIdentifier(documentId);
+            LOG.debug("Getting ServiceMetadata using Participant Identifier [{}] and scheme [{}], Document Identifier [{}] and scheme [{}]",
+                    participantIdentifier.getIdentifier(),
+                    participantIdentifier.getScheme(),
+                    documentIdentifier.getIdentifier(),
+                    documentIdentifier.getScheme());
 
-            List<SMPEndpoint> smpEndpoints = serviceMetadata.getEndpoints();
+            List<String> transportProfiles = dynamicDiscoveryUtil.getAvailableTransportProfileForHighestRankingSecurityProfile();
+            LOG.debug("Getting the endpoint for {}", transportProfiles);
 
-            List<String> transportProfiles = dynamicDiscoveryUtil.retrieveTransportProfilesFromProcesses(smpEndpoints);
-
-            //retrieve the transport profile available for the highest ranking Security Profile
-            String transportProfile = dynamicDiscoveryUtil.getAvailableTransportProfileForHighestRankingSecurityProfile(transportProfiles);
-            LOG.debug("Getting the endpoint for [{}]", transportProfile);
-
-            final SMPEndpoint endpoint = getEndpoint(smpEndpoints, processId, processIdScheme, transportProfile);
-            LOG.debug("Endpoint for transport profile [{}] - [{}]", transportProfile, endpoint);
+            final SMPEndpoint endpoint = smpClientService.discoverEndpoint(participantIdentifier, documentIdentifier, processId, processIdScheme, transportProfiles);;
+            LOG.debug("Endpoint for transport profile [{}] - [{}]", transportProfiles, endpoint);
             if (endpoint == null || StringUtils.isBlank(endpoint.getAddress())) {
                 throw new ConfigurationException("Could not fetch metadata for: " + finalRecipientValue + " " + finalRecipientType + " " + documentId +
-                        " " + processId + " " + processIdScheme + " using the AS4 Protocol " + transportProfile);
+                        " " + processId + " " + processIdScheme + " using the AS4 Protocol " + transportProfiles);
             }
 
             final Map<String, X509Certificate> certificates = endpoint.getCertificates();
@@ -202,7 +200,7 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
             x509CertificateService.validateClientX509Certificates(certificates.values().toArray(new X509Certificate[0]));
 
-            return endpointInfos.getObject(transportProfile, endpoint.getAddress(), certificates);
+            return endpointInfos.getObject(endpoint.getTransportProfile(), endpoint.getAddress(), certificates);
 
         } catch (TechnicalException exc) {
             String msg = "Could not fetch metadata from SMP for documentId [" + documentId + "] and processId [" + processId + "]";
@@ -223,20 +221,6 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
                 throw new ConfigurationException(message);
             }
         }
-    }
-
-    protected SMPServiceMetadata getServiceMetadata(String participantId, String participantIdScheme, String documentId, String processId, String processIdScheme) throws TechnicalException {
-        DynamicDiscovery smpClient = createDynamicDiscoveryClient();
-
-        LOG.debug("Getting Request details for ServiceMetadata");
-        final SMPParticipantIdentifier participantIdentifier = participantIdentifiers.getObject(participantId, participantIdScheme);
-        final SMPDocumentIdentifier documentIdentifier = createDocumentIdentifier(documentId);
-        LOG.debug("Getting ServiceMetadata using Participant Identifier [{}] and scheme [{}], Document Identifier [{}] and scheme [{}]",
-                participantIdentifier.getIdentifier(),
-                participantIdentifier.getScheme(),
-                documentIdentifier.getIdentifier(),
-                documentIdentifier.getScheme());
-        return smpClient.getServiceMetadata(participantIdentifier, documentIdentifier);
     }
 
     protected DynamicDiscovery createDynamicDiscoveryClient() {
@@ -269,11 +253,13 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
             final List<String> wildcardDocumentSchemes = getWildcardDocumentSchemes();
             LOG.debug("Creating the dynamic discovery client using wildcard document schemes [{}]", wildcardDocumentSchemes);
             final DefaultProvider defaultProvider = defaultProviders.getObject(urlFetcher, metadataReader, wildcardDocumentSchemes);
+            final boolean redirectionEnabled = domibusPropertyProvider.getBooleanProperty(domainProvider.getCurrentDomain(), DOMIBUS_DYNAMICDISCOVERY_REDIRECTION_ENABLED);
             return DynamicDiscoveryBuilder.newInstance()
                     .fetcher(urlFetcher)
                     .locator(metadataLocator)
                     .reader(metadataReader)
                     .provider(defaultProvider)
+                    .redirectionEnabled(redirectionEnabled)
                     .build();
         } catch (TechnicalException | NoSuchAlgorithmException | KeyManagementException exc) {
             throw new ConfigurationException("Could not create smp client to fetch metadata from SMP", exc);
@@ -339,113 +325,6 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         LOG.debug("Creating a proxy with credentials using the following details: [{}]", domibusProxy);
         return proxies.getObject(domibusProxy.getHttpProxyHost(), domibusProxy.getHttpProxyPort(), domibusProxy.getHttpProxyUser(), domibusProxy.getHttpProxyPassword(), domibusProxy.getNonProxyHosts());
     }
-
-    /**
-     * Return valid endpoint from processes for process identifier and  transport profiles
-     *
-     * @param smpEndpoints     - list of processes
-     * @param processId        target process identifier
-     * @param processIdScheme  target process identifier scheme
-     * @param transportProfile list of targeted transport profiles
-     * @return valid endpoint
-     * @throws ConfigurationException
-     */
-    public SMPEndpoint getEndpoint(List<SMPEndpoint> smpEndpoints, String processId, String processIdScheme, String transportProfile) {
-
-        if (StringUtils.isBlank(transportProfile)) {
-            throw new ConfigurationException("Unable to find endpoint information: transport profile not found or empty");
-        }
-
-        if (StringUtils.isBlank(processId)) {
-            throw new ConfigurationException("Unable to find endpoint information for null process identifier!");
-        }
-
-        LOG.debug("Search for a valid Endpoint for process  id: [{}], process scheme [{}] and TransportProfile: [{}]]!", processId, processIdScheme, transportProfile);
-
-        List<SMPEndpoint> filteredSmpEndpoints = smpEndpoints.stream()
-                .filter(this::hasValidProcessIdentifiers)
-                .filter(processType -> smpEndpointMatchesProcessValues(processType, processId, processIdScheme))
-                .collect(Collectors.toList());
-        LOG.debug("Got [{}] Endpoints for processes with  id: [{}] and scheme [{}] !", filteredSmpEndpoints.size(), processId, processIdScheme);
-
-        return filteredSmpEndpoints.stream()
-                .filter(endpointType -> matchesEndpointTransport(endpointType, transportProfile))
-                .filter(this::isValidEndpoint)
-                .findFirst()
-                .orElse(null);
-    }
-
-    /**
-     * This method exists to be used to filter invalid ProcessTypes from list of ProcessType. Methods validates if process
-     * has defined endpoints.
-     *
-     * @param smpEndpoint
-     * @return true if endpoint's is valid
-     */
-    protected boolean hasValidProcessIdentifiers(SMPEndpoint smpEndpoint) {
-        boolean emptyList = smpEndpoint.getProcessIdentifiers() == null || smpEndpoint.getProcessIdentifiers().isEmpty();
-        if (emptyList) {
-            LOG.warn("Found SMP endpoint with empty process identifiers [{}]", smpEndpoint);
-        }
-        return !emptyList;
-
-    }
-
-    /**
-     * This method exists to be used to filter out ProcessTypes which do not match searched criteria
-     *
-     * @param smpEndpoint
-     * @param filterProcessId
-     * @param filterProcessIdScheme
-     * @return true if endpoint's is valid
-     */
-    protected boolean smpEndpointMatchesProcessValues(SMPEndpoint smpEndpoint, String filterProcessId, String filterProcessIdScheme) {
-        final List<SMPProcessIdentifier> matchedProcessIdentifiers = smpEndpoint.getProcessIdentifiers().stream().filter(smpProcessIdentifier -> {
-            boolean match = StringUtils.equals(smpProcessIdentifier.getIdentifier(), filterProcessId)
-                    && StringUtils.equals(smpProcessIdentifier.getScheme(), filterProcessIdScheme);
-
-            LOG.debug("Search for process id [{}] with scheme [{}], found: [{}] with scheme [{}] which match [{}] to the search parameters!",
-                    filterProcessId,
-                    filterProcessIdScheme,
-                    smpProcessIdentifier.getIdentifier(),
-                    smpProcessIdentifier.getScheme(),
-                    match);
-
-            return match;
-        }).collect(Collectors.toList());
-        return CollectionUtils.isNotEmpty(matchedProcessIdentifiers);
-    }
-
-    /**
-     * This method exists to be used to filter invalid EndpointTypes from list of endpointType.
-     *
-     * @param endpointType
-     * @return true if endpoint's is valid
-     */
-    protected boolean isValidEndpoint(SMPEndpoint endpointType) {
-        return isValidEndpoint(endpointType.getActivationDate(), endpointType.getExpirationDate());
-    }
-
-    /**
-     * This method exists to be used to filter list of endpointType for particular transportProfile.
-     *
-     * @param endpointType
-     * @param transportProfileValue
-     * @return true if endpoint's transport equals to search transport identifier
-     */
-    protected boolean matchesEndpointTransport(SMPEndpoint endpointType, String transportProfileValue) {
-        final SMPTransportProfile transportProfile = endpointType.getTransportProfile();
-        if (transportProfile == null) {
-            return false;
-        }
-
-        boolean isValidTransport = StringUtils.equals(trim(transportProfile.getIdentifier()), trim(transportProfileValue));
-        if (!isValidTransport) {
-            LOG.debug("Search for endpoint with transport [{}], but found [{}]", transportProfileValue, transportProfile);
-        }
-        return isValidTransport;
-    }
-
 
     protected List<String> getWildcardDocumentSchemes() {
         final String wildcardDocumentSchemePropertyName = DOMIBUS_DYNAMICDISCOVERY_CLIENT_WILDCARD_DOCUMENT_SCHEMES;

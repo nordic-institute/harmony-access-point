@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4;
 import static org.apache.commons.lang3.StringUtils.trim;
@@ -58,56 +60,25 @@ public class DynamicDiscoveryUtil {
      * The Security Profiles priority list is defined in the properties file.
      * If the priority list is not defined the transport profile value defined in the property file will be read.
      *
-     * @param transportProfiles list of available transport profiles that are received from the SMP endpoint
-     * @return the available Transport Profile matching the highest ranking priority Security Profile
+     * @return the available Transport Profiles in order
      */
-    public String getAvailableTransportProfileForHighestRankingSecurityProfile(List<String> transportProfiles) {
+    public List<String> getAvailableTransportProfileForHighestRankingSecurityProfile() {
         final Domain currentDomain = domainContextProviderImpl.getCurrentDomain();
 
         if (securityProfileHelper.areSecurityProfilesDisabled()) {
             final String defaultTransportProfile = DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4;
             LOG.debug("No security profiles priorities found for domain [{}]. Returning the default transport profile [{}]", currentDomain, defaultTransportProfile);
-            return getTrimmedDomibusProperty(defaultTransportProfile);
+            return List.of(getTrimmedDomibusProperty(defaultTransportProfile));
         }
+
         List<SecurityProfile> securityProfilesPriorities = securityProfileProvider.getSecurityProfilesPriorityList(currentDomain);
 
-        //find the Security Profile with the highest priority ranking that matches an available Transport Profile
-        //the available security profiles are already sorted by priority
+        // return the available security profiles which are already sorted by priority
         return securityProfilesPriorities.stream()
-                .filter(securityProfile -> {
-                    final String securityProfileTransportProfilePropertyName = securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "transportProfile");
-                    if (StringUtils.isBlank(securityProfileTransportProfilePropertyName)) {
-                        LOG.debug("The transport profile property name for the security profile [{}] is not defined", securityProfile.getCode());
-                        return false;
-                    }
-                    final String securityProfileTransportProfile = getTrimmedDomibusProperty(securityProfileTransportProfilePropertyName);
-                    final boolean contains = transportProfiles.contains(securityProfileTransportProfile);
-                    if (contains) {
-                        LOG.debug("Found the transport profile [{}] for the highest ranking security profile [{}]", securityProfileTransportProfile, securityProfile.getCode());
-                    }
-                    return contains;
-                })
                 .map(securityProfile -> {
                             final String securityProfileTransportProfilePropertyName = securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "transportProfile");
                             return getTrimmedDomibusProperty(securityProfileTransportProfilePropertyName);
-                        }
-                )
-                .findFirst()
-                .orElse(null);
+                })
+                .collect(Collectors.toList());
     }
-
-    /**
-     * Returns the list of Transport Profiles that are extracted from the Processes list
-     *
-     * @return a list of available Transport Profiles
-     */
-    public List<String> retrieveTransportProfilesFromProcesses(List<SMPEndpoint> processes) {
-        List<String> transportProfiles = new ArrayList<>();
-        processes.stream().forEach(
-                process -> transportProfiles.add(process.getTransportProfile().getIdentifier())
-        );
-
-        return transportProfiles;
-    }
-
 }
