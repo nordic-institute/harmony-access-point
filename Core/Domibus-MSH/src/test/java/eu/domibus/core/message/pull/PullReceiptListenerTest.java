@@ -12,7 +12,9 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.ReceiptDao;
+import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.util.SoapUtil;
 import eu.domibus.messaging.MessageConstants;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -55,6 +57,12 @@ public class PullReceiptListenerTest {
 
     @Injectable
     private ReceiptDao receiptDao;
+
+    @Injectable
+    SoapUtil soapUtil;
+
+    @Injectable
+    NonRepudiationService nonRepudiationService;
 
     private final String pModeKey = new MessageExchangeConfiguration("agreementName", "senderParty", "receiverParty", "service", "action", "leg").getPmodeKey();
 
@@ -105,7 +113,7 @@ public class PullReceiptListenerTest {
             result = pModeKey;
 
             receiptDao.findBySignalRefToMessageIdAndRole("refToMessageId", MSHRole.SENDING);
-            result = receiptEntity;
+            result = null;
 
             message.propertyExists(MessageConstants.RETRY_COUNT);
             result = true;
@@ -119,7 +127,7 @@ public class PullReceiptListenerTest {
         new Verifications() {{
             pullReceiptSender.sendReceipt((SOAPMessage) any, anyString, (SecurityProfileConfiguration) any,
                     (LegConfiguration) any, (MessageExchangeConfiguration) any, "refToMessageId");
-            times = 1;
+            times = 0;
 
             userMessageService.scheduleSendingPullReceipt("refToMessageId", anyLong, pModeKey, 1);
             times = 0;

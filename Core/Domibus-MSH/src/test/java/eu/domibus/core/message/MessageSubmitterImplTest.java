@@ -23,6 +23,7 @@ import eu.domibus.core.message.compression.CompressionException;
 import eu.domibus.core.message.compression.CompressionService;
 import eu.domibus.core.message.dictionary.MpcDictionaryService;
 import eu.domibus.core.message.dictionary.MshRoleDao;
+import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
@@ -155,6 +156,9 @@ class MessageSubmitterImplTest {
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
+    private MpcService mpcService;
 
     @Test
     void testSubmitPullMessagePModeNOk(@Injectable final Submission messageData) throws Exception {
