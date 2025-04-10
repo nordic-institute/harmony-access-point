@@ -101,7 +101,9 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         domibusPropertyProvider.setProperty(currentDomain, SENT_ACTION, "delete");
         domibusPropertyProvider.setProperty(currentDomain, SEND_DELAY, "2000");
 
-        itTestsService.removePluginUser(pluginUser);
+        if(pluginUser != null) {
+            itTestsService.removePluginUser(pluginUser);
+        }
     }
 
     @Test
@@ -209,8 +211,6 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
         assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
         assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
-
-        itTestsService.removePluginUser(pluginUser);
     }
 
     @Test
