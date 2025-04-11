@@ -43,6 +43,21 @@
         </insert>
     </changeSet>
 
+    <changeSet id="insert_last_pk_in_TB_EARCHIVE_START" author="gautifr">
+        <!-- DO NOT CHANGE ID of entries the values 1 and 2 have special meaning in code! -->
+        <insert tableName="TB_EARCHIVE_START">
+            <column name="ID_PK" value="1"/>
+            <column name="LAST_PK_USER_MESSAGE" value="0"/> <!-- 0 means 2020-01-01 -->
+            <column name="DESCRIPTION" value ="START ID_PK FOR CONTINUOUS EXPORT"/>
+        </insert>
+        <insert tableName="TB_EARCHIVE_START">
+            <column name="ID_PK" value="2"/>
+            <column name="LAST_PK_USER_MESSAGE" value="0"/> <!-- 0 means 2020-01-01 -->
+            <column name="DESCRIPTION" value ="START ID_PK FOR SANITY EXPORT"/>
+        </insert>
+    </changeSet>
+
+
     <changeSet author="ion perpegel" id="EDELIVERY-8503_2">
         <insert tableName="TB_LOCK">
             <column name="ID_PK" value="${default_id_pk}0000000001" type="BIGINT"/>
@@ -59,20 +74,6 @@
         <insert tableName="TB_LOCK">
             <column name="ID_PK" value="${default_id_pk}0000000003" type="BIGINT"/>
             <column name="LOCK_KEY" value="keystore-synchronization.lock"/>
-        </insert>
-    </changeSet>
-
-    <changeSet id="insert_last_pk_in_TB_EARCHIVE_START" author="gautifr">
-        <!-- DO NOT CHANGE ID of entries the values 1 and 2 have special meaning in code! -->
-        <insert tableName="TB_EARCHIVE_START">
-            <column name="ID_PK" value="1"/>
-            <column name="LAST_PK_USER_MESSAGE" value="0"/> <!-- 0 means 2020-01-01 -->
-            <column name="DESCRIPTION" value ="START ID_PK FOR CONTINUOUS EXPORT"/>
-        </insert>
-        <insert tableName="TB_EARCHIVE_START">
-            <column name="ID_PK" value="2"/>
-            <column name="LAST_PK_USER_MESSAGE" value="0"/> <!-- 0 means 2020-01-01 -->
-            <column name="DESCRIPTION" value ="START ID_PK FOR SANITY EXPORT"/>
         </insert>
     </changeSet>
 

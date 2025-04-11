@@ -8,7 +8,6 @@ import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.user.plugin.AuthenticationEntity;
 import eu.domibus.common.MessageStatus;
 import eu.domibus.common.MessageStatusChangeEvent;
-import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.ext.delegate.services.jms.JMSExtServiceDelegate;
 import eu.domibus.logging.DomibusLogger;
@@ -16,16 +15,13 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.fs.queue.FSSendMessageListener;
-import eu.domibus.plugin.fs.worker.FSAuthenticationService;
 import eu.domibus.plugin.fs.worker.FSProcessFileService;
 import eu.domibus.plugin.fs.worker.FSSendMessagesService;
 import eu.domibus.test.PModeUtil;
 import eu.domibus.test.common.SoapAttachmentTest;
-import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.apache.commons.net.util.Base64;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +33,6 @@ import javax.jms.Queue;
 import javax.xml.bind.JAXBException;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
 import javax.xml.stream.XMLStreamException;
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -64,9 +59,6 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
     FSSendMessagesService fsSendMessagesService;
 
     @Autowired
-    SoapSampleUtil soapSampleUtil;
-
-    @Autowired
     FSProcessFileService fsProcessFileService;
 
     @Autowired
@@ -78,14 +70,9 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
     @Autowired
     PModeUtil pModeUtil;
 
-    @Autowired
-    MSHWebservice mshWebserviceTest;
-
-    @Autowired
-    FSAuthenticationService fsAuthenticationService;
-
     File domainDefaultFSPluginLocation;
     private Domain currentDomain;
+    private AuthenticationEntity pluginUser;
 
     @BeforeEach
     @Override
@@ -113,6 +100,10 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         domibusPropertyProvider.setProperty(currentDomain, LOCATION, "/tmp/fs_plugin_data/default");
         domibusPropertyProvider.setProperty(currentDomain, SENT_ACTION, "delete");
         domibusPropertyProvider.setProperty(currentDomain, SEND_DELAY, "2000");
+
+        if(pluginUser != null) {
+            itTestsService.removePluginUser(pluginUser);
+        }
     }
 
     @Test
@@ -121,7 +112,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         assertEquals(1, userMessageDao.findAll().size());
 
         //create the plugin user used to authenticate for the default plugin
-        AuthenticationEntity pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
+        pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
 
         //create the OUT folder
         final File outFolder = new File(domainDefaultFSPluginLocation, "OUT");
@@ -178,9 +169,6 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         final File sentFolder = new File(domainDefaultFSPluginLocation, "SENT");
         final File fileInSentFolder = new File(sentFolder, expectedFileNameAfterSubmissionName);
         assertTrue(fileInSentFolder.exists());
-
-        itTestsService.removePluginUser(pluginUser);
-
     }
 
     public Object modifyJmsManagerToSubmitUserMessage() {
@@ -208,7 +196,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
         //create the plugin user used to authenticate for the default plugin
-        AuthenticationEntity pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
+        pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
@@ -223,8 +211,6 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
         assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
         assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
-
-        itTestsService.removePluginUser(pluginUser);
     }
 
     @Test
@@ -233,7 +219,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
         //create the plugin user used to authenticate for the default plugin
-        AuthenticationEntity pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
+        pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
@@ -249,7 +235,6 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
         assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
 
-        itTestsService.removePluginUser(pluginUser);
     }
 
 
@@ -259,7 +244,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
         //create the plugin user used to authenticate for the default plugin
-        AuthenticationEntity pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
+        pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
@@ -267,7 +252,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         assertTrue(receivedMessageFolder.exists());
         final File metadataFile = new File(receivedMessageFolder, "metadata.xml");
         assertTrue(metadataFile.exists());
-        final File messageFile = new File(receivedMessageFolder, ".._2F.._2FxmlName3.xml");
+        final File messageFile = new File(receivedMessageFolder, "message.xml");
         assertTrue(messageFile.exists());
 
         final byte[] metadataBytes = FileUtils.readFileToByteArray(metadataFile);
@@ -277,7 +262,6 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         assertEquals("..%2F..%2FxmlName3.xml", userMessage.getPayloadInfo().getPartInfo().get(0).getPartProperties().getProperty().get(1).getValue());
         assertEquals(".._2F.._2FxmlName3.xml", fsPlugin.sanitizeFileName("..%2F..%2FxmlName3.xml"));
 
-        itTestsService.removePluginUser(pluginUser);
     }
 
     @Test
@@ -291,7 +275,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         attachments.add(new SoapAttachmentTest(attachment2, "invoice"));
 
         //create the plugin user used to authenticate for the default plugin
-        AuthenticationEntity pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
+        pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
         itTestsService.receiveMessage(filename, messageId, false, attachments);
 
         final File inFolder = new File(domainDefaultFSPluginLocation, "IN");
@@ -310,6 +294,5 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
         assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
 
-        itTestsService.removePluginUser(pluginUser);
     }
 }

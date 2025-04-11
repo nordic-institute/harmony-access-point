@@ -3,15 +3,14 @@ package eu.domibus.core.message;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
-import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.pmode.PModeServiceHelper;
 import eu.domibus.api.pmode.domain.LegConfiguration;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.audit.AuditService;
+import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.resend.MessageResendEntity;
-import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.DomibusQuartzStarter;
 import mockit.*;
@@ -22,7 +21,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.SchedulerException;
 import org.springframework.transaction.PlatformTransactionManager;
 
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -50,10 +48,7 @@ public class UserMessageDefaultRestoreServiceTest {
     MessageExchangeService messageExchangeService;
 
     @Injectable
-    private BackendNotificationService backendNotificationService;
-
-    @Injectable
-    private UserMessageLogDao userMessageLogDao;
+    private UserMessageLogDefaultService userMessageLogDefaultService;
 
     @Injectable
     private UserMessageDao userMessageDao;
@@ -151,7 +146,8 @@ public class UserMessageDefaultRestoreServiceTest {
 
     @Test
     public void testRestorePushedMessage(@Injectable final UserMessageLog userMessageLog,
-                                         @Injectable final UserMessage userMessage) {
+                                         @Injectable final MessageExchangeConfiguration messageExchangeConfiguration,
+                                         @Injectable final UserMessage userMessage) throws EbMS3Exception {
         final String messageId = "1";
         final Integer newMaxAttempts = 5;
         MessageStatusEntity messageStatusEntity = new MessageStatusEntity();
@@ -167,8 +163,17 @@ public class UserMessageDefaultRestoreServiceTest {
             messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH);
             result = messageStatusEntity;
 
-            restoreService.computeNewMaxAttempts(userMessageLog, anyString);
+            messageExchangeConfiguration.getLeg();
+            result = "leg";
+
+            restoreService.computeNewMaxAttempts(userMessageLog, "leg");
             result = newMaxAttempts;
+
+            userMessageLog.getSendAttemptsMax();
+            result = 4;
+
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            result = messageExchangeConfiguration;
 
             userMessageLog.getMessageStatus();
             result = MessageStatus.SEND_ENQUEUED;
@@ -179,16 +184,15 @@ public class UserMessageDefaultRestoreServiceTest {
 
         restoreService.restoreFailedMessage(messageId);
 
-        new FullVerifications(restoreService) {{
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, withAny(new UserMessageLog()), MessageStatus.SEND_ENQUEUED, withAny(new Timestamp(System.currentTimeMillis())), anyBoolean);
+        new FullVerifications() {{
+            userMessageLogDefaultService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.SEND_ENQUEUED);
 
-            userMessageLog.setMessageStatus(messageStatusEntity);
             userMessageLog.setRestored(withAny(new Date()));
             userMessageLog.setFailed(null);
             userMessageLog.setNextAttempt(withAny(new Date()));
             userMessageLog.setSendAttemptsMax(newMaxAttempts);
 
-            userMessageLogDao.update(userMessageLog);
+            userMessageLogDefaultService.update(userMessageLog);
             userMessageDefaultService.scheduleSending(userMessage, userMessageLog);
 
         }};
@@ -225,8 +229,6 @@ public class UserMessageDefaultRestoreServiceTest {
         restoreService.restoreFailedMessage(messageId);
 
         new Verifications() {{
-            userMessageLog.setMessageStatus(messageStatusEntity);
-            times = 1;
             userMessageLog.setRestored(withAny(new Date()));
             times = 1;
             userMessageLog.setFailed(null);
@@ -236,7 +238,7 @@ public class UserMessageDefaultRestoreServiceTest {
             userMessageLog.setSendAttemptsMax(newMaxAttempts);
             times = 1;
 
-            userMessageLogDao.update(userMessageLog);
+            userMessageLogDefaultService.update(userMessageLog);
             times = 1;
 
             userMessageDefaultService.scheduleSending(userMessage, userMessageLog);
@@ -255,7 +257,7 @@ public class UserMessageDefaultRestoreServiceTest {
         final String messageId = UUID.randomUUID().toString();
 
         new Expectations() {{
-            userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageLogDefaultService.findByMessageId(messageId, MSHRole.SENDING);
             result = null;
         }};
 
@@ -276,7 +278,7 @@ public class UserMessageDefaultRestoreServiceTest {
         final String messageId = UUID.randomUUID().toString();
 
         new Expectations(userMessageDefaultService) {{
-            userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageLogDefaultService.findByMessageId(messageId, MSHRole.SENDING);
             result = userMessageLog;
 
             userMessageLog.getMessageStatus();

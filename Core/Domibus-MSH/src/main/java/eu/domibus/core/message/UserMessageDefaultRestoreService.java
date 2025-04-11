@@ -7,13 +7,11 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.pmode.PModeServiceHelper;
 import eu.domibus.api.pmode.domain.LegConfiguration;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageRestoreService;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.resend.MessageResendEntity;
-import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.DomibusQuartzStarter;
 import eu.domibus.logging.DomibusLogger;
@@ -27,10 +25,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionCallbackWithoutResult;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+
+import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RESTORED_FAILED;
+import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RESTORED_SUCCESS;
 
 /**
  * This service class is responsible for the restore of failed messages.
@@ -48,9 +48,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     private final MessageExchangeService messageExchangeService;
 
-    private final BackendNotificationService backendNotificationService;
-
-    private final UserMessageLogDao userMessageLogDao;
+    private final UserMessageLogDefaultService userMessageLogDefaultService;
 
     private final PModeProvider pModeProvider;
 
@@ -72,14 +70,13 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     private final PlatformTransactionManager transactionManager;
 
-    public UserMessageDefaultRestoreService(MessageExchangeService messageExchangeService, BackendNotificationService backendNotificationService,
-                                            UserMessageLogDao userMessageLogDao, PModeProvider pModeProvider, PullMessageService pullMessageService,
+    public UserMessageDefaultRestoreService(MessageExchangeService messageExchangeService, UserMessageLogDefaultService userMessageLogDao,
+                                            PModeProvider pModeProvider, PullMessageService pullMessageService,
                                             PModeService pModeService, PModeServiceHelper pModeServiceHelper, UserMessageDefaultService userMessageService,
                                             UserMessageDao userMessageDao, AuditService auditService, UserMessageRestoreDao userMessageRestoreDao,
                                             DomibusQuartzStarter domibusQuartzStarter, PlatformTransactionManager transactionManager) {
         this.messageExchangeService = messageExchangeService;
-        this.backendNotificationService = backendNotificationService;
-        this.userMessageLogDao = userMessageLogDao;
+        this.userMessageLogDefaultService = userMessageLogDao;
         this.pModeProvider = pModeProvider;
         this.pullMessageService = pullMessageService;
         this.pModeService = pModeService;
@@ -96,48 +93,60 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     @Transactional
     @Override
     public void restoreFailedMessage(String messageId) {
-        LOG.info("Restoring message [{}]-[{}]", messageId, MSHRole.SENDING);
 
         final UserMessageLog userMessageLog = userMessageService.getFailedMessage(messageId);
 
-        if (MessageStatus.DELETED == userMessageLog.getMessageStatus()) {
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "]. Message status is [" + MessageStatus.DELETED + "]");
-        }
-
-        // We always keep the same processing type when restoring a failed message.
-        // TODO: Change here if we ever need to restore a message to a different processing type - EDELIVERY-14834
-
-        ProcessingType processingType = userMessageLog.getProcessingType();
-        final MessageStatusEntity newMessageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
-
-        UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
-        final MessageExchangeConfiguration exchangeConfig;
+        LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+        LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessageLog.getEntityId()));
         try {
-            exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
-        } catch (EbMS3Exception ebms3Ex) { // the message does not match the PMode anymore
-            LOG.error("Error restoring user message [{}] to [{}]", userMessage.getMessageId(), newMessageStatus.getMessageStatus(), ebms3Ex);
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "] to [" + newMessageStatus.getMessageStatus() + "]", ebms3Ex);
-        }
+            LOG.info("Restoring message [{}]-[{}]", messageId, MSHRole.SENDING);
+            if (MessageStatus.DELETED == userMessageLog.getMessageStatus()) {
+                throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "]. Message status is [" + MessageStatus.DELETED + "]");
+            }
+            if (null == userMessageLog.getProcessingType()) {
+                throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "]. Processing type is unknown.");
+            }
 
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, newMessageStatus.getMessageStatus(), new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
-        userMessageLog.setMessageStatus(newMessageStatus);
-        final Date currentDate = new Date();
-        userMessageLog.setRestored(currentDate);
-        userMessageLog.setFailed(null);
-        userMessageLog.setNextAttempt(currentDate);
+            // We always keep the same processing type when restoring a failed message.
+            // TODO: Change here if we ever need to restore a message to a different processing type - EDELIVERY-14834
 
-        Integer newMaxAttempts = computeNewMaxAttempts(userMessageLog, exchangeConfig.getLeg());
-        LOG.debug("Increasing the max attempts for message [{}] from [{}] to [{}]", messageId, userMessageLog.getSendAttemptsMax(), newMaxAttempts);
-        userMessageLog.setSendAttemptsMax(newMaxAttempts);
+            ProcessingType processingType = userMessageLog.getProcessingType();
+            final MessageStatusEntity newMessageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
 
-        userMessageLogDao.update(userMessageLog);
+            UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
+            final MessageExchangeConfiguration exchangeConfig;
+            try {
+                exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
+            } catch (EbMS3Exception ebms3Ex) { // the message does not match the PMode anymore
+                LOG.businessError(BUS_MESSAGE_RESTORED_FAILED);
+                LOG.error("Error restoring user message [{}] to [{}]", userMessage.getMessageId(), newMessageStatus.getMessageStatus(), ebms3Ex);
+                throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "] to [" + newMessageStatus.getMessageStatus() + "]", ebms3Ex);
+            }
 
-        if (MessageStatus.READY_TO_PULL != newMessageStatus.getMessageStatus()) {
-            userMessageService.scheduleSending(userMessage, userMessageLog);
-        } else {
-            LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", userMessage.getMessageId());
-            String toPartyIdentifier = userMessage.getPartyInfo().getToParty();
-            pullMessageService.addPullMessageLock(userMessage, toPartyIdentifier, pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg()), userMessageLog);
+            userMessageLogDefaultService.updateUserMessageStatus(userMessage, userMessageLog, newMessageStatus.getMessageStatus());
+
+            final Date currentDate = new Date();
+            userMessageLog.setRestored(currentDate);
+            userMessageLog.setFailed(null);
+            userMessageLog.setNextAttempt(currentDate);
+
+            Integer newMaxAttempts = computeNewMaxAttempts(userMessageLog, exchangeConfig.getLeg());
+            LOG.debug("Increasing the max attempts for message [{}] from [{}] to [{}]", messageId, userMessageLog.getSendAttemptsMax(), newMaxAttempts);
+            userMessageLog.setSendAttemptsMax(newMaxAttempts);
+
+            userMessageLogDefaultService.update(userMessageLog);
+
+            if (MessageStatus.READY_TO_PULL != newMessageStatus.getMessageStatus()) {
+                userMessageService.scheduleSending(userMessage, userMessageLog);
+            } else {
+                LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", userMessage.getMessageId());
+                String toPartyIdentifier = userMessage.getPartyInfo().getToParty();
+                pullMessageService.addPullMessageLock(userMessage, toPartyIdentifier, pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg()), userMessageLog);
+            }
+            LOG.businessInfo(BUS_MESSAGE_RESTORED_SUCCESS);
+        } finally {
+            LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
+            LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID);
         }
     }
 
@@ -161,7 +170,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     @Transactional
     @Override
     public void resendFailedOrSendEnqueuedMessage(String messageId) {
-        final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+        final UserMessageLog userMessageLog = userMessageLogDefaultService.findByMessageId(messageId, MSHRole.SENDING);
         if (userMessageLog == null) {
             throw new MessageNotFoundException(messageId);
         }
@@ -178,7 +187,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     @Override
     public List<String> restoreFailedMessagesDuringPeriod(Long failedStartDate, Long failedEndDate, String finalRecipient, String originalUser) {
 
-        final List<String> failedMessages = userMessageLogDao.findFailedMessages(finalRecipient, originalUser, failedStartDate, failedEndDate);
+        final List<String> failedMessages = userMessageLogDefaultService.findFailedMessages(finalRecipient, originalUser, failedStartDate, failedEndDate);
         if (CollectionUtils.isEmpty(failedMessages)) {
             return null;
         }

@@ -124,7 +124,7 @@ public class AS4ReceiptServiceImplTest {
             xmlUtil.getMessageFactorySoap12();
             result = messageFactory;
 
-            messageIdGenerator.generateMessageId();
+            messageIdGenerator.generateReceiptMessageId();
             result = "1234";
 
             timestampDateFormatter.generateTimestamp();
@@ -180,7 +180,7 @@ public class AS4ReceiptServiceImplTest {
             templates.newTransformer();
             result = transformer;
 
-            messageIdGenerator.generateMessageId();
+            messageIdGenerator.generateReceiptMessageId();
             result = "1234";
 
             timestampDateFormatter.generateTimestamp();

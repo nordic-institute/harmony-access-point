@@ -9,6 +9,7 @@ import eu.domibus.plugin.fs.exception.FSPluginException;
 import eu.domibus.plugin.fs.exception.FSSetUpException;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import eu.domibus.plugin.fs.queue.FSSendMessageListenerContainer;
+import eu.domibus.plugin.fs.worker.FSAuthenticationService;
 import eu.domibus.plugin.fs.worker.FSDomainService;
 import eu.domibus.plugin.fs.worker.FSSendMessagesService;
 import eu.domibus.plugin.handler.MessagePuller;
@@ -18,7 +19,6 @@ import eu.domibus.plugin.transformer.MessageRetrievalTransformer;
 import eu.domibus.plugin.transformer.MessageSubmissionTransformer;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
-import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.vfs2.*;
 import org.apache.commons.vfs2.provider.UriParser;
@@ -28,14 +28,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.activation.DataHandler;
 import javax.mail.util.ByteArrayDataSource;
 import javax.xml.bind.JAXBException;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.util.*;
 
@@ -118,6 +115,9 @@ public class FSPluginImplTest {
     @Injectable
     FSSendMessageListenerContainer fsSendMessageListenerContainer;
 
+    @Injectable
+    FSAuthenticationService fsAuthenticationService;
+
     @Tested
     FSPluginImpl backendFS;
 
@@ -182,39 +182,6 @@ public class FSPluginImplTest {
         rootDir.close();
         rootDir.deleteAll();
     }
-
-
-    private void expectationsDeliverMessage(String domain, UserMessage userMessage, Map<String, FSPayload> fsPayloads) throws MessageNotFoundException, FileSystemException {
-        new Expectations(backendFS) {{
-            backendFS.browseMessage(messageId, MSHRole.RECEIVING, null);
-            result = new FSMessage(fsPayloads, userMessage);
-
-            backendFS.downloadMessage(messageId, null);
-            result = new FSMessage(fsPayloads, userMessage);
-
-            fsFilesManager.setUpFileSystem(domain);
-            result = rootDir;
-
-            fsDomainService.getFSPluginDomain();
-            result = FSSendMessagesService.DEFAULT_DOMAIN;
-
-            fsFilesManager.getEnsureChildFolder(rootDir, FSFilesManager.INCOMING_FOLDER);
-            result = incomingFolder;
-
-            fsFilesManager.getEnsureChildFolder(incomingFolder, finalRecipientFolder);
-            result = incomingFolderByRecipient;
-
-            fsFilesManager.getEnsureChildFolder(incomingFolderByRecipient, messageIdFolder);
-            result = incomingFolderByMessageId;
-
-            backendFS.getFileNameExtension(TEXT_XML);
-            result = ".xml";
-
-            backendFS.isEnabled(anyString);
-            result = true;
-        }};
-    }
-
 
     @Test
     void testDeliverMessage_MessageNotFound(@Injectable final FSMessage fsMessage) throws MessageNotFoundException {
