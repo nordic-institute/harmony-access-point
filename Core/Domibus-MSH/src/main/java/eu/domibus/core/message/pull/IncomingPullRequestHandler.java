@@ -119,9 +119,10 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
         try {
             pullContext = messageExchangeService.extractPullContextByMpc(pullRequest.getMpc(), securityProfile);
         } catch (PModeException e) {
+            LOG.warn("Invalid incoming pull request with mpc [{}] and security profile [{}]", pullRequest.getMpc(), securityProfile, e);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
-                    .message("Invalid incoming pull request.")
+                    .message("Could not extract pull context for mpc " + pullRequest.getMpc())
                     .refToMessageId(refToMessageId)
                     .build();
         }

@@ -103,6 +103,9 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             if (MessageStatus.DELETED == userMessageLog.getMessageStatus()) {
                 throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "]. Message status is [" + MessageStatus.DELETED + "]");
             }
+            if (null == userMessageLog.getProcessingType()) {
+                throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "]. Processing type is unknown.");
+            }
 
             // We always keep the same processing type when restoring a failed message.
             // TODO: Change here if we ever need to restore a message to a different processing type - EDELIVERY-14834
@@ -115,6 +118,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             try {
                 exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
             } catch (EbMS3Exception ebms3Ex) { // the message does not match the PMode anymore
+                LOG.businessError(BUS_MESSAGE_RESTORED_FAILED);
                 LOG.error("Error restoring user message [{}] to [{}]", userMessage.getMessageId(), newMessageStatus.getMessageStatus(), ebms3Ex);
                 throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "] to [" + newMessageStatus.getMessageStatus() + "]", ebms3Ex);
             }
@@ -134,19 +138,12 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
             if (MessageStatus.READY_TO_PULL != newMessageStatus.getMessageStatus()) {
                 userMessageService.scheduleSending(userMessage, userMessageLog);
-                LOG.businessInfo(BUS_MESSAGE_RESTORED_SUCCESS);
             } else {
-                LOG.businessError(BUS_MESSAGE_RESTORED_FAILED);
-                try {
-                    MessageExchangeConfiguration userMessageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
-                    String pModeKey = userMessageExchangeConfiguration.getPmodeKey();
-                    LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", userMessage.getMessageId());
-                    String toPartyIdentifier = userMessage.getPartyInfo().getToParty();
-                    pullMessageService.addPullMessageLock(userMessage, toPartyIdentifier, pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg()), userMessageLog);
-                } catch (EbMS3Exception ebms3Ex) {
-                    LOG.error("Error restoring user message to ready to pull[" + userMessage.getMessageId() + "]", ebms3Ex);
-                }
+                LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", userMessage.getMessageId());
+                String toPartyIdentifier = userMessage.getPartyInfo().getToParty();
+                pullMessageService.addPullMessageLock(userMessage, toPartyIdentifier, pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg()), userMessageLog);
             }
+            LOG.businessInfo(BUS_MESSAGE_RESTORED_SUCCESS);
         } finally {
             LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
             LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID);
