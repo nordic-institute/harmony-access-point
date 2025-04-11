@@ -52,6 +52,7 @@ import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
@@ -237,7 +238,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
         return activeMQTextMessage;
     }
 
-
     @Test
     @Transactional
     void testGetBatch() throws Exception {
@@ -339,7 +339,9 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertTrue(StringUtils.contains(content, batch1.getBatchId()) && StringUtils.contains(content, "DELETED"));
+        assertThat("The response should contain the batch id", content, containsString(batch1.getBatchId()));
+        assertThat("The response should contain the status of the batch before deletion, ie. ARCHIVED", content, containsString("ARCHIVED"));
+        assertTrue(content.matches(".*\"dateDeleted\":\"[^\"]+\".*"), "The batch should be marked as deleted by having a non-empty dateDeleted");
         EArchiveBatchEntity eArchiveBatchByBatchId = eArchiveBatchDao.findEArchiveBatchByBatchId(batch1.getBatchId());
 
         eArchiveListener.onMessage(getActiveMQTextMessage("default", eArchiveBatchByBatchId.getEntityId() + "", eArchiveBatchByBatchId.getBatchId(), "ARCHIVED"));

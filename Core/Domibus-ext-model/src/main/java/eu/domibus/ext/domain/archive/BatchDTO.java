@@ -20,6 +20,7 @@ public class BatchDTO {
     protected Long messageEndDate;
     protected String manifestChecksum;
     protected List<String> messages;
+    private Date dateDeleted;
 
     public String getBatchId() {
         return batchId;
@@ -99,5 +100,13 @@ public class BatchDTO {
 
     public void setMessages(List<String> messages) {
         this.messages = messages;
+    }
+
+    public void setDateDeleted(Date dateDeleted) {
+        this.dateDeleted = dateDeleted;
+    }
+
+    public Date getDateDeleted() {
+        return dateDeleted;
     }
 }

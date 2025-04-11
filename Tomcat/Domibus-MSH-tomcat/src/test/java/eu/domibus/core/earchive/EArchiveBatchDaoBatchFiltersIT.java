@@ -45,14 +45,14 @@ public class EArchiveBatchDaoBatchFiltersIT extends AbstractTomcatTestIT {
     private static final String BATCH_ID_03 = "BATCH_ID_03@" + UUID.randomUUID();
 
     private static final String BATCH_ID_04 = "BATCH_ID_04@" + UUID.randomUUID();
-    public static final EArchiveBatchFilter QUEUED = new EArchiveBatchFilter(singletonList(EArchiveBatchStatus.QUEUED), null, null, null, null, null, null, null, null);
-    public static final EArchiveBatchFilter EXPORTED = new EArchiveBatchFilter(singletonList(EArchiveBatchStatus.EXPORTED), null, null, null, null, null, null, null, null);
-    public static final EArchiveBatchFilter REEXPORTED = new EArchiveBatchFilter(singletonList(EArchiveBatchStatus.EXPORTED), null, null, null, null, null, Boolean.TRUE, null, null);
-    public static final EArchiveBatchFilter BY_TYPE = new EArchiveBatchFilter(singletonList(EArchiveBatchStatus.EXPORTED), singletonList(EArchiveRequestType.MANUAL), null, null, null, null, null, null, null);
-    public static final EArchiveBatchFilter BY_DATE = new EArchiveBatchFilter(null, null, DateUtils.addDays(Calendar.getInstance().getTime(), -28), DateUtils.addDays(Calendar.getInstance().getTime(), -12), null, null, null, null, null);
-    public static final EArchiveBatchFilter ALL = new EArchiveBatchFilter(null, null, null, null, null, null, null, null, null);
-    public static final EArchiveBatchFilter BY_SIZE = new EArchiveBatchFilter(null, null, null, null, null, null, null, null, 2);
-    public static final EArchiveBatchFilter BY_START = new EArchiveBatchFilter(null, null, null, null, null, null, null, 1, 2);
+    public static final EArchiveBatchFilter QUEUED = new EArchiveBatchFilter(singletonList(EArchiveBatchStatus.QUEUED), null, null, null, null, null, null, null, null, false);
+    public static final EArchiveBatchFilter EXPORTED = new EArchiveBatchFilter(singletonList(EArchiveBatchStatus.EXPORTED), null, null, null, null, null, null, null, null, false);
+    public static final EArchiveBatchFilter REEXPORTED = new EArchiveBatchFilter(singletonList(EArchiveBatchStatus.EXPORTED), null, null, null, null, null, Boolean.TRUE, null, null, false);
+    public static final EArchiveBatchFilter BY_TYPE = new EArchiveBatchFilter(singletonList(EArchiveBatchStatus.EXPORTED), singletonList(EArchiveRequestType.MANUAL), null, null, null, null, null, null, null, false);
+    public static final EArchiveBatchFilter BY_DATE = new EArchiveBatchFilter(null, null, DateUtils.addDays(Calendar.getInstance().getTime(), -28), DateUtils.addDays(Calendar.getInstance().getTime(), -12), null, null, null, null, null, false);
+    public static final EArchiveBatchFilter ALL = new EArchiveBatchFilter(null, null, null, null, null, null, null, null, null, false);
+    public static final EArchiveBatchFilter BY_SIZE = new EArchiveBatchFilter(null, null, null, null, null, null, null, null, 2, false);
+    public static final EArchiveBatchFilter BY_START = new EArchiveBatchFilter(null, null, null, null, null, null, null, 1, 2, false);
 
     private UserMessageLog uml1;
 

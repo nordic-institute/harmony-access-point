@@ -22,7 +22,6 @@ import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.ITTestsService;
-import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
@@ -133,7 +132,7 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractTomcatTestIT {
             //All UserMessageLog are now available for archiving again
             eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.SANITIZER);
             //Only 1 new batch created because START_DATE of continuous forbid the sanitizer to pick up the last message
-            List<EArchiveBatchEntity> batchesByStatus = userMessageDao.findBatchesByStatus(Arrays.asList(EArchiveBatchStatus.values()), 10000);
+            List<EArchiveBatchEntity> batchesByStatus = userMessageDao.findByStatusExcludingDeleted(Arrays.asList(EArchiveBatchStatus.values()), 10000);
             for (EArchiveBatchEntity byStatus : batchesByStatus) {
                 List<EArchiveBatchUserMessage> batchMessageList = eArchiveBatchUserMessageDao.getBatchMessageList(byStatus.getEntityId(), 0, 1000);
                 for (EArchiveBatchUserMessage eArchiveBatchUserMessage : batchMessageList) {

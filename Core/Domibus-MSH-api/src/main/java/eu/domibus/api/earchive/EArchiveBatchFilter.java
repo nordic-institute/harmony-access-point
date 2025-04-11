@@ -19,15 +19,16 @@ public class EArchiveBatchFilter {
     Integer pageSize;
     List<EArchiveBatchStatus> statusList;
     Boolean includeReExportedBatches;
+    Boolean includeDeletedBatches;
 
     public EArchiveBatchFilter() {
     }
 
     public EArchiveBatchFilter(List<EArchiveRequestType> requestTypes, Date startDate, Date endDate, Integer pageStart, Integer pageSize) {
-        this(new ArrayList<>(), requestTypes, startDate, endDate, null, null, null, pageStart, pageSize);
+        this(new ArrayList<>(), requestTypes, startDate, endDate, null, null, null, pageStart, pageSize, false);
     }
 
-    public EArchiveBatchFilter(List<EArchiveBatchStatus> statusList, List<EArchiveRequestType> requestTypes, Date startDate, Date endDate, Long messageStartId, Long messageEndId, Boolean includeReExportedBatches, Integer pageStart, Integer pageSize) {
+    public EArchiveBatchFilter(List<EArchiveBatchStatus> statusList, List<EArchiveRequestType> requestTypes, Date startDate, Date endDate, Long messageStartId, Long messageEndId, Boolean includeReExportedBatches, Integer pageStart, Integer pageSize, Boolean includeDeletedBatches) {
         this.requestTypes = requestTypes;
         this.startDate = startDate;
         this.endDate = endDate;
@@ -37,14 +38,25 @@ public class EArchiveBatchFilter {
         this.pageSize = pageSize;
         this.statusList = statusList;
         this.includeReExportedBatches = includeReExportedBatches;
+        this.includeDeletedBatches = includeDeletedBatches;
     }
 
     public Boolean getIncludeReExportedBatches() {
         return includeReExportedBatches;
     }
 
-    public void setIncludeReExportedBatches(Boolean includeReExportedBatches) {
+    public EArchiveBatchFilter setIncludeReExportedBatches(Boolean includeReExportedBatches) {
         this.includeReExportedBatches = includeReExportedBatches;
+        return this;
+    }
+
+    public Boolean getIncludeDeletedBatches() {
+        return includeDeletedBatches;
+    }
+
+    public EArchiveBatchFilter setIncludeDeletedBatches(Boolean includeDeletedBatches) {
+        this.includeDeletedBatches = includeDeletedBatches;
+        return this;
     }
 
     public List<EArchiveRequestType> getRequestTypes() {
@@ -58,48 +70,54 @@ public class EArchiveBatchFilter {
         return startDate;
     }
 
-    public void setStartDate(Date startDate) {
+    public EArchiveBatchFilter setStartDate(Date startDate) {
         this.startDate = startDate;
+        return this;
     }
 
     public Date getEndDate() {
         return endDate;
     }
 
-    public void setEndDate(Date endDate) {
+    public EArchiveBatchFilter setEndDate(Date endDate) {
         this.endDate = endDate;
+        return this;
     }
 
     public Integer getPageStart() {
         return pageStart;
     }
 
-    public void setPageStart(Integer pageStart) {
+    public EArchiveBatchFilter setPageStart(Integer pageStart) {
         this.pageStart = pageStart;
+        return this;
     }
 
     public Integer getPageSize() {
         return pageSize;
     }
 
-    public void setPageSize(Integer pageSize) {
+    public EArchiveBatchFilter setPageSize(Integer pageSize) {
         this.pageSize = pageSize;
+        return this;
     }
 
     public Long getMessageStarId() {
         return messageStartId;
     }
 
-    public void setMessageStartId(Long messageStartDate) {
+    public EArchiveBatchFilter setMessageStartId(Long messageStartDate) {
         this.messageStartId = messageStartDate;
+        return this;
     }
 
     public Long getMessageEndId() {
         return messageEndId;
     }
 
-    public void setMessageEndId(Long messageEndDate) {
+    public EArchiveBatchFilter setMessageEndId(Long messageEndDate) {
         this.messageEndId = messageEndDate;
+        return this;
     }
 
     public List<EArchiveBatchStatus> getStatusList() {
@@ -121,6 +139,7 @@ public class EArchiveBatchFilter {
                 ", pageSize=" + pageSize +
                 ", statusList=" + statusList +
                 ", includeReExportedBatches=" + includeReExportedBatches +
+                ", includeDeletedBatches=" + includeDeletedBatches +
                 '}';
     }
 }
