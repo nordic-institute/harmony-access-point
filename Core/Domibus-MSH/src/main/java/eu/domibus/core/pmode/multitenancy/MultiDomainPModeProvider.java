@@ -84,9 +84,9 @@ public class MultiDomainPModeProvider extends PModeProvider {
 
     @Override
     public String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty, String service, String action,
-                              Role initiatorRole, Role responderRole, ProcessingType processingType, String mpc, SecurityProfile securityProfile)
+                              Role senderRole, Role receiverRole, ProcessingType processingType, String mpc, SecurityProfile securityProfile)
             throws EbMS3Exception {
-        return getCurrentPModeProvider().findLegName(mshRole, agreementRef, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpc, securityProfile);
+        return getCurrentPModeProvider().findLegName(mshRole, agreementRef, senderParty, receiverParty, service, action, senderRole, receiverRole, processingType, mpc, securityProfile);
     }
 
     @Override

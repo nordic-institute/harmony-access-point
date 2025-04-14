@@ -342,14 +342,6 @@ public abstract class PModeProvider {
             action = findActionName(userMessage.getActionValue());
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, action, userMessage.getActionValue());
 
-            // for PUSH: the sender initiates the exchange, and the receiver responds
-            // for PULL: the receiver initiates the exchange, and the sender responds
-            Role initiatorRole = processingType == ProcessingType.PUSH ? senderRole : receiverRole;
-            Role responderRole = processingType == ProcessingType.PUSH ? receiverRole : senderRole;
-            String initiatorParty = processingType == ProcessingType.PUSH ? senderParty : receiverParty;
-            String responderParty = processingType == ProcessingType.PUSH ? receiverParty : senderParty;
-            LOG.info("Found roles initiatorRole=[{}], responderRole=[{}]", initiatorRole, responderRole);
-
             mpcValue = userMessage.getMpcValue();
             if (processingType == ProcessingType.PULL) { // TODO: add tests for this change - refactor EDELIVERY-14841
                 if (isNotBlank(userMessage.getMpcValue())) {
@@ -359,7 +351,7 @@ public abstract class PModeProvider {
             }
             LOG.debug("UserMessage mpc [{}] ", mpcValue);
 
-            leg = findLegName(mshRole, agreementName, senderParty, receiverParty, service, action, initiatorRole, responderRole, processingType, mpcValue, securityProfile);
+            leg = findLegName(mshRole, agreementName, senderParty, receiverParty, service, action, senderRole, receiverRole, processingType, mpcValue, securityProfile);
 
             LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, service, action, mpcValue);
 
@@ -533,8 +525,8 @@ public abstract class PModeProvider {
 
     public abstract Mpc getMpcByName(final String mpcName) throws EbMS3Exception;
 
-    public abstract String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty, String service,
-                                       String action, Role initiatorRole, Role responderRole, ProcessingType processingType,
+    public abstract String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty,
+                                       String service, String action, Role senderRole, Role receiverRole, ProcessingType processingType,
                                        String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
 
     public abstract String findActionName(String actionValue) throws EbMS3Exception;
