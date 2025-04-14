@@ -89,7 +89,7 @@
         <sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/Core/Domibus-aggregator/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
 
         <!--Skip unit test execution if true but run integration tests-->
-        <skipUT>true</skipUT>
+        <skipUT>false</skipUT>
         <plugin.sonar-maven-plugin.version>5.0.0.4389</plugin.sonar-maven-plugin.version>
         <sonar.binaries>target/classes</sonar.binaries>
         <!--suppress UnresolvedMavenProperty -->
