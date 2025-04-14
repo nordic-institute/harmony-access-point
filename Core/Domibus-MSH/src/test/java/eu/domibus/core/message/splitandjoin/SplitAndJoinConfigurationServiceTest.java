@@ -18,13 +18,13 @@ public class SplitAndJoinConfigurationServiceTest {
     SplitAndJoinConfigurationService splitAndJoinConfigurationService;
 
     @Test
-    public void mayUseSplitAndJoin(@Injectable LegConfiguration legConfiguration, @Injectable Splitting splitting) {
+    public void useSplitAndJoin(@Injectable LegConfiguration legConfiguration, @Injectable Splitting splitting) {
         new Expectations() {{
             legConfiguration.getSplitting();
             result = splitting;
         }};
 
-        Assertions.assertTrue(splitAndJoinConfigurationService.mayUseSplitAndJoin(legConfiguration));
+        Assertions.assertTrue(splitAndJoinConfigurationService.useSplitAndJoin(legConfiguration));
     }
 
 }
