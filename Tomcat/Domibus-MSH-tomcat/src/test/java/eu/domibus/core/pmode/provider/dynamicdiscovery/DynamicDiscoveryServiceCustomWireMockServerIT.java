@@ -17,6 +17,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.Collections;
 import java.util.Objects;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 
@@ -65,7 +67,7 @@ class DynamicDiscoveryServiceCustomWireMockServerIT extends AbstractTomcatTestIT
             SMPDocumentIdentifier subresourceId = Mockito.mock(SMPDocumentIdentifier.class);
 
             Exception exception = Assertions.assertThrows(Exception.class,
-                    () -> dynamicDiscoveryClient.getService().discoverEndpoint(resourceId, subresourceId, "any", "any", "any"));
+                    () -> dynamicDiscoveryClient.getService().discoverEndpoint(resourceId, subresourceId, "any", "any", Collections.singletonList("any")));
             LOG.info("Exception: {}", exception.toString());
             // if 404 error was received then the SSL handshake was successful. This is what is important for this test
             Assertions.assertTrue(exception.getMessage().contains("not found - response 404"));
