@@ -252,20 +252,11 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             backendMessageValidator.validatePayloadProfile(userMessage, partInfos, legConfiguration);
             backendMessageValidator.validatePropertyProfile(userMessage, legConfiguration);
 
-            final boolean splitAndJoin = splitAndJoinConfigurationService.mayUseSplitAndJoin(legConfiguration);
-            userMessage.setSourceMessage(splitAndJoin);
-
-            final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
-
-            if (splitAndJoin && domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
-                LOG.error("SplitAndJoin feature needs payload storage on the file system");
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0002)
-                        .message("SplitAndJoin feature needs payload storage on the file system")
-                        .refToMessageId(userMessage.getMessageId())
-                        .mshRole(MSHRole.SENDING)
-                        .build();
+            final boolean splitAndJoin = splitAndJoinConfigurationService.useSplitAndJoin(legConfiguration);
+            if (splitAndJoin) {
+                validateSplitAndJoinSubmission(userMessage, processingType);
             }
+            userMessage.setSourceMessage(splitAndJoin);
 
             final Boolean testMessage = testMessageValidator.checkTestMessage(userMessage.getServiceValue(), userMessage.getActionValue());
             userMessage.setTestMessage(testMessage);
@@ -293,6 +284,30 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             errorLogService.createErrorLog(messageId, ErrorCode.EBMS_0004, ex.getMessage(), MSHRole.SENDING, null);
             logDiagnosticsData(submission);
             throw MessagingExceptionFactory.transform(ex, ErrorCode.EBMS_0004);
+        }
+    }
+
+    private void validateSplitAndJoinSubmission(UserMessage userMessage, eu.domibus.api.model.ProcessingType processingType) throws EbMS3Exception {
+        if (processingType == eu.domibus.api.model.ProcessingType.PULL) {
+            // TODO: remove this validation when implementing split&join for PULL messages - EDELIVERY-4092
+            LOG.error("SplitAndJoin feature does not work with PULL processing type");
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0002)
+                    .message("SplitAndJoin feature supports only PUSH processing type")
+                    .refToMessageId(userMessage.getMessageId())
+                    .mshRole(MSHRole.SENDING)
+                    .build();
+        }
+
+        final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
+        if (domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
+            LOG.error("SplitAndJoin feature needs payload storage on the file system");
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0002)
+                    .message("SplitAndJoin feature needs payload storage on the file system")
+                    .refToMessageId(userMessage.getMessageId())
+                    .mshRole(MSHRole.SENDING)
+                    .build();
         }
     }
 

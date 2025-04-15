@@ -79,8 +79,8 @@ public class CompressionService {
             return false;
         }
 
-        final boolean mayUseSplitAndJoin = splitAndJoinConfigurationService.mayUseSplitAndJoin(legConfigForMessage);
-        if (mayUseSplitAndJoin) {
+        final boolean splitAndJoin = splitAndJoinConfigurationService.useSplitAndJoin(legConfigForMessage);
+        if (splitAndJoin) {
             LOG.debug("SplitAndJoin compression is only applied for the multipart message");
             return false;
         }
