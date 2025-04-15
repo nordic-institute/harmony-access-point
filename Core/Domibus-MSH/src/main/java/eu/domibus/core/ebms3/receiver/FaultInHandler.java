@@ -17,7 +17,6 @@ import eu.domibus.core.cxf.CxfCurrentMessageService;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
-import eu.domibus.core.ebms3.receiver.leg.ServerInMessageLegConfigurationFactory;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.ws.handler.AbstractFaultHandler;
 import eu.domibus.core.error.ErrorLogService;
@@ -94,16 +93,13 @@ public class FaultInHandler extends AbstractFaultHandler {
     DomainContextProvider domainContextProvider;
 
     @Autowired
-    ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory;
+    private PModeProvider pModeProvider;
 
     @Autowired
     protected SoapService soapService;
 
     @Autowired
     protected SecurityProfileProvider securityProfileProvider;
-
-    @Autowired
-    private PModeProvider pModeProvider;
 
     @Override
     public Set<QName> getHeaders() {

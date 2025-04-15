@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.Collections;
 import java.util.Objects;
 
 /**
@@ -50,7 +52,7 @@ class DynamicDiscoveryServiceDefaultWireMockServerIT extends AbstractTomcatTestI
             SMPParticipantIdentifier resourceId = Mockito.mock(SMPParticipantIdentifier.class);
             SMPDocumentIdentifier subresourceId = Mockito.mock(SMPDocumentIdentifier.class);
             ConnectionException connectionException = Assertions.assertThrows(ConnectionException.class,
-                    () -> dynamicDiscoveryClient.getService().discoverEndpoint(resourceId, subresourceId, "any", "any", "any"));
+                    () -> dynamicDiscoveryClient.getService().discoverEndpoint(resourceId, subresourceId, "any", "any", Collections.singletonList("any")));
             LOG.info("Exception: {}", connectionException.toString());
             Assertions.assertTrue(connectionException.getMessage().contains("SunCertPathBuilderException: unable to find valid certification path to requested target"));
         } finally {
