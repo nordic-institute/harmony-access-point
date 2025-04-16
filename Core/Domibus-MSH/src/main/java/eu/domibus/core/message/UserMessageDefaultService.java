@@ -203,7 +203,7 @@ public class UserMessageDefaultService implements UserMessageService {
         if (receivedDateDelta.after(currentDate)) {
             throw new UserMessageException("You have to wait " + dateUtil.getDiffMinutesBetweenDates(receivedDateDelta, currentDate) + " minutes before resending the message [" + messageId + "]");
         }
-        if (userMessageLog.getNextAttempt() != null) {
+        if (userMessageLog.getNextAttempt() != null && MessageStatus.WAITING_FOR_RETRY != userMessageLog.getMessageStatus()) {
             ZonedDateTime nextAttempt = ZonedDateTime.ofInstant(userMessageLog.getNextAttempt().toInstant(), ZoneOffset.UTC);
             ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
             if (nextAttempt.isAfter(now)) {

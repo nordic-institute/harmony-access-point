@@ -97,7 +97,7 @@ public class MessageResourceTest {
         new Verifications() {{
             final String messageIdActual;
             final String messageIdActual1;
-            userMessageDefaultRestoreService.resendFailedOrSendEnqueuedMessage(messageIdActual = withCapture());
+            userMessageDefaultRestoreService.resendMessage(messageIdActual = withCapture());
             times = 1;
             Assertions.assertEquals(messageId, messageIdActual);
         }};

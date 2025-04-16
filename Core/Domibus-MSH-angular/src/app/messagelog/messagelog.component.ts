@@ -564,7 +564,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
 
   private isRowResendButtonEnabled(row): boolean {
     return !row.deleted
-      && (row.messageStatus === 'SEND_FAILURE' || this.isResendButtonEnabledForSendEnqueued(row))
+      && (row.messageStatus === 'SEND_FAILURE' || row.messageStatus === 'WAITING_FOR_RETRY' || this.isResendButtonEnabledForSendEnqueued(row))
       && !this.isSplitAndJoinMessage(row);
   }
 
