@@ -1,10 +1,8 @@
 package eu.domibus.plugin.fs.configuration;
 
 import eu.domibus.common.MessageStatus;
-import eu.domibus.ext.services.DomibusConfigurationExtService;
+import eu.domibus.ext.services.DomainTaskExtExecutor;
 import eu.domibus.ext.services.DomibusPropertyExtService;
-import eu.domibus.ext.services.DomibusTaskExtExecutor;
-import eu.domibus.ext.services.FileUtilExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.environment.DomibusEnvironmentUtil;

@@ -242,7 +242,7 @@ public class FSSendMessagesServiceTest {
 
         new Verifications() {{
             fsAuthenticationService.authenticateForDomain(anyString);
-            
+
             instance.enqueueProcessableFile((FileObject) any);
             maxTimes = 0;
         }};
