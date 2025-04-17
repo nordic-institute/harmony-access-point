@@ -135,13 +135,13 @@ public interface PullMessageService {
     Integer getPullRequestNumberForMpc(String mpcName);
 
     /**
-     * Retrieve the unique raw message of UserMessage. Enforce that it is unique.
+     * Retrieve the unique raw message of UserMessage.
+     * Unicity is enforced by the database design (the raw user message envelope table shares a primary key with the user message table).
      *
-     * @param messageId the id of the message.
-     * @param role
-     * @return the raw soap envelop.
+     * @param messageEntityId the entityId of the message.
+     * @return the raw soap envelope.
      */
-    RawEnvelopeDto findPulledMessageRawXmlByMessageId(String messageId, MSHRole role);
+    RawEnvelopeDto findPulledMessageRawXmlByMessageEntityId(final Long messageEntityId);
 
     /**
      * Add the processes to the {@link PullFrequencyHelper} (Domain dependant)
