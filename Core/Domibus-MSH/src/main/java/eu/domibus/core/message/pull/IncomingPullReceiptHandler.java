@@ -118,7 +118,7 @@ public class IncomingPullReceiptHandler {
                     .refToMessageId(messageId)
                     .build());
         }
-         ResponseResult responseResult = null;
+        ResponseResult responseResult = null;
         Throwable throwable = null;
         try {
             MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
@@ -168,7 +168,11 @@ public class IncomingPullReceiptHandler {
     protected SOAPMessage getSoapMessage(String messageId, LegConfiguration legConfiguration, UserMessage userMessage) throws EbMS3Exception {
         SOAPMessage soapMessage;
         if (pullReceiptMatcher.matchReliableReceipt(legConfiguration.getReliability()) && legConfiguration.getReliability().isNonRepudiation()) {
-            RawEnvelopeDto rawEnvelopeDto = pullMessageService.findPulledMessageRawXmlByMessageId(messageId, userMessage.getMshRole().getRole());
+            RawEnvelopeDto rawEnvelopeDto = pullMessageService.findPulledMessageRawXmlByMessageEntityId(userMessage.getEntityId());
+            if (rawEnvelopeDto == null) {
+                LOG.warn("User message raw envelope not found for [{}] message with id [{}] and message entity id [{}]", userMessage.getMshRole().getRole(), messageId, userMessage.getEntityId());
+                throw new ReliabilityException(DomibusCoreErrorCode.DOM_004, "There should always be a raw message for " + messageId);
+            }
             try {
                 final String rawXml = rawEnvelopeDto.getRawXmlMessage();
                 soapMessage = soapUtil.createSOAPMessage(rawXml);
