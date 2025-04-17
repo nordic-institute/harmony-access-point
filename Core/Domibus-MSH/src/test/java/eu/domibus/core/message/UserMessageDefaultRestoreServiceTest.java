@@ -290,7 +290,7 @@ public class UserMessageDefaultRestoreServiceTest {
 
         new FullVerifications(userMessageDefaultService) {{
             String messageIdActual;
-            userMessageDefaultService.sendEnqueuedMessage(messageIdActual = withCapture()); //method tested in UserMessageDefaultServiceTest.test_sendEnqueued
+            userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageIdActual = withCapture()); //method tested in UserMessageDefaultServiceTest.test_sendEnqueued
             Assertions.assertEquals(messageId, messageIdActual);
 
             auditService.addMessageResentAudit(messageIdActual = withCapture());

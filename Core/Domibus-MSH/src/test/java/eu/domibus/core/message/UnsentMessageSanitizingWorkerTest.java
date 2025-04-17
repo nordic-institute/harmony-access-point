@@ -88,14 +88,14 @@ public class UnsentMessageSanitizingWorkerTest {
             userMessageLogDao.findUnsentMessageIds(delayedDate, maxEntityId);
             result = unsentMessageIds;
 
-            userMessageService.sendEnqueuedMessage("7b2736d0-69f8-48de-ac7a-d4bd76ac78c1");
+            userMessageService.sendEnqueuedOrWaitingMessage("7b2736d0-69f8-48de-ac7a-d4bd76ac78c1");
             result = new UserMessageException("TEST");
         }};
 
         unsentMessageSanitizingWorker.sanitize();
 
         new FullVerifications() {{
-            userMessageService.sendEnqueuedMessage("7b2736d0-69f8-48de-ac7a-d4bd76ac78c2");
+            userMessageService.sendEnqueuedOrWaitingMessage("7b2736d0-69f8-48de-ac7a-d4bd76ac78c2");
         }};
     }
 
@@ -117,7 +117,7 @@ public class UnsentMessageSanitizingWorkerTest {
             times = 0;
             userMessageLogDao.findUnsentMessageIds((Date) any, anyLong);
             times = 0;
-            userMessageService.sendEnqueuedMessage(anyString);
+            userMessageService.sendEnqueuedOrWaitingMessage(anyString);
             times = 0;
         }};
     }

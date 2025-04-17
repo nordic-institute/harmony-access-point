@@ -174,10 +174,10 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         if (userMessageLog == null) {
             throw new MessageNotFoundException(messageId);
         }
-        if (MessageStatus.SEND_ENQUEUED == userMessageLog.getMessageStatus() || MessageStatus.WAITING_FOR_RETRY == userMessageLog.getMessageStatus()) {
-            userMessageService.sendEnqueuedMessage(messageId);
-        } else {
-            restoreFailedMessage(messageId);
+        switch (userMessageLog.getMessageStatus()) {
+            case WAITING_FOR_RETRY: userMessageService.sendWaitingMessage(userMessageLog); break;
+            case SEND_ENQUEUED: userMessageService.sendEnqueuedMessage(userMessageLog); break;
+            default: restoreFailedMessage(messageId);
         }
 
         auditService.addMessageResentAudit(messageId);

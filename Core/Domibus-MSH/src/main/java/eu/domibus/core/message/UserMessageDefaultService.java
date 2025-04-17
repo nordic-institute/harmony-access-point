@@ -184,28 +184,82 @@ public class UserMessageDefaultService implements UserMessageService {
 
     @Transactional
     @Override
-    public void sendEnqueuedMessage(String messageId) {
-        LOG.info("Sending enqueued message [{}]", messageId);
+    public void sendEnqueuedOrWaitingMessage(String messageId) {
+        LOG.info("Sending message [{}]", messageId);
 
         final UserMessageLog userMessageLog = userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
         if (userMessageLog == null) {
             throw new MessageNotFoundException(messageId, MSHRole.SENDING);
         }
-        if (!EnumSet.of(MessageStatus.SEND_ENQUEUED, MessageStatus.WAITING_FOR_RETRY).contains(userMessageLog.getMessageStatus())) {
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] status is not ["
-                    + MessageStatus.SEND_ENQUEUED + "] nor [" + MessageStatus.WAITING_FOR_RETRY + "]");
+        switch (userMessageLog.getMessageStatus()) {
+            case WAITING_FOR_RETRY: sendWaitingMessage(userMessageLog); break;
+            case SEND_ENQUEUED: sendEnqueuedMessage(userMessageLog); break;
+            default:
+                throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] status is not ["
+                        + MessageStatus.SEND_ENQUEUED + "] nor [" + MessageStatus.WAITING_FOR_RETRY + "]");
         }
+    }
 
+    private void validateWaitingTimeBeforeResend(UserMessageLog userMessageLog) {
         int resendButtonReceivedMinutes = domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES);
         Date receivedDateDelta = DateUtils.addMinutes(userMessageLog.getReceived(), resendButtonReceivedMinutes);
         Date currentDate = new Date();
         if (receivedDateDelta.after(currentDate)) {
-            throw new UserMessageException("You have to wait " + dateUtil.getDiffMinutesBetweenDates(receivedDateDelta, currentDate) + " minutes before resending the message [" + messageId + "]");
+            throw new UserMessageException("You have to wait " + dateUtil.getDiffMinutesBetweenDates(receivedDateDelta, currentDate)
+                    + " minutes before resending the message [" + userMessageLog.getUserMessage().getMessageId() + "]");
         }
-        if (messageIsSendEnqueuedAndIsScheduled(userMessageLog)) {
+    }
+
+    @Transactional
+    @Override
+    public void sendEnqueuedMessage(String messageId) {
+        final UserMessageLog userMessageLog = userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
+        if (userMessageLog == null) {
+            throw new MessageNotFoundException(messageId, MSHRole.SENDING);
+        }
+        sendEnqueuedMessage(userMessageLog);
+    }
+
+    @Transactional
+    @Override
+    public void sendEnqueuedMessage(UserMessageLog userMessageLog) {
+        LOG.info("Sending SEND_ENQUEUED message [{}]", userMessageLog);
+        String messageId = userMessageLog.getUserMessage().getMessageId();
+        if (MessageStatus.SEND_ENQUEUED != userMessageLog.getMessageStatus()) {
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] status is not ["
+                    + MessageStatus.SEND_ENQUEUED + "]");
+        }
+        validateWaitingTimeBeforeResend(userMessageLog);
+        if (messageIsAlreadyScheduled(userMessageLog)) {
             throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] was already scheduled");
         }
+        resendMessage(userMessageLog);
+    }
 
+    @Transactional
+    @Override
+    public void sendWaitingMessage(String messageId) {
+        final UserMessageLog userMessageLog = userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
+        if (userMessageLog == null) {
+            throw new MessageNotFoundException(messageId, MSHRole.SENDING);
+        }
+        sendWaitingMessage(userMessageLog);
+    }
+
+    @Transactional
+    @Override
+    public void sendWaitingMessage(UserMessageLog userMessageLog) {
+        LOG.info("Sending WAITING_FOR_RETRY message [{}]", userMessageLog);
+        String messageId = userMessageLog.getUserMessage().getMessageId();
+        if (MessageStatus.WAITING_FOR_RETRY != userMessageLog.getMessageStatus()) {
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] status is not ["
+                    + MessageStatus.WAITING_FOR_RETRY + "]");
+        }
+        validateWaitingTimeBeforeResend(userMessageLog);
+        resendMessage(userMessageLog);
+    }
+
+    private void resendMessage(UserMessageLog userMessageLog) {
         final UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
 
         reprogrammableService.setRescheduleInfo(userMessageLog, new Date());
@@ -213,8 +267,8 @@ public class UserMessageDefaultService implements UserMessageService {
         scheduleSending(userMessage, userMessageLog);
     }
 
-    private boolean messageIsSendEnqueuedAndIsScheduled(UserMessageLog userMessageLog) {
-        if (userMessageLog.getNextAttempt() != null && MessageStatus.SEND_ENQUEUED == userMessageLog.getMessageStatus()) {
+    private boolean messageIsAlreadyScheduled(UserMessageLog userMessageLog) {
+        if (userMessageLog.getNextAttempt() != null) {
             ZonedDateTime nextAttempt = ZonedDateTime.ofInstant(userMessageLog.getNextAttempt().toInstant(), ZoneOffset.UTC);
             ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
             return nextAttempt.isAfter(now);
