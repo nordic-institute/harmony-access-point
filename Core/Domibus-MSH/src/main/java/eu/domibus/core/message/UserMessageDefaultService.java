@@ -16,7 +16,6 @@ import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.core.audit.AuditService;
-import eu.domibus.core.audit.envers.ModificationType;
 import eu.domibus.core.converter.MessageCoreMapper;
 import eu.domibus.core.jms.DispatchMessageCreator;
 import eu.domibus.core.message.converter.MessageConverterService;
@@ -203,12 +202,8 @@ public class UserMessageDefaultService implements UserMessageService {
         if (receivedDateDelta.after(currentDate)) {
             throw new UserMessageException("You have to wait " + dateUtil.getDiffMinutesBetweenDates(receivedDateDelta, currentDate) + " minutes before resending the message [" + messageId + "]");
         }
-        if (userMessageLog.getNextAttempt() != null && MessageStatus.WAITING_FOR_RETRY != userMessageLog.getMessageStatus()) {
-            ZonedDateTime nextAttempt = ZonedDateTime.ofInstant(userMessageLog.getNextAttempt().toInstant(), ZoneOffset.UTC);
-            ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
-            if (nextAttempt.isAfter(now)) {
-                throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] was already scheduled");
-            }
+        if (messageIsSendEnqueuedAndIsScheduled(userMessageLog)) {
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] was already scheduled");
         }
 
         final UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
@@ -216,6 +211,15 @@ public class UserMessageDefaultService implements UserMessageService {
         reprogrammableService.setRescheduleInfo(userMessageLog, new Date());
         userMessageLogService.update(userMessageLog);
         scheduleSending(userMessage, userMessageLog);
+    }
+
+    private boolean messageIsSendEnqueuedAndIsScheduled(UserMessageLog userMessageLog) {
+        if (userMessageLog.getNextAttempt() != null && MessageStatus.SEND_ENQUEUED == userMessageLog.getMessageStatus()) {
+            ZonedDateTime nextAttempt = ZonedDateTime.ofInstant(userMessageLog.getNextAttempt().toInstant(), ZoneOffset.UTC);
+            ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
+            return nextAttempt.isAfter(now);
+        }
+        return false;
     }
 
     protected Integer getUserMessagePriority(UserMessage userMessage) {
