@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ContextConfiguration(classes = {
         OpenApiConfig.class,
 })
-public class OpenApiGeneratorIT {
+public class OpenApiGeneratorTest {
     public static String sourcePath = "./target/generated-sources";
     private MockMvc mockMvc;
     @Autowired
