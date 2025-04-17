@@ -169,7 +169,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     @Transactional
     @Override
-    public void resendMessage(String messageId) {
+    public void resendEnqueuedFailedOrWaitingMessage(String messageId) {
         final UserMessageLog userMessageLog = userMessageLogDefaultService.findByMessageId(messageId, MSHRole.SENDING);
         if (userMessageLog == null) {
             throw new MessageNotFoundException(messageId);

@@ -73,7 +73,7 @@ public class MessageResource {
 
     @RequestMapping(path = "/internal/admin/message/restore", method = RequestMethod.PUT)
     public void resend(@RequestParam(value = "messageId", required = true) String messageId) {
-        restoreService.resendMessage(messageId);
+        restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
     }
 
     @PutMapping("/internal/admin/message/failed/restore/selected")

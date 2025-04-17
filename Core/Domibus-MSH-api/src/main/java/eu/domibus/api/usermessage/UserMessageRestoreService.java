@@ -17,7 +17,7 @@ public interface UserMessageRestoreService {
      *
      * @param messageId message Id of the message
      */
-    void resendMessage(final String messageId);
+    void resendEnqueuedFailedOrWaitingMessage(final String messageId);
 
     /**
      * @param failedStartDate date and time (in ID PK format) from which to restore failed messages

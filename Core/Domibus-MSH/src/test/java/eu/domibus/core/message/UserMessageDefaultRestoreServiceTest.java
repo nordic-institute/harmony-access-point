@@ -263,7 +263,7 @@ public class UserMessageDefaultRestoreServiceTest {
 
         try {
             //tested method
-            restoreService.resendMessage(messageId);
+            restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
             Assertions.fail("Exception expected");
         } catch (Exception e) {
             Assertions.assertEquals(MessageNotFoundException.class, e.getClass());
@@ -286,7 +286,7 @@ public class UserMessageDefaultRestoreServiceTest {
         }};
 
         //tested method
-        restoreService.resendMessage(messageId);
+        restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
 
         new FullVerifications(userMessageDefaultService) {{
             String messageIdActual;
