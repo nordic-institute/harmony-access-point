@@ -21,7 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * At the moment, springdoc enables the generation of the open API document only at runtime. Therefore springdoc
  * maven plugin works only with spring-boot to start the application. The MockMvc is used to reduce complexity while
  * starting the REST API endpoints for the springdoc to generate OpenAPI.
- * (The swagger maven plugin does not support spring mvc annotations and it can not be used)
+ * (The swagger maven plugin does not support spring mvc annotations and it can not be used).
+ * Keep this as a unit test in order for maven-enforcer-plugin:enforce to be executed after this class has run and find the required openanpi.json.
  *
  * @author Joze Rihtarsic
  * @since 5.0
