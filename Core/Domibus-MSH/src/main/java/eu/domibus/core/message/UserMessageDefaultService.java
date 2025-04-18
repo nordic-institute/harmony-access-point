@@ -67,7 +67,6 @@ import static org.apache.commons.lang3.StringUtils.isNotBlank;
 public class UserMessageDefaultService implements UserMessageService {
 
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageDefaultService.class);
-    static final String MESSAGE = "Message [";
     public static final int BATCH_SIZE = 100;
     static final String PAYLOAD_NAME = "PayloadName";
     static final String MIME_TYPE = "MimeType";
@@ -195,9 +194,9 @@ public class UserMessageDefaultService implements UserMessageService {
             case WAITING_FOR_RETRY: sendWaitingMessage(userMessageLog); break;
             case SEND_ENQUEUED: sendEnqueuedMessage(userMessageLog); break;
             default:
-                LOG.error("{}{}] has status [{}]. Only [{}] and [{}] statuses allow unscheduled sending",
-                        MESSAGE, messageId, userMessageLog.getMessageStatus(), MessageStatus.SEND_ENQUEUED, MessageStatus.WAITING_FOR_RETRY);
-                throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] status is not ["
+                LOG.error("Message [{}] has status [{}]. Only [{}] and [{}] statuses allow unscheduled sending",
+                        messageId, userMessageLog.getMessageStatus(), MessageStatus.SEND_ENQUEUED, MessageStatus.WAITING_FOR_RETRY);
+                throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Message [" + messageId + "] status is not ["
                         + MessageStatus.SEND_ENQUEUED + "] nor [" + MessageStatus.WAITING_FOR_RETRY + "]");
         }
     }
@@ -229,12 +228,12 @@ public class UserMessageDefaultService implements UserMessageService {
         LOG.info("Sending SEND_ENQUEUED message [{}]", userMessageLog);
         String messageId = userMessageLog.getUserMessage().getMessageId();
         if (MessageStatus.SEND_ENQUEUED != userMessageLog.getMessageStatus()) {
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] status is not ["
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Message [" + messageId + "] status is not ["
                     + MessageStatus.SEND_ENQUEUED + "]");
         }
         validateWaitingTimeBeforeResend(userMessageLog);
         if (messageIsAlreadyScheduled(userMessageLog)) {
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] was already scheduled");
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Message [" + messageId + "] was already scheduled");
         }
         resendMessage(userMessageLog);
     }
@@ -256,7 +255,7 @@ public class UserMessageDefaultService implements UserMessageService {
         LOG.info("Sending WAITING_FOR_RETRY message [{}]", userMessageLog);
         String messageId = userMessageLog.getUserMessage().getMessageId();
         if (MessageStatus.WAITING_FOR_RETRY != userMessageLog.getMessageStatus()) {
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] status is not ["
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Message [" + messageId + "] status is not ["
                     + MessageStatus.WAITING_FOR_RETRY + "]");
         }
         validateWaitingTimeBeforeResend(userMessageLog);
@@ -492,7 +491,7 @@ public class UserMessageDefaultService implements UserMessageService {
         UserMessageLog userMessageLog = getNonDeletedUserMessageLog(messageId, mshRole);
 
         if (MessageStatus.getNotFinalStates().contains(userMessageLog.getMessageStatus())) {
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_009, MESSAGE + messageId + "] is not in final state [" + userMessageLog.getMessageStatus().name() + "]");
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_009, "Message [" + messageId + "] is not in final state [" + userMessageLog.getMessageStatus().name() + "]");
         }
 
         return userMessageLog;
@@ -504,7 +503,7 @@ public class UserMessageDefaultService implements UserMessageService {
             throw new MessageNotFoundException(messageId, MSHRole.SENDING);
         }
         if (MessageStatus.SEND_FAILURE != userMessageLog.getMessageStatus()) {
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] status is not [" + MessageStatus.SEND_FAILURE + "]");
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Message [" + messageId + "] status is not [" + MessageStatus.SEND_FAILURE + "]");
         }
         return userMessageLog;
     }
@@ -517,7 +516,7 @@ public class UserMessageDefaultService implements UserMessageService {
         }
 
         if (MessageStatus.getSuccessfulStates().contains(userMessageLog.getMessageStatus())) {
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_009, MESSAGE + messageId + "] is in final state [" + userMessageLog.getMessageStatus().name() + "]");
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_009, "Message [" + messageId + "] is in final state [" + userMessageLog.getMessageStatus().name() + "]");
         }
 
         return userMessageLog;
@@ -530,7 +529,7 @@ public class UserMessageDefaultService implements UserMessageService {
         }
 
         if (userMessageLog.getDeleted() != null) {
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_009, MESSAGE + messageId + "] in state [" + userMessageLog.getMessageStatus().name() + "] is already deleted. Delete time: [" + userMessageLog.getDeleted() + "]", null);
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_009, "Message [" + messageId + "] in state [" + userMessageLog.getMessageStatus().name() + "] is already deleted. Delete time: [" + userMessageLog.getDeleted() + "]", null);
         }
 
         return userMessageLog;
