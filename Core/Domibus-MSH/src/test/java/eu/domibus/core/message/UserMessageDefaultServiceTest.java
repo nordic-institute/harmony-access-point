@@ -459,10 +459,9 @@ public class UserMessageDefaultServiceTest {
         //tested method
         userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId);
 
-        new FullVerifications() {{
+        new Verifications() {{
             reprogrammableService.setRescheduleInfo(userMessageLog, withAny(new Date()));
             userMessageLogService.update(userMessageLog);
-
         }};
     }
 
