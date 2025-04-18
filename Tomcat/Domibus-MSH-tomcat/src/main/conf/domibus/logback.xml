@@ -187,7 +187,6 @@
         <appender-ref ref="file"/>
     </logger>
 
-
     <root level="WARN">
         <appender-ref ref="file"/>
         <!--        REPLACE appender-ref "file" with "DEFAULT-ASYNC-FILE" for async logging-->
