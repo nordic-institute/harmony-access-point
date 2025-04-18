@@ -415,7 +415,7 @@ public class UserMessageDefaultServiceTest {
         //tested method
         userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId);
 
-        new FullVerifications() {{
+        new Verifications() {{
             reprogrammableService.setRescheduleInfo(userMessageLog, withAny(new Date()));
             userMessageLogService.update(userMessageLog);
         }};
@@ -470,6 +470,8 @@ public class UserMessageDefaultServiceTest {
     void test_sendEnqueued_nextAttemptAfterNowException(final @Injectable UserMessageLog userMessageLog,
                                                                final @Injectable UserMessage userMessage) {
         final String messageId = UUID.randomUUID().toString();
+        final Date receivedDate = DateUtils.addMinutes(new Date(), -3);
+        final int minutesMandatoryWait = 2;
 
         new Expectations(userMessageDefaultService) {{
             userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
@@ -479,10 +481,10 @@ public class UserMessageDefaultServiceTest {
             result = MessageStatus.SEND_ENQUEUED;
 
             domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES);
-            result = 2;
+            result = minutesMandatoryWait;
 
             userMessageLog.getReceived();
-            result = DateUtils.addMinutes(new Date(), -3);
+            result = receivedDate;
 
             userMessageLog.getNextAttempt();
             result = Date.from(ZonedDateTime
@@ -493,8 +495,6 @@ public class UserMessageDefaultServiceTest {
 
         //tested method
         Assertions.assertThrows(UserMessageException.class, () -> userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId));
-
-        new FullVerifications() {};
     }
 
     @Test

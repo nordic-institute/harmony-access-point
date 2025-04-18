@@ -289,12 +289,13 @@ public class UserMessageDefaultRestoreServiceTest {
         restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
 
         new FullVerifications(userMessageDefaultService) {{
-            String messageIdActual;
-            userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageIdActual = withCapture()); //method tested in UserMessageDefaultServiceTest.test_sendEnqueued
-            Assertions.assertEquals(messageId, messageIdActual);
+            UserMessageLog actualMessageLog;
+            userMessageDefaultService.sendEnqueuedMessage(actualMessageLog = withCapture()); //method tested in UserMessageDefaultServiceTest.test_sendEnqueued
+            Assertions.assertSame(userMessageLog, actualMessageLog);
 
-            auditService.addMessageResentAudit(messageIdActual = withCapture());
-            Assertions.assertEquals(messageId, messageIdActual);
+            String actualMessageId;
+            auditService.addMessageResentAudit(actualMessageId = withCapture());
+            Assertions.assertEquals(messageId, actualMessageId);
         }};
     }
 
