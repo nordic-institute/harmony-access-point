@@ -195,6 +195,8 @@ public class UserMessageDefaultService implements UserMessageService {
             case WAITING_FOR_RETRY: sendWaitingMessage(userMessageLog); break;
             case SEND_ENQUEUED: sendEnqueuedMessage(userMessageLog); break;
             default:
+                LOG.error("{}{}] has status [{}]. Only [{}] and [{}] statuses allow unscheduled sending",
+                        MESSAGE, messageId, userMessageLog.getMessageStatus(), MessageStatus.SEND_ENQUEUED, MessageStatus.WAITING_FOR_RETRY);
                 throw new UserMessageException(DomibusCoreErrorCode.DOM_001, MESSAGE + messageId + "] status is not ["
                         + MessageStatus.SEND_ENQUEUED + "] nor [" + MessageStatus.WAITING_FOR_RETRY + "]");
         }
@@ -213,6 +215,7 @@ public class UserMessageDefaultService implements UserMessageService {
     @Transactional
     @Override
     public void sendEnqueuedMessage(String messageId) {
+        LOG.info("Sending SEND_ENQUEUED message with message id [{}]", messageId);
         final UserMessageLog userMessageLog = userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
         if (userMessageLog == null) {
             throw new MessageNotFoundException(messageId, MSHRole.SENDING);
@@ -239,6 +242,7 @@ public class UserMessageDefaultService implements UserMessageService {
     @Transactional
     @Override
     public void sendWaitingMessage(String messageId) {
+        LOG.info("Sending WAITING_FOR_RETRY message with message id [{}]", messageId);
         final UserMessageLog userMessageLog = userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
         if (userMessageLog == null) {
             throw new MessageNotFoundException(messageId, MSHRole.SENDING);
