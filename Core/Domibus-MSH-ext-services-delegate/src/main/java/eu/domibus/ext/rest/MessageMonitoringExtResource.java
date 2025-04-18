@@ -82,6 +82,13 @@ public class MessageMonitoringExtResource {
        messageMonitorExtService.restoreFailedMessage(messageId);
     }
 
+    @Operation(summary = "Send WAITING_FOR_RETRY message", description = "Send a message which has a WAITING_FOR_RETRY status",
+            security = @SecurityRequirement(name = "DomibusBasicAuth"))
+    @PutMapping(path = "/waiting/{messageId:.+}/send")
+    public void sendWaitingMessage(@ValidMessageId @PathVariable(value = "messageId") String messageId) {
+        messageMonitorExtService.sendWaitingMessage(messageId);
+    }
+
     @Operation(summary = "Send enqueued message", description = "Send a message which has a SEND_ENQUEUED status",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @PutMapping(path = "/enqueued/{messageId:.+}/send")

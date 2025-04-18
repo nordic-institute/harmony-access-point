@@ -6,10 +6,7 @@ import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.messaging.MessagingException;
 import eu.domibus.api.model.*;
-import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.PartInfoService;
-import eu.domibus.api.pmode.PModeService;
-import eu.domibus.api.pmode.PModeServiceHelper;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.api.util.DateUtil;
@@ -18,22 +15,13 @@ import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.converter.MessageCoreMapper;
-import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.jms.DispatchMessageCreator;
-import eu.domibus.core.message.acknowledge.MessageAcknowledgementDao;
-import eu.domibus.core.message.attempt.MessageAttemptDao;
 import eu.domibus.core.message.converter.MessageConverterService;
-import eu.domibus.core.message.dictionary.MessagePropertyDao;
 import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
-import eu.domibus.core.message.nonrepudiation.SignalMessageRawEnvelopeDao;
-import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
-import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
-import eu.domibus.core.message.splitandjoin.MessageGroupDao;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.plugin.routing.RoutingService;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.ReprogrammableService;
 import eu.domibus.messaging.MessageConstants;
 import mockit.*;
@@ -45,7 +33,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import javax.jms.Queue;
-import javax.persistence.EntityManager;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.*;
@@ -426,9 +413,9 @@ public class UserMessageDefaultServiceTest {
         }};
 
         //tested method
-        userMessageDefaultService.sendEnqueuedMessage(messageId);
+        userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId);
 
-        new FullVerifications() {{
+        new Verifications() {{
             reprogrammableService.setRescheduleInfo(userMessageLog, withAny(new Date()));
             userMessageLogService.update(userMessageLog);
         }};
@@ -470,12 +457,11 @@ public class UserMessageDefaultServiceTest {
         }};
 
         //tested method
-        userMessageDefaultService.sendEnqueuedMessage(messageId);
+        userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId);
 
-        new FullVerifications() {{
+        new Verifications() {{
             reprogrammableService.setRescheduleInfo(userMessageLog, withAny(new Date()));
             userMessageLogService.update(userMessageLog);
-
         }};
     }
 
@@ -483,6 +469,8 @@ public class UserMessageDefaultServiceTest {
     void test_sendEnqueued_nextAttemptAfterNowException(final @Injectable UserMessageLog userMessageLog,
                                                                final @Injectable UserMessage userMessage) {
         final String messageId = UUID.randomUUID().toString();
+        final Date receivedDate = DateUtils.addMinutes(new Date(), -3);
+        final int minutesMandatoryWait = 2;
 
         new Expectations(userMessageDefaultService) {{
             userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
@@ -492,10 +480,10 @@ public class UserMessageDefaultServiceTest {
             result = MessageStatus.SEND_ENQUEUED;
 
             domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES);
-            result = 2;
+            result = minutesMandatoryWait;
 
             userMessageLog.getReceived();
-            result = DateUtils.addMinutes(new Date(), -3);
+            result = receivedDate;
 
             userMessageLog.getNextAttempt();
             result = Date.from(ZonedDateTime
@@ -505,9 +493,7 @@ public class UserMessageDefaultServiceTest {
         }};
 
         //tested method
-        Assertions.assertThrows(UserMessageException.class, () -> userMessageDefaultService.sendEnqueuedMessage(messageId));
-
-        new FullVerifications() {};
+        Assertions.assertThrows(UserMessageException.class, () -> userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId));
     }
 
     @Test

@@ -169,15 +169,16 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     @Transactional
     @Override
-    public void resendFailedOrSendEnqueuedMessage(String messageId) {
+    public void resendEnqueuedFailedOrWaitingMessage(String messageId) {
+        LOG.info("Sending message with message id [{}]", messageId);
         final UserMessageLog userMessageLog = userMessageLogDefaultService.findByMessageId(messageId, MSHRole.SENDING);
         if (userMessageLog == null) {
             throw new MessageNotFoundException(messageId);
         }
-        if (MessageStatus.SEND_ENQUEUED == userMessageLog.getMessageStatus()) {
-            userMessageService.sendEnqueuedMessage(messageId);
-        } else {
-            restoreFailedMessage(messageId);
+        switch (userMessageLog.getMessageStatus()) {
+            case WAITING_FOR_RETRY: userMessageService.sendWaitingMessage(userMessageLog); break;
+            case SEND_ENQUEUED: userMessageService.sendEnqueuedMessage(userMessageLog); break;
+            default: restoreFailedMessage(messageId);
         }
 
         auditService.addMessageResentAudit(messageId);

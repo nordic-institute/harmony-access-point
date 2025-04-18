@@ -117,7 +117,7 @@ public class UnsentMessageSanitizingWorkerTest {
             times = 0;
             userMessageLogDao.findUnsentMessageIds((Date) any, anyLong);
             times = 0;
-            userMessageService.sendEnqueuedMessage(anyString);
+            userMessageService.sendEnqueuedOrWaitingMessage(anyString);
             times = 0;
         }};
     }

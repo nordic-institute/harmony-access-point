@@ -263,7 +263,7 @@ public class UserMessageDefaultRestoreServiceTest {
 
         try {
             //tested method
-            restoreService.resendFailedOrSendEnqueuedMessage(messageId);
+            restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
             Assertions.fail("Exception expected");
         } catch (Exception e) {
             Assertions.assertEquals(MessageNotFoundException.class, e.getClass());
@@ -286,15 +286,16 @@ public class UserMessageDefaultRestoreServiceTest {
         }};
 
         //tested method
-        restoreService.resendFailedOrSendEnqueuedMessage(messageId);
+        restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
 
         new FullVerifications(userMessageDefaultService) {{
-            String messageIdActual;
-            userMessageDefaultService.sendEnqueuedMessage(messageIdActual = withCapture()); //method tested in UserMessageDefaultServiceTest.test_sendEnqueued
-            Assertions.assertEquals(messageId, messageIdActual);
+            UserMessageLog actualMessageLog;
+            userMessageDefaultService.sendEnqueuedMessage(actualMessageLog = withCapture()); //method tested in UserMessageDefaultServiceTest.test_sendEnqueued
+            Assertions.assertSame(userMessageLog, actualMessageLog);
 
-            auditService.addMessageResentAudit(messageIdActual = withCapture());
-            Assertions.assertEquals(messageId, messageIdActual);
+            String actualMessageId;
+            auditService.addMessageResentAudit(actualMessageId = withCapture());
+            Assertions.assertEquals(messageId, actualMessageId);
         }};
     }
 

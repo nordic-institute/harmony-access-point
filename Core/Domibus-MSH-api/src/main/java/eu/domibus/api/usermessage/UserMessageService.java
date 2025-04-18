@@ -3,6 +3,7 @@ package eu.domibus.api.usermessage;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.messaging.MessagingException;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.usermessage.domain.UserMessage;
 
 import java.io.IOException;
@@ -58,7 +59,7 @@ public interface UserMessageService {
 
     Long getFailedMessageElapsedTime(String messageId);
 
-    void sendEnqueuedMessage(String messageId);
+    void sendEnqueuedOrWaitingMessage(String messageId);
 
     void deleteFailedMessage(String messageId);
 
@@ -87,6 +88,14 @@ public interface UserMessageService {
      * @param role
      */
     void scheduleSetUserMessageFragmentAsFailed(String messageId, MSHRole role);
+
+    void sendEnqueuedMessage(String messageId);
+
+    void sendEnqueuedMessage(UserMessageLog userMessageLog);
+
+    void sendWaitingMessage(String messageId);
+
+    void sendWaitingMessage(UserMessageLog userMessageLog);
 
     /**
      * Schedules the sending of the SourceMessage

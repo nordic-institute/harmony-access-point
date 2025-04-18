@@ -93,6 +93,16 @@ public interface MessageMonitorExtService {
     void sendEnqueuedMessage(String messageId) throws AuthenticationExtException, MessageMonitorExtException;
 
     /**
+     * Operation to send a message which has a WAITING_FOR_RETRY status in the access point.
+     *
+     *
+     * @param messageId Unique id of the message
+     * @throws MessageMonitorExtException Raised in case an exception occurs while trying to send the message
+     * @throws AuthenticationExtException Raised in case the security is enabled and the user is not authenticated or the user does not have the permission to access the message
+     */
+    void sendWaitingMessage(String messageId) throws AuthenticationExtException, MessageMonitorExtException;
+
+    /**
      * Operation to unblock and retry to send all messages which had the SEND_FAILURE status
      * during the period occurred between the "begin" and "end" times.
      * <p>This operation will set each message to SEND_ENQUEUED status, so that a new send is attempted.
