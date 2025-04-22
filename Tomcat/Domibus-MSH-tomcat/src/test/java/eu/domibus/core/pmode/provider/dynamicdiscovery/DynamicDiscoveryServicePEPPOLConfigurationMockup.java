@@ -5,6 +5,8 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.core.certificate.CertificateTestUtils;
 import eu.domibus.test.common.PKIUtil;
+import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
+import eu.europa.ec.dynamicdiscovery.model.SMPEndpoint;
 import eu.europa.ec.dynamicdiscovery.model.SMPServiceMetadata;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.lang3.time.DateUtils;
@@ -67,7 +69,6 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
         return DOMAIN;
     }
 
-
     @Primary
     @Bean
     public DynamicDiscoveryServicePEPPOL dynamicDiscoveryServicePEPPOL() {
@@ -103,21 +104,14 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
 
         return new DynamicDiscoveryServicePEPPOL() {
 
-            //String participantId, String participantIdScheme, String documentId, String processId, String processIdScheme
             @Override
-            protected SMPServiceMetadata getServiceMetadata(
-                    String finalRecipient,
-                    String finalRecipientScheme,
-                    String documentId,
-                    String processId,
-                    String processIdScheme) {
+            protected SMPEndpoint discoverEndpoint(String finalRecipient, String finalRecipientType, String documentId, String processId, String processIdScheme) {
                 final FinalRecipientConfiguration configuration = participantConfigurations.get(finalRecipient);
                 if (configuration == null) {
                     throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not find the final recipient configuration for final recipient [" + finalRecipient + "]");
                 }
-                return configuration.getServiceMetadata();
+                return configuration.getEndpoint();
             }
-
         };
     }
 
@@ -127,13 +121,12 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
                                                    SMPProcessIdentifier processIdentifier,
                                                    X509Certificate certificate) {
         final String accessPointUrl = DynamicDiscoveryFactoryTest.getAccessPointUrl(partyName);
-        SMPServiceMetadata serviceMetadata = DynamicDiscoveryFactoryTest.buildServiceMetadata(
+        SMPEndpoint serviceEndpoint = DynamicDiscoveryFactoryTest.buildEndpoint(
                 processIdentifier,
                 transportProfile,
                 accessPointUrl,
-                certificate,
-                finalRecipient);
-        FinalRecipientConfiguration configuration = new FinalRecipientConfiguration(certificate, serviceMetadata, partyName);
+                certificate);
+        FinalRecipientConfiguration configuration = new FinalRecipientConfiguration(certificate, serviceEndpoint, partyName);
         participantConfigurations.put(finalRecipient, configuration);
     }
 
@@ -143,10 +136,10 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
                                                    SMPProcessIdentifier processIdentifier,
                                                    Map<String, X509Certificate> certificates) {
         final String accessPointUrl = DynamicDiscoveryFactoryTest.getAccessPointUrl(partyName);
-        SMPServiceMetadata serviceMetadata = DynamicDiscoveryFactoryTest.buildServiceMetadataWithMultipleCertificates(processIdentifier, transportProfile, accessPointUrl, certificates, finalRecipient);
+        SMPEndpoint smpEndpoint = DynamicDiscoveryFactoryTest.buildEndpointWithMultipleCertificates(processIdentifier, transportProfile, accessPointUrl, certificates);
         X509Certificate signatureCertificate = certificates.get(SIGNATURE_TYPE_CODE);
         Assertions.assertNotNull(signatureCertificate);
-        FinalRecipientConfiguration configuration = new FinalRecipientConfiguration(signatureCertificate, serviceMetadata, partyName);
+        FinalRecipientConfiguration configuration = new FinalRecipientConfiguration(signatureCertificate, smpEndpoint, partyName);
         participantConfigurations.put(finalRecipient, configuration);
     }
 }

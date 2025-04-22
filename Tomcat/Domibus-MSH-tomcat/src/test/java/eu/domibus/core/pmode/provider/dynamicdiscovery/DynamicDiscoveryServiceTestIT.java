@@ -835,7 +835,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         return trustStoreEntries;
     }
 
-
     protected String getFinalRecipientCacheKey(String finalRecipient) {
         return finalRecipient + "cacheKey";
     }
@@ -872,7 +871,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         from.setFromRole(partyRole);
         from.setFromPartyId(fromPartyId);
         partyInfo.setFrom(from);
-
 
         partyInfo.setTo(new To());
 

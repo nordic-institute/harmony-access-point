@@ -13,7 +13,6 @@ import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.crypto.TLSGenericSSLContextImpl;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.logging.DomibusLogger;
@@ -163,7 +162,7 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
                                           final String finalRecipientType,
                                           final String documentId,
                                           final String processId,
-                                          final String processIdScheme) throws EbMS3Exception {
+                                          final String processIdScheme) {
 
         LOG.info("[SMP] Do the lookup by participant identifier [{}] and scheme [{}], document identifier [{}], process identifier [{}] and scheme [{}]",
                 finalRecipientValue,
@@ -173,41 +172,47 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
                 processIdScheme);
 
         try {
-            DynamicDiscovery smpClient = createDynamicDiscoveryClient();
-            eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService smpClientService = (eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService) smpClient.getService();
-
-            LOG.debug("Getting Request details for ServiceMetadata");
-            final SMPParticipantIdentifier participantIdentifier = participantIdentifiers.getObject(finalRecipientValue, finalRecipientType);
-            final SMPDocumentIdentifier documentIdentifier = createDocumentIdentifier(documentId);
-            LOG.debug("Getting ServiceMetadata using Participant Identifier [{}] and scheme [{}], Document Identifier [{}] and scheme [{}]",
-                    participantIdentifier.getIdentifier(),
-                    participantIdentifier.getScheme(),
-                    documentIdentifier.getIdentifier(),
-                    documentIdentifier.getScheme());
-
-            List<String> transportProfiles = dynamicDiscoveryUtil.getAvailableTransportProfileForHighestRankingSecurityProfile();
-            LOG.debug("Getting the endpoint for {}", transportProfiles);
-
-            final SMPEndpoint endpoint = smpClientService.discoverEndpoint(participantIdentifier, documentIdentifier, processId, processIdScheme, transportProfiles);;
-            LOG.debug("Endpoint for transport profile [{}] - [{}]", transportProfiles, endpoint);
-            if (endpoint == null || StringUtils.isBlank(endpoint.getAddress())) {
-                throw new ConfigurationException("Could not fetch metadata for: " + finalRecipientValue + " " + finalRecipientType + " " + documentId +
-                        " " + processId + " " + processIdScheme + " using the AS4 Protocol " + transportProfiles);
-            }
+            final SMPEndpoint endpoint = discoverEndpoint(finalRecipientValue, finalRecipientType, documentId, processId, processIdScheme);
 
             final Map<String, X509Certificate> certificates = endpoint.getCertificates();
             checkForEmptyCertificates(certificates, finalRecipientValue, finalRecipientType);
 
             x509CertificateService.validateClientX509Certificates(certificates.values().toArray(new X509Certificate[0]));
 
-            return endpointInfos.getObject(endpoint.getTransportProfile(), endpoint.getAddress(), certificates);
-
+            return endpointInfos.getObject(endpoint.getTransportProfile().getIdentifier(), endpoint.getAddress(), certificates);
         } catch (TechnicalException exc) {
             String msg = "Could not fetch metadata from SMP for documentId [" + documentId + "] and processId [" + processId + "]";
             // log error, because cause in ConfigurationException is consumed.
             LOG.error(msg, exc);
             throw new ConfigurationException(msg, exc);
         }
+    }
+
+    protected SMPEndpoint discoverEndpoint(String finalRecipientValue, String finalRecipientType, String documentId, String processId, String processIdScheme) throws TechnicalException {
+        DynamicDiscovery smpClient = createDynamicDiscoveryClient();
+
+        eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService smpClientService = (eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService) smpClient.getService();
+
+        LOG.debug("Getting Request details for ServiceMetadata");
+        final SMPParticipantIdentifier participantIdentifier = participantIdentifiers.getObject(finalRecipientValue, finalRecipientType);
+        final SMPDocumentIdentifier documentIdentifier = createDocumentIdentifier(documentId);
+        LOG.debug("Getting ServiceMetadata using Participant Identifier [{}] and scheme [{}], Document Identifier [{}] and scheme [{}]",
+                participantIdentifier.getIdentifier(),
+                participantIdentifier.getScheme(),
+                documentIdentifier.getIdentifier(),
+                documentIdentifier.getScheme());
+
+        List<String> transportProfiles = dynamicDiscoveryUtil.getAvailableTransportProfileForHighestRankingSecurityProfile();
+        LOG.debug("Getting the endpoint for {}", transportProfiles);
+
+        final SMPEndpoint endpoint = smpClientService.discoverEndpoint(participantIdentifier, documentIdentifier, processId, processIdScheme, transportProfiles);
+        LOG.debug("Endpoint for transport profile [{}] - [{}]", transportProfiles, endpoint);
+
+        if (endpoint == null || StringUtils.isBlank(endpoint.getAddress())) {
+            throw new ConfigurationException("Could not fetch metadata for: " + finalRecipientValue + " " + finalRecipientType + " " + documentId +
+                    " " + processId + " " + processIdScheme + " using the AS4 Protocol " + transportProfiles);
+        }
+        return endpoint;
     }
 
     protected void checkForEmptyCertificates(Map<String, X509Certificate> certificates, String finalRecipientValue, String finalRecipientType) {
