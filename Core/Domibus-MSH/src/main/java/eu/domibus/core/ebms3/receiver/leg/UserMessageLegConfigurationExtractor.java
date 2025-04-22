@@ -12,7 +12,12 @@ import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.binding.soap.SoapMessage;
+
+import static eu.domibus.logging.DomibusLogger.MDC_MESSAGE_ID;
+import static eu.domibus.logging.DomibusLogger.MDC_MESSAGE_ROLE;
 
 /**
  * @author Thomas Dussart
@@ -22,6 +27,8 @@ import org.apache.cxf.binding.soap.SoapMessage;
  */
 
 public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurationExtractor {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageLegConfigurationExtractor.class);
 
     private PModeProvider pModeProvider;
     private Ebms3Converter ebms3Converter;
@@ -41,12 +48,16 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
         message.put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.SIGNAL_MESSAGE);
         message.getExchange().put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.USER_MESSAGE);
         message.getExchange().put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.SIGNAL_MESSAGE);
+
         final MessageExchangeConfiguration exchangeConfig = getMessageExchangeConfiguration(securityProfile);
         setUpMessage(exchangeConfig);
     }
 
     protected MessageExchangeConfiguration getMessageExchangeConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
+        LOG.putMDC(MDC_MESSAGE_ID, userMessage.getMessageId());
+        LOG.putMDC(MDC_MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
+
         //TODO: EDELIVERY-14841: update DynamicDiscoveryPModeProvider.findUserMessageExchangeContext() to implement the method containing the SecurityProfile parameter as well
         //until then temporarily disable the support for multiple legs with same configuration but different security profiles
 

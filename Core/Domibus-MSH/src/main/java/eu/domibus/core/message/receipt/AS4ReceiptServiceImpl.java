@@ -61,25 +61,15 @@ public class AS4ReceiptServiceImpl implements AS4ReceiptService {
     protected byte[] as4ReceiptXslBytes;
 
     private final TimestampDateFormatter timestampDateFormatter;
-
     private final MessageIdGenerator messageIdGenerator;
-
     protected final UserMessageRawEnvelopeDao rawEnvelopeLogDao;
-
     private final SignalMessageDao signalMessageDao;
-
     private final UserMessageDao userMessageDao;
-
     protected final MessageUtil messageUtil;
-
     protected final SoapUtil soapUtil;
-
     protected final XMLUtil xmlUtil;
-
-    protected  final Ebms3Converter ebms3Converter;
-
+    protected final Ebms3Converter ebms3Converter;
     protected final MshRoleDao mshRoleDao;
-
     protected final ReceiptDao receiptDao;
 
     public AS4ReceiptServiceImpl(TimestampDateFormatter timestampDateFormatter,
