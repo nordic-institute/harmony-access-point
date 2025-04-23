@@ -16,7 +16,7 @@ import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
-import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.pmode.provider.RetentionPModeHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
@@ -44,7 +44,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageRetentionPartitionsService.class);
 
-    protected final PModeProvider pModeProvider;
+    protected final RetentionPModeHelper retentionPModeHelper;
 
     protected final UserMessageDao userMessageDao;
 
@@ -66,7 +66,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
 
     private final PartInfoService partInfoService;
 
-    public MessageRetentionPartitionsService(PModeProvider pModeProvider,
+    public MessageRetentionPartitionsService(RetentionPModeHelper retentionPModeHelper,
                                              UserMessageDao userMessageDao,
                                              UserMessageLogDao userMessageLogDao,
                                              DomibusPropertyProvider domibusPropertyProvider,
@@ -77,7 +77,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
                                              DateUtil dateUtil,
                                              PartitionService partitionService,
                                              PartInfoService partInfoDao) {
-        this.pModeProvider = pModeProvider;
+        this.retentionPModeHelper = retentionPModeHelper;
         this.userMessageDao = userMessageDao;
         this.userMessageLogDao = userMessageLogDao;
         this.domibusPropertyProvider = domibusPropertyProvider;
@@ -272,7 +272,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         LOG.debug("There is no ongoing message on partition [{}]", partitionName);
 
         // check (not)expired messages based on retention values for each MPC
-        final List<String> mpcs = pModeProvider.getMpcURIList();
+        final List<String> mpcs = retentionPModeHelper.getMpcURIList();
         for (final String mpc : mpcs) {
             LOG.debug("Verify expired messages for mpc [{}] on partition [{}]", mpc, partitionName);
             boolean allMessagesExpired = checkByMessageStatusAndMpcOnPartition(mpc, MessageStatus.DOWNLOADED, partitionName) &&
@@ -314,16 +314,16 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         int retention;
         switch (messageStatus) {
             case DOWNLOADED:
-                retention = pModeProvider.getRetentionDownloadedByMpcURI(mpc);
+                retention = retentionPModeHelper.getRetentionDownloadedByMpcURI(mpc);
                 break;
             case RECEIVED:
-                retention = pModeProvider.getRetentionUndownloadedByMpcURI(mpc);
+                retention = retentionPModeHelper.getRetentionUndownloadedByMpcURI(mpc);
                 break;
             case ACKNOWLEDGED:
-                retention = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
+                retention = retentionPModeHelper.getRetentionSentSuccessByMpcURI(mpc);
                 break;
             case SEND_FAILURE:
-                retention = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
+                retention = retentionPModeHelper.getRetentionSentFailureByMpcURI(mpc);
                 break;
 
             default:
@@ -339,23 +339,23 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
      * If no retention properties are configured in the pmode, the default value -1 will consider as the maximum retention value (Partitions will never get deleted) .
      */
     protected int getMaxRetention() {
-        final List<String> mpcs = pModeProvider.getMpcURIList();
+        final List<String> mpcs = retentionPModeHelper.getMpcURIList();
         int maxRetention = -1;
         List<Integer> retentionValues = new ArrayList<>();
         for (String mpc : mpcs) {
-            int retention = pModeProvider.getRetentionDownloadedByMpcURI(mpc);
+            int retention = retentionPModeHelper.getRetentionDownloadedByMpcURI(mpc);
             LOG.trace("Retention downloaded [{}] for mpc [{}]", retention, mpc);
             retentionValues.add(retention);
 
-            retention = pModeProvider.getRetentionUndownloadedByMpcURI(mpc);
+            retention = retentionPModeHelper.getRetentionUndownloadedByMpcURI(mpc);
             LOG.trace("Retention undownloaded [{}] for mpc [{}]", retention, mpc);
             retentionValues.add(retention);
 
-            retention = pModeProvider.getRetentionSentSuccessByMpcURI(mpc);
+            retention = retentionPModeHelper.getRetentionSentSuccessByMpcURI(mpc);
             LOG.trace("Retention sent success [{}] for mpc [{}]", retention, mpc);
             retentionValues.add(retention);
 
-            retention = pModeProvider.getRetentionSentFailureByMpcURI(mpc);
+            retention = retentionPModeHelper.getRetentionSentFailureByMpcURI(mpc);
             LOG.trace("Retention sent failure [{}] for mpc [{}]", retention, mpc);
             retentionValues.add(retention);
         }

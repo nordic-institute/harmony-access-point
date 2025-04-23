@@ -593,22 +593,6 @@ public abstract class PModeProvider {
 
     public abstract LegConfiguration getLegConfigurationByName(String legName);
 
-    public abstract int getRetentionDownloadedByMpcURI(final String mpcURI);
-
-    public abstract int getRetentionUndownloadedByMpcURI(final String mpcURI);
-
-    public abstract int getRetentionSentByMpcURI(final String mpcURI);
-
-    public abstract int getRetentionSentSuccessByMpcURI(final String mpcURI);
-
-    public abstract int getRetentionSentFailureByMpcURI(final String mpcURI);
-
-    public abstract boolean isDeleteMessageMetadataByMpcURI(final String mpcURI);
-
-    public abstract int getMetadataRetentionOffsetByMpcURI(String mpcURI);
-
-    public abstract int getRetentionMaxBatchByMpcURI(final String mpcURI, final int defaultValue);
-
     public abstract Role getBusinessProcessRole(String roleValue) throws EbMS3Exception;
 
     public abstract List<Process> findPullProcessesByInitiator(final Party party);

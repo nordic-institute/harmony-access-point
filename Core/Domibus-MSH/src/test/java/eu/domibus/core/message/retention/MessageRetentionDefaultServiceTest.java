@@ -11,6 +11,7 @@ import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.core.message.*;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.pmode.provider.RetentionPModeHelper;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -42,8 +43,7 @@ public class MessageRetentionDefaultServiceTest {
     @Tested
     MessageRetentionDefaultService messageRetentionDefaultService;
     @Injectable
-    PModeProvider pModeProvider;
-
+    RetentionPModeHelper retentionPModeHelper;
     @Injectable
     UserMessageDao userMessageDao;
     @Injectable
@@ -88,13 +88,13 @@ public class MessageRetentionDefaultServiceTest {
         emptyPartitions.add("P123");
 
         new Expectations(messageRetentionDefaultService) {{
-            pModeProvider.getRetentionDownloadedByMpcURI("mpc1");
+            retentionPModeHelper.getRetentionDownloadedByMpcURI("mpc1");
             result = 1200;
 
-            pModeProvider.getRetentionDownloadedByMpcURI("mpc2");
+            retentionPModeHelper.getRetentionDownloadedByMpcURI("mpc2");
             result = 1440;
 
-            pModeProvider.getMpcURIList();
+            retentionPModeHelper.getMpcURIList();
             result = mpcs;
 
             databaseUtil.isPartitionable();
@@ -127,13 +127,13 @@ public class MessageRetentionDefaultServiceTest {
         List<DatabasePartition> allPartitionNames = new ArrayList<>();
 
         new Expectations(messageRetentionDefaultService) {{
-            pModeProvider.getRetentionDownloadedByMpcURI("mpc1");
+            retentionPModeHelper.getRetentionDownloadedByMpcURI("mpc1");
             result = 1200;
 
-            pModeProvider.getRetentionDownloadedByMpcURI("mpc2");
+            retentionPModeHelper.getRetentionDownloadedByMpcURI("mpc2");
             result = 1440;
 
-            pModeProvider.getMpcURIList();
+            retentionPModeHelper.getMpcURIList();
             result = mpcs;
 
             databaseUtil.isPartitionable();

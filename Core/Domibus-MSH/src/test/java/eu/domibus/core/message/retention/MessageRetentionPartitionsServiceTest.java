@@ -11,7 +11,7 @@ import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.pmode.provider.RetentionPModeHelper;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 @ExtendWith(JMockitExtension.class)
 public class MessageRetentionPartitionsServiceTest {
 
-public static final Long NOW_AS_NUMBER = 230702090000000000L;
+    public static final Long NOW_AS_NUMBER = 230702090000000000L;
     public static final long TWO_HOURS = 20000000000L;
 
     @Tested
@@ -47,7 +47,7 @@ public static final Long NOW_AS_NUMBER = 230702090000000000L;
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
-    PModeProvider pModeProvider;
+    RetentionPModeHelper retentionPModeHelper;
 
     @Injectable
     UserMessageDao userMessageDao;
@@ -94,19 +94,19 @@ public static final Long NOW_AS_NUMBER = 230702090000000000L;
         mpcs.add("mpc1");
         mpcs.add("mpc2");
         new Expectations() {{
-            pModeProvider.getRetentionDownloadedByMpcURI("mpc1");
+            retentionPModeHelper.getRetentionDownloadedByMpcURI("mpc1");
             result = 1200;
 
-            pModeProvider.getRetentionDownloadedByMpcURI("mpc2");
+            retentionPModeHelper.getRetentionDownloadedByMpcURI("mpc2");
             result = 1440;
 
-            pModeProvider.getRetentionUndownloadedByMpcURI(anyString);
+            retentionPModeHelper.getRetentionUndownloadedByMpcURI(anyString);
             result = 1300;
 
-            pModeProvider.getRetentionSentFailureByMpcURI(anyString);
+            retentionPModeHelper.getRetentionSentFailureByMpcURI(anyString);
             result = 600;
 
-            pModeProvider.getMpcURIList();
+            retentionPModeHelper.getMpcURIList();
             result = mpcs;
 
             domibusConfigurationService.isMultiTenantAware();
