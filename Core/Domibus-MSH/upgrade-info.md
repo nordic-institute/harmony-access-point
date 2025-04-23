@@ -18,6 +18,7 @@ Release checklist:
                 - Removed messageFactoryClass property. Use system property javax.xml.soap.SAAJMetaFactory instead. For Weblogic installations use -Djavax.xml.soap.SAAJMetaFactory=com.sun.xml.messaging.saaj.soap.SAAJMetaFactoryImpl on the managed servers.
                 - Use new property domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS MSH requests
                 - Use new property domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests
+                - Use new property domibus.dynamicdiscovery.redirection.enabled to enable or disable the support for SMP redirects when using dynamic discovery.
                 - The property default.domibus.cacerts.download.enabled is no longer used
                 - Run the appropriate DB upgrade script (mysql-5.1-to-5.2-upgrade.ddl for MySQL or oracle-5.1-to-5.2-upgrade.ddl for Oracle)
                 - For multi-tenancy, run the appropriate DB upgrade script (mysql-5.1-to-5.2-multi-tenancy-upgrade.ddl for MySQL or oracle-5.1-to-5.2-multi-tenancy-upgrade.ddl for Oracle)
