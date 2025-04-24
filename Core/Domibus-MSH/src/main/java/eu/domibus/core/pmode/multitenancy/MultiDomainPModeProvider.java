@@ -135,46 +135,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public int getRetentionDownloadedByMpcURI(String mpcURI) {
-        return getCurrentPModeProvider().getRetentionDownloadedByMpcURI(mpcURI);
-    }
-
-    @Override
-    public int getRetentionUndownloadedByMpcURI(String mpcURI) {
-        return getCurrentPModeProvider().getRetentionUndownloadedByMpcURI(mpcURI);
-    }
-
-    @Override
-    public int getRetentionSentSuccessByMpcURI(final String mpcURI) {
-        return getCurrentPModeProvider().getRetentionSentSuccessByMpcURI(mpcURI);
-    }
-
-    @Override
-    public int getRetentionSentFailureByMpcURI(final String mpcURI) {
-        return getCurrentPModeProvider().getRetentionSentFailureByMpcURI(mpcURI);
-    }
-
-    @Override
-    public int getRetentionSentByMpcURI(final String mpcURI) {
-        return getCurrentPModeProvider().getRetentionSentByMpcURI(mpcURI);
-    }
-
-    @Override
-    public int getMetadataRetentionOffsetByMpcURI(String mpcURI) {
-        return getCurrentPModeProvider().getMetadataRetentionOffsetByMpcURI(mpcURI);
-    }
-
-    @Override
-    public boolean isDeleteMessageMetadataByMpcURI(final String mpcURI) {
-        return getCurrentPModeProvider().isDeleteMessageMetadataByMpcURI(mpcURI);
-    }
-
-    @Override
-    public int getRetentionMaxBatchByMpcURI(final String mpcURI, final int defaultValue) {
-        return getCurrentPModeProvider().getRetentionMaxBatchByMpcURI(mpcURI, defaultValue);
-    }
-
-    @Override
     public Role getBusinessProcessRole(String roleValue) throws EbMS3Exception {
         return getCurrentPModeProvider().getBusinessProcessRole(roleValue);
     }

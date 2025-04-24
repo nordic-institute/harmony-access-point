@@ -70,9 +70,7 @@ public class CachingPModeProviderTest {
     private static final String PULL_PMODE_CONFIG_URI = "samplePModes/domibus-pmode-with-pull-processes.xml";
     private static final String DEFAULT_MPC_URI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMpc";
     private static final String ANOTHER_MPC_URI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/anotherMpc";
-    private static final String DEFAULTMPC = "defaultMpc";
-    private static final String ANOTHERMPC = "anotherMpc";
-    private static final String NONEXISTANTMPC = "NonExistantMpc";
+
 
     // Values for findLeg tests
     final String senderParty = "blue_gw";
@@ -561,18 +559,6 @@ public class CachingPModeProviderTest {
         Assertions.assertFalse(cachingPModeProvider.matchResponder(process, processTypePartyExtractor.getReceiverParty()));
     }
 
-//    @Test
-//    public void testCandidateMatches() {
-//        LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-//        Assertions.assertTrue(cachingPModeProvider.candidateMatches(candidate, "s1", "a1", "mpc_qn", MessageTestUtility.SECURITY_PROFILE_RSA));
-//    }
-//
-//    @Test
-//    public void testCandidateNotMatches() {
-//        LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-//        Assertions.assertFalse(cachingPModeProvider.candidateMatches(candidate, "s2", "a2", "mpc_qn", MessageTestUtility.SECURITY_PROFILE_RSA));
-//    }
-
     @Test
     public void testGetMpcByName() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, EbMS3Exception {
         String expectedMpc = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMpc";
@@ -915,65 +901,6 @@ public class CachingPModeProviderTest {
         }};
         LegConfiguration legConfiguration = cachingPModeProvider.getLegConfigurationByName(legKey);
         assertNull(legConfiguration);
-    }
-
-    @Test
-    public void testGetRetentionDownloadedByMpcURI() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(0, cachingPModeProvider.getRetentionDownloadedByMpcURI(ANOTHERMPC.toLowerCase()));
-    }
-
-    @Test
-    public void testGetRetentionUndownloadedByMpcURI() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(-1, cachingPModeProvider.getRetentionUndownloadedByMpcURI(NONEXISTANTMPC));
-    }
-
-    @Test
-    public void testGetRetentionSentByMpcURI() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        Assertions.assertEquals(-1, cachingPModeProvider.getRetentionSentByMpcURI(NONEXISTANTMPC));
-        Assertions.assertEquals(-1, cachingPModeProvider.getRetentionSentByMpcURI(DEFAULT_MPC_URI));
-    }
-
-
-    @Test
-    public void getRetentionMaxBatchByMpcURI() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        Assertions.assertEquals(10, cachingPModeProvider.getRetentionMaxBatchByMpcURI(NONEXISTANTMPC, 10));
-        Assertions.assertEquals(10, cachingPModeProvider.getRetentionMaxBatchByMpcURI(DEFAULT_MPC_URI, 10));
-    }
-
-    @Test
-    public void isDeleteMessageMetadataByMpcURI() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        Assertions.assertFalse(cachingPModeProvider.isDeleteMessageMetadataByMpcURI(NONEXISTANTMPC));
-        Assertions.assertFalse(cachingPModeProvider.isDeleteMessageMetadataByMpcURI(DEFAULT_MPC_URI));
     }
 
     @Test
