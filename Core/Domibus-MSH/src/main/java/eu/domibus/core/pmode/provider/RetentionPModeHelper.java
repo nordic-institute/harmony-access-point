@@ -161,7 +161,7 @@ public class RetentionPModeHelper {
         }
         try {
             return Optional.of(pModeProvider.findMpc(mpcURI));
-        } catch (EbMS3Exception e) { // this exception is never thrown, we already checked that the mpcURI exists in the pmode
+        } catch (EbMS3Exception e) { // this exception is not thrown (unless some race condition): we already checked that the mpcURI exists in the pmode
             return Optional.empty();
         }
     }
