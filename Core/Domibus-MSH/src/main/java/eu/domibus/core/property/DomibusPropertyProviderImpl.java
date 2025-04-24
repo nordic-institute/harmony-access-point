@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMAIN_TITLE;
 import static eu.domibus.api.property.DomibusPropertyProvider.SPRING_BEAN_NAME;
+import static org.springframework.core.env.StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME;
 
 /**
  * The single entry point for getting and setting internal and external domibus properties;
@@ -221,7 +222,7 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
             properties.load(fis);
             String propertySourceName = getSourceName(configFile);
             DomibusPropertiesPropertySource newPropertySource = new DomibusPropertiesPropertySource(propertySourceName, properties);
-            propertySources.addFirst(newPropertySource);
+            propertySources.addAfter(SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, newPropertySource);
         } catch (IOException ex) {
             throw new ConfigurationException(String.format("Could not read properties file: [%s] for domain [%s]", configFile, domain), ex);
         }
