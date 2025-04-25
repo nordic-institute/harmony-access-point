@@ -40,6 +40,7 @@ public class RequestFilterUtils {
         filters.put(MESSAGE_ACTION, request.getAction());
         filters.put(MESSAGE_SERVICE_TYPE, request.getServiceType());
         filters.put(MESSAGE_SERVICE_VALUE, request.getServiceValue());
+        filters.put(PROPERTY_PROCESSING_TYPE, request.getProcessingType());
         return filters;
     }
 

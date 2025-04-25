@@ -1,9 +1,6 @@
 package eu.domibus.web.rest.ro;
 
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.MessageType;
-import eu.domibus.api.model.NotificationStatus;
+import eu.domibus.api.model.*;
 
 import java.io.Serializable;
 import java.util.Date;
@@ -29,6 +26,8 @@ public class MessageLogRO implements Serializable {
     private MSHRole mshRole;
 
     private MessageType messageType;
+
+    private ProcessingType processingType;
 
     private Date deleted;
 
@@ -144,6 +143,14 @@ public class MessageLogRO implements Serializable {
 
     public void setMessageType(MessageType messageType) {
         this.messageType = messageType;
+    }
+
+    public ProcessingType getProcessingType() {
+        return processingType;
+    }
+
+    public void setProcessingType(ProcessingType processingType) {
+        this.processingType = processingType;
     }
 
     public Date getDeleted() {

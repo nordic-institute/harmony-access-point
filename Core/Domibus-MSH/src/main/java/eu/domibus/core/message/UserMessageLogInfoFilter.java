@@ -45,7 +45,8 @@ public class UserMessageLogInfoFilter extends MessageLogInfoFilter {
                 "log.archived," +
                 "log.exported," +
                 "log.downloaded," +
-                "log.acknowledged" +
+                "log.acknowledged," +
+                "log.processingType" +
                 ")" +
                 getQueryBody(filters, fields);
         StringBuilder result = filterQuery(query, column, asc, filters);

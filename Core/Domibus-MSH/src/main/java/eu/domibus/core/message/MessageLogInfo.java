@@ -1,9 +1,6 @@
 package eu.domibus.core.message;
 
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.MessageType;
-import eu.domibus.api.model.NotificationStatus;
+import eu.domibus.api.model.*;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 
@@ -55,6 +52,8 @@ public class MessageLogInfo {
     private String conversationId;
 
     private MessageType messageType;
+
+    private ProcessingType processingType;
 
     private Boolean testMessage;
 
@@ -472,6 +471,16 @@ public class MessageLogInfo {
         this.acknowledged = acknowledged;
     }
 
+
+    public ProcessingType getProcessingType() {
+        return processingType;
+    }
+
+    public void setProcessingType(ProcessingType processingType) {
+        this.processingType = processingType;
+    }
+
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -491,6 +500,7 @@ public class MessageLogInfo {
                 .append(received, that.received)
                 .append(downloaded, that.downloaded)
                 .append(mshRole, that.mshRole)
+                .append(processingType, that.processingType)
                 .append(nextAttempt, that.nextAttempt)
                 .append(nextAttemptTimezoneId, that.nextAttemptTimezoneId)
                 .append(nextAttemptOffsetSeconds, that.nextAttemptOffsetSeconds)
@@ -525,6 +535,7 @@ public class MessageLogInfo {
                 .append(received)
                 .append(downloaded)
                 .append(mshRole)
+                .append(processingType)
                 .append(sendAttempts)
                 .append(sendAttemptsMax)
                 .append(nextAttempt)
