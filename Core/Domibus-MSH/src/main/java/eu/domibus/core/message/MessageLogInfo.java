@@ -108,7 +108,8 @@ public class MessageLogInfo {
                           final String originalSender,
                           final String finalRecipient,
                           final String refToMessageId,
-                          final Boolean testMessage) {
+                          final Boolean testMessage,
+                          final ProcessingType processingType) {
         this.messageType = MessageType.SIGNAL_MESSAGE;
         this.messageId = messageId;
         this.messageStatusId = messageStatusId;
@@ -123,7 +124,7 @@ public class MessageLogInfo {
         this.finalRecipient = finalRecipient;
         this.refToMessageId = refToMessageId;
         this.testMessage = testMessage;
-
+        this.processingType = processingType;
         this.partLength = 0L;
     }
 
@@ -156,10 +157,11 @@ public class MessageLogInfo {
                           final Date archived,
                           final Date exported,
                           final Date downloaded,
-                          final Date acknowledged
+                          final Date acknowledged,
+                          final ProcessingType processingType
     ) {
         this(messageId, messageStatusId, mshRoleId, deleted, received, conversationId, fromPartyIdPk, toPartyIdPk,
-                originalSender, finalRecipient, refToMessageId, testMessage);
+                originalSender, finalRecipient, refToMessageId, testMessage, processingType);
 
         this.messageType = MessageType.USER_MESSAGE;
         this.notificationStatusId = notificationStatusId;
@@ -180,6 +182,7 @@ public class MessageLogInfo {
         this.exported = exported;
         this.downloaded = downloaded;
         this.acknowledged = acknowledged;
+        this.processingType = processingType;
     }
 
     public void setMessageId(String messageId) {
