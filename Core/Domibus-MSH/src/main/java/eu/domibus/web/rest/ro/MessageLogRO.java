@@ -27,7 +27,7 @@ public class MessageLogRO implements Serializable {
 
     private MessageType messageType;
 
-    private String processingType;
+    private ProcessingType processingType;
 
     private Date deleted;
 
@@ -145,11 +145,11 @@ public class MessageLogRO implements Serializable {
         this.messageType = messageType;
     }
 
-    public String getProcessingType() {
+    public ProcessingType getProcessingType() {
         return processingType;
     }
 
-    public void setProcessingType(String processingType) {
+    public void setProcessingType(ProcessingType processingType) {
         this.processingType = processingType;
     }
 
