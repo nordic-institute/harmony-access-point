@@ -4,6 +4,7 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -64,6 +65,9 @@ public class RetryDefaultService implements RetryService {
 
     @Autowired
     TsidUtil tsidUtil;
+
+    @Autowired
+    DateUtil dateUtil;
 
     /**
      * Tries to enqueue a message to be retried.
