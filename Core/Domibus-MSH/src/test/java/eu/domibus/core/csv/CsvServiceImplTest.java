@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import eu.domibus.api.csv.CsvException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.routing.RoutingCriteria;
 import eu.domibus.api.util.DomibusStringUtil;
@@ -210,7 +211,7 @@ public class CsvServiceImplTest {
                 date, date, 1, 5, date, 1L,
                 "conversationId", 1L, 1L, "originalSender", "finalRecipient",
                 "refToMessageId", date, date, testMessage, false, false, 1L, 1L,
-                "pluginType", 1L, date, date, date, date,null);
+                "pluginType", 1L, date, date, date, date, ProcessingType.PUSH);
         result.add(messageLog);
         return result;
     }
