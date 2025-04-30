@@ -753,7 +753,7 @@ public abstract class PModeProvider {
 
                 String errorDetail = "None of the Processes matched with message metadata. Process mismatch details:\n" + matchingErrors.getProcessMismatchErrorDetails();
                 throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
                         .message(errorDetail)
                         .build();
             }

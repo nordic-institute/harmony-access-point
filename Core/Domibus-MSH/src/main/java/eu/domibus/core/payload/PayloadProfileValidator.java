@@ -155,6 +155,7 @@ public class PayloadProfileValidator {
                     .build();
         }
         String mime = getMime(partInfo);
+        mime = (mime == null) ? "" : mime;
         if (profiled.getMimeType() != null && (!equalsIgnoreCaseAndRegex(profiled.getMimeType(), mime)) ||
                 (partInfo.isInBody() != profiled.isInBody())) {
             throw EbMS3ExceptionBuilder.getInstance()
