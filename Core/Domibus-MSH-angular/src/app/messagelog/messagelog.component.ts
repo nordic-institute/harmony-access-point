@@ -75,6 +75,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
 
   mshRoles: Array<String>;
   msgTypes: Array<String>;
+  processingTypes: Array<String>;
   msgStatuses: Array<String>;
   notifStatus: Array<String>;
 
@@ -302,6 +303,11 @@ export class MessageLogComponent extends mix(BaseListComponent)
         minWidth: 160
       },
       {
+        name: 'Processing Type',
+        width: 170,
+        minWidth: 160
+      },
+      {
         cellTemplate: this.rowWithDateFormatTpl,
         name: 'Deleted',
         width: 200,
@@ -397,7 +403,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
     );
 
     this.columnPicker.selectedColumns = this.columnPicker.allColumns.filter(col => {
-      return ['Message Id', 'From Party Id', 'To Party Id', 'Message Status', 'Received', 'AP Role', 'Message Type', 'Actions'].indexOf(col.name) != -1
+      return ['Message Id', 'From Party Id', 'To Party Id', 'Message Status', 'Received', 'AP Role', 'Message Type', 'Processing Type', 'Actions'].indexOf(col.name) != -1
     });
   }
 
@@ -437,6 +443,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
 
     this.mshRoles = result.mshRoles;
     this.msgTypes = result.msgTypes;
+    this.processingTypes = result.processingTypes;
     this.msgStatuses = result.msgStatus.sort();
     this.notifStatus = result.notifStatus;
   }

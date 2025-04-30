@@ -2,10 +2,7 @@ package eu.domibus.web.rest;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.MessageType;
-import eu.domibus.api.model.NotificationStatus;
+import eu.domibus.api.model.*;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.message.MessageLogInfo;
 import eu.domibus.core.message.MessagesLogService;
@@ -52,6 +49,7 @@ public class MessageLogResource extends BaseResource {
     public static final String PROPERTY_MESSAGE_STATUS = "messageStatus";
     static final String PROPERTY_TEST_MESSAGE = "testMessage";
     private static final String PROPERTY_MESSAGE_TYPE = "messageType";
+    public static final String PROPERTY_PROCESSING_TYPE = "processingType";
     public static final String PROPERTY_MSH_ROLE = "mshRole";
     public static final String PROPERTY_NOTIFICATION_STATUS = "notificationStatus";
     static final String PROPERTY_ORIGINAL_SENDER = "originalSender";
@@ -105,6 +103,7 @@ public class MessageLogResource extends BaseResource {
 
         result.setFilter(filters);
         result.setMshRoles(MSHRole.values());
+        result.setProcessingTypes(ProcessingType.values());
         result.setMsgTypes(MessageType.values());
         result.setMsgStatus(MessageStatus.values());
         result.setNotifStatus(NotificationStatus.values());

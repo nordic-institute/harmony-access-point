@@ -101,6 +101,16 @@
             </mat-form-field>
 
             <mat-form-field *ngIf="advancedSearch">
+              <mat-label>Processing Type</mat-label>
+              <mat-select name="processingType" [(ngModel)]="filter.processingType" id="processingType_id" advanced-filter-behaviour [parent]="this">
+                <mat-option [value]=""></mat-option>
+                <mat-option *ngFor="let type of processingTypes" [value]="type">
+                  {{type}}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field *ngIf="advancedSearch">
               <mat-label>Notification Status</mat-label>
               <mat-select [disabled]="!searchUserMessages" [(ngModel)]="filter.notificationStatus" class="optionField"
                           name="notificationStatus" id="notificationstatus_id" advanced-filter-behaviour [parent]="this">

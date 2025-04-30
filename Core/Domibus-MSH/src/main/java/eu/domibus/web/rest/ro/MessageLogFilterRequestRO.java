@@ -1,9 +1,6 @@
 package eu.domibus.web.rest.ro;
 
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.MessageType;
-import eu.domibus.api.model.NotificationStatus;
+import eu.domibus.api.model.*;
 import eu.domibus.api.validators.CustomWhiteListed;
 
 import java.io.Serializable;
@@ -31,6 +28,8 @@ public class MessageLogFilterRequestRO implements Serializable {
     private MSHRole mshRole;
 
     private MessageType messageType = MessageType.USER_MESSAGE;
+
+    private ProcessingType processingType;
 
     private MessageStatus messageStatus;
 
@@ -127,6 +126,14 @@ public class MessageLogFilterRequestRO implements Serializable {
 
     public void setMessageType(MessageType messageType) {
         this.messageType = messageType;
+    }
+
+    public ProcessingType getProcessingType() {
+        return processingType;
+    }
+
+    public void setProcessingType(ProcessingType processingType) {
+        this.processingType = processingType;
     }
 
     public MessageStatus getMessageStatus() {
