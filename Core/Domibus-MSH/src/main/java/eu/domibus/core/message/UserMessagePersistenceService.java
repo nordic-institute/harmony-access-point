@@ -10,6 +10,7 @@ import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,32 +69,43 @@ public class UserMessagePersistenceService {
         rawEnvelopeLogDao.create(userMessageRaw);
 
         if(signalMessageResult != null) {
-            final eu.domibus.api.model.SignalMessage signalMessage = signalMessageResult.getSignalMessage();
-            final ReceiptEntity receiptEntity = signalMessageResult.getReceiptEntity();
-            receiptEntity.setSignalMessage(signalMessage);
-            signalMessage.setUserMessage(userMessage);
-
-            LOG.debug("Save signalMessage with messageId [{}], refToMessageId [{}]", signalMessage.getSignalMessageId(), signalMessage.getRefToMessageId());
-            // Stores the signal message
-            signalMessageDao.create(signalMessage);
-            //stores the receipt
-            receiptDao.create(receiptEntity);
-
-            MessageStatusEntity messageStatus = messageStatusDao.findOrCreate(MessageStatus.ACKNOWLEDGED);
-            MSHRoleEntity role = mshRoleDao.findOrCreate(MSHRole.SENDING);
-
-            // Builds the signal message log
-            SignalMessageLogBuilder smlBuilder = SignalMessageLogBuilder.create()
-                    .setSignalMessage(signalMessage)
-                    .setMessageStatus(messageStatus)
-                    .setMshRole(role);
-            // Saves an entry of the signal message log
-            SignalMessageLog signalMessageLog = smlBuilder.build();
-            signalMessageLogDao.create(signalMessageLog);
+            saveSignalMessage(signalMessageResult, userMessage);
         }
 
         notifyBackend.run();
 
+        if (!StringUtils.equals(LOG.getMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID), String.valueOf(userMessage.getEntityId()))) {
+            // The code executed when notifying the backend might alter the MDC (eg by submitting a new message)
+            // We fix it back if it happens, but we log a warning, because this is not normal.
+            LOG.warn("Unexpected MDC_MESSAGE_ENTITY_ID value [{}] found in MDC after the backend was notified of an incoming user message. Expected [{}]", LOG.getMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID), userMessage.getEntityId());
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
+        }
+
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_PERSISTED);
+    }
+
+    private void saveSignalMessage(SignalMessageResult signalMessageResult, UserMessage userMessage) {
+        final SignalMessage signalMessage = signalMessageResult.getSignalMessage();
+        final ReceiptEntity receiptEntity = signalMessageResult.getReceiptEntity();
+        receiptEntity.setSignalMessage(signalMessage);
+        signalMessage.setUserMessage(userMessage);
+
+        LOG.debug("Save signalMessage with messageId [{}], refToMessageId [{}]", signalMessage.getSignalMessageId(), signalMessage.getRefToMessageId());
+        // Stores the signal message
+        signalMessageDao.create(signalMessage);
+        //stores the receipt
+        receiptDao.create(receiptEntity);
+
+        MessageStatusEntity messageStatus = messageStatusDao.findOrCreate(MessageStatus.ACKNOWLEDGED);
+        MSHRoleEntity role = mshRoleDao.findOrCreate(MSHRole.SENDING);
+
+        // Builds the signal message log
+        SignalMessageLogBuilder smlBuilder = SignalMessageLogBuilder.create()
+                .setSignalMessage(signalMessage)
+                .setMessageStatus(messageStatus)
+                .setMshRole(role);
+        // Saves an entry of the signal message log
+        SignalMessageLog signalMessageLog = smlBuilder.build();
+        signalMessageLogDao.create(signalMessageLog);
     }
 }
