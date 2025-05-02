@@ -2,6 +2,7 @@ package eu.domibus.core.crypto;
 
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.lang3.ArrayUtils;
 
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
@@ -76,12 +77,14 @@ public abstract class AbstractTLSTrustManager implements X509TrustManager {
         }
 
         try {
-            if (truststoreTrustManager != null) {
+            if (truststoreTrustManager != null && !ArrayUtils.isEmpty(truststoreTrustManager.getAcceptedIssuers())) {
                 LOG.debug("Performing validation of server trust against TLS {} certificates.", tlsTruststoreType);
                 anyTrustSourceUsed = true;
                 truststoreTrustManager.checkServerTrusted(chain, authType);
                 LOG.info("Server trusted check against TLS {} certificates was successful", tlsTruststoreType);
                 return;
+            } else {
+                LOG.debug("The TLS truststore is [{}]", truststoreTrustManager == null ? "null" : "empty");
             }
         } catch (CertificateException ex) {
             LOG.debug("Could not check the server trusted against TLS {} certificates", tlsTruststoreType, ex);
