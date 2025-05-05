@@ -327,7 +327,7 @@ public class DomainSecurityProfileProvider {
         final String encryptionPasswordValue = configuration.getEncryptionPrivateKeyPassword();
         if (configuration.isEncryptionEnabled()) {
             if (StringUtils.isBlank(encryptionAliasValue)) {
-                String message = String.format("The encryption private key alias was not set for domain [%s]: ", domain);
+                String message = String.format("The encryption private key alias was not set for domain [%s]. First set property [%s] to true.", domain, DOMIBUS_SECURITY_ENCRYPTION_ENABLED);
                 throw new ConfigurationException(message);
             }
             if (StringUtils.isBlank(encryptionPasswordValue)) {
