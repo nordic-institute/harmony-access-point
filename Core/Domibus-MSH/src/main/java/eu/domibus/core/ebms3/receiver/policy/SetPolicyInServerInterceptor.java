@@ -156,6 +156,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
             saveRawMessageMessageContext(message);
 
+            saveRawMessageMessageContext(message);
         } catch (EbMS3Exception ex) {
             headerLoggingInterceptor.handleMessage(PhaseInterceptorChain.getCurrentMessage());
 
