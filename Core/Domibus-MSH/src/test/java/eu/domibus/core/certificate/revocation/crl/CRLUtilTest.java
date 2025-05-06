@@ -142,9 +142,4 @@ public class CRLUtilTest {
 
         Assertions.assertThrows(DomibusCRLException.class, () -> crlUtil.downloadCRLfromLDAP(ldapURL));
     }
-
-    @Test
-
-
-
 }
