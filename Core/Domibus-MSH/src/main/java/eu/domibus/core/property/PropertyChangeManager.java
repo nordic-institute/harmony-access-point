@@ -126,7 +126,12 @@ public class PropertyChangeManager {
         }
 
         if (propMeta.getTypeAsEnum() == DomibusPropertyMetadata.Type.CRON) {
-            CronExpression.parse(propertyValue);
+            try {
+                CronExpression.parse(propertyValue);
+            } catch (Exception ex) {
+                throw new DomibusPropertyException("Invalid cron property value: " + propertyValue, ex);
+            }
+
             LOG.debug("Property [{}] is of type CRON has a valid value [{}]", propMeta.getName(), propertyValue);
             return propertyValue;
         }
