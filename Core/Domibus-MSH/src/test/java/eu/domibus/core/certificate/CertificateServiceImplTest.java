@@ -15,7 +15,7 @@ import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration
 import eu.domibus.core.alerts.model.common.AlertType;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.audit.AuditService;
-import eu.domibus.core.certificate.crl.CRLService;
+import eu.domibus.core.certificate.revocation.CertificateRevocationCheckStrategy;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.rest.validators.FieldBlacklistValidator;
 import eu.domibus.core.util.SecurityUtilImpl;
@@ -74,7 +74,7 @@ public class CertificateServiceImplTest {
     CertificateHelper realCertificateHelper;
 
     @Injectable
-    CRLService crlService;
+    CertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
 
     @Injectable
     private DomibusPropertyProvider domibusPropertyProvider;
@@ -125,7 +125,7 @@ public class CertificateServiceImplTest {
     @Test
     public void testIsCertificateChainValidPathV1() throws CertificateException {
         new Expectations() {{
-            crlService.isCertificateRevoked((X509Certificate) any);
+            certificateRevocationCheckStrategy.isCertificateRevoked((X509Certificate) any);
             result = false;
         }};
 
@@ -139,7 +139,7 @@ public class CertificateServiceImplTest {
         Assertions.assertTrue(certificateService.isCertificateChainValid(certificateChain));
 
         new Verifications() {{
-            crlService.isCertificateRevoked((X509Certificate) any);
+            certificateRevocationCheckStrategy.isCertificateRevoked((X509Certificate) any);
             times = 3;
         }};
     }
@@ -148,7 +148,7 @@ public class CertificateServiceImplTest {
     @Test
     public void testIsCertificateChainValidPathV1Revoked() throws CertificateException {
         new Expectations() {{
-            crlService.isCertificateRevoked((X509Certificate) any);
+            certificateRevocationCheckStrategy.isCertificateRevoked((X509Certificate) any);
             result = true;
         }};
 
@@ -236,7 +236,7 @@ public class CertificateServiceImplTest {
             certificateService.checkValidity(certificate);
             result = true;
 
-            crlService.isCertificateRevoked(certificate);
+            certificateRevocationCheckStrategy.isCertificateRevoked(certificate);
             result = false;
         }};
 

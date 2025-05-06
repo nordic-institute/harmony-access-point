@@ -1,7 +1,7 @@
-package eu.domibus.core.certificate.crl;
+package eu.domibus.core.certificate.revocation.crl;
 
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.test.common.PKIUtil;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -27,10 +27,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Created by Cosmin Baciu on 07-Jul-16.
  */
 @ExtendWith(JMockitExtension.class)
-public class CRLServiceImplTest {
+public class CRLRevocationCheckerServiceTest {
 
     @Tested
-    private CRLServiceImpl crlService;
+    private CRLRevocationCheckStrategyImpl crlService;
 
     @Injectable
     private CRLUtil crlUtil;
@@ -119,7 +119,7 @@ public class CRLServiceImplTest {
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
 
-            domibusPropertyProvider.getProperty(CRLServiceImpl.CRL_EXCLUDED_PROTOCOLS);
+            domibusPropertyProvider.getProperty(CRLRevocationCheckStrategyImpl.CRL_EXCLUDED_PROTOCOLS);
             returns("ftp", "http");
         }};
         boolean certificateRevoked = crlService.isCertificateRevoked(certificate);
@@ -168,7 +168,7 @@ public class CRLServiceImplTest {
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
 
-            domibusPropertyProvider.getProperty(CRLServiceImpl.CRL_EXCLUDED_PROTOCOLS);
+            domibusPropertyProvider.getProperty(CRLRevocationCheckStrategyImpl.CRL_EXCLUDED_PROTOCOLS);
             result = "ftp";
         }};
 
@@ -211,7 +211,7 @@ public class CRLServiceImplTest {
     @Test
     public void resetCacheCrlProtocols() {
 
-        crlService.resetCacheCrlProtocols();
+        crlService.resetAndClearCache();
 
         new Verifications() {{
             domibusLocalCacheService.clearCache(domibusLocalCacheService.CRL_BY_CERT);

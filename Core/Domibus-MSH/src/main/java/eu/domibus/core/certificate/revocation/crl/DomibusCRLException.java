@@ -1,4 +1,4 @@
-package eu.domibus.core.certificate.crl;
+package eu.domibus.core.certificate.revocation.crl;
 
 /**
  * Created by Cosmin Baciu on 06-Jul-16.

@@ -1,4 +1,4 @@
-package eu.domibus.core.certificate.crl;
+package eu.domibus.core.certificate.revocation.crl;
 
 import eu.domibus.api.util.HttpUtil;
 import eu.domibus.common.DomibusCacheConstants;
@@ -11,7 +11,6 @@ import org.bouncycastle.asn1.ASN1Primitive;
 import org.bouncycastle.asn1.DERIA5String;
 import org.bouncycastle.asn1.DEROctetString;
 import org.bouncycastle.asn1.x509.*;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;

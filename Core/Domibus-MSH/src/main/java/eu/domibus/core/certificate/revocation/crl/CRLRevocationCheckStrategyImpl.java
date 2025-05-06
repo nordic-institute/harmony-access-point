@@ -1,7 +1,8 @@
-package eu.domibus.core.certificate.crl;
+package eu.domibus.core.certificate.revocation.crl;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.core.certificate.revocation.CertificateRevocationCheckStrategy;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.BooleanUtils;
@@ -18,13 +19,15 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.cache.DomibusLocalCacheService.CRL_BY_CERT;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static eu.domibus.core.certificate.revocation.crl.CRLRevocationCheckStrategyImpl.*;
 
-@Service
-public class CRLServiceImpl implements CRLService {
+@Service(CRL_CERTIFICATE_REVOCATION_CHECK_SERVICE)
+public class CRLRevocationCheckStrategyImpl implements CertificateRevocationCheckStrategy {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CRLServiceImpl.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CRLRevocationCheckStrategyImpl.class);
 
     public static final String CRL_EXCLUDED_PROTOCOLS = DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS;
+    public static final String CRL_CERTIFICATE_REVOCATION_CHECK_SERVICE = "CRL";
 
     @Autowired
     protected CRLUtil crlUtil;
@@ -42,7 +45,9 @@ public class CRLServiceImpl implements CRLService {
     @Override
     public boolean isCertificateRevoked(X509Certificate cert) throws DomibusCRLException {
         boolean useCache = BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_CRL_BY_CERT_CACHE_ENABLED));
-        LOG.debug("CRL by certificate cache is [{}]", useCache ? "enabled" : "disabled");
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("CRL by certificate cache is [{}]", useCache ? "enabled" : "disabled");
+        }
         if(useCache){
             return (Boolean) crlUtil.getCachedOrEvaluate(CRL_BY_CERT, getCertificateKey(cert), () -> isCertificateRevokedInternal(cert));
         }
@@ -112,9 +117,12 @@ public class CRLServiceImpl implements CRLService {
         boolean useCache = BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_CRL_BY_URL_CACHE_ENABLED));
         LOG.debug("CRL by url cache is [{}]", useCache ? "enabled" : "disabled");
         X509CRL crl = crlUtil.downloadCRL(crlDistributionPointURL, useCache);
+        if (crl == null) {
+            throw  new DomibusCRLException(String.format("The CRL couldn't be read from [%s]", crlDistributionPointURL));
+        }
         LOG.debug("Downloaded CRL is [{}]", crl.getIssuerDN().getName());
         if (crl.isRevoked(cert)) {
-            LOG.warn("The certificate is revoked by CRL: " + crlDistributionPointURL);
+            LOG.warn("The certificate is revoked by CRL: [{}]", crlDistributionPointURL);
             return true;
         }
         return false;
@@ -149,7 +157,8 @@ public class CRLServiceImpl implements CRLService {
         return supportedCrlProtocols;
     }
 
-    public void resetCacheCrlProtocols() {
+    @Override
+    public void resetAndClearCache() {
         LOG.debug("Clearing supported Crl protocols and cache.");
         this.supportedCrlProtocols = null;
         this.domibusLocalCacheService.clearCache(CRL_BY_CERT);

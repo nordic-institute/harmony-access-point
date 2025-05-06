@@ -1,4 +1,4 @@
-package eu.domibus.core.certificate.crl;
+package eu.domibus.core.certificate.revocation.crl;
 
 import org.apache.commons.lang3.StringUtils;
 

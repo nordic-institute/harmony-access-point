@@ -1,11 +1,13 @@
-package eu.domibus.core.certificate.crl;
+package eu.domibus.core.certificate.revocation;
+
+import eu.domibus.core.certificate.revocation.crl.DomibusCRLException;
 
 import java.security.cert.X509Certificate;
 
 /**
  * Created by Cosmin Baciu on 07-Jul-16.
  */
-public interface CRLService {
+public interface CertificateRevocationCheckStrategy {
 
     /**
      * Extracts the CRL distribution points from the pki (if available)
@@ -19,7 +21,7 @@ public interface CRLService {
     boolean isCertificateRevoked(X509Certificate cert) throws DomibusCRLException;
 
     /**
-     * Reset cache and Crl Protocols
+     * Reset and clear cache
      */
-    void resetCacheCrlProtocols();
+    void resetAndClearCache();
 }

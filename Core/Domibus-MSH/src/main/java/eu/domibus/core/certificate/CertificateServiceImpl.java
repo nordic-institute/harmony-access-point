@@ -18,8 +18,8 @@ import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration
 import eu.domibus.core.alerts.model.common.AlertType;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.audit.AuditService;
-import eu.domibus.core.certificate.crl.CRLService;
-import eu.domibus.core.certificate.crl.DomibusCRLException;
+import eu.domibus.core.certificate.revocation.CertificateRevocationCheckService;
+import eu.domibus.core.certificate.revocation.crl.DomibusCRLException;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.rest.validators.FieldBlacklistValidator;
 import eu.domibus.core.util.SecurityUtilImpl;
@@ -63,7 +63,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CERTIFICATE_REVOCATION_OFFSET;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CRL_BY_CERT_CACHE_ENABLED;
 import static eu.domibus.logging.DomibusMessageCode.SEC_CERTIFICATE_SOON_REVOKED;
 import static eu.domibus.logging.DomibusMessageCode.SEC_DOMIBUS_CERTIFICATE_REVOKED;
 
@@ -79,7 +78,7 @@ public class CertificateServiceImpl implements CertificateService {
 
     public static final String REVOCATION_TRIGGER_OFFSET_PROPERTY = DOMIBUS_CERTIFICATE_REVOCATION_OFFSET;
 
-    private final CRLService crlService;
+    private final CertificateRevocationCheckService certificateRevocationCheckService;
 
     private final DomibusPropertyProvider domibusPropertyProvider;
 
@@ -107,7 +106,7 @@ public class CertificateServiceImpl implements CertificateService {
 
     private final DomibusStringUtil domibusStringUtil1;
 
-    public CertificateServiceImpl(CRLService crlService,
+    public CertificateServiceImpl(CertificateRevocationCheckService certificateRevocationCheckService,
                                   DomibusPropertyProvider domibusPropertyProvider,
                                   CertificateDao certificateDao,
                                   EventService eventService,
@@ -121,7 +120,7 @@ public class CertificateServiceImpl implements CertificateService {
                                   AuditService auditService,
                                   FieldBlacklistValidator fieldBlacklistValidator,
                                   DomibusStringUtil domibusStringUtil1) {
-        this.crlService = crlService;
+        this.certificateRevocationCheckService = certificateRevocationCheckService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateDao = certificateDao;
         this.eventService = eventService;
@@ -180,15 +179,7 @@ public class CertificateServiceImpl implements CertificateService {
             LOG.warn("Certificate is not valid:[{}] ", cert);
             return false;
         }
-        try {
-            if (LOG.isDebugEnabled()) {
-                Boolean useCrlByCertCache = domibusPropertyProvider.getBooleanProperty(DOMIBUS_CRL_BY_CERT_CACHE_ENABLED);
-                LOG.debug("CRL by certificate cache is [{}]", useCrlByCertCache ? "enabled" : "disabled");
-            }
-            return !crlService.isCertificateRevoked(cert);
-        } catch (Exception e) {
-            throw new DomibusCertificateException(e);
-        }
+        return certificateRevocationCheckService.isCertificateValid(cert);
     }
 
     @Override

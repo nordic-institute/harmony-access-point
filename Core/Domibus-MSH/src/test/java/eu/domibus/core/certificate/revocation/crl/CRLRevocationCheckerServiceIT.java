@@ -1,4 +1,4 @@
-package eu.domibus.core.certificate.crl;
+package eu.domibus.core.certificate.revocation.crl;
 
 import eu.domibus.SpringTestConfiguration;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
@@ -8,13 +8,13 @@ import eu.domibus.api.util.HttpUtil;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.cache.DomibusCacheConfiguration;
 import eu.domibus.core.certificate.CertificateHelper;
+import eu.domibus.core.certificate.revocation.CertificateRevocationCheckStrategy;
 import eu.domibus.core.property.*;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.PKIUtil;
 import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,9 +47,9 @@ import static org.mockito.Mockito.*;
  * @since 4.1.2
  */
 @ExtendWith(SpringExtension.class)
-public class CRLServiceImplIT {
+public class CRLRevocationCheckerServiceIT {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CRLServiceImplIT.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CRLRevocationCheckerServiceIT.class);
 
     @Configuration
     @EnableCaching
@@ -57,8 +57,8 @@ public class CRLServiceImplIT {
     static class SpringConfig {
 
         @Bean
-        public CRLService crlService() {
-            return new CRLServiceImpl();
+        public CertificateRevocationCheckStrategy crlService() {
+            return new CRLRevocationCheckStrategyImpl();
         }
 
         @Bean
@@ -128,7 +128,7 @@ public class CRLServiceImplIT {
     }
 
     @Autowired
-    private CRLService crlService;
+    private CertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -170,7 +170,7 @@ public class CRLServiceImplIT {
         //given
         when(domibusPropertyProvider.getBooleanProperty(eq(DOMIBUS_CRL_BY_CERT_CACHE_ENABLED))).thenReturn(true);
         when(cacheManager.getCache(CRL_BY_CERT)).thenReturn(new ConcurrentMapCache(CRL_BY_CERT));
-        CRLServiceImpl spy = (CRLServiceImpl) spy(crlService);
+        CRLRevocationCheckStrategyImpl spy = (CRLRevocationCheckStrategyImpl) spy(certificateRevocationCheckStrategy);
 
         //when
         //first call
@@ -187,7 +187,7 @@ public class CRLServiceImplIT {
         //given
         when(domibusPropertyProvider.getBooleanProperty(eq(DOMIBUS_CRL_BY_CERT_CACHE_ENABLED))).thenReturn(false);
         when(cacheManager.getCache(CRL_BY_CERT)).thenReturn(new ConcurrentMapCache(CRL_BY_CERT));
-        CRLServiceImpl spy = (CRLServiceImpl) spy(crlService);
+        CRLRevocationCheckStrategyImpl spy = (CRLRevocationCheckStrategyImpl) spy(certificateRevocationCheckStrategy);
 
         //when
         //first call

@@ -1,13 +1,15 @@
 package eu.domibus.core.property.listeners;
 
 import eu.domibus.api.property.DomibusPropertyChangeListener;
-import eu.domibus.core.certificate.crl.CRLService;
+import eu.domibus.core.certificate.revocation.CertificateRevocationCheckStrategy;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS;
+import static eu.domibus.core.certificate.revocation.crl.CRLRevocationCheckStrategyImpl.CRL_CERTIFICATE_REVOCATION_CHECK_SERVICE;
 
 /**
  * Handles the change of property to exclude protocols from CRL list
@@ -20,10 +22,10 @@ public class CRLChangeListener implements DomibusPropertyChangeListener {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CRLChangeListener.class);
 
-    private CRLService crlService;
+    private CertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
 
-    public CRLChangeListener(CRLService crlService) {
-        this.crlService = crlService;
+    public CRLChangeListener(@Qualifier(CRL_CERTIFICATE_REVOCATION_CHECK_SERVICE) CertificateRevocationCheckStrategy certificateRevocationCheckStrategy) {
+        this.certificateRevocationCheckStrategy = certificateRevocationCheckStrategy;
     }
 
     @Override
@@ -34,6 +36,6 @@ public class CRLChangeListener implements DomibusPropertyChangeListener {
     @Override
     public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
         LOG.trace("Clearing cache and supported CrlProtocols.");
-        crlService.resetCacheCrlProtocols();
+        certificateRevocationCheckStrategy.resetAndClearCache();
     }
 }

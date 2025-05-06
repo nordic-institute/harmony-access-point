@@ -1,4 +1,4 @@
-package eu.domibus.core.certificate.crl;
+package eu.domibus.core.certificate.revocation.crl;
 
 import eu.domibus.api.util.HttpUtil;
 import eu.domibus.test.common.PKIUtil;
@@ -142,6 +142,9 @@ public class CRLUtilTest {
 
         Assertions.assertThrows(DomibusCRLException.class, () -> crlUtil.downloadCRLfromLDAP(ldapURL));
     }
+
+    @Test
+
 
 
 }
