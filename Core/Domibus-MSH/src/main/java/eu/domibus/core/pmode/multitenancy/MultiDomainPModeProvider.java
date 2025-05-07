@@ -45,11 +45,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     protected PModeProviderFactoryImpl pModeProviderFactory;
 
     @Override
-    public void init() {
-        //nothing to initialize
-    }
-
-    @Override
     public void refresh() {
         getCurrentPModeProvider().refresh();
     }
@@ -105,11 +100,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findPartyName(PartyId partyId) throws EbMS3Exception {
-        return getCurrentPModeProvider().findPartyName(partyId);
-    }
-
-    @Override
     public String findPartyName(String partyId, String partyIdType) throws EbMS3Exception {
         return getCurrentPModeProvider().findPartyName(partyId, partyIdType);
     }
@@ -120,11 +110,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findAgreementName(final String agreementValue, String agreementType) throws EbMS3Exception {
-        return getCurrentPModeProvider().findAgreementName(agreementValue, agreementType);
-    }
-
-    @Override
     public Party getGatewayParty() {
         return getCurrentPModeProvider().getGatewayParty();
     }
@@ -132,11 +117,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
     @Override
     public Party getPartyByIdentifier(String partyIdentifier) {
         return getCurrentPModeProvider().getPartyByIdentifier(partyIdentifier);
-    }
-
-    @Override
-    public Role getBusinessProcessRole(String roleValue) throws EbMS3Exception {
-        return getCurrentPModeProvider().getBusinessProcessRole(roleValue);
     }
 
     @Override
@@ -246,20 +226,10 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public Mpc getMpcByName(String mpcName) throws EbMS3Exception {
-        return getCurrentPModeProvider().getMpcByName(mpcName);
-    }
-
-    @Override
     public Party getPartyByName(String partyName) {
         return getCurrentPModeProvider().getPartyByName(partyName);
     }
 
-
-    @Override
-    public void logCurrentPMode() {
-        getCurrentPModeProvider().logCurrentPMode();
-    }
 
     @Override
     public void addAlreadyPersistedParty(String partyName) {

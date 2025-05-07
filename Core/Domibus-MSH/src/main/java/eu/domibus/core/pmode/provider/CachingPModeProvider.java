@@ -111,7 +111,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         return doGetConfiguration().getParty();
     }
 
-    @Override
     protected void init() {
         if (!this.configurationDAO.configurationExists()) {
             throw new IllegalStateException("No processing modes found. To exchange messages, upload configuration file through the web gui.");
@@ -583,7 +582,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
                 .build();
     }
 
-    @Override
     public Mpc getMpcByName(final String mpcName) throws EbMS3Exception {
         for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
             if (equalsIgnoreCase(mpc.getName(), mpcName)) {
@@ -611,11 +609,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         return equalsIgnoreCase(serviceValue, pmodeService.getValue())
                 &&
                 equalsIgnoreCase(trimToEmpty(serviceType), trimToEmpty(pmodeService.getServiceType()));
-    }
-
-    @Override
-    public String findPartyName(final PartyId partyId) throws EbMS3Exception {
-        return findPartyName(partyId.getValue(), partyId.getType());
     }
 
     @Override
