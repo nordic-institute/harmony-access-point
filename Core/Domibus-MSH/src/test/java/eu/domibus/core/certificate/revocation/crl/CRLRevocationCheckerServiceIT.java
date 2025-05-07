@@ -8,7 +8,7 @@ import eu.domibus.api.util.HttpUtil;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.cache.DomibusCacheConfiguration;
 import eu.domibus.core.certificate.CertificateHelper;
-import eu.domibus.core.certificate.revocation.CertificateRevocationCheckStrategy;
+import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
 import eu.domibus.core.property.*;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -57,8 +57,8 @@ public class CRLRevocationCheckerServiceIT {
     static class SpringConfig {
 
         @Bean
-        public CertificateRevocationCheckStrategy crlService() {
-            return new CRLRevocationCheckStrategyImpl();
+        public AbstractCertificateRevocationCheckStrategy crlService() {
+            return new CRLRevocationCheckStrategy();
         }
 
         @Bean
@@ -128,7 +128,7 @@ public class CRLRevocationCheckerServiceIT {
     }
 
     @Autowired
-    private CertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
+    private AbstractCertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -170,7 +170,7 @@ public class CRLRevocationCheckerServiceIT {
         //given
         when(domibusPropertyProvider.getBooleanProperty(eq(DOMIBUS_CRL_BY_CERT_CACHE_ENABLED))).thenReturn(true);
         when(cacheManager.getCache(CRL_BY_CERT)).thenReturn(new ConcurrentMapCache(CRL_BY_CERT));
-        CRLRevocationCheckStrategyImpl spy = (CRLRevocationCheckStrategyImpl) spy(certificateRevocationCheckStrategy);
+        CRLRevocationCheckStrategy spy = (CRLRevocationCheckStrategy) spy(certificateRevocationCheckStrategy);
 
         //when
         //first call
@@ -187,7 +187,7 @@ public class CRLRevocationCheckerServiceIT {
         //given
         when(domibusPropertyProvider.getBooleanProperty(eq(DOMIBUS_CRL_BY_CERT_CACHE_ENABLED))).thenReturn(false);
         when(cacheManager.getCache(CRL_BY_CERT)).thenReturn(new ConcurrentMapCache(CRL_BY_CERT));
-        CRLRevocationCheckStrategyImpl spy = (CRLRevocationCheckStrategyImpl) spy(certificateRevocationCheckStrategy);
+        CRLRevocationCheckStrategy spy = (CRLRevocationCheckStrategy) spy(certificateRevocationCheckStrategy);
 
         //when
         //first call

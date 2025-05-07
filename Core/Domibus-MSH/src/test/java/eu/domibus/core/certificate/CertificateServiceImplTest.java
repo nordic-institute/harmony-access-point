@@ -15,7 +15,7 @@ import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration
 import eu.domibus.core.alerts.model.common.AlertType;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.audit.AuditService;
-import eu.domibus.core.certificate.revocation.CertificateRevocationCheckStrategy;
+import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.rest.validators.FieldBlacklistValidator;
 import eu.domibus.core.util.SecurityUtilImpl;
@@ -74,7 +74,7 @@ public class CertificateServiceImplTest {
     CertificateHelper realCertificateHelper;
 
     @Injectable
-    CertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
+    AbstractCertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
 
     @Injectable
     private DomibusPropertyProvider domibusPropertyProvider;

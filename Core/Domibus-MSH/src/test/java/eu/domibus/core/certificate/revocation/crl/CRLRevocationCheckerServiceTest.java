@@ -2,6 +2,8 @@ package eu.domibus.core.certificate.revocation.crl;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.core.certificate.revocation.DomibusCertificateRevocationCheckException;
+import eu.domibus.core.certificate.revocation.RevocationCheckUrlType;
 import eu.domibus.test.common.PKIUtil;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -20,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class CRLRevocationCheckerServiceTest {
 
     @Tested
-    private CRLRevocationCheckStrategyImpl crlService;
+    private CRLRevocationCheckStrategy crlService;
 
     @Injectable
     private CRLUtil crlUtil;
@@ -72,7 +75,7 @@ public class CRLRevocationCheckerServiceTest {
         final List<String> crlUrlList = Arrays.asList(crlUrl1);
 
         //stubbing static method
-        new MockUp<CRLUrlType>() {
+        new MockUp<RevocationCheckUrlType>() {
             @Mock
             boolean isURLSupported(final String crlURL) {
                 return true;
@@ -119,7 +122,7 @@ public class CRLRevocationCheckerServiceTest {
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
 
-            domibusPropertyProvider.getProperty(CRLRevocationCheckStrategyImpl.CRL_EXCLUDED_PROTOCOLS);
+            domibusPropertyProvider.getProperty(DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS);
             returns("ftp", "http");
         }};
         boolean certificateRevoked = crlService.isCertificateRevoked(certificate);
@@ -134,7 +137,7 @@ public class CRLRevocationCheckerServiceTest {
             final List<String> crlUrlList = Arrays.asList(crlUrl1, crlUrl2);
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
-            crlService.getSupportedCrlDistributionPoints(crlUrlList);
+            crlService.getSupportedRevocationAccessPoints(crlUrlList);
             result = new ArrayList<>();
         }};
         //when
@@ -153,9 +156,9 @@ public class CRLRevocationCheckerServiceTest {
             result = crlUrlList;
 
             crlUtil.downloadCRL(crlUrl1, false);
-            result = new DomibusCRLException();
+            result = new DomibusCertificateRevocationCheckException();
         }};
-        Assertions.assertThrows(DomibusCRLException.class, () -> crlService.isCertificateRevoked(certificate));
+        Assertions.assertThrows(DomibusCertificateRevocationCheckException.class, () -> crlService.isCertificateRevoked(certificate));
     }
 
     @Test
@@ -168,7 +171,7 @@ public class CRLRevocationCheckerServiceTest {
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
 
-            domibusPropertyProvider.getProperty(CRLRevocationCheckStrategyImpl.CRL_EXCLUDED_PROTOCOLS);
+            domibusPropertyProvider.getProperty(DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS);
             result = "ftp";
         }};
 

@@ -16,7 +16,7 @@ import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.global.CommonConfigurationManager;
 import eu.domibus.core.alerts.configuration.messaging.MessagingConfigurationManager;
 import eu.domibus.core.alerts.model.service.ConfigurationLoader;
-import eu.domibus.core.certificate.revocation.CertificateRevocationCheckStrategy;
+import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
 import eu.domibus.core.logging.cxf.DomibusLoggingEventSender;
@@ -148,7 +148,7 @@ public class DomibusPropertiesChangeListenersTest {
     MessagingConfigurationManager messagingConfigurationManager;
 
     @Injectable
-    CertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
+    AbstractCertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
 
     @Injectable
     LoggingFeature loggingFeature;

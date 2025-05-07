@@ -2,7 +2,7 @@ package eu.domibus.core.security;
 
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.core.certificate.CertificateServiceImpl;
-import eu.domibus.core.certificate.revocation.CertificateRevocationCheckStrategy;
+import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
@@ -39,7 +39,7 @@ public class X509CertificateServiceImplTest {
     X509CertificateServiceImpl securityX509CertificateServiceImpl;
 
     @Injectable
-    CertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
+    AbstractCertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
 
     @Test
     public void verifyCertificateTest() {

@@ -19,7 +19,7 @@ import eu.domibus.core.alerts.model.common.AlertType;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.certificate.revocation.CertificateRevocationCheckService;
-import eu.domibus.core.certificate.revocation.crl.DomibusCRLException;
+import eu.domibus.core.certificate.revocation.DomibusCertificateRevocationCheckException;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.rest.validators.FieldBlacklistValidator;
 import eu.domibus.core.util.SecurityUtilImpl;
@@ -973,7 +973,7 @@ public class CertificateServiceImpl implements CertificateService {
         try {
             policies = CertificatePolicies.getInstance(JcaX509ExtensionUtils.parseExtensionValue(certPolicyExt));
         } catch (IOException e) {
-            throw new DomibusCRLException("Error occurred while reading certificate policy object!", e);
+            throw new DomibusCertificateRevocationCheckException("Error occurred while reading certificate policy object!", e);
         }
 
         return Arrays.stream(policies.getPolicyInformation())

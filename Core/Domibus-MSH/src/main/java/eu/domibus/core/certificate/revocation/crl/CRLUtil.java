@@ -2,6 +2,8 @@ package eu.domibus.core.certificate.revocation.crl;
 
 import eu.domibus.api.util.HttpUtil;
 import eu.domibus.common.DomibusCacheConstants;
+import eu.domibus.core.certificate.revocation.DomibusCertificateRevocationCheckException;
+import eu.domibus.core.certificate.revocation.RevocationCheckUrlType;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.IOUtils;
@@ -75,7 +77,7 @@ public class CRLUtil {
             }
             return valueProvider.call();
         } catch (Exception e) {
-            throw new DomibusCRLException(e);
+            throw new DomibusCertificateRevocationCheckException(e);
         }
     }
 
@@ -85,11 +87,11 @@ public class CRLUtil {
      * @param crlURL   the CRL url
      * @param useCache whether to use the CRL cache or not
      * @return {@link X509CRL} certificate to download
-     * @throws DomibusCRLException runtime exception in case of error
+     * @throws DomibusCertificateRevocationCheckException runtime exception in case of error
      * @see CRLUtil#downloadCRLFromWebOrClasspath(String)
      * @see CRLUtil#downloadCRLfromLDAP(String)
      */
-    public X509CRL downloadCRL(String crlURL, boolean useCache) throws DomibusCRLException {
+    public X509CRL downloadCRL(String crlURL, boolean useCache) throws DomibusCertificateRevocationCheckException {
         if(useCache){
             return (X509CRL) getCachedOrEvaluate(CRL_BY_URL, crlURL, () -> downloadCRL(crlURL));
         }
@@ -97,7 +99,7 @@ public class CRLUtil {
     }
 
     private X509CRL downloadCRL(String crlURL) {
-        if (CRLUrlType.LDAP.canHandleURL(crlURL)) {
+        if (RevocationCheckUrlType.LDAP.canHandleURL(crlURL)) {
             return downloadCRLfromLDAP(crlURL);
         } else {
             return downloadCRLFromWebOrClasspath(crlURL);
@@ -107,18 +109,18 @@ public class CRLUtil {
     /**
      * Downloads CRL from the given URL. Supports loading the crl using http, https, ftp based, classpath
      */
-    protected X509CRL downloadCRLFromWebOrClasspath(String crlURL) throws DomibusCRLException {
+    protected X509CRL downloadCRLFromWebOrClasspath(String crlURL) throws DomibusCertificateRevocationCheckException {
         LOG.debug("Downloading CRL from url [{}]", crlURL);
 
         URL url;
         try {
             url = getCrlURL(crlURL);
         } catch (MalformedURLException e) {
-            throw new DomibusCRLException(e);
+            throw new DomibusCertificateRevocationCheckException(e);
         }
 
         if (url == null) {
-            throw new DomibusCRLException("Could not get the CRL for distribution point [" + crlURL + "]");
+            throw new DomibusCertificateRevocationCheckException("Could not get the CRL for distribution point [" + crlURL + "]");
         }
 
         try (InputStream crlStream = getCrlInputStream(url)) {
@@ -126,7 +128,7 @@ public class CRLUtil {
             CertificateFactory cf = CertificateFactory.getInstance("X.509", "BC");
             return (X509CRL) cf.generateCRL(crlStream);
         } catch (final Exception exc) {
-            throw new DomibusCRLException("Can not download CRL from pki distribution point: " + crlURL, exc);
+            throw new DomibusCertificateRevocationCheckException("Can not download CRL from pki distribution point: " + crlURL, exc);
         }
     }
 
@@ -136,9 +138,9 @@ public class CRLUtil {
      *
      * @param ldapURL ldap url address to download from
      * @return {@link X509CRL} the certificate
-     * @throws DomibusCRLException runtime exception in case of error
+     * @throws DomibusCertificateRevocationCheckException runtime exception in case of error
      */
-    X509CRL downloadCRLfromLDAP(String ldapURL) throws DomibusCRLException {
+    X509CRL downloadCRLfromLDAP(String ldapURL) throws DomibusCertificateRevocationCheckException {
         LOG.debug("Downloading CRL from LDAP url [{}]", ldapURL);
 
         Hashtable<String, String> env = new Hashtable<>();
@@ -150,19 +152,19 @@ public class CRLUtil {
             DirContext ctx = new InitialDirContext(env);
             Attributes attributes = ctx.getAttributes(StringUtils.EMPTY);
             if (attributes == null) {
-                throw new DomibusCRLException("Error interpreting response from '" + ldapURL + "'. Could not get attributes.");
+                throw new DomibusCertificateRevocationCheckException("Error interpreting response from '" + ldapURL + "'. Could not get attributes.");
             }
             Attribute attribute = attributes.get(LDAP_CRL_ATTRIBUTE);
             byte[] value = (byte[]) attribute.get();
             if ((value == null) || (value.length == 0)) {
-                throw new DomibusCRLException("error downloading CRL from '" + ldapURL + "'");
+                throw new DomibusCertificateRevocationCheckException("error downloading CRL from '" + ldapURL + "'");
             } else {
                 inStream = new ByteArrayInputStream(value);
                 CertificateFactory cf = CertificateFactory.getInstance("X.509", "BC");
                 return (X509CRL) cf.generateCRL(inStream);
             }
         } catch (NamingException | CertificateException | NoSuchProviderException | CRLException e) {
-            throw new DomibusCRLException("Cannot download CRL from '" + ldapURL + "'", e);
+            throw new DomibusCertificateRevocationCheckException("Cannot download CRL from '" + ldapURL + "'", e);
         } finally {
             IOUtils.closeQuietly(inStream);
         }
@@ -174,7 +176,7 @@ public class CRLUtil {
 
     protected InputStream getCrlInputStream(URL crlURL) throws IOException, NoSuchAlgorithmException, KeyManagementException {
         InputStream result;
-        if (CRLUrlType.HTTP.canHandleURL(crlURL.toString()) || CRLUrlType.HTTPS.canHandleURL(crlURL.toString())) {
+        if (RevocationCheckUrlType.HTTP.canHandleURL(crlURL.toString()) || RevocationCheckUrlType.HTTPS.canHandleURL(crlURL.toString())) {
             result = httpUtil.downloadURL(crlURL.toString());
         } else {
             result = crlURL.openStream();
@@ -183,7 +185,7 @@ public class CRLUtil {
     }
 
     public URL getCrlURL(String crlURL) throws MalformedURLException {
-        return CRLUrlType.isURLSupported(crlURL) ? new URL(crlURL) : getResourceFromClasspath(crlURL);
+        return RevocationCheckUrlType.isURLSupported(crlURL) ? new URL(crlURL) : getResourceFromClasspath(crlURL);
     }
 
     public URL getResourceFromClasspath(String url) {
@@ -207,7 +209,7 @@ public class CRLUtil {
         try (ASN1InputStream oAsnInStream = new ASN1InputStream(new ByteArrayInputStream(crldpExt))) {
             derObjCrlDP = oAsnInStream.readObject();
         } catch (IOException e) {
-            throw new DomibusCRLException("Error while extracting CRL distribution point URLs", e);
+            throw new DomibusCertificateRevocationCheckException("Error while extracting CRL distribution point URLs", e);
         }
 
         DEROctetString dosCrlDP = (DEROctetString) derObjCrlDP;
@@ -217,7 +219,7 @@ public class CRLUtil {
         try (ASN1InputStream oAsnInStream2 = new ASN1InputStream(new ByteArrayInputStream(crldpExtOctets))) {
             derObj2 = oAsnInStream2.readObject();
         } catch (IOException e) {
-            throw new DomibusCRLException("Error while extracting CRL distribution point URLs", e);
+            throw new DomibusCertificateRevocationCheckException("Error while extracting CRL distribution point URLs", e);
         }
 
         CRLDistPoint distPoint = CRLDistPoint.getInstance(derObj2);
