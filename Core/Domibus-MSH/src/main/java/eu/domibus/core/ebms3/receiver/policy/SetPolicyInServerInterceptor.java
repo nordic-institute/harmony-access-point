@@ -4,7 +4,6 @@ import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -12,7 +11,6 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileMetadata;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -153,8 +151,6 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             for (Map.Entry<String, Object> entry : incomingSecurityConfigurationAsMap.entrySet()) {
                 message.put(entry.getKey(), entry.getValue());
             }
-
-            saveRawMessageMessageContext(message);
 
             saveRawMessageMessageContext(message);
         } catch (EbMS3Exception ex) {
