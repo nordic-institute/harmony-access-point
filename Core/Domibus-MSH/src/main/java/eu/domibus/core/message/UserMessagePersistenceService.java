@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class UserMessagePersistenceService {
@@ -72,13 +73,13 @@ public class UserMessagePersistenceService {
             saveSignalMessage(signalMessageResult, userMessage);
         }
 
-        notifyBackend.run();
-
-        if (!StringUtils.equals(LOG.getMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID), String.valueOf(userMessage.getEntityId()))) {
-            // The code executed when notifying the backend might alter the MDC (eg by submitting a new message)
-            // We fix it back if it happens, but we log a warning, because this is not normal.
-            LOG.warn("Unexpected MDC_MESSAGE_ENTITY_ID value [{}] found in MDC after the backend was notified of an incoming user message. Expected [{}]", LOG.getMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID), userMessage.getEntityId());
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
+        // The code executed when notifying the backend might alter the MDC (eg by submitting a new message)
+        // We restore the MDC context after notifying the backend.
+        final Map<String, String> copyOfContextMap = LOG.getCopyOfContextMap();
+        try {
+            notifyBackend.run();
+        } finally {
+            LOG.setContextMap(copyOfContextMap);
         }
 
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_PERSISTED);
