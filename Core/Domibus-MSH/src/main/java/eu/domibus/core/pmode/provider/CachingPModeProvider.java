@@ -90,7 +90,8 @@ public abstract class CachingPModeProvider extends PModeProvider {
         configurationLock = ConfigurationLockContainer.getForDomain(domain);
     }
 
-    public Configuration doGetConfiguration() {
+    @Override
+    protected Configuration doGetConfiguration() {
         if (this.configuration == null) {
             synchronized (configurationLock) {
                 if (this.configuration == null) {
@@ -674,25 +675,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findAgreementName(final String agreementValue, final String agreementType) throws EbMS3Exception {
-        if (StringUtils.isEmpty(agreementValue)) {
-            return null;
-        }
-
-        for (final Agreement agreement : this.doGetConfiguration().getBusinessProcesses().getAgreements()) {
-            // TODO: check condition if agreementType is empty, but agreementType from pmode is not empty
-            if ((StringUtils.isEmpty(agreementType) || equalsIgnoreCase(agreement.getType(), agreementType))
-                    && equalsIgnoreCase(agreementValue, agreement.getValue())) {
-                return agreement.getName();
-            }
-        }
-        throw EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                .message("No matching agreement found for type [" + agreementType + "] and value [" + agreementValue + "]")
-                .build();
-    }
-
-    @Override
     public Party getPartyByIdentifier(String partyIdentifier) {
         for (final Party party : this.doGetConfiguration().getBusinessProcesses().getParties()) {
             final List<Identifier> identifiers = party.getIdentifiers();
@@ -803,28 +785,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
             result.add(mpc.getQualifiedName());
         }
         return result;
-    }
-
-    @Override
-    public Role getBusinessProcessRole(String roleValue) throws EbMS3Exception {
-        for (Role role : this.doGetConfiguration().getBusinessProcesses().getRoles()) {
-            if (equalsIgnoreCase(role.getValue(), roleValue)) {
-                LOG.debug("Found role [{}]", roleValue);
-                return role;
-            }
-        }
-        boolean rolesEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-        if (rolesEnabled) {
-            LOG.businessError(DomibusMessageCode.BUS_PARTY_ROLE_NOT_FOUND, roleValue);
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                    .message("No matching role found with value: " + roleValue)
-                    .build();
-        } else {
-            LOG.debug("No Role with value [{}] has been found", roleValue);
-        }
-
-        return null;
     }
 
     @Override
