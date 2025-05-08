@@ -2,6 +2,7 @@ package eu.domibus.core.message.pull;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.reliability.ReliabilityException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -13,7 +14,6 @@ import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageDao;
-import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityMatcher;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -36,9 +36,8 @@ import javax.xml.soap.SOAPMessage;
 @ExtendWith(JMockitExtension.class)
 public class IncomingPullReceiptHandlerTest {
 
-
-    @Injectable
-    UserMessageLogDao userMessageLogDao;
+    @Tested
+    IncomingPullReceiptHandler incomingPullReceiptHandler;
 
     @Injectable
     PModeProvider pModeProvider;
@@ -51,9 +50,6 @@ public class IncomingPullReceiptHandlerTest {
 
     @Injectable
     ReliabilityChecker reliabilityChecker;
-
-    @Tested
-    IncomingPullReceiptHandler incomingPullReceiptHandler;
 
     @Injectable
     ReliabilityMatcher pullReceiptMatcher;
@@ -69,6 +65,9 @@ public class IncomingPullReceiptHandlerTest {
 
     @Injectable
     PartInfoDao partInfoDao;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
 
     @Test
     public void testHandlePullRequestReceiptHappyFlow(@Mocked final SOAPMessage request,
