@@ -129,7 +129,7 @@ public class PullMessageStateServiceImplTest {
             userMessageLogDefaultService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.READY_TO_PULL);
             times = 1;
             userMessageLogDefaultService.update(userMessageLog);
-            times = 1;
+            times = 0;
         }};
     }
 
