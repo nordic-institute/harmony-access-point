@@ -1,6 +1,7 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.model.*;
+import eu.domibus.api.multitenancy.RestoreMDCContextRunnable;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
@@ -74,13 +75,9 @@ public class UserMessagePersistenceService {
         }
 
         // The code executed when notifying the backend might alter the MDC (eg by submitting a new message)
+        // The message entity id is read in MSHWebservice::setUserMessageEntityIdOnContext and put in the cxf message exchange context
         // We restore the MDC context after notifying the backend.
-        final Map<String, String> copyOfContextMap = LOG.getCopyOfContextMap();
-        try {
-            notifyBackend.run();
-        } finally {
-            LOG.setContextMap(copyOfContextMap);
-        }
+        new RestoreMDCContextRunnable(notifyBackend).run();
 
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_PERSISTED);
     }
