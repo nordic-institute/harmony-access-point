@@ -3,6 +3,7 @@ package eu.domibus.core.certificate.revocation.ocsp;
 import eu.domibus.api.crypto.TLSGenericCertificateManager;
 import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
 import eu.domibus.core.certificate.revocation.DomibusCertificateRevocationCheckException;
+import eu.domibus.core.certificate.revocation.RevocationCheckUrlType;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections.CollectionUtils;
@@ -21,7 +22,7 @@ import java.security.KeyStoreException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -126,6 +127,9 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
 
     @Override
     protected List<String> getExcludedProtocolsList() {
-        return Collections.emptyList();
+        return Arrays.stream(RevocationCheckUrlType.values())
+                .filter(revocationCheckUrlType -> RevocationCheckUrlType.HTTP != revocationCheckUrlType)
+                .map(RevocationCheckUrlType::getPrefix)
+                .collect(Collectors.toList());
     }
 }

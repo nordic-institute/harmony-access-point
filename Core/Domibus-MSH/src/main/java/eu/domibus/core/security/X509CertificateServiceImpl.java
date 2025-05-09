@@ -29,7 +29,6 @@ public class X509CertificateServiceImpl implements X509CertificateService {
 
     public X509CertificateServiceImpl(CertificateRevocationCheckService certificateRevocationCheckService) {
         this.certificateRevocationCheckService = certificateRevocationCheckService;
-        //todo same strategy
     }
 
     @Override

@@ -75,7 +75,7 @@ public class OCSPUtil {
     /**
      *
      * @param certificateToCheck
-     * @param issuerCertificate
+     * @param issuerCertificate the certificate required by the OCSP responder server
      * @param ocspUrl
      * @return false if the OCSP response is "good"; true is the response "revoked"; DomibusCRLException is thrown if the response is "unknown" or another value
      * @throws OCSPException
@@ -86,16 +86,24 @@ public class OCSPUtil {
     public boolean isCertificateRevoked (X509Certificate certificateToCheck, X509Certificate issuerCertificate, String ocspUrl)
             throws OCSPException, CertificateEncodingException, IOException, OperatorCreationException {
 
+        if (issuerCertificate == null) {
+            throw new DomibusCertificateRevocationCheckException("Cannot check OCSP without the issuer certificate");
+        }
+
         OCSPResp ocspResponse = checkOCSP(certificateToCheck, issuerCertificate, ocspUrl);
         CertificateStatus status = getCertificateStatus(ocspResponse, certificateToCheck, issuerCertificate);
+
         if (status == null) {
             LOG.info("Certificate Status is Not Revoked");
             return false;
-        } else if (status instanceof RevokedStatus) {
+        }
+        if (status instanceof RevokedStatus) {
             RevokedStatus revoked = (RevokedStatus) status;
             Date revocationTime = revoked.getRevocationTime();
             LOG.info("Certificate Status is Revoked, revocation Time [{}]", revocationTime);
-        } else if (status instanceof UnknownStatus) {
+            return true;
+        }
+        if (status instanceof UnknownStatus) {
             throw new DomibusCertificateRevocationCheckException("Certificate Status is Unknown");
         }
         throw new DomibusCertificateRevocationCheckException("Unexpected certificate revocation status response from the OCSP");
