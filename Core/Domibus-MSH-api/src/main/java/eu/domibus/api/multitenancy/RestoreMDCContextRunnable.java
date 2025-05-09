@@ -35,9 +35,8 @@ public class RestoreMDCContextRunnable implements Runnable {
             LOG.trace("Running task");
             task.run();
         } finally {
-            LOG.trace("Setting MDC context map");
+            LOG.trace("Restoring MDC context map");
             LOG.setContextMap(copyOfContextMap);
-            LOG.trace("Finished setting MDC context map");
         }
 
     }
