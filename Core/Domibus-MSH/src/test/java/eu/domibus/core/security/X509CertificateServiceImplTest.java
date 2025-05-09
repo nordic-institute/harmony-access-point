@@ -2,7 +2,7 @@ package eu.domibus.core.security;
 
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.core.certificate.CertificateServiceImpl;
-import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
+import eu.domibus.core.certificate.revocation.CertificateRevocationCheckService;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
@@ -39,14 +39,14 @@ public class X509CertificateServiceImplTest {
     X509CertificateServiceImpl securityX509CertificateServiceImpl;
 
     @Injectable
-    AbstractCertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
+    CertificateRevocationCheckService certificateRevocationCheckService;
 
     @Test
     public void verifyCertificateTest() {
         X509Certificate[] certificates = createCertificates(RESOURCE_PATH + TEST_KEYSTORE, ALIAS_CN_AVAILABLE, TEST_KEYSTORE_PASSWORD);
         new Expectations(){{
-            certificateRevocationCheckStrategy.isCertificateRevoked(certificates[0]);
-            result = false;
+            certificateRevocationCheckService.isCertificateValid(certificates[0]);
+            result = true;
             times = 1;
         }};
 
@@ -59,8 +59,8 @@ public class X509CertificateServiceImplTest {
     void verifyCertificateRevokedTest() {
         X509Certificate[] certificates = createCertificates(RESOURCE_PATH + TEST_KEYSTORE, ALIAS_CN_AVAILABLE, TEST_KEYSTORE_PASSWORD);
         new Expectations(){{
-            certificateRevocationCheckStrategy.isCertificateRevoked(certificates[0]);
-            result = true;
+            certificateRevocationCheckService.isCertificateValid(certificates[0]);
+            result = false;
             times = 1;
         }};
 
@@ -77,7 +77,7 @@ public class X509CertificateServiceImplTest {
         () -> securityX509CertificateServiceImpl.validateClientX509Certificates(certificates));
 
         new Verifications() {{
-            certificateRevocationCheckStrategy.isCertificateRevoked(certificates[0]);
+            certificateRevocationCheckService.isCertificateValid(certificates[0]);
             times = 0;
         }};
     }

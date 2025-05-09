@@ -10,7 +10,7 @@ import org.bouncycastle.asn1.x509.AccessDescription;
 import org.bouncycastle.asn1.x509.GeneralName;
 import org.bouncycastle.cert.ocsp.OCSPException;
 import org.bouncycastle.operator.OperatorCreationException;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.security.cert.CertificateEncodingException;
@@ -23,12 +23,12 @@ import java.util.stream.Collectors;
  * @author G. Maier
  * @since 5.2
  */
-@Service(OCSPRevocationCheckStrategy.OCSP_CERTIFICATE_REVOCATION_CHECK_SERVICE)
+@Component(OCSPRevocationCheckStrategy.OCSP_CERTIFICATE_REVOCATION_CHECK_STRATEGY)
 public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCheckStrategy {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(OCSPRevocationCheckStrategy.class);
 
-    protected static final String OCSP_CERTIFICATE_REVOCATION_CHECK_SERVICE = "OCSP";
+    protected static final String OCSP_CERTIFICATE_REVOCATION_CHECK_STRATEGY = "OCSP";
 
     private final OCSPUtil ocspUtil;
 

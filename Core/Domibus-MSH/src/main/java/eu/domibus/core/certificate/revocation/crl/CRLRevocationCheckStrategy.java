@@ -8,7 +8,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import java.security.cert.X509CRL;
 import java.security.cert.X509Certificate;
@@ -16,14 +16,14 @@ import java.util.List;
 
 import static eu.domibus.api.cache.DomibusLocalCacheService.CRL_BY_CERT;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static eu.domibus.core.certificate.revocation.crl.CRLRevocationCheckStrategy.CRL_CERTIFICATE_REVOCATION_CHECK_SERVICE;
+import static eu.domibus.core.certificate.revocation.crl.CRLRevocationCheckStrategy.CRL_CERTIFICATE_REVOCATION_CHECK_STRATEGY;
 
-@Service(CRL_CERTIFICATE_REVOCATION_CHECK_SERVICE)
+@Component(CRL_CERTIFICATE_REVOCATION_CHECK_STRATEGY)
 public class CRLRevocationCheckStrategy extends AbstractCertificateRevocationCheckStrategy {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CRLRevocationCheckStrategy.class);
 
-    public static final String CRL_CERTIFICATE_REVOCATION_CHECK_SERVICE = "CRL";
+    public static final String CRL_CERTIFICATE_REVOCATION_CHECK_STRATEGY = "CRL";
 
     @Autowired
     protected CRLUtil crlUtil;
@@ -59,15 +59,16 @@ public class CRLRevocationCheckStrategy extends AbstractCertificateRevocationChe
 
     boolean isCertificateRevokedInternal(X509Certificate cert) {
         List<String> crlDistributionPoints = crlUtil.getCrlDistributionPoints(cert);
-        LOG.debug("CRL check for certificate: [{}]", getSubjectDN(cert));
+        String subjectDN = getSubjectDN(cert);
+        LOG.debug("CRL check for certificate: [{}]", subjectDN);
         if (crlDistributionPoints == null || crlDistributionPoints.isEmpty()) {
-            LOG.debug("No CRL distribution points found for certificate: [{}]", getSubjectDN(cert));
+            LOG.debug("No CRL distribution points found for certificate: [{}]", subjectDN);
             return false;
         }
 
         List<String> supportedCrlDistributionPoints = getSupportedRevocationAccessPoints(crlDistributionPoints);
         if (supportedCrlDistributionPoints.isEmpty()) {
-            LOG.debug("No supported CRL distribution point found for certificate " + getSubjectDN(cert));
+            LOG.debug("No supported CRL distribution point found for certificate [{}]", subjectDN);
             return false;
         }
 
@@ -81,7 +82,7 @@ public class CRLRevocationCheckStrategy extends AbstractCertificateRevocationChe
             }
         }
 
-        throw new DomibusCertificateRevocationCheckException("Could not check certificate " + getSubjectDN(cert) + " against any CRL distribution point");
+        throw new DomibusCertificateRevocationCheckException("Could not check certificate " + subjectDN + " against any CRL distribution point");
     }
 
     protected boolean isCertificateRevoked(X509Certificate cert, String crlDistributionPointURL) {

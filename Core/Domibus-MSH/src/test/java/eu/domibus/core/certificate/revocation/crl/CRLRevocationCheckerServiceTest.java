@@ -20,6 +20,7 @@ import java.security.cert.X509CRL;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS;
@@ -122,8 +123,8 @@ public class CRLRevocationCheckerServiceTest {
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
 
-            domibusPropertyProvider.getProperty(DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS);
-            returns("ftp", "http");
+            domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS);
+            result = Arrays.asList("ftp", "http");
         }};
         boolean certificateRevoked = crlService.isCertificateRevoked(certificate);
         assertFalse(certificateRevoked);
@@ -171,8 +172,8 @@ public class CRLRevocationCheckerServiceTest {
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
 
-            domibusPropertyProvider.getProperty(DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS);
-            result = "ftp";
+            domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS);
+            result = Collections.singletonList("ftp");
         }};
 
         crlService.isCertificateRevoked(certificate);
