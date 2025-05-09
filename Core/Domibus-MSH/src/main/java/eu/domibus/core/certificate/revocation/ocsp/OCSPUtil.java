@@ -157,15 +157,6 @@ public class OCSPUtil {
 
         BasicOCSPResp basicResponse = (BasicOCSPResp) ocspResponse.getResponseObject();
 
-        LOG.debug("Verifying the OCSP response...");
-        ContentVerifierProvider verifierProvider = new JcaContentVerifierProviderBuilder()
-                .setProvider("BC")
-                .build(issuerCert);
-
-        if (!basicResponse.isSignatureValid(verifierProvider)) {
-            throw new DomibusCertificateRevocationCheckException("OCSP Response signature verification failed");
-        }
-
         LOG.debug("Getting certificate status...");
         DigestCalculatorProvider digCalcProv = new JcaDigestCalculatorProviderBuilder().build();
         CertificateID certId = new CertificateID(
