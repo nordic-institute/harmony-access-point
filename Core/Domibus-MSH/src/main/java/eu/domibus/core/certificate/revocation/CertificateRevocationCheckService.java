@@ -52,10 +52,10 @@ public class CertificateRevocationCheckService {
     private List<AbstractCertificateRevocationCheckStrategy> getCertificateRevocationCheckStrategies() {
         List<String> strategies = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_CERT_REVOCATION_CHECK_STRATEGIES);
         if (CollectionUtils.isEmpty(strategies)) {
-            LOG.info("The certificate revocation check is disabled");
+            LOG.debug("The certificate revocation check is disabled");
             return Collections.emptyList();
         }
-        LOG.info("The certificate revocation strategies to check are set in the following order {}", certificateRevocationCheckStrategies);
+        LOG.debug("The certificate revocation strategies to check are set in the following order {}", certificateRevocationCheckStrategies);
         return strategies.stream()
                 .map(strategyName -> {
                     AbstractCertificateRevocationCheckStrategy certificateRevocationChecker = certificateRevocationCheckStrategies.get(strategyName);

@@ -101,13 +101,13 @@ public class OCSPUtil {
         CertificateStatus status = getCertificateStatus(ocspResponse, serialNumber, issuerCertificate);
 
         if (status == null) {
-            LOG.info("Certificate Status is Not Revoked");
+            LOG.debug("Certificate Status is Not Revoked");
             return false;
         }
         if (status instanceof RevokedStatus) {
             RevokedStatus revoked = (RevokedStatus) status;
             Date revocationTime = revoked.getRevocationTime();
-            LOG.info("Certificate Status is Revoked, revocation Time [{}]", revocationTime);
+            LOG.warn("Certificate Status is Revoked, revocation Time [{}]", revocationTime);
             return true;
         }
         if (status instanceof UnknownStatus) {
