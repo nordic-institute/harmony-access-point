@@ -1,8 +1,11 @@
 package eu.domibus.core.certificate.revocation.ocsp;
 
+import eu.domibus.api.util.HttpUtil;
 import eu.domibus.core.certificate.revocation.DomibusCertificateRevocationCheckException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.http.Header;
+import org.apache.http.message.BasicHeader;
 import org.bouncycastle.asn1.ASN1InputStream;
 import org.bouncycastle.asn1.DEROctetString;
 import org.bouncycastle.asn1.ocsp.OCSPObjectIdentifiers;
@@ -20,11 +23,9 @@ import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.math.BigInteger;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
@@ -40,6 +41,12 @@ import java.util.List;
 public class OCSPUtil {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(OCSPUtil.class);
+
+    private final HttpUtil httpUtil;
+
+    public OCSPUtil(HttpUtil httpUtil) {
+        this.httpUtil = httpUtil;
+    }
 
     public List<AccessDescription> getAIAExtensionAccessDescriptions(X509Certificate cert) {
         byte[] authInfoAccessExtensionValue = cert.getExtensionValue(Extension.authorityInfoAccess.getId());
@@ -83,7 +90,7 @@ public class OCSPUtil {
      * @throws OperatorCreationException
      */
     public boolean isCertificateRevoked (X509Certificate certificateToCheck, X509Certificate issuerCertificate, String ocspUrl)
-            throws OCSPException, CertificateEncodingException, IOException, OperatorCreationException {
+            throws OCSPException, CertificateEncodingException, IOException, OperatorCreationException, NoSuchAlgorithmException, KeyManagementException {
 
         if (issuerCertificate == null) {
             throw new DomibusCertificateRevocationCheckException("Cannot check OCSP without the issuer certificate");
@@ -110,26 +117,19 @@ public class OCSPUtil {
     }
 
     private OCSPResp checkOCSP(BigInteger serialNumber, String ocspUrl, X509Certificate issuerCert)
-            throws IOException, OCSPException, CertificateEncodingException, OperatorCreationException {
+            throws OCSPException, CertificateEncodingException, OperatorCreationException, IOException, NoSuchAlgorithmException, KeyManagementException {
         OCSPReq request = generateOcspRequest(serialNumber, issuerCert);
         byte[] encodedRequest = request.getEncoded();
 
-        URL url = new URL(ocspUrl);
-        HttpURLConnection con = (HttpURLConnection) url.openConnection();
-        con.setRequestProperty("Content-Type", "application/ocsp-request");
-        con.setRequestProperty("Accept", "application/ocsp-response");
-        con.setDoOutput(true);
-        try (OutputStream outputStream = con.getOutputStream()) {
-            outputStream.write(encodedRequest);
-        }
-
-        try (InputStream inputStream = con.getInputStream()) {
+        List<Header> headers = Arrays.asList(new BasicHeader("Content-Type", "application/ocsp-request"),
+                new BasicHeader("Accept", "application/ocsp-response"));
+        try (ByteArrayInputStream inputStream = httpUtil.postBytes(ocspUrl, headers,encodedRequest)) {
             byte[] responseBytes = inputStream.readAllBytes();
             return new OCSPResp(responseBytes);
         }
     }
 
-    private OCSPReq generateOcspRequest(BigInteger serialNumber, X509Certificate issuerCert)
+    protected OCSPReq generateOcspRequest(BigInteger serialNumber, X509Certificate issuerCert)
             throws OperatorCreationException, CertificateEncodingException, OCSPException {
 
         LOG.debug("Building OCSP request...");
@@ -158,7 +158,7 @@ public class OCSPUtil {
         return ocspReqBuilder.build();
     }
 
-    private CertificateStatus getCertificateStatus(OCSPResp ocspResponse, BigInteger serialNumber, X509Certificate issuerCert)
+    protected CertificateStatus getCertificateStatus(OCSPResp ocspResponse, BigInteger serialNumber, X509Certificate issuerCert)
             throws OCSPException, OperatorCreationException, CertificateEncodingException {
 
         if (ocspResponse.getStatus() != OCSPResp.SUCCESSFUL) {

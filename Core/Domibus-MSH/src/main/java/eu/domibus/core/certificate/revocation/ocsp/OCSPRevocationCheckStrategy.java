@@ -17,8 +17,10 @@ import org.springframework.stereotype.Component;
 
 import javax.security.auth.x500.X500Principal;
 import java.io.IOException;
+import java.security.KeyManagementException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
+import java.security.NoSuchAlgorithmException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
@@ -85,7 +87,8 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
         X509Certificate issuerCertificate = findIssuerCertificate(cert, genericCertificateManager.getTLSGenericTruststore());
         try {
             ocspUtil.isCertificateRevoked(cert, issuerCertificate, accessPointUrl);
-        } catch (OCSPException | CertificateEncodingException | IOException | OperatorCreationException e) {
+        } catch (OCSPException | CertificateEncodingException | IOException | OperatorCreationException |
+                 NoSuchAlgorithmException | KeyManagementException e) {
             throw new DomibusCertificateRevocationCheckException(e);
         }
         return false;
