@@ -7,6 +7,7 @@ import org.apache.commons.collections.CollectionUtils;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -54,11 +55,11 @@ public abstract class AbstractCertificateRevocationCheckStrategy {
     }
 
     public List<String> getSupportedRevocationAccessPoints(List<String> revocationCheckUrls) {
-        List<String> result = new ArrayList<>();
         if (CollectionUtils.isEmpty(revocationCheckUrls)) {
-            return result;
+            LOG.debug("No supported revocation check URLs found");
+            return Collections.emptyList();
         }
-
+        List<String> result = new ArrayList<>();
         for (String url : revocationCheckUrls) {
             if (isURLSupported(url)) {
                 result.add(url);
@@ -66,7 +67,7 @@ public abstract class AbstractCertificateRevocationCheckStrategy {
                 LOG.debug("The protocol of the revocation endpoint URL is not supported: [{}]", url);
             }
         }
-
+        LOG.debug("Supported revocation check URL(s): {}", result);
         return result;
     }
 

@@ -12,10 +12,9 @@ import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.Extensions;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateHolder;
 import org.bouncycastle.cert.ocsp.*;
-import org.bouncycastle.operator.ContentVerifierProvider;
+import org.bouncycastle.operator.DigestCalculator;
 import org.bouncycastle.operator.DigestCalculatorProvider;
 import org.bouncycastle.operator.OperatorCreationException;
-import org.bouncycastle.operator.jcajce.JcaContentVerifierProviderBuilder;
 import org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder;
 import org.springframework.stereotype.Service;
 
@@ -77,7 +76,7 @@ public class OCSPUtil {
      * @param certificateToCheck
      * @param issuerCertificate the certificate required by the OCSP responder server
      * @param ocspUrl
-     * @return false if the OCSP response is "good"; true is the response "revoked"; DomibusCRLException is thrown if the response is "unknown" or another value
+     * @return false if the OCSP response is "good"; true is the response "revoked"; DomibusCertificateRevocationCheckException is thrown if the response is "unknown" or another value
      * @throws OCSPException
      * @throws CertificateEncodingException
      * @throws IOException
@@ -90,8 +89,9 @@ public class OCSPUtil {
             throw new DomibusCertificateRevocationCheckException("Cannot check OCSP without the issuer certificate");
         }
 
-        OCSPResp ocspResponse = checkOCSP(certificateToCheck, issuerCertificate, ocspUrl);
-        CertificateStatus status = getCertificateStatus(ocspResponse, certificateToCheck, issuerCertificate);
+        BigInteger serialNumber = certificateToCheck.getSerialNumber();
+        OCSPResp ocspResponse = checkOCSP(serialNumber, ocspUrl, issuerCertificate);
+        CertificateStatus status = getCertificateStatus(ocspResponse, serialNumber, issuerCertificate);
 
         if (status == null) {
             LOG.info("Certificate Status is Not Revoked");
@@ -109,9 +109,9 @@ public class OCSPUtil {
         throw new DomibusCertificateRevocationCheckException("Unexpected certificate revocation status response from the OCSP");
     }
 
-    private OCSPResp checkOCSP(X509Certificate certToCheck, X509Certificate issuerCert, String ocspUrl)
+    private OCSPResp checkOCSP(BigInteger serialNumber, String ocspUrl, X509Certificate issuerCert)
             throws IOException, OCSPException, CertificateEncodingException, OperatorCreationException {
-        OCSPReq request = generateOcspRequest(certToCheck, issuerCert);
+        OCSPReq request = generateOcspRequest(serialNumber, issuerCert);
         byte[] encodedRequest = request.getEncoded();
 
         URL url = new URL(ocspUrl);
@@ -129,7 +129,7 @@ public class OCSPUtil {
         }
     }
 
-    private OCSPReq generateOcspRequest(X509Certificate certToCheck, X509Certificate issuerCert)
+    private OCSPReq generateOcspRequest(BigInteger serialNumber, X509Certificate issuerCert)
             throws OperatorCreationException, CertificateEncodingException, OCSPException {
 
         LOG.debug("Building OCSP request...");
@@ -137,10 +137,11 @@ public class OCSPUtil {
 
         LOG.debug("Adding certificate ID to the request");
         DigestCalculatorProvider digCalcProv = new JcaDigestCalculatorProviderBuilder().build();
+        DigestCalculator digestCalculator = digCalcProv.get(CertificateID.HASH_SHA1);
         CertificateID certId = new CertificateID(
-                digCalcProv.get(CertificateID.HASH_SHA1),
+                digestCalculator,
                 new JcaX509CertificateHolder(issuerCert),
-                certToCheck.getSerialNumber()
+                serialNumber
         );
 
         ocspReqBuilder.addRequest(certId);
@@ -157,7 +158,8 @@ public class OCSPUtil {
         return ocspReqBuilder.build();
     }
 
-    private CertificateStatus getCertificateStatus(OCSPResp ocspResponse, X509Certificate certToCheck, X509Certificate issuerCert) throws OCSPException, OperatorCreationException, CertificateEncodingException {
+    private CertificateStatus getCertificateStatus(OCSPResp ocspResponse, BigInteger serialNumber, X509Certificate issuerCert)
+            throws OCSPException, OperatorCreationException, CertificateEncodingException {
 
         if (ocspResponse.getStatus() != OCSPResp.SUCCESSFUL) {
             throw new DomibusCertificateRevocationCheckException("OCSP response error: " + ocspResponse.getStatus());
@@ -170,7 +172,7 @@ public class OCSPUtil {
         CertificateID certId = new CertificateID(
                 digCalcProv.get(CertificateID.HASH_SHA1),
                 new JcaX509CertificateHolder(issuerCert),
-                certToCheck.getSerialNumber()
+                serialNumber
         );
 
         SingleResp[] responses = basicResponse.getResponses();
