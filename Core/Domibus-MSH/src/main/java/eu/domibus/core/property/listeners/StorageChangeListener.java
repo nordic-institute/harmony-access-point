@@ -3,8 +3,8 @@ package eu.domibus.core.property.listeners;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyChangeListener;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorage;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
+import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -24,7 +24,7 @@ public class StorageChangeListener implements DomibusPropertyChangeListener {
     protected DomainService domainService;
 
     @Autowired
-    PayloadFileStorageProvider payloadFileStorageProvider;
+    DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Override
     public boolean handlesProperty(String propertyName) {
@@ -34,8 +34,10 @@ public class StorageChangeListener implements DomibusPropertyChangeListener {
     @Override
     public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
         final Domain domain = domainService.getDomain(domainCode);
-        PayloadFileStorage storage = payloadFileStorageProvider.forDomain(domain);
 
-        storage.reset();
+        final DomibusPayloadManagerSpi domibusPayloadManagerSpi = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(domain);
+        domibusPayloadManagerSpi.initialize(domainCode);
+
+
     }
 }

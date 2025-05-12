@@ -61,10 +61,8 @@ public class PluginUserServiceImpl implements PluginUserService {
     @Autowired
     PluginUserPasswordHistoryDao pluginUserPasswordHistoryDao;
 
-    @Autowired
-    private AuthCoreMapper authCoreMapper;
-
     @Override
+    @Transactional(readOnly = true)
     public List<AuthenticationEntity> findUsers(AuthType authType, AuthRole authRole, String originalUser, String userName, int page, int pageSize) {
         Map<String, Object> filters = createFilterMap(authType, authRole, originalUser, userName);
         List<AuthenticationEntity> users = authenticationDAO.findPaged(page * pageSize, pageSize, "entityId", true, filters);
@@ -72,6 +70,7 @@ public class PluginUserServiceImpl implements PluginUserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public long countUsers(AuthType authType, AuthRole authRole, String originalUser, String userName) {
         Map<String, Object> filters = createFilterMap(authType, authRole, originalUser, userName);
         return authenticationDAO.countEntries(filters);
@@ -194,7 +193,7 @@ public class PluginUserServiceImpl implements PluginUserService {
         return filters;
     }
 
-    protected void insertNewUser(AuthenticationEntity u, Domain domain) {
+    public void insertNewUser(AuthenticationEntity u, Domain domain) {
         if (u.getPassword() != null) {
             userSecurityPolicyManager.validateComplexity(u.getUserName(), u.getPassword());
             u.setPassword(bcryptEncoder.encode(u.getPassword()));
@@ -227,7 +226,7 @@ public class PluginUserServiceImpl implements PluginUserService {
         userSecurityPolicyManager.changePassword(user, newPassword);
     }
 
-    protected void deleteUser(AuthenticationEntity u) {
+    public void deleteUser(AuthenticationEntity u) {
         AuthenticationEntity entity = authenticationDAO.read(u.getEntityId());
         delete(entity);
 

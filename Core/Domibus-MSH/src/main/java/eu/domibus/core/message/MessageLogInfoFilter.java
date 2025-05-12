@@ -4,7 +4,7 @@ import com.google.common.collect.Maps;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.ServiceEntity;
-import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.core.dao.SingleValueDictionaryDao;
 import eu.domibus.core.message.dictionary.*;
 import eu.domibus.logging.DomibusLogger;
@@ -17,10 +17,7 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.*;
 
-import static eu.domibus.api.model.DomibusDatePrefixedSequenceIdGeneratorGenerator.*;
 import static eu.domibus.web.rest.MessageLogResource.*;
-import static java.time.format.DateTimeFormatter.ofPattern;
-import static java.util.Locale.ENGLISH;
 
 /**
  * @author Tiago Miguel
@@ -82,9 +79,6 @@ public abstract class MessageLogInfoFilter {
     @Autowired
     private ActionDao actionDao;
 
-    @Autowired
-    private DateUtil dateUtil;
-
     public MessageLogInfoFilter() {
         parameterExtractors.put(MIN_ENTITY_ID, (filter) -> handleMinEntityId(filter));
         parameterExtractors.put(MAX_ENTITY_ID, (filter) -> handleMaxEntityId(filter));
@@ -101,7 +95,10 @@ public abstract class MessageLogInfoFilter {
         parameterExtractors.put(PROPERTY_TO_PARTY_ID, (filter) -> handlePartyIdDictionary(filter));
     }
 
-    protected String getHQLKey(String originalColumn) {
+    @Autowired
+    TsidUtil tsidUtil;
+
+    public String getHQLKey(String originalColumn) {
         switch (originalColumn) {
             case "entityId":
                 return "message.entityId";
@@ -156,7 +153,7 @@ public abstract class MessageLogInfoFilter {
         }
     }
 
-    protected StringBuilder filterQuery(String query, String sortColumn, boolean asc, Map<String, Object> filters) {
+    public StringBuilder filterQuery(String query, String sortColumn, boolean asc, Map<String, Object> filters) {
         StringBuilder result = new StringBuilder(query);
         for (Map.Entry<String, Object> filter : filters.entrySet()) {
             handleFilter(result, query, filter);
@@ -270,15 +267,22 @@ public abstract class MessageLogInfoFilter {
     }
 
     private Object handleMaxEntityId(Map.Entry<String, Object> filter) {
-        Date filterValue = (Date) filter.getValue();
-        ZonedDateTime instant = ZonedDateTime.ofInstant(filterValue.toInstant(), ZoneOffset.UTC);
-        return dateUtil.getMaxEntityId(instant, 0);
+        Object value = tsidUtil.zonedTimeDateToMaxTsid(getZonedDateTime(filter));
+        LOG.debug("Turned [{}] into max entityId [{}]", filter.getValue(), (Long) value);
+        return value;
     }
 
     private Object handleMinEntityId(Map.Entry<String, Object> filter) {
-        Date filterValue = (Date) filter.getValue();
-        ZonedDateTime instant = ZonedDateTime.ofInstant(filterValue.toInstant(), ZoneOffset.UTC);
-        return dateUtil.getMinEntityId(instant, 0);
+        Object value = tsidUtil.zonedTimeDateToTsid(getZonedDateTime(filter));
+        LOG.debug("Turned [{}] into min entityId [{}]", filter.getValue(), (Long) value);
+        return value;
+    }
+
+    private static ZonedDateTime getZonedDateTime(Map.Entry<String, Object> filter) {
+        Object value = filter.getValue();
+        ZonedDateTime zonedDateTime = ZonedDateTime.ofInstant(((Date) value).toInstant(), ZoneOffset.UTC);
+        LOG.trace(" zonedDateTime is [{}]", zonedDateTime);
+        return zonedDateTime;
     }
 
     public abstract String getFilterMessageLogQuery(String column, boolean asc, Map<String, Object> filters, List<String> fields);

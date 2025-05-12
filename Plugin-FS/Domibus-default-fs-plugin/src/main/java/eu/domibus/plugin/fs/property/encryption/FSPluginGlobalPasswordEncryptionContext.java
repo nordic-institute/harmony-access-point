@@ -2,7 +2,6 @@ package eu.domibus.plugin.fs.property.encryption;
 
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.services.*;
-import org.apache.commons.lang3.BooleanUtils;
 
 import java.util.Optional;
 

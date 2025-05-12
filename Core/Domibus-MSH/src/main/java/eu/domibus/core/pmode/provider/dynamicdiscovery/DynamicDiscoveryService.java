@@ -14,7 +14,7 @@ public interface DynamicDiscoveryService {
                                    final String finalRecipientType,
                                    final String documentId,
                                    final String processId,
-                                   final String processIdScheme) throws EbMS3Exception;
+                                   final String processIdScheme);
 
     String getPartyIdType();
     String getResponderRole();

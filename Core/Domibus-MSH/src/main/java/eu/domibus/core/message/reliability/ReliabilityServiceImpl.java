@@ -3,6 +3,7 @@ package eu.domibus.core.message.reliability;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
@@ -76,6 +77,8 @@ public class ReliabilityServiceImpl implements ReliabilityService {
     @Autowired
     protected NonRepudiationService nonRepudiationService;
 
+    @Autowired
+    protected SecurityProfileService securityProfileService;
 
     /**
      * {@inheritDoc}
@@ -111,7 +114,7 @@ public class ReliabilityServiceImpl implements ReliabilityService {
                         assert false;
                 }
 
-                backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog);
+                backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog, userMessageLog.getAsyncNotificationOverride());
 
                 userMessageLog.setSendAttempts(userMessageLog.getSendAttempts() + 1);
                 messageRetentionService.deletePayloadOnSendSuccess(userMessage, userMessageLog);

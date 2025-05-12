@@ -1,8 +1,9 @@
 package eu.domibus.core.message.retention;
 
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.api.util.DateUtil;
-import eu.domibus.core.earchive.EArchiveBatchUserMessage;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -10,11 +11,9 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
+
 import java.util.List;
-
-import static eu.domibus.api.model.DomibusDatePrefixedSequenceIdGeneratorGenerator.MIN;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ONGOING_MESSAGES_SANITIZING_WORKER_DELAY_HOURS;
-
 /**
  * @author Cosmin Baciu
  * @since 5.1.4
@@ -30,15 +29,19 @@ public class OngoingMessageSanitizingService {
 
     private final UserMessageLogDao userMessageLogDao;
 
+    private final TsidUtil tsidUtil;
+
     private final DomibusPropertyProvider domibusPropertyProvider;
 
     public OngoingMessageSanitizingService(MessageRetentionPartitionsService messageRetentionPartitionsService,
                                            DateUtil dateUtil,
                                            UserMessageLogDao userMessageLogDao,
-                                           DomibusPropertyProvider domibusPropertyProvider) {
+                                           DomibusPropertyProvider domibusPropertyProvider,
+                                           TsidUtil tsidUtil) {
         this.messageRetentionPartitionsService = messageRetentionPartitionsService;
         this.dateUtil = dateUtil;
         this.userMessageLogDao = userMessageLogDao;
+        this.tsidUtil = tsidUtil;
         this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
@@ -48,8 +51,7 @@ public class OngoingMessageSanitizingService {
         int maxRetention = getMaxRetention();
         if(maxRetention > 0) {
             Date lastDateNotBeingProcessed = DateUtils.addMinutes(dateUtil.getUtcDate(), maxRetention * -1);
-            String idPrefix = dateUtil.getIdPkDateHourPrefix(lastDateNotBeingProcessed);
-            lastMessageId = Long.parseLong(idPrefix + MIN);
+            lastMessageId = tsidUtil.dateToTsid(lastDateNotBeingProcessed);
             LOG.debug("Last Message Id: [{}]", lastMessageId);
         }
         List<EArchiveBatchUserMessage> messagesNotFinalAsc = userMessageLogDao.findMessagesNotFinalAsc(0, lastMessageId);

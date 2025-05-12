@@ -1,4 +1,13 @@
-import {AfterViewChecked, AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnInit, TemplateRef, ViewChild} from '@angular/core';
+import {
+  AfterViewChecked,
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnInit,
+  TemplateRef,
+  ViewChild
+} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {LoggingLevelResult} from './support/logginglevelresult';
 import {AlertService} from '../common/alert/alert.service';
@@ -22,8 +31,9 @@ export class LoggingComponent extends mix(BaseListComponent)
   .with(FilterableListMixin, ServerPageableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  static readonly LOGGING_URL: string = 'rest/logging/loglevel';
-  static readonly RESET_LOGGING_URL: string = 'rest/logging/reset';
+  base_url = 'rest/internal/admin/logging/';
+  LOGGING_URL = this.base_url + 'loglevel';
+  RESET_LOGGING_URL = this.base_url + 'reset';
 
   @ViewChild('rowWithToggleTpl') rowWithToggleTpl: TemplateRef<any>;
 
@@ -63,7 +73,7 @@ export class LoggingComponent extends mix(BaseListComponent)
   }
 
   protected get GETUrl(): string {
-    return LoggingComponent.LOGGING_URL;
+    return this.LOGGING_URL;
   }
 
   public setServerResults(result: LoggingLevelResult) {
@@ -77,7 +87,7 @@ export class LoggingComponent extends mix(BaseListComponent)
   onLevelChange(newLevel: string, row: any) {
     if (newLevel !== row.level) {
       this.alertService.clearAlert();
-      this.http.post(LoggingComponent.LOGGING_URL, {
+      this.http.post(this.LOGGING_URL, {
         name: row.name,
         level: newLevel,
       }, {headers: this.headers}).subscribe(
@@ -93,7 +103,7 @@ export class LoggingComponent extends mix(BaseListComponent)
   }
 
   resetLogging() {
-    this.http.post(LoggingComponent.RESET_LOGGING_URL, {}).subscribe(
+    this.http.post(this.RESET_LOGGING_URL, {}).subscribe(
       res => {
         this.alertService.success('Logging configuration was successfully reset.');
         this.page();

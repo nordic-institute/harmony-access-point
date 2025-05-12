@@ -22,6 +22,8 @@ public class FSPluginPropertiesMetadataManagerImpl implements DomibusPropertyMet
 
     public static final String DOMAIN_ENABLED = "fsplugin.domain.enabled";
 
+    public static final String DOMAINS_DISABLED = "fsplugin.domains.disabled";
+
     public static final String LOCATION = "fsplugin.messages.location";
 
     public static final String SENT_ACTION = "fsplugin.messages.sent.action";
@@ -40,9 +42,11 @@ public class FSPluginPropertiesMetadataManagerImpl implements DomibusPropertyMet
 
     public static final String OUT_QUEUE_CONCURRENCY = "fsplugin.send.queue.concurrency";
 
-    protected static final String SEND_DELAY = "fsplugin.messages.send.delay";
+    public static final String SEND_DELAY = "fsplugin.messages.send.delay";
 
     public static final String SEND_WORKER_INTERVAL = "fsplugin.messages.send.worker.repeatInterval";
+
+    public static final String SEND_EXCLUDE_REGEX = "fsplugin.messages.send.exclude.regex";
 
     public static final String RECEIVED_PURGE_WORKER_CRONEXPRESSION = "fsplugin.messages.received.purge.worker.cronExpression";
 
@@ -99,6 +103,7 @@ public class FSPluginPropertiesMetadataManagerImpl implements DomibusPropertyMet
                         new DomibusPropertyMetadataDTO(PASSWORD_ENCRYPTION_ACTIVE, Type.BOOLEAN, Module.FS_PLUGIN, false, Usage.GLOBAL_AND_DOMAIN, false, true, false, false),
                         new DomibusPropertyMetadataDTO(FSPLUGIN_PASSWORD_ENCRYPTION_PROPERTIES, Type.COMMA_SEPARATED_LIST, Module.FS_PLUGIN, false, Usage.DOMAIN, false, true, false, false),
                         new DomibusPropertyMetadataDTO(OUT_QUEUE, Type.JNDI, Module.FS_PLUGIN, false, Usage.GLOBAL, true, true, false, false),
+                        new DomibusPropertyMetadataDTO(SEND_EXCLUDE_REGEX, Type.REGEXP, Module.FS_PLUGIN, false, Usage.DOMAIN, true, true, false, false),
 
                         //writable properties
                         new DomibusPropertyMetadataDTO(MESSAGE_NOTIFICATIONS, Type.COMMA_SEPARATED_LIST, Module.FS_PLUGIN, Usage.GLOBAL),
@@ -114,9 +119,10 @@ public class FSPluginPropertiesMetadataManagerImpl implements DomibusPropertyMet
                         new DomibusPropertyMetadataDTO(PASSWORD, Type.PASSWORD, Module.FS_PLUGIN, true, Usage.DOMAIN, false, true, true, false),
                         // with fallback - domain like in ST and full domain in MT
                         new DomibusPropertyMetadataDTO(LOCATION, Type.URI, Module.FS_PLUGIN, Usage.DOMAIN, false),
-                        new DomibusPropertyMetadataDTO(DOMAIN_ENABLED, Type.BOOLEAN, Module.FS_PLUGIN, true, Usage.DOMAIN, true, true, false, false),
+                        new DomibusPropertyMetadataDTO(DOMAIN_ENABLED, Type.BOOLEAN, Module.FS_PLUGIN, true, Usage.DOMAIN, false, true, false, false),
+                        new DomibusPropertyMetadataDTO(DOMAINS_DISABLED, Type.COMMA_SEPARATED_LIST, Module.FS_PLUGIN, Usage.GLOBAL),
                         new DomibusPropertyMetadataDTO(SEND_DELAY, Type.NUMERIC, Module.FS_PLUGIN, Usage.DOMAIN, true),
-                        new DomibusPropertyMetadataDTO(PAYLOAD_SCHEDULE_THRESHOLD, Type.NUMERIC, Module.FS_PLUGIN, Usage.GLOBAL, true),
+                        new DomibusPropertyMetadataDTO(PAYLOAD_SCHEDULE_THRESHOLD, Type.NUMERIC, Module.FS_PLUGIN, Usage.GLOBAL),
                         new DomibusPropertyMetadataDTO(SENT_ACTION, Module.FS_PLUGIN, Usage.DOMAIN, true),
                         new DomibusPropertyMetadataDTO(FAILED_ACTION, Module.FS_PLUGIN, Usage.DOMAIN, true),
                         new DomibusPropertyMetadataDTO(SENT_PURGE_EXPIRED, Type.NUMERIC, Module.FS_PLUGIN, Usage.DOMAIN, true),

@@ -59,13 +59,11 @@ public interface UserMessageService {
 
     Long getFailedMessageElapsedTime(String messageId);
 
-    void sendEnqueuedMessage(String messageId);
+    void sendEnqueuedOrWaitingMessage(String messageId);
 
     void deleteFailedMessage(String messageId);
 
     void deleteMessage(String messageId, MSHRole mshRole);
-
-    void deleteMessagesWithIDs(List<Long> ids);
 
     void deleteMessageNotInFinalStatus(String messageId, MSHRole mshRole) throws MessageNotFoundException, MessagingException;
 
@@ -90,6 +88,14 @@ public interface UserMessageService {
      * @param role
      */
     void scheduleSetUserMessageFragmentAsFailed(String messageId, MSHRole role);
+
+    void sendEnqueuedMessage(String messageId);
+
+    void sendEnqueuedMessage(UserMessageLog userMessageLog);
+
+    void sendWaitingMessage(String messageId);
+
+    void sendWaitingMessage(UserMessageLog userMessageLog);
 
     /**
      * Schedules the sending of the SourceMessage
@@ -216,5 +222,4 @@ public interface UserMessageService {
 
     eu.domibus.api.model.UserMessage getByMessageId(String messageId);
 
-    void clearPayloadData(List<Long> entityIds);
 }

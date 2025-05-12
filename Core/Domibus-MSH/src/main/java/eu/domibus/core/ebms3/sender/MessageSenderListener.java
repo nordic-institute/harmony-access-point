@@ -4,6 +4,7 @@ import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.logging.MDCKey;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,7 @@ public class MessageSenderListener extends AbstractMessageSenderListener {
     @Override
     @Timer(clazz = MessageSenderListener.class,value="onMessage")
     @Counter(clazz = MessageSenderListener.class,value="onMessage")
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(final Message message) {
         LOG.debug("Processing message [{}]", message);
         try {
@@ -47,8 +49,8 @@ public class MessageSenderListener extends AbstractMessageSenderListener {
     }
 
     @Override
-    public void sendUserMessage(String messageId, Long messageEntityId, int retryCount) {
-        super.messageSenderService.sendUserMessage(messageId, messageEntityId, retryCount);
+    public void sendUserMessage(String messageId, Long messageEntityId) {
+        super.messageSenderService.sendUserMessage(messageId, messageEntityId);
     }
 
     public DomibusLogger getLogger() {

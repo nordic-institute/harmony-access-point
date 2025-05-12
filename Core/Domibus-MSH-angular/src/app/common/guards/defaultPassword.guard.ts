@@ -1,9 +1,9 @@
 import {Injectable} from '@angular/core';
-import {ActivatedRouteSnapshot, RouterStateSnapshot} from '@angular/router';
+import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import {SecurityService} from '../../security/security.service';
 
 @Injectable()
-export class DefaultPasswordGuard {
+export class DefaultPasswordGuard  {
 
   constructor(private securityService: SecurityService) {
   };

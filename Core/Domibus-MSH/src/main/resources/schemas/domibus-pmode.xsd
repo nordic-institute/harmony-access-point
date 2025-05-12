@@ -24,6 +24,10 @@
                                                   use="required"/>
                                     <xs:attribute name="retention_sent" type="xs:int"
                                                   use="optional" default="-1"/>
+                                    <xs:attribute name="retention_sent_success" type="xs:int"
+                                                  use="optional" default="-1"/>
+                                    <xs:attribute name="retention_sent_failure" type="xs:int"
+                                                  use="optional" default="-1"/>
                                     <xs:attribute name="delete_message_metadata" type="xs:boolean"
                                                   use="optional" default="false"/>
                                     <xs:attribute name="max_batch_delete" type="max10k-integer"
@@ -220,13 +224,16 @@
                                             <xs:complexType>
                                                 <xs:attribute name="name" use="required"
                                                               type="max255-non-empty-string"/>
+                                                <!-- exact value of the CID to be matched, or RegEx expression -->
                                                 <xs:attribute name="cid" type="max255-string"
                                                               use="required"/>
+                                                <!-- exact value of the mimeType to be matched, or RegEx expression -->
                                                 <xs:attribute name="mimeType" type="max255-non-empty-string"/>
                                                 <xs:attribute name="inBody" type="xs:string"/>
                                                 <xs:attribute name="schemaFile" form="unqualified"
                                                               type="max1024-anyURI"/>
-                                                <xs:attribute name="maxSize" type="xs:int"/>
+                                                <!-- The maximum size of one payload (in kB) uncompressed / unencrypted-->
+                                                <xs:attribute name="maxSize" type="xs:long"/>
                                                 <xs:attribute name="required" type="xs:boolean"
                                                               use="required"/>
                                             </xs:complexType>
@@ -236,14 +243,15 @@
                                                     minOccurs="0">
                                             <xs:complexType>
                                                 <xs:sequence>
-                                                    <xs:element maxOccurs="unbounded" name="attachment">
+                                                    <xs:element maxOccurs="unbounded" name="attachment" minOccurs="0">
                                                         <xs:complexType>
                                                             <xs:attribute name="name" type="max255-non-empty-string" use="required"/>
                                                         </xs:complexType>
                                                     </xs:element>
                                                 </xs:sequence>
                                                 <xs:attribute name="name" type="max255-non-empty-string" use="required"/>
-                                                <xs:attribute name="maxSize" type="xs:long" use="required"/>
+                                                <!-- The maximum size of the sum of ALL payloads (in kB) -->
+                                                <xs:attribute name="maxSize" type="xs:long"/>
                                             </xs:complexType>
                                             <xs:unique name="uniqueAttachment">
                                                 <xs:selector xpath="attachment"/>
@@ -270,19 +278,9 @@
                                                 <xs:attribute name="name"
                                                               type="max255-non-empty-string"
                                                               use="required"/>
-                                                <xs:attribute name="policy"
-                                                              type="max255-non-empty-string"
-                                                              use="required"/>
-                                                <xs:attribute name="signatureMethod"/>
-                                                <xs:attribute
-                                                        name="profile">
-                                                        <xs:simpleType>
-                                                            <xs:restriction base="xs:string">
-                                                                <xs:enumeration value="RSA" />
-                                                                <xs:enumeration value="ECC" />
-                                                            </xs:restriction>
-                                                        </xs:simpleType>
-                                                </xs:attribute>
+                                                <xs:attribute name="policy"/><!-- deprecated; this is kept so that old PModes can be imported -->
+                                                <xs:attribute name="signatureMethod"/><!-- deprecated; this is kept so that old PModes can be imported -->
+                                                <xs:attribute name="profile"/>
                                             </xs:complexType>
                                         </xs:element>
                                     </xs:sequence>
@@ -307,6 +305,8 @@
                                                               use="required" type="xs:boolean"/>
                                                 <xs:attribute name="deliveryFailureNotifyProducer"
                                                               use="required" type="xs:boolean"/>
+                                                <xs:attribute name="default"
+                                                              use="optional" type="xs:boolean"/>
                                             </xs:complexType>
                                         </xs:element>
                                     </xs:sequence>

@@ -11,14 +11,14 @@ import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.pmode.provider.RetentionPModeHelper;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.*;
 
@@ -28,16 +28,16 @@ import static eu.domibus.core.message.retention.PartitionService.PARTITION_NAME_
 import static eu.domibus.core.message.retention.PartitionServiceTest.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.empty;
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * @author idragusa
  * @since 5.0
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class MessageRetentionPartitionsServiceTest {
 
-public static final Long NOW_AS_NUMBER = 230702090000000000L;
+    public static final Long NOW_AS_NUMBER = 230702090000000000L;
     public static final long TWO_HOURS = 20000000000L;
 
     @Tested
@@ -47,7 +47,7 @@ public static final Long NOW_AS_NUMBER = 230702090000000000L;
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
-    PModeProvider pModeProvider;
+    RetentionPModeHelper retentionPModeHelper;
 
     @Injectable
     UserMessageDao userMessageDao;
@@ -84,8 +84,8 @@ public static final Long NOW_AS_NUMBER = 230702090000000000L;
         String partitionNameOld = "P23032207";
         String partitionNameNew = "SYS_P12345";
 
-        Assert.assertTrue(partitionNameOld.matches(PARTITION_NAME_REGEXP));
-        Assert.assertTrue(partitionNameNew.matches(PARTITION_NAME_REGEXP));
+        Assertions.assertTrue(partitionNameOld.matches(PARTITION_NAME_REGEXP));
+        Assertions.assertTrue(partitionNameNew.matches(PARTITION_NAME_REGEXP));
     }
 
     @Test
@@ -94,19 +94,19 @@ public static final Long NOW_AS_NUMBER = 230702090000000000L;
         mpcs.add("mpc1");
         mpcs.add("mpc2");
         new Expectations() {{
-            pModeProvider.getRetentionDownloadedByMpcURI("mpc1");
+            retentionPModeHelper.getRetentionDownloadedByMpcURI("mpc1");
             result = 1200;
 
-            pModeProvider.getRetentionDownloadedByMpcURI("mpc2");
+            retentionPModeHelper.getRetentionDownloadedByMpcURI("mpc2");
             result = 1440;
 
-            pModeProvider.getRetentionUndownloadedByMpcURI(anyString);
+            retentionPModeHelper.getRetentionUndownloadedByMpcURI(anyString);
             result = 1300;
 
-            pModeProvider.getRetentionSentByMpcURI(anyString);
+            retentionPModeHelper.getRetentionSentFailureByMpcURI(anyString);
             result = 600;
 
-            pModeProvider.getMpcURIList();
+            retentionPModeHelper.getMpcURIList();
             result = mpcs;
 
             domibusConfigurationService.isMultiTenantAware();
@@ -136,7 +136,7 @@ public static final Long NOW_AS_NUMBER = 230702090000000000L;
             result = false;
         }};
 
-        Assert.assertTrue(messageRetentionPartitionsService.verifyIfAllMessagesAreArchived("mypart"));
+        Assertions.assertTrue(messageRetentionPartitionsService.verifyIfAllMessagesAreArchived("mypart"));
     }
 
 

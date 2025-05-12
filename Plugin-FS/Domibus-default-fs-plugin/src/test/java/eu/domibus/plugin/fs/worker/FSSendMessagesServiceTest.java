@@ -1,7 +1,6 @@
 package eu.domibus.plugin.fs.worker;
 
 
-import eu.domibus.ext.services.AuthenticationExtService;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomibusConfigurationExtService;
 import eu.domibus.ext.services.JMSExtService;
@@ -11,11 +10,14 @@ import eu.domibus.plugin.fs.ebms3.UserMessage;
 import eu.domibus.plugin.fs.exception.FSSetUpException;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.vfs2.*;
-import org.junit.*;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 import javax.jms.Queue;
@@ -27,13 +29,14 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import static eu.domibus.plugin.fs.worker.FSSendMessagesService.METADATA_FILE_NAME;
 
 /**
  * @author FERNANDES Henrique, GONCALVES Bruno, Catalin Enache
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class FSSendMessagesServiceTest {
 
     @Tested
@@ -47,9 +50,6 @@ public class FSSendMessagesServiceTest {
 
     @Injectable
     private FSFilesManager fsFilesManager;
-
-    @Injectable
-    private AuthenticationExtService authenticationExtService;
 
     @Injectable
     private DomibusConfigurationExtService domibusConfigurationExtService;
@@ -73,9 +73,11 @@ public class FSSendMessagesServiceTest {
     @Injectable
     protected FSFileNameHelper fsFileNameHelper;
 
-    @Tested
     @Injectable
     private FSProcessFileService fsProcessFileService;
+
+    @Injectable
+    FSErrorMessageHelper fsErrorMessageHelper;
 
     @Injectable
     FSAuthenticationService fsAuthenticationService;
@@ -87,7 +89,7 @@ public class FSSendMessagesServiceTest {
 
     private UserMessage metadata;
 
-    @Before
+    @BeforeEach
     public void setUp() throws IOException, JAXBException {
         String location = "ram:///FSSendMessagesServiceTest";
 
@@ -117,7 +119,7 @@ public class FSSendMessagesServiceTest {
         }
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws FileSystemException {
         rootDir.close();
         outgoingFolder.close();
@@ -129,10 +131,6 @@ public class FSSendMessagesServiceTest {
         new Expectations(instance) {{
             fsDomainService.getFSPluginDomain();
             result = domain0;
-
-            fsPluginProperties.getDomainEnabled(anyString);
-            result = true;
-
         }};
 
         //tested method
@@ -140,15 +138,16 @@ public class FSSendMessagesServiceTest {
 
         new FullVerifications(instance) {{
             fsAuthenticationService.authenticateForDomain(anyString);
+
             instance.sendMessages(domain0);
             times = 1;
         }};
     }
 
     @Test
-    public void testSendMessages_RootDomain_NoMultitenancy() throws MessagingProcessingException, FileSystemException, FSSetUpException {
+    public void testSendMessages_RootDomain_NoMultitenancy() throws FileSystemException, FSSetUpException {
         final String domain = null; //root
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsFilesManager.setUpFileSystem(domain);
             result = rootDir;
 
@@ -160,26 +159,24 @@ public class FSSendMessagesServiceTest {
 
             instance.canReadFileSafely((FileObject) any, anyString);
             result = true;
-
-            fsPluginProperties.getDomainEnabled(anyString);
-            result = true;
         }};
 
         //tested method
         instance.sendMessages(domain);
 
-        new VerificationsInOrder(1) {{
+        new VerificationsInOrder() {{
+            fsAuthenticationService.authenticateForDomain(domain);
+
             FileObject fileActual;
             instance.enqueueProcessableFile(fileActual = withCapture());
-            Assert.assertEquals(contentFile, fileActual);
+            Assertions.assertEquals(contentFile, fileActual);
         }};
     }
 
     @Test
     public void test_SendMessages_RootDomain_Multitenancy() throws FileSystemException, FSSetUpException {
         final String domainDefault = FSSendMessagesService.DEFAULT_DOMAIN;
-        new Expectations(1, instance) {{
-
+        new Expectations( instance) {{
             fsFilesManager.setUpFileSystem(domainDefault);
             result = rootDir;
 
@@ -191,27 +188,24 @@ public class FSSendMessagesServiceTest {
 
             instance.canReadFileSafely((FileObject) any, anyString);
             result = true;
-
-            fsPluginProperties.getDomainEnabled(anyString);
-            result = true;
         }};
 
         //tested method
         instance.sendMessages(domainDefault);
 
-        new VerificationsInOrder(1) {{
+        new VerificationsInOrder() {{
             fsAuthenticationService.authenticateForDomain(anyString);
 
             FileObject fileActual;
             instance.enqueueProcessableFile(fileActual = withCapture());
-            Assert.assertEquals(contentFile, fileActual);
+            Assertions.assertEquals(contentFile, fileActual);
         }};
     }
 
     @Test
     public void testSendMessages_Domain1() throws MessagingProcessingException, FileSystemException {
         final String domain1 = "DOMAIN1";
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsFilesManager.setUpFileSystem(domain1);
             result = rootDir;
 
@@ -223,9 +217,6 @@ public class FSSendMessagesServiceTest {
 
             instance.canReadFileSafely((FileObject) any, anyString);
             result = true;
-
-            fsPluginProperties.getDomainEnabled(anyString);
-            result = true;
         }};
 
         instance.sendMessages(domain1);
@@ -235,55 +226,31 @@ public class FSSendMessagesServiceTest {
 
             FileObject fileActual;
             instance.enqueueProcessableFile(fileActual = withCapture());
-            Assert.assertEquals(contentFile, fileActual);
+            Assertions.assertEquals(contentFile, fileActual);
         }};
     }
 
     @Test
-    public void testSendMessages_Domain1_BadConfiguration() throws MessagingProcessingException, FileSystemException, FSSetUpException {
+    public void testSendMessages_Domain1_BadConfiguration() throws FileSystemException, FSSetUpException {
         final String domain1 = "DOMAIN1";
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsFilesManager.setUpFileSystem("DOMAIN1");
             result = new FSSetUpException("Test-forced exception");
-
-            fsPluginProperties.getDomainEnabled(anyString);
-            result = true;
         }};
 
         instance.sendMessages(domain1);
 
         new Verifications() {{
             fsAuthenticationService.authenticateForDomain(anyString);
-
             instance.enqueueProcessableFile((FileObject) any);
             maxTimes = 0;
         }};
     }
 
     @Test
-    public void testHandleSendFailedMessage() throws FileSystemException, FSSetUpException, IOException {
-        final String domain = null; //root
-        final String errorMessage = "mock error";
-        final FileObject processableFile = metadataFile;
-        new Expectations(1, instance) {{
-            fsFilesManager.setUpFileSystem(domain);
-            result = rootDir;
-
-            fsPluginProperties.isFailedActionArchive(domain);
-            result = true;
-        }};
-
-        instance.handleSendFailedMessage(processableFile, domain, errorMessage);
-
-        new Verifications() {{
-            fsFilesManager.createFile((FileObject) any, anyString, anyString);
-        }};
-    }
-
-    @Test
     public void testCanReadFileSafely() {
         String domain = "domain1";
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             instance.checkSizeChangedRecently(contentFile, domain);
             result = false;
             instance.checkTimestampChangedRecently(contentFile, domain);
@@ -295,13 +262,13 @@ public class FSSendMessagesServiceTest {
         //tested method
         boolean actualRes = instance.canReadFileSafely(contentFile, domain);
 
-        Assert.assertEquals(true, actualRes);
+        Assertions.assertEquals(true, actualRes);
     }
 
     @Test
     public void testCanReadFileSafelyFalse() {
         String domain = "domain1";
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             instance.checkSizeChangedRecently(contentFile, domain);
             result = false;
             instance.checkTimestampChangedRecently(contentFile, domain);
@@ -311,7 +278,7 @@ public class FSSendMessagesServiceTest {
         //tested method
         boolean actualRes = instance.canReadFileSafely(contentFile, domain);
 
-        Assert.assertEquals(false, actualRes);
+        Assertions.assertEquals(false, actualRes);
     }
 
     @Test
@@ -322,7 +289,7 @@ public class FSSendMessagesServiceTest {
         long currentTime = new Date().getTime();
         instance.observedFilesInfo.put(fileName, new FileInfo(fileSize, currentTime, domain));
 
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsPluginProperties.getSendDelay(domain);
             result = 2000;
 
@@ -335,7 +302,7 @@ public class FSSendMessagesServiceTest {
 
         //tested method
         boolean actualRes = instance.checkSizeChangedRecently(contentFile2, domain);
-        Assert.assertEquals(true, actualRes);
+        Assertions.assertEquals(true, actualRes);
 
     }
 
@@ -347,7 +314,7 @@ public class FSSendMessagesServiceTest {
         long currentTime = new Date().getTime();
         instance.observedFilesInfo.put(fileName, new FileInfo(fileSize, currentTime - 500, domain));
 
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsPluginProperties.getSendDelay(domain);
             result = 200;
 
@@ -360,14 +327,14 @@ public class FSSendMessagesServiceTest {
 
         //tested method
         boolean actualRes = instance.checkSizeChangedRecently(contentFile2, domain);
-        Assert.assertEquals(false, actualRes);
+        Assertions.assertEquals(false, actualRes);
 
     }
 
     @Test
     public void testCheckTimestampChangedRecently_RecentFile(final @Mocked FileObject contentFile2) throws FileSystemException {
         final String domain = "default";
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsPluginProperties.getSendDelay(domain);
             result = 200;
 
@@ -378,13 +345,13 @@ public class FSSendMessagesServiceTest {
 
         //tested method
         boolean actualRes = instance.checkTimestampChangedRecently(contentFile2, domain);
-        Assert.assertEquals(true, actualRes);
+        Assertions.assertEquals(true, actualRes);
     }
 
     @Test
     public void testCheckTimestampChangedRecently_OldFile(final @Mocked FileObject contentFile2) throws FileSystemException {
         final String domain = "default";
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsPluginProperties.getSendDelay(domain);
             result = 200;
 
@@ -395,7 +362,7 @@ public class FSSendMessagesServiceTest {
 
         //tested method
         boolean actualRes = instance.checkTimestampChangedRecently(contentFile2, domain);
-        Assert.assertEquals(false, actualRes);
+        Assertions.assertEquals(false, actualRes);
     }
 
     @Test
@@ -403,7 +370,7 @@ public class FSSendMessagesServiceTest {
         final String domain = "default";
         //tested method
         boolean actualRes = instance.checkHasWriteLock(contentFile);
-        Assert.assertEquals(true, actualRes);
+        Assertions.assertEquals(true, actualRes);
     }
 
     @Test
@@ -414,7 +381,7 @@ public class FSSendMessagesServiceTest {
         long currentTime = new Date().getTime();
         instance.observedFilesInfo.put(fileName, new FileInfo(fileSize, currentTime - 800, domain));
 
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsPluginProperties.getSendDelay(domain);
             result = 100;
 
@@ -424,33 +391,7 @@ public class FSSendMessagesServiceTest {
 
         //tested method
         instance.clearObservedFiles(domain);
-        Assert.assertEquals(0, instance.observedFilesInfo.size());
-    }
-
-    @Test
-    public void buildErrorMessageWithErrorDetailsTest() {
-
-        final String errorDetail = null;
-
-        new Expectations(instance) {{
-            instance.buildErrorMessage(null, null, null, null, null, null);
-            result = any;
-        }};
-
-        Assert.assertNull(instance.buildErrorMessage(errorDetail));
-
-    }
-
-    @Test
-    public void testbuildErrorMessage() {
-        final String errorCode = "DOM_001";
-        final String errorDetail = "Error";
-        final String messageId = "messageId";
-        final String mshRole = "mshRole";
-        final String notified = "notified";
-        final String timestamp = null;
-
-        Assert.assertNotNull(instance.buildErrorMessage(errorCode, errorDetail, messageId, mshRole, notified, timestamp));
+        Assertions.assertEquals(0, instance.observedFilesInfo.size());
     }
 
     @Test
@@ -460,12 +401,14 @@ public class FSSendMessagesServiceTest {
         new Expectations(instance) {{
             fsProcessFileService.processFile(processableFile, domain);
             result = new JAXBException("Invalid metadata file", "DOM_001");
+            fsErrorMessageHelper.buildErrorMessage(anyString);
+            result = new StringBuilder("test");
         }};
 
         instance.processFileSafely(processableFile, domain);
 
         new Verifications() {{
-            instance.handleSendFailedMessage(processableFile, domain, withCapture());
+            fsFilesManager.handleSendFailedMessage(processableFile, domain, withCapture());
         }};
     }
 
@@ -476,12 +419,14 @@ public class FSSendMessagesServiceTest {
         new Expectations(instance) {{
             fsProcessFileService.processFile(processableFile, domain);
             result = new MessagingProcessingException();
+            fsErrorMessageHelper.buildErrorMessage(anyString);
+            result = new StringBuilder("test");
         }};
 
         instance.processFileSafely(processableFile, domain);
 
         new Verifications() {{
-            instance.handleSendFailedMessage(processableFile, domain, withCapture());
+           fsFilesManager.handleSendFailedMessage(processableFile, domain, withCapture());
         }};
     }
 
@@ -492,19 +437,21 @@ public class FSSendMessagesServiceTest {
         new Expectations(instance) {{
             fsProcessFileService.processFile(processableFile, domain);
             result = new RuntimeException();
+            fsErrorMessageHelper.buildErrorMessage(anyString);
+            result = new StringBuilder("test");
         }};
 
         instance.processFileSafely(processableFile, domain);
 
         new Verifications() {{
-            instance.handleSendFailedMessage(processableFile, domain, withCapture());
+            fsFilesManager.handleSendFailedMessage(processableFile, domain, withCapture());
         }};
     }
 
     @Test
     public void isMetadata() {
-        Assert.assertTrue(instance.isMetadata(METADATA_FILE_NAME));
-        Assert.assertFalse(instance.isMetadata("non_metadata.xml"));
+        Assertions.assertTrue(instance.isMetadata(METADATA_FILE_NAME));
+        Assertions.assertFalse(instance.isMetadata("non_metadata.xml"));
     }
 
     @Test
@@ -514,9 +461,40 @@ public class FSSendMessagesServiceTest {
         Optional<String> nonExistingFileName = Optional.of("file11.pdf");
         Optional<String> emptyFileName = Optional.empty();
 
-        Assert.assertTrue(instance.isLocked(lockedFileNames, existingFileName));
-        Assert.assertFalse(instance.isLocked(lockedFileNames, nonExistingFileName));
-        Assert.assertFalse(instance.isLocked(lockedFileNames, emptyFileName));
+        Assertions.assertTrue(instance.isLocked(lockedFileNames, existingFileName));
+        Assertions.assertFalse(instance.isLocked(lockedFileNames, nonExistingFileName));
+        Assertions.assertFalse(instance.isLocked(lockedFileNames, emptyFileName));
+    }
+
+    @Test
+    public void getSendExcludeRegexPattern() {
+        final String domainA = "DOMAINA";
+        final String domainB = "DOMAINB";
+
+        new Expectations(instance) {{
+            fsPluginProperties.getSendExcludeRegex(domainA);
+            result = ".*ignoreA.*";
+            fsPluginProperties.getSendExcludeRegex(domainB);
+            result = ".*ignoreB.*";
+        }};
+
+        Optional<Pattern> patternA1 = instance.getSendExcludeRegexPattern(domainA);
+        Optional<Pattern> patternA2 = instance.getSendExcludeRegexPattern(domainA);
+        Optional<Pattern> patternB1 = instance.getSendExcludeRegexPattern(domainB);
+        Assertions.assertTrue(patternA1.isPresent());
+        Assertions.assertTrue(patternB1.isPresent());
+        Assertions.assertSame(patternA1, patternA2);
+        Assertions.assertNotSame(patternA1, patternB1);
+    }
+
+    @Test
+    public void isExcludedFile() {
+        Optional<Pattern> excludeTestPattern = Optional.of(Pattern.compile("(?i).*test.*"));
+        Optional<Pattern> noExcludePattern = Optional.empty();
+        Assertions.assertTrue(instance.isExcludedFile(Optional.of("test.txt"), excludeTestPattern));
+        Assertions.assertTrue(instance.isExcludedFile(Optional.of("Test"), excludeTestPattern));
+        Assertions.assertFalse(instance.isExcludedFile(Optional.of("test.txt"), noExcludePattern));
+        Assertions.assertFalse(instance.isExcludedFile(Optional.of("Test"), noExcludePattern));
     }
 
 }

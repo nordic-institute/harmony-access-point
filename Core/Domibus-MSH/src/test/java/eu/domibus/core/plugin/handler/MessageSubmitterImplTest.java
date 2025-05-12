@@ -11,29 +11,33 @@ import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.*;
 import eu.domibus.core.message.dictionary.MpcDictionaryService;
+import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinConfigurationService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinHelper;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
+import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
 import eu.domibus.core.pmode.PModeDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 @SuppressWarnings({"ResultOfMethodCallIgnored", "ConstantConditions"})
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class MessageSubmitterImplTest {
     @Tested
     MessageSubmitterImpl messageSubmitter;
 
     @Injectable
     protected AuthUtils authUtils;
+
+    @Injectable
+    protected DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
     @Injectable
     protected UserMessageDefaultService userMessageService;
@@ -52,9 +56,6 @@ public class MessageSubmitterImplTest {
 
     @Injectable
     private UserMessageLogDefaultService userMessageLogService;
-
-    @Injectable
-    private PayloadFileStorageProvider storageProvider;
 
     @Injectable
     private ErrorLogService errorLogService;
@@ -102,8 +103,12 @@ public class MessageSubmitterImplTest {
     protected TestMessageValidator testMessageValidator;
 
     @Injectable
-    BackendConnectorService backendConnectorService;
+    protected BackendConnectorService backendConnectorService;
 
+    @Injectable
+    protected UserMessagePayloadService userMessagePayloadServiceImpl;
+    @Injectable
+    private MpcService mpcService;
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
 
@@ -113,18 +118,18 @@ public class MessageSubmitterImplTest {
         String initiator = "initiator";
         // Given
         new Expectations() {{
-            messageExchangeService.extractInitiator(mpc);
+            mpcService.extractInitiator(mpc);
             result = initiator;
         }};
         Party party = messageSubmitter.createNewParty(mpc);
-        Assert.assertNotNull(party);
-        Assert.assertEquals(initiator, party.getName());
+        Assertions.assertNotNull(party);
+        Assertions.assertEquals(initiator, party.getName());
     }
 
     @Test
     public void testcreateNewPartyNull() {
         Party party = messageSubmitter.createNewParty(null);
-        Assert.assertNull(party);
+        Assertions.assertNull(party);
     }
 
 }

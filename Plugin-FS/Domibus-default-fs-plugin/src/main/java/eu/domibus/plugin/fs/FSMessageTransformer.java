@@ -205,6 +205,7 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
     protected List<Property> extractAdditionalPropertyListFromMetadata(UserMessage metadata) {
         PartProperties partProperties = extractPartPropertiesFromMetadata(metadata);
         if (partProperties == null) {
+            //Return null because PartProperties cannot be empty.
             return null;
         }
         List<Property> propertyList = new ArrayList<>();
@@ -235,7 +236,7 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
             FSPayload fsPayload = new FSPayload(mimeType, fileName, payload.getPayloadDatahandler());
             if (StringUtils.isNotEmpty(payload.getFilepath())) {
                 fsPayload.setFilePath(payload.getFilepath());
-                try (FileObject fileObject = VFS.getManager().resolveFile(payload.getFilepath())){
+                try (FileObject fileObject = VFS.getManager().resolveFile(payload.getFilepath())) {
                     fsPayload.setFileSize(fileObject.getContent().getSize());
                 } catch (FileSystemException e) {
                     LOG.warn("File [{}] not found to get the size", payload.getFilepath());
@@ -299,6 +300,9 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
     }
 
     protected MessageProperties getMessagePropertiesFromSubmission(Submission submission) {
+        if(CollectionUtils.isEmpty(submission.getMessageProperties())){
+            return null;
+        }
         MessageProperties messageProperties = objectFactory.createMessageProperties();
 
         for (Submission.TypedProperty typedProperty : submission.getMessageProperties()) {
@@ -332,16 +336,18 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
     protected CollaborationInfo getCollaborationInfoFromSubmission(Submission submission) {
         CollaborationInfo collaborationInfo = objectFactory.createCollaborationInfo();
 
-        if (StringUtils.isNotBlank(submission.getAgreementRef())) {
+        final String agreementRefValue = submission.getAgreementRef();
+        if (StringUtils.isNotBlank(agreementRefValue)) {
             AgreementRef agreementRef = objectFactory.createAgreementRef();
             agreementRef.setType(submission.getAgreementRefType());
-            agreementRef.setValue(submission.getAgreementRef());
+            agreementRef.setValue(agreementRefValue);
             collaborationInfo.setAgreementRef(agreementRef);
         }
 
         Service service = objectFactory.createService();
         service.setType(submission.getServiceType());
         service.setValue(submission.getService());
+
 
         collaborationInfo.setService(service);
         collaborationInfo.setAction(submission.getAction());

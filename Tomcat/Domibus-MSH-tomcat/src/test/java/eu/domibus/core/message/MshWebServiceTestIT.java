@@ -1,11 +1,14 @@
 package eu.domibus.core.message;
 
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.model.Ebms3MessageInfo;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.jms.JmsMessage;
+import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
+import eu.domibus.api.message.SoapMessageMetadata;
 import eu.domibus.api.model.*;
-import eu.domibus.api.plugin.BackendConnectorService;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.routing.BackendFilter;
 import eu.domibus.common.NotificationType;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
@@ -17,56 +20,46 @@ import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
-import eu.domibus.core.payload.persistence.filesystem.PayloadFileStorageProvider;
 import eu.domibus.core.plugin.BackendConnectorHelper;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.core.util.MessageUtil;
+import eu.domibus.test.SoapMessageSecurityUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
-import eu.domibus.test.AbstractIT;
-import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import mockit.Injectable;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jms.UncategorizedJmsException;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.jms.Queue;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.UUID;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
-public class MshWebServiceTestIT extends AbstractIT {
+public class MshWebServiceTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MshWebServiceTestIT.class);
-
-    @Configuration
-    static class ContextConfiguration {
-        @Primary
-        @Bean
-        public BackendConnectorService backendConnectorProvider() {
-            return Mockito.mock(BackendConnectorService.class);
-        }
-    }
 
     @Autowired
     MessageRetentionDefaultService messageRetentionService;
@@ -82,6 +75,9 @@ public class MshWebServiceTestIT extends AbstractIT {
 
     @Autowired
     MessageUtil messageUtil;
+
+    @Autowired
+    SoapMessageSecurityUtil soapMessageSecurityUtil;
 
     @Autowired
     SoapSampleUtil soapSampleUtil;
@@ -126,9 +122,6 @@ public class MshWebServiceTestIT extends AbstractIT {
     protected RoutingService routingService;
 
     @Autowired
-    protected PayloadFileStorageProvider payloadFileStorageProvider;
-
-    @Autowired
     protected BackendConnectorHelper backendConnectorHelper;
 
     @Autowired
@@ -140,14 +133,12 @@ public class MshWebServiceTestIT extends AbstractIT {
     @Injectable
     private Queue queue;
 
-    @Before
+    @BeforeEach
     public void before() throws IOException, XmlProcessingException {
-        uploadPmode();
-        payloadFileStorageProvider.initialize();
+        uploadPMode();
     }
 
     @Test
-    @Ignore("EDELIVERY-14485")
     public void testDuplicateDetection() throws Exception {
         BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
@@ -155,13 +146,20 @@ public class MshWebServiceTestIT extends AbstractIT {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
+
         SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
         final Ebms3Messaging ebms3Messaging = messageUtil.getMessagingWithDom(soapResponse);
         assertNotNull(ebms3Messaging);
         final Ebms3SignalMessage firstSignalMessage = ebms3Messaging.getSignalMessage();
 
         //receive the same message again
-        soapResponse = mshWebserviceTest.invoke(soapSampleUtil.createSOAPMessage(filename, messageId));
+        final SOAPMessage soapMessage1 = soapSampleUtil.createSOAPMessage(filename, messageId);
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage1);
+
+        soapResponse = mshWebserviceTest.invoke(soapMessage1);
+
+
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapResponse);
         assertNotNull(secondEbms3Messaging);
         final Ebms3SignalMessage secondSignalMessage = secondEbms3Messaging.getSignalMessage();
@@ -174,45 +172,48 @@ public class MshWebServiceTestIT extends AbstractIT {
         final String secondReceipt = secondSignalMessage.getReceipt().getAny().iterator().next();
         assertEquals(firstReceipt, secondReceipt);
 
-        messageRetentionService.deleteAllMessages();
+        deleteAllMessages(messageId);
     }
 
     @Test
-    @Ignore // TODO: FGA 2023-06-22 make other tests fail with UncategorizedJmsException 'Expected Jms Error'
+    @Disabled // TODO: FGA 2023-06-22 make other tests fail with UncategorizedJmsException 'Expected Jms Error'
     public void testAsyncNotifInError() throws Exception {
         Object saveField = ReflectionTestUtils.getField(backendNotificationService, "jmsManager");
-        ReflectionTestUtils.setField(backendNotificationService, "jmsManager", new JMSManagerImpl() {
-            public void sendMessageToQueue(JmsMessage message, Queue destination) {
-                throw new UncategorizedJmsException("Expected Jms Error");
-            }
-        });
 
-        BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
-        Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(backendConnector)).thenReturn(Arrays.asList(NotificationType.MESSAGE_RECEIVED));
-        BackendFilter backendFilter = Mockito.mock(BackendFilter.class);
-        Mockito.when(routingService.getMatchingBackendFilter(Mockito.any(UserMessage.class))).thenReturn(backendFilter);
-        Mockito.when(backendFilter.getBackendName()).thenReturn("jmsPlugin");
-        Mockito.when(pluginAsyncNotificationConfiguration.getBackendConnector()).thenReturn(new BackendConnectorMock("jmsPlugin"));
-        Mockito.when(pluginAsyncNotificationConfiguration.getQueueName()).thenReturn("notificationQueue");
-        Mockito.when(pluginAsyncNotificationConfiguration.getBackendNotificationQueue()).thenReturn(queue);
-
-        String filename = "SOAPMessage2.xml";
-        String messageId = UUID.randomUUID() + "@domibus.eu";
         try {
+            ReflectionTestUtils.setField(backendNotificationService, "jmsManager", new JMSManagerImpl() {
+                public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                    throw new UncategorizedJmsException("Expected Jms Error");
+                }
+            });
 
-            mshWebserviceTest.invoke(soapSampleUtil.createSOAPMessage(filename, messageId));
-            fail();
-        } catch (RuntimeException e) {
-            //do nothing
-        } catch (Exception e) {
-            //do nothing
+            BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
+            Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
+            Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(backendConnector)).thenReturn(Arrays.asList(NotificationType.MESSAGE_RECEIVED));
+            BackendFilter backendFilter = Mockito.mock(BackendFilter.class);
+            Mockito.when(routingService.getMatchingBackendFilter(Mockito.any(UserMessage.class))).thenReturn(backendFilter);
+            Mockito.when(backendFilter.getBackendName()).thenReturn("jmsPlugin");
+            Mockito.when(pluginAsyncNotificationConfiguration.getBackendConnector()).thenReturn(backendConnectorMock);
+            Mockito.when(pluginAsyncNotificationConfiguration.getQueueName()).thenReturn("notificationQueue");
+            Mockito.when(pluginAsyncNotificationConfiguration.getBackendNotificationQueue()).thenReturn(queue);
+
+            String filename = "SOAPMessage2.xml";
+            String messageId = UUID.randomUUID() + "@domibus.eu";
+            try {
+                mshWebserviceTest.invoke(soapSampleUtil.createSOAPMessage(filename, messageId));
+                fail();
+            } catch (RuntimeException e) {
+                //do nothing
+            } catch (Exception e) {
+                //do nothing
+            }
+
+            UserMessageLog byMessageId = userMessageLogService.findByMessageId(messageId, MSHRole.RECEIVING);
+
+            assertNull(byMessageId);
+        } finally {
+            ReflectionTestUtils.setField(backendNotificationService, "jmsManager", saveField);
         }
-
-        UserMessageLog byMessageId = userMessageLogService.findByMessageId(messageId);
-
-        assertNull(byMessageId);
-        ReflectionTestUtils.setField(backendNotificationService, "jmsManager", saveField);
     }
 
     @Test
@@ -223,6 +224,9 @@ public class MshWebServiceTestIT extends AbstractIT {
         String filename = "SOAPMessage2.xml";
         String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
+
         final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
 
         final Ebms3Messaging ebms3Messaging = messageUtil.getMessagingWithDom(soapResponse);
@@ -264,7 +268,7 @@ public class MshWebServiceTestIT extends AbstractIT {
         String receivedUserMessageRawXml = new String(userMessageRaw.getRawXML(), StandardCharsets.UTF_8);
 
         final String expectedReceivedRawXml = IOUtils.toString(this.getClass().getClassLoader().getResourceAsStream("dataset/as4/mshwebserviceit-soapenvelope.xml"), StandardCharsets.UTF_8);
-        assertEquals(expectedReceivedRawXml, receivedUserMessageRawXml);
+        assertEquals(StringUtils.trim(expectedReceivedRawXml), StringUtils.trim(receivedUserMessageRawXml));
 
         final String signalRawXml = nonRepudiationService.extractRawXMLMessage(soapResponse);
         nonRepudiationService.saveSignalMessageRawEnvelope(signalRawXml, userMessage.getEntityId());
@@ -290,5 +294,55 @@ public class MshWebServiceTestIT extends AbstractIT {
 
         final String toReplace = StringUtils.substring(signalMessageRawString, startIndex, endIndex);
         return StringUtils.replace(expectedResponseRawXml, "PLACEHOLDER_TIMESTAMP_MESSAGEID", toReplace);
+    }
+
+    @Transactional
+    @Test
+    public void testSPICallBeforeSigningAndEncryption() throws Exception {
+        BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
+        Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
+
+        String filename = "SOAPMessage2.xml";
+        String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
+        SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId);
+        soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
+
+        final String contentType = "application/xml";
+        soapMessage.setProperty(MessageConstants.HTTP_CONTENT_TYPE, contentType);
+        final String protocolHeaders = "{'header1':'value1'}";
+        soapMessage.setProperty(MessageConstants.HTTP_PROTOCOL_HEADERS, protocolHeaders);
+        final String messageProperties = "{'property1':'propertyValue1'}";
+        soapMessage.setProperty(MessageConstants.HTTP_MESSAGE_PROPERTIES, messageProperties);
+
+        final String initialHttpHeaderMetadataActive = domibusPropertyProvider.getProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE);
+        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE, "true");
+
+        Object savedField = ReflectionTestUtils.getField(mshWebserviceTest, "signalMessageSoapEnvelopeSpiDelegate");
+
+        try {
+            ReflectionTestUtils.setField(mshWebserviceTest, "signalMessageSoapEnvelopeSpiDelegate", new SignalMessageSoapEnvelopeSpiDelegate() {
+                @Override
+                public SOAPMessage beforeSigningAndEncryption(SOAPMessage soapMessage,
+                                                              SoapMessageMetadata soapMessageMetadata,
+                                                              HttpServletRequest httpServletRequest,
+                                                              HttpServletResponse httpServletResponse) {
+                    assertNotNull(soapMessageMetadata);
+                    assertEquals(contentType, soapMessageMetadata.getContentType());
+                    assertEquals(protocolHeaders, soapMessageMetadata.getHttpProtocolHeadersJson());
+                    assertEquals(messageProperties, soapMessageMetadata.getMessagePropertiesValueJson());
+                    return soapMessage;
+                }
+
+                @Override
+                public SOAPMessage afterReceiving(SOAPMessage responseMessage) {
+                    return null;
+                }
+            });
+
+            final SOAPMessage soapResponse = mshWebserviceTest.invoke(soapMessage);
+        } finally {
+            domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE, initialHttpHeaderMetadataActive);
+            ReflectionTestUtils.setField(mshWebserviceTest, "signalMessageSoapEnvelopeSpiDelegate", savedField);
+        }
     }
 }

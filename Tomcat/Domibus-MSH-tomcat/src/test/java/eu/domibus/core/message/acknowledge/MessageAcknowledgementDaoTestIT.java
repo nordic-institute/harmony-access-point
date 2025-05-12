@@ -1,6 +1,6 @@
 package eu.domibus.core.message.acknowledge;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.model.*;
@@ -13,8 +13,8 @@ import eu.domibus.core.message.signal.SignalMessageLogBuilder;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,15 +25,15 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * @author Cosmin Baciu
  * @since 3.3
  */
 @Transactional
-public class MessageAcknowledgementDaoTestIT extends AbstractIT {
+public class MessageAcknowledgementDaoTestIT extends AbstractTomcatTestIT {
 
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageAcknowledgementDao.class);
 
@@ -58,7 +58,7 @@ public class MessageAcknowledgementDaoTestIT extends AbstractIT {
     @Autowired
     MshRoleDao mshRoleDao;
 
-    @Before
+    @BeforeEach
     public void setup() {
         LOG.debug("Setting up");
     }
@@ -72,7 +72,7 @@ public class MessageAcknowledgementDaoTestIT extends AbstractIT {
         String from = "C3";
         String to = "C4";
 
-        UserMessageLog msg1 = messageDaoTestUtil.createUserMessageLog(messageId, new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED);
+        UserMessageLog msg1 = messageDaoTestUtil.createUserMessageAndUserMessageLog(messageId, new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED);
 
         MessageAcknowledgementEntity entity = messageAcknowledgeConverter.create(user, msg1.getUserMessage(), acknowledgetTimestamp, from, to);
         messageAcknowledgementDao.create(entity);
@@ -116,7 +116,7 @@ public class MessageAcknowledgementDaoTestIT extends AbstractIT {
         ebms3Messaging.setSignalMessage(signalMessage);
         ebms3Messaging.getUserMessage().setMessageInfo(signalMessage.getMessageInfo());
 
-        UserMessageLog msg1 = messageDaoTestUtil.createUserMessageLog("messageId", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED);
+        UserMessageLog msg1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("messageId", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED);
 
         SignalMessageResult messaging = ebms3Converter.convertFromEbms3(ebms3Messaging);
         SignalMessage signalMessage1 = messaging.getSignalMessage();

@@ -10,7 +10,9 @@
 			 retention_undownloaded="0"
 			 retention_sent="0"
 			 delete_message_metadata="true"
-			 max_batch_delete="1000"/>
+			 max_batch_delete="1000"
+			 retention_sent_failure="0"
+			 retention_sent_success="0"/>
 		<mpc name="pullMpc"
 			 qualifiedName="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull"
 			 enabled="true"
@@ -19,14 +21,16 @@
 			 retention_undownloaded="0"
 			 retention_sent="0"
 			 delete_message_metadata="true"
-			 max_batch_delete="1000"/>
+			 max_batch_delete="1000"
+			 retention_sent_failure="0"
+			 retention_sent_success="0"/>
 	</mpcs>
 	<businessProcesses>
 		<roles>
-			<role name="defaultInitiatorRole"
-					value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator"/>
-			<role name="defaultResponderRole"
-					value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder"/>
+			<role name="defaultSenderRole"
+					value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender"/>
+			<role name="defaultReceiverRole"
+					value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver"/>
 		</roles>
 		<parties>
 			<partyIdTypes>
@@ -61,6 +65,10 @@
 				<propertyRef property="finalRecipientProperty"/>
 				<propertyRef property="originalSenderProperty"/>
 			</propertySet>
+			<propertySet name="eDeliveryPropertySet">
+				<propertyRef property="finalRecipientProperty"/>
+				<propertyRef property="originalSenderProperty"/>
+			</propertySet>
 		</properties>
 		<payloadProfiles>
 			<payload name="businessContentPayload"
@@ -78,12 +86,12 @@
 			</payloadProfile>
 		</payloadProfiles>
 		<securities>
-			<security name="eDeliveryAS4Policy" policy="eDeliveryAS4Policy.xml" signatureMethod="RSA_SHA256" />
-			<security name="noSigNoEnc" policy="doNothingPolicy.xml" signatureMethod="RSA_SHA256"/>
-			<security name="signOnly" policy="signOnly.xml" signatureMethod="RSA_SHA256"/>
+			<security name="eDeliveryAS4Policy"
+					  policy="rsa" />
 		</securities>
 		<errorHandlings>
 			<errorHandling name="demoErrorHandling"
+						   default="true"
 					errorAsResponse="true"
 					businessErrorNotifyProducer="true"
 					businessErrorNotifyConsumer="true"
@@ -145,8 +153,8 @@
 							  service="testService1"
 							  action="tc3Action"
 							  defaultMpc="defaultMpc"
-							  reliability="noReliability"
-							  security="noSigNoEnc"
+							  reliability="AS4Reliability"
+							  security="eDeliveryAS4Policy"
 							  receptionAwareness="receptionAwareness"
 							  propertySet="ecodexPropertySet"
 							  errorHandling="demoErrorHandling"
@@ -156,7 +164,7 @@
 							  action="tc4Action"
 							  defaultMpc="defaultMpc"
 							  reliability="AS4Reliability"
-							  security="signOnly"
+							  security="eDeliveryAS4Policy"
 							  receptionAwareness="receptionAwareness"
 							  propertySet="ecodexPropertySet"
 							  errorHandling="demoErrorHandling"
@@ -181,8 +189,8 @@
          agreement=""
          mep="oneway"
          binding="push"
-         initiatorRole="defaultInitiatorRole"
-         responderRole="defaultResponderRole">
+         initiatorRole="defaultSenderRole"
+         responderRole="defaultReceiverRole">
 	<initiatorParties>
 		<initiatorParty name="blue_gw"/>
 		<initiatorParty name="red_gw"/>
@@ -203,8 +211,8 @@
 				 agreement=""
 				 mep="oneway"
 				 binding="pull"
-				 initiatorRole="defaultInitiatorRole"
-				 responderRole="defaultResponderRole">
+				 initiatorRole="defaultReceiverRole"
+				 responderRole="defaultSenderRole">
 			<initiatorParties>
 				<initiatorParty name="red_gw"/>
 			</initiatorParties>
@@ -219,8 +227,8 @@
 				 agreement=""
 				 mep="oneway"
 				 binding="push"
-				 initiatorRole="defaultInitiatorRole"
-				 responderRole="defaultResponderRole">
+				 initiatorRole="defaultSenderRole"
+				 responderRole="defaultReceiverRole">
 			<initiatorParties>
 				<initiatorParty name="blue_gw"/>
 			</initiatorParties>

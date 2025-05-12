@@ -23,15 +23,6 @@ public class MpcServiceImpl implements MpcService {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
-
-    @Override
-    public boolean forcePullOnMpc(UserMessage userMessage) {
-        if (userMessage == null) {
-            return false;
-        }
-        return forcePullOnMpc(userMessage.getMpcValue());
-    }
-
     @Override
     public boolean forcePullOnMpc(String mpc) {
         if (mpc == null) {
@@ -49,16 +40,16 @@ public class MpcServiceImpl implements MpcService {
     }
 
     @Override
-    public String extractInitiator(String mpc) {
-        if (mpc == null) {
+    public String extractInitiator(String mpcAttribute) {
+        if (mpcAttribute == null) {
             return null;
         }
         String separator = domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR);
         try {
-            return mpc.substring(mpc.indexOf(separator) + separator.length() + 1); // +1 for the final '/'
+            return mpcAttribute.substring(mpcAttribute.indexOf(separator) + separator.length() + 1); // +1 for the final '/'
         } catch (StringIndexOutOfBoundsException exc) {
-            LOG.error("Invalid mpc value [{}]", mpc);
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_007, "Invalid mpc value " + mpc);
+            LOG.error("Invalid mpc value [{}]", mpcAttribute);
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_007, "Invalid mpc value " + mpcAttribute);
         }
     }
 

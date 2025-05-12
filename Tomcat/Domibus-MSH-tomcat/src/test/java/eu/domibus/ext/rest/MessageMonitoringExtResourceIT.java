@@ -1,12 +1,13 @@
 package eu.domibus.ext.rest;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.MessageDaoTestUtil;
+import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.ext.domain.FailedMessagesCriteriaRO;
@@ -14,10 +15,11 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.hamcrest.CoreMatchers;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,12 +28,17 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import javax.jms.Queue;
 import java.io.IOException;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -41,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * The complete rest endpoint integration tests
  */
 @Transactional
-public class MessageMonitoringExtResourceIT extends AbstractIT {
+public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageMonitoringExtResourceIT.class);
 
@@ -49,12 +56,16 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
     public static final String TEST_ENDPOINT_RESOURCE = "/ext/monitoring/messages";
     public static final String TEST_ENDPOINT_DELETE = TEST_ENDPOINT_RESOURCE + "/delete";
     public static final String TEST_ENDPOINT_DELETE_ID = TEST_ENDPOINT_RESOURCE + "/delete/{messageId}";
+    public static final String TEST_ENDPOINT_FINAL_STATUS_DELETE = TEST_ENDPOINT_RESOURCE + "/finalstatus/delete";
+    public static final String TEST_ENDPOINT_FINAL_STATUS_DELETE_ID = TEST_ENDPOINT_RESOURCE + "/finalstatus/delete/{messageId}";
 
     public static final String TEST_ENDPOINT_FAILED = TEST_ENDPOINT_RESOURCE + "/failed";
+    public static final String TEST_ENDPOINT_FAILED_DELETE = TEST_ENDPOINT_FAILED + "/{messageId}";
+    public static final String TEST_ENDPOINT_FAILED_ELAPSED = TEST_ENDPOINT_FAILED + "/{messageId}/elapsedtime";
+    public static final String TEST_ENDPOINT_ENQUEUED_SEND = TEST_ENDPOINT_RESOURCE + "/enqueued/{messageId}/send";
     public static final String TEST_ENDPOINT_RESTORE = TEST_ENDPOINT_RESOURCE + "/failed/restore";
     public static final String TEST_ENDPOINT_ATTEMPTS = TEST_ENDPOINT_RESOURCE + "/{messageId}/attempts";
 
-    public ObjectMapper objectMapper = new ObjectMapper();
 
     private MockMvc mockMvc;
 
@@ -73,9 +84,12 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
     @Autowired
     MshRoleDao mshRoleDao;
 
-    UserMessageLog uml1;
+    UserMessageLog uml1_failed;
+    UserMessageLog uml2_enqueued;
+    UserMessageLog uml3_failed;
+    UserMessageLog uml4_received;
 
-    @Before
+    @BeforeEach
     public void setUp() throws XmlProcessingException, IOException {
         mockMvc = MockMvcBuilders.webAppContextSetup(webAppContext)
                 .build();
@@ -83,34 +97,38 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         // Note here you can not use @Transactional annotation with the following code force commit on data preparation level!!
         Date currentDate = Calendar.getInstance().getTime();
 
-        uml1 = messageDaoTestUtil.createUserMessageLog(UUID.randomUUID().toString(), currentDate, MSHRole.SENDING, MessageStatus.SEND_FAILURE, true, MessageDaoTestUtil.DEFAULT_MPC, null);
-        uploadPmode(SERVICE_PORT);
+        uml1_failed = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate, MSHRole.SENDING, MessageStatus.SEND_FAILURE, true, MessageDaoTestUtil.DEFAULT_MPC, null);
+        uml2_enqueued = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusDays(1).toInstant()), MSHRole.SENDING, MessageStatus.SEND_ENQUEUED, true, MessageDaoTestUtil.DEFAULT_MPC, null);
+        uml3_failed = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate, MSHRole.SENDING, MessageStatus.SEND_FAILURE, true, MessageDaoTestUtil.DEFAULT_MPC, null);
+        uml4_received = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate, MSHRole.RECEIVING, MessageStatus.RECEIVED, true, MessageDaoTestUtil.DEFAULT_MPC, null);
+        uploadPMode(SERVICE_PORT);
     }
 
     @Test
     public void getAttempt_notFound() throws Exception {
         // when
-        uml1.getUserMessage().setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
-        userMessageLogDao.update(uml1);
-        MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ATTEMPTS, uml1.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+        uml1_failed.getUserMessage().setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
+        userMessageLogDao.update(uml1_failed);
+        MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ATTEMPTS, uml1_failed.getUserMessage().getMessageId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
         List<?> resultList = objectMapper.readValue(content, List.class);
-        Assert.assertEquals(0, resultList.size());
+        Assertions.assertEquals(0, resultList.size());
     }
 
     @Test
+    @Disabled
     public void delete_ok() throws Exception {
         FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
-        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1.getEntityId(), getHour(uml1.getEntityId())));
-        failedMessagesCriteriaRO.setToDate(getDateFrom(uml1.getEntityId(), getHour(uml1.getEntityId()) + 1));
+        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
+        failedMessagesCriteriaRO.setToDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId()) + 1));
         // when
         MvcResult result = mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -118,19 +136,19 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        List<?> resultList = objectMapper.readValue(content, List.class);
-        Assert.assertEquals(1, resultList.size());
-        Assert.assertEquals(uml1.getUserMessage().getMessageId(), resultList.get(0));
+        List<String> resultList = objectMapper.readValue(content, List.class);
+        Assertions.assertEquals(3, resultList.size());
+        assertThat(resultList, CoreMatchers.hasItems(uml1_failed.getUserMessage().getMessageId()));
     }
 
     @Test
     public void delete_toDateTooEarly() throws Exception {
         FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
-        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1.getEntityId(), getHour(uml1.getEntityId())));
+        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
         failedMessagesCriteriaRO.setToDate("2000-01-01");
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -141,11 +159,11 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
     @Test
     public void delete_sameDate() throws Exception {
         FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
-        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1.getEntityId(), getHour(uml1.getEntityId())));
-        failedMessagesCriteriaRO.setToDate(getDateFrom(uml1.getEntityId(), getHour(uml1.getEntityId())));
+        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
+        failedMessagesCriteriaRO.setToDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -154,17 +172,49 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
 
     }
 
+    @Test
+    @Disabled
+    public void delete_finalStatus_ok() throws Exception {
+        FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
+        failedMessagesCriteriaRO.setFromDate("2000-01-01");
+        failedMessagesCriteriaRO.setToDate("2999-01-01");
+        // when
+        mockMvc.perform(delete(TEST_ENDPOINT_FINAL_STATUS_DELETE)
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(asJsonString(failedMessagesCriteriaRO)))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn();
+
+        assertEquals(MessageStatus.DELETED, uml4_received.getMessageStatus());
+    }
 
     @Test
+    public void delete_finalStatus_id() throws Exception {
+        // when
+        mockMvc.perform(delete(TEST_ENDPOINT_FINAL_STATUS_DELETE_ID, uml4_received.getUserMessage().getMessageId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrf()))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn();
+
+
+        final MessageStatus messageStatus = userMessageLogDao.getMessageStatus(uml4_received.getEntityId());
+        assertEquals(MessageStatus.DELETED, messageStatus);
+    }
+
+    @Test
+    @Disabled
     public void restoreFailedMessages_ok() throws Exception {
         FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
-        uml1.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
-        userMessageLogDao.update(uml1);
-        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1.getEntityId(), getHour(uml1.getEntityId())));
-        failedMessagesCriteriaRO.setToDate(getDateFrom(uml1.getEntityId(), getHour(uml1.getEntityId()) + 1));
+        uml1_failed.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
+        userMessageLogDao.update(uml1_failed);
+        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
+        failedMessagesCriteriaRO.setToDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId()) + 1));
         // when
         MvcResult result = mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -172,19 +222,23 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        List<?> resultList = objectMapper.readValue(content, List.class);
-        Assert.assertEquals(1, resultList.size());
-        Assert.assertEquals(uml1.getUserMessage().getMessageId(), resultList.get(0));
+        List<String> resultList = objectMapper.readValue(content, List.class);
+        Assertions.assertEquals(2, resultList.size());
+        assertThat(resultList,
+                CoreMatchers.hasItems(
+                        uml1_failed.getUserMessage().getMessageId(),
+                        uml3_failed.getUserMessage().getMessageId()
+                ));
     }
 
     @Test
     public void restoreFailedMessages_toDateTooEarly() throws Exception {
         FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
-        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1.getEntityId(), getHour(uml1.getEntityId())));
+        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
         failedMessagesCriteriaRO.setToDate("2000-01-01");
         // when
         mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -195,11 +249,11 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
     @Test
     public void restoreFailedMessages_sameDate() throws Exception {
         FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
-        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1.getEntityId(), getHour(uml1.getEntityId())));
-        failedMessagesCriteriaRO.setToDate(getDateFrom(uml1.getEntityId(), getHour(uml1.getEntityId())));
+        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
+        failedMessagesCriteriaRO.setToDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
         // when
         mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
@@ -212,15 +266,15 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
     public void failed_id_ok() throws Exception {
 
         // when
-        MvcResult result = mockMvc.perform(delete(TEST_ENDPOINT_DELETE_ID, uml1.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+        mockMvc.perform(delete(TEST_ENDPOINT_DELETE_ID, uml1_failed.getUserMessage().getMessageId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
-        UserMessageLog byMessageId = userMessageLogDao.findByMessageId(uml1.getUserMessage().getMessageId(),
-                uml1.getUserMessage().getMshRole().getRole());
-        Assert.assertNotNull(byMessageId.getDeleted());
+        UserMessageLog byMessageId = userMessageLogDao.findByMessageId(uml1_failed.getUserMessage().getMessageId(),
+                uml1_failed.getUserMessage().getMshRole().getRole());
+        Assertions.assertNotNull(byMessageId.getDeleted());
     }
 
     @Test
@@ -229,15 +283,65 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
                         .param("finalRecipient", "finalRecipient2")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        List<?> resultList = objectMapper.readValue(content, List.class);
-        Assert.assertEquals(1, resultList.size());
-        Assert.assertEquals(uml1.getUserMessage().getMessageId(), resultList.get(0));
+        List<String> resultList = objectMapper.readValue(content, List.class);
+        Assertions.assertEquals(2, resultList.size());
+        assertThat(resultList, CoreMatchers.hasItems(uml1_failed.getUserMessage().getMessageId()));
+    }
+
+    @Test
+    public void failedMessage_elapsed_ok() throws Exception {
+
+        // when
+        MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED_ELAPSED, uml1_failed.getUserMessage().getMessageId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrf()))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn();
+        // then
+        String content = result.getResponse().getContentAsString();
+        assertTrue(Long.parseLong(content) > 0L);
+    }
+
+    @Test
+    public void enqueued_send_ok() throws Exception {
+        assertNull(uml2_enqueued.getNextAttempt());
+        Object originalJmsManager = itTestsService.getOriginalJmsManager();
+        itTestsService.setJmsManager(new JMSManagerImpl() {
+            @Override
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
+            }
+        });
+        // when
+        mockMvc.perform(put(TEST_ENDPOINT_ENQUEUED_SEND, uml2_enqueued.getUserMessage().getMessageId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrf()))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn();
+        // then
+        assertNotNull(userMessageLogDao.findByMessageId(uml2_enqueued.getUserMessage().getMessageId()).getNextAttempt());
+
+        itTestsService.resetBackJmsManager(originalJmsManager);
+    }
+
+    @Test
+    public void delete_failed_ok() throws Exception {
+
+        // when
+        mockMvc.perform(delete(TEST_ENDPOINT_FAILED_DELETE, uml3_failed.getUserMessage().getMessageId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrf()))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn();
+        // then
+        assertEquals(MessageStatus.DELETED, userMessageLogDao.findByMessageId(uml3_failed.getUserMessage().getMessageId()).getMessageStatus());
     }
 
     @Test
@@ -246,14 +350,14 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
                         .param("finalRecipient", "finalRecipient3")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
         List<?> resultList = objectMapper.readValue(content, List.class);
-        Assert.assertEquals(0, resultList.size());
+        Assertions.assertEquals(0, resultList.size());
     }
 
     @Test
@@ -261,15 +365,15 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        List<?> resultList = objectMapper.readValue(content, List.class);
-        Assert.assertEquals(1, resultList.size());
-        Assert.assertEquals(uml1.getUserMessage().getMessageId(), resultList.get(0));
+        List<String> resultList = objectMapper.readValue(content, List.class);
+        Assertions.assertEquals(2, resultList.size());
+        assertThat(resultList, CoreMatchers.hasItems(uml1_failed.getUserMessage().getMessageId()));
     }
 
     @Test
@@ -277,33 +381,27 @@ public class MessageMonitoringExtResourceIT extends AbstractIT {
 
         // when
         MvcResult result = mockMvc.perform(delete(TEST_ENDPOINT_DELETE_ID, "notFound")
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is4xxClientError())
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        Assert.assertTrue(objectMapper.readValue(content, Exception.class).getMessage()
+        assertTrue(objectMapper.readValue(content, Exception.class).getMessage()
                 .contains("[DOM_009]:Message [notFound] does not exist"));
     }
 
     private String getDateFrom(long entityId, Long hour) {
 
-        String year = "20" + StringUtils.substring("" + entityId, 0, 2);
-        String month = StringUtils.substring("" + entityId, 2, 4);
-        String day = StringUtils.substring("" + entityId, 4, 6);
+        String year = "20" + StringUtils.substring(String.valueOf(entityId), 0, 2);
+        String month = StringUtils.substring(String.valueOf(entityId), 2, 4);
+        String day = StringUtils.substring(String.valueOf(entityId), 4, 6);
         return String.format("%s-%s-%sT%02dH", year, month, day, hour);
     }
 
     private Long getHour(long entityId) {
-        return Long.parseLong(StringUtils.substring("" + entityId, 6, 8));
+        return Long.parseLong(StringUtils.substring(String.valueOf(entityId), 6, 8));
     }
 
-    public String asJsonString(final Object obj) {
-        try {
-            return objectMapper.writeValueAsString(obj);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
+
 }

@@ -2,9 +2,9 @@ package eu.domibus.core.message.dictionary;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
+import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
 import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Service;
@@ -24,10 +24,10 @@ public class StaticDictionaryServiceImpl implements StaticDictionaryService {
 
     protected StaticDictionaryServiceHelper staticDictionaryServiceHelper;
     protected DomibusConfigurationService domibusConfigurationService;
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
     protected DomainService domainService;
 
-    public StaticDictionaryServiceImpl(StaticDictionaryServiceHelper staticDictionaryServiceHelper, DomibusConfigurationService domibusConfigurationService, DomainTaskExecutor domainTaskExecutor, DomainService domainService) {
+    public StaticDictionaryServiceImpl(StaticDictionaryServiceHelper staticDictionaryServiceHelper, DomibusConfigurationService domibusConfigurationService, DomibusTaskExecutor domainTaskExecutor, DomainService domainService) {
         this.staticDictionaryServiceHelper = staticDictionaryServiceHelper;
         this.domibusConfigurationService = domibusConfigurationService;
         this.domainTaskExecutor = domainTaskExecutor;
@@ -35,18 +35,21 @@ public class StaticDictionaryServiceImpl implements StaticDictionaryService {
     }
 
     public void createStaticDictionaryEntries() {
-        LOG.debug("Start checking and creating static dictionary entries if missing");
+        LOG.info("Start checking and creating static dictionary entries if missing");
 
         Runnable createEntriesCall = createEntriesCall();
 
         if (domibusConfigurationService.isSingleTenantAware()) {
-            LOG.debug("Start checking and creating static dictionary entries in single tenancy mode");
+            LOG.info("Start checking and creating static dictionary entries in single tenancy mode");
             createEntriesCall.run();
+            LOG.info("Finished checking and creating static dictionary entries in single tenancy mode");
             return;
         }
 
+        LOG.info("Start checking and creating static dictionary entries in multi tenancy mode");
         final List<Domain> domains = domainService.getDomains();
         createEntries(domains);
+        LOG.info("Finished checking and creating static dictionary entries in multi tenancy mode");
     }
 
     @Override
@@ -66,8 +69,9 @@ public class StaticDictionaryServiceImpl implements StaticDictionaryService {
     private void createEntries(List<Domain> domains) {
         Runnable createEntriesCall = createEntriesCall();
         for (Domain domain : domains) {
-            LOG.debug("Start checking and creating static dictionary entries for domain [{}]", domain);
-            domainTaskExecutor.submit(createEntriesCall, domain, true, 3L, TimeUnit.MINUTES);
+            LOG.info("Start checking and creating static dictionary entries for domain [{}]", domain);
+            domainTaskExecutor.submit(createEntriesCall, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
+            LOG.info("Finished checking and creating static dictionary entries for domain [{}]", domain);
         }
     }
 

@@ -1,25 +1,24 @@
 package eu.domibus.core.earchive.job;
 
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.earchive.EArchiveBatchEntity;
 import eu.domibus.api.earchive.EArchiveBatchStatus;
 import eu.domibus.api.earchive.EArchiveRequestType;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.earchive.EArchiveBatchDao;
-import eu.domibus.core.earchive.EArchiveBatchEntity;
 import eu.domibus.core.earchive.listener.EArchiveListener;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
 import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.test.AbstractIT;
 import org.apache.activemq.command.ActiveMQMessage;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +41,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @since 5.0
  */
 @Transactional
-public class EArchivingStuckBatchesServiceIT extends AbstractIT {
+public class EArchivingStuckBatchesServiceIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchivingStuckBatchesServiceIT.class);
 
@@ -70,15 +69,12 @@ public class EArchivingStuckBatchesServiceIT extends AbstractIT {
     @Autowired
     protected EArchiveFileStorageProvider storageProvider;
 
-    @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
-
     private File temp;
 
     private EArchiveBatchEntity eArchiveBatchStarted;
     private EArchiveBatchEntity eArchiveBatchQueued;
 
-    @Before
+    @BeforeEach
     public void setup() throws IOException {
 
         temp = Files.createTempDirectory(Paths.get("target"), "tmpDirPrefix").toFile();
@@ -110,8 +106,12 @@ public class EArchivingStuckBatchesServiceIT extends AbstractIT {
     @Test
     @Transactional
     public void create() {
+        Object saveField = ReflectionTestUtils.getField(eArchiveBatchDispatcherService, "jmsManager");
+
         ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", new JMSManagerImpl() {
             public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
                 ActiveMQMessage mqMessage = new ActiveMQMessage();
                 for (Map.Entry<String, String> stringStringEntry : message.getProperties().entrySet()) {
                     try {
@@ -122,19 +122,26 @@ public class EArchivingStuckBatchesServiceIT extends AbstractIT {
                 }
                 mqMessage.setJMSType(EArchiveBatchStatus.EXPORTED.name());
                 eArchiveListener.onMessage(mqMessage);
+                LOG.putMDC(DomibusLogger.MDC_DOMAIN, "default");
             }
         });
-        eArchivingStuckBatchesService.reExportStuckBatches();
+
+        try {
+            eArchivingStuckBatchesService.reExportStuckBatches();
 
 
-        EArchiveBatchEntity queued = eArchiveBatchDao.findByReference(eArchiveBatchQueued.getEntityId());
-        EArchiveBatchEntity started = eArchiveBatchDao.findByReference(eArchiveBatchStarted.getEntityId());
+            EArchiveBatchEntity queued = eArchiveBatchDao.findByReference(eArchiveBatchQueued.getEntityId());
+            EArchiveBatchEntity started = eArchiveBatchDao.findByReference(eArchiveBatchStarted.getEntityId());
 
-        Assert.assertEquals(EArchiveBatchStatus.FAILED, queued.getEArchiveBatchStatus());
-        Assert.assertEquals(EArchiveBatchStatus.FAILED, started.getEArchiveBatchStatus());
+            Assertions.assertEquals(EArchiveBatchStatus.FAILED, queued.getEArchiveBatchStatus());
+            Assertions.assertEquals(EArchiveBatchStatus.FAILED, started.getEArchiveBatchStatus());
 
-        Assert.assertEquals(EArchiveBatchStatus.EXPORTED, getEArchiveBatchEntityWithOrigin(queued).getEArchiveBatchStatus());
-        Assert.assertEquals(EArchiveBatchStatus.EXPORTED, getEArchiveBatchEntityWithOrigin(started).getEArchiveBatchStatus());
+            Assertions.assertEquals(EArchiveBatchStatus.EXPORTED, getEArchiveBatchEntityWithOrigin(queued).getEArchiveBatchStatus());
+            Assertions.assertEquals(EArchiveBatchStatus.EXPORTED, getEArchiveBatchEntityWithOrigin(started).getEArchiveBatchStatus());
+        } finally {
+            //put the real manager back
+            ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", saveField);
+        }
     }
 
     private EArchiveBatchEntity getEArchiveBatchEntityWithOrigin(EArchiveBatchEntity queued) {

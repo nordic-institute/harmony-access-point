@@ -1,6 +1,8 @@
 package eu.domibus.test.common;
 
 import eu.domibus.api.model.*;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.ext.domain.SecurityProfileDTO;
 import org.apache.cxf.staxutils.StaxUtils;
 import org.w3c.dom.Document;
 
@@ -20,6 +22,9 @@ public class MessageTestUtility {
     private static final String STRING_TYPE = "string";
     private static final String RED = "red_gw";
     private static final String BLUE = "blue_gw";
+
+    public static final SecurityProfile SECURITY_PROFILE_RSA = new SecurityProfile("rsa", "rsa", 1);
+    public static final SecurityProfileDTO SECURITY_PROFILE_DTO_RSA = new SecurityProfileDTO("rsa", "rsa", 1);
 
     public UserMessage createSampleUserMessage() {
         UserMessage userMessage = new UserMessage();
@@ -86,13 +91,13 @@ public class MessageTestUtility {
 
     public PartyRole createReceiverPartyRole() {
         PartyRole toRole = new PartyRole();
-        toRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder");
+        toRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver");
         return toRole;
     }
 
     public PartyRole createSenderPartyRole() {
         PartyRole fromRole = new PartyRole();
-        fromRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        fromRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         return fromRole;
     }
 

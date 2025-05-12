@@ -3,6 +3,7 @@ package eu.domibus.core.util;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.exceptions.DomibusDateTimeException;
+import eu.domibus.api.model.DatePrefixedGenericSequenceIdGenerator;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -17,35 +18,20 @@ import java.time.format.DateTimeParseException;
 import java.util.Date;
 import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
-
-import static eu.domibus.api.model.DomibusDatePrefixedSequenceIdGeneratorGenerator.MAX;
-import static eu.domibus.api.model.DomibusDatePrefixedSequenceIdGeneratorGenerator.MIN;
-import static java.time.format.DateTimeFormatter.ofPattern;
-import static java.util.Locale.ENGLISH;
-
 /**
  * @author Cosmin Baciu
  * @author Sebastian-Ion TINCU
  * @since 3.3
  */
-@Component
+@Component(DateUtil.BEAN_NAME)
 public class DateUtilImpl implements DateUtil {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DateUtilImpl.class);
 
-    @Override
-    public String getIdPkDateHourPrefix(Date value) {
-        SimpleDateFormat sdf = new SimpleDateFormat(DATETIME_FORMAT_DEFAULT);
-        sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return sdf.format(value).substring(0, 8);
-    }
-
-    @Override
-    public ZonedDateTime getDateHour(String idPk) {
-        DateTimeFormatter formatter = ofPattern(DATETIME_FORMAT_DEFAULT).withZone(ZoneOffset.UTC);
-        String dateHour = StringUtils.substring(StringUtils.leftPad(idPk, 18, "0"), 0, DATETIME_FORMAT_DEFAULT.length());
-        return ZonedDateTime.parse(dateHour, formatter);
-    }
+    /**
+     * see {@link DatePrefixedGenericSequenceIdGenerator}
+     */
+    public static final String YEAR_2020_PREFIX = "20";
 
     @Override
     public Date fromString(String value) {
@@ -99,6 +85,11 @@ public class DateUtilImpl implements DateUtil {
     }
 
     @Override
+    public String getCurrentTime() {
+        return getCurrentTime(DEFAULT_FORMATTER);
+    }
+
+    @Override
     public Date getDateMinutesAgo(int minutesIntoThePast) throws DomibusDateTimeException {
         if (minutesIntoThePast <= 0) {
             throw new DomibusDateTimeException("Please provide a positive values that's greater than 0 for specifying the number of minutes into the past: minutesIntoThePast=" + minutesIntoThePast);
@@ -130,47 +121,55 @@ public class DateUtilImpl implements DateUtil {
     }
 
     @Override
-    public Long getIdPkDateHour(String date) {
+    public LocalDateTime getLocalDateTime(String date) {
         if (StringUtils.isBlank(date)) {
             throw new DomibusDateTimeException(date, REST_FORMATTER_PATTERNS_MESSAGE);
         }
         try {
             LocalDateTime localDateTime = LocalDateTime.parse(date, REST_FORMATTER);
-            String format = getUtcLocalDateTime(localDateTime).format(ofPattern(DATETIME_FORMAT_DEFAULT));
-            return Long.parseLong(format + MIN);
+            return getUtcLocalDateTime(localDateTime);
         } catch (Exception e) {
             throw new DomibusDateTimeException(date, REST_FORMATTER_PATTERNS_MESSAGE, e);
         }
     }
 
     @Override
-    public long getMaxEntityId(ZonedDateTime instant, long delayInSeconds) {
-        long entityId = Long.parseLong(instant
-                .minusSeconds(delayInSeconds)
-                .format(ofPattern(DATETIME_FORMAT_DEFAULT, ENGLISH)) + MAX);
-
-        LOG.trace("Turned date [{}] delayed by [{}] seconds into MAX entity ID [{}]", instant, delayInSeconds, entityId);
-        return entityId;
+    public LocalDateTime getLocalDateTimeFromDateWithHour(Long dateWithHour) {
+        if (dateWithHour == null) {
+            throw new DomibusDateTimeException(DATETIME_FORMAT_DEFAULT);
+        }
+        try {
+            //we add 20 as prefix to have 4 digits for the year eg 22 becomes 2022; this is needed to convert from string to local date time
+            final String dateWithHourAndFullYear = YEAR_2020_PREFIX + dateWithHour;
+            LOG.debug("Parsing date with hour [{}]", dateWithHourAndFullYear);
+            LocalDateTime localDateTime = LocalDateTime.parse(dateWithHourAndFullYear, REST_FORMATTER_FOR_DATE_WITH_HOUR_NO_SEPARATORS);
+            return localDateTime.atZone(ZoneOffset.UTC).toLocalDateTime();
+        } catch (Exception e) {
+            throw new DomibusDateTimeException(dateWithHour + "", DATETIME_FORMAT_DEFAULT, e);
+        }
     }
 
     @Override
-    public long getMinEntityId(ZonedDateTime instant, long delayInSeconds) {
-        long entityId = Long.parseLong(instant
-                .minusSeconds(delayInSeconds)
-                .format(ofPattern(DATETIME_FORMAT_DEFAULT, ENGLISH)) + MIN);
-
-        LOG.trace("Turned date [{}] delayed by [{}] seconds into MIN entity ID [{}]", instant, delayInSeconds, entityId);
-        return entityId;
+    public LocalDateTime convertToLocalDateTime(Date date) {
+        if(date == null) {
+            return null;
+        }
+        return LocalDateTime.ofInstant(date.toInstant(), ZoneId.systemDefault());
     }
 
     @Override
-    public long getMaxEntityId(long delayInSeconds) {
-        return getMaxEntityId(ZonedDateTime.now(ZoneOffset.UTC), delayInSeconds);
+    public Date convertFromLocalDateTime(LocalDateTime localDateTime) {
+        if (localDateTime == null) {
+            return null;
+        }
+        return Date.from(localDateTime.atZone(ZoneId.systemDefault()).toInstant());
     }
 
     @Override
-    public long getMinEntityId(long delayInSeconds) {
-        return getMinEntityId(ZonedDateTime.now(ZoneOffset.UTC), delayInSeconds);
+    public String getIdPkDateHourPrefix(Date value) {
+        SimpleDateFormat sdf = new SimpleDateFormat(DATETIME_FORMAT_DEFAULT);
+        sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return sdf.format(value).substring(0, 8);
     }
 
     @Override

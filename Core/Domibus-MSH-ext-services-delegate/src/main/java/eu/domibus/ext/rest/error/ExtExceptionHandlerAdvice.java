@@ -1,6 +1,5 @@
 package eu.domibus.ext.rest.error;
 
-import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.ext.domain.ErrorDTO;
 import eu.domibus.ext.exceptions.AuthenticationExtException;
@@ -21,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import javax.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -59,21 +59,22 @@ public class ExtExceptionHandlerAdvice extends ResponseEntityExceptionHandler {
         return extExceptionHelper.handleExtException(e);
     }
 
-    @ExceptionHandler(RequestValidationException.class)
-    public ResponseEntity<ErrorDTO> handleAccessDeniedException(RequestValidationException e) {
-        return extExceptionHelper.handleExtException(e);
-    }
-
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorDTO> handleAuthenticationException(AuthenticationException e) {
         return extExceptionHelper.handleExtException(e);
     }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    protected ResponseEntity<ErrorDTO> handlePathVariableError(final ConstraintViolationException exception) {
+        return extExceptionHelper.handleExtException(exception);
+    }
+
     /**
      * Handles the exception behavior for @Valid annotated input methods
      *
-     * @param ex MethodArgumentNotValidException
+     * @param ex      MethodArgumentNotValidException
      * @param headers HttpHeaders
-     * @param status HttpStatus
+     * @param status  HttpStatus
      * @param request WebRequest
      * @return errors list
      */

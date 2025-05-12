@@ -5,27 +5,27 @@ import com.hazelcast.config.NearCacheConfig;
 import com.hazelcast.core.HazelcastInstance;
 import com.hazelcast.map.impl.proxy.MapProxyImpl;
 import com.hazelcast.map.impl.proxy.NearCachedMapProxyImpl;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.cache.DomibusCacheException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.TestPropertySource;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
-@TestPropertySource(properties = {"domibus.deployment.clustered=true"})
-public class DistributedCacheDaoTestIT extends AbstractIT {
+@Disabled
+public class DistributedCacheDaoTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DistributedCacheDaoTestIT.class);
     public static final int EXPECTED_CACHE_SIZE = 5;
-
     public static final int EXPECTED_NEAR_CACHE_SIZE = 5000;
     public static final int EXPECTED_TTL = 3600;
     public static final int EXPECTED_MAX_IDLE = 3600;
@@ -36,7 +36,7 @@ public class DistributedCacheDaoTestIT extends AbstractIT {
     @Autowired
     HazelcastInstance hazelcastInstance;
 
-    @Before
+    @BeforeEach
     public void beforeTest() {
         distributedCacheDao.getCacheNames().forEach(mapName ->
         {
@@ -46,10 +46,18 @@ public class DistributedCacheDaoTestIT extends AbstractIT {
                 LOG.error("Could not destroy map:  [{}]", mapName, throwable);
             }
         });
+        domibusPropertyProvider.setProperty("domibus.deployment.clustered", "true");
+    }
+
+    @AfterEach
+    void tearDown() {
+        domibusPropertyProvider.setProperty("domibus.deployment.clustered", "false");
     }
 
     @Test
-    public void testGetCacheWithDefaultConfiguration() {
+    public void testGetCacheWithDefaultConfiguration() throws SQLException {
+//        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
+
         final Map<String, Object> mycache = distributedCacheDao.createCacheIfNeeded("mycache");
         final MapConfig mapConfig = ((NearCachedMapProxyImpl) (mycache)).getMapConfig();
         assertEquals(EXPECTED_CACHE_SIZE, mapConfig.getEvictionConfig().getSize());

@@ -10,14 +10,18 @@ import eu.domibus.api.model.ReceiptEntity;
 import eu.domibus.api.model.SignalMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.api.usermessage.UserMessageService;
+import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
-import eu.domibus.core.ebms3.ws.policy.PolicyService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.ReceiptDao;
-import eu.domibus.core.message.UserMessageHandlerService;
 import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
@@ -29,7 +33,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.neethi.Policy;
+import org.apache.commons.lang3.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -59,16 +63,13 @@ public class PullReceiptListener implements MessageListener {
     protected PModeProvider pModeProvider;
 
     @Autowired
-    protected PolicyService policyService;
-
-    @Autowired
     protected DomainContextProvider domainContextProvider;
 
     @Autowired
     private EbMS3MessageBuilder messageBuilder;
 
     @Autowired
-    UserMessageHandlerService userMessageHandlerService;
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Autowired
     UserMessageService userMessageService;
@@ -98,38 +99,34 @@ public class PullReceiptListener implements MessageListener {
             LOG.info("Sending pull receipt for pulled UserMessage [{}] with message id [{}] on domain [{}].", messageEntityId, refToMessageId, domainCode);
 
             final String pModeKey = message.getStringProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
-            LOG.debug("pModekey is [{}]", pModeKey);
-            final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-            final Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
-            final Policy policy = policyService.getPolicy(legConfiguration);
+            MessageExchangeConfiguration exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pModeKey);
+            final LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
+            LOG.debug("Found leg [{}] for message exchange configuration [{}]", legConfiguration.getName(), exchangeConfig);
 
-            final ReceiptEntity receipt = receiptDao.findBySignalRefToMessageIdAndRole(refToMessageId, MSHRole.SENDING);
-            LOG.debug("Found receipt [{}]", receipt != null ? receipt.getSignalMessage() : null);
-            int retryCount = 0;
+            SecurityProfileConfiguration securityProfileConfiguration;
             try {
-                if (message.propertyExists(MessageConstants.RETRY_COUNT)) {
-                    retryCount = message.getIntProperty(MessageConstants.RETRY_COUNT);
-                }
-            } catch (final NumberFormatException nfe) {
-                LOG.trace("Error getting message properties", nfe);
-                //This is ok, no delay has been set
-            } catch (final JMSException e) {
-                LOG.error("Error processing JMS message", e);
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(legConfiguration.getSecurity().getSecurityProfile());
+                Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+            } catch (final SecurityProfileException | NullPointerException e) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("No security configuration found")
+                        .mshRole(MSHRole.SENDING)
+                        .cause(e)
+                        .build();
             }
 
+            final ReceiptEntity receipt = getReceipt(message, refToMessageId, pModeKey);
             if (receipt == null) {
-                if (retryCount < MAX_RETRY_COUNT) {
-                    userMessageService.scheduleSendingPullReceipt(refToMessageId, messageEntityId, pModeKey, retryCount + 1);
-                    LOG.warn("Pull receipt not found, retry count is [{}] -> reschedule sending", retryCount);
-                    return;
-                }
-                LOG.warn("Pull receipt for [{}] not found for [{}] times and will not be sent", refToMessageId, retryCount);
+                LOG.trace("Pull receipt for user message [{}] not found", refToMessageId);
                 return;
             }
 
             final Ebms3SignalMessage ebms3SignalMessage = convert(receipt.getSignalMessage(), receipt);
             SOAPMessage soapMessage = messageBuilder.buildSOAPMessage(ebms3SignalMessage, legConfiguration);
-            pullReceiptSender.sendReceipt(soapMessage, receiverParty.getEndpoint(), policy, legConfiguration, pModeKey, refToMessageId, domainCode);
+
+            final Party receiverParty = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
+            pullReceiptSender.sendReceipt(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, exchangeConfig, refToMessageId);
 
             try {
                 String rawReceiptXml = soapUtil.getRawXMLMessage(soapMessage);
@@ -144,6 +141,38 @@ public class PullReceiptListener implements MessageListener {
         }
 
         LOG.trace("[PullReceiptListener] ~~~ The end of onMessage ~~~");
+    }
+
+    private ReceiptEntity getReceipt(Message message, String refToMessageId, String pModeKey) {
+        final ReceiptEntity receipt = receiptDao.findBySignalRefToMessageIdAndRole(refToMessageId, MSHRole.SENDING);
+        LOG.debug("Found receipt [{}]", receipt != null ? receipt.getSignalMessage() : null);
+        if (receipt != null) {
+            return receipt;
+        }
+
+        // If the receipt is not found, we will try to reschedule the sending of the pull receipt
+        int retryCount = 0;
+        try {
+            if (message.propertyExists(MessageConstants.RETRY_COUNT)) {
+                retryCount = message.getIntProperty(MessageConstants.RETRY_COUNT);
+            }
+        } catch (final NumberFormatException nfe) {
+            LOG.trace("Error getting message properties", nfe);
+            //This is ok, no delay has been set
+        } catch (final JMSException e) {
+            LOG.error("Error processing JMS message", e);
+        }
+
+        if (retryCount >= MAX_RETRY_COUNT) {
+            LOG.warn("Pull receipt for [{}] not found for [{}] times and will not be sent", refToMessageId, retryCount);
+            return null;
+        }
+
+        Long messageEntityId = findMessageEntityId(message);
+
+        userMessageService.scheduleSendingPullReceipt(refToMessageId, messageEntityId, pModeKey, retryCount + 1);
+        LOG.warn("Pull receipt not found, retry count is [{}] -> reschedule sending", retryCount);
+        return null;
     }
 
     private Long findMessageEntityId(Message message) {

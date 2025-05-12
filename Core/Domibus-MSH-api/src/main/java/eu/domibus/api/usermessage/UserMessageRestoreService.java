@@ -13,11 +13,11 @@ public interface UserMessageRestoreService {
     void restoreFailedMessage(String messageId);
 
     /**
-     * Resend a message in the status SEND_FAILURE or SEND_ENQUEUED
+     * Resend a message in the status SEND_FAILURE, SEND_ENQUEUED or WAITING_FOR_RETRY
      *
      * @param messageId message Id of the message
      */
-    void resendFailedOrSendEnqueuedMessage(final String messageId);
+    void resendEnqueuedFailedOrWaitingMessage(final String messageId);
 
     /**
      * @param failedStartDate date and time (in ID PK format) from which to restore failed messages

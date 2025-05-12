@@ -5,7 +5,8 @@ import {HelperService} from '../../common/helper.service';
 
 @Injectable()
 export class PropertiesService {
-  static readonly PROPERTIES_URL: string = 'rest/configuration/properties';
+  static readonly PROPERTIES_URL: string = 'rest/internal/admin/configuration/properties';
+  static readonly PUBLIC_PROPERTIES_URL: string = 'rest/internal/user/configuration/properties';
 
   regularExpressions: Map<string, RegExp> = new Map<string, RegExp>();
 
@@ -20,6 +21,11 @@ export class PropertiesService {
 
   async getProperty(propName: string): Promise<PropertyModel> {
     const result = await this.http.get<PropertyModel>(PropertiesService.PROPERTIES_URL + '/' + propName).toPromise();
+    return result;
+  }
+
+  async getPublicProperty(propName: string): Promise<PropertyModel> {
+    const result = await this.http.get<PropertyModel>(PropertiesService.PUBLIC_PROPERTIES_URL + '/' + propName).toPromise();
     return result;
   }
 
@@ -41,7 +47,7 @@ export class PropertiesService {
   async updateProperty(prop: any, isDomain: boolean = true): Promise<void> {
     await this.validateValue(prop);
     const payload = JSON.stringify(prop.value);
-    const headers = new HttpHeaders({'Content-Type': 'application/json; charset=utf-8'});
+    const headers = new HttpHeaders({'Content-Type': 'application/json; charset=utf-8', 'force-refresh': 'true'});
     const options = {params: {isDomain: isDomain.toString()}, headers: headers};
 
     return this.http.put(PropertiesService.PROPERTIES_URL + '/' + prop.name, payload, options)
@@ -70,16 +76,16 @@ export class PropertiesService {
   }
 
   async getCsvMaxRowsProperty(): Promise<PropertyModel> {
-    return this.getProperty('domibus.ui.csv.rows.max');
+    return this.getPublicProperty('domibus.ui.csv.rows.max');
   }
 
   async getMessageLogInitialIntervalProperty(): Promise<PropertyModel> {
-    return this.getProperty('domibus.ui.pages.messageLogs.interval.default');
+    return this.getPublicProperty('domibus.ui.pages.messageLogs.interval.default');
   }
 
   async useMessageLogLandingPage(): Promise<boolean> {
     try {
-      const prop = await this.getProperty('domibus.ui.pages.messageLogs.landingPage.enabled');
+      const prop = await this.getPublicProperty('domibus.ui.pages.messageLogs.landingPage.enabled');
       return prop && prop.value && prop.value.toLowerCase() == 'true';
     } catch (ex) {
       console.log('Error reading domibus.ui.pages.messageLogs.landingPage.enabled property', ex);
@@ -88,7 +94,7 @@ export class PropertiesService {
   }
 
   async getMessageLogPageAdvancedSearchEnabledProperty() {
-    const prop = await this.getProperty('domibus.ui.pages.messageLogs.search.advanced.enabled');
+    const prop = await this.getPublicProperty('domibus.ui.pages.messageLogs.search.advanced.enabled');
     return prop;
   }
 

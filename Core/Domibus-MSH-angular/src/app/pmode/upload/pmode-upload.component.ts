@@ -1,5 +1,5 @@
 import {Component, Inject, OnInit, ViewChild} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import {HttpClient} from '@angular/common/http';
 import {AlertService} from '../../common/alert/alert.service';
 import {FileUploadValidatorService} from '../../common/file-upload-validator.service';
@@ -12,7 +12,7 @@ import {AbstractControl, NgControl, NgForm} from '@angular/forms';
 })
 export class PmodeUploadComponent implements OnInit {
 
-  private url = 'rest/pmode';
+  private url = 'rest/internal/admin/pmode';
   submitInProgress = false;
   description = '';
   useFileSelector = true;

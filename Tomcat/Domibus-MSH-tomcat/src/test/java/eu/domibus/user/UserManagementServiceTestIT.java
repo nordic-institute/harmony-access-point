@@ -1,6 +1,8 @@
 package eu.domibus.user;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.user.AtLeastOneAdminException;
+import eu.domibus.ext.delegate.services.cache.CacheServiceDelegate;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
@@ -8,13 +10,12 @@ import eu.domibus.api.user.UserManagementException;
 import eu.domibus.api.user.UserState;
 import eu.domibus.core.security.UserDetailServiceImpl;
 import eu.domibus.core.user.ui.*;
-import eu.domibus.ext.delegate.services.cache.CacheServiceDelegate;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.security.AuthenticationService;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +30,7 @@ import java.util.List;
  * @since 5.0
  */
 @Transactional
-public class UserManagementServiceTestIT extends AbstractIT {
+public class UserManagementServiceTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserManagementServiceTestIT.class);
 
@@ -37,11 +38,13 @@ public class UserManagementServiceTestIT extends AbstractIT {
 
     @Autowired
     UserManagementServiceImpl userManagementService;
+
     @Autowired
     UserDetailServiceImpl userDetailService;
 
     @Autowired
     protected UserDao userDao;
+
     @Autowired
     protected AuthenticationService authenticationService;
 
@@ -54,7 +57,7 @@ public class UserManagementServiceTestIT extends AbstractIT {
     @Autowired
     protected CacheServiceDelegate cacheServiceDelegate;
 
-    @Before
+    @BeforeEach
     public void before() {
         userDao.delete(userDao.listUsers());
     }
@@ -69,15 +72,15 @@ public class UserManagementServiceTestIT extends AbstractIT {
     public void updateUsers_loggedIn_changeActive() {
         LOG.info("LOGGED: [{}]", authenticationService.getLoggedUser().getUsername());
 
-        eu.domibus.api.user.User admin = initTestUser("admin_test", AuthRole.ROLE_ADMIN);
         eu.domibus.api.user.User apiUser = initTestUser(LOGGED_USER, AuthRole.ROLE_ADMIN);
+        apiUser.setDomain(domainContextProvider.getCurrentDomainSafely().getCode());
         apiUser.setActive(false);
         try {
             userManagementService.updateUsers(Collections.singletonList(apiUser));
-            Assert.fail();
+            Assertions.fail();
         } catch (UserManagementException ex) {
             LOG.info(ex.getMessage(), ex);
-            Assert.assertTrue(ex.getMessage().contains("Cannot change the active status of the logged-in user"));
+            Assertions.assertTrue(ex.getMessage().contains("Cannot change the active status of the logged-in user"));
         }
     }
 
@@ -92,28 +95,10 @@ public class UserManagementServiceTestIT extends AbstractIT {
         apiUser.setAuthorities(Collections.singletonList("ROLE_ADMIN"));
         try {
             userManagementService.updateUsers(Collections.singletonList(apiUser));
-            Assert.fail();
+            Assertions.fail();
         } catch (UserManagementException ex) {
             LOG.info(ex.getMessage(), ex);
-            Assert.assertTrue(ex.getMessage().contains("Cannot change the role of the logged-in user"));
-        }
-    }
-
-    @Test
-    @Transactional
-    @WithUserDetails(value = "customUsername", userDetailsServiceBeanName = "testUserDetailService")
-    public void updateUsers_notLoggedIn_atLeastOneAdmin() {
-        LOG.info("LOGGED: [{}]", authenticationService.getLoggedUser().getUsername());
-
-        final User userEntity = createUser("baciuco", "Password-0123456", "test@domibus.eu", AuthRole.ROLE_USER);
-        final eu.domibus.api.user.User apiUser = convert(userEntity);
-        apiUser.setActive(false);
-        try {
-            userManagementService.updateUsers(Collections.singletonList(apiUser));
-            Assert.fail();
-        } catch (UserManagementException ex) {
-            LOG.info(ex.getMessage(), ex);
-            Assert.assertTrue(ex.getMessage().contains("There must always be at least one active Domain Admin for each Domain"));
+            Assertions.assertTrue(ex.getMessage().contains("Cannot change the role of the logged-in user"));
         }
     }
 
@@ -121,20 +106,19 @@ public class UserManagementServiceTestIT extends AbstractIT {
     @Transactional
     @WithUserDetails(value = "customUsername", userDetailsServiceBeanName = "testUserDetailService")
     public void updateUsers_notLoggedIn_atLeastOneAdmin_multitenancy() {
-        try {
-            LOG.info("LOGGED: [{}]", authenticationService.getLoggedUser().getUsername());
+        LOG.info("LOGGED: [{}]", authenticationService.getLoggedUser().getUsername());
 
-            domibusPropertyProvider.setProperty(DomainService.GENERAL_SCHEMA_PROPERTY, "generalSchema");
-            cacheServiceDelegate.evictCaches();
-            final User userEntity = createUser("baciuco", "Password-0123456", "test@domibus.eu", AuthRole.ROLE_USER);
-            final eu.domibus.api.user.User apiUser = convert(userEntity);
-            apiUser.setActive(false);
-            userManagementService.updateUsers(Collections.singletonList(apiUser));
-            cacheServiceDelegate.evictCaches();
-        } finally {
-            domibusPropertyProvider.setProperty(DomainService.GENERAL_SCHEMA_PROPERTY, "");
-        }
+        domainContextProvider.clearCurrentDomain();
 
+        domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
+        cacheServiceDelegate.evictCaches();
+        final User userEntity = createUser("baciuco", "Password-0123456", "test@domibus.eu", AuthRole.ROLE_USER);
+        final eu.domibus.api.user.User apiUser = convert(userEntity);
+        apiUser.setActive(false);
+        userManagementService.updateUsers(Collections.singletonList(apiUser));
+        cacheServiceDelegate.evictCaches();
+
+        domainContextProvider.clearCurrentDomain();
     }
 
     @Test

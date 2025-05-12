@@ -87,6 +87,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     @Autowired
     BackendConnectorProvider backendConnectorProvider;
 
+
     protected Map<Domain, Scheduler> schedulers = new HashMap<>();
 
     protected List<Scheduler> generalSchedulers = new ArrayList<>();
@@ -96,18 +97,25 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     protected List<DomibusDomainQuartzJob> jobsToPause = new ArrayList<>();
 
     public void initialize() {
+        LOG.info("Initializing Quartz jobs");
+
         boolean useLock = domibusConfigurationService.isClusterDeployment()
                 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_SCHEDULER_BOOTSTRAP_SYNCHRONIZED));
         if (useLock) {
-            DBClusterSynchronizedRunnable DBClusterSynchronizedRunnable = dbClusterSynchronizedRunnableFactory.synchronizedRunnable(this::initQuartzSchedulers, SCHEDULER_SYNC_LOCK_KEY);
-            DBClusterSynchronizedRunnable.run();
+            LOG.info("Initializing Quartz jobs with lock");
+
+            DBClusterSynchronizedRunnable dbClusterSynchronizedRunnable = dbClusterSynchronizedRunnableFactory.synchronizedRunnable(this::initQuartzSchedulers, SCHEDULER_SYNC_LOCK_KEY);
+            dbClusterSynchronizedRunnable.run();
 
             if (schedulers.isEmpty()) {
                 throw new DomibusSchedulerException("Could not initialize the Quartz Scheduler in a timely manner");
             }
+            LOG.info("Finished initializing Quartz jobs with lock");
         } else {
             initQuartzSchedulers();
         }
+
+        LOG.info("Finished initializing Quartz jobs");
     }
 
     @Override
@@ -164,13 +172,14 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
         scheduler.start();
         schedulers.put(domain, scheduler);
-        LOG.info("Quartz scheduler started for domain [{}]", domain);
 
         pauseJobsForDisabledPlugins(domain);
 
         pauseJobsForCurrentDomain();
 
         domainContextProvider.clearCurrentDomain();
+
+        LOG.info("Quartz scheduler started for domain [{}]", domain);
     }
 
     /**
@@ -345,6 +354,8 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     }
 
     private void initQuartzSchedulers(List<Domain> domains) {
+        LOG.info("Initializing Quartz jobs for all domains");
+
         for (Domain domain : domains) {
             try {
                 checkJobsAndStartScheduler(domain);
@@ -354,6 +365,8 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         }
 
         removeMarkedForDeletionJobs();
+
+        LOG.info("Finished initializing Quartz jobs for all domains");
     }
 
     private void pauseJobsForDisabledPlugins(Domain domain) {
@@ -507,6 +520,8 @@ public class DomibusQuartzStarter implements DomibusScheduler {
             LOG.trace("No general quartz scheduler in single-tenancy");
             return;
         }
+        LOG.info("Initializing Quartz jobs for general schema");
+
         Scheduler generalScheduler = domibusSchedulerFactory.createScheduler(null);
 
         //check Quartz scheduler jobs first
@@ -514,7 +529,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
         generalScheduler.start();
         generalSchedulers.add(generalScheduler);
-        LOG.info("Quartz scheduler started for general schema");
+        LOG.info("Finished initializing Quartz jobs for general schema");
     }
 
     /**

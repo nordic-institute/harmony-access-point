@@ -1,6 +1,6 @@
 package eu.domibus.core.message.validation;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartInfo;
@@ -10,7 +10,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.MessageTestUtility;
 import org.apache.commons.io.IOUtils;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,9 +18,9 @@ import org.springframework.context.annotation.Configuration;
 import java.io.IOException;
 import java.util.List;
 
-public class UserMessageValidatorSpiServiceTestIT extends AbstractIT {
+public class UserMessageValidatorSpiServiceTestIT extends AbstractTomcatTestIT {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractIT.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageValidatorSpiServiceTestIT.class);
 
     @Autowired
     UserMessageValidatorSpiService userMessageValidatorSpiService;

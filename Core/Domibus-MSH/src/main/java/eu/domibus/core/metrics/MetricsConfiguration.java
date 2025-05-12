@@ -8,17 +8,15 @@ import com.codahale.metrics.jvm.CachedThreadStatesGaugeSet;
 import com.codahale.metrics.jvm.GarbageCollectorMetricSet;
 import com.codahale.metrics.jvm.MemoryUsageGaugeSet;
 import eu.domibus.api.jms.JMSManager;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.server.ServerInfoService;
-import org.apache.commons.lang3.math.NumberUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Marker;
 import org.slf4j.MarkerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -51,7 +49,7 @@ public class MetricsConfiguration {
 
     @Bean
     public MetricRegistry metricRegistry(DomibusPropertyProvider domibusPropertyProvider,
-                                         JMSManager jmsManager, AuthUtils authUtils, DomainTaskExecutor domainTaskExecutor) {
+                                         JMSManager jmsManager, AuthUtils authUtils, DomibusTaskExecutor domainTaskExecutor) {
 
         MetricRegistry metricRegistry = createMetricRegistry(domibusPropertyProvider, jmsManager, authUtils, domainTaskExecutor);
         addMetricsToLogs(domibusPropertyProvider, metricRegistry);
@@ -60,7 +58,7 @@ public class MetricsConfiguration {
 
     @Bean
     public JMSQueuesCountSet jmsQueuesCountSet(DomibusPropertyProvider domibusPropertyProvider,
-                                               JMSManager jmsManager, AuthUtils authUtils, DomainTaskExecutor domainTaskExecutor, ServerInfoService serverInfoService, DomibusConfigurationService domibusConfigurationService) {
+                                               JMSManager jmsManager, AuthUtils authUtils, DomibusTaskExecutor domainTaskExecutor, ServerInfoService serverInfoService, DomibusConfigurationService domibusConfigurationService) {
         long refreshPeriod = domibusPropertyProvider.getLongProperty(DOMIBUS_METRICS_MONITOR_JMS_QUEUES_REFRESH_PERIOD);
         boolean showDLQOnly = domibusPropertyProvider.getBooleanProperty(DOMIBUS_METRICS_MONITOR_JMS_QUEUES_SHOW_DLQ_ONLY);
         boolean clusterDeployment = domibusConfigurationService.isClusterDeployment();
@@ -70,7 +68,7 @@ public class MetricsConfiguration {
 
 
     protected MetricRegistry createMetricRegistry(DomibusPropertyProvider domibusPropertyProvider, JMSManager jmsManager,
-                                                  AuthUtils authUtils, DomainTaskExecutor domainTaskExecutor) {
+                                                  AuthUtils authUtils, DomibusTaskExecutor domainTaskExecutor) {
         MetricRegistry metricRegistry = new MetricRegistry();
         boolean monitorMemory = domibusPropertyProvider.getBooleanProperty(DOMIBUS_METRICS_MONITOR_MEMORY);
 

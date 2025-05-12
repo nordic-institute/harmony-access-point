@@ -3,5 +3,6 @@ export class DomibusAngular2WebPage {
   }
 
   getParagraphText() {
+
   }
 }

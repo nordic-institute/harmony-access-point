@@ -43,10 +43,9 @@ public class CertificateTestUtils {
 
     /**
      * Loads a certificate from a JKS file
-     *
      * @param filePath path to the file representing the keystore
      * @param password the password to open the keystore
-     * @param alias    the name of the certificate
+     * @param alias the name of the certificate
      */
     public static X509Certificate loadCertificateFromJKSFile(String filePath, String alias, String password) {
         try (InputStream fileInputStream = CertificateTestUtils.class.getClassLoader().getResourceAsStream(filePath)) {
@@ -65,7 +64,6 @@ public class CertificateTestUtils {
 
     /**
      * Loads a keystore from a JKS file
-     *
      * @param filePath path to the file representing the keystore
      * @param password the password to open the keystore
      */

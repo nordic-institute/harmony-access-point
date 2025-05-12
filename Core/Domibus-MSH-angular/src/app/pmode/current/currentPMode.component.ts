@@ -1,4 +1,4 @@
-﻿import {Component, OnInit} from '@angular/core';
+﻿import {ChangeDetectorRef, Component, OnInit} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {AlertService} from 'app/common/alert/alert.service';
 import {MatDialog} from '@angular/material/dialog';
@@ -10,6 +10,10 @@ import {DialogsService} from '../../common/dialogs/dialogs.service';
 import {ApplicationContextService} from '../../common/application-context.service';
 import {DomainService} from '../../security/domain.service';
 import {Domain} from '../../security/domain';
+import * as ace from 'ace-builds';
+import 'ace-builds/src-noconflict/ext-searchbox';
+import 'ace-builds/src-noconflict/theme-chrome';
+import 'ace-builds/src-noconflict/mode-xml';
 
 @Component({
   templateUrl: 'currentPMode.component.html',
@@ -21,7 +25,7 @@ import {Domain} from '../../security/domain';
  * PMode Component Typescript
  */
 export class CurrentPModeComponent implements OnInit, DirtyOperations {
-  static readonly PMODE_URL: string = 'rest/pmode';
+  static readonly PMODE_URL: string = 'rest/internal/admin/pmode';
   static readonly PMODE_CSV_URL: string = CurrentPModeComponent.PMODE_URL + '/csv';
 
   private ERROR_PMODE_EMPTY = 'As PMode is empty, no file was downloaded.';
@@ -29,6 +33,8 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
   public pModeExists = false;
   private pModeContents = '';
   private pModeContentsDirty = false;
+  private isLoaded = false;
+  private editor: ace.Ace.Editor;
 
   current: any;
 
@@ -37,27 +43,50 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
   currentDomain: Domain;
 
   /**
+   * Downloader for the XML file
+   * @param data
+   * @param date
+   * @param domain
+   */
+  private static downloadFile(data: any, date: string, domain: string) {
+    const blob = new Blob([data], {type: 'text/xml'});
+    let filename = 'PMode';
+    if (domain) {
+      filename += '-' + domain;
+    }
+    if (date !== '') {
+      filename += '-' + date;
+    }
+    filename += '.xml';
+    FileSaver.saveAs(blob, filename);
+  }
+
+  /**
    * Constructor
    * @param {Http} http Http object used for the requests
    * @param {AlertService} alertService Alert Service object used for alerting success and error messages
    * @param {MatDialog} dialog Object used for opening dialogs
    */
   constructor(private applicationService: ApplicationContextService, private http: HttpClient, private alertService: AlertService,
-              private dialogsService: DialogsService, private domainService: DomainService, private dateService: DateService) {
+              private dialogsService: DialogsService, private domainService: DomainService, private dateService: DateService, private cdr: ChangeDetectorRef) {
   }
 
   /**
    * NgOnInit method
    */
   ngOnInit() {
+    this.pModeExists = false;
+
     this.getCurrentEntry();
     this.domainService.getCurrentDomain().subscribe((domain: Domain) => this.currentDomain = domain);
+    this.setEditor();
   }
 
   /**
    * Gets the current PMode entry
    */
   getCurrentEntry() {
+    this.isLoaded = false;
     this.pModeContentsDirty = false;
     this.http.get(CurrentPModeComponent.PMODE_URL + '/current').subscribe(res => {
       if (res) {
@@ -84,10 +113,41 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
         if (res.status === HTTP_OK) {
           this.pModeExists = true;
           this.pModeContents = res.body;
+
+          setTimeout(() => {
+            this.editor.session.setValue(this.pModeContents);
+            this.isLoaded = true;
+          }, 200);
+        } else {
+          this.pModeExists = false;
         }
       }, () => {
         this.pModeExists = false;
       })
+    }
+  }
+
+  setEditor() {
+    const self = this;
+
+    const editor = ace.edit('editor_id');
+    ace.config.set('basePath', '/assets/ace'); // Set the base path
+    editor.setTheme('ace/theme/chrome');
+    editor.session.setMode('ace/mode/xml');
+
+    editor.getSession().on('change', () => this.onValueChanged(self, editor));
+
+    this.editor = editor;
+  }
+
+  private onValueChanged(self: this, editor: ace.Ace.Editor) {
+    if (!self.isLoaded) {
+      return;
+    }
+    if (self.pModeContents != editor.getSession().getValue()) {
+      self.pModeContents = editor.getSession().getValue();
+      self.pModeContentsDirty = true;
+      self.cdr.detectChanges();
     }
   }
 
@@ -136,6 +196,7 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
     this.dialogsService.open(PmodeUploadComponent, {
       data: {pModeContents: this.pModeContents}
     }).afterClosed().subscribe(result => {
+      this.pModeContentsDirty = false;
       if (result && result.done) {
         this.getCurrentEntry();
       }
@@ -183,33 +244,6 @@ export class CurrentPModeComponent implements OnInit, DirtyOperations {
    */
   canDownload(): boolean {
     return this.pModeExists && !this.pModeContentsDirty;
-  }
-
-  /**
-   * Method called when the pmode text is changed by the user
-   */
-  textChanged() {
-    this.pModeContentsDirty = true;
-  }
-
-
-  /**
-   * Downloader for the XML file
-   * @param data
-   * @param date
-   * @param domain
-   */
-  private static downloadFile(data: any, date: string, domain: string) {
-    const blob = new Blob([data], {type: 'text/xml'});
-    let filename = 'PMode';
-    if (domain) {
-      filename += '-' + domain;
-    }
-    if (date !== '') {
-      filename += '-' + date;
-    }
-    filename += '.xml';
-    FileSaver.saveAs(blob, filename);
   }
 
   /**

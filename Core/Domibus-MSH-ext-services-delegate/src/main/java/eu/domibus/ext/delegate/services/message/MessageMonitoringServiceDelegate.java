@@ -5,18 +5,18 @@ import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.pull.PullRequestSenderService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.usermessage.UserMessageRestoreService;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.ext.delegate.mapper.MessageExtMapper;
 import eu.domibus.ext.domain.MessageAttemptDTO;
 import eu.domibus.ext.exceptions.AuthenticationExtException;
-import eu.domibus.ext.exceptions.DomibusErrorCode;
 import eu.domibus.ext.exceptions.MessageMonitorExtException;
 import eu.domibus.ext.services.MessageMonitorExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -38,6 +38,8 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
 
     protected UserMessageSecurityService userMessageSecurityService;
 
+    protected PullRequestSenderService pullRequestSenderService;
+
     private AuthUtils authUtils;
     protected UserMessageRestoreService restoreService;
 
@@ -46,13 +48,15 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
                                             MessageAttemptService messageAttemptService,
                                             UserMessageSecurityService userMessageSecurityService,
                                             AuthUtils authUtils,
-                                            UserMessageRestoreService restoreService) {
+                                            UserMessageRestoreService restoreService,
+                                            PullRequestSenderService pullRequestSenderService) {
         this.userMessageService = userMessageService;
         this.messageExtMapper = messageExtMapper;
         this.messageAttemptService = messageAttemptService;
         this.userMessageSecurityService = userMessageSecurityService;
         this.authUtils = authUtils;
         this.restoreService = restoreService;
+        this.pullRequestSenderService = pullRequestSenderService;
     }
 
     @Override
@@ -80,6 +84,12 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
     }
 
     @Override
+    public void sendWaitingMessage(String messageId) throws AuthenticationExtException, MessageMonitorExtException {
+        userMessageSecurityService.checkMessageAuthorization(messageId, MSHRole.SENDING);
+        userMessageService.sendWaitingMessage(messageId);
+    }
+
+    @Override
     public void sendEnqueuedMessage(String messageId) throws AuthenticationExtException, MessageMonitorExtException {
         userMessageSecurityService.checkMessageAuthorization(messageId, MSHRole.SENDING);
         userMessageService.sendEnqueuedMessage(messageId);
@@ -89,6 +99,11 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
     public List<String> restoreFailedMessagesDuringPeriod(Long begin, Long end) throws AuthenticationExtException, MessageMonitorExtException {
         String originalUser = getOriginalUserOrNullIfAdmin();
         return restoreService.restoreFailedMessagesDuringPeriod(begin, end, null, originalUser);
+    }
+
+    @Override
+    public void sendPullRequest(String receiverParty, String legName) throws PModeException {
+        pullRequestSenderService.initiatePullRequest(receiverParty, legName);
     }
 
     @Override

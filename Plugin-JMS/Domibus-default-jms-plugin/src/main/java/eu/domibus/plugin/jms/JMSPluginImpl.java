@@ -9,6 +9,7 @@ import eu.domibus.ext.domain.metrics.Timer;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomibusPropertyManagerExt;
 import eu.domibus.ext.services.JMSExtService;
+import eu.domibus.ext.services.TsidUtilExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -19,6 +20,7 @@ import eu.domibus.messaging.MessageNotFoundException;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.plugin.AbstractBackendConnector;
 import eu.domibus.plugin.Submission;
+import eu.domibus.plugin.handler.MessageSubmitResult;
 import eu.domibus.plugin.jms.property.JmsPluginPropertyManager;
 import eu.domibus.plugin.transformer.MessageRetrievalTransformer;
 import eu.domibus.plugin.transformer.MessageSubmissionTransformer;
@@ -31,7 +33,11 @@ import eu.domibus.ext.services.AuthenticationExtService;
 
 import javax.jms.*;
 import java.text.MessageFormat;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+
+import static eu.domibus.logging.DomibusMessageCode.DUPLICATE_MESSAGEID;
 
 import static eu.domibus.logging.DomibusMessageCode.*;
 import static eu.domibus.plugin.jms.JMSMessageConstants.*;
@@ -43,6 +49,7 @@ import static eu.domibus.plugin.jms.JMSMessageConstants.*;
 public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessage> {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(JMSPluginImpl.class);
+    private static final DateTimeFormatter DEFAULT_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
 
     public static final String PLUGIN_NAME = "Jms";
 
@@ -54,6 +61,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     protected final MetricRegistry metricRegistry;
     protected final JndiDestinationResolver jndiDestinationResolver;
     protected final JmsPluginPropertyManager jmsPluginPropertyManager;
+    protected final TsidUtilExtService tsidUtilExtService;
     protected final AuthenticationExtService authenticationExtService;
 
     public JMSPluginImpl(MetricRegistry metricRegistry,
@@ -64,6 +72,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
                          JMSMessageTransformer jmsMessageTransformer,
                          JndiDestinationResolver jndiDestinationResolver,
                          JmsPluginPropertyManager jmsPluginPropertyManager,
+                         TsidUtilExtService tsidUtilExtService,
                          AuthenticationExtService authenticationExtService) {
         super(PLUGIN_NAME);
         this.jmsExtService = jmsExtService;
@@ -74,6 +83,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         this.metricRegistry = metricRegistry;
         this.jndiDestinationResolver = jndiDestinationResolver;
         this.jmsPluginPropertyManager = jmsPluginPropertyManager;
+        this.tsidUtilExtService = tsidUtilExtService;
         this.authenticationExtService = authenticationExtService;
     }
 
@@ -117,7 +127,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
             LOG.putMDC(CONVERSATION_ID, conversationId);
             LOG.businessInfo(DomibusMessageCode.BUS_MSG_RECEIVED_FROM_JMS_IN_QUEUE, messageID, conversationId, jmsCorrelationID);
 
-            QueueContext queueContext = jmsMessageTransformer.getQueueContext(messageID, map);
+            QueueContext queueContext = jmsMessageTransformer.getQueueContext(messageID, null, map);
             LOG.debug("Extracted queue context [{}]", queueContext);
 
             if (!MESSAGE_TYPE_SUBMIT.equals(messageType)) {
@@ -128,11 +138,14 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
             }
 
             String errorMessage = null;
+            MessageSubmitResult messageSubmitResult = null;
             try {
                 //in case the messageID is not sent by the user it will be generated
-                messageID = submit(map);
+                messageSubmitResult = submitMessage(map);
+                messageID = messageSubmitResult.getAs4MessageId();
+                queueContext.setMessageEntityId(messageSubmitResult.getMessageEntityId());
             } catch (final MessagingProcessingException e) {
-                if (e instanceof DuplicateMessageException){
+                if (e instanceof DuplicateMessageException) {
                     LOG.businessError(DUPLICATE_MESSAGEID, messageID);
                 } else {
                     LOG.businessError(BUS_MSG_RECEIVED_FROM_JMS_IN_QUEUE_FAILED, e);
@@ -144,7 +157,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
             queueContext.setMessageId(messageID);
             sendReplyMessage(queueContext, errorMessage, jmsCorrelationID);
 
-            LOG.info("Submitted message with messageId [{}], jmsCorrelationID [{}}]", messageID, jmsCorrelationID);
+            LOG.info("Submitted message with messageId [{}], jmsCorrelationID [{}]", messageID, jmsCorrelationID);
         } catch (Exception e) {
             LOG.businessError(BUS_MSG_RECEIVED_FROM_JMS_IN_QUEUE_FAILED, e);
             throw new DefaultJmsPluginException("Exception occurred while receiving message [" + map + "]", e);
@@ -158,9 +171,10 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
 
     protected void sendReplyMessage(QueueContext queueContext, final String errorMessage, final String correlationId) {
         String messageId = queueContext.getMessageId();
-        LOG.info("Sending reply message with message id [{}], error message [{}] and correlation id [{}]", messageId, errorMessage, correlationId);
+        Long messageEntityId = queueContext.getMessageEntityId();;
+        LOG.info("Sending reply message with message id [{}], message entity id [{}], error message [{}] and correlation id [{}]", messageId, messageEntityId, errorMessage, correlationId);
 
-        final JmsMessageDTO jmsMessageDTO = new ReplyMessageCreator(messageId, errorMessage, correlationId).createMessage();
+        final JmsMessageDTO jmsMessageDTO = new ReplyMessageCreator(messageId, messageEntityId, errorMessage, correlationId).createMessage();
         sendJmsMessage(jmsMessageDTO, queueContext, JMSPLUGIN_QUEUE_REPLY, JMSPLUGIN_QUEUE_REPLY_ROUTING);
     }
 
@@ -178,22 +192,23 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         checkEnabled();
 
         final String messageId = event.getMessageId();
-        final String messageEntityId = event.getMessageEntityId().toString();
+        final Long messageEntityId = event.getMessageEntityId();
         final String conversationId = event.getProps().get(MessageConstants.CONVERSATION_ID);
         LOG.putMDC(DomibusLogger.MDC_CONVERSATION_ID, conversationId);
         final String from = event.getProps().get(MessageConstants.FROM_PARTY_ID);
         LOG.putMDC(DomibusLogger.MDC_FROM, from);
         final String to = event.getProps().get(MessageConstants.TO_PARTY_ID);
         LOG.putMDC(DomibusLogger.MDC_TO, to);
+        ZonedDateTime creationDateTime = tsidUtilExtService.getZonedDateTimeFromTsid(messageEntityId);
 
-        LOG.businessInfo(DomibusMessageCode.BUS_MSG_DELIVERED_TO_JMS_OUT_QUEUE, messageId, messageEntityId, conversationId);
-        LOG.debug("Delivering message [{}] for final recipient [{}]", messageId, event.getProps().get(MessageConstants.FINAL_RECIPIENT));
+        LOG.businessInfo(DomibusMessageCode.BUS_MSG_DELIVERED_TO_JMS_OUT_QUEUE, messageId, messageEntityId,creationDateTime.format(DEFAULT_FORMATTER), conversationId);
+        LOG.debug("Delivering message with id [{}], message entity id [{}] for final recipient [{}]", messageId, messageEntityId, event.getProps().get(MessageConstants.FINAL_RECIPIENT));
 
         try {
             QueueContext queueContext = createQueueContext(event);
             final String queueValue = jmsPluginQueueService.getJMSQueue(queueContext, JMSPLUGIN_QUEUE_OUT, JMSPLUGIN_QUEUE_OUT_ROUTING);
             LOG.info("Sending message to queue [{}]", queueValue);
-            mshToBackendTemplate.send(queueValue, new DownloadMessageCreator(event.getMessageEntityId(), queueValue));
+            mshToBackendTemplate.send(queueValue, new DownloadMessageCreator(messageId, messageEntityId, queueValue));
         } catch (Exception e) {
             LOG.businessError(BUS_MSG_DELIVERED_TO_JMS_OUT_QUEUE_FAILED, e);
             throw e;
@@ -205,7 +220,10 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         checkEnabled();
 
         LOG.debug("Handling messageReceiveFailed");
-        final JmsMessageDTO jmsMessageDTO = new ErrorMessageCreator(messageReceiveFailureEvent.getErrorResult(),
+        final JmsMessageDTO jmsMessageDTO = new ErrorMessageCreator(
+                messageReceiveFailureEvent.getMessageEntityId(),
+                messageReceiveFailureEvent.getMessageId(),
+                messageReceiveFailureEvent.getErrorResult(),
                 messageReceiveFailureEvent.getEndpoint(),
                 NotificationType.MESSAGE_RECEIVED_FAILURE).createMessage();
 
@@ -218,7 +236,12 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
         checkEnabled();
 
         final ErrorResult errorResult = getErrorResult(event.getMessageId(), MSHRole.SENDING);
-        final JmsMessageDTO jmsMessageDTO = new ErrorMessageCreator(errorResult, null, NotificationType.MESSAGE_SEND_FAILURE).createMessage();
+        final JmsMessageDTO jmsMessageDTO = new ErrorMessageCreator(
+                event.getMessageEntityId(),
+                event.getMessageId(),
+                errorResult,
+                null,
+                NotificationType.MESSAGE_SEND_FAILURE).createMessage();
 
         QueueContext queueContext = createQueueContext(event);
         sendJmsMessage(jmsMessageDTO, queueContext, JMSPLUGIN_QUEUE_PRODUCER_NOTIFICATION_ERROR, JMSPLUGIN_QUEUE_PRODUCER_NOTIFICATION_ERROR_ROUTING);
@@ -240,9 +263,10 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     private QueueContext createQueueContext(MessageEvent event) {
         final String service = event.getProps().get(MessageConstants.SERVICE);
         final String action = event.getProps().get(MessageConstants.ACTION);
-        final String messageId = event.getMessageId();
         final String jmsCorrelationId = LOG.getMDC(JMSMessageConstants.JMS_CORRELATION_ID);
-        QueueContext queueContext = new QueueContext(messageId, service, action, jmsCorrelationId);
+        final String messageId = event.getMessageId();
+        final Long messageEntityId = event.getMessageEntityId();
+        QueueContext queueContext = new QueueContext(messageId, messageEntityId, service, action, jmsCorrelationId);
         return queueContext;
     }
 
@@ -273,7 +297,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     protected void sendJmsMessage(JmsMessageDTO message, QueueContext queueContext, String defaultQueueProperty, String routingQueuePrefixProperty) {
         final String queueValue = jmsPluginQueueService.getJMSQueue(queueContext, defaultQueueProperty, routingQueuePrefixProperty);
 
-        LOG.info("Sending message with message id [{}] to queue [{}]", queueContext.getMessageId(), queueValue);
+        LOG.info("Sending message with message id [{}] and message entity id [{}] to queue [{}]", queueContext.getMessageId(), queueContext.getMessageEntityId(), queueValue);
         jmsExtService.sendMapMessageToQueue(message, queueValue, mshToBackendTemplate);
     }
 
@@ -296,9 +320,12 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
 
     private class DownloadMessageCreator implements MessageCreator {
         private String destination;
+
+        private String messageId;
         private long messageEntityId;
 
-        public DownloadMessageCreator(final long messageEntityId, String destination) {
+        public DownloadMessageCreator(String messageId, final long messageEntityId, String destination) {
+            this.messageId = messageId;
             this.messageEntityId = messageEntityId;
             this.destination = destination;
         }
@@ -324,6 +351,8 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
                     queueName = ((Queue) jmsDestination).getQueueName();
                 }
             }
+            mapMessage.setStringProperty(MESSAGE_ID, messageId);
+            mapMessage.setLongProperty(MESSAGE_ENTITY_ID, messageEntityId);
             mapMessage.setStringProperty(JMSMessageConstants.PROPERTY_ORIGINAL_QUEUE, queueName);
 
             return mapMessage;
@@ -343,6 +372,11 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
     @Override
     public String getDomainEnabledPropertyName() {
         return JMSPLUGIN_DOMAIN_ENABLED;
+    }
+
+    @Override
+    public String getDomainsDisabledPropertyName() {
+        return JMSPLUGIN_DOMAINS_DISABLED;
     }
 
     @Override

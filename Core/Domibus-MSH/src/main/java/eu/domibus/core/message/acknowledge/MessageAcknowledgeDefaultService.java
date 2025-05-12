@@ -104,6 +104,7 @@ public class MessageAcknowledgeDefaultService implements MessageAcknowledgeServi
         return messageAcknowledgeConverter.convert(entity, properties);
     }
 
+    @Transactional
     @Override
     public List<MessageAcknowledgement> getAcknowledgedMessages(String messageId) throws MessageAcknowledgeException {
         final List<MessageAcknowledgementEntity> entities = messageAcknowledgementDao.findByMessageId(messageId, MSHRole.RECEIVING);

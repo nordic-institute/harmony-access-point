@@ -3,9 +3,9 @@ package eu.domibus.weblogic.jpa;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.jndi.JndiObjectFactoryBean;
 
 import javax.sql.DataSource;
@@ -14,7 +14,7 @@ import javax.sql.DataSource;
  * @author Cosmin Baciu
  * @since 4.2
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class WebLogicDatasourceConfigurationTest {
 
     @Tested
@@ -22,7 +22,7 @@ public class WebLogicDatasourceConfigurationTest {
 
     @Test
     public void quartzDatasource(@Injectable  DomibusPropertyProvider domibusPropertyProvider,
-                                 @Mocked JndiObjectFactoryBean jndiObjectFactoryBean) {
+                                 @Mocked JndiObjectFactoryBean jndiObjectFactoryQuartzBean) {
         String jndiName = "jndi/datasource";
 
         new Expectations() {{
@@ -33,8 +33,8 @@ public class WebLogicDatasourceConfigurationTest {
         webLogicDatasourceConfiguration.quartzDatasource(domibusPropertyProvider);
 
         new Verifications() {{
-            jndiObjectFactoryBean.setExpectedType(DataSource.class);
-            jndiObjectFactoryBean.setJndiName(jndiName);
+            jndiObjectFactoryQuartzBean.setExpectedType(DataSource.class);
+            jndiObjectFactoryQuartzBean.setJndiName(jndiName);
         }};
     }
 }

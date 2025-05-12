@@ -14,6 +14,108 @@ Release checklist:
 
 
 # Domibus upgrade information
+## Domibus 5.2 (from 5.1.8)
+                - Removed messageFactoryClass property. Use system property javax.xml.soap.SAAJMetaFactory instead. For Weblogic installations use -Djavax.xml.soap.SAAJMetaFactory=com.sun.xml.messaging.saaj.soap.SAAJMetaFactoryImpl on the managed servers.
+                - Use new property domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS MSH requests
+                - Use new property domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests
+                - Use new property domibus.dynamicdiscovery.redirection.enabled to enable or disable the support for SMP redirects when using dynamic discovery.
+                - The property default.domibus.cacerts.download.enabled is no longer used
+                - Run the appropriate DB upgrade script (mysql-5.1-to-5.2-upgrade.ddl for MySQL or oracle-5.1-to-5.2-upgrade.ddl for Oracle)
+                - For multi-tenancy, run the appropriate DB upgrade script (mysql-5.1-to-5.2-multi-tenancy-upgrade.ddl for MySQL or oracle-5.1-to-5.2-multi-tenancy-upgrade.ddl for Oracle)
+                - After the DB upgrade scripts above are executed, run the appropriate data upgrade script (mysql-5.1-to-5.2-data-upgrade.ddl for MySQL or oracle-5.1-to-5.2-data-upgrade.ddl for Oracle). For multi-tenancy environments run this script on the domain schemas.
+                    -- Warning: This data upgrade script deletes from the database the TB_EARCHIVE_BATCH records with BATCH_STATUS='DELETED' as this status is not used by the application anymore. However, you can make a backup of these records manually before running the data upgrade (for eg. by running SELECT * FROM TB_EARCHIVE_BATCH WHERE BATCH_STATUS='DELETED' on the schemas where you intend to run the data upgrade script)
+                - Run the appropriate DB upgrade script (mysql-5.1-to-5.2-upgrade-keys-tools.ddl for MySQL or oracle-5.1-to-5.2-upgrade-keys-tools.ddl for Oracle) to upgrade the primary keys to the new TSID format, for each of the MySQL databases or Oracle schemas:
+                    -- Requirements:
+                        -- step 2: the minimum required Java version to run the command in this step is Java 11;
+                        -- (Oracle only)
+                            -- steps 1 and 3: an Oracle directory object (mapped to a folder where the owner of the Oracle process has write permissions) on which the user has "GRANT READ, WRITE" the default name of this directory object is DATA_PUMP_DIR - this can be changed by changing the variable UPGRADE_UUID_TO_TSID.LOG_DIRECTORY_NAME
+                                -- for example:
+                                    CREATE OR REPLACE DIRECTORY LOG_DIRECTORY AS '/path/to/tsid-log/';
+                                    GRANT READ, WRITE ON DIRECTORY LOG_DIRECTORY TO <db_user>;
+                    -- Note: Both single tenancy and multitenancy require the same set of steps as defined here, below;
+                    -- Note: Step 2 generates a log file upgrade.log in the current folder; to change this, please edit logger.properties file
+                    -- Warning: Step 4 cannot be undone (debugging possible problems related to the database upgrade would be difficult without the tables being cleaned up)
+                    -- Warning: (Oracle-partitioned only) Step 1 clones partitioned tables and then drops them: partitions will be initially lost but will be recreated later in step 3
+                    -- step 1:
+                        --  (MySQL only): call UPGRADE_UUID_TO_TSID_PREPARATIONS('<db_name>')
+                        --  (Oracle only): call UPGRADE_UUID_TO_TSID.PREPARATIONS('<db_user>')
+                    -- step 2:
+                        -- download the latest domibus-sql distribution JAR under the <path_to_domibus_sql_distributions> location and rename the file as domibus-sql-distribution.jar
+                        -- extract the logger.properties under the <path_to_logger_properties> location
+                                --  (Windows only): jar xfv <path_to_domibus_sql_distributions>\domibus-sql-distribution.jar logger.properties
+                                --  (Linux only): jar xfv <path_to_domibus_sql_distributions>/domibus-sql-distribution.jar logger.properties
+                        --  (MySQL only):
+                                --  (Windows only): java -Djava.util.logging.config.file=<path_to_logger_properties>\logger.properties -classpath <path_to_domibus_sql_distributions>\domibus-sql-distribution.jar;<path_to_jdbcdrivers>\mysql-connector-j-8.0.32.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:mysql://db_ip:db_port/db_name> <db_user> <db_password>
+                                --  (Linux only): java -Djava.util.logging.config.file=<path_to_logger_properties>/logger.properties -classpath <path_to_domibus_sql_distributions>/domibus-sql-distribution.jar:<path_to_jdbcdrivers>/mysql-connector-j-8.0.32.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:mysql://db_ip:db_port/db_name> <db_user> <db_password>
+                        --  (Oracle only): 
+                                --  (Windows only): java -Djava.util.logging.config.file=<path_to_logger_properties>\logger.properties -classpath <path_to_domibus_sql_distributions>\domibus-sql-distribution.jar;<path_to_jdbcdrivers>\ojdbc8-21.1.0.0.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:oracle:thin:@//db_ip:db_port/service> <db_user> <db_password>
+                                --  (Linux only): java -Djava.util.logging.config.file=<path_to_logger_properties>/logger.properties -classpath <path_to_domibus_sql_distributions>/domibus-sql-distribution.jar:<path_to_jdbcdrivers>/ojdbc8-21.1.0.0.jar eu.domibus.upgrade.to5_2.UpgradeUuidToTsid <jdbc:oracle:thin:@//db_ip:db_port/service> <db_user> <db_password>
+                    -- step 3:
+                        --  (MySQL only): call UPGRADE_UUID_TO_TSID_FINALIZE('<db_name>')
+                        --  (Oracle only): call UPGRADE_UUID_TO_TSID.FINALIZE('<db_user>')
+                    -- step 4: when you are sure Domibus 5.2 is working well with the new data you can remove the database tables and procedures that were created for this upgrade
+                        --  (MySQL only): call UPGRADE_UUID_TO_TSID_CLEANUP('<db_name>')
+                        --  (Oracle only): call UPGRADE_UUID_TO_TSID.CLEANUP('<db_user>')
+                                
+                - In case you have configured `clientAuthentication.xml` file you need to migrate the configuration in `dombus.properties` file under the properties starting with `domibus.security.tls` 
+                - In the pMode, Payload profile MaxSize refers now to the max size (in kB) of the sum of ALL payloads (now optional). 
+                    Payload size can be limited with Payload.maxSize (in kB). 
+                    Attachments in PayloadProfile are now optional. 
+                    Cid and MimeType allow regex value (ex: 'regex((cid):([A-Za-z0-9._-])*)') and only one Payload with regex definition is allowed per PayloadProfile
+                    Update your Payload profile and Payload in the pMode if needed.
+                - The XML security polices referenced in the PMode are not used anymore. We recommend to make the following modification in the PMode:
+                Before:                
+                <security name="eDeliveryAS4Policy"
+                policy="eDeliveryAS4Policy.xml"
+                signatureMethod="RSA_SHA256" />
+                After:
+                <security name="eDeliveryAS4Policy"  profile="rsa"/>
+
+                If you were using the XML policy eDeliveryAS4Policy_BST.xml, you need to update the domibus.properties as below:
+                domibus.security.signature.keyIdentifier=DirectReference
+                domibus.security.encryption.keyIdentifier=DirectReference
+
+                If you were using the XML policy eDeliveryAS4Policy_BST_PKIP.xml, you need to update the domibus.properties as below:
+                domibus.security.signature.keyIdentifier=DirectReference
+                domibus.security.encryption.keyIdentifier=DirectReference
+                domibus.security.signature.pkipath=true
+                
+                The following properties were added in order to control how the signature and encryption are performed:
+
+                #Defined if signature is enabled or not
+                #domibus.security.signature.enabled=true
+                
+                #Defines which key identifier type to use for signature.
+                #The WS-Security specifications recommends to use the identifier type IssuerSerial.
+                #For signature IssuerSerial, DirectReference, X509KeyIdentifier and SKIKeyIdentifier.
+                #domibus.security.signature.keyIdentifier=IssuerSerial
+                
+                #This parameter sets whether to use a single certificate or a whole certificate chain
+                #when constructing a BinarySecurityToken used for direct reference in signature.
+                #The default is "false", meaning that only a single certificate is used.
+                #domibus.security.signature.pkipath=false
+                
+                #Defined if encryption is enabled or not
+                #domibus.security.encryption.enabled=true
+                
+                #Defines which key identifier type to use for encryption.
+                #The WS-Security specifications recommends to use the identifier type IssuerSerial.
+                #For signature IssuerSerial, DirectReference, X509KeyIdentifier and SKIKeyIdentifier.
+                #domibus.security.encryption.keyIdentifier=IssuerSerial
+                
+
+#### DSS only
+                - Replace the default DSS extension jar into "/domibus/conf/domibus/extensions/lib"
+                - The TLS truststore settings were moved in Domibus
+                    - Use domibus.security.tls.generic.truststore.location from domibus.properties instead of domibus.dss.ssl.trust.store.path from authentication-dss-extension.properties
+                    - Use domibus.security.tls.generic.truststore.password from domibus.properties instead of domibus.dss.ssl.trust.store.password from authentication-dss-extension.properties
+                    - Use domibus.security.tls.generic.truststore.type from domibus.properties instead of domibus.dss.ssl.trust.store.type from authentication-dss-extension.properties
+                    - Be sure domibus property domibus.security.tls.generic.use.cacerts is set to true to allow use of cacerts together with the TLS
+                    - Move any trusted certificates from DSS dss-tls-truststore.p12 to Domibus TLS Generic truststore 
+#### Custom authorization only
+                - If domibus-authorization-uumds-extension extension is used, upgrade it to the latest version.
+                - If a custom authorization extension is used, make sure it is compatible with Domibus 5.2.
+
 ## Domibus 5.1.8 (from 5.1.7)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"

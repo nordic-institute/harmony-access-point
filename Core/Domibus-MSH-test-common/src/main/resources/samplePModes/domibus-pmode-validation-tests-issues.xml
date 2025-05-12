@@ -10,10 +10,10 @@
     </mpcs>
     <businessProcesses>
         <roles>
-            <role name="defaultInitiatorRole" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator"/>
-            <role name="defaultResponderRole" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder"/>
-            <role name="defaultInitiatorRoleEmpty" value=" "/>
-            <role name="defaultResponderRoleEmpty" value=" "/>
+            <role name="defaultSenderRole" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender"/>
+            <role name="defaultReceiverRole" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver"/>
+            <role name="defaultSenderRoleEmpty" value=" "/>
+            <role name="defaultReceiverRoleEmpty" value=" "/>
         </roles>
         <parties>
             <partyIdTypes>
@@ -58,13 +58,12 @@
             </payloadProfile>
         </payloadProfiles>
         <securities>
-            <security name="eDeliveryAS4Policy" policy="eDeliveryAS4Policy.xml" signatureMethod="RSA_SHA256"/>
-            <security name="noSigNoEnc" policy="doNothingPolicy.xml" signatureMethod="RSA_SHA256"/>
-            <security name="signOnly" policy="signOnly.xml" signatureMethod="RSA_SHA256"/>
+            <security name="eDeliveryAS4Policy"
+                      policy="rsa" />
         </securities>
         <errorHandlings>
-            <errorHandling name="demoErrorHandling" errorAsResponse="true" businessErrorNotifyProducer="false" businessErrorNotifyConsumer="false" deliveryFailureNotifyProducer="false"/>
-            <!-- <errorHandling name="demoErrorHandling" errorAsResponse="true" businessErrorNotifyProducer="true" businessErrorNotifyConsumer="true" deliveryFailureNotifyProducer="true"/> -->
+            <errorHandling name="demoErrorHandling" default="true" errorAsResponse="true" businessErrorNotifyProducer="false" businessErrorNotifyConsumer="false" deliveryFailureNotifyProducer="false"/>
+            <!-- <errorHandling name="demoErrorHandling" default="true" errorAsResponse="true" businessErrorNotifyProducer="true" businessErrorNotifyConsumer="true" deliveryFailureNotifyProducer="true"/> -->
         </errorHandlings>
         <agreements>
             <agreement name="agreementEmpty" value="" type=""/>
@@ -120,7 +119,7 @@
             <legConfiguration name="pushTestcase12tc12Action" service="gibberish1" action="tc12Action" defaultMpc="defaultMpcWSDom123" reliability="AS4Reliability" security="eDeliveryAS4Policy" receptionAwareness="receptionAwareness" propertySet="ecodexPropertySet" payloadProfile="MessageProfile" errorHandling="demoErrorHandling" compressPayloads="true"/>
             <legConfiguration name="invalidLeg2" service="testService10000" action="tc12Action" defaultMpc="defaultMpcWSDom123" reliability="AS4Reliability" security="eDeliveryAS4Policy" receptionAwareness="receptionAwareness" propertySet="ecodexPropertySet" payloadProfile="MessageProfile" errorHandling="demoErrorHandling" compressPayloads="true"/>
         </legConfigurations>
-        <process name="tc1Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc1Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -135,7 +134,7 @@
                 <leg name="pushTestcase1tc1Action"/>
             </legs>
         </process>
-        <process name="tc1ProcessShouldBeRejected" agreement="agreementEmpty" mep="twoway" binding="pushAndPush" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc1ProcessShouldBeRejected" agreement="agreementEmpty" mep="twoway" binding="pushAndPush" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -149,7 +148,7 @@
                 <leg name="pushTestcase1tc1Action"/>
             </legs>
         </process>
-        <process name="tc2Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc2Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -164,7 +163,7 @@
                 <leg name="pushTestcase2tc1Action"/>
             </legs>
         </process>
-        <process name="tc3Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc3Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -179,7 +178,7 @@
                 <leg name="pushTestcase3tc1Action"/>
             </legs>
         </process>
-        <process name="tc4Process" agreement="agreementDummy" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc4Process" agreement="agreementDummy" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -194,7 +193,7 @@
                 <leg name="pushTestcase4tc1Action"/>
             </legs>
         </process>
-        <process name="tc5Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc5Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="green_gw"/>
@@ -207,7 +206,7 @@
                 <leg name="pushTestcase5tc1Action"/>
             </legs>
         </process>
-        <process name="tc7Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc7Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -222,7 +221,7 @@
                 <leg name="pushTestcase7tc7Action"/>
             </legs>
         </process>
-        <process name="tc8Process" agreement="agreementForDomJMS020" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc8Process" agreement="agreementForDomJMS020" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -235,7 +234,7 @@
                 <leg name="pushTestcase8tc8Action"/>
             </legs>
         </process>
-        <process name="tc9Process" agreement="agreementForDomJMS023" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc9Process" agreement="agreementForDomJMS023" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -248,7 +247,7 @@
                 <leg name="pushTestcase9tc9Action"/>
             </legs>
         </process>
-        <process name="tc10Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc10Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -261,7 +260,7 @@
                 <leg name="pushTestcase10tc10Action"/>
             </legs>
         </process>
-        <process name="tc11Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc11Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -274,7 +273,7 @@
                 <leg name="pushTestcase11tc11Action"/>
             </legs>
         </process>
-        <process name="tc12Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc12Process" agreement="agreementEmpty" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>
@@ -287,7 +286,7 @@
                 <leg name="pushTestcase12tc12Action"/>
             </legs>
         </process>
-        <process name="tc9Process56788" agreement="agreementABC" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+        <process name="tc9Process56788" agreement="agreementABC" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
             <initiatorParties>
                 <initiatorParty name="blue_gw"/>
                 <initiatorParty name="red_gw"/>

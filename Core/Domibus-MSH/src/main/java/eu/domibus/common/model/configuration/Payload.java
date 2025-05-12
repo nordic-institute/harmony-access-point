@@ -36,6 +36,8 @@ import javax.xml.bind.annotation.*;
 @Table(name = "TB_PM_PAYLOAD")
 public class Payload extends AbstractBaseEntity {
 
+    public static final String REGEX_MARKER = "regex(";
+
     @XmlAttribute(name = "name", required = true)
     @Column(name = "NAME")
     protected String name;
@@ -51,7 +53,7 @@ public class Payload extends AbstractBaseEntity {
     protected String schemaFile;
     @XmlAttribute(name = "maxSize")
     @Column(name = "MAX_SIZE")
-    protected int maxSize;
+    protected Long maxSize;
     @XmlAttribute(name = "required", required = true)
     @Column(name = "REQUIRED_")
     protected boolean required;
@@ -145,7 +147,7 @@ public class Payload extends AbstractBaseEntity {
      * @return possible object is
      * {@link Integer }
      */
-    public int getMaxSize() {
+    public Long getMaxSize() {
         return this.maxSize;
     }
 
@@ -155,7 +157,7 @@ public class Payload extends AbstractBaseEntity {
      * @param value allowed object is
      *              {@link Integer }
      */
-    public void setMaxSize(final int value) {
+    public void setMaxSize(final Long value) {
         this.maxSize = value;
     }
 

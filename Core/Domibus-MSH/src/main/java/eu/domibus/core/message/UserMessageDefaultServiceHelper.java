@@ -21,9 +21,6 @@ public class UserMessageDefaultServiceHelper implements UserMessageServiceHelper
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageDefaultServiceHelper.class);
 
-    @Autowired
-    private UserMessageDao userMessageDao;
-
     @Override
     public String getOriginalSender(UserMessage userMessage) {
         return getPropertyValue(userMessage, MessageConstants.ORIGINAL_SENDER);
@@ -171,15 +168,6 @@ public class UserMessageDefaultServiceHelper implements UserMessageServiceHelper
             result.put(property.getName(), property.getValue());
         }
         return result;
-    }
-
-    @Override
-    public Map<String, String> getProperties(Long messageEntityId) {
-        HashMap<String, String> properties = new HashMap<>();
-        final UserMessage userMessage = userMessageDao.read(messageEntityId);
-        final Set<MessageProperty> propertiesForMessageId = userMessage.getMessageProperties();
-        propertiesForMessageId.forEach(property -> properties.put(property.getName(), property.getValue()));
-        return properties;
     }
 
 }

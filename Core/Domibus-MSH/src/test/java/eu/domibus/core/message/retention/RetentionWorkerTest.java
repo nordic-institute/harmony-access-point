@@ -1,56 +1,36 @@
 package eu.domibus.core.message.retention;
 
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.functions.AuthenticatedProcedure;
-import eu.domibus.api.util.DatabaseUtil;
-import eu.domibus.core.pmode.ConfigurationDAO;
-import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.Expectations;
+import mockit.Injectable;
+import mockit.Mocked;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
-import org.springframework.beans.factory.annotation.Autowired;
-
-import java.util.List;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * @author Soumya Chandran
  * @since 5.0
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class RetentionWorkerTest {
 
-    @Tested
-    RetentionWorker retentionWorker;
 
-    @Injectable
-    private List<MessageRetentionService> messageRetentionServices;
-
-    @Injectable
-    private ConfigurationDAO configurationDAO;
+    RetentionWorker retentionWorker = new RetentionWorker();
 
     @Injectable
     private AuthUtils authUtils;
 
-    @Injectable
-    private DomainService domainService;
-
-    @Injectable
-    private DomainContextProvider domainContextProvider;
-
-    @Injectable
-    private DatabaseUtil databaseUtil;
-
-    @Autowired
-    MessageRetentionDefaultService messageRetentionService;
-
-    @Injectable
-    DomibusPropertyProvider domibusPropertyProvider;
+    @BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(retentionWorker, "authUtils", authUtils);
+    }
 
     @Test
     public void executeJob(@Mocked JobExecutionContext context, @Mocked Domain domain) throws JobExecutionException {

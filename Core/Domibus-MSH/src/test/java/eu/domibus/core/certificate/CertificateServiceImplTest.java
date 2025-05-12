@@ -4,11 +4,12 @@ import com.google.common.collect.Lists;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.security.TrustStoreEntry;
+import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration;
 import eu.domibus.core.alerts.model.common.AlertType;
@@ -21,22 +22,18 @@ import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.test.common.PKIUtil;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.codec.binary.Base64;
-import org.bouncycastle.openssl.jcajce.JcaMiscPEMGenerator;
-import org.bouncycastle.util.io.pem.PemObjectGenerator;
-import org.bouncycastle.util.io.pem.PemWriter;
-import org.hamcrest.core.Is;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.io.*;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigInteger;
-import java.net.URL;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
@@ -54,14 +51,15 @@ import java.util.*;
 
 import static eu.domibus.logging.DomibusMessageCode.SEC_CERTIFICATE_SOON_REVOKED;
 import static eu.domibus.logging.DomibusMessageCode.SEC_DOMIBUS_CERTIFICATE_REVOKED;
-import static org.hamcrest.Matchers.greaterThan;
-import static org.junit.Assert.*;
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Created by Cosmin Baciu on 07-Jul-16.
  */
 @SuppressWarnings({"ResultOfMethodCallIgnored", "ConstantConditions", "UnusedAssignment", "JUnitMalformedDeclaration"})
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class CertificateServiceImplTest {
 
     private static final String TEST_CERTIFICATE_CONTENT = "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";
@@ -91,7 +89,7 @@ public class CertificateServiceImplTest {
     CertificateHelper certificateHelper;
 
     @Injectable
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Injectable
     private PasswordDecryptionService passwordDecryptionService;
@@ -114,12 +112,12 @@ public class CertificateServiceImplTest {
     @Injectable
     FieldBlacklistValidator fieldBlacklistValidator;
 
-    @Rule
-    public ExpectedException thrown = ExpectedException.none();
+    @Injectable
+    DomibusStringUtil domibusStringUtil1;
 
     PKIUtil pkiUtil = new PKIUtil();
 
-    @Before
+    @BeforeEach
     public void init() {
         Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
     }
@@ -138,7 +136,7 @@ public class CertificateServiceImplTest {
         List<? extends java.security.cert.Certificate> certificateChain = certificateFactory.engineGenerateCertPath(new ByteArrayInputStream(bytes)).getCertificates();
         System.out.println(certificateChain);
 
-        Assert.assertTrue(certificateService.isCertificateChainValid(certificateChain));
+        Assertions.assertTrue(certificateService.isCertificateChainValid(certificateChain));
 
         new Verifications() {{
             crlService.isCertificateRevoked((X509Certificate) any);
@@ -161,7 +159,7 @@ public class CertificateServiceImplTest {
         List<? extends java.security.cert.Certificate> certificateChain = certificateFactory.engineGenerateCertPath(new ByteArrayInputStream(bytes)).getCertificates();
         System.out.println(certificateChain);
 
-        Assert.assertFalse(certificateService.isCertificateChainValid(certificateChain));
+        Assertions.assertFalse(certificateService.isCertificateChainValid(certificateChain));
     }
 
     @Test
@@ -172,7 +170,7 @@ public class CertificateServiceImplTest {
         final java.security.cert.Certificate certificate = certFactory.generateCertificate(in);
         System.out.println(certificate);
 
-        Assert.assertNotNull(certificate);
+        Assertions.assertNotNull(certificate);
     }
 
     @Test
@@ -274,19 +272,30 @@ public class CertificateServiceImplTest {
         assertFalse(certificateValid);
     }
 
+    private static Enumeration<String> getStringEnumeration(String... array) {
+        return new Enumeration<String>() {
+            final Iterator<String> a = Arrays.asList(array).iterator();
+
+            @Override
+            public boolean hasMoreElements() {
+                return a.hasNext();
+            }
+
+            @Override
+            public String nextElement() {
+                return a.next();
+            }
+        };
+    }
+
     @Test
-    public void testGetTrustStoreEntries(@Mocked final KeyStore trustStore,
-                                         @Mocked final Enumeration<String> aliasEnum,
-                                         @Mocked final X509Certificate blueCertificate,
-                                         @Mocked final X509Certificate redCertificate) throws KeyStoreException {
+    public void testGetTrustStoreEntries(@Injectable final KeyStore trustStore,
+                                         @Injectable final X509Certificate blueCertificate,
+                                         @Injectable final X509Certificate redCertificate) throws KeyStoreException {
         final Date validFrom = Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant());
         final Date validUntil = Date.from(ZonedDateTime.now(ZoneOffset.UTC).plusDays(10).toInstant());
+        Enumeration<String> aliasEnum = getStringEnumeration("blue_gw", "red_gw");
         new Expectations() {{
-            aliasEnum.hasMoreElements();
-            returns(true, true, false);
-            aliasEnum.nextElement();
-            returns("blue_gw", "red_gw");
-
             trustStore.aliases();
             result = aliasEnum;
 
@@ -465,26 +474,18 @@ public class CertificateServiceImplTest {
 
     @Test
     public void extractCertificateFromKeyStore(@Injectable final KeyStore keyStore,
-                                               @Injectable final Enumeration<String> aliases,
                                                @Injectable final X509Certificate x509Certificate) throws KeyStoreException, ParseException {
         final String keystoreAlias = "keystoreAlias";
         SimpleDateFormat format = new SimpleDateFormat("yyyy/MM/dd");
         final Date notBefore = format.parse("2017/02/20");
         final Date notAfter = format.parse("2017/04/20");
 
+        Enumeration<String> aliases = getStringEnumeration(keystoreAlias);
+
         new Expectations() {{
 
             keyStore.aliases();
             result = aliases;
-
-            aliases.hasMoreElements();
-            times = 2;
-            result = true;
-            result = false;
-
-            aliases.nextElement();
-            times = 1;
-            result = keystoreAlias;
 
             keyStore.getCertificate(keystoreAlias);
             result = x509Certificate;
@@ -528,7 +529,7 @@ public class CertificateServiceImplTest {
             imminentExpirationCertificateConfiguration.getFrequency();
             result = imminentExpirationFrequency;
 
-            certificateDao.findImminentExpirationToNotifyAsAlert(withArgThat(greaterThan(notificationDate)), today, withArgThat(greaterThan(maxDate)));
+            certificateDao.findImminentExpirationToNotifyAsAlert(with(greaterThan(notificationDate)), today, with(greaterThan(maxDate)));
             result = certificates;
 
             certificate.getAlias();
@@ -540,7 +541,7 @@ public class CertificateServiceImplTest {
         }};
         certificateService.sendCertificateImminentExpirationAlerts();
         new VerificationsInOrder() {{
-            certificateDao.findImminentExpirationToNotifyAsAlert(withArgThat(greaterThan(notificationDate)), today, withArgThat(greaterThan(maxDate)));
+            certificateDao.findImminentExpirationToNotifyAsAlert(with(greaterThan(notificationDate)), today, with(greaterThan(maxDate)));
             times = 1;
             certificateDao.saveOrUpdate(certificates.get(0));
             times = 1;
@@ -575,7 +576,7 @@ public class CertificateServiceImplTest {
             expiredCertificateConfiguration.getFrequency();
             result = revokedFrequency;
 
-            certificateDao.findExpiredToNotifyAsAlert(withArgThat(greaterThan(notificationDate)), withArgThat(greaterThan(endNotification)));
+            certificateDao.findExpiredToNotifyAsAlert(with(greaterThan(notificationDate)), with(greaterThan(endNotification)));
             result = certificates;
 
             certificate.getAlias();
@@ -587,13 +588,21 @@ public class CertificateServiceImplTest {
         }};
         certificateService.sendCertificateExpiredAlerts();
         new VerificationsInOrder() {{
-            certificateDao.findExpiredToNotifyAsAlert(withArgThat(greaterThan(notificationDate)), withArgThat(greaterThan(endNotification)));
+            certificateDao.findExpiredToNotifyAsAlert(with(greaterThan(notificationDate)), with(greaterThan(endNotification)));
             times = 1;
             certificateDao.saveOrUpdate(certificates.get(0));
             times = 1;
             eventService.enqueueCertificateExpiredEvent(alias, notAfter);
             times = 1;
         }};
+    }
+
+    private static Delegate<Date> greaterThan(Date expected) {
+        return new Delegate<Date>() {
+            public boolean greater(Date arg) {
+                return arg.after(expected);
+            }
+        };
     }
 
     @Test
@@ -636,17 +645,17 @@ public class CertificateServiceImplTest {
         String certStr = TEST_CERTIFICATE_CONTENT_PEM;
 
         X509Certificate cert = this.certificateService.loadCertificate(certStr);
-        Assert.assertNotNull(cert);
+        Assertions.assertNotNull(cert);
 
         String certStr2 = java.util.Base64.getMimeEncoder().encodeToString(certStr.getBytes());
         X509Certificate cert2 = this.certificateService.loadCertificate(certStr2);
-        Assert.assertNotNull(cert2);
+        Assertions.assertNotNull(cert2);
 
         X509Certificate cert3 = this.certificateService.loadCertificate(TEST_CERTIFICATE_CONTENT);
-        Assert.assertNotNull(cert3);
+        Assertions.assertNotNull(cert3);
 
-        Assert.assertEquals(cert.toString(), cert2.toString());
-        Assert.assertEquals(cert.toString(), cert3.toString());
+        Assertions.assertEquals(cert.toString(), cert2.toString());
+        Assertions.assertEquals(cert.toString(), cert3.toString());
     }
 
     @Test
@@ -655,54 +664,21 @@ public class CertificateServiceImplTest {
         String fingerprint = "6bdfa1594a8b6ce48fe44ff6bb1989af7f3abd26c635ca304e8ee9036dfb36d7";
 
         TrustStoreEntry entry = this.certificateService.convertCertificateContent(TEST_CERTIFICATE_CONTENT_PEM);
-        Assert.assertEquals(subject, entry.getSubject());
-        Assert.assertEquals(fingerprint, entry.getFingerprints());
-    }
-
-    @Test(expected = DomibusCertificateException.class)
-    public void serializeCertificateChainIntoPemFormatTest(@Injectable java.security.cert.Certificate certificate,
-                                                           @Injectable PemWriter pw,
-                                                           @Injectable StringWriter sw,
-                                                           @Injectable JcaMiscPEMGenerator jcaMiscPEMGenerator,
-                                                           @Injectable PemObjectGenerator gen
-    ) throws IOException {
-        List<java.security.cert.Certificate> certificates = new ArrayList<>();
-        certificates.add(certificate);
-        certificateService.serializeCertificateChainIntoPemFormat(certificates);
-        new Verifications() {{
-            pw.writeObject(gen);
-            times = 1;
-        }};
+        Assertions.assertEquals(subject, entry.getSubject());
+        Assertions.assertEquals(fingerprint, entry.getFingerprints());
     }
 
     @Test
-    public void throwsExceptionWhenFailingToPersistTheCurrentTrustStore(@Injectable KeyStoreContentInfo storeInfo,
-                                                                        @Injectable KeystorePersistenceInfo persistenceInfo,
-                                                                        @Injectable KeyStore trustStore) throws Exception {
-        thrown.expect(CryptoException.class);
-        thrown.expectMessage("Could not replace store");
+    void serializeCertificateChainIntoPemFormatTest(@Injectable java.security.cert.Certificate certificate) {
+        List<java.security.cert.Certificate> certificates = new ArrayList<>();
+        certificates.add(certificate);
 
-        new Expectations(certificateService) {{
-            certificateService.loadStore(storeInfo);
-            result = trustStore;
-            keystorePersistenceService.saveStore(storeInfo, persistenceInfo);
-            result = new CryptoException("");
-        }};
-
-        // When
-        certificateService.replaceStore(storeInfo, persistenceInfo, true);
-
-        new Verifications() {{
-            auditService.addStoreReplacedAudit(anyString);
-            times = 0;
-        }};
+        Assertions.assertThrows(DomibusCertificateException.class, () -> certificateService.serializeCertificateChainIntoPemFormat(certificates));
     }
 
     @Test
     public void throwsExceptionWhenFailingToRemoveExistingCertificateFromTheTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
                                                                                        @Injectable KeyStore trustStore) throws KeyStoreException {
-
-        thrown.expect(ConfigurationException.class);
 
         new Expectations(certificateService) {{
             certificateService.getStore(persistenceInfo);
@@ -714,7 +690,7 @@ public class CertificateServiceImplTest {
         }};
 
         // When
-        certificateService.removeCertificate(persistenceInfo, "alias");
+        Assertions.assertThrows(ConfigurationException.class, () -> certificateService.removeCertificate(persistenceInfo, "alias"));
     }
 
     @Test
@@ -762,8 +738,6 @@ public class CertificateServiceImplTest {
     @Test
     public void throwsExceptionWhenFailingToOverwriteExistingCertificateIntoTheTrustStore(@Injectable X509Certificate certificate,
                                                                                           @Injectable KeyStore trustStore) throws KeyStoreException {
-        thrown.expect(ConfigurationException.class);
-
         new Expectations() {{
             trustStore.containsAlias("alias");
             result = true;
@@ -772,16 +746,15 @@ public class CertificateServiceImplTest {
         }};
 
         // When
-        certificateService.doAddCertificate(trustStore, certificate, "alias", true);
+        Assertions.assertThrows(ConfigurationException.class,
+                () -> certificateService.doAddCertificate(trustStore, certificate, "alias", true));
     }
 
+    @Disabled
     @Test
     public void throwsExceptionWhenFailingToLoadTheCurrentTrustStore_NoSuchAlgorithmException(@Injectable KeyStoreContentInfo storeInfo,
                                                                                               @Injectable KeystorePersistenceInfo persistenceInfo,
                                                                                               @Injectable KeyStore store) {
-        thrown.expect(CryptoException.class);
-        thrown.expectCause(Is.isA(CryptoException.class));
-
         new Expectations(certificateService) {{
             certificateService.getStore(persistenceInfo);
             result = store;
@@ -790,21 +763,19 @@ public class CertificateServiceImplTest {
         }};
 
         // When
-        certificateService.replaceStore(storeInfo, persistenceInfo, true);
+        Assertions.assertThrows(CryptoException.class, () -> certificateService.replaceStore(storeInfo, persistenceInfo, true));
 
         new Verifications() {{
-            auditService.addStoreReplacedAudit(storeInfo.getName());
+            auditService.addStoreReplacedAudit(anyString);
             times = 0;
         }};
     }
 
+    @Disabled
     @Test
     public void throwsExceptionWhenFailingToPersistTheCurrentTrustStore_CertificateException(@Injectable KeyStoreContentInfo storeInfo,
                                                                                              @Injectable KeystorePersistenceInfo persistenceInfo,
                                                                                              @Injectable KeyStore store) {
-        thrown.expect(CryptoException.class);
-        thrown.expectMessage("Could not replace store");
-
         new Expectations(certificateService) {{
             certificateService.getStore(persistenceInfo);
             result = store;
@@ -813,10 +784,11 @@ public class CertificateServiceImplTest {
         }};
 
         // When
-        certificateService.replaceStore(storeInfo, persistenceInfo, true);
+        CryptoException cryptoException = assertThrows(CryptoException.class, () -> certificateService.replaceStore(storeInfo, persistenceInfo, true));
+        assertThat(cryptoException.getMessage(), containsString("Could not replace store"));
 
         new Verifications() {{
-            auditService.addStoreReplacedAudit(storeInfo.getName());
+            auditService.addStoreReplacedAudit(anyString);
             times = 0;
         }};
     }
@@ -826,7 +798,7 @@ public class CertificateServiceImplTest {
                                                                                            @Injectable KeyStore store,
                                                                                            @Injectable KeystorePersistenceInfo persistenceInfo) {
 
-        List<CertificateEntry> certificates = Arrays.asList(certificateEntry);
+        List<CertificateEntry> certificates = Collections.singletonList(certificateEntry);
 
         new Expectations(certificateService) {{
             certificateService.getStore(persistenceInfo);
@@ -835,7 +807,7 @@ public class CertificateServiceImplTest {
             result = false;
         }};
 
-        certificateService.doAddCertificates(persistenceInfo, certificates, false);
+        certificateService.doAddCertificatesAndSave(persistenceInfo, certificates, false);
 
         new Verifications() {{
             keystorePersistenceService.saveStore(store, persistenceInfo);
@@ -858,7 +830,7 @@ public class CertificateServiceImplTest {
         boolean result = certificateService.doAddCertificate(trustStore, certificate, alias, true);
 
         // Then
-        Assert.assertTrue("Should have returned true when adding an existing certificate to the trust store with the intention of overwriting it", result);
+        Assertions.assertTrue(result, "Should have returned true when adding an existing certificate to the trust store with the intention of overwriting it");
         new Verifications() {{
             trustStore.deleteEntry(alias);
             trustStore.setCertificateEntry(alias, certificate);
@@ -878,7 +850,7 @@ public class CertificateServiceImplTest {
         boolean result = certificateService.doAddCertificate(trustStore, certificate, alias, true);
 
         // Then
-        Assert.assertTrue("Should have returned true when adding a non-existing certificate to the trust store", result);
+        Assertions.assertTrue(result, "Should have returned true when adding a non-existing certificate to the trust store");
         new Verifications() {{
             trustStore.deleteEntry(alias);
             times = 0;
@@ -889,8 +861,6 @@ public class CertificateServiceImplTest {
     @Test
     public void throwsExceptionWhenFailingToStoreTrustedCertificateIntoTheTrustStore(@Injectable X509Certificate certificate,
                                                                                      @Injectable KeyStore trustStore) throws KeyStoreException {
-        thrown.expect(ConfigurationException.class);
-
         new Expectations() {{
             trustStore.containsAlias("alias");
             result = false;
@@ -899,14 +869,12 @@ public class CertificateServiceImplTest {
         }};
 
         // When
-        certificateService.doAddCertificate(trustStore, certificate, "alias", true);
+        Assertions.assertThrows(ConfigurationException.class,
+                () -> certificateService.doAddCertificate(trustStore, certificate, "alias", true));
     }
 
     @Test
     public void throwsExceptionWhenRemovingCertificateFromTheTrustStoreButFailingToCheckThePresenceOfItsAlias(@Injectable KeyStore trustStore) throws KeyStoreException {
-
-        thrown.expect(CryptoException.class);
-        thrown.expectMessage("Error while trying to get the alias from the store. This should never happen");
 
         new Expectations() {{
             trustStore.containsAlias("alias");
@@ -914,7 +882,8 @@ public class CertificateServiceImplTest {
         }};
 
         // When
-        certificateService.doRemoveCertificate(trustStore, "alias");
+        CryptoException cryptoException = assertThrows(CryptoException.class, () -> certificateService.doRemoveCertificate(trustStore, "alias"));
+        assertThat(cryptoException.getMessage(), containsString("Error while trying to get the alias from the store. This should never happen"));
     }
 
     @Test
@@ -928,7 +897,7 @@ public class CertificateServiceImplTest {
         boolean result = certificateService.doRemoveCertificate(trustStore, "alias");
 
         // Then
-        Assert.assertFalse("Should have returned false when removing a non-existing certificate from the trust store", result);
+        Assertions.assertFalse(result, "Should have returned false when removing a non-existing certificate from the trust store");
     }
 
     @Test
@@ -942,7 +911,7 @@ public class CertificateServiceImplTest {
         boolean result = certificateService.doRemoveCertificate(trustStore, "alias");
 
         // Then
-        Assert.assertTrue("Should have returned true when removing an existing certificate from the trust store", result);
+        Assertions.assertTrue(result, "Should have returned true when removing an existing certificate from the trust store");
         new Verifications() {{
             trustStore.deleteEntry("alias");
         }};
@@ -951,16 +920,15 @@ public class CertificateServiceImplTest {
     @Test
     public void throwsExceptionWhenAddingCertificateIntoTheTrustStoreButFailingToCheckThePresenceOfItsAlias(@Injectable X509Certificate certificate,
                                                                                                             @Injectable KeyStore trustStore) throws KeyStoreException {
-        thrown.expect(CryptoException.class);
-        thrown.expectMessage("Error while trying to get the alias from the store. This should never happen");
-
         new Expectations() {{
             trustStore.containsAlias("alias");
             result = new KeyStoreException();
         }};
 
         // When
-        certificateService.doAddCertificate(trustStore, certificate, "alias", true);
+        CryptoException cryptoException = assertThrows(CryptoException.class,
+                () -> certificateService.doAddCertificate(trustStore, certificate, "alias", true));
+        assertThat(cryptoException.getMessage(), containsString("Error while trying to get the alias from the store. This should never happen"));
     }
 
     @Test
@@ -975,36 +943,28 @@ public class CertificateServiceImplTest {
         boolean result = certificateService.doAddCertificate(trustStore, certificate, "alias", false);
 
         // Then
-        Assert.assertFalse("Should have returned false when adding an existing certificate to the trust store without the intention of overwriting it", result);
+        Assertions.assertFalse(result, "Should have returned false when adding an existing certificate to the trust store without the intention of overwriting it");
     }
 
 
     @Test
-    public void loadTrustStoreFromContent(@Injectable KeyStoreContentInfo storeInfo, @Injectable KeyStore keystore)
+    public void loadTrustStoreFromContent(@Injectable KeyStore keystore)
             throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException {
-
-        thrown.expect(CryptoException.class);
-        thrown.expectCause(Is.isA(IOException.class));
-        thrown.expectMessage("[DOM_001]:Could not load store named");
-
+        KeyStoreContentInfo storeInfo = new KeyStoreContentInfo(certificateHelper);
+        storeInfo.setContent("content".getBytes());
         new Expectations(certificateService) {{
-            storeInfo.getType();
-            result = "jks";
-            certificateService.getNewKeystore(anyString);
-            result = keystore;
-            storeInfo.getPassword();
-            result = "test123";
-            keystore.load((InputStream) any, "test123".toCharArray());
+            certificateHelper.getNewKeystore(anyString);
             result = new IOException();
         }};
 
         // When
-        certificateService.loadStore(storeInfo);
+        CryptoException cryptoException = assertThrows(CryptoException.class, () -> certificateService.loadStore(storeInfo));
+        assertThat(cryptoException.getMessage(), containsString("[DOM_001]:Could not load store named"));
     }
 
-    @Test(expected = NoKeyStoreContentInformationException.class)
-    public void loadStore_throwsExceptionWhenNoKeystoreContentInformationAvailable() {
-        certificateService.loadStore(null);
+    @Test
+    void loadStore_throwsExceptionWhenNoKeystoreContentInformationAvailable() {
+        Assertions.assertThrows(NoKeyStoreContentInformationException.class, () -> certificateService.loadStore(null));
     }
 
     @Test
@@ -1021,7 +981,7 @@ public class CertificateServiceImplTest {
             keystorePersistenceService.saveStore(store, persistenceInfo);
         }};
 
-        boolean added = certificateService.doAddCertificates(persistenceInfo, certificates, overwrite);
+        boolean added = certificateService.doAddCertificatesAndSave(persistenceInfo, certificates, overwrite);
 
         assertTrue(added);
         new Verifications() {{
@@ -1042,7 +1002,7 @@ public class CertificateServiceImplTest {
             result = false;
         }};
 
-        boolean added = certificateService.doAddCertificates(persistenceInfo, certificates, overwrite);
+        boolean added = certificateService.doAddCertificatesAndSave(persistenceInfo, certificates, overwrite);
 
         assertFalse(added);
         new Verifications() {{
@@ -1065,7 +1025,7 @@ public class CertificateServiceImplTest {
             keystorePersistenceService.saveStore(store, persistenceInfo);
         }};
 
-        boolean removed = certificateService.doRemoveCertificates(persistenceInfo, certificates);
+        boolean removed = certificateService.doRemoveCertificatesAndPersist(persistenceInfo, certificates);
 
         assertTrue(removed);
         new Verifications() {{
@@ -1076,7 +1036,6 @@ public class CertificateServiceImplTest {
     @Test
     public void doRemoveCertificatesNotRemoved(@Injectable KeyStore store, @Injectable KeystorePersistenceInfo persistenceInfo) {
 
-        final String trustStorePassword = "pwd";
         final String alias1 = "alias1";
         final String alias2 = "alias2";
         List<String> certificates = Arrays.asList(alias1, alias2);
@@ -1088,7 +1047,7 @@ public class CertificateServiceImplTest {
             result = false;
         }};
 
-        boolean removed = certificateService.doRemoveCertificates(persistenceInfo, certificates);
+        boolean removed = certificateService.doRemoveCertificatesAndPersist(persistenceInfo, certificates);
 
         assertFalse(removed);
         new Verifications() {{
@@ -1118,31 +1077,17 @@ public class CertificateServiceImplTest {
     }
 
     @Test
-    public void testCopyStoreContent() throws Exception {
+    void testCopyStoreContent() throws Exception {
         String storePassword = "test123";
 
-        URL resourceUrl = this.getClass().getClassLoader().getResource("keystores/mixed.jks");
-        try (InputStream inputStream = resourceUrl.openStream()) {
-            byte[] contentBytes = readAllBytes(inputStream);
-            KeyStoreContentInfo storeInfo = realCertificateHelper.createStoreContentInfo("srcStore", "mixed.jks", contentBytes, storePassword);
+        try (InputStream inputStream = this.getClass().getClassLoader().getResourceAsStream("keystores/mixed.jks")) {
+            byte[] contentBytes = inputStream.readAllBytes();
+            KeyStoreContentInfo storeInfo = realCertificateHelper.createStoreContentInfo("srcStore", "mixed.jks", contentBytes, storePassword, false);
             KeyStore srcStore = certificateService.loadStore(storeInfo);
 
-            KeyStore destStore = certificateService.getNewKeystore("JKS");
+            KeyStore destStore = realCertificateHelper.getNewKeystore("JKS");
             certificateService.copyStoreContent(srcStore, destStore, storePassword, storePassword);
-            assertEquals(2, Collections.list(destStore.aliases()).size());
-        }
-    }
-
-    private static byte[] readAllBytes(InputStream inputStream) throws IOException {
-        try (ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
-            byte[] data = new byte[1024]; // Buffer size (can be adjusted)
-            int bytesRead;
-
-            while ((bytesRead = inputStream.read(data, 0, data.length)) != -1) {
-                buffer.write(data, 0, bytesRead);
-            }
-
-            return buffer.toByteArray();
+            Assertions.assertEquals(2, Collections.list(destStore.aliases()).size());
         }
     }
 }

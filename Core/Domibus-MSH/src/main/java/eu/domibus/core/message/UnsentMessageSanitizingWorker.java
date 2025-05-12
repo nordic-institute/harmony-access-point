@@ -6,6 +6,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.core.ebms3.sender.retry.RetryDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.DomibusQuartzJobBean;
 import eu.domibus.logging.DomibusLogger;
@@ -24,7 +25,7 @@ import static java.util.concurrent.TimeUnit.MINUTES;
 import static org.apache.commons.collections4.CollectionUtils.isEmpty;
 
 /**
- * A worker that picks up unsent messages that are still in ${@code SEND_ENQUEUED} and ${@code WAITING_FOR_RETRY} states
+ * A worker that picks up unsent messages that are still in {@code SEND_ENQUEUED} and {@code WAITING_FOR_RETRY} states
  * and tries to dispatch them again. Recent messages are ignored by specifying an interval in minutes that should be
  * ignored when looking up for stuck messages.
  *
@@ -54,6 +55,9 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
     @Autowired
     private PModeProvider pModeProvider;
 
+    @Autowired
+    RetryDefaultService retryDefaultService;
+
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
         LOG.debug("UnsentMessageSanitizingWorker to be executed");
@@ -76,7 +80,7 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
             return;
         }
 
-        long maxEntityId = dateUtil.getMaxEntityId(MINUTES.toSeconds(retryIgnoreMinutes));
+        long maxEntityId = retryDefaultService.createMaxEntityId((int)MINUTES.toSeconds(retryIgnoreMinutes));
         List<String> unsentMessageIds = userMessageLogDao.findUnsentMessageIds(minutesAgo, maxEntityId);
 
         if (unsentMessageIds == null || unsentMessageIds.isEmpty()) {

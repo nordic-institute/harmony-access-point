@@ -19,7 +19,6 @@ import static eu.domibus.ext.services.DomibusPropertyManagerExt.PLUGINS_CONFIG_H
         "classpath:META-INF/cxf/cxf-extension-jaxws.xml",
         "classpath:META-INF/cxf/cxf-servlet.xml",
         "classpath*:config/*-plugin.xml",
-        "file:///${domibus.config.location}/"+ PLUGINS_CONFIG_HOME + "/*-plugin.xml",
         "classpath*:META-INF/resources/WEB-INF/cxf-endpoint.xml"
 })
 @ComponentScan(

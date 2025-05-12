@@ -5,22 +5,22 @@ import eu.domibus.plugin.fs.FSFilesManager;
 import eu.domibus.plugin.fs.exception.FSSetUpException;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.vfs2.FileObject;
 import org.apache.commons.vfs2.FileSystemException;
 import org.apache.commons.vfs2.FileSystemManager;
 import org.apache.commons.vfs2.VFS;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.io.IOException;
 
 /**
  * @author FERNANDES Henrique, GONCALVES Bruno
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class FSPurgeReceivedServiceTest {
 
     @Tested
@@ -47,7 +47,7 @@ public class FSPurgeReceivedServiceTest {
     private FileObject oldFile;
     private FileObject recentFile;
 
-    @Before
+    @BeforeEach
     public void setUp() throws IOException {
         String location = "ram:///FSPurgeReceivedServiceTest";
 
@@ -75,7 +75,7 @@ public class FSPurgeReceivedServiceTest {
         recentFile.createFile();
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws FileSystemException {
         rootDir.close();
         incomingFolder.close();
@@ -89,13 +89,10 @@ public class FSPurgeReceivedServiceTest {
     public void testPurgeMessages() throws FileSystemException, FSSetUpException {
         final String domain = FSSendMessagesService.DEFAULT_DOMAIN;
 
-        new Expectations(1, instance) {{
+        new Expectations(instance) {{
 
             fsMultiTenancyService.getFSPluginDomain();
             result = domain;
-
-            fsPluginProperties.getDomainEnabled(domain);
-            result = true;
 
             fsFilesManager.setUpFileSystem(FSSendMessagesService.DEFAULT_DOMAIN);
             result = rootDir;
@@ -104,7 +101,7 @@ public class FSPurgeReceivedServiceTest {
             result = incomingFolder;
 
             instance.findAllDescendants(incomingFolder);
-            result = new FileObject[]{ recentFile, oldFile };
+            result = new FileObject[]{recentFile, oldFile};
 
             fsPluginProperties.getReceivedPurgeExpired(FSSendMessagesService.DEFAULT_DOMAIN);
             result = 20;
@@ -118,20 +115,17 @@ public class FSPurgeReceivedServiceTest {
 
         instance.purgeMessages();
 
-        new VerificationsInOrder(1) {{
+        new VerificationsInOrder() {{
             fsFilesManager.deleteFile(oldFile);
         }};
     }
 
     @Test
     public void testPurgeMessages_Domain1_BadConfiguration() throws FileSystemException, FSSetUpException {
-        new Expectations(1, instance) {{
+        new Expectations() {{
 
             fsMultiTenancyService.getFSPluginDomain();
             result = "DOMAIN1";
-
-            fsPluginProperties.getDomainEnabled("DOMAIN1");
-            result = true;
 
             fsFilesManager.setUpFileSystem("DOMAIN1");
             result = new FSSetUpException("Test-forced exception");

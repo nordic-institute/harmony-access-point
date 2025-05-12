@@ -116,17 +116,20 @@ public abstract class DomibusPropertyExtServiceDelegateAbstract implements Domib
 
     @Override
     public String getKnownPropertyValue(String domainCode, String propertyName) {
+        if (domainCode == null) {
+            throw new DomibusPropertyExtException("Cannot get a property value for a null domain code.");
+        }
+        final DomainDTO domain = domainExtService.getDomain(domainCode);
+        if (domain == null) {
+            throw new DomibusPropertyExtException("Could not find domain with code " + domainCode);
+        }
+
         DomibusPropertyMetadataDTO propMeta = getPropertyMetadataSafely(propertyName);
         if (propMeta == null) {
             LOG.warn("Metadata not found for property [{}] so we fallback to core property provider on domain [{}].", propertyName, domainCode);
-            final DomainDTO domain = domainExtService.getDomain(domainCode);
             return domibusPropertyExtService.getProperty(domain, propertyName);
         }
         if (propMeta.isStoredGlobally()) {
-            final DomainDTO domain = domainExtService.getDomain(domainCode);
-            if (domain == null) {
-                throw new DomibusPropertyExtException("Could not find domain with code " + domainCode);
-            }
             return domibusPropertyExtService.getProperty(domain, propertyName);
         }
 
@@ -196,7 +199,7 @@ public abstract class DomibusPropertyExtServiceDelegateAbstract implements Domib
 
     @Override
     public String getConfigurationFileName() {
-        return getModulePropertiesHome() + File.separator + getPropertiesFileName();
+        return getModulePropertiesHome() + "/" + getPropertiesFileName();
     }
 
     @Override
