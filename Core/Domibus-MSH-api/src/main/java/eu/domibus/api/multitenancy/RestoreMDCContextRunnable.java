@@ -8,8 +8,8 @@ import java.util.Map;
 /**
  * Copies the LOG context map before running the task and restores it after the task is finished.
  *
- * @author Ion perpegel
- * @since 5.2
+ * @author Ion Perpegel
+ * @since 5.1.8
  */
 public class RestoreMDCContextRunnable implements Runnable {
 
