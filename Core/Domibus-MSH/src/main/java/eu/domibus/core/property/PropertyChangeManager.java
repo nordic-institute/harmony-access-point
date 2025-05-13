@@ -24,6 +24,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MutablePropertySources;
+import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
@@ -122,6 +123,17 @@ public class PropertyChangeManager {
             String serializableValue = propertyValue.replace("\\", "\\\\");
             LOG.debug("Property [{}] is of type REGEXP; escaping the value [{}] to [{}].", propMeta.getName(), propertyValue, serializableValue);
             return serializableValue;
+        }
+
+        if (propMeta.getTypeAsEnum() == DomibusPropertyMetadata.Type.CRON) {
+            try {
+                CronExpression.parse(propertyValue);
+            } catch (Exception ex) {
+                throw new DomibusPropertyException("Invalid cron property value: " + propertyValue, ex);
+            }
+
+            LOG.debug("Property [{}] is of type CRON has a valid value [{}]", propMeta.getName(), propertyValue);
+            return propertyValue;
         }
         return propertyValue;
     }

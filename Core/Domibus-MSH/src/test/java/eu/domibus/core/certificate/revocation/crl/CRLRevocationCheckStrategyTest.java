@@ -24,6 +24,9 @@ import java.util.Collections;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,10 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Created by Cosmin Baciu on 07-Jul-16.
  */
 @ExtendWith(JMockitExtension.class)
-public class CRLRevocationCheckerServiceTest {
+public class CRLRevocationCheckStrategyTest {
 
     @Tested
-    private CRLRevocationCheckStrategy crlService;
+    private CRLRevocationCheckStrategy crlRevocationCheckStrategy;
 
     @Injectable
     private CRLUtil crlUtil;
@@ -83,21 +86,39 @@ public class CRLRevocationCheckerServiceTest {
             }
         };
 
-        new Expectations(crlService) {{
+        new Expectations(crlRevocationCheckStrategy) {{
             crlUtil.getCrlDistributionPoints(certificate);
             returns(crlUrlList, crlUrlList);
 
-            crlService.isCertificateRevoked(certificate, crlUrl1);
+            crlRevocationCheckStrategy.isCertificateRevoked(certificate, crlUrl1);
             returns(false, true);
         }};
         //certificate is valid
-        boolean certificateRevoked = crlService.isCertificateRevoked(certificate);
+        boolean certificateRevoked = crlRevocationCheckStrategy.isCertificateRevoked(certificate);
         assertFalse(certificateRevoked);
 
         //certificate is revoked
-        certificateRevoked = crlService.isCertificateRevoked(certificate);
+        certificateRevoked = crlRevocationCheckStrategy.isCertificateRevoked(certificate);
         assertTrue(certificateRevoked);
     }
+
+    @Test
+    public void testSupportedCrlDistributionPoints() {
+        final String crlUrl1 = "ftp://domain1.crl";
+        final String crlUrl2 = "http://domain2.crl";
+        final String crlUrl3 = "file:///some/path/domain3.crl";
+        final List<String> crlDistributionPoints = Arrays.asList(crlUrl1, crlUrl2, crlUrl3);
+
+        new Expectations(crlRevocationCheckStrategy) {{
+            domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS);
+            result = Arrays.asList("ftp","file");
+        }};
+
+        List<String> supportedCrlDistributionPoints = crlRevocationCheckStrategy.getSupportedRevocationAccessPoints(crlDistributionPoints);
+        assertThat(supportedCrlDistributionPoints, contains(crlUrl2));
+        assertThat(supportedCrlDistributionPoints, not(contains(crlUrl1, crlUrl3)));
+    }
+
 
     @Test
     public void testIsCertificateRevokedWithNotSupportedCRLURLs(@Injectable final X509Certificate certificate) {
@@ -105,11 +126,11 @@ public class CRLRevocationCheckerServiceTest {
         final String crlUrl2 = "ldap2://domain2.crl";
         final List<String> crlUrlList = Arrays.asList(crlUrl1, crlUrl2);
 
-        new Expectations(crlService) {{
+        new Expectations(crlRevocationCheckStrategy) {{
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
         }};
-        boolean certificateRevoked = crlService.isCertificateRevoked(certificate);
+        boolean certificateRevoked = crlRevocationCheckStrategy.isCertificateRevoked(certificate);
         assertFalse(certificateRevoked);
     }
 
@@ -119,30 +140,30 @@ public class CRLRevocationCheckerServiceTest {
         final String crlUrl2 = "ldap2://domain2.crl"; // unknown
         final List<String> crlUrlList = Arrays.asList(crlUrl1, crlUrl2);
 
-        new Expectations(crlService) {{
+        new Expectations(crlRevocationCheckStrategy) {{
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
 
             domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS);
             result = Arrays.asList("ftp", "http");
         }};
-        boolean certificateRevoked = crlService.isCertificateRevoked(certificate);
+        boolean certificateRevoked = crlRevocationCheckStrategy.isCertificateRevoked(certificate);
         assertFalse(certificateRevoked);
     }
 
     @Test
     public void testIsCertificateRevokedWithEmptySupportedCrlDistributionPoints(@Injectable final X509Certificate certificate) {
-        new Expectations(crlService) {{
+        new Expectations(crlRevocationCheckStrategy) {{
             final String crlUrl1 = "http://domain1.crl"; // excluded
             final String crlUrl2 = "ldap://domain2.crl"; // excluded
             final List<String> crlUrlList = Arrays.asList(crlUrl1, crlUrl2);
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
-            crlService.getSupportedRevocationAccessPoints(crlUrlList);
+            crlRevocationCheckStrategy.getSupportedRevocationAccessPoints(crlUrlList);
             result = new ArrayList<>();
         }};
         //when
-        boolean certificateRevoked = crlService.isCertificateRevoked(certificate);
+        boolean certificateRevoked = crlRevocationCheckStrategy.isCertificateRevoked(certificate);
         //then
         assertFalse(certificateRevoked, "No supported CRL distribution point found for certificate ");
     }
@@ -152,14 +173,14 @@ public class CRLRevocationCheckerServiceTest {
         final String crlUrl1 = "ftp://domain1.crl";
         final List<String> crlUrlList = Arrays.asList(crlUrl1);
 
-        new Expectations(crlService) {{
+        new Expectations(crlRevocationCheckStrategy) {{
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
 
             crlUtil.downloadCRL(crlUrl1, false);
             result = new DomibusCertificateRevocationCheckException();
         }};
-        Assertions.assertThrows(DomibusCertificateRevocationCheckException.class, () -> crlService.isCertificateRevoked(certificate));
+        Assertions.assertThrows(DomibusCertificateRevocationCheckException.class, () -> crlRevocationCheckStrategy.isCertificateRevoked(certificate));
     }
 
     @Test
@@ -168,7 +189,7 @@ public class CRLRevocationCheckerServiceTest {
         final String crlUrl2 = "http://domain2.crl";
         final List<String> crlUrlList = Arrays.asList(crlUrl1, crlUrl2);
 
-        new Expectations(crlService) {{
+        new Expectations(crlRevocationCheckStrategy) {{
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
 
@@ -176,13 +197,13 @@ public class CRLRevocationCheckerServiceTest {
             result = Collections.singletonList("ftp");
         }};
 
-        crlService.isCertificateRevoked(certificate);
+        crlRevocationCheckStrategy.isCertificateRevoked(certificate);
 
         new Verifications() {{
-            crlService.isCertificateRevoked(certificate, crlUrl1);
+            crlRevocationCheckStrategy.isCertificateRevoked(certificate, crlUrl1);
             times = 0;
 
-            crlService.isCertificateRevoked(certificate, crlUrl2);
+            crlRevocationCheckStrategy.isCertificateRevoked(certificate, crlUrl2);
             times = 1;
         }};
     }
@@ -191,11 +212,11 @@ public class CRLRevocationCheckerServiceTest {
     public void testIsCertificateRevokedWhenCertificateHasNoCRLURLs(@Injectable final X509Certificate certificate) throws Exception {
         final List<String> crlUrlList = new ArrayList<>();
 
-        new Expectations(crlService) {{
+        new Expectations(crlRevocationCheckStrategy) {{
             crlUtil.getCrlDistributionPoints(certificate);
             result = crlUrlList;
         }};
-        boolean certificateRevoked = crlService.isCertificateRevoked(certificate);
+        boolean certificateRevoked = crlRevocationCheckStrategy.isCertificateRevoked(certificate);
         assertFalse(certificateRevoked);
     }
 
@@ -208,14 +229,14 @@ public class CRLRevocationCheckerServiceTest {
             result = x509CRL;
         }};
         X509Certificate certificate = pkiUtil.createCertificate(new BigInteger("0400000000011E44A5E405", 16), null);
-        boolean certificateRevoked = crlService.isCertificateRevoked(certificate, crlUrlString);
+        boolean certificateRevoked = crlRevocationCheckStrategy.isCertificateRevoked(certificate, crlUrlString);
         assertTrue(certificateRevoked);
     }
 
     @Test
     public void resetCacheCrlProtocols() {
 
-        crlService.resetAndClearCache();
+        crlRevocationCheckStrategy.resetAndClearCache();
 
         new Verifications() {{
             domibusLocalCacheService.clearCache(domibusLocalCacheService.CRL_BY_CERT);

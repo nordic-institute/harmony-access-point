@@ -47,9 +47,9 @@ import static org.mockito.Mockito.*;
  * @since 4.1.2
  */
 @ExtendWith(SpringExtension.class)
-public class CRLRevocationCheckerServiceIT {
+public class CRLRevocationCheckStrategyIT {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CRLRevocationCheckerServiceIT.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CRLRevocationCheckStrategyIT.class);
 
     @Configuration
     @EnableCaching
