@@ -1,7 +1,7 @@
 package eu.domibus.core.certificate.crl;
 
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.test.common.PKIUtil;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -20,11 +20,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.not;
 
 /**
  * Created by Cosmin Baciu on 07-Jul-16.
