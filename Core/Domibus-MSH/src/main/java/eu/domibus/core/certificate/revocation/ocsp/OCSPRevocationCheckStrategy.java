@@ -94,7 +94,7 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
         return false;
     }
 
-    public X509Certificate findIssuerCertificate(X509Certificate certificate, KeyStore store) {
+    private X509Certificate findIssuerCertificate(X509Certificate certificate, KeyStore store) {
 
         X500Principal issuerRDN = certificate.getIssuerX500Principal();
         String issuerRDNName = issuerRDN.getName();

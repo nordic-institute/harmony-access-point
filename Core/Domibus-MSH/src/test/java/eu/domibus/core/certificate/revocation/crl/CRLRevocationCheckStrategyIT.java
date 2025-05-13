@@ -41,7 +41,7 @@ import static eu.domibus.common.DomibusCacheConstants.CACHE_MANAGER;
 import static org.mockito.Mockito.*;
 
 /**
- * Integration test for {@code CRLServiceImpl} class
+ * Integration test for {@code CRLRevocationCheckStrategy} class
  *
  * @author Catalin Enache
  * @since 4.1.2
@@ -57,7 +57,7 @@ public class CRLRevocationCheckStrategyIT {
     static class SpringConfig {
 
         @Bean
-        public AbstractCertificateRevocationCheckStrategy crlService() {
+        public AbstractCertificateRevocationCheckStrategy crlCheckStrategy() {
             return new CRLRevocationCheckStrategy();
         }
 
@@ -128,7 +128,7 @@ public class CRLRevocationCheckStrategyIT {
     }
 
     @Autowired
-    private AbstractCertificateRevocationCheckStrategy certificateRevocationCheckStrategy;
+    private AbstractCertificateRevocationCheckStrategy crlCheckStrategy;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -170,7 +170,7 @@ public class CRLRevocationCheckStrategyIT {
         //given
         when(domibusPropertyProvider.getBooleanProperty(eq(DOMIBUS_CRL_BY_CERT_CACHE_ENABLED))).thenReturn(true);
         when(cacheManager.getCache(CRL_BY_CERT)).thenReturn(new ConcurrentMapCache(CRL_BY_CERT));
-        CRLRevocationCheckStrategy spy = (CRLRevocationCheckStrategy) spy(certificateRevocationCheckStrategy);
+        CRLRevocationCheckStrategy spy = (CRLRevocationCheckStrategy) spy(crlCheckStrategy);
 
         //when
         //first call
@@ -187,7 +187,7 @@ public class CRLRevocationCheckStrategyIT {
         //given
         when(domibusPropertyProvider.getBooleanProperty(eq(DOMIBUS_CRL_BY_CERT_CACHE_ENABLED))).thenReturn(false);
         when(cacheManager.getCache(CRL_BY_CERT)).thenReturn(new ConcurrentMapCache(CRL_BY_CERT));
-        CRLRevocationCheckStrategy spy = (CRLRevocationCheckStrategy) spy(certificateRevocationCheckStrategy);
+        CRLRevocationCheckStrategy spy = (CRLRevocationCheckStrategy) spy(crlCheckStrategy);
 
         //when
         //first call

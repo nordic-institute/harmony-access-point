@@ -123,7 +123,7 @@ public class OCSPUtil {
 
         List<Header> headers = Arrays.asList(new BasicHeader("Content-Type", "application/ocsp-request"),
                 new BasicHeader("Accept", "application/ocsp-response"));
-        try (ByteArrayInputStream inputStream = httpUtil.postBytes(ocspUrl, headers,encodedRequest)) {
+        try (ByteArrayInputStream inputStream = httpUtil.postBytes(ocspUrl, headers, encodedRequest)) {
             byte[] responseBytes = inputStream.readAllBytes();
             return new OCSPResp(responseBytes);
         }
