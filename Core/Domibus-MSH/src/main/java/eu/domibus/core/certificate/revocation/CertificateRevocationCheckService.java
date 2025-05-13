@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CERT_REVOCATION_CHECK_ON_ERROR;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CERT_REVOCATION_CHECK_STRATEGIES;
 
 /**
@@ -34,19 +35,30 @@ public class CertificateRevocationCheckService {
 
     public boolean isCertificateValid(X509Certificate cert) throws DomibusCertificateRevocationCheckException {
         List<AbstractCertificateRevocationCheckStrategy> enabledCheckStrategies = getCertificateRevocationCheckStrategies();
+        if (enabledCheckStrategies.isEmpty()) {
+            return true;
+        }
+
+        String errorBehaviorString = domibusPropertyProvider.getProperty(DOMIBUS_CERT_REVOCATION_CHECK_ON_ERROR);
+        OnRevocationCheckErrorBehavior errorBehavior;
+        try {
+            errorBehavior = OnRevocationCheckErrorBehavior.valueOf(errorBehaviorString);
+        } catch (IllegalArgumentException e) {
+            LOG.error("Invalid value of property [{}]: [{}]", DOMIBUS_CERT_REVOCATION_CHECK_ON_ERROR, errorBehaviorString, e);
+            throw new DomibusPropertyException("Invalid value of property " + DOMIBUS_CERT_REVOCATION_CHECK_ON_ERROR, e);
+        }
 
         for (AbstractCertificateRevocationCheckStrategy certificateRevocationChecker : enabledCheckStrategies) {
             String implementationName = certificateRevocationChecker.getClass().getName();
             LOG.debug("Checking certificate revocation using [{}]", implementationName);
             try {
                 return !certificateRevocationChecker.isCertificateRevoked(cert);
-            } catch (DomibusCertificateRevocationCheckException e) {
-                LOG.debug("Checking the certificate revocation using [{}] has failed. Attempting to check using the next strategy", implementationName, e);
             } catch (Exception e) {
-                throw new DomibusCertificateException(e);
+                LOG.debug("Checking the certificate revocation using [{}] has failed. Attempting to check using the next strategy", implementationName, e);
             }
         }
-        throw new DomibusCertificateException("Could not successfully complete any of certificate revocation checks set");
+        LOG.debug("All configured certificate revocation checks ended with errors. The behavior on error is to [{}] the certificate", errorBehavior);
+        return errorBehavior.shouldAcceptCertificate();
     }
 
     private List<AbstractCertificateRevocationCheckStrategy> getCertificateRevocationCheckStrategies() {
