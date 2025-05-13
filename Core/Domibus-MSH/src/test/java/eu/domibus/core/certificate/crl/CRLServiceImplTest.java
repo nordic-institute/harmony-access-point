@@ -1,7 +1,7 @@
 package eu.domibus.core.certificate.crl;
 
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.test.common.PKIUtil;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -20,8 +20,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.Matchers.contains;
 
 /**
  * Created by Cosmin Baciu on 07-Jul-16.
@@ -94,6 +97,24 @@ public class CRLServiceImplTest {
         certificateRevoked = crlService.isCertificateRevoked(certificate);
         assertTrue(certificateRevoked);
     }
+
+    @Test
+    public void testSupportedCrlDistributionPoints() {
+        final String crlUrl1 = "ftp://domain1.crl";
+        final String crlUrl2 = "http://domain2.crl";
+        final String crlUrl3 = "file:///some/path/domain3.crl";
+        final List<String> crlDistributionPoints = Arrays.asList(crlUrl1, crlUrl2, crlUrl3);
+
+        new Expectations(crlService) {{
+            domibusPropertyProvider.getProperty(CRLServiceImpl.CRL_EXCLUDED_PROTOCOLS);
+            result = "ftp,file";
+        }};
+
+        List<String> supportedCrlDistributionPoints = crlService.getSupportedCrlDistributionPoints(crlDistributionPoints);
+        assertThat(supportedCrlDistributionPoints, contains(crlUrl2));
+        assertThat(supportedCrlDistributionPoints, not(contains(crlUrl1, crlUrl3)));
+    }
+
 
     @Test
     public void testIsCertificateRevokedWithNotSupportedCRLURLs(@Injectable final X509Certificate certificate) {
