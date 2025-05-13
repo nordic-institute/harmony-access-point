@@ -75,8 +75,12 @@ public class UserMessagePersistenceService {
         }
 
         // The code executed when notifying the backend might alter the MDC (eg by submitting a new message)
-        // The message entity id is read in MSHWebservice::setUserMessageEntityIdOnContext and put in the cxf message exchange context
-        // We restore the MDC context after notifying the backend.
+        // If we use the modified MDC afterwards, it can lead to issues:
+        // - The message entity ID is extracted from the MDC in MSHWebservice::setUserMessageEntityIdOnContext
+        // and stored in the CXF message exchange context, and then used to save the raw xml envelope.
+        // - Log entries may become inconsistent due to the altered MDC.
+        // To prevent these issues, we restore the original MDC context after the backend notification,
+        // ensuring that subsequent operations use the correct, unaltered MDC.
         new RestoreMDCContextRunnable(notifyBackend).run();
 
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_PERSISTED);
