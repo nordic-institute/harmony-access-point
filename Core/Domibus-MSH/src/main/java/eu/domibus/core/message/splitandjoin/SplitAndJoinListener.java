@@ -26,6 +26,7 @@ import java.io.File;
 /**
  * @author Cosmin Baciu
  * @since 4.1
+ * done
  */
 @Service
 public class SplitAndJoinListener implements MessageListener {
@@ -47,7 +48,7 @@ public class SplitAndJoinListener implements MessageListener {
     protected DomibusPropertyProvider domibusPropertyProvider;
 
 
-    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true) //cleaned
     public void onMessage(final Message message) {
         try {
             String domainCode = null;

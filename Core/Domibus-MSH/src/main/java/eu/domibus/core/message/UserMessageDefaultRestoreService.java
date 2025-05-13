@@ -95,9 +95,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     public void restoreFailedMessage(String messageId) {
 
         final UserMessageLog userMessageLog = userMessageService.getFailedMessage(messageId);
-
-        LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
-        LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessageLog.getEntityId()));
+        UserMessage.setMDCContext(userMessageLog.getUserMessage());
         try {
             LOG.info("Restoring message [{}]-[{}]", messageId, MSHRole.SENDING);
             if (MessageStatus.DELETED == userMessageLog.getMessageStatus()) {
@@ -147,6 +145,12 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         } finally {
             LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
             LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID);
+            LOG.removeMDC(DomibusLogger.MDC_FROM);
+            LOG.removeMDC(DomibusLogger.MDC_TO);
+            LOG.removeMDC(DomibusLogger.MDC_SERVICE);
+            LOG.removeMDC(DomibusLogger.MDC_CONVERSATION_ID);
+            LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ROLE);
+            LOG.removeMDC(DomibusLogger.MDC_ACTION);
         }
     }
 

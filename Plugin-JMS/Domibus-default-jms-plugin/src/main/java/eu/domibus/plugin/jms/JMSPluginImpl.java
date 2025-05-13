@@ -37,6 +37,11 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+import static eu.domibus.logging.DomibusLogger.*;
+import static eu.domibus.logging.DomibusLogger.MDC_ACTION;
+import static eu.domibus.logging.DomibusLogger.MDC_FROM;
+import static eu.domibus.logging.DomibusLogger.MDC_SERVICE;
+import static eu.domibus.logging.DomibusLogger.MDC_TO;
 import static eu.domibus.logging.DomibusMessageCode.DUPLICATE_MESSAGEID;
 
 import static eu.domibus.logging.DomibusMessageCode.*;
@@ -104,10 +109,10 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
 
     /**
      * This method is called when a message was received at the incoming queue
-     *
+     * cleaned
      * @param map The incoming JMS Message
      */
-    @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_CONVERSATION_ID},  cleanOnStart = true)
+    @MDCKey(value = {MDC_MESSAGE_ID, MDC_MESSAGE_ROLE, MDC_MESSAGE_ENTITY_ID, MDC_FROM, MDC_TO, MDC_SERVICE, MDC_ACTION},  cleanOnStart = true)
     @Timer(clazz = JMSPluginImpl.class, value = "receiveMessage")
     @Counter(clazz = JMSPluginImpl.class, value = "receiveMessage")
     public void receiveMessage(final MapMessage map) {

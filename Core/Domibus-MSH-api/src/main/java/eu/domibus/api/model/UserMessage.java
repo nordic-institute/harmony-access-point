@@ -1,15 +1,17 @@
 package eu.domibus.api.model;
 
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
-
-import java.util.Collection;
 import java.util.Date;
 import java.util.Set;
+
+import static org.apache.commons.lang3.StringUtils.isNotBlank;
 
 /**
  * @author Cosmin Baciu
@@ -46,16 +48,16 @@ import java.util.Set;
 })
 @NamedNativeQueries({
         @NamedNativeQuery(
-                name    =   "UserMessage.findPartitionsForUser_ORACLE",
-                query   =   "SELECT partition_name, high_value FROM all_tab_partitions WHERE table_owner = :DB_USER and table_name = :TNAME",
+                name = "UserMessage.findPartitionsForUser_ORACLE",
+                query = "SELECT partition_name, high_value FROM all_tab_partitions WHERE table_owner = :DB_USER and table_name = :TNAME",
                 resultSetMapping = "PartitionMapping"),
         @NamedNativeQuery(
-                name    =   "UserMessage.findPartitions_ORACLE",
-                query   =   "SELECT partition_name, high_value FROM user_tab_partitions WHERE table_name = :TNAME",
+                name = "UserMessage.findPartitions_ORACLE",
+                query = "SELECT partition_name, high_value FROM user_tab_partitions WHERE table_name = :TNAME",
                 resultSetMapping = "PartitionMapping"),
         @NamedNativeQuery(
-                name    =   "UserMessage.updateMessageId",
-                query   =   "UPDATE TB_USER_MESSAGE SET MESSAGE_ID = :NEW_MESSAGE_ID WHERE MESSAGE_ID = :OLD_MESSAGE_ID and MSH_ROLE_ID_FK = :MSH_ROLE_ID_FK"),
+                name = "UserMessage.updateMessageId",
+                query = "UPDATE TB_USER_MESSAGE SET MESSAGE_ID = :NEW_MESSAGE_ID WHERE MESSAGE_ID = :OLD_MESSAGE_ID and MSH_ROLE_ID_FK = :MSH_ROLE_ID_FK"),
 })
 
 @SqlResultSetMapping(
@@ -64,8 +66,8 @@ import java.util.Set;
                 @ConstructorResult(
                         targetClass = eu.domibus.api.model.DatabasePartition.class,
                         columns = {
-                                @ColumnResult( name = "PARTITION_NAME", type = String.class),
-                                @ColumnResult( name = "HIGH_VALUE", type = Long.class)
+                                @ColumnResult(name = "PARTITION_NAME", type = String.class),
+                                @ColumnResult(name = "HIGH_VALUE", type = Long.class)
                         }
                 )
         }
@@ -73,6 +75,8 @@ import java.util.Set;
 @Entity
 @Table(name = UserMessage.TB_USER_MESSAGE)
 public class UserMessage extends AbstractBaseEntity {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessage.class);
 
     public static final String TB_USER_MESSAGE = "TB_USER_MESSAGE";
 
@@ -215,7 +219,7 @@ public class UserMessage extends AbstractBaseEntity {
     }
 
     public String getAgreementRefValue() {
-        if(agreementRef == null) {
+        if (agreementRef == null) {
             return null;
         }
         return agreementRef.getValue();
@@ -320,15 +324,39 @@ public class UserMessage extends AbstractBaseEntity {
         if (partyInfo != null) {
             if (partyInfo.getFrom() != null) {
                 sb.append("    From Party: \n");
-                sb.append("       Party ID: ").append(partyInfo.getFrom().getFromPartyId() == null ? "null\n" : "value: " + partyInfo.getFrom().getFromPartyId().getValue() + " type: "+ partyInfo.getFrom().getFromPartyId().getType()).append("\n");
-                sb.append("           Role: ").append(partyInfo.getFrom().getFromRole() == null ? "null\n" : partyInfo.getFrom().getFromRole().getValue() ).append("\n");
+                sb.append("       Party ID: ").append(partyInfo.getFrom().getFromPartyId() == null ? "null\n" : "value: " + partyInfo.getFrom().getFromPartyId().getValue() + " type: " + partyInfo.getFrom().getFromPartyId().getType()).append("\n");
+                sb.append("           Role: ").append(partyInfo.getFrom().getFromRole() == null ? "null\n" : partyInfo.getFrom().getFromRole().getValue()).append("\n");
             }
             if (partyInfo.getTo() != null) {
                 sb.append("    To Party: \n");
-                sb.append("       Party ID: ").append(partyInfo.getTo().getToPartyId() == null ? "null\n" : "value: " + partyInfo.getTo().getToPartyId().getValue() + " type: "+ partyInfo.getTo().getToPartyId().getType()).append("\n");
-                sb.append("           Role: ").append(partyInfo.getTo().getToRole() == null ? "null\n" : partyInfo.getTo().getToRole().getValue() ).append("\n");
+                sb.append("       Party ID: ").append(partyInfo.getTo().getToPartyId() == null ? "null\n" : "value: " + partyInfo.getTo().getToPartyId().getValue() + " type: " + partyInfo.getTo().getToPartyId().getType()).append("\n");
+                sb.append("           Role: ").append(partyInfo.getTo().getToRole() == null ? "null\n" : partyInfo.getTo().getToRole().getValue()).append("\n");
             }
         }
         return sb.toString();
+    }
+
+    public static void setMDCContext(UserMessage userMessage) {
+        if (isNotBlank(userMessage.getMessageId())) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, userMessage.getMessageId());
+        }
+        if (userMessage.getEntityId() != 0L) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
+        }
+        PartyInfo partyInfo = userMessage.getPartyInfo();
+        if (partyInfo != null) {
+            LOG.putMDC(DomibusLogger.MDC_FROM, partyInfo.getFromParty());
+            LOG.putMDC(DomibusLogger.MDC_TO, partyInfo.getToParty());
+        }
+        if (userMessage.getService() != null) {
+            LOG.putMDC(DomibusLogger.MDC_SERVICE, userMessage.getService().getValue());
+        }
+        if (userMessage.getConversationId() != null) {
+            LOG.putMDC(DomibusLogger.MDC_CONVERSATION_ID, userMessage.getConversationId());
+        }
+        if (userMessage.getMshRole() != null && userMessage.getMshRole().getRole() != null) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
+        }
+        LOG.putMDC(DomibusLogger.MDC_ACTION, userMessage.getActionValue());
     }
 }

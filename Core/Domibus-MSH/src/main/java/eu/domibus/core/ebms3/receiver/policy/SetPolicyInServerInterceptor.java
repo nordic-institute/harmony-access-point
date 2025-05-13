@@ -54,6 +54,7 @@ import static eu.domibus.messaging.MessageConstants.RAW_MESSAGE_XML;
  * @author Thomas Dussart
  * @author Cosmin Baciu
  * @since 4.1
+ * done do nothing
  */
 @Service
 public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
