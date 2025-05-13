@@ -54,7 +54,7 @@ public class CertificateRevocationCheckService {
             try {
                 return !certificateRevocationChecker.isCertificateRevoked(cert);
             } catch (Exception e) {
-                LOG.debug("Checking the certificate revocation using [{}] has failed. Attempting to check using the next strategy", implementationName, e);
+                LOG.debug("Checking the certificate revocation using [{}] has failed", implementationName, e);
             }
         }
         LOG.debug("All configured certificate revocation checks ended with errors. The behavior on error is to [{}] the certificate", errorBehavior);

@@ -58,6 +58,12 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
             return false;
         }
 
+        X509Certificate issuerCertificate = findIssuerCertificate(cert, genericCertificateManager.getTLSGenericTruststore());
+        if (issuerCertificate == null) {
+            LOG.debug("Could not find the issuer certificate for certificate: [{}]", subjectDN);
+            return false;
+        }
+
         List<String> aiaAccessPoints = aiaExtensionAccessDescriptions.stream()
                 .map(AccessDescription::getAccessLocation)
                 .map(GeneralName::getName)
@@ -73,25 +79,23 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
         for (String accessPointUrl : supportedRevocationAccessPoints) {
             try {
                 // once checked, stop checking, no matter if the outcome was true or false
-                return isCertificateRevoked(cert, accessPointUrl);
+                return isCertificateRevoked(cert, accessPointUrl, issuerCertificate);
             } catch (DomibusCertificateRevocationCheckException ex) {
                 LOG.warn("Could not check certificate against OCSP url [{}]", accessPointUrl, ex);
                 continue; // for clarity: continue with the next OCSP url, until one usable is found
             }
         }
 
-        throw new DomibusCertificateRevocationCheckException("Could not check certificate " + subjectDN + " against any CRL distribution point");
+        throw new DomibusCertificateRevocationCheckException("Could not check certificate " + subjectDN + " against any OCSP server");
     }
 
-    private boolean isCertificateRevoked(X509Certificate cert, String accessPointUrl) {
-        X509Certificate issuerCertificate = findIssuerCertificate(cert, genericCertificateManager.getTLSGenericTruststore());
+    private boolean isCertificateRevoked(X509Certificate cert, String accessPointUrl, X509Certificate issuerCertificate) {
         try {
-            ocspUtil.isCertificateRevoked(cert, issuerCertificate, accessPointUrl);
+            return ocspUtil.isCertificateRevoked(cert, issuerCertificate, accessPointUrl);
         } catch (OCSPException | CertificateEncodingException | IOException | OperatorCreationException |
                  NoSuchAlgorithmException | KeyManagementException e) {
             throw new DomibusCertificateRevocationCheckException(e);
         }
-        return false;
     }
 
     private X509Certificate findIssuerCertificate(X509Certificate certificate, KeyStore store) {

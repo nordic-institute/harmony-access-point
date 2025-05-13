@@ -117,7 +117,7 @@ public class HttpUtilImpl implements HttpUtil {
         if (httpRequest.getConfig() != null && httpRequest.getConfig().getProxy() != null) {
             LOG.debug("Executing request [{}] via [{}]", httpRequest.getRequestLine(), httpRequest.getConfig().getProxy());
         } else {
-            LOG.debug("Executing request {} via no proxy", httpRequest.getRequestLine());
+            LOG.debug("Executing request [{}] via no proxy", httpRequest.getRequestLine());
         }
 
         try (CloseableHttpResponse response = httpclient.execute(httpRequest)) {
