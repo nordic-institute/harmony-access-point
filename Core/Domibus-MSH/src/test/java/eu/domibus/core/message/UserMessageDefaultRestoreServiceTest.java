@@ -146,16 +146,19 @@ public class UserMessageDefaultRestoreServiceTest {
 
     @Test
     public void testRestorePushedMessage(@Injectable final UserMessageLog userMessageLog,
-                                         @Injectable final MessageExchangeConfiguration messageExchangeConfiguration,
-                                         @Injectable final UserMessage userMessage) throws EbMS3Exception {
+                                         @Injectable final MessageExchangeConfiguration messageExchangeConfiguration) throws EbMS3Exception {
         final String messageId = "1";
         final Integer newMaxAttempts = 5;
         MessageStatusEntity messageStatusEntity = new MessageStatusEntity();
         messageStatusEntity.setMessageStatus(MessageStatus.SEND_ENQUEUED);
+        UserMessage userMessage = new UserMessage();
 
         new Expectations(restoreService) {{
             userMessageDefaultService.getFailedMessage(messageId);
             result = userMessageLog;
+
+            userMessageLog.getUserMessage();
+            result = userMessage;
 
             userMessageLog.getProcessingType();
             result = ProcessingType.PUSH;

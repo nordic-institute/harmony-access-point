@@ -337,10 +337,10 @@ public class BackendNotificationServiceTest {
     }
 
     @Test
-    public void testNotifyOfMessageStatusChange(@Mocked final UserMessageLog messageLog,
-                                                @Mocked final UserMessage userMessage) {
+    public void testNotifyOfMessageStatusChange(@Mocked final UserMessageLog messageLog) {
         MessageStatus status = MessageStatus.ACKNOWLEDGED;
 
+        UserMessage userMessage = new UserMessage();
         new Expectations(backendNotificationService) {{
             userMessageDao.findByEntityId(messageLog.getEntityId());
             result = userMessage;
