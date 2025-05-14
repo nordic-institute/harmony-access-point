@@ -4,7 +4,6 @@ import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -27,14 +26,10 @@ import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.*;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.retention.UserMessageDeletionService;
-import eu.domibus.core.multitenancy.dao.UserDomainDao;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
-import eu.domibus.core.user.UserPersistenceService;
-import eu.domibus.core.user.plugin.AuthenticationDAO;
 import eu.domibus.core.user.plugin.PluginUserServiceImpl;
-import eu.domibus.core.user.ui.UserRoleDaoImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
@@ -44,6 +39,10 @@ import eu.domibus.plugin.notification.AsyncNotificationConfiguration;
 import eu.domibus.test.common.*;
 import org.apache.activemq.command.ActiveMQTextMessage;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.cxf.binding.soap.SoapMessage;
+import org.apache.cxf.message.ExchangeImpl;
+import org.apache.cxf.message.MessageImpl;
+import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +63,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.TreeSet;
 
 import static org.infinispan.commons.jdkspecific.CallerId.getCallerClass;
 
@@ -93,13 +93,11 @@ public class ITTestsService {
     PluginUserServiceImpl pluginUserService;
 
     @Autowired
-    protected UserPersistenceService userPersistenceService;
-
-    @Autowired
     protected UserMessageDefaultService userMessageDefaultService;
 
     @Autowired
     protected UserMessageDeletionService deletionService;
+
     @Autowired
     protected UserMessageLogDao userMessageLogDao;
 
@@ -126,12 +124,6 @@ public class ITTestsService {
 
     @Autowired
     protected PartyRoleDao partyRoleDao;
-
-    @Autowired
-    protected AuthenticationDAO userDao;
-
-    @Autowired
-    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
     protected ActionDao actionDao;
@@ -161,16 +153,10 @@ public class ITTestsService {
     protected MSHWebservice mshWebserviceTest;
 
     @Autowired
-    protected UserRoleDaoImpl userRoleDao;
-
-    @Autowired
     protected DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
     protected MessageSenderListener messageSenderListener;
-
-    @Autowired
-    protected UserDomainDao userDomainDao;
 
     @Autowired
     MultiDomainPModeProvider pModeProvider;
@@ -191,6 +177,16 @@ public class ITTestsService {
         userMessageLogDao.setMessageStatus(userMessageLog, endStatus);
 
         return userMessageLog;
+    }
+
+    @Transactional
+    public UserMessageLog submitMessage(String messageId, String mpc) throws MessagingProcessingException {
+
+        Submission submission = submissionUtil.createSubmission(messageId);
+        submission.setMpc(mpc);
+        final String dbMessageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+
+        return userMessageLogDao.findByMessageId(dbMessageId, MSHRole.SENDING);
     }
 
     @Transactional
@@ -252,11 +248,16 @@ public class ITTestsService {
     @Transactional
     public SOAPMessage receiveMessage(String filename, String messageId, boolean compression, List<SoapAttachmentTest> attachments) throws SOAPException, IOException, ParserConfigurationException, SAXException {
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId, attachments, compression);
+        SoapMessage cxfMessage = new SoapMessage(new MessageImpl());
+        cxfMessage.setContent(SOAPMessage.class, soapMessage);
+        cxfMessage.setInterceptorChain(new PhaseInterceptorChain(new TreeSet<>()));
+        cxfMessage.setExchange(new ExchangeImpl());
+        PhaseInterceptorChain.setCurrentMessage(null, cxfMessage);
+
         soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
         mshWebserviceTest.invoke(soapMessage);
         return soapMessage;
     }
-
 
     @Transactional
     public SOAPMessage receiveMessage(String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
