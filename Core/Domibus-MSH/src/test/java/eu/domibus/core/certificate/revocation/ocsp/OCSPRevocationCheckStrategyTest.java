@@ -40,7 +40,7 @@ import static org.mockito.Mockito.mock;
 @ExtendWith(MockitoExtension.class)
 public class OCSPRevocationCheckStrategyTest {
 
-    protected static final String RESOURCE_FILEPATH = "eu/domibus/core/security/certificate/revocation/ocsp/";
+    private static final String RESOURCE_FILEPATH = "eu/domibus/core/security/certificate/revocation/ocsp/";
 
     @Mock
     private OCSPUtil ocspUtil;

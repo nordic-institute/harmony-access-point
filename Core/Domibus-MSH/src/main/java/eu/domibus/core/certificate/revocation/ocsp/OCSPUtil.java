@@ -96,7 +96,7 @@ public class OCSPUtil {
      * @throws IOException
      * @throws OperatorCreationException
      */
-    public boolean isCertificateRevoked (X509Certificate certificateToCheck, X509Certificate issuerCertificate, String ocspUrl)
+    public boolean isCertificateRevoked(X509Certificate certificateToCheck, X509Certificate issuerCertificate, String ocspUrl)
             throws OCSPException, CertificateEncodingException, IOException, OperatorCreationException, NoSuchAlgorithmException, KeyManagementException {
 
         if (issuerCertificate == null) {
