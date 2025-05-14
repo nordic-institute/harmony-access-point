@@ -154,17 +154,24 @@ public class PayloadProfileValidator {
                     .refToMessageId(userMessage.getMessageId())
                     .build();
         }
-        String mime = getMime(partInfo);
-        mime = (mime == null) ? "" : mime;
-        if (profiled.getMimeType() != null && (!equalsIgnoreCaseAndRegex(profiled.getMimeType(), mime)) ||
-                (partInfo.isInBody() != profiled.isInBody())) {
+
+        validatePayloadProfiling(partInfo, profiled, userMessage);
+        return profiled;
+    }
+
+    private static void validatePayloadProfiling(PartInfo partInfo, Payload profiled, UserMessage userMessage) throws EbMS3Exception {
+        String partInfoMime = getMime(partInfo);
+        boolean mimeMismatch = profiled.getMimeType() != null &&
+                !equalsIgnoreCaseAndRegex(profiled.getMimeType(),  (partInfoMime == null) ? "" : partInfoMime);
+        boolean inBodyMismatch = partInfo.isInBody() != profiled.isInBody();
+
+        if (mimeMismatch || inBodyMismatch) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("Payload profiling error: expected: " + profiled + ", got " + partInfo)
                     .refToMessageId(userMessage.getMessageId())
                     .build();
         }
-        return profiled;
     }
 
     private static boolean equalsIgnoreCaseAndRegex(String valueWithRegex, String value) {
