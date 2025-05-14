@@ -34,6 +34,8 @@ import java.util.Date;
 import java.util.List;
 
 /**
+ * @see eu.domibus.core.certificate.revocation.ocsp.OCSPRevocationCheckStrategy
+ *
  * @author G. Maier
  * @since 5.2
  */

@@ -30,6 +30,14 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
+ * The OCSP (Online Certificate Status Protocol) is an Internet protocol used for obtaining the revocation status of an X.509 digital certificate,
+ * it is an alternative to CRL. The revocation status of a certificate is obtained by querying the CA's OCSP responder server,
+ * the communication is encoded in ASN.1.
+ *
+ * Domibus performs the OCSP check for a certificate if the following conditions are met:
+ * - the certificate has an AIA (Authority Information Access) extension containing the URL of the CA's OCSP responder
+ * - the TLSGenericTruststore contains the issuer certificate corresponding the certificate to be checked (ie. matching the RDN name)
+ *
  * @author G. Maier
  * @since 5.2
  */
@@ -98,6 +106,12 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
         }
     }
 
+    /**
+     * @param certificate X509Certificate who's issuer certificate has to be found
+     * @param store KeyStore where to search the issuer certificate
+     * @return X509Certificate issuer certificate, matching the RDN name present in the <code>certificate</code> issuer principal;
+     * or <code>null</code> if this certificate is not found
+     */
     private X509Certificate findIssuerCertificate(X509Certificate certificate, KeyStore store) {
 
         X500Principal issuerRDN = certificate.getIssuerX500Principal();
