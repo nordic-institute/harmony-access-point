@@ -95,7 +95,7 @@ public class RetryDefaultService implements RetryService {
         LOG.trace("Enqueueing message for retrial with entityId [{}]", messageEntityId);
 
         final UserMessage userMessage = userMessageService.getMessageEntity(messageEntityId);
-        UserMessage.setMDCContext(userMessage);
+        UserMessageDefaultService.setMDCContext(userMessage);
         if(userMessage.isSourceMessage()) {
             LOG.debug("Source message [{}] not scheduled for retry.", userMessage.getMessageId());
             return;

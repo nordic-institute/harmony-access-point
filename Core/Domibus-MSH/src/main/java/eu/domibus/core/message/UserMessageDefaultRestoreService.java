@@ -95,7 +95,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     public void restoreFailedMessage(String messageId) {
 
         final UserMessageLog userMessageLog = userMessageService.getFailedMessage(messageId);
-        UserMessage.setMDCContext(userMessageLog.getUserMessage());
+        UserMessageDefaultService.setMDCContext(userMessageLog.getUserMessage());
         try {
             LOG.info("Restoring message [{}]-[{}]", messageId, MSHRole.SENDING);
             if (MessageStatus.DELETED == userMessageLog.getMessageStatus()) {

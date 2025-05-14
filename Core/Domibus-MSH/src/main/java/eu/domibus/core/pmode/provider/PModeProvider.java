@@ -23,6 +23,7 @@ import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
@@ -314,7 +315,7 @@ public abstract class PModeProvider {
         String senderParty;
         String receiverParty;
 
-        UserMessage.setMDCContext(userMessage);
+        UserMessageDefaultService.setMDCContext(userMessage);
         final String messageId = userMessage.getMessageId();
         LOG.debug("Finding the UserMessage exchange context for user message id [{}], mshRole [{}], processingType [{}], securityProfile [{}]", messageId, mshRole, processingType, securityProfile);
 
@@ -698,7 +699,7 @@ public abstract class PModeProvider {
      * @throws EbMS3Exception
      */
     public ProcessingType findProcessingType(UserMessage userMessage) throws EbMS3Exception {
-        UserMessage.setMDCContext(userMessage);
+        UserMessageDefaultService.setMDCContext(userMessage);
         final MSHRole mshRole = userMessage.getMshRole().getRole();
         final String messageId = userMessage.getMessageId();
         LOG.debug("Finding the processing type for submission with message id [{}], mshRole [{}]", messageId, mshRole);

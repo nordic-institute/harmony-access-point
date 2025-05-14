@@ -11,6 +11,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -54,7 +55,7 @@ public class MessageSenderErrorHandler implements ErrorHandler {
             return;
         }
 
-        UserMessage.setMDCContext(userMessage);
+        UserMessageDefaultService.setMDCContext(userMessage);
         MessageAttempt attempt = new MessageAttempt();
         attempt.setMessageId(messageId);
         attempt.setStartDate(new Timestamp(System.currentTimeMillis()));

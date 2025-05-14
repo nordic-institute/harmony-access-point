@@ -874,5 +874,28 @@ public class UserMessageDefaultService implements UserMessageService {
         }
     }
 
+    public static void setMDCContext(UserMessage userMessage) {
+        if (isNotBlank(userMessage.getMessageId())) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, userMessage.getMessageId());
+        }
+        if (userMessage.getEntityId() != 0L) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
+        }
+        PartyInfo partyInfo = userMessage.getPartyInfo();
+        if (partyInfo != null) {
+            LOG.putMDC(DomibusLogger.MDC_FROM, partyInfo.getFromParty());
+            LOG.putMDC(DomibusLogger.MDC_TO, partyInfo.getToParty());
+        }
+        if (userMessage.getService() != null) {
+            LOG.putMDC(DomibusLogger.MDC_SERVICE, userMessage.getService().getValue());
+        }
+        if (userMessage.getConversationId() != null) {
+            LOG.putMDC(DomibusLogger.MDC_CONVERSATION_ID, userMessage.getConversationId());
+        }
+        if (userMessage.getMshRole() != null && userMessage.getMshRole().getRole() != null) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
+        }
+        LOG.putMDC(DomibusLogger.MDC_ACTION, userMessage.getActionValue());
+    }
 
 }

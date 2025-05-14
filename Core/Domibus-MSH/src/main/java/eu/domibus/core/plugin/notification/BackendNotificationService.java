@@ -13,6 +13,7 @@ import eu.domibus.api.routing.BackendFilter;
 import eu.domibus.common.*;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.metrics.Counter;
@@ -359,7 +360,7 @@ public class BackendNotificationService {
     @Transactional
     public void notifyOfMessageStatusChange(UserMessageLog messageLog, MessageStatus newStatus, Timestamp changeTimestamp, Boolean asyncNotificationForLeg) {
         UserMessage userMessage = userMessageDao.findByEntityId(messageLog.getEntityId());
-        UserMessage.setMDCContext(userMessage);
+        UserMessageDefaultService.setMDCContext(userMessage);
         notifyOfMessageStatusChange(userMessage, messageLog, newStatus, changeTimestamp, asyncNotificationForLeg);
     }
 
