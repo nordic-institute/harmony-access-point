@@ -50,8 +50,13 @@ public class OCSPUtil {
         this.httpUtil = httpUtil;
     }
 
-    public List<AccessDescription> getAIAExtensionAccessDescriptions(X509Certificate cert) {
-        byte[] authInfoAccessExtensionValue = cert.getExtensionValue(Extension.authorityInfoAccess.getId());
+    /**
+     *
+     * @param certificate
+     * @return the list of <code>AIA AccessDescription</code>s of the <code>certificate</code> or an empty list if there is no AIA extension
+     */
+    public List<AccessDescription> getAIAExtensionAccessDescriptions(X509Certificate certificate) {
+        byte[] authInfoAccessExtensionValue = certificate.getExtensionValue(Extension.authorityInfoAccess.getId());
         if (authInfoAccessExtensionValue == null) {
             LOG.debug("Certificate doesn't have an AIA extension");
             return Collections.emptyList();

@@ -112,7 +112,7 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
      * @return X509Certificate issuer certificate, matching the RDN name present in the <code>certificate</code> issuer principal;
      * or <code>null</code> if this certificate is not found
      */
-    private X509Certificate findIssuerCertificate(X509Certificate certificate, KeyStore store) {
+    protected X509Certificate findIssuerCertificate(X509Certificate certificate, KeyStore store) {
 
         X500Principal issuerRDN = certificate.getIssuerX500Principal();
         String issuerRDNName = issuerRDN.getName();
@@ -149,8 +149,9 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
     @Override
     protected List<String> getExcludedProtocolsList() {
         return Arrays.stream(RevocationCheckUrlType.values())
-                .filter(revocationCheckUrlType -> RevocationCheckUrlType.HTTP != revocationCheckUrlType)
+                .filter(revocationCheckUrlType -> RevocationCheckUrlType.HTTP != revocationCheckUrlType && RevocationCheckUrlType.HTTPS != revocationCheckUrlType)
                 .map(RevocationCheckUrlType::getPrefix)
+                .map(prefix -> prefix.replace("://", ""))
                 .collect(Collectors.toList());
     }
 }
