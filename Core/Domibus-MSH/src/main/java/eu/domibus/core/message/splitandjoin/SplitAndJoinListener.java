@@ -48,7 +48,7 @@ public class SplitAndJoinListener implements MessageListener {
     protected DomibusPropertyProvider domibusPropertyProvider;
 
 
-    @MDCKey(cleanOnStart = true, cleanAllCustom = true) //cleaned
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(final Message message) {
         try {
             String domainCode = null;

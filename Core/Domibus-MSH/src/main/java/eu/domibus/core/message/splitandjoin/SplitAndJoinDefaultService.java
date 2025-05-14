@@ -512,7 +512,6 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         return isGroupExpired(sourceUserMessage, messageGroupEntity.getGroupId());
     }
 
-    //clean MDC
     protected boolean isGroupExpired(final UserMessage userMessage, String groupId) {
         LegConfiguration legConfiguration;
         try {

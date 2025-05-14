@@ -57,7 +57,6 @@ import java.util.*;
 /**
  * This handler is responsible for creation of ebMS3 conformant error messages
  *
- * check MDC clean
  * @author Christian Koch, Stefan Mueller
  */
 @Service

@@ -109,7 +109,6 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
 
     /**
      * This method is called when a message was received at the incoming queue
-     * cleaned
      * @param map The incoming JMS Message
      */
     @MDCKey(value = {MDC_MESSAGE_ID, MDC_MESSAGE_ROLE, MDC_MESSAGE_ENTITY_ID, MDC_FROM, MDC_TO, MDC_SERVICE, MDC_ACTION},  cleanOnStart = true)

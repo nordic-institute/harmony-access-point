@@ -89,7 +89,6 @@ public class RetryDefaultService implements RetryService {
 
     /**
      * Tries to enqueue a message to be retried.
-     * TODO add clean and add MDC key
      * @param messageEntityId The message entity id to be enqueued for retrial
      */
     protected void doEnqueueMessage(long messageEntityId) {
