@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.security.cert.X509Certificate;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -62,20 +63,27 @@ public class CertificateRevocationCheckService {
     }
 
     private List<AbstractCertificateRevocationCheckStrategy> getCertificateRevocationCheckStrategies() {
-        List<String> strategies = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_CERT_REVOCATION_CHECK_STRATEGIES);
+        List<String> propertyValues = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_CERT_REVOCATION_CHECK_STRATEGIES);
+        LinkedHashSet<String> strategies = new LinkedHashSet<>(propertyValues);
+        if (propertyValues.size() != strategies.size()) {
+            throw new DomibusPropertyException("The property listing the certificate revocation strategies shouldn't contain duplicate values. The current value is " + propertyValues);
+        }
+
         if (CollectionUtils.isEmpty(strategies)) {
             LOG.debug("The certificate revocation check is disabled");
             return Collections.emptyList();
         }
         LOG.debug("The certificate revocation strategies to check are set in the following order {}", certificateRevocationCheckStrategies);
         return strategies.stream()
-                .map(strategyName -> {
-                    AbstractCertificateRevocationCheckStrategy certificateRevocationChecker = certificateRevocationCheckStrategies.get(strategyName);
-                    if (certificateRevocationChecker == null) {
-                        throw new DomibusPropertyException(String.format("Invalid strategy name [%s] for checking certificate revocation. Possible strategies are %s", strategyName, certificateRevocationCheckStrategies.keySet()));
-                    }
-                    return certificateRevocationChecker;
-                })
+                .map(this::getCertificateRevocationCheckStrategyByName)
                 .collect(Collectors.toList());
+    }
+
+    private AbstractCertificateRevocationCheckStrategy getCertificateRevocationCheckStrategyByName(String strategyName) {
+        AbstractCertificateRevocationCheckStrategy certificateRevocationChecker = certificateRevocationCheckStrategies.get(strategyName);
+        if (certificateRevocationChecker == null) {
+            throw new DomibusPropertyException(String.format("Invalid strategy name [%s] for checking certificate revocation. Possible strategies are %s", strategyName, certificateRevocationCheckStrategies.keySet()));
+        }
+        return certificateRevocationChecker;
     }
 }
