@@ -174,7 +174,7 @@ public class PayloadProfileValidator {
         }
     }
 
-    private static boolean equalsIgnoreCaseAndRegex(String valueWithRegex, String value) {
+    private static boolean match(String valueWithRegex, String value) {
         return StringUtils.equalsIgnoreCase(valueWithRegex, value) || Pattern.matches(StringUtils.removeStart(StringUtils.removeEnd(valueWithRegex, ")"), REGEX_MARKER), value);
     }
 
