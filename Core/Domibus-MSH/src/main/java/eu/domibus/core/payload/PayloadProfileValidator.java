@@ -142,7 +142,7 @@ public class PayloadProfileValidator {
         if (profiled == null && payloadWithRegex.isPresent()) {
             Payload payload = payloadWithRegex.get();
             String payloadCid = (payload.getCid() == null) ? "" : payload.getCid().replaceAll("\\s+", ""); // Remove all spaces
-            if (equalsIgnoreCaseAndRegex(payloadCid, cid)) {
+            if (match(payloadCid, cid)) {
                 profiled = payload;
             }
         }
@@ -162,7 +162,7 @@ public class PayloadProfileValidator {
     private static void validatePayloadProfiling(PartInfo partInfo, Payload profiled, UserMessage userMessage) throws EbMS3Exception {
         String partInfoMime = getMime(partInfo);
         boolean mimeMismatch = profiled.getMimeType() != null &&
-                !equalsIgnoreCaseAndRegex(profiled.getMimeType(),  (partInfoMime == null) ? "" : partInfoMime);
+                !match(profiled.getMimeType(),  (partInfoMime == null) ? "" : partInfoMime);
         boolean inBodyMismatch = partInfo.isInBody() != profiled.isInBody();
 
         if (mimeMismatch || inBodyMismatch) {
