@@ -100,8 +100,8 @@ public class OCSPUtil {
      * @throws IOException
      * @throws OperatorCreationException
      */
-    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = OCSP_BY_CERT, key = "#certificateToCheck.serialNumber + #ocspUrl + #issuerCertificate.subjectX500Principal.name")
-    public boolean isCertificateRevoked(X509Certificate certificateToCheck, X509Certificate issuerCertificate, String ocspUrl)
+    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = OCSP_BY_CERT, key = "#certificateToCheck.serialNumber + #ocspUrl + #issuerCertificate.subjectX500Principal.name", condition = "#useCache")
+    public boolean isCertificateRevoked(X509Certificate certificateToCheck, X509Certificate issuerCertificate, String ocspUrl, boolean useCache)
             throws OCSPException, CertificateEncodingException, IOException, OperatorCreationException, NoSuchAlgorithmException, KeyManagementException {
 
         if (issuerCertificate == null) {

@@ -62,7 +62,7 @@ public class OCSPRevocationCheckStrategyTest {
 
     @BeforeEach
     public void initTest() {
-        ocspCheckStrategy = new OCSPRevocationCheckStrategy(ocspUtil, genericCertificateManager);
+        ocspCheckStrategy = new OCSPRevocationCheckStrategy(ocspUtil, genericCertificateManager, );
     }
 
     @Test
@@ -114,7 +114,7 @@ public class OCSPRevocationCheckStrategyTest {
         doReturn(asn1Encodable).when(generalName).getName();
         doReturn("http://some/ca/domain").when(asn1Encodable).toString();
         doReturn(keyStoreWithIssuerCertificate).when(genericCertificateManager).getTLSGenericTruststore();
-        doReturn(false).when(ocspUtil).isCertificateRevoked(any(), any(), any());
+        doReturn(false).when(ocspUtil).isCertificateRevoked(any(), any(), any(), any());
 
         boolean isRevoked = ocspCheckStrategy.isCertificateRevoked(certificateNotRevoked);
 
@@ -131,7 +131,7 @@ public class OCSPRevocationCheckStrategyTest {
         doReturn(asn1Encodable).when(generalName).getName();
         doReturn("http://some/ca/domain").when(asn1Encodable).toString();
         doReturn(keyStoreWithIssuerCertificate).when(genericCertificateManager).getTLSGenericTruststore();
-        doReturn(true).when(ocspUtil).isCertificateRevoked(any(), any(), any());
+        doReturn(true).when(ocspUtil).isCertificateRevoked(any(), any(), any(), any());
 
         boolean isRevoked = ocspCheckStrategy.isCertificateRevoked(certificateNotRevoked);
 

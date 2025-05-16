@@ -1,6 +1,7 @@
 package eu.domibus.core.certificate.revocation.ocsp;
 
 import eu.domibus.api.crypto.TLSGenericCertificateManager;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
 import eu.domibus.core.certificate.revocation.DomibusCertificateRevocationCheckException;
 import eu.domibus.core.certificate.revocation.RevocationCheckUrlType;
@@ -50,10 +51,12 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
 
     private final OCSPUtil ocspUtil;
     private final TLSGenericCertificateManager genericCertificateManager;
+    private final DomibusPropertyProvider propertyProvider;
 
-    public OCSPRevocationCheckStrategy(OCSPUtil ocspUtil, @Lazy TLSGenericCertificateManager genericCertificateManager) {
+    public OCSPRevocationCheckStrategy(OCSPUtil ocspUtil, @Lazy TLSGenericCertificateManager genericCertificateManager, DomibusPropertyProvider propertyProvider) {
         this.ocspUtil = ocspUtil;
         this.genericCertificateManager = genericCertificateManager;
+        this.propertyProvider = propertyProvider;
     }
 
     @Override
@@ -98,8 +101,9 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
     }
 
     private boolean isCertificateRevoked(X509Certificate cert, String accessPointUrl, X509Certificate issuerCertificate) {
+        Boolean useCache = propertyProvider.getBooleanProperty("domibus.certificate.ocspByCert.cache.enabled");
         try {
-            return ocspUtil.isCertificateRevoked(cert, issuerCertificate, accessPointUrl);
+            return ocspUtil.isCertificateRevoked(cert, issuerCertificate, accessPointUrl, useCache);
         } catch (OCSPException | CertificateEncodingException | IOException | OperatorCreationException |
                  NoSuchAlgorithmException | KeyManagementException e) {
             throw new DomibusCertificateRevocationCheckException(e);
