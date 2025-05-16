@@ -160,9 +160,8 @@ public class PayloadProfileValidator {
     }
 
     private static void validatePayloadProfiling(PartInfo partInfo, Payload profiled, UserMessage userMessage) throws EbMS3Exception {
-        String partInfoMime = getMime(partInfo);
         boolean mimeMismatch = profiled.getMimeType() != null &&
-                !match(profiled.getMimeType(),  (partInfoMime == null) ? "" : partInfoMime);
+                !match(profiled.getMimeType(), StringUtils.trimToEmpty(getMime(partInfo)));
         boolean inBodyMismatch = partInfo.isInBody() != profiled.isInBody();
 
         if (mimeMismatch || inBodyMismatch) {
