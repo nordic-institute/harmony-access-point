@@ -1,7 +1,6 @@
 package eu.domibus.core.certificate.revocation.ocsp;
 
 import eu.domibus.api.crypto.TLSGenericCertificateManager;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.test.common.PKIUtil;
 import org.bouncycastle.asn1.ASN1Encodable;
 import org.bouncycastle.asn1.x509.AccessDescription;
@@ -12,7 +11,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.wildfly.common.Assert;
@@ -21,7 +19,6 @@ import java.io.IOException;
 import java.security.*;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.CertificateException;
-import java.security.cert.X509CRL;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.Collections;
