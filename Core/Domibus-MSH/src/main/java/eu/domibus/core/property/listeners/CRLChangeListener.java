@@ -1,7 +1,7 @@
 package eu.domibus.core.property.listeners;
 
 import eu.domibus.api.property.DomibusPropertyChangeListener;
-import eu.domibus.core.certificate.crl.CRLService;
+import eu.domibus.core.certificate.revocation.crl.CRLRevocationCheckStrategy;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
@@ -20,10 +20,10 @@ public class CRLChangeListener implements DomibusPropertyChangeListener {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CRLChangeListener.class);
 
-    private CRLService crlService;
+    private CRLRevocationCheckStrategy crlRevocationCheckStrategy;
 
-    public CRLChangeListener(CRLService crlService) {
-        this.crlService = crlService;
+    public CRLChangeListener(CRLRevocationCheckStrategy crlRevocationCheckStrategy) {
+        this.crlRevocationCheckStrategy = crlRevocationCheckStrategy;
     }
 
     @Override
@@ -34,6 +34,6 @@ public class CRLChangeListener implements DomibusPropertyChangeListener {
     @Override
     public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
         LOG.trace("Clearing cache and supported CrlProtocols.");
-        crlService.resetCacheCrlProtocols();
+        crlRevocationCheckStrategy.resetAndClearCache();
     }
 }

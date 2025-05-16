@@ -9,7 +9,6 @@ import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.KeystorePersistenceService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.X509CertificateService;
 import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.api.util.xml.UnmarshallerResult;
@@ -23,7 +22,8 @@ import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.certificate.CertificateDaoImpl;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.certificate.CertificateServiceImpl;
-import eu.domibus.core.certificate.crl.CRLServiceImpl;
+import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
+import eu.domibus.core.certificate.revocation.CertificateRevocationCheckService;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
@@ -168,8 +168,8 @@ public class DynamicDiscoveryPModeProviderTest {
 
     private CertificateServiceImpl initCertificateService() {
         return new CertificateServiceImpl(
-                Mockito.spy(CRLServiceImpl.class),
-                Mockito.mock(DomibusPropertyProviderImpl.class),
+                Mockito.mock(CertificateRevocationCheckService.class, withSettings().useConstructor(new HashMap<String, AbstractCertificateRevocationCheckStrategy>(), domibusPropertyProvider)),
+                domibusPropertyProvider,
                 Mockito.spy(CertificateDaoImpl.class),
                 Mockito.spy(EventService.class),
                 Mockito.spy(CertificateHelper.class),

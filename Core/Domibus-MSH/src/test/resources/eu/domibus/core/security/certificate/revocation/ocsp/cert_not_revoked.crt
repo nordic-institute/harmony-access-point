@@ -1,0 +1,78 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number: 2 (0x2)
+    Signature Algorithm: sha256WithRSAEncryption
+        Issuer: CN=OCSP Test CA
+        Validity
+            Not Before: May  6 14:53:49 2025 GMT
+            Not After : May  6 14:53:49 2026 GMT
+        Subject: CN=OCSP Test CA
+        Subject Public Key Info:
+            Public Key Algorithm: rsaEncryption
+                Public-Key: (2048 bit)
+                Modulus:
+                    00:c9:de:c2:15:f3:eb:68:78:77:01:7e:8b:fb:8f:
+                    e3:b2:9b:f5:ef:47:de:c0:b7:74:65:94:4d:1a:ca:
+                    ce:72:90:f6:7b:98:97:5e:ea:93:38:0f:98:37:fc:
+                    f7:4c:55:51:cc:2c:a8:66:02:0e:10:55:30:26:81:
+                    05:1e:58:1d:28:4d:e0:91:21:18:4e:fa:e1:7b:13:
+                    fc:a5:b8:95:c9:7d:c7:35:e0:dd:50:cb:74:b8:61:
+                    e4:d3:95:da:73:15:f2:57:fe:5f:1c:44:5b:9b:eb:
+                    78:f8:42:4a:0b:9d:00:2d:de:f2:2d:26:a9:c4:42:
+                    60:6c:3d:b6:30:88:48:36:87:92:44:9f:f1:f4:53:
+                    4f:71:b7:bf:91:d9:c8:de:52:96:6c:5e:c2:1b:67:
+                    d2:01:a9:79:0d:81:31:21:ce:75:1a:f1:ed:7c:27:
+                    f0:67:41:ff:73:51:2a:f0:e7:85:d3:d5:71:93:e3:
+                    d2:e6:e2:5c:13:2d:3f:74:30:f8:97:d6:40:0d:dd:
+                    4b:a2:d5:db:2e:10:f0:61:db:e1:51:b5:8f:81:26:
+                    8c:fe:7a:20:00:44:e1:af:d4:dc:bb:54:92:a7:a6:
+                    90:2f:1f:74:79:7f:47:bb:bb:b4:c0:98:17:1c:dd:
+                    02:04:1b:31:35:e1:70:d2:bf:8a:94:7d:0d:9e:fb:
+                    0f:d9
+                Exponent: 65537 (0x10001)
+        X509v3 extensions:
+            X509v3 Basic Constraints: 
+                CA:FALSE
+            X509v3 Key Usage: 
+                Digital Signature, Non Repudiation, Key Encipherment
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+            Authority Information Access: 
+                OCSP - URI:http://localhost:9080
+
+    Signature Algorithm: sha256WithRSAEncryption
+         23:d9:0f:b7:fe:95:88:de:8c:f3:f5:b5:a3:e8:7f:7d:4d:b5:
+         6a:ff:61:4b:f6:9e:8a:e9:d6:68:60:e4:10:57:ca:fe:49:8a:
+         87:55:1f:2d:66:11:a4:8d:f1:3d:c3:ca:cd:e0:c9:0a:f9:d3:
+         40:7c:bf:b3:c0:50:c6:12:93:87:1e:90:19:4d:00:99:68:f2:
+         39:a8:99:0f:ed:3c:9a:27:ca:32:64:7c:92:d7:81:5d:e6:d3:
+         18:c3:00:cc:0b:15:f1:02:75:96:2f:3f:7a:ca:ad:a2:33:a7:
+         14:ff:7a:4c:5e:66:f0:e1:b4:ab:f0:ce:8c:bc:95:9c:bf:3e:
+         ef:1d:0f:b3:fc:47:fe:8d:dc:f2:fd:5e:d2:d6:44:8f:2c:e1:
+         ec:16:a8:85:db:50:4f:b4:07:7f:c1:e4:01:a1:f2:10:c7:cf:
+         9d:b1:11:12:2d:de:7e:0b:b7:96:aa:49:51:fd:35:1e:98:8a:
+         fe:bf:61:26:f8:cf:9f:e9:cb:55:a5:86:52:7b:0f:3a:f1:c7:
+         18:4c:f5:26:74:72:d4:71:a2:b0:db:a3:c4:ae:36:bf:54:07:
+         9f:30:8f:05:a6:ca:ad:c3:d5:3d:72:c6:59:70:b2:0c:46:3a:
+         0f:ee:4a:8d:46:af:1f:e0:c5:25:8e:64:22:10:7c:88:b3:30:
+         72:25:a2:e0
+-----BEGIN CERTIFICATE-----
+MIIDFTCCAf2gAwIBAgIBAjANBgkqhkiG9w0BAQsFADAXMRUwEwYDVQQDDAxPQ1NQ
+IFRlc3QgQ0EwHhcNMjUwNTA2MTQ1MzQ5WhcNMjYwNTA2MTQ1MzQ5WjAXMRUwEwYD
+VQQDDAxPQ1NQIFRlc3QgQ0EwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIB
+AQDJ3sIV8+toeHcBfov7j+Oym/XvR97At3RllE0ays5ykPZ7mJde6pM4D5g3/PdM
+VVHMLKhmAg4QVTAmgQUeWB0oTeCRIRhO+uF7E/yluJXJfcc14N1Qy3S4YeTTldpz
+FfJX/l8cRFub63j4QkoLnQAt3vItJqnEQmBsPbYwiEg2h5JEn/H0U09xt7+R2cje
+UpZsXsIbZ9IBqXkNgTEhznUa8e18J/BnQf9zUSrw54XT1XGT49Lm4lwTLT90MPiX
+1kAN3Uui1dsuEPBh2+FRtY+BJoz+eiAAROGv1Ny7VJKnppAvH3R5f0e7u7TAmBcc
+3QIEGzE14XDSv4qUfQ2e+w/ZAgMBAAGjbDBqMAkGA1UdEwQCMAAwCwYDVR0PBAQD
+AgXgMB0GA1UdJQQWMBQGCCsGAQUFBwMBBggrBgEFBQcDAjAxBggrBgEFBQcBAQQl
+MCMwIQYIKwYBBQUHMAGGFWh0dHA6Ly9sb2NhbGhvc3Q6OTA4MDANBgkqhkiG9w0B
+AQsFAAOCAQEAI9kPt/6ViN6M8/W1o+h/fU21av9hS/aeiunWaGDkEFfK/kmKh1Uf
+LWYRpI3xPcPKzeDJCvnTQHy/s8BQxhKThx6QGU0AmWjyOaiZD+08mifKMmR8kteB
+XebTGMMAzAsV8QJ1li8/esqtojOnFP96TF5m8OG0q/DOjLyVnL8+7x0Ps/xH/o3c
+8v1e0tZEjyzh7BaohdtQT7QHf8HkAaHyEMfPnbEREi3efgu3lqpJUf01HpiK/r9h
+JvjPn+nLVaWGUnsPOvHHGEz1JnRy1HGisNujxK42v1QHnzCPBabKrcPVPXLGWXCy
+DEY6D+5KjUavH+DFJY5kIhB8iLMwciWi4A==
+-----END CERTIFICATE-----
