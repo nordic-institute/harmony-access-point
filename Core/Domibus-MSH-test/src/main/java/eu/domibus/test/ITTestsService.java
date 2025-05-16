@@ -24,6 +24,7 @@ import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageDefaultServiceHelper;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.*;
+import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
@@ -38,11 +39,8 @@ import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.notification.AsyncNotificationConfiguration;
 import eu.domibus.test.common.*;
 import org.apache.activemq.command.ActiveMQTextMessage;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.cxf.binding.soap.SoapMessage;
-import org.apache.cxf.message.ExchangeImpl;
-import org.apache.cxf.message.MessageImpl;
-import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,10 +58,10 @@ import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.TreeSet;
 
 import static org.infinispan.commons.jdkspecific.CallerId.getCallerClass;
 
@@ -88,6 +86,9 @@ public class ITTestsService {
 
     @Autowired
     protected UserMessageDefaultServiceHelper userMessageDefaultServiceHelper;
+
+    @Autowired
+    protected UserMessageRawEnvelopeDao userMessageRawEnvelopeDao;
 
     @Autowired
     PluginUserServiceImpl pluginUserService;
@@ -180,13 +181,37 @@ public class ITTestsService {
     }
 
     @Transactional
-    public UserMessageLog submitMessage(String messageId, String mpc) throws MessagingProcessingException {
+    public UserMessageLog submitMessage(String messageId, String mpc, boolean saveRawMessage) throws MessagingProcessingException {
 
         Submission submission = submissionUtil.createSubmission(messageId);
         submission.setMpc(mpc);
         final String dbMessageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
-        return userMessageLogDao.findByMessageId(dbMessageId, MSHRole.SENDING);
+        UserMessageLog byMessageId = userMessageLogDao.findByMessageId(dbMessageId, MSHRole.SENDING);
+        if (saveRawMessage) {
+            //Some scenario get the rawEnvelope saved in an interceptor. We do it manually here.
+            userMessageRawEnvelopeDao.create(getUserMessageRaw("soapEnvelope-raw.xml", byMessageId));
+        }
+        return byMessageId;
+    }
+
+    private UserMessageRaw getUserMessageRaw(String dataset, UserMessageLog userMessageLog) {
+
+        String datasetPath = StringUtils.contains(dataset, "/") ? dataset : "dataset/as4/" + dataset;
+        String datasetString = null;
+        try {
+            datasetString = IOUtils.toString(getClass().getClassLoader().getResourceAsStream(datasetPath), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        if (StringUtils.isNotBlank(datasetString)) {
+            datasetString = StringUtils.replace(datasetString, "MESSAGE_ID", userMessageLog.getUserMessage().getMessageId());
+        }
+
+        UserMessageRaw entity = new UserMessageRaw();
+        entity.setUserMessage(userMessageLog.getUserMessage());
+        entity.setRawXML(datasetString);
+        return entity;
     }
 
     @Transactional
@@ -248,15 +273,8 @@ public class ITTestsService {
     @Transactional
     public SOAPMessage receiveMessage(String filename, String messageId, boolean compression, List<SoapAttachmentTest> attachments) throws SOAPException, IOException, ParserConfigurationException, SAXException {
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId, attachments, compression);
-        SoapMessage cxfMessage = new SoapMessage(new MessageImpl());
-        cxfMessage.setContent(SOAPMessage.class, soapMessage);
-        cxfMessage.setInterceptorChain(new PhaseInterceptorChain(new TreeSet<>()));
-        cxfMessage.setExchange(new ExchangeImpl());
-        PhaseInterceptorChain.setCurrentMessage(null, cxfMessage);
-
         soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
-        mshWebserviceTest.invoke(soapMessage);
-        return soapMessage;
+        return mshWebserviceTest.invoke(soapMessage);
     }
 
     @Transactional
@@ -333,9 +351,7 @@ public class ITTestsService {
         ReflectionTestUtils.setField(userMessageDefaultService, JMS_MANAGER, jmsManager);
     }
 
-    public Object prepareMocksForSendingMessage(String returnedAs4MessageFile,
-                                                String userMessageId,
-                                                ReliabilityChecker.CheckResult returnedCheckResult) throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
+    public Object prepareMocksForSendingMessage(String returnedAs4MessageFile, String userMessageId, ReliabilityChecker.CheckResult returnedCheckResult) throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
         LOG.info("Set Jms manager from [{}] ", getCallerClass(1));
         Object savedJmsManagerField = modifyJmsManagerToSubmitUserMessage();
 
