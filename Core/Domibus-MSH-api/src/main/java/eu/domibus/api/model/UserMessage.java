@@ -1,7 +1,5 @@
 package eu.domibus.api.model;
 
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -73,8 +71,6 @@ import java.util.Set;
 @Entity
 @Table(name = UserMessage.TB_USER_MESSAGE)
 public class UserMessage extends AbstractBaseEntity {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessage.class);
 
     public static final String TB_USER_MESSAGE = "TB_USER_MESSAGE";
 

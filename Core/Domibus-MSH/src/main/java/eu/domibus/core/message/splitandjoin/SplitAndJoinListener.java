@@ -26,7 +26,6 @@ import java.io.File;
 /**
  * @author Cosmin Baciu
  * @since 4.1
- * done
  */
 @Service
 public class SplitAndJoinListener implements MessageListener {
