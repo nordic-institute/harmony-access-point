@@ -303,6 +303,7 @@
         <cve>CVE-2024-6762</cve>
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
+        <vulnerabilityName>CVE-2025-1948</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -1071,6 +1072,8 @@
         <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-context@.*$</packageUrl>
         <!-- Domibus does not use disallowedFields in DataBinder -->
         <cve>CVE-2024-38820</cve>
+        <!-- Domibus does not use disallowedFields-->
+        <vulnerabilityName>CVE-2025-22233</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -1122,6 +1125,9 @@
         <packageUrl regex="true">^pkg:maven/org\.apache\.tomcat\.embed/tomcat\-embed\-core@.*$</packageUrl>
         <!--Used in testing environment-->
         <cve>CVE-2025-24813</cve>
+        <cve>CVE-2025-31651</cve>
+        <cve>CVE-2025-31650</cve>
+        <cve>CVE-2024-52316</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
