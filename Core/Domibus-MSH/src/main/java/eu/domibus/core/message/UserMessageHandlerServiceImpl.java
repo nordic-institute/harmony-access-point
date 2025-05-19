@@ -428,7 +428,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
 
         final UserMessageRaw userMessageRaw;
         try {
-            userMessageRaw = nonRepudiationService.createUserMessageRaw(request);
+            userMessageRaw = nonRepudiationService.createReceivedUserMessageRaw(request);
         } catch (TransformerException e) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)

@@ -1,6 +1,7 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.model.*;
+import eu.domibus.api.multitenancy.RestoreMDCContextRunnable;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class UserMessagePersistenceService {
@@ -72,14 +74,14 @@ public class UserMessagePersistenceService {
             saveSignalMessage(signalMessageResult, userMessage);
         }
 
-        notifyBackend.run();
-
-        if (!StringUtils.equals(LOG.getMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID), String.valueOf(userMessage.getEntityId()))) {
-            // The code executed when notifying the backend might alter the MDC (eg by submitting a new message)
-            // We fix it back if it happens, but we log a warning, because this is not normal.
-            LOG.warn("Unexpected MDC_MESSAGE_ENTITY_ID value [{}] found in MDC after the backend was notified of an incoming user message. Expected [{}]", LOG.getMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID), userMessage.getEntityId());
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
-        }
+        // The code executed when notifying the backend might alter the MDC (eg by submitting a new message)
+        // If we use the modified MDC afterwards, it can lead to issues:
+        // - The message entity ID is extracted from the MDC in MSHWebservice::setUserMessageEntityIdOnContext
+        // and stored in the CXF message exchange context, and then used to save the raw xml envelope.
+        // - Log entries may become inconsistent due to the altered MDC.
+        // To prevent these issues, we restore the original MDC context after the backend notification,
+        // ensuring that subsequent operations use the correct, unaltered MDC.
+        new RestoreMDCContextRunnable(notifyBackend).run();
 
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_PERSISTED);
     }

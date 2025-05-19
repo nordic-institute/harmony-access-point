@@ -100,6 +100,9 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_CACHE_LOCATION = "domibus.cache.location";
     String DOMIBUS_CRL_BY_URL_CACHE_ENABLED = "domibus.certificate.crlByUrl.cache.enabled";
     String DOMIBUS_CRL_BY_CERT_CACHE_ENABLED = "domibus.certificate.crlByCert.cache.enabled";
+    String DOMIBUS_OCSP_BY_CERT_CACHE_ENABLED = "domibus.certificate.ocspByCert.cache.enabled";
+    String DOMIBUS_CERT_REVOCATION_CHECK_STRATEGIES = "domibus.certificate.revocation.check.strategies";
+    String DOMIBUS_CERT_REVOCATION_CHECK_ON_ERROR = "domibus.certificate.revocation.check.onError";
     String DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS = "domibus.certificate.crl.excludedProtocols";
     String DOMIBUS_CERTIFICATE_CRL_HTTP_TIMEOUT = "domibus.certificate.crl.http.timeout";
     String DOMIBUS_PROPERTIES_PASSWORD_POLICY_PATTERN = "domibus.properties.passwordPolicy.pattern";//NOSONAR
@@ -350,6 +353,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_PULL_FORCE_BY_MPC = "domibus.pull.force_by_mpc";
     String DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR = "domibus.pull.mpc_initiator_separator";
     String DOMIBUS_PULL_RECEIPT_TIMEOUT = "domibus.pull.receipt.timeout";
+    String DOMIBUS_PULL_RECEIPT_RELIABILITY_RETRY = "domibus.pull.receipt.reliability.retry";
     String DOMIBUS_PULL_RECEIPT_QUEUE_CONCURRENCY = "domibus.pull.receipt.queue.concurrency";
     String DOMIBUS_PULL_QUEUE_CONCURENCY = "domibus.pull.queue.concurency";
 
@@ -530,6 +534,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_ALERT_EARCHIVING_EXPORT_FAILED_MAIL_SUBJECT = DOMIBUS_ALERT_EARCHIVING_EXPORT_FAILED_PREFIX + ".mail.subject";
     String DOMIBUS_EARCHIVING_NOTIFICATION_DETAILS_ENABLED = "domibus.earchive.notification.details.enabled";
     String DOMIBUS_QUARTZ_TRIGGER_BLOCKED_DURATION = "domibus.quartz.trigger.blocked.duration";
+    String DOMIBUS_QUARTZ_JOB_STORE_MISFIRED_THRESHOLD = "domibus.quartz.jobStore.misfireThreshold";
+    String DOMIBUS_QUARTZ_JOB_STORE_ACQUIRE_TRIGGER_WITHIN_LOCK = "domibus.quartz.jobStore.acquireTriggersWithinLock";
     String DOMIBUS_MESSAGE_RESEND_CRON = "domibus.message.resend.cron";
 
     //Start distributed cache properties

@@ -1,4 +1,4 @@
-package eu.domibus.core.certificate.crl;
+package eu.domibus.core.certificate.revocation;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -9,16 +9,16 @@ import org.apache.commons.lang3.StringUtils;
  * @version 1.0
  * @since 03/01/2018
  */
-public enum CRLUrlType {
+public enum RevocationCheckUrlType {
     HTTP("http://"),
     HTTPS("https://"),
     FTP("ftp://"),
-    FILE("file:/"),
+    FILE("file://"),
     LDAP("ldap://");
 
     final String prefix;
 
-    CRLUrlType(final String prefix) {
+    RevocationCheckUrlType(final String prefix) {
         this.prefix = prefix;
     }
 
@@ -46,7 +46,7 @@ public enum CRLUrlType {
         if (StringUtils.isBlank(crlURL)) {
             return false;
         }
-        for (CRLUrlType c : CRLUrlType.values()) {
+        for (RevocationCheckUrlType c : RevocationCheckUrlType.values()) {
             if (crlURL.toLowerCase().startsWith(c.getPrefix())) {
                 return true;
             }
