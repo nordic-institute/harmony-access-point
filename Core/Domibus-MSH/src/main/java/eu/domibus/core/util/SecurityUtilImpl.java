@@ -60,20 +60,4 @@ public class SecurityUtilImpl {
             throw new DomibusCertificateException("Invalid keystore", e);
         }
     }
-
-    public String encryptValue(String publicKeyPem, String value) throws IOException, NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException {
-        PEMParser pemParser = new PEMParser(new StringReader(publicKeyPem));
-        JcaPEMKeyConverter converter = new JcaPEMKeyConverter().setProvider("BC");
-        PublicKey publicKey = converter.getPublicKey((SubjectPublicKeyInfo) pemParser.readObject());
-
-        // Initialize the Cipher with the public key for encryption
-        Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
-        cipher.init(Cipher.ENCRYPT_MODE, publicKey);
-
-        // Encrypt the value
-        byte[] encryptedBytes = cipher.doFinal(value.getBytes(StandardCharsets.UTF_8));
-
-        // Convert the encrypted bytes to Base64 to get a string
-        return Base64.getEncoder().encodeToString(encryptedBytes);
-    }
 }
