@@ -17,7 +17,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.wildfly.common.Assert;
 
 import java.io.IOException;
-import java.security.*;
+import java.security.KeyManagementException;
+import java.security.KeyStore;
+import java.security.KeyStoreException;
+import java.security.NoSuchAlgorithmException;
+import java.security.Security;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
@@ -26,8 +30,10 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
@@ -118,7 +124,7 @@ public class OCSPRevocationCheckStrategyTest {
         doReturn(asn1Encodable).when(generalName).getName();
         doReturn("http://some/ca/domain").when(asn1Encodable).toString();
         doReturn(keyStoreWithIssuerCertificate).when(genericCertificateManager).getTLSGenericTruststore();
-        doReturn(false).when(ocspUtil).isCertificateRevoked(any(), any(), any(), any());
+        doReturn(false).when(ocspUtil).isCertificateRevoked(any(X509Certificate.class), any(X509Certificate.class), anyString(), anyBoolean());
 
         boolean isRevoked = ocspCheckStrategy.isCertificateRevoked(certificateNotRevoked);
 
@@ -135,7 +141,7 @@ public class OCSPRevocationCheckStrategyTest {
         doReturn(asn1Encodable).when(generalName).getName();
         doReturn("http://some/ca/domain").when(asn1Encodable).toString();
         doReturn(keyStoreWithIssuerCertificate).when(genericCertificateManager).getTLSGenericTruststore();
-        doReturn(true).when(ocspUtil).isCertificateRevoked(any(), any(), any(), any());
+        doReturn(true).when(ocspUtil).isCertificateRevoked(any(X509Certificate.class), any(X509Certificate.class), anyString(), anyBoolean());
 
         boolean isRevoked = ocspCheckStrategy.isCertificateRevoked(certificateNotRevoked);
 

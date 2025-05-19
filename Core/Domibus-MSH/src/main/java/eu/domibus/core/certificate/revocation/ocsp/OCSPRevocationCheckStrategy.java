@@ -30,6 +30,8 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_OCSP_BY_CERT_CACHE_ENABLED;
+
 /**
  * The OCSP (Online Certificate Status Protocol) is an Internet protocol used for obtaining the revocation status of an X.509 digital certificate,
  * it is an alternative to CRL. The revocation status of a certificate is obtained by querying the CA's OCSP responder server,
@@ -101,7 +103,7 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
     }
 
     private boolean isCertificateRevoked(X509Certificate cert, String accessPointUrl, X509Certificate issuerCertificate) {
-        Boolean useCache = propertyProvider.getBooleanProperty("domibus.certificate.ocspByCert.cache.enabled");
+        Boolean useCache = propertyProvider.getBooleanProperty(DOMIBUS_OCSP_BY_CERT_CACHE_ENABLED);
         try {
             return ocspUtil.isCertificateRevoked(cert, issuerCertificate, accessPointUrl, useCache);
         } catch (OCSPException | CertificateEncodingException | IOException | OperatorCreationException |
