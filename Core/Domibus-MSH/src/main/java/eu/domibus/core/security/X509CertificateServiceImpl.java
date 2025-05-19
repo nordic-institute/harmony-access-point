@@ -2,8 +2,8 @@ package eu.domibus.core.security;
 
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.api.security.X509CertificateService;
-import eu.domibus.core.certificate.crl.CRLService;
-import eu.domibus.core.certificate.crl.DomibusCRLException;
+import eu.domibus.core.certificate.revocation.CertificateRevocationCheckService;
+import eu.domibus.core.certificate.revocation.DomibusCertificateRevocationCheckException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -25,10 +25,10 @@ public class X509CertificateServiceImpl implements X509CertificateService {
 
     private static final Locale LOCALE = Locale.US;
 
-    final CRLService crlService;
+    final CertificateRevocationCheckService certificateRevocationCheckService;
 
-    public X509CertificateServiceImpl(CRLService crlService) {
-        this.crlService = crlService;
+    public X509CertificateServiceImpl(CertificateRevocationCheckService certificateRevocationCheckService) {
+        this.certificateRevocationCheckService = certificateRevocationCheckService;
     }
 
     @Override
@@ -48,11 +48,11 @@ public class X509CertificateServiceImpl implements X509CertificateService {
                     throw new AuthenticationException("Certificate [" + subjectDN + "]  is not yet valid", exc);
                 }
                 try {
-                    if (crlService.isCertificateRevoked(cert)) {
+                    if (!certificateRevocationCheckService.isCertificateValid(cert)) {
                         LOG.securityInfo(DomibusMessageCode.SEC_CERTIFICATE_REVOKED, subjectDN);
                         throw new AuthenticationException("The certificate [" + subjectDN + "] is revoked.");
                     }
-                } catch (DomibusCRLException ex) {
+                } catch (DomibusCertificateRevocationCheckException ex) {
                     throw new AuthenticationException("Cannot verify CRL for certificate [" + subjectDN + "] :", ex);
                 }
             }

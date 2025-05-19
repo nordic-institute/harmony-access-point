@@ -142,7 +142,7 @@ public class PayloadProfileValidator {
         if (profiled == null && payloadWithRegex.isPresent()) {
             Payload payload = payloadWithRegex.get();
             String payloadCid = (payload.getCid() == null) ? "" : payload.getCid().replaceAll("\\s+", ""); // Remove all spaces
-            if (equalsIgnoreCaseAndRegex(payloadCid, cid)) {
+            if (match(payloadCid, cid)) {
                 profiled = payload;
             }
         }
@@ -154,19 +154,26 @@ public class PayloadProfileValidator {
                     .refToMessageId(userMessage.getMessageId())
                     .build();
         }
-        String mime = getMime(partInfo);
-        if (profiled.getMimeType() != null && (!equalsIgnoreCaseAndRegex(profiled.getMimeType(), mime)) ||
-                (partInfo.isInBody() != profiled.isInBody())) {
+
+        validatePayloadProfiling(partInfo, profiled, userMessage);
+        return profiled;
+    }
+
+    private static void validatePayloadProfiling(PartInfo partInfo, Payload profiled, UserMessage userMessage) throws EbMS3Exception {
+        boolean mimeMismatch = profiled.getMimeType() != null &&
+                !match(profiled.getMimeType(), StringUtils.trimToEmpty(getMime(partInfo)));
+        boolean inBodyMismatch = partInfo.isInBody() != profiled.isInBody();
+
+        if (mimeMismatch || inBodyMismatch) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("Payload profiling error: expected: " + profiled + ", got " + partInfo)
                     .refToMessageId(userMessage.getMessageId())
                     .build();
         }
-        return profiled;
     }
 
-    private static boolean equalsIgnoreCaseAndRegex(String valueWithRegex, String value) {
+    private static boolean match(String valueWithRegex, String value) {
         return StringUtils.equalsIgnoreCase(valueWithRegex, value) || Pattern.matches(StringUtils.removeStart(StringUtils.removeEnd(valueWithRegex, ")"), REGEX_MARKER), value);
     }
 

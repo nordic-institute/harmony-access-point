@@ -1,6 +1,7 @@
-package eu.domibus.core.certificate.crl;
+package eu.domibus.core.certificate.revocation.crl;
 
 import eu.domibus.api.util.HttpUtil;
+import eu.domibus.core.certificate.revocation.DomibusCertificateRevocationCheckException;
 import eu.domibus.test.common.PKIUtil;
 import mockit.Expectations;
 import mockit.Injectable;
@@ -54,7 +55,7 @@ public class CRLUtilTest {
             result = null;
         }};
 
-        Assertions.assertThrows(DomibusCRLException.class, () -> crlUtil.downloadCRL(crlUrlString, false));
+        Assertions.assertThrows(DomibusCertificateRevocationCheckException.class, () -> crlUtil.downloadCRL(crlUrlString, false));
     }
 
     @Test
@@ -140,8 +141,6 @@ public class CRLUtilTest {
         //ldap url contains spaces and it will fail
         final String ldapURL = "ldap://ldap.sbca.telesec.de/CN=Shared Business CA 04,OU=T-Systems Trust Center,O=T-Systems International GmbH,C=DE?CertificateRevocationList";
 
-        Assertions.assertThrows(DomibusCRLException.class, () -> crlUtil.downloadCRLfromLDAP(ldapURL));
+        Assertions.assertThrows(DomibusCertificateRevocationCheckException.class, () -> crlUtil.downloadCRLfromLDAP(ldapURL));
     }
-
-
 }
