@@ -1,6 +1,7 @@
 package eu.domibus.core.certificate.revocation.ocsp;
 
 import eu.domibus.api.crypto.TLSGenericCertificateManager;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.test.common.PKIUtil;
 import org.bouncycastle.asn1.ASN1Encodable;
 import org.bouncycastle.asn1.x509.AccessDescription;
@@ -45,6 +46,9 @@ public class OCSPRevocationCheckStrategyTest {
     @Mock
     private TLSGenericCertificateManager genericCertificateManager;
 
+    @Mock
+    private DomibusPropertyProvider propertyProvider;
+
     private OCSPRevocationCheckStrategy ocspCheckStrategy;
 
     private static X509Certificate certificateNotRevoked;
@@ -62,7 +66,7 @@ public class OCSPRevocationCheckStrategyTest {
 
     @BeforeEach
     public void initTest() {
-        ocspCheckStrategy = new OCSPRevocationCheckStrategy(ocspUtil, genericCertificateManager, );
+        ocspCheckStrategy = new OCSPRevocationCheckStrategy(ocspUtil, genericCertificateManager, propertyProvider);
     }
 
     @Test
