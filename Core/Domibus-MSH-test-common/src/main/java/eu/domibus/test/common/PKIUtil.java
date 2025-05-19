@@ -29,8 +29,10 @@ import org.bouncycastle.x509.extension.AuthorityKeyIdentifierStructure;
 
 import javax.security.auth.x500.X500Principal;
 import java.io.ByteArrayInputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.math.BigInteger;
+import java.net.URL;
 import java.security.*;
 import java.security.cert.*;
 import java.util.*;
@@ -340,5 +342,22 @@ public class PKIUtil {
             truststore.setCertificateEntry(UUID.randomUUID().toString(), certificate);
         }
         return truststore;
+    }
+
+    public X509Certificate loadCertificate(String fileRelativePath) throws CertificateException, IOException {
+        URL resource = Thread.currentThread().getContextClassLoader().getResource(fileRelativePath);
+        CertificateFactory cf = CertificateFactory.getInstance("X.509");
+        try (FileInputStream fis = new FileInputStream(resource.getPath())) {
+            return (X509Certificate) cf.generateCertificate(fis);
+        }
+    }
+
+    public KeyStore loadKeyStore(String fileRelativePath, char[] password) throws IOException, KeyStoreException, CertificateException, NoSuchAlgorithmException {
+        URL resource = Thread.currentThread().getContextClassLoader().getResource(fileRelativePath);
+        KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
+        try (FileInputStream fis = new FileInputStream(resource.getPath())) {
+            ks.load(fis, password);
+        }
+        return ks;
     }
 }
