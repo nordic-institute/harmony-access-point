@@ -875,6 +875,15 @@ public class UserMessageDefaultService implements UserMessageService {
     }
 
     public static void setMDCContext(UserMessage userMessage) {
+        LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
+        LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID);
+        LOG.removeMDC(DomibusLogger.MDC_FROM);
+        LOG.removeMDC(DomibusLogger.MDC_TO);
+        LOG.removeMDC(DomibusLogger.MDC_SERVICE);
+        LOG.removeMDC(DomibusLogger.MDC_CONVERSATION_ID);
+        LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ROLE);
+        LOG.removeMDC(DomibusLogger.MDC_ACTION);
+
         if (isNotBlank(userMessage.getMessageId())) {
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, userMessage.getMessageId());
         }
