@@ -30,6 +30,7 @@
     <cache alias="tlsGenericCache" uses-template="ttl-3600-heap-5000" />
     <cache alias="certValidationByAlias" uses-template="ttl-3600-heap-5000"/>
     <cache alias="crlByCert" uses-template="ttl-3600-heap-5000"/>
+    <cache alias="ocspByCert" uses-template="ttl-3600-heap-5000"/>
     <cache alias="dispatchClient" uses-template="ttl-3600-heap-5000"/>
     <cache alias="auditTarget" uses-template="ttl-3600-heap-5000"/>
     <cache alias="userDomain" uses-template="ttl-3600-heap-5000"/>
