@@ -648,10 +648,15 @@ public class UserMessageDefaultService implements UserMessageService {
     }
 
     private void notifyMessageDeletedAndClearPayload(UserMessageLog userMessageLog, UserMessage userMessage) {
+        LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, userMessage.getMessageId());
+        LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
+
         backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, userMessageLog.getAsyncNotificationOverride());
 
         partInfoService.clearPayloadData(userMessage.getEntityId());
         userMessageLog.setDeleted(new Date());
+
+        clearMDCForMessage();
     }
 
     public void checkCanGetMessageContent(String messageId, MSHRole mshRole) {
@@ -874,5 +879,9 @@ public class UserMessageDefaultService implements UserMessageService {
         }
     }
 
+    private void clearMDCForMessage() {
+        LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
+        LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID);
+    }
 
 }

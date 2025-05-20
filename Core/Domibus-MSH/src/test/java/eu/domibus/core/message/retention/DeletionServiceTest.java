@@ -16,10 +16,7 @@ import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
-import mockit.Expectations;
-import mockit.FullVerifications;
-import mockit.Injectable;
-import mockit.Tested;
+import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
@@ -134,7 +131,7 @@ class DeletionServiceTest {
 
         deletionService.deleteMessages(userMessageLogDtos);
 
-        new FullVerifications() {{
+        new Verifications() {{
             session.setJdbcBatchSize(BATCH_SIZE);
 
             userMessageLogDefaultService.findByEntityId(1L);
