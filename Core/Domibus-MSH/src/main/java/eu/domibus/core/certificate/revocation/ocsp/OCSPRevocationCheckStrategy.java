@@ -156,8 +156,7 @@ public class OCSPRevocationCheckStrategy extends AbstractCertificateRevocationCh
     protected List<String> getExcludedProtocolsList() {
         return Arrays.stream(RevocationCheckUrlType.values())
                 .filter(revocationCheckUrlType -> RevocationCheckUrlType.HTTP != revocationCheckUrlType && RevocationCheckUrlType.HTTPS != revocationCheckUrlType)
-                .map(RevocationCheckUrlType::getPrefix)
-                .map(prefix -> prefix.replace("://", ""))
+                .map(RevocationCheckUrlType::getProtocolName)
                 .collect(Collectors.toList());
     }
 }

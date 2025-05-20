@@ -13,7 +13,7 @@ public enum RevocationCheckUrlType {
     HTTP("http://"),
     HTTPS("https://"),
     FTP("ftp://"),
-    FILE("file://"),
+    FILE("file:/"),             //see RFC8089 Appendix-B
     LDAP("ldap://");
 
     final String prefix;
@@ -24,6 +24,13 @@ public enum RevocationCheckUrlType {
 
     public String getPrefix() {
         return prefix;
+    }
+
+    /**
+     * @return the lower case single word name of the protocol
+     */
+    public String getProtocolName() {
+        return name().toLowerCase();
     }
 
     /**
