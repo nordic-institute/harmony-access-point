@@ -71,25 +71,24 @@ public abstract class AbstractCertificateRevocationCheckStrategy {
         return result;
     }
 
-    protected boolean isURLSupported(final String url) {
+    public boolean isURLSupported(final String url) {
         if (!RevocationCheckUrlType.isURLSupported(url)) {
             return false;
         }
+        String urlToCheck = url.toLowerCase();
         return getSupportedAccessProtocols().stream()
-                .anyMatch(supportedProtocol -> url.toLowerCase().startsWith(supportedProtocol));
+                .anyMatch(supportedProtocol -> urlToCheck.startsWith(supportedProtocol + ":"));
     }
 
     private List<String> getSupportedAccessProtocols() {
         if (supportedCrlProtocols == null) {
             synchronized (supportedCrlProtocolsLock) {
                 if (supportedCrlProtocols == null) {
-                    List<String> list = Arrays.stream(RevocationCheckUrlType.values())
-                            .map(RevocationCheckUrlType::getPrefix)
-                            .collect(Collectors.toList());
                     final List<String> excludedProtocolsList = getExcludedProtocolsList();
-                    List<String> excluded = excludedProtocolsList.stream().map(p -> p.trim() + "://").collect(Collectors.toList());
-                    list.removeAll(excluded);
-                    supportedCrlProtocols = list;
+                    supportedCrlProtocols = Arrays.stream(RevocationCheckUrlType.values())
+                            .map(RevocationCheckUrlType::getProtocolName)
+                            .filter(protocol -> !excludedProtocolsList.contains(protocol))
+                            .collect(Collectors.toList());
                 }
             }
         }
