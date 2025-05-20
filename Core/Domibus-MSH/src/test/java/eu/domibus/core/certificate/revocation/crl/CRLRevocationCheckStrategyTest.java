@@ -5,7 +5,12 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.certificate.revocation.DomibusCertificateRevocationCheckException;
 import eu.domibus.core.certificate.revocation.RevocationCheckUrlType;
 import eu.domibus.test.common.PKIUtil;
-import mockit.*;
+import mockit.Expectations;
+import mockit.Injectable;
+import mockit.Mock;
+import mockit.MockUp;
+import mockit.Tested;
+import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.Assertions;
@@ -107,16 +112,18 @@ public class CRLRevocationCheckStrategyTest {
         final String crlUrl1 = "ftp://domain1.crl";
         final String crlUrl2 = "http://domain2.crl";
         final String crlUrl3 = "file:///some/path/domain3.crl";
-        final List<String> crlDistributionPoints = Arrays.asList(crlUrl1, crlUrl2, crlUrl3);
+        final String crlUrl4 = "file:/some/path/domain4.crl";
+        final String crlUrl5 = "file://some/path/domain5.crl";
+        final List<String> crlDistributionPoints = Arrays.asList(crlUrl1, crlUrl2, crlUrl3, crlUrl4, crlUrl5);
 
         new Expectations(crlRevocationCheckStrategy) {{
             domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS);
-            result = Arrays.asList("ftp","file");
+            result = Arrays.asList("ftp", "file");
         }};
 
         List<String> supportedCrlDistributionPoints = crlRevocationCheckStrategy.getSupportedRevocationAccessPoints(crlDistributionPoints);
         assertThat(supportedCrlDistributionPoints, contains(crlUrl2));
-        assertThat(supportedCrlDistributionPoints, not(contains(crlUrl1, crlUrl3)));
+        assertThat(supportedCrlDistributionPoints, not(contains(crlUrl1, crlUrl3, crlUrl4, crlUrl5)));
     }
 
 
@@ -241,5 +248,15 @@ public class CRLRevocationCheckStrategyTest {
         new Verifications() {{
             domibusLocalCacheService.clearCache(domibusLocalCacheService.CRL_BY_CERT);
         }};
+    }
+
+    @Test
+    void testIsURLSupported() {
+        new Expectations() {{
+            domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS);
+            result = List.of("https");
+        }};
+        assertFalse(crlRevocationCheckStrategy.isURLSupported("https://some/url"));
+        assertTrue(crlRevocationCheckStrategy.isURLSupported("http://some/url"));
     }
 }
