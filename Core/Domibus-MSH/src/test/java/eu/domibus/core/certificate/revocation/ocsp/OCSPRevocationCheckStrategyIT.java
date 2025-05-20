@@ -78,9 +78,11 @@ public class OCSPRevocationCheckStrategyIT {
 
         @Bean
         public AbstractCertificateRevocationCheckStrategy ocspCheckStrategy() {
-            TLSGenericCertificateManagerImpl mock = mock(TLSGenericCertificateManagerImpl.class);
-            doReturn(keyStoreWithIssuerCertificate).when(mock).getTLSGenericTruststore();
-            return new OCSPRevocationCheckStrategy(getOcspUtil(), mock);
+            TLSGenericCertificateManagerImpl genericCertificateManager = mock(TLSGenericCertificateManagerImpl.class);
+            doReturn(keyStoreWithIssuerCertificate).when(genericCertificateManager).getTLSGenericTruststore();
+            DomibusPropertyProviderImpl propertyProvider = mock(DomibusPropertyProviderImpl.class);
+            doReturn(true).when(propertyProvider).getBooleanProperty(anyString());
+            return new OCSPRevocationCheckStrategy(getOcspUtil(), genericCertificateManager, propertyProvider);
         }
 
         @Bean

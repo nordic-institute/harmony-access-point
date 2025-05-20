@@ -305,10 +305,8 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         }
         final int deleted = messagesToClean.size();
         LOG.debug("Attempting to delete the payloads of [{}] messages", deleted);
-        List<Long> entityIds = messagesToClean.stream()
-                .map(UserMessageLogDto::getEntityId)
-                .collect(Collectors.toList());
-        deletionService.clearPayloadData(entityIds);
+
+        deletionService.clearPayloadData(messagesToClean);
         backendNotificationService.notifyMessageDeleted(messagesToClean);
         LOG.debug("Deleted the payloads of [{}] messages ", deleted);
     }
