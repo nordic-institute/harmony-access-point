@@ -44,7 +44,7 @@ public class PullRequestLegConfigurationFactory extends AbstractMessageLegConfig
 
         Ebms3PullRequest pullRequest = messaging.getSignalMessage().getPullRequest();
         if (pullRequest != null) {
-            legConfigurationExtractor = new PullRequestLegConfigurationExtractor(soapMessage, messaging, messageExchangeService);
+            legConfigurationExtractor = new PullRequestLegConfigurationExtractor(soapMessage, messaging);
         }
         return legConfigurationExtractor;
     }

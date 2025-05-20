@@ -25,7 +25,6 @@ public class ServerInReceiptLegConfigurationFactory extends AbstractMessageLegCo
 
     private final UserMessageDao userMessageDao;
     private final PModeProvider pModeProvider;
-//    private final MessageExchangeService messageExchangeService;
 
     public ServerInReceiptLegConfigurationFactory(UserMessageDao userMessageDao, PModeProvider pModeProvider) {
         this.userMessageDao = userMessageDao;

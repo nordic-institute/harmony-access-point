@@ -10,8 +10,5 @@ import org.apache.cxf.binding.soap.SoapMessage;
  */
 
 public interface MessageLegConfigurationFactory {
-
     LegConfigurationExtractor extractMessageConfiguration(final SoapMessage soapMessage, final Ebms3Messaging messaging);
-
-
 }

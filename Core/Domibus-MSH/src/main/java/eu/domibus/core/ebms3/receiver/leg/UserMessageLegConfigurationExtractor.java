@@ -70,16 +70,4 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
         return this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, processingType, securityProfile);
     }
 
-//    @Override
-//    public void accept(MessageLegConfigurationVisitor visitor) {
-//        visitor.visit(this);
-//    }
-
-//    public void setpModeProvider(PModeProvider pModeProvider) {
-//        this.pModeProvider = pModeProvider;
-//    }
-//
-//    public void setEbms3Converter(Ebms3Converter ebms3Converter) {
-//        this.ebms3Converter = ebms3Converter;
-//    }
 }

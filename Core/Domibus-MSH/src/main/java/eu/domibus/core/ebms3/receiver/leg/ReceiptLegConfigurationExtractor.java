@@ -61,20 +61,4 @@ public class ReceiptLegConfigurationExtractor extends AbstractSignalLegConfigura
         setUpMessage(exchangeConfig);
     }
 
-//    @Override
-//    public void accept(MessageLegConfigurationVisitor visitor) {
-//        visitor.visit(this);
-//    }
-
-//    public void setUserMessageDao(UserMessageDao userMessageDao) {
-//        this.userMessageDao = userMessageDao;
-//    }
-//
-//    public void setpModeProvider(PModeProvider pModeProvider) {
-//        this.pModeProvider = pModeProvider;
-//    }
-//
-//    public void setMessageExchangeService(MessageExchangeService messageExchangeService) {
-//        this.messageExchangeService = messageExchangeService;
-//    }
 }

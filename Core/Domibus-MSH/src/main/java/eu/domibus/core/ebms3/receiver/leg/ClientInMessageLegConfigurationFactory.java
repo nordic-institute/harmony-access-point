@@ -1,17 +1,13 @@
 package eu.domibus.core.ebms3.receiver.leg;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
-import eu.domibus.api.model.Messaging;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.binding.soap.SoapMessage;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
-
-import javax.annotation.PostConstruct;
 
 /**
  * @author Thomas Dussart
@@ -24,22 +20,26 @@ import javax.annotation.PostConstruct;
 public class ClientInMessageLegConfigurationFactory implements MessageLegConfigurationFactory {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ClientInMessageLegConfigurationFactory.class);
 
-    @Autowired
-    private UserMessageLegConfigurationFactory userMessageLegConfigurationFactory;
+    private final UserMessageLegConfigurationFactory userMessageLegConfigurationFactory;
 
-    @Autowired
-    private ClientInReceiptLegConfigurationFactory clientInReceiptLegConfigurationFactory;
+    private final ClientInReceiptLegConfigurationFactory clientInReceiptLegConfigurationFactory;
 
-    @Autowired
-    private ErrorSignalConfigurationFactory errorSignalConfigurationFactory;
+    private final ErrorSignalConfigurationFactory errorSignalConfigurationFactory;
+
+    public ClientInMessageLegConfigurationFactory(UserMessageLegConfigurationFactory userMessageLegConfigurationFactory, ClientInReceiptLegConfigurationFactory clientInReceiptLegConfigurationFactory, ErrorSignalConfigurationFactory errorSignalConfigurationFactory) {
+        this.userMessageLegConfigurationFactory = userMessageLegConfigurationFactory;
+        this.clientInReceiptLegConfigurationFactory = clientInReceiptLegConfigurationFactory;
+        this.errorSignalConfigurationFactory = errorSignalConfigurationFactory;
+
+        init();
+    }
 
 
-    @PostConstruct
+    //    @PostConstruct
     void init() {
         userMessageLegConfigurationFactory.
                 chain(clientInReceiptLegConfigurationFactory).
                 chain(errorSignalConfigurationFactory);
-
     }
 
     @Override

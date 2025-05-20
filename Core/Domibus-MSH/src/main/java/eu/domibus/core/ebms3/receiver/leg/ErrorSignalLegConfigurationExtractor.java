@@ -63,13 +63,4 @@ public class ErrorSignalLegConfigurationExtractor extends AbstractSignalLegConfi
         }
     }
 
-//    @Override
-//    public void accept(MessageLegConfigurationVisitor visitor) {
-//        visitor.visit(this);
-//    }
-
-
-//    public void setpModeProvider(PModeProvider pModeProvider) {
-//        this.pModeProvider = pModeProvider;
-//    }
 }
