@@ -10,18 +10,19 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.wss4j.common.crypto.Merlin;
 import org.apache.wss4j.common.ext.WSSecurityException;
 
-import javax.security.auth.x500.X500Principal;
 import java.security.*;
 import java.security.cert.Certificate;
 import java.security.cert.*;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * @author idragusa
  * @since 4.1
- * Provide our own certificate validator to be used by difi client for SMP certificate validation.
- * Default difi certificate validator does not have a way to configure proxy for CRL verification
+ *
+ * Provide our own certificate validator to be used by the DDC client for SMP certificate validations.
+ * The default DDC certificate validator does not have a way to configure the proxy for CRL verifications.
  */
 public class DomibusCertificateValidator extends Merlin implements ISMPCertificateValidator {
 
@@ -40,7 +41,7 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
             this.subjectRegularExpressionPattern = Pattern.compile(".*");
         }
         this.allowedCertificatePolicyOIDs = allowedCertificatePolicyOIDs;
-        // init merlin just with truststore.
+        // init Merlin just with truststore.
         setTrustStore(trustStore);
     }
 
@@ -52,18 +53,44 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
         validateSMPCertificate(certificate, null);
     }
 
+    /**
+     * Method used by OASIS Dynamic discovery client for certificate verification
+     *
+     * @param certificate
+     * @throws CertificateException
+     */
     @Override
     public void validateSMPCertificate(X509Certificate certificate, SignatureValidationContext context) throws CertificateException {
+        // if cvs is null, use default strategy TRUSTSTORE
+        SignatureValidationContext.CertificateValidationStrategy certificateValidationStrategy =
+                Optional.ofNullable(context).map(SignatureValidationContext::getCertificateValidationStrategy)
+                        .orElse(SignatureValidationContext.CertificateValidationStrategy.TRUSTSTORE);
+
+        switch (certificateValidationStrategy) {
+            case TRUSTSTORE:
+                validateTruststore(certificate);
+                break;
+            case TRUSTED_CERTIFICATES:
+                validateCertificateWithTrustedList(certificate, context.getTrustedCertificates());
+                break;
+            case CERTIFICATE_SUBJECT_VALIDATION_AND_TRUSTSTORE:
+                validateCertificateSubjectAndTruststore(certificate, context.getCertificateUID());
+                break;
+        }
+    }
+
+    private void validateTruststore(X509Certificate certificate) throws CertificateException {
         String subjectName = getSubjectDN(certificate);
-        LOG.debug("Certificate validator for certificate: [{}]", subjectName);
+        LOG.debug("Validating certificate validity and trust: [{}]", subjectName);
+
         // validate
         if (!certificateService.isCertificateValid(certificate)) {
             throw new CertificateException("Lookup certificate validator failed for " + subjectName);
         }
 
-        // is certificate  trusted
+        // is certificate trusted
         try {
-            // user merlin trust implementation to check if we trust the certificate
+            // user Merlin trust implementation to check if we trust the certificate
             // because domibus has custom proxy implementation
             // the crl list is verified separately
             verifyTrust(certificate);
@@ -76,7 +103,45 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
             throw new CertificateException("Lookup certificate validator failed for " + subjectName + ". The certificate chain is not valid");
         }
 
-        LOG.debug("The Certificate is valid and trusted: [{}]", subjectName);
+        LOG.debug("The certificate is valid and trusted: [{}]", subjectName);
+    }
+
+    private void validateCertificateWithTrustedList(X509Certificate certificate, List<X509Certificate> certificateList) throws CertificateException {
+        if (certificateList == null || certificateList.isEmpty()) {
+            throw new CertificateException("Trusted certificate list is empty!");
+        }
+
+        String subjectName = getSubjectDN(certificate);
+        LOG.debug("Validating certificate [{}] with trusted list [{}] ", subjectName, certificateList.stream().map(this::getSubjectDN).collect(Collectors.toSet()));
+
+        if (!certificateList.contains(certificate)) {
+            throw new CertificateException("Provided certificate list does not contain trusted leaf certificate for [" + subjectName + "]");
+        }
+    }
+
+    private void validateCertificateSubjectAndTruststore(X509Certificate certificate, String certificateUUID) throws CertificateException{
+        String subjectName = getSubjectDN(certificate);
+        LOG.debug("Validate certificate [{}].", subjectName);
+
+        // is certificate trusted
+        try {
+            // user Merlin trust implementation to check if we trust the certificate
+            // because domibus has custom proxy implementation
+            // the crl list is verified separately
+            verifyTrust(certificate);
+        } catch (WSSecurityException ex) {
+            throw new CertificateException("Certificate is not trusted: " + subjectName, ex);
+        }
+
+        // validate certificate subject match
+        if (StringUtils.isBlank(certificateUUID)) {
+            throw new CertificateException("Certificate UID is null!");
+        }
+        if (!certificateUUID.equals(subjectName)) {
+            throw new CertificateException("Certificate UID [" + certificateUUID + "] does not match the certificate subject [" + subjectName + "]");
+        }
+
+        LOG.debug("Certificate subject UID [{}] matches the provided certificate subject",  certificateUUID);
     }
 
     /**
@@ -89,7 +154,7 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
      * @throws WSSecurityException
      */
     protected void verifyTrust(X509Certificate certificate) throws WSSecurityException {
-        super.verifyTrust(new X509Certificate[]{certificate},
+        super.verifyTrust(new X509Certificate[] { certificate },
                 false, Collections.singleton(subjectRegularExpressionPattern));
     }
 
@@ -102,7 +167,7 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
      */
     protected boolean verifyCertificateChain(X509Certificate cert) throws CertificateException {
         String subjectDN = getSubjectDN(cert);
-        LOG.debug("Verify certificate chain for certificate: [{}]", subjectDN);
+        LOG.debug("Verify certificate chain for certificate [{}]", subjectDN);
         String alias;
         try {
             alias = getTrustStore().getCertificateAlias(cert);
@@ -113,7 +178,7 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
         } catch (KeyStoreException e) {
             throw new CertificateException("Error occurred while reading the truststore for " + getSubjectDN(cert), e);
         }
-        LOG.debug("Verify certificate chain for certificate: [{}] starting with alias [{}].", subjectDN, alias);
+        LOG.debug("Verify certificate chain for certificate [{}] starting with alias [{}].", subjectDN, alias);
         return certificateService.isCertificateChainValid(truststore, alias);
     }
 
@@ -126,9 +191,8 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
      * @throws KeyStoreException
      */
     public String getParentAliasFromTruststore(X509Certificate cert) throws CertificateException, KeyStoreException {
-
         // search certificate issuer
-        String issuerString = cert.getIssuerX500Principal().getName();
+        String issuerString = getIssuerDN(cert);
         Object subjectRDN = this.createBCX509Name(issuerString);
 
         Enumeration<String> aliasesEnum = getTrustStore().aliases();
@@ -150,10 +214,10 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
     }
 
     /**
-     * Override merlin createPKIXParameters to enable certificate policy OIDs validation
+     * Override Merlin createPKIXParameters to enable certificate policy OIDs validation
      *
-     * @param trustAnchors     - trust trust anchors from the truststore
-     * @param enableRevocation - enable revocation list validation by merlin
+     * @param trustAnchors     - trust anchors from the truststore
+     * @param enableRevocation - enable revocation list validation by Merlin
      * @return the PKIXParameters for path validation
      * @throws InvalidAlgorithmParameterException
      */
@@ -179,12 +243,10 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
      * @throws CertificateException
      */
     protected boolean verifyIssuer(X509Certificate certificate, Object subjectRDN, X509Certificate issuer) throws CertificateException {
+        String certificateName = getSubjectDN(certificate);
+        String issuerName = getSubjectDN(issuer);
 
-        String certificateName = certificate.getSubjectDN().getName();
-        String issuerName = issuer.getSubjectDN().getName();
-
-        X500Principal foundRDN = issuer.getSubjectX500Principal();
-        Object issuerBCX509Name = this.createBCX509Name(foundRDN.getName());
+        Object issuerBCX509Name = this.createBCX509Name(issuerName);
         if (!subjectRDN.equals(issuerBCX509Name)) {
             LOG.trace("Certificate issuer [{}] does not not match [{}].", subjectRDN, issuerBCX509Name);
             return false;
@@ -200,8 +262,15 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
     }
 
     protected String getSubjectDN(X509Certificate cert) {
-        if (cert != null && cert.getSubjectDN() != null) {
-            return cert.getSubjectDN().getName();
+        if (cert != null && cert.getSubjectX500Principal() != null) {
+            return cert.getSubjectX500Principal().getName();
+        }
+        return null;
+    }
+
+    protected String getIssuerDN(X509Certificate cert) {
+        if (cert != null && cert.getIssuerX500Principal() != null) {
+            return cert.getIssuerX500Principal().getName();
         }
         return null;
     }
@@ -215,8 +284,8 @@ public class DomibusCertificateValidator extends Merlin implements ISMPCertifica
      * @throws CertificateException
      */
     protected boolean isSignedBy(X509Certificate signed, X509Certificate signer) throws CertificateException {
-        String certificateName = signed.getSubjectDN().getName();
-        String signerName = signer.getSubjectDN().getName();
+        String certificateName = getSubjectDN(signed);
+        String signerName = getSubjectDN(signer);
         try {
             signed.verify(signer.getPublicKey());
             return true;

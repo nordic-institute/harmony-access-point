@@ -4,10 +4,8 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.security.TrustStoreEntry;
 
 import javax.naming.InvalidNameException;
-import java.io.IOException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
-import java.security.NoSuchAlgorithmException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
@@ -120,6 +118,8 @@ public interface CertificateService {
 
     boolean replaceStore(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo, boolean checkEqual);
 
+    void createOrReplaceStore(KeyStoreContentInfo contentInfo, KeystorePersistenceInfo keystorePersistenceInfo);
+
     KeyStore getStore(KeystorePersistenceInfo info);
 
     /**
@@ -154,6 +154,8 @@ public interface CertificateService {
      */
     boolean addCertificates(KeystorePersistenceInfo keystorePersistenceInfo, List<CertificateEntry> certificates, boolean overwrite);
 
+    boolean addCertificates(KeyStore keyStore, List<CertificateEntry> certificates, boolean overwrite);
+
     /**
      * Removes the specified certificate from the truststore pointed by the parameters
      *
@@ -173,6 +175,8 @@ public interface CertificateService {
      * @return the id of the store with {@param trustName}.
      */
     boolean removeCertificates(KeystorePersistenceInfo keystorePersistenceInfo, List<String> aliases);
+
+    boolean removeCertificates(KeyStore keyStore, List<String> aliases);
 
     KeyStoreContentInfo getStoreContent(KeystorePersistenceInfo keystorePersistenceInfo);
 
@@ -207,5 +211,4 @@ public interface CertificateService {
      */
     boolean isStoreChangedOnDisk(KeyStore store, KeystorePersistenceInfo persistenceInfo);
 
-    KeyStore getNewKeystore(String storeType) throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException;
 }

@@ -1,12 +1,47 @@
+Domibus 5.2
+- Added support for OCSP certificate revocation check. Added domibus.certificate.revocation.check.strategies to allow per-domain configuration of the types and priority of certificate revocation checks. The possible values separated by commas are: OCSP, CRL. Setting an empty value disables this check. By default, only CRL verification is performed. Added domibus.certificate.revocation.check.onError to define per-domain what to do when all revocation checks for a certificate end with errors. Possible values are ACCEPT and REJECT to accept/reject the certificate. This is not to be mistaken with a negative lookup, if CRL or OCSP work, but the certificate is revoked, the certificate will always be rejected
+- Added domibus.dynamicdiscovery.redirection.enabled to allow enabling or disabling the support for SMP redirects during dynamic discovery.
+- Removed messageFactoryClass property. For Weblogic installations use -Djavax.xml.soap.SAAJMetaFactory=com.sun.xml.messaging.saaj.soap.SAAJMetaFactoryImpl on the managed servers.
+- Removed domibus.cacerts.download.enabled property
+- Added domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS MSH requests
+- Added domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests
+- Added optional domain specific properties 'domibus.security.tls.generic.truststore.location', 'domibus.security.tls.generic.truststore.type' and 'domibus.security.tls.generic.truststore.password'. These are used to specify a TLS Generic Truststore that is used when Domibus acts as a client making https requests other than c2 to c3 message exchanges
+- Added support for persisting dynamically added parties
+- Added global properties wsplugin.domains.disabled, fsplugin.domains.disabled, jmsplugin.domains.disabled (as a comma separated list of domains or regular exceptions) to be able to disable a plugin on more than one domain
+- Executing keystore operations in cluster mode with database sync and in non-cluster mode with java synchronization mechanism
+- Upgraded Tomcat 9 to the latest version 9.0.91
+- Possibility to throw custom ebMS3 error codes in the UserMessageValidatorSpi
+- Added new methods in the MessageRetriever, MessageSubmitter and BackendConnector to use message and payload entity ids for improving the performance
+- Added new method "submitMessage" to submit a message and the associated metric
+- Deprecated eu.domibus.ext.services.DomainTaskExtExecutor
+- Added eu.domibus.ext.services.DomibusTaskExtExecutor to better handle asynchronous operations using the plugin API
+- Dynamic discovery: add support for multiple SML zones
+- Dynamic discovery: possibility to skip DNS lookup in case of using a central SMP
+- The property 'domibus.sender.trust.validation.expression' renamed to 'domibus.sender.trust.validation.expressions'. Now this property will accept one or more comma-separated regular expressions.
+- Added property domibus.sender.trust.validation.signal.sync.onreceiving. If activated Domibus will verify before receiving syncronously a signal message following a push or pull request, that the sender certificate is valid and not revoked
+- Updated the description of default.domibus.sender.trust.validation.onreceiving. If activated Domibus will verify before receiving a User Message when using Push/Pull or a Signal Acknowledgement (NRR) when using Pull, that the sender certificate is valid and not revoked. When disabled, none of the other checks are performed on the sender's certificate.
+- Upgraded Tomcat 9 to the latest version 9.0.91
+- New property to limit the number of partitions dropped in one run of the retention worker.
+- Possibility to configure Domibus from any repository configuration using an SPI eg S3
+- Possibility to store Domibus payloads to any repository using an SPI eg S3
+- Payload profile MaxSize (optional) refers now to the max size (in kB) of the sum of ALL payloads.
+- Payload profile can be match with RegEx (only one per Payload Profile)
+- Payload profile with no specific attachment allowed (allow any)
+- Payload size can be limited with Payload.maxSize (Pmode)
+- Added support for security profiles in domibus.properties
+- Removed XML security policies and moved the configuration in domibus.properties
+- Removed support for viewing encrypted passwords in clear text on the Properties page
 Domibus 5.1.8
 - Add new optional attribute asyncNotification to the leg configuration in the Pmode. If this boolean attribute is set then, if true, it enables asynchronous processing of notifications, or, if false, it makes processing notifications synchronously. When the attribute is set it is overriding the plugin's behavior. If the attribute is not present on the leg then the plugin's behavior is used like before
 - Fixed issue with pull locking mechanism on Oracle causing delays under high concurrency
 - Add quartz properties to help the job management in a clustered environment:
         domibus.quartz.jobStore.misfireThreshold
         domibus.quartz.jobStore.acquireTriggersWithinLock
+- Added support for getting Domibus properties from a Vault
 Domibus 5.1.7
 - Upgrade CXF to the latest compatible version
 - Fix issue with missing receipt notification.
+- The eArchive batch status DELETED is replaced by the column DATE_DELETED that contains the date when the batch was marked as deleted for the first time
 Domibus 5.1.6
 - Add support for custom properties in the JMS plugin
 - Improved the information provided in the BUSINESS logs and added more codes.
@@ -79,7 +114,16 @@ Domibus 5.1.1
 - eArchiving batches are deleted immediately after being archived
 - Fix OWASP vulnerabilities
 Domibus 5.1
-- Add property for disabling the use of system default certificates (cacerts) on https exchanges.
+- Files can be sent to WS Plugin as references to the filesystem
+- Improved the self sending mechanism
+- New retention policy for metadata - by setting delete_message_metadata and retention_metadata_offset the user can keep the metadata after the payload was deleted
+- Progressive retry feature introduced (in addition to constant). Retry attempts can now be scheduled with gradually increasing intervals
+- Smart retry introduced for failed messages retrials (now taking advantage of the monitoring and attempting retry only after remote party is reachable)
+- New Keystore page in the Domibus Admin Console
+- Added property domibus.earchive.batch.size.payload to specify a total payload size limit of all archived messages in a batch
+- Added interval partitioning over the existing range partition by reference
+- Added two internal API to resend selected failed messages and resend all failed messages as batches from the admin console.
+- Replaced old Backend interface from the WS plugin distribution with the new wsplugin interface (wsdl and xsds)
 - Added 2 methods to the EnableAware interface: shouldCoreManageResources, to know if domibus manages plugins resources and getMessageListenerContainerFactory to obtain the factory from here
 - Added a new method to the WS plugin interface to getStatus based on the messageId and the role of the access Point. The old method to getStatus based on messageId is marked as deprecated.
 - Removed domainValidity cache since the call to validate domains is done once now.
@@ -88,8 +132,13 @@ Domibus 5.1
 - Added two internal API to resend selected failed messages and resend all failed messages as batches from the admin console.
 - Added property domibus.earchive.batch.size.payload to specify a total payload size limit of all archived messages in a batch
 - Added properties for the party ID type and responder role that are specific to Oasis and Peppol
-- Update the property types for activeMQ.JMXURL and activeMQ.brokerName to a comma-separated list to allow users to define multiple ActiveMQ broker entries for networks of brokers or brokers in a Master-Slave setup
+- Updated the property types for activeMQ.JMXURL and activeMQ.brokerName to a comma-separated list to allow users to define multiple ActiveMQ broker entries for networks of brokers or brokers in a Master-Slave setup
 - Split DatabaseMessageHandler bean in 3 beans (MessageSubmitter, MessageRetriever, MessagePuller), each implementing just one interface
+- Disabled metrics features by default (logging, memory, garbage collector, cached threads and jms queues)
+- Added property for disabling the use of system default certificates (cacerts) on https downloads (CRLs).
+- Added support for special characters in message ids
+- Improved the handling/persistence of digital certificates
+- Handle receipts with the same message id
 - New Keystore page in the Domibus Admin Console
 - Smart retry introduced for failed messages retrials (now taking advantage of the monitoring and attempting retry only after remote party is reachable)
 - Progressive retry feature introduced (in addition to constant). Retry attempts can now be scheduled with gradually increasing intervals
@@ -97,7 +146,6 @@ Domibus 5.1
 - Added new retention policy for metadata - by setting delete_message_metadata and retention_metadata_offset the user can keep the metadata after the payload was deleted
 - Changed MySQL dialect from MySQL5InnoDBDialect to MySQL8Dialect
 - Disable metrics features by default (logging, memory, garbage collector, cached threads and jms queues)
-
 Domibus 5.0.10
 - Added property domibus.sender.trust.validation.signal.sync.onreceiving. If activated Domibus will verify before receiving syncronously a signal message following a push or pull request, that the sender certificate is valid and not revoked
 - Updated the description of default.domibus.sender.trust.validation.onreceiving. If activated Domibus will verify before receiving a User Message when using Push/Pull or a Signal Acknowledgement (NRR) when using Pull, that the sender certificate is valid and not revoked. When disabled, none of the other checks are performed on the sender's certificate.
@@ -296,7 +344,7 @@ Domibus 4.2
 - Default JMS Plugin – different queues depending on service/action
 - Upgrade Wildfly to version 20 and dropped support for Wildfly 12 (incompatibilities in the new Artemis 2.x client API)
 - UI page for changing the Domibus properties at runtime
-- Naming convention of the metrics has changed from upper case metric name to class name.lower case metric name. (EG: OUTGOING_PULL_REQUEST_timer is now named eu.domibus.core.message.pull.PullMessageSender.outgoing_pull_request.timer)
+- Naming convention of the metrics has changed from upper case metric name to class name.lower case metric name. (EG: OUTGOING_PULL_REQUEST_timer is now named eu.domibus.core.message.pull.PullRequestSender.outgoing_pull_request.timer)
 - Added DomibusWorkManager within weblogic.xml to avoid using default work manager.
 - Added duplicate entities validations in PMode upload.
 - Added a job in FS Plugin that cleans orphaned lock files

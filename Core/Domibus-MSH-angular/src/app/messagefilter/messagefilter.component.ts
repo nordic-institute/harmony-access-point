@@ -16,6 +16,7 @@ import {DialogsService} from '../common/dialogs/dialogs.service';
 import {SelectionType} from '@swimlane/ngx-datatable';
 
 @Component({
+  // moduleId: module.id,
   templateUrl: 'messagefilter.component.html',
   providers: [],
   styleUrls: ['./messagefilter.component.css']
@@ -24,7 +25,7 @@ import {SelectionType} from '@swimlane/ngx-datatable';
 export class MessageFilterComponent extends mix(BaseListComponent).with(ModifiableListMixin)
   implements OnInit {
 
-  static readonly MESSAGE_FILTER_URL: string = 'rest/messagefilters';
+  static readonly MESSAGE_FILTER_URL: string = 'rest/internal/admin/messagefilters';
 
   backendConnectors: { name: string, active: boolean, enabledPropertyName: string }[];
   rowNumber: number;

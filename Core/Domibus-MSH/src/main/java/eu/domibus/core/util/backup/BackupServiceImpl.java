@@ -1,6 +1,13 @@
 package eu.domibus.core.util.backup;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpiException;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.SearchStrategy;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FileUtils;
@@ -8,8 +15,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
-import java.io.File;
-import java.io.IOException;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Duration;
@@ -35,114 +42,134 @@ public class BackupServiceImpl implements BackupService {
     @Autowired
     protected DateUtil dateUtil;
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public void backupFile(File originalFile) throws IOException {
-        final File backupFile = getBackupFile(originalFile);
-        copyBackUpFile(originalFile, backupFile);
+    public void backupFile(String originalFile) {
+        final String backupFile = getBackupFile(originalFile);
+        backupFile(backupFile, null);
     }
 
     @Override
-    public void backupFile(File originalFile, String subFolder) throws IOException {
-        File parentFile = originalFile.getParentFile();
-        if (parentFile == null) {
-            LOG.warn("Could not get parent file of [{}]; no backing up.", originalFile);
+    public byte[] writeLinesAsBytes(List<String> lines) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        try (final OutputStreamWriter outputStreamWriter = new OutputStreamWriter(out, StandardCharsets.UTF_8);
+             BufferedWriter writer = new BufferedWriter(outputStreamWriter)) {
+            for (String line : lines) {
+                writer.append(line);
+                writer.newLine();
+            }
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not write lines as bytes", e);
+        }
+    }
+
+    @Override
+    public void backupFile(String originalFile, String subFolder) {
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+
+        DomibusResource domibusResource = null;
+        try {
+            domibusResource = domibusConfigurationProvider.getResource(originalFile, originalFile);
+        } catch (DomibusConfigurationManagerSpiException e) {
+            LOG.trace("Resource does not exist [{}]. Skip backing up resource", originalFile, e);
+            LOG.info("Resource does not exists [{}]. Skip backing up resource", originalFile);
             return;
         }
-        String backupLocation = Paths.get(parentFile.getPath(), subFolder).toString();
-        backupFileInLocation(originalFile, backupLocation);
+
+        domibusConfigurationProvider.backupResource(domibusResource, subFolder);
     }
 
     @Override
-    public void backupFileInLocation(File originalFile, String location) throws IOException {
-        final File backupFile = createBackupFileInLocation(originalFile, location);
-        copyBackUpFile(originalFile, backupFile);
+    public void backupFileInLocation(DomibusResource configurationResource, String location) {
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+        domibusConfigurationProvider.backupResource(configurationResource, location);
     }
 
     @Override
-    public void backupFileIfOlderThan(File originalFile, String subFolder, Integer periodInHours) throws IOException {
-        String backupLocation = Paths.get(originalFile.getParentFile().getPath(), subFolder).toString();
-
+    public void backupFileIfOlderThan(DomibusResource configurationResource, String subFolder, Integer periodInHours) {
         if (periodInHours == 0) {
-            LOG.debug("Min backup period is 0 so backing up file [{}]", originalFile.getName());
-            backupFileInLocation(originalFile, backupLocation);
+            LOG.debug("Min backup period is 0 so backing up file [{}]", configurationResource.getName());
+            backupFileInLocation(configurationResource, subFolder);
             return;
         }
 
-        File backupsFile = Paths.get(backupLocation, originalFile.getName() + BACKUP_EXT).toFile();
-        List<File> backups = getBackupFilesOf(backupsFile);
-        if (CollectionUtils.isEmpty(backups)) {
-            LOG.debug("No backups found so backing up file [{}]", backupsFile.getName());
-            backupFileInLocation(originalFile, backupLocation);
+        List<DomibusResource> backupFilesAlreadyPresent = getBackupFilesOf(configurationResource.getParentLocation() + "/" + subFolder, configurationResource.getName());
+        if (CollectionUtils.isEmpty(backupFilesAlreadyPresent)) {
+            LOG.debug("No backups found so backing up file [{}]", configurationResource.getName());
+            backupFileInLocation(configurationResource, subFolder);
             return;
         }
 
-        long elapsed = new Date().toInstant().toEpochMilli() - backups.get(0).lastModified();
+        long elapsed = new Date().toInstant().toEpochMilli() - backupFilesAlreadyPresent.get(0).getLastModified().toEpochMilli();
         if (elapsed < Duration.ofHours(periodInHours).toMillis()) {
-            LOG.debug("No minimum period of time elapsed since the last backup so NO backing up file [{}]", backupsFile.getName());
+            LOG.debug("No minimum period of time elapsed since the last backup so NO backing up file [{}]", configurationResource.getName());
             return;
         }
 
-        backupFileInLocation(originalFile, backupLocation);
+        backupFileInLocation(configurationResource, subFolder);
     }
 
     @Override
-    public void deleteBackupsIfMoreThan(File originalFile, Integer maxFilesToKeep) throws IOException {
+    public void deleteBackupsIfMoreThan(DomibusResource originalFile, Integer maxFilesToKeep) {
         if (maxFilesToKeep <= 0) {
             LOG.debug("Maximum backup history is 0 so exiting");
             return;
         }
 
-        File backupsFile = Paths.get(originalFile.getParentFile().getPath(), BACKUP_FOLDER_NAME, originalFile.getName() + BACKUP_EXT).toFile();
-
-        List<File> backups = getBackupFilesOf(backupsFile);
-
-        if (backups.size() <= maxFilesToKeep) {
-            LOG.debug("Maximum number of allowed backups [{}] has not been reached for file [{}], so exiting.", maxFilesToKeep, originalFile.getName());
+        List<DomibusResource> backupFilesAlreadyPresent = getBackupFilesOf(originalFile.getParentLocation() + "/" + BACKUP_FOLDER_NAME, originalFile.getName());
+        if (CollectionUtils.isEmpty(backupFilesAlreadyPresent)) {
+            LOG.debug("No backups to delete");
             return;
         }
 
+        if (backupFilesAlreadyPresent.size() <= maxFilesToKeep) {
+            LOG.debug("Maximum number of allowed backups [{}] has not been reached for file [{}], so exiting.", maxFilesToKeep, originalFile.getName());
+            return;
+        }
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+
         List<String> exceptions = new ArrayList<>();
-        backups.subList(maxFilesToKeep, backups.size())
+        backupFilesAlreadyPresent.subList(maxFilesToKeep, backupFilesAlreadyPresent.size())
                 .forEach(file -> {
                     try {
                         LOG.debug("Deleting backup file [{}].", file.getName());
-                        FileUtils.delete(file);
-                    } catch (IOException e) {
+                        domibusConfigurationProvider.deleteResource(file);
+                    } catch (Exception e) {
                         exceptions.add(String.format("Could not delete backup file [%s] due to [%s].", file.getName(), e.getMessage()));
                     }
                 });
         if (!CollectionUtils.isEmpty(exceptions)) {
-            throw new IOException(String.join("\n", exceptions));
+            throw new DomibusCoreException("Could not delete backups:" + String.join("\n", exceptions));
         }
     }
 
-    private List<File> getBackupFilesOf(File backupFile) {
-        File[] files = backupFile.getParentFile().listFiles();
-        if (files == null) {
-            LOG.info("File [{}] does not exist.", backupFile.getParentFile());
+    private List<DomibusResource> getBackupFilesOf(String backupFileLocation, String backupFileName) {
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+        final List<DomibusResource> backupFilesAlreadyPresent = domibusConfigurationProvider.findFiles(
+                backupFileLocation,
+                backupFileName,
+                SearchStrategy.CURRENT_LOCATION_CONTAINING_PATTERN,
+                new ArrayList<>(),
+                "backup files");
+        if (CollectionUtils.isEmpty(backupFilesAlreadyPresent)) {
+            LOG.info("No backup files found in [{}]", backupFileLocation);
             return Collections.emptyList();
         }
-        return Arrays.stream(files)
-                .filter(file -> file.getName().startsWith(backupFile.getName()))
-                .sorted(Comparator.comparing(File::lastModified).reversed())
+        return backupFilesAlreadyPresent.stream()
+//                .filter(file -> file.getName().startsWith(backupFile.getName()))
+                .sorted(Comparator.comparing(DomibusResource::getLastModified).reversed())
                 .collect(Collectors.toList());
-    }
-
-    protected void copyBackUpFile(File originalFile, File backupFile) throws IOException {
-        LOG.debug("Backing up file [{}] to file [{}]", originalFile, backupFile);
-        try {
-            FileUtils.copyFile(originalFile, backupFile);
-        } catch (IOException e) {
-            throw new IOException(String.format("Could not back up file [%s] to [%s]", originalFile, backupFile), e);
-        }
     }
 
     protected File getBackupFile(File originalFile) {
         String backupFileName = originalFile.getName() + BACKUP_EXT + dateUtil.getCurrentTime(BACKUP_FILE_FORMATTER);
         return new File(originalFile.getParent(), backupFileName);
+    }
+
+    protected String getBackupFile(String originalFile) {
+        String backupFileName = originalFile + BACKUP_EXT + dateUtil.getCurrentTime(BACKUP_FILE_FORMATTER);
+        return backupFileName;
     }
 
     protected File createBackupFileInLocation(File originalFile, String backupLocation) throws IOException {

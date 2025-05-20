@@ -59,6 +59,12 @@ public abstract class PluginPasswordEncryptionContextAbstract implements PluginP
     }
 
     @Override
+    public String getConfigurationLocation() {
+        Optional<String> configurationFileName = getConfigurationFileName();
+        return configurationFileName.orElse(null);
+    }
+
+    @Override
     public List<String> getPropertiesToEncrypt() {
         return pluginPasswordEncryptionService.getPropertiesToEncrypt(getEncryptedPropertyNames(), this::handlesProperty, this::getProperty);
     }

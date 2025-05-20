@@ -13,5 +13,6 @@ public enum MessageEvent {
     USER_MESSAGE_FROM_PARTY,
     USER_MESSAGE_TO_PARTY,
     ROLE,
-    DESCRIPTION
+    DESCRIPTION,
+    PROCESSING_TYPE,
 }

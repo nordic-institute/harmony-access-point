@@ -12,6 +12,7 @@ import eu.domibus.web.rest.ro.TestErrorsInfoRO;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.hibernate.HibernateException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -137,7 +138,7 @@ public class ErrorHandlerService {
         }
 
         if (enabled) {
-            return message;
+            return StringEscapeUtils.escapeHtml4(message);
         }
         return DEFAULT_MESSAGE_FOR_GENERIC_ERRORS;
     }

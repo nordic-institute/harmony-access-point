@@ -2,6 +2,7 @@ package eu.domibus.core.ebms3.receiver.handler;
 
 import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
@@ -41,7 +42,8 @@ public class IncomingSignalErrorHandler implements IncomingMessageHandler {
     protected SoapUtil soapUtil;
 
     @Override
-    public SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging messaging) {
+    public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
+        Ebms3Messaging messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         final Ebms3SignalMessage signalMessage = messaging.getSignalMessage();
         if (CollectionUtils.isEmpty(signalMessage.getError())) {
             LOG.warn("Could not process the Signal: no errors found");

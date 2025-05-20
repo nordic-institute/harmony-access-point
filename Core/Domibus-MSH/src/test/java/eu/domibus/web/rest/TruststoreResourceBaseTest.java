@@ -2,11 +2,8 @@ package eu.domibus.web.rest;
 
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
-import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.KeyStoreContentInfo;
-import eu.domibus.api.pki.KeystorePersistenceService;
-import eu.domibus.api.pki.MultiDomainCryptoService;
+import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.MultiPartFileUtil;
@@ -16,11 +13,14 @@ import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.csv.CsvServiceImpl;
 import eu.domibus.web.rest.error.ErrorHandlerService;
 import eu.domibus.web.rest.ro.TrustStoreRO;
-import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.Expectations;
+import mockit.Injectable;
+import mockit.Tested;
+import mockit.Verifications;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -28,11 +28,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.security.KeyStore;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static eu.domibus.web.rest.TruststoreResource.ERROR_MESSAGE_EMPTY_TRUSTSTORE_PASSWORD;
 
@@ -40,7 +36,8 @@ import static eu.domibus.web.rest.TruststoreResource.ERROR_MESSAGE_EMPTY_TRUSTST
  * @author Ion Perpegel
  * @since 5.0
  */
-@RunWith(JMockit.class)
+@SuppressWarnings("unchecked")
+@ExtendWith(JMockitExtension.class)
 public class TruststoreResourceBaseTest {
 
     @Tested
@@ -51,6 +48,12 @@ public class TruststoreResourceBaseTest {
 
     @Injectable
     CsvServiceImpl csvServiceImpl;
+
+    @Injectable
+    SecurityProfileService securityProfileService;
+
+    @Injectable
+    SecurityProfileProvider securityProfileProvider;
 
     @Injectable
     ErrorHandlerService errorHandlerService;
@@ -73,6 +76,7 @@ public class TruststoreResourceBaseTest {
     @Injectable
     KeystorePersistenceService keystorePersistenceService;
 
+
     @Test
     public void replaceTruststoreOK(@Injectable KeyStoreContentInfo storeInfo) {
         byte[] content = {1, 0, 1};
@@ -86,7 +90,7 @@ public class TruststoreResourceBaseTest {
             truststoreResourceBase.doUploadStore(storeInfo);
         }};
 
-        truststoreResourceBase.uploadStore(multiPartFile, pass);
+        truststoreResourceBase.uploadStore(multiPartFile, pass, true);
 
         new Verifications() {{
             truststoreResourceBase.doUploadStore(storeInfo);
@@ -103,15 +107,15 @@ public class TruststoreResourceBaseTest {
         }};
 
         try {
-            truststoreResourceBase.uploadStore(emptyFile, "pass");
-            Assert.fail();
+            truststoreResourceBase.uploadStore(emptyFile, "pass", true);
+            Assertions.fail();
         } catch (RequestValidationException ex) {
-            Assert.assertTrue(ex.getMessage().contains("Failed to upload the truststore file since it was empty."));
+            Assertions.assertTrue(ex.getMessage().contains("Failed to upload the truststore file since it was empty."));
         }
     }
 
-    @Test(expected = CryptoException.class)
-    public void testUploadTruststoreException(@Injectable KeyStoreContentInfo storeInfo) {
+    @Test
+    void testUploadTruststoreException(@Injectable KeyStoreContentInfo storeInfo) {
         MultipartFile multiPartFile = new MockMultipartFile("filename", new byte[]{1, 0, 1});
 
         new Expectations() {{
@@ -122,7 +126,7 @@ public class TruststoreResourceBaseTest {
             result = new CryptoException("Password is incorrect");
         }};
 
-        truststoreResourceBase.uploadStore(multiPartFile, "pass");
+        Assertions.assertThrows(CryptoException. class,() -> truststoreResourceBase.uploadStore(multiPartFile, "pass", true));
     }
 
     @Test
@@ -141,7 +145,7 @@ public class TruststoreResourceBaseTest {
 
         final List<TrustStoreRO> trustStoreROList = truststoreResourceBase.getTrustStoreEntries();
 
-        Assert.assertEquals(getTestTrustStoreROList(date), trustStoreROList);
+        Assertions.assertEquals(getTestTrustStoreROList(date), trustStoreROList);
     }
 
     @Test
@@ -159,14 +163,14 @@ public class TruststoreResourceBaseTest {
 
         final ResponseEntity<String> csv = truststoreResourceBase.getEntriesAsCSV("moduleName");
 
-        Assert.assertEquals(HttpStatus.OK, csv.getStatusCode());
-        Assert.assertEquals("Name, Subject, Issuer, Valid From, Valid Until" + System.lineSeparator() +
+        Assertions.assertEquals(HttpStatus.OK, csv.getStatusCode());
+        Assertions.assertEquals("Name, Subject, Issuer, Valid From, Valid Until" + System.lineSeparator() +
                         "Name, Subject, Issuer, " + date + ", " + date + System.lineSeparator(),
                 csv.getBody());
     }
 
-    @Test(expected = RequestValidationException.class)
-    public void testGetCsv_validationException() {
+    @Test
+    void testGetCsv_validationException() {
         Date date = new Date();
         List<TrustStoreRO> trustStoreROList = getTestTrustStoreROList2(date);
         new Expectations(truststoreResourceBase) {{
@@ -176,7 +180,7 @@ public class TruststoreResourceBaseTest {
             result = new RequestValidationException("");
         }};
 
-        final ResponseEntity<String> csv = truststoreResourceBase.getEntriesAsCSV("truststore");
+        Assertions.assertThrows(RequestValidationException. class,() -> truststoreResourceBase.getEntriesAsCSV("truststore"));
     }
 
     @Test
@@ -184,10 +188,10 @@ public class TruststoreResourceBaseTest {
         final String emptyPassword = "";
 
         try {
-            truststoreResourceBase.uploadStore(multipartFile, emptyPassword);
-            Assert.fail();
+            truststoreResourceBase.uploadStore(multipartFile, emptyPassword, true);
+            Assertions.fail();
         } catch (RequestValidationException ex) {
-            Assert.assertTrue("Should have returned the correct error message", ex.getMessage().contains(ERROR_MESSAGE_EMPTY_TRUSTSTORE_PASSWORD));
+            Assertions.assertTrue(ex.getMessage().contains(ERROR_MESSAGE_EMPTY_TRUSTSTORE_PASSWORD), "Should have returned the correct error message");
         }
     }
 
@@ -211,7 +215,7 @@ public class TruststoreResourceBaseTest {
         ResponseEntity<ByteArrayResource> responseEntity = truststoreResourceBase.downloadTruststoreContent();
 
         // Then
-        validateResponseEntity(responseEntity, HttpStatus.OK);
+        validateResponseEntity(responseEntity);
 
         new Verifications() {{
             auditService.addKeystoreDownloadedAudit(storeName);
@@ -240,8 +244,8 @@ public class TruststoreResourceBaseTest {
 
         ResponseEntity<ByteArrayResource> responseEntity = truststoreResourceBase.downloadTruststoreContent();
 
-        validateResponseEntity(responseEntity, HttpStatus.OK);
-        Assert.assertTrue(responseEntity.getHeaders().getContentDisposition().getFilename().contains(fileName));
+        validateResponseEntity(responseEntity);
+        Assertions.assertTrue(responseEntity.getHeaders().getContentDisposition().getFilename().contains(fileName));
         new Verifications() {{
             auditService.addKeystoreDownloadedAudit(storeName);
         }};
@@ -249,9 +253,9 @@ public class TruststoreResourceBaseTest {
     }
 
     @Test
-    public void getTrustStoreEntries(@Injectable MultiDomainCryptoService multiDomainCertificateProvider, @Mocked Domain domain,
-                                     @Mocked KeyStore store, @Mocked List<TrustStoreEntry> trustStoreEntries, @Mocked List<TrustStoreRO> entries) {
-
+    public void getTrustStoreEntries(@Injectable MultiDomainCryptoService multiDomainCertificateProvider) {
+        List<TrustStoreRO> entries = new ArrayList<>();
+        List<TrustStoreEntry> trustStoreEntries = new ArrayList<>();
         new Expectations(truststoreResourceBase) {{
             truststoreResourceBase.doGetStoreEntries();
             result = trustStoreEntries;
@@ -261,7 +265,7 @@ public class TruststoreResourceBaseTest {
 
         List<TrustStoreRO> res = truststoreResourceBase.getTrustStoreEntries();
 
-        Assert.assertEquals(entries, res);
+        Assertions.assertEquals(entries, res);
     }
 
     private List<TrustStoreRO> getTestTrustStoreROList(Date date) {
@@ -288,10 +292,10 @@ public class TruststoreResourceBaseTest {
         return trustStoreROList;
     }
 
-    private void validateResponseEntity(ResponseEntity<? extends Resource> responseEntity, HttpStatus httpStatus) {
-        Assert.assertNotNull(responseEntity);
-        Assert.assertEquals(httpStatus, responseEntity.getStatusCode());
-        Assert.assertTrue(responseEntity.getHeaders().get("content-disposition").get(0).contains("attachment; filename="));
-        Assert.assertEquals("Byte array resource [resource loaded from byte array]", responseEntity.getBody().getDescription());
+    private void validateResponseEntity(ResponseEntity<? extends Resource> responseEntity) {
+        Assertions.assertNotNull(responseEntity);
+        Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+        Assertions.assertTrue(Objects.requireNonNull(responseEntity.getHeaders().get("content-disposition")).get(0).contains("attachment; filename="));
+        Assertions.assertEquals("Byte array resource [resource loaded from byte array]", Objects.requireNonNull(responseEntity.getBody()).getDescription());
     }
 }

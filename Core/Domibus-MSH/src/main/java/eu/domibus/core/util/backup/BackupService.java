@@ -1,7 +1,9 @@
 package eu.domibus.core.util.backup;
 
-import java.io.File;
+import eu.domibus.configuration.spi.DomibusResource;
+
 import java.io.IOException;
+import java.util.List;
 
 /**
  * @author Ion Perpegel
@@ -18,20 +20,22 @@ public interface BackupService {
      * @throws IOException when the backup file cannot be written.
      * @implNote The backup file is named using the following convention: original_filename.backup-yyyy-MM-dd_HH_mm_ss.SSS
      */
-    void backupFile(File originalFile) throws IOException;
+    void backupFile(String originalFile);
 
-    void backupFile(File originalFile, String subFolder) throws IOException;
+    byte[] writeLinesAsBytes(List<String> lines);
+
+    void backupFile(String originalFile, String subFolder);
 
     /**
      * Creates a copy of the originalFile, in the backup folder.
      *
      * @param originalFile the file to be backed-up.
-     * @throws IOException when the backup file cannot be written.
+     * @throws eu.domibus.api.exceptions.DomibusCoreException when the backup file cannot be written.
      * @implNote The backup file is named using the following convention: original_filename.backup-yyyy-MM-dd_HH_mm_ss.SSS
      */
-    void backupFileInLocation(File originalFile, String trustStoreBackupLocation) throws IOException;
+    void backupFileInLocation(DomibusResource originalFile, String trustStoreBackupLocation);
 
-    void backupFileIfOlderThan(File configurationFile,String location, Integer timeout) throws IOException;
+    void backupFileIfOlderThan(DomibusResource configurationResource, String location, Integer timeout);
 
-    void deleteBackupsIfMoreThan(File originalFile, Integer maxFilesToKeep) throws IOException;
+    void deleteBackupsIfMoreThan(DomibusResource originalFile, Integer maxFilesToKeep);
 }

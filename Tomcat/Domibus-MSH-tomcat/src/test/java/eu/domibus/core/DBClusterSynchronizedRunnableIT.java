@@ -1,15 +1,18 @@
 package eu.domibus.core;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.multitenancy.lock.DBClusterSynchronizedRunnable;
 import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
 import eu.domibus.core.spring.lock.LockEntity;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.mock.TransactionalTestService;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.hamcrest.MatcherAssert;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
@@ -32,13 +35,13 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Ion Perpegel
  * @since 5.0
  */
-public class DBClusterSynchronizedRunnableIT extends AbstractIT {
+public class DBClusterSynchronizedRunnableIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(DBClusterSynchronizedRunnableIT.class);
     public static final String SELECT_FROM_TABLE_WHERE_VALUE_IN_LIST = "select e from LockEntity e where lockKey in :TEST_VALUES";
@@ -62,13 +65,13 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
 
     private final String VALUE_FROM_TASK_2 = "from-task_2-thread";
 
-    @Before
+    @BeforeEach
     public void setUp() {
         transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
-    @After
-    public void cleanup() {
+    @AfterEach
+public void cleanup() {
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -101,11 +104,11 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
                     }
                     atomicInteger.getAndIncrement();
                     LOG.info("Task 2 exit");
-                    fail();
+                    Assertions.fail();
                 }
         );
 
-        assertEquals(1, atomicInteger.get());
+        Assertions.assertEquals(1, atomicInteger.get());
     }
 
     @Test
@@ -133,13 +136,13 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
                     LOG.info("Task 2 exit");
                 }
         );
-        assertEquals(2, i.get());
+        Assertions.assertEquals(2, i.get());
     }
 
     @Test
     public void whenOwnerThreadStartsTransactionAndNoExceptionsThenNoRollback() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -176,7 +179,7 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
     @Test
     public void whenOwnerThreadStartsTransactionAndChildNoResultExceptionThenRollbackOnlyThatChild() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -213,7 +216,7 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
     @Test
     public void whenOwnerThreadStartsTransactionAndChildExceptionThenNoRollback() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -251,7 +254,7 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
     @Test
     public void whenOwnerThreadStartsTransactionAndChildExceptionFromTransactionalMethodThenRollbackOnlyChild() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -291,7 +294,7 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
     @Test
     public void whenOwnerThreadStartsTransactionAndOwnerExceptionThenRollbackOnlyOwner() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -333,7 +336,7 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
     @Test
     public void whenChildStartsTransactionAndNoExceptionsThenNoRollback() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -363,7 +366,7 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
     @Test
     public void whenChildStartsTransactionAndNoResultExceptionThenRollbackOnlyChild() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -394,7 +397,7 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
     @Test
     public void whenChildStartsTransactionAndExceptionThenNoRollback() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -425,7 +428,7 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
     @Test
     public void whenChildStartsTransactionAndExceptionFromTransactionalMethodThenRollbackOnlyThatChild() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -458,7 +461,7 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
     @Test
     public void whenParallelChildStartsTransactionAndExceptionFromTransactionalMethodThenRollbackOnlyThatChild() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -491,7 +494,7 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
     @Test
     public void whenParallelChildStartsTransactionAndExceptionThenNoRollback() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {
@@ -522,7 +525,7 @@ public class DBClusterSynchronizedRunnableIT extends AbstractIT {
     @Test
     public void whenParallelChildStartsTransactionAndNoResultExceptionThenRollbackOnlyThatChild() {
         //given
-        assertFalse("This test expects to not be in an active transaction", TransactionSynchronizationManager.isActualTransactionActive());
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "This test expects to not be in an active transaction");
         transactionTemplate.execute(new TransactionCallbackWithoutResult() {
             @Override
             protected void doInTransactionWithoutResult(TransactionStatus status) {

@@ -111,7 +111,7 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
             return;
         }
         if (StringUtils.isBlank(rawXMLMessage)) {
-            LOG.warn("Could not save the raw envelope for signal message with entity id [{}]: raw envelope is null", messageEntityId);
+            LOG.warn("Could not save the outgoing raw envelope for signal message with entity id [{}]: raw envelope is null", messageEntityId);
             return;
         }
 
@@ -136,6 +136,7 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
     }
 
     @Override
+    @Transactional
     public String getUserMessageEnvelope(String messageId, MSHRole mshRole) {
         UserMessage userMessage = getUserMessageById(messageId, mshRole);
 
@@ -151,6 +152,7 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
     }
 
     @Override
+    @Transactional
     public String getSignalMessageEnvelope(String userMessageId, MSHRole mshRole) {
         RawEnvelopeDto rawEnvelopeDto = signalMessageRawEnvelopeDao.findSignalMessageByUserMessageId(userMessageId, mshRole);
         if (rawEnvelopeDto == null) {
@@ -167,6 +169,7 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
     }
 
     @Override
+    @Transactional
     public Map<String, InputStream> getMessageEnvelopes(String messageId, MSHRole mshRole) {
         Map<String, InputStream> result = new HashMap<>();
 

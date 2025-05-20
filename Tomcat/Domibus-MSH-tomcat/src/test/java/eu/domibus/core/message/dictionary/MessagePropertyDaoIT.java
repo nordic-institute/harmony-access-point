@@ -1,20 +1,20 @@
 package eu.domibus.core.message.dictionary;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MessageProperty;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
 @Transactional
-public class MessagePropertyDaoIT extends AbstractIT {
+public class MessagePropertyDaoIT extends AbstractTomcatTestIT {
 
     @Autowired
     private MessagePropertyDao propertyDao;
@@ -29,14 +29,14 @@ public class MessagePropertyDaoIT extends AbstractIT {
         final MessageProperty foundProperty = propertyDao.findOrCreateProperty(name, value, type);
         assertNotNull(foundProperty);
 
-        Assert.assertEquals(property.getEntityId(), foundProperty.getEntityId());
-        Assert.assertEquals(name, foundProperty.getName());
-        Assert.assertEquals(value, foundProperty.getValue());
-        Assert.assertEquals(type, foundProperty.getType());
+        Assertions.assertEquals(property.getEntityId(), foundProperty.getEntityId());
+        Assertions.assertEquals(name, foundProperty.getName());
+        Assertions.assertEquals(value, foundProperty.getValue());
+        Assertions.assertEquals(type, foundProperty.getType());
 
         final MessageProperty foundProperty1 = propertyDao.findOrCreateProperty(name, value, type);
 
-        Assert.assertEquals(foundProperty.getEntityId(), foundProperty1.getEntityId());
+        Assertions.assertEquals(foundProperty.getEntityId(), foundProperty1.getEntityId());
     }
 
     @Test
@@ -49,14 +49,14 @@ public class MessagePropertyDaoIT extends AbstractIT {
         final MessageProperty foundProperty = propertyDao.findOrCreateProperty(name, value, type);
         assertNotNull(foundProperty);
 
-        Assert.assertEquals(property.getEntityId(), foundProperty.getEntityId());
-        Assert.assertEquals(name, foundProperty.getName());
-        Assert.assertEquals(value, foundProperty.getValue());
-        Assert.assertEquals(type, foundProperty.getType());
+        Assertions.assertEquals(property.getEntityId(), foundProperty.getEntityId());
+        Assertions.assertEquals(name, foundProperty.getName());
+        Assertions.assertEquals(value, foundProperty.getValue());
+        Assertions.assertEquals(type, foundProperty.getType());
 
         final MessageProperty foundProperty1 = propertyDao.findOrCreateProperty(name, value, type);
 
-        Assert.assertEquals(foundProperty.getEntityId(), foundProperty1.getEntityId());
+        Assertions.assertEquals(foundProperty.getEntityId(), foundProperty1.getEntityId());
     }
 
 
@@ -77,9 +77,9 @@ public class MessagePropertyDaoIT extends AbstractIT {
         final MessageProperty foundEntity4 = propertyDao.findOrCreateProperty(name, value, "type1");
         assertNotNull(foundEntity4);
 
-        Assert.assertEquals(foundEntity1.getEntityId(), foundEntity2.getEntityId());
-        Assert.assertEquals(foundEntity1.getEntityId(), foundEntity3.getEntityId());
-        Assert.assertNotEquals(foundEntity1.getEntityId(), foundEntity4.getEntityId());
+        Assertions.assertEquals(foundEntity1.getEntityId(), foundEntity2.getEntityId());
+        Assertions.assertEquals(foundEntity1.getEntityId(), foundEntity3.getEntityId());
+        Assertions.assertNotEquals(foundEntity1.getEntityId(), foundEntity4.getEntityId());
     }
 
 }

@@ -48,13 +48,17 @@ export class MessageLogComponent extends mix(BaseListComponent)
   .with(FilterableListMixin, ServerPageableListMixin, ServerSortableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
 
-  static readonly RESEND_URL: string = 'rest/message/restore?messageId=${messageId}';
-  static readonly RESEND_SELECTED_URL: string = 'rest/message/failed/restore/selected';
-  static readonly RESEND_ALL_URL: string = 'rest/message/failed/restore/filtered';
-  static readonly DOWNLOAD_MESSAGE_URL: string = 'rest/message/download?messageId=${messageId}&mshRole=${mshRole}';
-  static readonly CAN_DOWNLOAD_MESSAGE_URL: string = 'rest/message/exists?messageId=${messageId}&mshRole=${mshRole}';
-  static readonly MESSAGE_LOG_URL: string = 'rest/messagelog';
-  static readonly DOWNLOAD_ENVELOPE_URL: string = 'rest/message/envelopes?messageId=${messageId}&mshRole=${mshRole}';
+  private static userUrl = 'rest/internal/user';
+
+  static readonly MESSAGE_LOG_URL: string = MessageLogComponent.userUrl + '/messagelog';
+  static readonly DOWNLOAD_MESSAGE_URL: string = MessageLogComponent.userUrl + '/message/download?messageId=${messageId}&mshRole=${mshRole}';
+  static readonly CAN_DOWNLOAD_MESSAGE_URL: string = MessageLogComponent.userUrl + '/message/exists?messageId=${messageId}&mshRole=${mshRole}';
+  static readonly DOWNLOAD_ENVELOPE_URL: string = MessageLogComponent.userUrl + '/message/envelopes?messageId=${messageId}&mshRole=${mshRole}';
+
+  private static readonly adminUrl = 'rest/internal/admin/message';
+  static readonly RESEND_URL: string = MessageLogComponent.adminUrl + '/restore?messageId=${messageId}';
+  static readonly RESEND_SELECTED_URL: string = MessageLogComponent.adminUrl + '/failed/restore/selected';
+  static readonly RESEND_ALL_URL: string = MessageLogComponent.adminUrl + '/failed/restore/filtered';
 
   @ViewChild('rowWithDateFormatTpl') public rowWithDateFormatTpl: TemplateRef<any>;
   @ViewChild('nextAttemptInfoTpl') public nextAttemptInfoTpl: TemplateRef<any>;
@@ -71,6 +75,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
 
   mshRoles: Array<String>;
   msgTypes: Array<String>;
+  processingTypes: Array<String>;
   msgStatuses: Array<String>;
   notifStatus: Array<String>;
 
@@ -131,7 +136,6 @@ export class MessageLogComponent extends mix(BaseListComponent)
     super.ngOnInit();
 
     this.detailedSearch = await this.isMessageLogPageAdvancedSearchEnabled();
-    console.log('detailedSearch=', this.detailedSearch)
 
     this.timestampFromMaxDate = new Date();
     this.timestampToMinDate = null;
@@ -299,6 +303,11 @@ export class MessageLogComponent extends mix(BaseListComponent)
         minWidth: 160
       },
       {
+        name: 'Processing Type',
+        width: 170,
+        minWidth: 160
+      },
+      {
         cellTemplate: this.rowWithDateFormatTpl,
         name: 'Deleted',
         width: 200,
@@ -394,12 +403,12 @@ export class MessageLogComponent extends mix(BaseListComponent)
     );
 
     this.columnPicker.selectedColumns = this.columnPicker.allColumns.filter(col => {
-      return ['Message Id', 'From Party Id', 'To Party Id', 'Message Status', 'Received', 'AP Role', 'Message Type', 'Actions'].indexOf(col.name) != -1
+      return ['Message Id', 'From Party Id', 'To Party Id', 'Message Status', 'Received', 'AP Role', 'Message Type', 'Processing Type', 'Actions'].indexOf(col.name) != -1
     });
   }
 
   public beforeDomainChange() {
-    if (this.list.isHorScroll) {
+    if (this.list?.isHorScroll) {
       this.scrollLeft();
     }
   }
@@ -414,7 +423,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
       .filter(col => col.isSelected)
       .forEach(col => filterParams = filterParams.append('fields', col.prop));
 
-    console.log('filterParams==', filterParams);
+    // console.log('filterParams==', filterParams);
     return filterParams;
   }
 
@@ -434,6 +443,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
 
     this.mshRoles = result.mshRoles;
     this.msgTypes = result.msgTypes;
+    this.processingTypes = result.processingTypes;
     this.msgStatuses = result.msgStatus.sort();
     this.notifStatus = result.notifStatus;
   }
@@ -561,7 +571,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
 
   private isRowResendButtonEnabled(row): boolean {
     return !row.deleted
-      && (row.messageStatus === 'SEND_FAILURE' || this.isResendButtonEnabledForSendEnqueued(row))
+      && (row.messageStatus === 'SEND_FAILURE' || row.messageStatus === 'WAITING_FOR_RETRY' || this.isResendButtonEnabledForSendEnqueued(row))
       && !this.isSplitAndJoinMessage(row);
   }
 
@@ -623,7 +633,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
         .replace('${mshRole}', mshRole);
       DownloadService.downloadNative(downloadUrl);
     }, err => {
-      if (err.error.message.includes('Message content is no longer available for message id')) {
+      if (err.error?.message?.includes('Message content is no longer available for message id')) {
         row.deleted = true;
       }
       this.alertService.exception(`Could not download message.`, err);
@@ -771,8 +781,11 @@ export class MessageLogComponent extends mix(BaseListComponent)
     let detailedDefaultSortColumn = 'received';
     super.orderBy = this.detailedSearch ? detailedDefaultSortColumn : 'entityId';
     super.asc = false;
-    this.sortedColumns = this.detailedSearch ? this.sortedColumns = [{prop: detailedDefaultSortColumn, dir: 'desc'}] : null;
-    console.log('this.sortedColumns =', this.sortedColumns)
+    this.sortedColumns = this.detailedSearch ? this.sortedColumns = [{
+      prop: detailedDefaultSortColumn,
+      dir: 'desc'
+    }] : null;
+    // console.log('this.sortedColumns =', this.sortedColumns)
     this.columnPicker.allColumns.forEach(col => col.sortable = this.detailedSearch);
   }
 

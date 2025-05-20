@@ -21,7 +21,7 @@ import java.util.Set;
         @NamedQuery(name = "UserMessage.findByMessageIdAndRole", query = "select um from UserMessage um where um.messageId=:MESSAGE_ID and um.mshRole=:MSH_ROLE"),
         @NamedQuery(name = "UserMessage.deleteMessages", query = "delete from UserMessage mi where mi.entityId in :IDS"),
         @NamedQuery(name = "UserMessage.findUserMessageByGroupId",
-                query = "select mf.userMessage from MessageFragmentEntity mf where mf.group.groupId = :GROUP_ID order by mf.fragmentNumber asc"),
+                query = "select mf.userMessage from MessageFragmentEntity mf where mf.group.groupId = :GROUP_ID and mf.userMessage.mshRole = :MSH_ROLE order by mf.fragmentNumber asc"),
         @NamedQuery(name = "UserMessage.find",
                 query = "select userMessage from UserMessage userMessage where userMessage.messageId IN :MESSAGEIDS"),
         @NamedQuery(name = "UserMessage.findTestMessageFromPartyToPartyDesc",
@@ -53,6 +53,9 @@ import java.util.Set;
                 name    =   "UserMessage.findPartitions_ORACLE",
                 query   =   "SELECT partition_name, high_value FROM user_tab_partitions WHERE table_name = :TNAME",
                 resultSetMapping = "PartitionMapping"),
+        @NamedNativeQuery(
+                name    =   "UserMessage.updateMessageId",
+                query   =   "UPDATE TB_USER_MESSAGE SET MESSAGE_ID = :NEW_MESSAGE_ID WHERE MESSAGE_ID = :OLD_MESSAGE_ID and MSH_ROLE_ID_FK = :MSH_ROLE_ID_FK"),
 })
 
 @SqlResultSetMapping(

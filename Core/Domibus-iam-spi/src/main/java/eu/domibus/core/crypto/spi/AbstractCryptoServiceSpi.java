@@ -1,5 +1,6 @@
 package eu.domibus.core.crypto.spi;
 
+import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
 
@@ -23,6 +24,7 @@ import java.util.regex.Pattern;
 public abstract class AbstractCryptoServiceSpi implements DomainCryptoServiceSpi {
 
     public static final String DEFAULT_AUTHENTICATION_SPI = "DEFAULT_AUTHENTICATION_SPI";
+    public static final String KEYSTORE_PERSISTENCE_TYPE_PKCS11 = "PKCS11";
 
     private DomainCryptoServiceSpi defaultDomainCryptoService;
 
@@ -182,4 +184,8 @@ public abstract class AbstractCryptoServiceSpi implements DomainCryptoServiceSpi
         defaultDomainCryptoService.resetSecurityProfiles();
     }
 
+    @Override
+    public Crypto getCrypto() {
+        return defaultDomainCryptoService.getCrypto();
+    }
 }

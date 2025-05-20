@@ -8,6 +8,7 @@ import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlAttribute;
 import javax.xml.bind.annotation.XmlType;
 
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * <p>Java class for anonymous complex type.
@@ -53,9 +54,9 @@ public class Agreement extends AbstractBaseEntity {
 
         final Agreement agreement = (Agreement) o;
 
-        if (!name.equalsIgnoreCase(agreement.name)) return false;
-        if (type != null ? !type.equalsIgnoreCase(agreement.type) : agreement.type != null) return false;
-        if (!value.equalsIgnoreCase(agreement.value)) return false;
+        if (!StringUtils.equalsIgnoreCase(name, agreement.name)) return false;
+        if (type != null ? !StringUtils.equalsIgnoreCase(type, agreement.type) : agreement.type != null) return false;
+        if (!StringUtils.equalsIgnoreCase(value, agreement.value)) return false;
 
         return true;
     }

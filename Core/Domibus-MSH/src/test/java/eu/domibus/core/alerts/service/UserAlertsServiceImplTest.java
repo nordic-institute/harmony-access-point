@@ -18,9 +18,9 @@ import eu.domibus.core.user.UserPersistenceService;
 import eu.domibus.core.user.ui.User;
 import eu.domibus.core.user.ui.UserDao;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -31,7 +31,7 @@ import java.util.List;
  * @since 4.1
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class UserAlertsServiceImplTest {
 
     @Injectable
@@ -65,7 +65,8 @@ public class UserAlertsServiceImplTest {
     private UserAlertsServiceImpl userAlertsService;
 
     @Test
-    public void testSendPasswordExpiredAlerts(@Injectable UserDaoBase<UserEntityBase> dao,
+    public void testSendPasswordExpiredAlerts(@Mocked LocalDate localDate,
+            @Injectable UserDaoBase<UserEntityBase> dao,
                                               @Injectable RepetitiveAlertConfiguration alertConfiguration) {
         final LocalDate today = LocalDate.of(2018, 10, 15);
         final Integer maxPasswordAge = 10;
@@ -83,7 +84,7 @@ public class UserAlertsServiceImplTest {
         final List<User> users = Arrays.asList(user1, user2);
         EventType eventType = EventType.PASSWORD_EXPIRED;
 
-        new Expectations(LocalDate.class) {{
+        new Expectations() {{
             LocalDate.now();
             result = today;
         }};
@@ -115,7 +116,8 @@ public class UserAlertsServiceImplTest {
     }
 
     @Test
-    public void testSendPasswordImminentExpirationAlerts(@Injectable UserDaoBase<UserEntityBase> dao,
+    public void testSendPasswordImminentExpirationAlerts(@Mocked LocalDate localDate,
+                                                         @Injectable UserDaoBase<UserEntityBase> dao,
                                                          @Injectable RepetitiveAlertConfiguration alertConfiguration) {
         final LocalDate today = LocalDate.of(2018, 10, 15);
         final Integer maxPasswordAge = 10;
@@ -134,7 +136,7 @@ public class UserAlertsServiceImplTest {
 
         EventType eventType = EventType.PASSWORD_IMMINENT_EXPIRATION;
 
-        new Expectations(LocalDate.class) {{
+        new Expectations() {{
             LocalDate.now();
             result = today;
         }};
@@ -206,9 +208,9 @@ public class UserAlertsServiceImplTest {
     public void testSendPasswordAlerts_exception() {
         new Expectations(userAlertsService) {{
             userAlertsService.triggerExpiredEvents(true);
-            result = new Exception("ERROR");
+            result = new Exception("Mock error");
             userAlertsService.triggerImminentExpirationEvents(true);
-            result = new Exception("ERROR");
+            result = new Exception("Mock error");
         }};
 
         userAlertsService.triggerPasswordExpirationEvents();

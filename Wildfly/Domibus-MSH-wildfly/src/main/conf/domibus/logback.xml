@@ -9,6 +9,8 @@
     <property name="statisticsPattern" value="%d{ISO8601} %5p %c{1}:%domibusLine - %m%n" scope="global"/>
 
     <!-- multitenancy: start include domains config files here -->
+    <!-- in case you use a custom configuration provider eg S3 you need to prefix the location with ${domibus.config.location} eg <include optional="true" file="${domibus.config.location}/domains/domain_name/domain_name-logback.xml"/> -->
+    <!-- when using file system configuration you need to replace ${JBOSS_HOME} with the actual location eg /home/wildfly -->
     <!--<include optional="true" file="${JBOSS_HOME}/conf/domibus/domains/domain_name/domain_name-logback.xml"/>-->
     <!-- multitenancy: end include domains config files here -->
 

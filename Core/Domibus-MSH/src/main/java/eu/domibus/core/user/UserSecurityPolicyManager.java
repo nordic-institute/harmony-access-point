@@ -2,7 +2,6 @@ package eu.domibus.core.user;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
-import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.UserDomainService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -52,9 +51,6 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
 
     @Autowired
     protected UserDomainService userDomainService;
-
-    @Autowired
-    protected DomainService domainService;
 
     @Autowired
     protected DomibusConfigurationService domibusConfigurationService;
@@ -175,6 +171,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
         }
     }
 
+    @Transactional
     public void changePassword(U user, String newPassword) {
         // save old password in history
         savePasswordHistory(user);
@@ -340,6 +337,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
     /**
      * Throws exception if the specified user exists in any domain. Uses getUniqueIdentifier instead of the Name to accommodate plugin users identified by certificareId
      */
+    @Transactional
     public void validateUniqueUser(UserBase user) throws UserManagementException {
         String userId = user.getUniqueIdentifier();
         validateUniqueUser(userId);

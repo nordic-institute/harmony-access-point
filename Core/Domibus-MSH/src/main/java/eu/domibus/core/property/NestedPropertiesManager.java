@@ -10,6 +10,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -39,26 +40,41 @@ public class NestedPropertiesManager {
         return getNestedProperties(null, propMeta);
     }
 
-    protected List<String> getNestedProperties(Domain domain, DomibusPropertyMetadata propertyMetadata) {
+    public List<String> getNestedProperties(Domain domain, DomibusPropertyMetadata propertyMetadata) {
         String propertyPrefix = getPropertyPrefix(domain, propertyMetadata);
         LOG.debug("Getting nested properties for prefix [{}]", propertyPrefix);
 
-        List<String> result = new ArrayList<>();
+        Set<String> result = getFirstLevelProperties(propertyPrefix);
+
+        //adding the fallback properties in case of multi-tenancy
+        if (propertyProviderHelper.isMultiTenantAware() && propertyMetadata.isWithFallback()) {
+            String fallbackPropertyPrefix = propertyMetadata.getName() + ".";
+            Set<String> fallbackPropertiesStartingWithPrefix = getFirstLevelProperties(fallbackPropertyPrefix);
+
+            if(CollectionUtils.isNotEmpty(fallbackPropertiesStartingWithPrefix)) {
+                LOG.debug("Adding fallback properties [{}] starting with prefix [{}]", fallbackPropertiesStartingWithPrefix, fallbackPropertyPrefix);
+                result.addAll(fallbackPropertiesStartingWithPrefix);
+            }
+        }
+
+        return new ArrayList<>(result);
+    }
+
+    private Set<String> getFirstLevelProperties(String propertyPrefix) {
         Set<String> propertiesStartingWithPrefix = propertyProviderHelper.filterPropertyNames(property -> StringUtils.startsWith(property, propertyPrefix));
         if (CollectionUtils.isEmpty(propertiesStartingWithPrefix)) {
             LOG.debug("No properties found starting with prefix [{}]", propertyPrefix);
-            return result;
+            return new HashSet<>();
         }
-        LOG.debug("Found properties [{}] starting with prefix [{}]", propertiesStartingWithPrefix, propertyPrefix);
-        List<String> firstLevelProperties = propertiesStartingWithPrefix.stream()
+
+        LOG.debug("Getting the first level properties only from properties [{}] starting with prefix [{}], ", propertiesStartingWithPrefix, propertyPrefix);
+        Set<String> result = propertiesStartingWithPrefix.stream()
                 .map(property -> StringUtils.substringAfter(property, propertyPrefix))
-                .collect(Collectors.toList());
-        if (CollectionUtils.isEmpty(firstLevelProperties)) {
-            LOG.debug("No properties found starting with prefix [{}]", propertyPrefix);
-            return result;
+                .collect(Collectors.toSet());
+        if (CollectionUtils.isNotEmpty(result)) {
+            LOG.debug("Found first level properties [{}] starting with prefix [{}]", result, propertyPrefix);
         }
-        LOG.debug("Found properties [{}] starting with prefix [{}]", firstLevelProperties, propertyPrefix);
-        return firstLevelProperties;
+        return result;
     }
 
     protected String getPropertyPrefix(Domain domain, DomibusPropertyMetadata propertyMetadata) {

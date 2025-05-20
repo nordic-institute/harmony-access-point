@@ -1,13 +1,15 @@
 package eu.domibus.core.certificate;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupHelper;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.PKIUtil;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,15 +23,14 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
-import static junit.framework.TestCase.assertNotNull;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Thomas Dussart
  * @since 4.0
  */
 @Transactional
-public class CertificateDaoImplIT extends AbstractIT {
+public class CertificateDaoImplIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CertificateDaoImplIT.class);
 
@@ -40,9 +41,9 @@ public class CertificateDaoImplIT extends AbstractIT {
     private DateUtil dateUtil;
 
     @Autowired
-    protected DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
+    protected DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper;
 
-    @Before
+    @BeforeEach
     public void setup() {
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
 
@@ -80,17 +81,21 @@ public class CertificateDaoImplIT extends AbstractIT {
         assertEquals(certificate1.getCreationTime(), certificate1.getModificationTime());
     }
 
-    @Test(expected = javax.validation.ConstraintViolationException.class)
+    @Test
     @Transactional
-    public void saveWithNullDates() {
+    void saveWithNullDates() {
         Certificate firstCertificate = new Certificate();
         firstCertificate.setAlias("whatEver");
-        firstCertificate.setNotBefore(null);
-        firstCertificate.setNotAfter(null);
-        firstCertificate.setCertificateType(CertificateType.PUBLIC);
+        //we set a null value for the certificate type to trigger the constraint violation
+        firstCertificate.setCertificateType(null);
         firstCertificate.setCertificateStatus(CertificateStatus.OK);
-        certificateDao.saveOrUpdate(firstCertificate);
-        em.flush();
+        Assertions.assertThrows(javax.validation.ConstraintViolationException.class, () -> {
+            certificateDao.saveOrUpdate(firstCertificate);
+
+            //we flush the persistence context to trigger the constraint violation
+            em.flush();
+        });
+
     }
 
     @Test
@@ -261,7 +266,7 @@ public class CertificateDaoImplIT extends AbstractIT {
         //we save the dynamically discovered certificate
         final PKIUtil pkiUtil = new PKIUtil();
         final X509Certificate certificateParty1 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(111), "CN=" + certificateAlias1 + ",OU=Domibus,O=eDelivery,C=EU");
-        dynamicDiscoveryLookupService.saveDynamicDiscoveryLookupTime("finalRecipient1", "endpointUrl1", certificateAlias1, "partyType", Arrays.asList("processes"), certificateAlias1, certificateParty1);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime("finalRecipient1", "endpointUrl1", certificateAlias1, "partyType", Arrays.asList("processes"), certificateAlias1, certificateParty1);
 
         final String certificateAlias2 = "certificate2";
         final Certificate publicCertificate2 = persistSoonRevokedCertificate(offset, certificateAlias2, CertificateType.PUBLIC);

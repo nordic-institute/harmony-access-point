@@ -1,31 +1,31 @@
 package eu.domibus.core.ebms3.sender.interceptor;
 
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeConstants;
-import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.api.security.CertificatePurpose;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.Party;
-import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.ebms3.ws.policy.PolicyService;
-import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.crypto.SecurityProfileHelper;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.core.crypto.SecurityProfileService;
+import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.binding.soap.interceptor.AbstractSoapInterceptor;
 import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.phase.Phase;
-import org.apache.cxf.ws.policy.PolicyConstants;
 import org.apache.cxf.ws.policy.PolicyOutInterceptor;
 import org.apache.cxf.ws.policy.PolicyVerificationOutInterceptor;
 import org.apache.cxf.ws.security.SecurityConstants;
-import org.apache.neethi.Policy;
+import org.apache.wss4j.common.ConfigurationConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.xml.soap.SOAPMessage;
+import java.util.Map;
 
 /**
  * This interceptor is responsible for discovery and setup of WS-Security Policies for outgoing messages
@@ -41,13 +41,13 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
     private PModeProvider pModeProvider;
 
     @Autowired
-    private PolicyService policyService;
-
-    @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
+    protected SecurityProfileHelper securityProfileHelper;
 
     @Autowired
     protected SecurityProfileService securityProfileService;
+
+    @Autowired
+    protected SoapUtil soapUtil;
 
     public SetPolicyOutInterceptor() {
         super(Phase.SETUP);
@@ -65,66 +65,61 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
     @Override
     public void handleMessage(final SoapMessage message) throws Fault {
         LOG.debug("SetPolicyOutInterceptor");
-        final String pModeKey = (String) message.getContextualProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
+        String pModeKey = (String) message.getContextualProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
+        // FIXME: refactor here EDELIVERY-14841
+        if (StringUtils.isBlank(pModeKey)) {
+            pModeKey = (String) message.getExchange().get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
+        }
         LOG.debug("Using pModeKey [{}]", pModeKey);
+
         message.getExchange().put(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, pModeKey);
         message.getInterceptorChain().add(new PrepareAttachmentInterceptor());
 
-        final LegConfiguration legConfiguration = this.pModeProvider.getLegConfiguration(pModeKey);
+        final MessageExchangeConfiguration exchangeConfig = StringUtils.isBlank(pModeKey) ? null : MessageExchangeConfiguration.fromPmodeKey(pModeKey);
+        final SecurityProfileConfiguration securityProfileConfiguration = (SecurityProfileConfiguration) message.getContextualProperty(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
+        message.getExchange().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
+        LOG.debug("Setting the security profile configuration [{}] on message", securityProfileConfiguration);
 
-        Policy policy;
-        try {
-            policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
-            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_OUTGOING_USE, legConfiguration.getSecurity().getPolicy());
-        } catch (final ConfigurationException e) {
-            LOG.businessError(DomibusMessageCode.BUS_SECURITY_POLICY_OUTGOING_NOT_FOUND, e, legConfiguration.getSecurity().getPolicy());
-            throw new Fault(EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
-                    .message("Could not find policy file " + domibusConfigurationService.getConfigLocation() + "/" + this.pModeProvider.getLegConfiguration(pModeKey).getSecurity())
-                    .build());
-        }
-
-        if (!policyService.isNoSecurityPolicy(policy)) {
-            message.put(SecurityConstants.USE_ATTACHMENT_ENCRYPTION_CONTENT_ONLY_TRANSFORM, true);
-
-            final String securityAlgorithm = securityProfileService.getSecurityAlgorithm(legConfiguration);
-            message.put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
-            message.getExchange().put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
-
-            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_ALGORITHM_OUTGOING_USE, securityAlgorithm);
-
-            String receiverPartyName = extractReceiverPartyName(pModeKey);
-            String encryptionAlias = securityProfileService.getAliasForEncrypting(legConfiguration, receiverPartyName);
-
-            message.put(SecurityConstants.ENCRYPT_USERNAME, encryptionAlias);
-            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_USER_OUTGOING_USE, encryptionAlias);
-        }
-
-        message.put(PolicyConstants.POLICY_OVERRIDE, policy);
-        message.getExchange().put(PolicyConstants.POLICY_OVERRIDE, policy);
+        setSecurityPropertiesOnMessage(message, securityProfileConfiguration, exchangeConfig);
     }
 
-    protected String extractReceiverPartyName(String pModeKey) {
-        String receiverPartyName = null;
-        try {
-            Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
-            if (receiverParty != null) {
-                receiverPartyName = receiverParty.getName();
-            }
-        } catch (ConfigurationException exc) {
-            LOG.info("Responder party was not found, will be extracted from pModeKey.");
-        }
-        if (receiverPartyName == null) {
-            receiverPartyName = pModeProvider.getReceiverPartyNameFromPModeKey(pModeKey);
+    protected void setSecurityPropertiesOnMessage(SoapMessage message, SecurityProfileConfiguration securityProfileConfiguration, MessageExchangeConfiguration exchangeConfig) {
+        final Map<String, Object> securityConfigurationAsMap = securityProfileHelper.getOutgoingSecurityConfigurationAsMap(securityProfileConfiguration);
+        LOG.debug("Using the outgoing security configuration map [{}]", securityConfigurationAsMap);
+        for (Map.Entry<String, Object> entry : securityConfigurationAsMap.entrySet()) {
+            message.put(entry.getKey(), entry.getValue());
         }
 
+        LOG.businessDebug(DomibusMessageCode.BUS_SECURITY_ALGORITHM_OUTGOING_USE, securityProfileConfiguration.getSignatureOutSignatureAlgorithm());
+
+        LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_OUTGOING_USE, securityProfileConfiguration.isLegacyConfiguration(), securityProfileConfiguration.getSignaturePrivateKeyAlias(), securityProfileConfiguration.getEncryptionPrivateKeyAlias(), securityProfileConfiguration.getSecurityProfile().getCode(), securityProfileConfiguration.isUsePkiPath(), securityProfileConfiguration.getSignatureOutKeyIdentifier());
+
+        if (securityProfileConfiguration.isEncryptionEnabled()) {
+            message.put(SecurityConstants.USE_ATTACHMENT_ENCRYPTION_CONTENT_ONLY_TRANSFORM, true);
+
+            String receiverPartyName = extractReceiverPartyName(exchangeConfig);
+
+            String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(receiverPartyName, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
+
+            message.put(ConfigurationConstants.ENCRYPTION_USER, encryptionAlias);
+            LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_USER_OUTGOING_USE, encryptionAlias);
+        }
+    }
+
+    protected String extractReceiverPartyName(MessageExchangeConfiguration exchangeConfig) {
+        String receiverPartyName = exchangeConfig == null ? null : exchangeConfig.getReceiverParty();
+
+        final Party receiverPartyByPartyName = pModeProvider.getPartyByName(receiverPartyName);
+        if (receiverPartyByPartyName != null) {
+            receiverPartyName = receiverPartyByPartyName.getName();
+            LOG.debug("Receiver party name found in pMode: [{}]", receiverPartyName);
+        } else {
+            LOG.info("Receiver party was not found, will use party name [{}] extracted from pModeKey.", receiverPartyName);
+        }
         return receiverPartyName;
     }
 
-
     public static class LogAfterPolicyCheckInterceptor extends AbstractSoapInterceptor {
-
-
         public LogAfterPolicyCheckInterceptor() {
             super(Phase.POST_STREAM);
             this.addAfter(PolicyVerificationOutInterceptor.class.getName());

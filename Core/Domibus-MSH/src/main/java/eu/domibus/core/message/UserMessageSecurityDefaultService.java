@@ -34,6 +34,10 @@ public class UserMessageSecurityDefaultService implements UserMessageSecuritySer
         this.userMessageDao = userMessageDao;
     }
 
+    /**
+     * @param userMessage with set of {@link eu.domibus.api.model.MessageProperty}
+     * @throws AuthenticationException if the authOriginalUser is not ORIGINAL_SENDER or FINAL_RECIPIENT of the {@link UserMessage}
+     */
     @Override
     public void checkMessageAuthorization(UserMessage userMessage) throws AuthenticationException {
         doCheckMessageAuthorization(userMessage);
@@ -72,8 +76,8 @@ public class UserMessageSecurityDefaultService implements UserMessageSecuritySer
         /* check the message belongs to the authenticated user */
         String originalUser = userMessageServiceHelper.getPropertyValue(userMessage, propertyName);
         if (!StringUtils.equalsIgnoreCase(originalUser, authOriginalUser)) {
-            LOG.debug("User [{}] is trying to submit/access a message having as final recipient: [{}]", authOriginalUser, originalUser);
-            throw new AuthenticationException("You are not allowed to handle this message. You are authorized as [" + authOriginalUser + "]");
+            LOG.debug("Could not validate originalUser. User [{}] is trying to submit/access a message having the originalUser: [{}]", authOriginalUser, originalUser);
+            throw new AuthenticationException("You are not allowed to handle this message [" + userMessage.getMessageId() + "].. You are authorized as [" + authOriginalUser + "]");
         }
     }
 

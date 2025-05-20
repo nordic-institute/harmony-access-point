@@ -1,10 +1,10 @@
 package eu.domibus.core.earchive.listener;
 
-import eu.domibus.api.earchive.DomibusEArchiveException;
-import eu.domibus.api.earchive.EArchiveBatchStatus;
+import eu.domibus.api.earchive.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
-import eu.domibus.core.earchive.*;
+import eu.domibus.core.earchive.BatchEArchiveDTOBuilder;
+import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.core.earchive.eark.DomibusEARKSIPResult;
 import eu.domibus.core.earchive.eark.FileSystemEArchivePersistence;
 import eu.domibus.core.metrics.Counter;
@@ -12,6 +12,7 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.util.JmsUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -44,7 +45,7 @@ public class EArchiveListener implements MessageListener {
 
     private final JmsUtil jmsUtil;
 
-    private final EArchiveBatchUtils eArchiveBatchUtils;
+    private final EArchiveBatchUtil eArchiveBatchUtil;
 
     private final DomibusPropertyProvider domibusPropertyProvider;
 
@@ -53,7 +54,7 @@ public class EArchiveListener implements MessageListener {
     public EArchiveListener(
             FileSystemEArchivePersistence fileSystemEArchivePersistence,
             DatabaseUtil databaseUtil,
-            EArchiveBatchUtils eArchiveBatchUtils,
+            EArchiveBatchUtil eArchiveBatchUtil,
             EArchivingDefaultService eArchivingDefaultService,
             JmsUtil jmsUtil,
             DomibusPropertyProvider domibusPropertyProvider,
@@ -62,7 +63,7 @@ public class EArchiveListener implements MessageListener {
         this.databaseUtil = databaseUtil;
         this.eArchivingDefaultService = eArchivingDefaultService;
         this.jmsUtil = jmsUtil;
-        this.eArchiveBatchUtils = eArchiveBatchUtils;
+        this.eArchiveBatchUtil = eArchiveBatchUtil;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.eArchiveErrorHandler = eArchiveErrorHandler;
     }
@@ -70,6 +71,7 @@ public class EArchiveListener implements MessageListener {
     @Override
     @Timer(clazz = EArchiveListener.class, value = "earchive_process_1_batch")
     @Counter(clazz = EArchiveListener.class, value = "earchive_process_1_batch")
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(Message message) {
         LOG.putMDC(DomibusLogger.MDC_USER, databaseUtil.getDatabaseUserName());
 
@@ -155,11 +157,11 @@ public class EArchiveListener implements MessageListener {
         final Boolean isNotificationWithStartAndEndDate = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVING_NOTIFICATION_DETAILS_ENABLED);
         LOG.debug("eArchive client with batch Id [{}] needs to receive notifications with message start date and end date: [{}]", batchId, isNotificationWithStartAndEndDate);
 
-        Long firstUserMessageEntityId = eArchiveBatchUtils.getMessageStartDate(batchUserMessages, 0);
-        Long lastUserMessageEntityId = eArchiveBatchUtils.getMessageStartDate(batchUserMessages, eArchiveBatchUtils.getLastIndex(batchUserMessages));
+        Long firstUserMessageEntityId = eArchiveBatchUtil.getMessageStartDate(batchUserMessages, 0);
+        Long lastUserMessageEntityId = eArchiveBatchUtil.getMessageStartDate(batchUserMessages, eArchiveBatchUtil.getLastIndex(batchUserMessages));
         if (BooleanUtils.isTrue(isNotificationWithStartAndEndDate)) {
-            messageStartDate = eArchiveBatchUtils.getBatchMessageDate(firstUserMessageEntityId);
-            messageEndDate = eArchiveBatchUtils.getBatchMessageDate(lastUserMessageEntityId);
+            messageStartDate = eArchiveBatchUtil.getBatchMessageDate(firstUserMessageEntityId);
+            messageEndDate = eArchiveBatchUtil.getBatchMessageDate(lastUserMessageEntityId);
         }
         LOG.debug("eArchive batch messageStartDate [{}] and messageEndDate [{}] for batchId [{}]", messageStartDate, messageEndDate, batchId);
 
@@ -171,7 +173,7 @@ public class EArchiveListener implements MessageListener {
                         .timestamp(DateTimeFormatter.ISO_DATE_TIME.format(eArchiveBatchByBatchId.getDateRequested().toInstant().atZone(ZoneOffset.UTC)))
                         .messageStartId(String.valueOf(firstUserMessageEntityId))
                         .messageEndId(String.valueOf(lastUserMessageEntityId))
-                        .messages(eArchiveBatchUtils.getMessageIds(batchUserMessages))
+                        .messages(eArchiveBatchUtil.getMessageIds(batchUserMessages))
                         .createBatchEArchiveDTO(),
                 batchUserMessages, messageStartDate, messageEndDate);
 

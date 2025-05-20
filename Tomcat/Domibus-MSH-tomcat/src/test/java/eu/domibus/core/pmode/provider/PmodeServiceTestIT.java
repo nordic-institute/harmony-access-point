@@ -1,15 +1,16 @@
 package eu.domibus.core.pmode.provider;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupDao;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupHelper;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
 import eu.domibus.test.common.PKIUtil;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,16 +19,15 @@ import java.security.cert.X509Certificate;
 import java.util.Arrays;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * @author Cosmin Baciu
  * @since 5.1.1
  */
 @Transactional
-public class PmodeServiceTestIT extends AbstractIT {
+public class PmodeServiceTestIT extends AbstractTomcatTestIT {
 
 
     @Autowired
@@ -37,18 +37,21 @@ public class PmodeServiceTestIT extends AbstractIT {
     protected DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
 
     @Autowired
+    protected DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper;
+
+    @Autowired
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     PModeService pModeService;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         dynamicDiscoveryLookupDao.deleteAll(dynamicDiscoveryLookupDao.findAll());
         domibusPropertyProvider.setProperty(domainContextProvider.getCurrentDomain(), DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
     }
 
-    @After
+    @AfterEach
     public void clean() {
         domibusPropertyProvider.setProperty(domainContextProvider.getCurrentDomain(), DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "false");
     }
@@ -91,7 +94,7 @@ public class PmodeServiceTestIT extends AbstractIT {
         assertEquals(partyEndpoint, receiverPartyEndpoint);
 
         //we save the final recipient URL in the database
-        dynamicDiscoveryLookupService.saveDynamicDiscoveryLookupTime(finalRecipient, finalRecipientURL, partyName, "myPartyType", Arrays.asList("process1"), partyName, partyCertificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, finalRecipientURL, partyName, "myPartyType", Arrays.asList("process1"), partyName, partyCertificate);
 
         //final recipient should be saved in the database after we retrieved the URL
         assertEquals(1, dynamicDiscoveryLookupDao.findAll().size());

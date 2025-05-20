@@ -1,29 +1,29 @@
 package eu.domibus.core.ebms3.sender;
 
-import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
-import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
+import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
+import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
 import eu.domibus.api.model.*;
 import eu.domibus.api.party.PartyNotReachableException;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.security.ChainCertificateInvalidException;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.error.ErrorLogService;
-import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageExchangeService;
-import eu.domibus.core.message.PartInfoDao;
-import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageServiceHelper;
-import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityDTOBuilder;
 import eu.domibus.core.message.reliability.ReliabilityService;
@@ -35,7 +35,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusMessageCode;
 import org.apache.commons.lang3.Validate;
 import org.apache.cxf.interceptor.Fault;
-import org.apache.neethi.Policy;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.xml.soap.SOAPMessage;
@@ -79,9 +78,6 @@ public abstract class AbstractUserMessageSender implements MessageSender {
     protected ResponseHandler responseHandler;
 
     @Autowired
-    protected NonRepudiationService nonRepudiationService;
-
-    @Autowired
     protected MessageExchangeService messageExchangeService;
 
     @Autowired
@@ -94,19 +90,16 @@ public abstract class AbstractUserMessageSender implements MessageSender {
     private ErrorLogService errorLogService;
 
     @Autowired
-    protected PartInfoDao partInfoDao;
-
-    @Autowired
     protected UserMessageServiceHelper userMessageServiceHelper;
 
     @Autowired
     MessageSenderService messageSenderService;
 
     @Autowired
-    UserMessageLogDao userMessageLogDao;
+    SignalMessageSoapEnvelopeSpiDelegate signalMessageSoapEnvelopeSpiDelegate;
 
     @Autowired
-    SignalMessageSoapEnvelopeSpiDelegate signalMessageSoapEnvelopeSpiDelegate;
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Override
     @Timer(clazz = AbstractUserMessageSender.class, value = "outgoing_user_message")
@@ -125,7 +118,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
         String requestRawXMLMessage = null;
 
         LegConfiguration legConfiguration = null;
-        final String pModeKey;
+        final MessageExchangeConfiguration messageExchangeConfiguration;
 
         ReliabilityDTOBuilder reliabilityDTOBuilder = ReliabilityDTOBuilder.builder()
                 .userMessage(userMessage)
@@ -142,10 +135,9 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 return;
             }
 
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
-            getLog().debug("PMode found [{}]", pModeKey);
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-            getLog().info("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+            messageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            getLog().debug("PMode found [{}]", messageExchangeConfiguration);
+            legConfiguration = pModeProvider.getLegConfigurationByName(messageExchangeConfiguration.getLeg());
 
             try {
                 smartCheckDestinationParty(userMessage, userMessageLog);
@@ -158,28 +150,29 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 return;
             }
 
-            Policy policy;
+            SecurityProfileConfiguration securityProfileConfiguration;
             try {
-                policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
-            } catch (final ConfigurationException e) {
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(legConfiguration.getSecurity().getSecurityProfile());
+                Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+            } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("Policy configuration invalid")
+                        .message("No security configuration found")
                         .mshRole(MSHRole.SENDING)
                         .cause(e)
                         .build();
             }
 
-            getLog().debug("pModeKey is [{}]", pModeKey);
-            Party sendingParty = pModeProvider.getSenderParty(pModeKey);
+            getLog().debug("Message exchange configuration is [{}]", messageExchangeConfiguration);
+            Party sendingParty = pModeProvider.getPartyByName(messageExchangeConfiguration.getSenderParty());
             Validate.notNull(sendingParty, "Initiator party was not found");
-            Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
+            Party receiverParty = pModeProvider.getPartyByName(messageExchangeConfiguration.getReceiverParty());
             Validate.notNull(receiverParty, "Responder party was not found");
 
-            if (!policyService.isNoSecurityPolicy(policy)) {
+            if (!policyService.isNoSecurityPolicy(securityProfileConfiguration)) {
                 try {
-                    messageExchangeService.verifyReceiverCertificate(legConfiguration, receiverParty.getName());
-                    messageExchangeService.verifySenderCertificate(legConfiguration, sendingParty.getName());
+                    messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, legConfiguration, receiverParty.getName());
+                    messageExchangeService.verifySenderCertificate(securityProfileConfiguration, legConfiguration, sendingParty.getName());
                 } catch (ChainCertificateInvalidException cciEx) {
                     getLog().securityError(DomibusMessageCode.SEC_INVALID_X509CERTIFICATE, cciEx);
                     attempt.setError(cciEx.getMessage());
@@ -192,18 +185,18 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 }
             }
 
-            getLog().debug("PMode found : [{}]", pModeKey);
+            getLog().debug("PMode found : [{}]", messageExchangeConfiguration);
             SOAPMessage requestSoapMessage = createSOAPMessage(userMessage, legConfiguration);
 
             String receiverUrl = pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), userMessageServiceHelper.getFinalRecipientValue(userMessage));
             requestSoapMessage = userMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(requestSoapMessage);
-            responseSoapMessage = mshDispatcher.dispatch(requestSoapMessage, receiverUrl, policy, legConfiguration, pModeKey);
+            responseSoapMessage = mshDispatcher.dispatch(requestSoapMessage, receiverUrl, securityProfileConfiguration, legConfiguration, messageExchangeConfiguration.getPmodeKey());
             signalMessageSoapEnvelopeSpiDelegate.afterReceiving(responseSoapMessage);
 
             requestRawXMLMessage = soapUtil.getRawXMLMessage(requestSoapMessage);
             responseResult = responseHandler.verifyResponse(responseSoapMessage, messageId);
 
-            reliabilityCheckResult = reliabilityChecker.check(requestSoapMessage, responseSoapMessage, responseResult, legConfiguration);
+            reliabilityCheckResult = reliabilityChecker.check(requestSoapMessage, responseSoapMessage, responseResult, legConfiguration.getReliability());
         } catch (final SOAPFaultException soapFEx) {
             getLog().error("A SOAP fault occurred when sending message with ID [{}]", messageId, soapFEx);
             if (soapFEx.getCause() instanceof Fault && soapFEx.getCause().getCause() instanceof EbMS3Exception) {

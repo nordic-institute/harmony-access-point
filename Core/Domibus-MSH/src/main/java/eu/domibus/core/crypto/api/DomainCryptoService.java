@@ -1,10 +1,11 @@
 package eu.domibus.core.crypto.api;
 
-import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.pki.CertificateEntry;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
+import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.security.TrustStoreEntry;
+import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
 
@@ -52,6 +53,8 @@ public interface DomainCryptoService {
 
     KeyStore getTrustStore();
 
+    Crypto getCrypto();
+
     X509Certificate getCertificateFromKeyStore(String alias) throws KeyStoreException;
 
     boolean isCertificateChainValid(String alias) throws DomibusCertificateException;
@@ -69,6 +72,8 @@ public interface DomainCryptoService {
     List<TrustStoreEntry> getKeyStoreEntries();
 
     KeyStoreContentInfo getKeyStoreContent();
+
+    KeystorePersistenceInfo getKeyStorePersistenceInfo();
 
     List<TrustStoreEntry> getTrustStoreEntries();
 

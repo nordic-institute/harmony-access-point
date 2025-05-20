@@ -2,13 +2,19 @@ package eu.domibus.core.ebms3.receiver.handler;
 
 import com.codahale.metrics.MetricRegistry;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pmode.PModeConstants;
-import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageErrorCreator;
 import eu.domibus.core.message.UserMessageHandlerService;
 import eu.domibus.core.metrics.Counter;
@@ -64,65 +70,73 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
     @Autowired
     protected MetricRegistry metricRegistry;
 
+    @Autowired
+    protected SecurityProfileProvider securityProfileProvider;
+
+    @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
     @Override
     @Timer(clazz = AbstractIncomingMessageHandler.class, value = "processMessage")
     @Counter(clazz = AbstractIncomingMessageHandler.class, value = "processMessage")
-    public SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging ebms3Messaging) {
-        String pmodeKey = null;
+    public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
+        final MessageExchangeConfiguration exchangeConfig;
         try {
-            pmodeKey = (String) request.getProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
+            String pmodeKey = (String) request.getProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
+            exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pmodeKey);
         } catch (final SOAPException soapEx) {
             //this error should never occur because pmode handling is done inside the in-interceptorchain
             LOG.error("Cannot find PModeKey property for incoming Message", soapEx);
             assert false;
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Cannot find PModeKey property for incoming Message", soapEx);
         }
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
-        boolean testMessage = userMessage.isTestMessage();
-        if (testMessage) {
-            String finalPmodeKey = pmodeKey;
+        if (userMessage.isTestMessage()) {
             try {
-                return metricRegistry.timer(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "timer")).time(() -> {
-                    com.codahale.metrics.Counter testMessageCounter = null;
-                    try {
-                        testMessageCounter = metricRegistry.counter(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "counter"));
-                        testMessageCounter.inc();
-                        return processMessage(request, ebms3Messaging, finalPmodeKey, userMessage, true);
-                    } finally {
-                        Optional.ofNullable(testMessageCounter).ifPresent(com.codahale.metrics.Counter::dec);
-                    }
-                });
+                return metricRegistry.timer(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "timer")).time(
+                        () -> {
+                            com.codahale.metrics.Counter testMessageCounter = null;
+                            try {
+                                testMessageCounter = metricRegistry.counter(name(AbstractIncomingMessageHandler.class, INCOMING_TEST_MESSAGE, "counter"));
+                                testMessageCounter.inc();
+                                return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, exchangeConfig, userMessage);
+                            } finally {
+                                Optional.ofNullable(testMessageCounter).ifPresent(com.codahale.metrics.Counter::dec);
+                            }
+                        }
+                );
             } catch (RuntimeException e) {
                 throw e;
             } catch (Exception e) {
-                new WebServiceException("Unexpected exception", e);    //should never happen
+                throw new WebServiceException("Unexpected exception", e);    //should never happen
             }
         }
-        return processMessage(request, ebms3Messaging, pmodeKey, userMessage, false);
+        return processMessage(request, ebms3MessagingWithSecurityProfileMetadata, exchangeConfig, userMessage);
     }
 
-    private SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging ebms3Messaging, String pmodeKey, UserMessage userMessage, Boolean testMessage) {
+    private SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata, MessageExchangeConfiguration exchangeConfig, UserMessage userMessage) {
         SOAPMessage responseMessage;
-        LOG.info("Using pmodeKey {}", pmodeKey);
-        final LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pmodeKey);
+        LOG.info("Using message exchange configuration [{}]", exchangeConfig);
+
+        SecurityProfile securityProfile = securityProfileProvider.determineSecurityProfile(ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata());
+
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         try {
-            responseMessage = processMessage(legConfiguration, pmodeKey, request, ebms3Messaging, testMessage);
+            responseMessage = processMessage(securityProfile, exchangeConfig, ProcessingType.PUSH, request, ebms3Messaging);
+
+            boolean testMessage = userMessage.isTestMessage();
             LOG.businessInfo(testMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_RECEIVED : DomibusMessageCode.BUS_MESSAGE_RECEIVED, ProcessingType.PUSH, ebms3Messaging.getUserMessage().getFromFirstPartyId(), ebms3Messaging.getUserMessage().getToFirstPartyId());
 
             LOG.debug("Ping message {}", testMessage);
         } catch (TransformerException | SOAPException | JAXBException | IOException e) {
             throw new UserMessageException(e);
         } catch (final EbMS3Exception e) {
-            try {
-                if (legConfiguration.getErrorHandling().isBusinessErrorNotifyConsumer()) {
-                    backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(e));
-                }
-            } catch (Exception ex) {
-                LOG.businessError(DomibusMessageCode.BUS_BACKEND_NOTIFICATION_FAILED, ex, ebms3Messaging.getUserMessage().getMessageInfo().getMessageId());
-            }
+            LOG.debug("Caught an exception when receiving the message (to be handled in the FaultInHandler)", e);
             throw new WebServiceException(e);
         }
         return responseMessage;
     }
 
-    protected abstract SOAPMessage processMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
+    protected abstract SOAPMessage processMessage(SecurityProfile securityProfile, MessageExchangeConfiguration exchangeConfig, ProcessingType processingType, SOAPMessage request, Ebms3Messaging messaging) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
 }

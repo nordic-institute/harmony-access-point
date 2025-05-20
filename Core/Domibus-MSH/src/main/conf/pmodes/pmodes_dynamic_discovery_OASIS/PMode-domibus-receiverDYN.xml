@@ -8,8 +8,8 @@
 	</mpcs>
 	<businessProcesses>
 		<roles>
-			<role name="defaultInitiatorRole" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator"/>
-			<role name="defaultResponderRole" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder"/>
+			<role name="defaultSenderRole" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender"/>
+			<role name="defaultReceiverRole" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver"/>
 		</roles>
 		<parties>
 			<partyIdTypes>
@@ -41,10 +41,11 @@
 			</payloadProfile>
 		</payloadProfiles>
 		<securities>
-			<security name="eDeliveryAS4Policy_BST" policy="eDeliveryAS4Policy_BST.xml" signatureMethod="RSA_SHA256"/>
+			<security name="eDeliveryAS4Policy_BST"
+					  policy="rsa" />
 		</securities>
 		<errorHandlings>
-			<errorHandling name="demoErrorHandling" errorAsResponse="true" businessErrorNotifyProducer="true" businessErrorNotifyConsumer="true" deliveryFailureNotifyProducer="true"/>
+			<errorHandling name="demoErrorHandling" default="true" errorAsResponse="true" businessErrorNotifyProducer="true" businessErrorNotifyConsumer="true" deliveryFailureNotifyProducer="true"/>
 		</errorHandlings>
 		<services>
 			<service name="testService1" value="urn:www.cenbii.eu:profile:bii04:ver1.0" type="cenbii-procid-ubl"/>
@@ -59,7 +60,7 @@
 		<legConfigurations>
 			<legConfiguration name="pushTestcase1tc1Action" service="testService1" action="tc1Action" defaultMpc="defaultMpc" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST" receptionAwareness="receptionAwareness" propertySet="eDeliveryPropertySet" payloadProfile="MessageProfile" errorHandling="demoErrorHandling" compressPayloads="true"/>
 		</legConfigurations>
-		<process name="tc1Process" mep="oneway" binding="push" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+		<process name="tc1Process" mep="oneway" binding="push" initiatorRole="defaultSenderRole" responderRole="defaultReceiverRole">
 			<responderParties>
 				<responderParty name="receiver"/>
 			</responderParties>

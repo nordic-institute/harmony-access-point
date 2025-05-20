@@ -1,14 +1,12 @@
 package eu.domibus.core.earchive.job;
 
 import com.fasterxml.uuid.NoArgGenerator;
-import eu.domibus.api.earchive.DomibusEArchiveException;
-import eu.domibus.api.earchive.EArchiveBatchStatus;
-import eu.domibus.api.earchive.EArchiveRequestType;
+import eu.domibus.api.earchive.*;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.earchive.*;
 import eu.domibus.core.earchive.alerts.EArchivingEventService;
@@ -26,10 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static java.util.concurrent.TimeUnit.MINUTES;
 import static java.util.stream.Collectors.toList;
 import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
 
@@ -41,6 +37,7 @@ import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
 public class EArchivingJobService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchivingJobService.class);
+
     private final EArchiveBatchUserMessageDao eArchiveBatchUserMessageDao;
 
     private final DomibusPropertyProvider domibusPropertyProvider;
@@ -59,6 +56,7 @@ public class EArchivingJobService {
     private final DateUtil dateUtil;
 
     private final PartInfoService partInfoService;
+    protected TsidUtil tsidUtil;
 
     public EArchivingJobService(EArchiveBatchUserMessageDao eArchiveBatchUserMessageDao,
                                 DomibusPropertyProvider domibusPropertyProvider,
@@ -69,7 +67,8 @@ public class EArchivingJobService {
                                 UserMessageLogDao userMessageLogDao,
                                 EArchivingEventService eArchivingEventService,
                                 PartInfoService partInfoService,
-                                DateUtil dateUtil) {
+                                DateUtil dateUtil,
+                                TsidUtil tsidUtil) {
         this.eArchiveBatchUserMessageDao = eArchiveBatchUserMessageDao;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.pModeProvider = pModeProvider;
@@ -80,9 +79,10 @@ public class EArchivingJobService {
         this.eArchivingEventService = eArchivingEventService;
         this.partInfoService = partInfoService;
         this.dateUtil = dateUtil;
+        this.tsidUtil = tsidUtil;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public EArchiveBatchStart getContinuousStartDate(EArchiveRequestType eArchiveRequestType) {
         EArchiveBatchStart byReference = eArchiveBatchStartDao.findByReference(getEArchiveBatchStartId(eArchiveRequestType));
         Hibernate.initialize(byReference);
@@ -160,13 +160,16 @@ public class EArchivingJobService {
         return eArchiveBatchDao.merge(entity);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public long getMaxEntityIdToArchived(EArchiveRequestType eArchiveRequestType) {
         if (eArchiveRequestType == EArchiveRequestType.SANITIZER) {
-            ZonedDateTime dateHour = dateUtil.getDateHour("" + eArchiveBatchStartDao.findByReference(EArchivingDefaultService.CONTINUOUS_ID).getLastPkUserMessage());
-            return dateUtil.getMaxEntityId(dateHour, TimeUnit.HOURS.toSeconds(getSanitizerDelay()));
+            ZonedDateTime dateHour = tsidUtil.getZonedDateTimeFromTsid(eArchiveBatchStartDao.findByReference(EArchivingDefaultService.CONTINUOUS_ID).getLastPkUserMessage());
+            return tsidUtil.zonedTimeDateToMaxTsid(dateHour.minusHours(getSanitizerDelay()));
         }
-        return dateUtil.getMaxEntityId(MINUTES.toSeconds(rounding60min(getRetryTimeOut())));
+
+        return tsidUtil.zonedTimeDateToMaxTsid(ZonedDateTime
+                .now(ZoneOffset.UTC)
+                .minusMinutes(rounding60min(getRetryTimeOut())));
     }
 
     /**
@@ -210,7 +213,6 @@ public class EArchivingJobService {
         return getMaxRetryTimeOutFiltered(mpcs, allLegConfigurations);
     }
 
-
     protected int getMaxRetryTimeOutFiltered(List<String> mpcs, LegConfigurationPerMpc legConfigurationPerMpc) {
         int maxRetryTimeOut = 0;
         for (Map.Entry<String, List<LegConfiguration>> legConfigPerMpcs : legConfigurationPerMpc.entrySet()) {
@@ -241,6 +243,7 @@ public class EArchivingJobService {
         return Arrays.stream(StringUtils.split(mpcs, ',')).map(StringUtils::trim).collect(toList());
     }
 
+    @Transactional(readOnly = true)
     public List<EArchiveBatchUserMessage> findMessagesForArchivingAsc(long lastUserMessageLogId, long maxEntityIdToArchived, int batchMaxSize, int batchPayloadMaxSize) {
         List<EArchiveBatchUserMessage> messagesForArchiving = userMessageLogDao.findMessagesForArchivingAsc(lastUserMessageLogId, maxEntityIdToArchived, batchMaxSize);
         if (batchPayloadMaxSize == 0) {

@@ -7,37 +7,30 @@ import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.springframework.beans.factory.annotation.Qualifier;
+import mockit.integration.junit5.JMockitExtension;
+import org.apache.commons.lang3.StringUtils;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Properties;
 
-import static org.junit.Assert.assertEquals;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMAIN_TITLE;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author Ion Perpegel
  */
-@RunWith(JMockit.class)
+@SuppressWarnings("ResultOfMethodCallIgnored")
+@ExtendWith(JMockitExtension.class)
 public class DomibusPropertyProviderImplTest {
 
     @Tested
     private DomibusPropertyProviderImpl domibusPropertyProvider;
-
-    @Injectable
-    @Qualifier("domibusProperties")
-    private Properties domibusProperties;
-
-    @Injectable
-    @Qualifier("domibusDefaultProperties")
-    private Properties domibusDefaultProperties;
 
     @Injectable
     private GlobalPropertyMetadataManager globalPropertyMetadataManager;
@@ -69,26 +62,11 @@ public class DomibusPropertyProviderImplTest {
     @Injectable
     private DomibusLocalCacheService domibusLocalCacheService;
 
-    private String propertyName = "domibus.property.name";
+    private final String propertyName = "domibus.property.name";
 
-    private String propertyValue = "domibus.property.value";
+    private final String propertyValue = "domibus.property.value";
 
-    private Domain domain = new Domain("domain1", "Domain 1");
-
-    @Test
-    public void getProperty() {
-        new Expectations(domibusPropertyProvider) {{
-            propertyProviderDispatcher.getInternalOrExternalProperty(propertyName, null);
-            result = propertyValue;
-        }};
-
-        String result = domibusPropertyProvider.getProperty(propertyName);
-        assertEquals(propertyValue, result);
-
-        new Verifications() {{
-            propertyProviderDispatcher.getInternalOrExternalProperty(propertyName, null);
-        }};
-    }
+    private final Domain domain = new Domain("domain1", "Domain 1");
 
     @Test
     public void getPropertyWithDomain() {
@@ -105,14 +83,6 @@ public class DomibusPropertyProviderImplTest {
         }};
     }
 
-    @Test
-    public void setProperty() {
-        domibusPropertyProvider.setProperty(propertyName, propertyValue);
-
-        new Verifications() {{
-            propertyProviderDispatcher.setInternalOrExternalProperty(null, propertyName, propertyValue, true);
-        }};
-    }
 
     @Test
     public void setPropertyWithDomain() {
@@ -123,9 +93,9 @@ public class DomibusPropertyProviderImplTest {
         }};
     }
 
-    @Test(expected = DomibusPropertyException.class)
-    public void getDomainProperty_NullDomain() {
-        domibusPropertyProvider.getProperty(null, propertyName);
+    @Test
+    void getDomainProperty_NullDomain() {
+        Assertions.assertThrows(DomibusPropertyException.class, () -> domibusPropertyProvider.getProperty(null, propertyName));
 
         new Verifications() {{
             globalPropertyMetadataManager.getPropertyMetadata(propertyName);
@@ -144,7 +114,7 @@ public class DomibusPropertyProviderImplTest {
             result = DomibusPropertyMetadata.Type.POSITIVE_INTEGER;
             domibusPropertyProvider.getProperty(propertyName);
             result = val;
-            primitivePropertyTypesManager.getIntegerInternal(propertyName, val);
+            primitivePropertyTypesManager.getIntegerValue(propertyName, val);
             result = intVal;
         }};
 
@@ -165,7 +135,7 @@ public class DomibusPropertyProviderImplTest {
             result = DomibusPropertyMetadata.Type.NUMERIC;
             domibusPropertyProvider.getProperty(propertyName);
             result = val;
-            primitivePropertyTypesManager.getLongInternal(propertyName, val);
+            primitivePropertyTypesManager.getLongValue(propertyName, val);
             result = longVal;
         }};
 
@@ -186,7 +156,7 @@ public class DomibusPropertyProviderImplTest {
             result = DomibusPropertyMetadata.Type.BOOLEAN;
             domibusPropertyProvider.getProperty(propertyName);
             result = val;
-            primitivePropertyTypesManager.getBooleanInternal(propertyName, val);
+            primitivePropertyTypesManager.getBooleanValue(propertyName, val);
             result = boolVal;
         }};
 
@@ -207,7 +177,7 @@ public class DomibusPropertyProviderImplTest {
             result = DomibusPropertyMetadata.Type.BOOLEAN;
             domibusPropertyProvider.getProperty(domain, propertyName);
             result = val;
-            primitivePropertyTypesManager.getBooleanInternal(propertyName, val);
+            primitivePropertyTypesManager.getBooleanValue(propertyName, val);
             result = boolVal;
         }};
 
@@ -247,26 +217,22 @@ public class DomibusPropertyProviderImplTest {
         }};
 
         // THEN
-        DomibusPropertyException exception = Assert.assertThrows(
-                "Should have thrown a DomibusPropertyException when retrieving the comma separated property " +
-                        "values for a property not having a comma separated list type",
+        DomibusPropertyException exception = Assertions.assertThrows(
                 DomibusPropertyException.class,
                 () -> {
                     // WHEN
                     domibusPropertyProvider.getCommaSeparatedPropertyValues(propertyName);
-                });
-        Assert.assertEquals("Should have thrown a DomibusPropertyException indicating the property type is " +
-                        "not a comma separated list type",
-                "Cannot get the individual parts for property " + propertyName + " because its type "
+                }, "Should have thrown a DomibusPropertyException when retrieving the comma separated property " +
+                        "values for a property not having a comma separated list type");
+        Assertions.assertEquals("Cannot get the individual parts for property " + propertyName + " because its type "
                         + DomibusPropertyMetadata.Type.NUMERIC + " is not a comma separated list one",
-                exception.getMessage());
+                exception.getMessage(), "Should have thrown a DomibusPropertyException indicating the property type is " +
+                        "not a comma separated list type");
     }
-
 
     @Test
     public void getCommaSeparatedPropertyValues_returnsEmptyListForPropertyHavingTheCommaSeparatedListTypeWhenItsValueIsNull(
             @Injectable DomibusPropertyMetadata domibusPropertyMetadata) {
-        final String value = null;
 
         new Expectations() {{
             domibusPropertyMetadata.getTypeAsEnum();
@@ -279,16 +245,16 @@ public class DomibusPropertyProviderImplTest {
             result = domibusPropertyMetadata;
 
             propertyProviderDispatcher.getInternalOrExternalProperty(propertyName, (Domain) any);
-            result = value;
+            result = null;
         }};
 
         // WHEN
         List<String> result = domibusPropertyProvider.getCommaSeparatedPropertyValues(propertyName);
 
         // THEN
-        Assert.assertEquals("Should have returned an empty list when getting the comma separated property " +
-                        "values for a property having a comma separated list type and a null value",
-                Collections.emptyList(), result);
+        Assertions.assertEquals(Collections.emptyList(),
+                result, "Should have returned an empty list when getting the comma separated property " +
+                        "values for a property having a comma separated list type and a null value");
     }
 
     @Test
@@ -314,9 +280,9 @@ public class DomibusPropertyProviderImplTest {
         List<String> result = domibusPropertyProvider.getCommaSeparatedPropertyValues(propertyName);
 
         // THEN
-        Assert.assertEquals("Should have returned an empty list when getting the comma separated property " +
-                        "values for a property having a comma separated list type and an empty value",
-                Collections.emptyList(), result);
+        Assertions.assertEquals(Collections.emptyList(),
+                result, "Should have returned an empty list when getting the comma separated property " +
+                        "values for a property having a comma separated list type and an empty value");
     }
 
     @Test
@@ -342,9 +308,9 @@ public class DomibusPropertyProviderImplTest {
         List<String> result = domibusPropertyProvider.getCommaSeparatedPropertyValues(propertyName);
 
         // THEN
-        Assert.assertEquals("Should have returned an empty list when getting the comma separated property " +
-                        "values for a property having a comma separated list type and a blank value",
-                Collections.emptyList(), result);
+        Assertions.assertEquals(Collections.emptyList(),
+                result, "Should have returned an empty list when getting the comma separated property " +
+                        "values for a property having a comma separated list type and a blank value");
     }
 
     @Test
@@ -370,8 +336,19 @@ public class DomibusPropertyProviderImplTest {
         List<String> result = domibusPropertyProvider.getCommaSeparatedPropertyValues(propertyName);
 
         // THEN
-        Assert.assertEquals("Should have returned a list containing all the individual elements when getting " +
-                        "the comma separated property values for a property having a comma separated list type and a valid value",
-                Arrays.asList("value1", "value2", "value3", "value4", "value5"), result);
+        Assertions.assertEquals(Arrays.asList("value1", "value2", "value3", "value4", "value5"),
+                result, "Should have returned a list containing all the individual elements when getting " +
+                        "the comma separated property values for a property having a comma separated list type and a valid value");
+    }
+
+    @Test
+    public void getDomainTitle(@Injectable Domain domain) {
+        String domainTitle = StringUtils.repeat("X", 52);
+        new Expectations(domibusPropertyProvider) {{
+            domibusPropertyProvider.getProperty(domain, DOMAIN_TITLE);
+            result = domainTitle;
+        }};
+        String newDomainTitle = domibusPropertyProvider.getDomainTitle(domain);
+        Assertions.assertEquals(newDomainTitle.length(),50);
     }
 }

@@ -6,6 +6,7 @@ import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.process.Process;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -27,6 +28,7 @@ public interface PartyService {
      * @return a list of party.
      */
     List<Party> getParties(String name,
+                           final Boolean dynamic,
                            String endPoint,
                            String partyId,
                            String processName,
@@ -115,4 +117,15 @@ public interface PartyService {
      */
     PartyId getPartyIdByValue(String value);
 
+    /**
+     * method called to propagate dynamically added party to cluster nodes
+     * @param pmodePartyName the name of the party
+     */
+    void addDynamicParty(String pmodePartyName);
+
+    /**
+     * Removes dynamic parties older than a specified date
+     * @param dateLimit
+     */
+    void removeDynamicPartiesOlderThan(Date dateLimit);
 }

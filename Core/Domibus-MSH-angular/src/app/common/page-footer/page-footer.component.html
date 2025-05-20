@@ -17,7 +17,7 @@
   <button id="editButtonId" mat-raised-button (click)="parent.edit()" color="primary" [disabled]="!parent.canEdit()"
           button-click-behaviour *ngIf="isEditVisible">
     <mat-icon>edit</mat-icon>
-    <span>Edit</span>
+    <span>{{editText}}</span>
   </button>
   <button id="deleteButtonId" mat-raised-button (click)="parent.delete()" color="primary" [disabled]="!parent.canDelete()"
           button-click-behaviour>

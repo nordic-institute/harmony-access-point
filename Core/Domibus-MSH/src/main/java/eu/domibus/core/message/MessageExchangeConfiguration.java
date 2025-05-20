@@ -1,6 +1,10 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.pmode.PModeConstants;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * @author Thomas Dussart
@@ -33,6 +37,15 @@ public class MessageExchangeConfiguration {
 
     public MessageExchangeConfiguration(final String agreementName, final String senderParty, final String receiverParty, final String service, final String action, final String leg) {
         this(agreementName, senderParty, receiverParty, service, action, leg, null);
+    }
+
+    public static MessageExchangeConfiguration fromPmodeKey(String pModeKey) {
+        if (StringUtils.isBlank(pModeKey)) {
+            return null;
+        }
+
+        List<String> pmodeKeyParts = Arrays.asList(pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR));
+        return new MessageExchangeConfiguration(pmodeKeyParts.get(4), pmodeKeyParts.get(0), pmodeKeyParts.get(1), pmodeKeyParts.get(2), pmodeKeyParts.get(3), pmodeKeyParts.get(5));
     }
 
     public String getAgreementName() {
@@ -82,7 +95,6 @@ public class MessageExchangeConfiguration {
                 ", mpc='" + mpc + '\'' +
                 ", leg='" + leg + '\'' +
                 ", pmodeKey='" + pmodeKey + '\'' +
-                ", reversePmodeKey='" + reversePmodeKey + '\'' +
                 '}';
     }
 
@@ -93,15 +105,14 @@ public class MessageExchangeConfiguration {
 
         MessageExchangeConfiguration that = (MessageExchangeConfiguration) o;
 
-        if (agreementName != null ? !agreementName.equalsIgnoreCase(that.agreementName) : that.agreementName != null)
-            return false;
-        if (!senderParty.equalsIgnoreCase(that.senderParty)) return false;
-        if (!receiverParty.equalsIgnoreCase(that.receiverParty)) return false;
-        if (!service.equalsIgnoreCase(that.service)) return false;
-        if (!action.equalsIgnoreCase(that.action)) return false;
-        if (!mpc.equalsIgnoreCase(that.mpc)) return false;
-        if (!leg.equalsIgnoreCase(that.leg)) return false;
-        return pmodeKey.equalsIgnoreCase(that.pmodeKey);
+        if (!StringUtils.equalsIgnoreCase(agreementName, that.agreementName)) return false;
+        if (!StringUtils.equalsIgnoreCase(senderParty, that.senderParty)) return false;
+        if (!StringUtils.equalsIgnoreCase(receiverParty, that.receiverParty)) return false;
+        if (!StringUtils.equalsIgnoreCase(service, that.service)) return false;
+        if (!StringUtils.equalsIgnoreCase(action, that.action)) return false;
+        if (!StringUtils.equalsIgnoreCase(mpc, that.mpc)) return false;
+        if (!StringUtils.equalsIgnoreCase(leg, that.leg)) return false;
+        return StringUtils.equalsIgnoreCase(pmodeKey, that.pmodeKey);
     }
 
     @Override

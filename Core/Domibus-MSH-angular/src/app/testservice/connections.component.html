@@ -87,4 +87,13 @@
       </button>
     </div>
   </ng-template>
+
+  <!-- page footer -->
+  <div class="group-action-button">
+    <button id="sendPullRequestsButtonId" mat-raised-button (click)="sendPullRequests()" color="primary" [disabled]="!canSendPullRequests()"
+            button-click-behaviour>
+      <mat-icon>send</mat-icon>
+      <span>Send Pull Request (s)</span>
+    </button> 
+  </div>
 </div>

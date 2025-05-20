@@ -11,12 +11,12 @@ import eu.domibus.plugin.ws.backend.rules.WSPluginDispatchRule;
 import eu.domibus.plugin.ws.backend.rules.WSPluginDispatchRulesService;
 import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.StringUtils;
 import org.hamcrest.CoreMatchers;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -26,13 +26,16 @@ import static eu.domibus.plugin.ws.backend.WSBackendMessageType.DELETED_BATCH;
 import static eu.domibus.plugin.ws.backend.WSBackendMessageType.SEND_SUCCESS;
 import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.PUSH_ENABLED;
 import static org.apache.commons.lang3.StringUtils.equalsAnyIgnoreCase;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class WSPluginBackendServiceTest {
 
     public static final String FINAL_RECIPIENT = "finalRecipient";
@@ -59,7 +62,7 @@ public class WSPluginBackendServiceTest {
     private WSPluginPropertyManager wsPluginPropertyManager;
 
     @Test
-    public void sendSuccess(@Injectable WSPluginDispatchRule wsPluginDispatchRule) {
+    public void sendSuccess(@Injectable WSPluginDispatchRule wsPluginDispatchRuleOne, @Injectable WSPluginDispatchRule wsPluginDispatchRuleTwo) {
         MessageSendSuccessEvent messageSendSuccessEvent = getMessageSendSuccessEvent(FINAL_RECIPIENT);
         new Expectations() {{
             wsPluginPropertyManager.getKnownPropertyValue(PUSH_ENABLED);
@@ -67,20 +70,28 @@ public class WSPluginBackendServiceTest {
 
             wsBackendRulesService.getRulesByRecipient(FINAL_RECIPIENT);
             times = 1;
-            result = Collections.singletonList(wsPluginDispatchRule);
+            result = Arrays.asList(wsPluginDispatchRuleOne, wsPluginDispatchRuleTwo);
 
-
-            wsPluginDispatchRule.getTypes();
+            wsPluginDispatchRuleOne.getTypes();
             result = Arrays.asList(SEND_SUCCESS, WSBackendMessageType.MESSAGE_STATUS_CHANGE);
 
-            wsPluginDispatchRule.getRuleName();
+            wsPluginDispatchRuleOne.getRuleName();
             result = RULE_NAME;
+
+            wsPluginDispatchRuleTwo.getTypes();
+            result = Arrays.asList(SEND_SUCCESS, WSBackendMessageType.MESSAGE_STATUS_CHANGE);
+
+            wsPluginDispatchRuleTwo.getRuleName();
+            result = RULE_NAME + "-2";
         }};
 
-        wsPluginBackendService.send(messageSendSuccessEvent, SEND_SUCCESS);
+        boolean isMatchingAnyRule = wsPluginBackendService.send(messageSendSuccessEvent, SEND_SUCCESS);
 
+        assertTrue(isMatchingAnyRule);
         new FullVerifications() {{
-            retryService.schedule(MESSAGE_ID, MESSAGE_ENTITY_ID , messageSendSuccessEvent.getProps(), wsPluginDispatchRule, SEND_SUCCESS);
+            retryService.schedule(MESSAGE_ID, MESSAGE_ENTITY_ID , messageSendSuccessEvent.getProps(), wsPluginDispatchRuleOne, SEND_SUCCESS);
+            times = 1;
+            retryService.schedule(MESSAGE_ID, MESSAGE_ENTITY_ID , messageSendSuccessEvent.getProps(), wsPluginDispatchRuleTwo, SEND_SUCCESS);
             times = 1;
         }};
     }
@@ -131,9 +142,11 @@ public class WSPluginBackendServiceTest {
             result = new ArrayList<>();
         }};
 
-        wsPluginBackendService.send(getMessageSendSuccessEvent(FINAL_RECIPIENT), SEND_SUCCESS);
+        boolean isMatchingAnyRule = wsPluginBackendService.send(getMessageSendSuccessEvent(FINAL_RECIPIENT), SEND_SUCCESS);
 
+        assertFalse(isMatchingAnyRule);
         new FullVerifications() {
+
         };
     }
 
@@ -222,11 +235,11 @@ public class WSPluginBackendServiceTest {
         new FullVerifications() {
         };
 
-        Assert.assertEquals(3, rulesForFinalRecipients.size());
+        Assertions.assertEquals(3, rulesForFinalRecipients.size());
 
-        Assert.assertEquals(rulesRecipient, getRules(rulesForFinalRecipients, FINAL_RECIPIENT));
-        Assert.assertEquals(rulesRecipient2, getRules(rulesForFinalRecipients, FINAL_RECIPIENT2));
-        Assert.assertEquals(0, getRules(rulesForFinalRecipients, FINAL_RECIPIENT3).size());
+        Assertions.assertEquals(rulesRecipient, getRules(rulesForFinalRecipients, FINAL_RECIPIENT));
+        Assertions.assertEquals(rulesRecipient2, getRules(rulesForFinalRecipients, FINAL_RECIPIENT2));
+        Assertions.assertEquals(0, getRules(rulesForFinalRecipients, FINAL_RECIPIENT3).size());
     }
 
     private List<WSPluginDispatchRule> getRules(List<RulesPerRecipient> rulesForFinalRecipients, String finalRecipient) {
@@ -249,10 +262,10 @@ public class WSPluginBackendServiceTest {
 
         Map<String, List<String>> stringListMap = wsPluginBackendService.sortMessageIdsPerFinalRecipients(messageDeletedBatchEvent);
 
-        Assert.assertThat(stringListMap.get(FINAL_RECIPIENT), CoreMatchers.hasItems("1", "2"));
-        Assert.assertEquals(2, stringListMap.get(FINAL_RECIPIENT).size());
-        Assert.assertThat(stringListMap.get(FINAL_RECIPIENT2), CoreMatchers.hasItems("3"));
-        Assert.assertEquals(1, stringListMap.get(FINAL_RECIPIENT2).size());
+        assertThat(stringListMap.get(FINAL_RECIPIENT), CoreMatchers.hasItems("1", "2"));
+        Assertions.assertEquals(2, stringListMap.get(FINAL_RECIPIENT).size());
+        assertThat(stringListMap.get(FINAL_RECIPIENT2), CoreMatchers.hasItems("3"));
+        Assertions.assertEquals(1, stringListMap.get(FINAL_RECIPIENT2).size());
         new FullVerifications() {
         };
     }
@@ -270,9 +283,9 @@ public class WSPluginBackendServiceTest {
 
         wsPluginBackendService.addMessageIdToMap(getMessageDeletedEvent(MESSAGE_ID, FINAL_RECIPIENT), messageIdGroupedByRecipient);
 
-        Assert.assertEquals(1, messageIdGroupedByRecipient.size());
-        Assert.assertEquals(1, messageIdGroupedByRecipient.get(FINAL_RECIPIENT).size());
-        Assert.assertEquals(MESSAGE_ID, messageIdGroupedByRecipient.get(FINAL_RECIPIENT).get(0));
+        Assertions.assertEquals(1, messageIdGroupedByRecipient.size());
+        Assertions.assertEquals(1, messageIdGroupedByRecipient.get(FINAL_RECIPIENT).size());
+        Assertions.assertEquals(MESSAGE_ID, messageIdGroupedByRecipient.get(FINAL_RECIPIENT).get(0));
 
     }
 
@@ -282,7 +295,7 @@ public class WSPluginBackendServiceTest {
 
         wsPluginBackendService.addMessageIdToMap(new MessageDeletedEvent(), messageIdGroupedByRecipient);
 
-        Assert.assertEquals(0, messageIdGroupedByRecipient.size());
+        Assertions.assertEquals(0, messageIdGroupedByRecipient.size());
     }
 
     @Test

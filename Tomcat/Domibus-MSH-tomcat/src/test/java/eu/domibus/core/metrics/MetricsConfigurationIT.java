@@ -3,11 +3,11 @@ package eu.domibus.core.metrics;
 import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Snapshot;
 import com.codahale.metrics.Timer;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.test.AbstractIT;
 import org.hamcrest.MatcherAssert;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.concurrent.TimeUnit;
@@ -15,9 +15,9 @@ import java.util.concurrent.TimeUnit;
 import static com.codahale.metrics.MetricRegistry.name;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
-public class MetricsConfigurationIT extends AbstractIT {
+public class MetricsConfigurationIT extends AbstractTomcatTestIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MetricsConfigurationIT.class);
 
     private Thread threadExecutingMethodToTime;
@@ -79,7 +79,7 @@ public class MetricsConfigurationIT extends AbstractIT {
 
         long countTwo = timer.getCount();
         MatcherAssert.assertThat("Expected to register time even if the method to time throws an exception", countTwo, greaterThan(countOne));
-        assertEquals("The method to time should not be executed in a new thread", currentThread, threadExecutingMethodToTime);
+        assertEquals(currentThread, threadExecutingMethodToTime, "The method to time should not be executed in a new thread");
     }
 
     @Test

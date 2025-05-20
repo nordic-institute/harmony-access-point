@@ -1,16 +1,54 @@
 package eu.domibus.ext.domain;
 
-public enum SecurityProfileDTO {
-    RSA("RSA"),
-    ECC("ECC");
+/**
+ * @since 5.2
+ * @author Cosmin Baciu
+ */
+public class SecurityProfileDTO {
 
-    private final String profile;
+    protected String code;
+    protected String name;
+    protected Integer order;
 
-    SecurityProfileDTO(final String profile) {
-        this.profile = profile;
+    public SecurityProfileDTO() {
     }
 
-    public String getProfile() {
-        return this.profile;
+    public SecurityProfileDTO(String code, String name, Integer order) {
+        this.code = code;
+        this.name = name;
+        this.order = order;
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public void setCode(String code) {
+        this.code = code;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public Integer getOrder() {
+        return order;
+    }
+
+    public void setOrder(Integer order) {
+        this.order = order;
+    }
+
+    @Override
+    public String toString() {
+        return "SecurityProfileDTO{" +
+                "code='" + code + '\'' +
+                ", name='" + name + '\'' +
+                ", order=" + order +
+                '}';
     }
 }

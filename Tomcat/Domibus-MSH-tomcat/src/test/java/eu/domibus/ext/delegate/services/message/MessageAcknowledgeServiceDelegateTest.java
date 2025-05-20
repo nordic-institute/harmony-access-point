@@ -3,15 +3,13 @@ package eu.domibus.ext.delegate.services.message;
 import eu.domibus.api.message.UserMessageSecurityService;
 import eu.domibus.api.message.acknowledge.MessageAcknowledgeService;
 import eu.domibus.api.message.acknowledge.MessageAcknowledgement;
+import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.ext.delegate.mapper.MessageExtMapper;
-import mockit.Expectations;
-import mockit.Injectable;
-import mockit.Tested;
-import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.*;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -23,7 +21,7 @@ import java.util.Map;
  * @author  migueti, Cosmin Baciu
  * @since 3.3
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class MessageAcknowledgeServiceDelegateTest {
 
     @Tested
@@ -84,7 +82,7 @@ public class MessageAcknowledgeServiceDelegateTest {
         messageAcknowledgements.add(new MessageAcknowledgement());
 
 
-        new Expectations(messageAcknowledgeServiceDelegate) {{
+        new Expectations() {{
             messageAcknowledgeService.getAcknowledgedMessages(messageId);
             result = messageAcknowledgements;
 
@@ -92,7 +90,8 @@ public class MessageAcknowledgeServiceDelegateTest {
 
         messageAcknowledgeServiceDelegate.getAcknowledgedMessages(messageId);
 
-        new Verifications() {{
+        new FullVerifications() {{
+            userMessageSecurityService.checkMessageAuthorization(messageId, MSHRole.RECEIVING);
             messageExtMapper.messageAcknowledgementToMessageAcknowledgementDTO(messageAcknowledgements);
         }};
     }

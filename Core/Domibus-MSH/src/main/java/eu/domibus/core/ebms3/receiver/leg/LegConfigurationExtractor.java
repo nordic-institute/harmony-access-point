@@ -1,5 +1,6 @@
 package eu.domibus.core.ebms3.receiver.leg;
 
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 
@@ -9,7 +10,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
  */
 //@thom test this hierarchy of class
 public interface LegConfigurationExtractor {
-    LegConfiguration extractMessageConfiguration() throws EbMS3Exception;
+    void extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception;
 
-    public void accept(MessageLegConfigurationVisitor visitor);
+    void accept(MessageLegConfigurationVisitor visitor);
 }

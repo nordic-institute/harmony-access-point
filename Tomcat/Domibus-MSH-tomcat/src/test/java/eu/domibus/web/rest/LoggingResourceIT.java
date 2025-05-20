@@ -1,45 +1,25 @@
 package eu.domibus.web.rest;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
-import eu.domibus.core.MultiDomainCryptoServiceIT;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.logging.LoggingEntry;
 import eu.domibus.core.logging.LoggingService;
-import eu.domibus.core.property.PropertyRetrieveManager;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.test.AbstractIT;
 import eu.domibus.web.rest.ro.LoggingFilterRequestRO;
 import eu.domibus.web.rest.ro.LoggingLevelRO;
 import org.apache.commons.lang3.BooleanUtils;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.util.NestedServletException;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 import static org.hamcrest.CoreMatchers.hasItems;
@@ -54,8 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author François Gautier
  * @since 4.2
  */
-public class LoggingResourceIT extends AbstractIT {
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(LoggingResourceIT.class);
+public class LoggingResourceIT extends BaseResourceIT {
 
     @Autowired
     private DomibusCoreMapper coreMapper;
@@ -66,50 +45,41 @@ public class LoggingResourceIT extends AbstractIT {
     @Autowired
     protected AuthUtils authUtils;
 
-    @Autowired
-    protected PropertyRetrieveManager propertyRetrieveManager;
-
     private LoggingService loggingServiceMock;
 
-    private MockMvc mockMvc;
 
-    @Before
+    @BeforeEach
     public void setUp() {
-
+        super.setUp();
         loggingServiceMock = Mockito.mock(LoggingService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(loggingResource).build();
 
         loggingResource.setLoggingService(loggingServiceMock);
-
         SecurityContextHolder.getContext()
                 .setAuthentication(new UsernamePasswordAuthenticationToken(
                         "domibus",
                         "domibus",
                         Arrays.asList(new SimpleGrantedAuthority(AuthRole.ROLE_AP_ADMIN.name()), new SimpleGrantedAuthority(AuthRole.ROLE_ADMIN.name()))));
 
-        LOG.info("Is multi tenancy mode enabled? [{}]", propertyRetrieveManager.getInternalProperty(DomainService.GENERAL_SCHEMA_PROPERTY));
-    }
-
-    @Test(expected = NestedServletException.class)
-    public void getLogLevel_accessDenied() throws Exception {
-        authUtils.clearSecurityContext();
-
-        // the order of the items are not checked
-        mockMvc.perform(get("/rest/logging/loglevel"));
     }
 
     @Test
     public void setLogLevel_ok() throws Exception {
+
         LoggingLevelRO loggingLevelRO = new LoggingLevelRO();
         loggingLevelRO.setLevel("DEBUG");
         loggingLevelRO.setName("eu.domibus");
+
         Mockito.when(loggingServiceMock.exists(loggingLevelRO.getName())).thenReturn(true);
 
-        mockMvc.perform(post("/rest/logging/loglevel")
+        mockMvc.perform(post("/rest/internal/admin/logging/loglevel")
+                        .with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(loggingLevelRO)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
+
+
     }
 
     @Test
@@ -120,20 +90,38 @@ public class LoggingResourceIT extends AbstractIT {
 
         Mockito.when(loggingServiceMock.exists(loggingLevelRO.getName())).thenReturn(false);
 
-        mockMvc.perform(post("/rest/logging/loglevel")
+        mockMvc.perform(post("/rest/internal/admin/logging/loglevel")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(loggingLevelRO)))
                 .andExpect(status().is4xxClientError())
                 .andReturn();
     }
 
+//    @Test
+//    @WithMockUser(username = "admin", roles = {"AP_ADMIN"})
+//    public void setLogLevel_nok_custom_name() throws Exception {
+//        LoggingLevelRO loggingLevelRO = new LoggingLevelRO();
+//        loggingLevelRO.setLevel("DEBUG");
+//        loggingLevelRO.setName("custom.package");
+//
+//        Mockito.when(loggingService.exists(loggingLevelRO.getName())).thenReturn(false);
+//
+//        mockMvc.perform(post("/rest/logging/loglevel")
+//                        .contentType(MediaType.APPLICATION_JSON)
+//                        .content(asJsonString(loggingLevelRO)))
+//                .andExpect(status().is4xxClientError())
+//                .andReturn();
+//    }
+
     @Test
     public void setLogLevel_nok_ALL() throws Exception {
+
         LoggingLevelRO loggingLevelRO = new LoggingLevelRO();
         loggingLevelRO.setLevel("CUSTOM_LEVEL");
         loggingLevelRO.setName("eu.domibus");
 
-        mockMvc.perform(post("/rest/logging/loglevel")
+        mockMvc.perform(post("/rest/internal/admin/logging/loglevel")
+                        .with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(loggingLevelRO)))
@@ -142,7 +130,16 @@ public class LoggingResourceIT extends AbstractIT {
     }
 
     @Test
+    void getLogLevel_accessDenied() throws Exception {
+        SecurityContextHolder.clearContext();
+
+        mockMvc.perform(get("/rest/internal/admin/logging/loglevel"))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
+    }
+
+    @Test
     public void getLogLevel_ok() throws Exception {
+        domainContextProvider.clearCurrentDomain();
 
         final List<LoggingEntry> loggingEntryList = new ArrayList<>();
         LoggingEntry loggingLevelRO1 = new LoggingEntry();
@@ -169,7 +166,7 @@ public class LoggingResourceIT extends AbstractIT {
         Mockito.when(loggingServiceMock.getLoggingLevel(loggingFilterRequestRO.getLoggerName(), loggingFilterRequestRO.isShowClasses())).thenReturn(loggingEntryList);
 
         // the order of the items are not checked
-        mockMvc.perform(get("/rest/logging/loglevel")
+        mockMvc.perform(get("/rest/internal/admin/logging/loglevel").with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
                         .param("page", loggingFilterRequestRO.getPage() + "")
                         .param("loggerName", loggingFilterRequestRO.getLoggerName())
                         .param("pageSize", loggingFilterRequestRO.getPageSize() + "")
@@ -193,16 +190,5 @@ public class LoggingResourceIT extends AbstractIT {
                         "TRACE"
                 )))
         ;
-    }
-
-    public static byte[] convertObjectToJsonBytes(Object object)
-            throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
-
-        JavaTimeModule module = new JavaTimeModule();
-        mapper.registerModule(module);
-
-        return mapper.writeValueAsBytes(object);
     }
 }

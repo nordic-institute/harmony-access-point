@@ -62,11 +62,12 @@ public class JMSPluginConfiguration {
                                               DomibusPropertyExtService domibusPropertyExtService,
                                               @Qualifier("jndiDestinationResolver") Optional<JndiDestinationResolver> jndiDestinationResolver,
                                               final JmsPluginPropertyManager jmsPluginPropertyManager,
+                                              TsidUtilExtService tsidUtilExtService,
                                               AuthenticationExtService authenticationExtService) {
         List<NotificationType> messageNotifications = domibusPropertyExtService.getConfiguredNotifications(JMSMessageConstants.MESSAGE_NOTIFICATIONS);
         LOG.debug("Using the following message notifications [{}]", messageNotifications);
         JMSPluginImpl jmsPlugin = new JMSPluginImpl(metricRegistry, jmsExtService, domainContextExtService, JMSPluginQueueService, mshToBackendTemplate,
-                jmsMessageTransformer, jndiDestinationResolver.orElse(null), jmsPluginPropertyManager, authenticationExtService);
+                jmsMessageTransformer, jndiDestinationResolver.orElse(null), jmsPluginPropertyManager, tsidUtilExtService, authenticationExtService);
         jmsPlugin.setRequiredNotifications(messageNotifications);
         return jmsPlugin;
     }

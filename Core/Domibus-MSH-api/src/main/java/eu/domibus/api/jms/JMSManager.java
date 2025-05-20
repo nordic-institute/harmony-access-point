@@ -6,7 +6,6 @@ import org.springframework.jms.core.JmsOperations;
 import javax.jms.Queue;
 import javax.jms.Topic;
 import java.util.Collection;
-import java.util.Date;
 import java.util.List;
 import java.util.SortedMap;
 

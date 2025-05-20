@@ -77,11 +77,11 @@ public class WebServicePluginImpl implements BackendInterface {
 
     protected WSMessageLogDao wsMessageLogDao;
 
-    private DomainContextExtService domainContextExtService;
+    private final DomainContextExtService domainContextExtService;
 
     protected WSPluginPropertyManager wsPluginPropertyManager;
 
-    private AuthenticationExtService authenticationExtService;
+    private final AuthenticationExtService authenticationExtService;
 
     protected MessageExtService messageExtService;
 
@@ -120,7 +120,6 @@ public class WebServicePluginImpl implements BackendInterface {
     @Override
     public SubmitResponse submitMessage(SubmitRequest submitRequest, Messaging ebMSHeaderInfo) throws SubmitMessageFault {
         LOG.debug("Received message");
-
 
         if (ebMSHeaderInfo.getUserMessage().getMessageInfo() == null) {
             MessageInfo messageInfo = new MessageInfo();
@@ -271,7 +270,7 @@ public class WebServicePluginImpl implements BackendInterface {
     }
 
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW, timeout = 300) // 5 minutes
+    @Transactional(propagation = Propagation.REQUIRES_NEW, timeout = 300, readOnly = true) // 5 minutes
     public ListPendingMessagesResponse listPendingMessages(final Object listPendingMessagesRequest) {
         DomainDTO domainDTO = domainContextExtService.getCurrentDomainSafely();
         LOG.info("ListPendingMessages for domain [{}]", domainDTO);
@@ -349,7 +348,7 @@ public class WebServicePluginImpl implements BackendInterface {
             userMessage = wsPlugin.downloadMessage(trimmedMessageId, null);
         } catch (final WSMessageLogNotFoundException wsmlnfEx) {
             LOG.businessError(DomibusMessageCode.BUS_MSG_NOT_FOUND, wsmlnfEx, trimmedMessageId);
-            throw new RetrieveMessageFault(MESSAGE_NOT_FOUND_ID + trimmedMessageId + "]", webServicePluginExceptionFactory.createFault("No message with id [" + trimmedMessageId + "] pending for download"));
+            throw new RetrieveMessageFault(MESSAGE_NOT_FOUND_ID + trimmedMessageId + "]", webServicePluginExceptionFactory.createFault("No message with id [" + trimmedMessageId + "] pending for download"), wsmlnfEx);
         } catch (final MessageNotFoundException mnfEx) {
             if (LOG.isDebugEnabled()) {
                 LOG.debug(MESSAGE_NOT_FOUND_ID + retrieveMessageRequest.getMessageID() + "]", mnfEx);

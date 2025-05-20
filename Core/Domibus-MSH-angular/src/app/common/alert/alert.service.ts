@@ -8,8 +8,15 @@ import {
   MultipleItemsResponse,
   ResponseItemDetail
 } from './support/multiple-items-response';
-import { MatSnackBar} from '@angular/material/snack-bar';
+import {MatSnackBar} from '@angular/material/snack-bar';
 import {AlertComponent} from './alert.component';
+import {Server} from '../../security/Server';
+
+enum MessageType {
+  ERROR = 'error',
+  WARNING = 'warning',
+  INFO = 'info'
+}
 
 @Injectable()
 export class AlertService {
@@ -26,33 +33,45 @@ export class AlertService {
 
   public success(response: any, duration: number = 5000) {
     let message = this.formatResponse(response);
+    let hasWarnings = response.issues != undefined && response.issues.length > 0;
     this.matSnackBar.openFromComponent(AlertComponent, {
       data: {message: message, service: this},
-      panelClass: 'success',
+      panelClass: hasWarnings ? 'warning' : 'success',
       duration: duration,
       verticalPosition: 'top',
     });
   }
 
   public exception(message: string, error: any) {
+    return this.handleAlertMessage(message, error, MessageType.ERROR);
+  }
+
+  private handleAlertMessage(message: string, error: any, messageType: MessageType) {
     if (error && error.handled) {
       return;
     }
 
     const errMsg = this.formatError(error, message);
-    console.log('formatted error is:', errMsg)
+    console.log('formatted error is:', errMsg);
     if (!errMsg || errMsg == '') {
+      console.log('no err msg, exit');
       return;
     }
-
-    this.displayErrorMessage(errMsg, false, 0);
+    this.displayErrorMessage(errMsg, false, 0, messageType);
     return Promise.resolve();
   }
 
   public error(message: string, keepAfterNavigationChange = false, fadeTime: number = 0) {
     const errMsg = this.formatError(message);
+    this.displayErrorMessage(errMsg, keepAfterNavigationChange, fadeTime, MessageType.ERROR);
+  }
 
-    this.displayErrorMessage(errMsg, keepAfterNavigationChange, fadeTime);
+  public info(message: string, error: any) {
+    return this.handleAlertMessage(message, error, MessageType.INFO);
+  }
+
+  public warning(message: string, error: any) {
+    return this.handleAlertMessage(message, error, MessageType.WARNING);
   }
 
   // called from the alert component explicitly by the user
@@ -81,12 +100,11 @@ export class AlertService {
     return message;
   }
 
-  private displayErrorMessage(errMsg: string, keepAfterNavigationChange: boolean, fadeTime: number) {
-
+  private displayErrorMessage(errMsg: string, keepAfterNavigationChange: boolean, fadeTime: number, messageType: MessageType) {
     this.needsExplicitClosing = keepAfterNavigationChange;
     this.matSnackBar.openFromComponent(AlertComponent, {
       data: {message: errMsg, service: this},
-      panelClass: 'error',
+      panelClass: messageType,
       verticalPosition: 'top',
     });
 
@@ -127,6 +145,7 @@ export class AlertService {
 
   private formatError(error: HttpErrorResponse | HttpResponse<any> | string | any, message: string = null): string {
     let errMsg = this.tryExtractErrorMessageFromResponse(error);
+    console.log('extracted error = ', errMsg)
     errMsg = this.tryParseHtmlResponse(errMsg);
     errMsg = this.tryClearMessage(errMsg);
     return (message ? message + ' \n' : '') + (errMsg || '');
@@ -141,16 +160,20 @@ export class AlertService {
       if (response.message) {
         console.warn(response.message);
       }
-      if (response.error) {
-        if (instanceOfMultipleItemsResponse(response.error)) {
-          errMsg = this.processMultipleItemsResponse(response.error);
-        } else if (response.error.message) {
-          errMsg = this.escapeHtml(response.error.message);
-        } else {
-          errMsg = this.tryParseHtmlResponse(response.error);
+      if (response.status === Server.HTTP_UNAUTHORIZED || response.status === Server.HTTP_FORBIDDEN) {
+        return null;
+      } else {
+        if (response.error) {
+          if (instanceOfMultipleItemsResponse(response.error)) {
+            errMsg = this.processMultipleItemsResponse(response.error);
+          } else if (response.error.message) {
+            errMsg = this.escapeHtml(response.error.message);
+          } else {
+            errMsg = this.tryParseHtmlResponse(response.error);
+          }
+        } else if (response.message) {
+          errMsg = response.message;
         }
-      } else if (response.message) {
-        errMsg = response.message;
       }
     } else if (response instanceof HttpResponse) {
       errMsg = response.body;

@@ -1,99 +1,201 @@
 package eu.domibus.api.property;
 
 import eu.domibus.api.property.validators.DomibusPropertyValidator;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+/**
+ * @author Soumya Chandran
+ * @since 5.2
+ */
 public class DomibusPropertyMetadataTypeTest {
 
-    @Test
-    public void testURIValidator() {
+    @ParameterizedTest
+    @ValueSource(strings = {"localhost",
+            "urn:oasis:names:tc:ebcore:partyid-type:unregistered",
+            "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver",
+            "/linux/path/",
+            "c:/windows/path with spaces/~!@#$%^&()_+-=[]{};',.`/this_is_a_valid_windows_path",
+            "file:///c:/windows/path/",
+            "https://some-other-url:1234/url.aspx?param1=val&param2=val2+aaa"
+    })
+    public void testURIValidator(String value) {
         DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.URI.getValidator();
-
-        Assert.assertTrue(validator.isValid("localhost"));
-        Assert.assertTrue(validator.isValid("urn:oasis:names:tc:ebcore:partyid-type:unregistered"));
-        Assert.assertTrue(validator.isValid("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder"));
-        Assert.assertTrue(validator.isValid("/linux/path/"));
-        Assert.assertTrue(validator.isValid("c:/windows/path with spaces/~!@#$%^&()_+-=[]{};',.`/this_is_a_valid_windows_path"));
-        Assert.assertTrue(validator.isValid("file:///c:/windows/path/"));
-        Assert.assertTrue(validator.isValid("https://some-other-url:1234/url.aspx?param1=val&param2=val2+aaa"));
-
-        Assert.assertFalse(validator.isValid("this is invalid \r\b"));
-        Assert.assertFalse(validator.isValid("this is invalid <"));
+        Assertions.assertTrue(validator.isValid(value));
     }
 
-    @Test
-    public void testConcurrencyValidator() {
+    @ParameterizedTest
+    @ValueSource(strings = {"this is invalid \r\b",
+            "this is invalid <"
+    })
+    public void testInvalid_URIValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.URI.getValidator();
+        Assertions.assertFalse(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"50", "1-10"})
+    public void testConcurrencyValidator(String value) {
         DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.CONCURRENCY.getValidator();
-
-        Assert.assertTrue(validator.isValid("50"));
-        Assert.assertTrue(validator.isValid("1-10"));
-
-        Assert.assertFalse(validator.isValid("-1"));
-        Assert.assertFalse(validator.isValid("?"));
+        Assertions.assertTrue(validator.isValid(value));
     }
 
-    @Test
-    public void testClassValidator() {
+    @ParameterizedTest
+    @ValueSource(strings = {"-1", "?"})
+    public void testInValid_ConcurrencyValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.CONCURRENCY.getValidator();
+        Assertions.assertFalse(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"eu.domibus.core.property.encryption.plugin.PasswordEncryptionExtServiceImplTest",
+            "com.sun.xml.messaging.saaj.soap.ver1_2.SOAPMessageFactory1_2Impl"})
+    public void testClassValidator(String value) {
         DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.CLASS.getValidator();
-
-        Assert.assertTrue(validator.isValid("eu.domibus.core.property.encryption.plugin.PasswordEncryptionExtServiceImplTest"));
-        Assert.assertTrue(validator.isValid("com.sun.xml.messaging.saaj.soap.ver1_2.SOAPMessageFactory1_2Impl"));
-
-        Assert.assertFalse(validator.isValid("?"));
+        Assertions.assertTrue(validator.isValid(value));
     }
 
-    @Test
-    public void testJndiValidator() {
+    @ParameterizedTest
+    @ValueSource(strings = {"?"})
+    public void testInvalid_ClassValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.CLASS.getValidator();
+        Assertions.assertFalse(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"domibus.backend.jms.replyQueue",
+            "jms/domibus.backend.jms.replyQueue"})
+    public void testJndiValidator(String value) {
         DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.JNDI.getValidator();
-
-        Assert.assertTrue(validator.isValid("domibus.backend.jms.replyQueue"));
-        Assert.assertTrue(validator.isValid("jms/domibus.backend.jms.replyQueue"));
-
-        Assert.assertFalse(validator.isValid("aaa>aaa"));
+        Assertions.assertTrue(validator.isValid(value));
     }
 
-    @Test
-    public void testEmailValidator() {
+    @ParameterizedTest
+    @ValueSource(strings = {"aaa>aaa"})
+    public void testInvalid_JndiValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.JNDI.getValidator();
+        Assertions.assertFalse(validator.isValid(value));
+    }
+
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc_ABC@domibus-host.com",
+            "abc_ABC@domibus-host.com ; second.address@example.org "})
+    public void testEmailValidator(String value) {
         DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.EMAIL.getValidator();
-
-        Assert.assertTrue(validator.isValid("abc_ABC@domibus-host.com"));
-        Assert.assertTrue(validator.isValid("abc_ABC@domibus-host.com ; second.address@example.org "));
-        Assert.assertFalse(validator.isValid("invalid@@email.com"));
+        Assertions.assertTrue(validator.isValid(value));
     }
 
-    @Test
-    public void testCommaSeparatedListValidator() {
+    @ParameterizedTest
+    @ValueSource(strings = {"invalid@@email.com"})
+    public void testInvalid_EmailValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.EMAIL.getValidator();
+        Assertions.assertFalse(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"domibus-blue, domibus-123"})
+    public void testCommaSeparatedListValidator(String value) {
         DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.COMMA_SEPARATED_LIST.getValidator();
-
-        Assert.assertTrue(validator.isValid("domibus-blue, domibus-123"));
-        Assert.assertFalse(validator.isValid("aaa;"));
+        Assertions.assertTrue(validator.isValid(value));
     }
 
-    @Test
-    public void testHyphenedNameValidator() {
+    @ParameterizedTest
+    @ValueSource(strings = {"aaa;"})
+    public void testInvalid_CommaSeparatedListValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.COMMA_SEPARATED_LIST.getValidator();
+        Assertions.assertFalse(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"bdxr-transport-ebms3-as4-v1p0"})
+    public void testHyphenedNameValidator(String value) {
         DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.HYPHENED_NAME.getValidator();
-
-        Assert.assertTrue(validator.isValid("bdxr-transport-ebms3-as4-v1p0"));
-        Assert.assertFalse(validator.isValid("abc'abc"));
+        Assertions.assertTrue(validator.isValid(value));
     }
 
-    @Test
-    public void testPositiveDecimalValidator() {
+    @ParameterizedTest
+    @ValueSource(strings = {"abc'abc"})
+    public void testInvalid_HyphenedNameValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.HYPHENED_NAME.getValidator();
+        Assertions.assertFalse(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"12.55"})
+    public void testPositiveDecimalValidator(String value) {
         DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.POSITIVE_DECIMAL.getValidator();
-
-        Assert.assertTrue(validator.isValid("12.55"));
-        Assert.assertFalse(validator.isValid("12.555"));
-        Assert.assertFalse(validator.isValid("-12.55"));
+        Assertions.assertTrue(validator.isValid(value));
     }
 
-    @Test
-    public void testPositiveIntegerValidator() {
+    @ParameterizedTest
+    @ValueSource(strings = {"-12.55", "12.555"})
+    public void testInvalid_PositiveDecimalValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.POSITIVE_DECIMAL.getValidator();
+        Assertions.assertFalse(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "12555"})
+    public void testPositiveIntegerValidator(String value) {
         DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.POSITIVE_INTEGER.getValidator();
-
-        Assert.assertTrue(validator.isValid("0"));
-        Assert.assertTrue(validator.isValid("12555"));
-        Assert.assertFalse(validator.isValid("12.555"));
-        Assert.assertFalse(validator.isValid("-214"));
+        Assertions.assertTrue(validator.isValid(value));
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"12.555", "-214"})
+    public void testInvalid_PositiveIntegerValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.POSITIVE_INTEGER.getValidator();
+        Assertions.assertFalse(validator.isValid(value));
+    }
+
+
+    @ParameterizedTest
+    @ValueSource(strings = {"^[A-Za-z][A-Za-z0-9-_@.]*[A-Za-z0-9]$",
+            "^[\\x20-\\x7E]*$",
+            "]", "/"})
+    public void testRegexPropertyValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.REGEXP.getValidator();
+        Assertions.assertTrue(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\\", "][", "["})
+    public void testInvalid_RegexPropertyValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.REGEXP.getValidator();
+        Assertions.assertFalse(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[++", "[", "1*w", "9abc", "@.com"})
+    public void testFreeTextValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.FREE_TEXT.getValidator();
+        Assertions.assertTrue(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Hello\tWorld", "©2024"})
+    public void testInvalid_FreeTextValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.FREE_TEXT.getValidator();
+        Assertions.assertFalse(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"^[\\\\x20-\\\\x7E]*$",
+            "^[A-Za-z][A-Za-z0-9-_@.]*[A-Za-z0-9]$"})
+    public void testPasswordValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.PASSWORD.getValidator();
+        Assertions.assertTrue(validator.isValid(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {" 0 0/1 * * * ?",
+            "0 0 0/1 * * ?",
+            "0 0 0/1 ? * * *"})
+    public void testCronValidator(String value) {
+        DomibusPropertyValidator validator = DomibusPropertyMetadata.Type.CRON.getValidator();
+        Assertions.assertTrue(validator.isValid(value));
+    }
+
 }

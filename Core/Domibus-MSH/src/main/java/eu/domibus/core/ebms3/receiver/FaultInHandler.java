@@ -1,11 +1,14 @@
 package eu.domibus.core.ebms3.receiver;
 
+import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.ErrorHandling;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -18,6 +21,7 @@ import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.ws.handler.AbstractFaultHandler;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.SoapService;
 import eu.domibus.core.message.TestMessageValidator;
 import eu.domibus.core.message.UserMessageErrorCreator;
@@ -25,10 +29,13 @@ import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.NoMatchingPModeFoundException;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
+import eu.domibus.ext.exceptions.UserMessageExceptionTypeEnum;
+import eu.domibus.ext.exceptions.UserMessageExtException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.MessageConstants;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.binding.soap.SoapFault;
 import org.apache.cxf.message.Message;
@@ -91,6 +98,9 @@ public class FaultInHandler extends AbstractFaultHandler {
     @Autowired
     protected SoapService soapService;
 
+    @Autowired
+    protected SecurityProfileProvider securityProfileProvider;
+
     @Override
     public Set<QName> getHeaders() {
         return Collections.emptySet();
@@ -122,7 +132,13 @@ public class FaultInHandler extends AbstractFaultHandler {
         final Exception exception = (Exception) context.get(Exception.class.getName());
         EbMS3Exception ebMS3Exception = getEBMS3Exception(exception, messageId);
 
-        SOAPMessage soapMessageWithEbMS3Error = getSoapMessage(ebMS3Exception);
+        if (ebMS3Exception == null) {
+            LOG.warn("ebMSException is null on this stage and shouldn't");
+            throw new MissingResourceException("ebMSException is null on this stage and shouldn't", EbMS3Exception.class.getName(), "ebMS3Exception");
+        }
+        final Ebms3Error ebms3Error = ebMS3Exception.getFaultInfoError();
+
+        SOAPMessage soapMessageWithEbMS3Error = getSoapMessage(ebms3Error);
         context.setMessage(soapMessageWithEbMS3Error);
 
         soapUtil.logRawXmlMessageWhenEbMS3Error(soapMessageWithEbMS3Error);
@@ -137,7 +153,8 @@ public class FaultInHandler extends AbstractFaultHandler {
         String pmodeKey = (String) currentMessage.getExchange().get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
         //The Pmode key is null when there is no match for a leg configuration(eg wrong service, action, etc) while receiving a message
         if (StringUtils.isNotBlank(pmodeKey)) {
-            legConfiguration = this.pModeProvider.getLegConfiguration(pmodeKey);
+            MessageExchangeConfiguration exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pmodeKey);
+            legConfiguration = this.pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
         }
 
         updateErrorLog(soapMessageWithEbMS3Error, ebMS3Exception);
@@ -146,7 +163,7 @@ public class FaultInHandler extends AbstractFaultHandler {
         return true;
     }
 
-    private EbMS3Exception getEBMS3Exception(Exception exception, String messageId) {
+    EbMS3Exception getEBMS3Exception(Exception exception, String messageId) {
         EbMS3Exception ebMS3Exception = null;
 
         Throwable cause = exception.getCause();
@@ -187,6 +204,42 @@ public class FaultInHandler extends AbstractFaultHandler {
                             .cause(cause)
                             .mshRole(MSHRole.RECEIVING)
                             .build();
+                } else if (cause instanceof UserMessageExtException) {
+                    final UserMessageExtException messageExtException = (UserMessageExtException) cause;
+                    if (UserMessageExceptionTypeEnum.SOAP_FAULT == messageExtException.getExceptionTypeEnum()) {
+                        LOG.debug("Rethrowing exception [{}]", messageExtException);
+
+                        //this will generate a Soap Fault
+                        throw messageExtException;
+                    }
+
+
+                    final UserMessageExtException userMessageExtException = messageExtException;
+                    Ebms3ErrorExt ebmsError = userMessageExtException.getEbmsError();
+                    if (ebmsError == null) {
+                        LOG.debug("Creating ebms3 exception with EBMS_0004 code");
+                        ebMS3Exception = EbMS3ExceptionBuilder.getInstance()
+                                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
+                                .message(UNKNOWN_ERROR_OCCURRED)
+                                .refToMessageId(messageId)
+                                .cause(cause)
+                                .mshRole(MSHRole.RECEIVING)
+                                .build();
+                    } else {
+                        LOG.debug("Creating ebms3 exception with [{}] specific code", ebmsError.getErrorCode());
+
+                        ebMS3Exception = EbMS3ExceptionBuilder.getInstance()
+                                .origin(ebmsError.getOrigin())
+                                .errorCode(ebmsError.getErrorCode())
+                                .message(ebmsError.getErrorDetail())
+                                .severity(ebmsError.getSeverity())
+                                .category(ebmsError.getCategory())
+                                .shortDescription(ebmsError.getShortDescription())
+                                .refToMessageId(messageId)
+                                .cause(cause)
+                                .mshRole(MSHRole.RECEIVING)
+                                .build();
+                    }
                 } else if (cause instanceof WSSecurityException) {
                     WSSecurityException wsSecurityException = (WSSecurityException) cause;
                     ErrorCode.EbMS3ErrorCode ebMS3ErrorCode;
@@ -270,16 +323,11 @@ public class FaultInHandler extends AbstractFaultHandler {
         return ebMS3Exception;
     }
 
-    private SOAPMessage getSoapMessage(EbMS3Exception ebMS3Exception) {
-        if (ebMS3Exception == null) {
-            LOG.warn("ebMSException is null on this stage and shouldn't");
-            throw new MissingResourceException("ebMSException is null on this stage and shouldn't", EbMS3Exception.class.getName(), "ebMS3Exception");
-        }
-
+    private SOAPMessage getSoapMessage(Ebms3Error ebms3Error) {
         // at this point an EbMS3Exception is available in any case
         SOAPMessage soapMessageWithEbMS3Error = null;
         try {
-            soapMessageWithEbMS3Error = this.messageBuilder.buildSOAPFaultMessage(ebMS3Exception.getFaultInfoError());
+            soapMessageWithEbMS3Error = this.messageBuilder.buildSOAPFaultMessage(ebms3Error);
         } catch (final EbMS3Exception e) {
             errorLogService.createErrorLog(e, MSHRole.RECEIVING, null);
         }
@@ -307,7 +355,6 @@ public class FaultInHandler extends AbstractFaultHandler {
 
     private void notifyPlugins(EbMS3Exception faultCause, SOAPMessage message, LegConfiguration legConfiguration) {
         LOG.debug("Preparing message details for plugin notification about the receive failure");
-
         final Message currentMessage = cxfCurrentMessageService.getCurrentMessage();
         Ebms3Messaging ebms3Messaging = (Ebms3Messaging) currentMessage.getExchange().get(MessageConstants.EMBS3_MESSAGING_OBJECT);
         if (ebms3Messaging == null) {
@@ -322,14 +369,14 @@ public class FaultInHandler extends AbstractFaultHandler {
         }
 
         final Map<String, String> properties = new HashMap<>();
-        if (faultCause.getErrorCode() != null) {
-            properties.put(MessageConstants.ERROR_CODE, faultCause.getErrorCode().name());
-        }
+        final String errorCode = faultCause.getErrorCode();
+        properties.put(MessageConstants.ERROR_CODE, errorCode);
         properties.put(MessageConstants.ERROR_DETAIL, faultCause.getErrorDetail());
         backendNotificationService.fillEventProperties(userMessage, properties);
 
         if (shouldNotifyPlugins(legConfiguration)) {
-            backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(faultCause));
+            boolean notifyAsyncLegConfiguration = legConfiguration != null && BooleanUtils.toBoolean(legConfiguration.isAsyncNotification());
+            backendNotificationService.notifyMessageReceivedFailure(userMessage, userMessageErrorCreator.createErrorResult(faultCause), notifyAsyncLegConfiguration);
             LOG.debug("Plugins notified about failure to receive message with id: [{}]",
                     Optional.ofNullable(userMessage)
                             .map(UserMessage::getMessageId)
@@ -339,7 +386,14 @@ public class FaultInHandler extends AbstractFaultHandler {
 
     private boolean shouldNotifyPlugins(LegConfiguration legConfiguration) {
         if (legConfiguration == null) {
-            return true;
+            LOG.debug("Leg Configuration not found, checking default error handling");
+            ErrorHandling defaultErrorHandling = pModeProvider.getDefaultErrorHandling();
+            if (defaultErrorHandling == null) {
+                LOG.debug("Default Error Handling not found");
+                return false;
+            }
+            LOG.debug("Default Error Handling found [{}]", defaultErrorHandling);
+            return defaultErrorHandling.isBusinessErrorNotifyConsumer();
         }
         ErrorHandling errorHandling = legConfiguration.getErrorHandling();
         if (errorHandling == null) {
@@ -349,5 +403,4 @@ public class FaultInHandler extends AbstractFaultHandler {
         LOG.debug("Leg Error Handling found [{}]", errorHandling);
         return errorHandling.isBusinessErrorNotifyConsumer();
     }
-
 }

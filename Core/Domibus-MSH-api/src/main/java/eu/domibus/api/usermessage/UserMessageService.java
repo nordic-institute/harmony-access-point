@@ -4,7 +4,6 @@ import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.messaging.MessagingException;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessageLog;
-import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.usermessage.domain.UserMessage;
 
 import java.io.IOException;
@@ -60,13 +59,11 @@ public interface UserMessageService {
 
     Long getFailedMessageElapsedTime(String messageId);
 
-    void sendEnqueuedMessage(String messageId);
+    void sendEnqueuedOrWaitingMessage(String messageId);
 
     void deleteFailedMessage(String messageId);
 
     void deleteMessage(String messageId, MSHRole mshRole);
-
-    void deleteMessagesWithIDs(List<Long> ids);
 
     void deleteMessageNotInFinalStatus(String messageId, MSHRole mshRole) throws MessageNotFoundException, MessagingException;
 
@@ -91,6 +88,14 @@ public interface UserMessageService {
      * @param role
      */
     void scheduleSetUserMessageFragmentAsFailed(String messageId, MSHRole role);
+
+    void sendEnqueuedMessage(String messageId);
+
+    void sendEnqueuedMessage(UserMessageLog userMessageLog);
+
+    void sendWaitingMessage(String messageId);
+
+    void sendWaitingMessage(UserMessageLog userMessageLog);
 
     /**
      * Schedules the sending of the SourceMessage
@@ -139,19 +144,19 @@ public interface UserMessageService {
     /**
      * Schedule the sending of the asynchronous Pull Receipt
      *
-     * @param messageId MessageId of the UserMessage (for which the pull receipt was generated)
+     * @param messageId       MessageId of the UserMessage (for which the pull receipt was generated)
      * @param messageEntityId the message entity id of the UserMessage
-     * @param pmodeKey  the pmode key of the UserMessage
+     * @param pmodeKey        the pmode key of the UserMessage
      */
     void scheduleSendingPullReceipt(String messageId, final Long messageEntityId, String pmodeKey);
 
     /**
      * Schedule the sending of the asynchronous Pull Receipt (counting the retries)
      *
-     * @param messageId  MessageId of the UserMessage (for which the pull receipt was generated)
+     * @param messageId       MessageId of the UserMessage (for which the pull receipt was generated)
      * @param messageEntityId the message entity id of the UserMessage
-     * @param pmodeKey   the pmode key of the UserMessage
-     * @param retryCount the number of current attempts to send the receipt
+     * @param pmodeKey        the pmode key of the UserMessage
+     * @param retryCount      the number of current attempts to send the receipt
      */
     void scheduleSendingPullReceipt(String messageId, final Long messageEntityId, String pmodeKey, int retryCount);
 
@@ -217,5 +222,4 @@ public interface UserMessageService {
 
     eu.domibus.api.model.UserMessage getByMessageId(String messageId);
 
-    void clearPayloadData(List<UserMessageLogDto> messageInfoList);
 }

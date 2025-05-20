@@ -1,28 +1,22 @@
 package eu.domibus.core.message;
 
-import eu.domibus.test.AbstractIT;
-import eu.domibus.api.ebms3.Ebms3Constants;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.*;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.message.dictionary.*;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.test.common.MessageTestUtility;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
-import static eu.domibus.common.model.configuration.Identifier_.PARTY_ID_TYPE;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-@Transactional
-public class UserMessageDaoTestIT extends AbstractIT {
+public class UserMessageDaoTestIT extends AbstractTomcatTestIT {
 
     private static final String STRING_TYPE = "string";
 
@@ -60,7 +54,6 @@ public class UserMessageDaoTestIT extends AbstractIT {
     MessageDaoTestUtil messageDaoTestUtil;
 
     @Test
-    @Transactional
     public void testSaveUserMessage() {
         final MessageTestUtility messageTestUtility = new MessageTestUtility();
         final UserMessage userMessage = messageTestUtility.createSampleUserMessage();
@@ -70,36 +63,30 @@ public class UserMessageDaoTestIT extends AbstractIT {
         userMessage.setMessageProperties(new HashSet<>(Arrays.asList(messageProperty1, messageProperty2)));
 
         PartyId senderPartyId = messageTestUtility.createSenderPartyId();
-        partyIdDao.create(senderPartyId);
-        userMessage.getPartyInfo().getFrom().setFromPartyId(senderPartyId);
+        userMessage.getPartyInfo().getFrom().setFromPartyId(partyIdDao.findOrCreateParty(senderPartyId.getValue(), senderPartyId.getType()));
 
-        final PartyRole senderPartyRole = messageTestUtility.createSenderPartyRole();
-        partyRoleDao.create(senderPartyRole);
+        final PartyRole senderPartyRole = partyRoleDao.findOrCreateRole(messageTestUtility.createSenderPartyRole().getValue());
         userMessage.getPartyInfo().getFrom().setFromRole(senderPartyRole);
 
         final PartyId receiverPartyId = messageTestUtility.createReceiverPartyId();
-        partyIdDao.create(receiverPartyId);
-        userMessage.getPartyInfo().getTo().setToPartyId(receiverPartyId);
+        userMessage.getPartyInfo().getTo().setToPartyId(partyIdDao.findOrCreateParty(receiverPartyId.getValue(), receiverPartyId.getType()));
 
         final PartyRole receiverPartyRole = messageTestUtility.createReceiverPartyRole();
-        partyRoleDao.create(receiverPartyRole);
-        userMessage.getPartyInfo().getTo().setToRole(receiverPartyRole);
+        userMessage.getPartyInfo().getTo().setToRole(partyRoleDao.findOrCreateRole(receiverPartyRole.getValue()));
 
         final ActionEntity actionEntity = messageTestUtility.createActionEntity();
-        actionDao.create(actionEntity);
-        userMessage.setAction(actionEntity);
+        userMessage.setAction(actionDao.findOrCreateAction(actionEntity.getValue()));
 
         final ServiceEntity serviceEntity = messageTestUtility.createServiceEntity();
-        serviceDao.create(serviceEntity);
-        userMessage.setService(serviceEntity);
+        userMessage.setService(serviceDao.findOrCreateService(serviceEntity.getValue(), serviceEntity.getType()));
 
         final AgreementRefEntity agreementRefEntity = messageTestUtility.createAgreementRefEntity();
-        agreementDao.create(agreementRefEntity);
-        userMessage.setAgreementRef(agreementRefEntity);
+        userMessage.setAgreementRef(agreementDao.findOrCreateAgreement(agreementRefEntity.getValue(), agreementRefEntity.getType()));
 
         final MpcEntity mpcEntity = messageTestUtility.createMpcEntity();
-        mpcDao.create(mpcEntity);
-        userMessage.setMpc(mpcEntity);
+        userMessage.setMpc(mpcDao.findOrCreateMpc(mpcEntity.getValue()));
+
+        userMessage.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
 
         userMessageDao.create(userMessage);
 
@@ -108,11 +95,12 @@ public class UserMessageDaoTestIT extends AbstractIT {
         final Set<MessageProperty> msgProperties = dbUserMessage.getMessageProperties();
         msgProperties.forEach(messageProperty -> assertNotNull(messageProperty.getValue()));
 
-        assertNotNull( userMessage.getPartyInfo().getFrom().getFromRole().getValue());
+        assertNotNull(userMessage.getPartyInfo().getFrom().getFromRole().getValue());
+
+        messageDaoTestUtil.deleteMessages(Arrays.asList(userMessage.getEntityId()));
     }
 
     @Test
-    @Transactional
     public void testFindLastTestMessageId() {
         UserMessageLog testMessageOlder = messageDaoTestUtil.createTestMessage(this.getClass().getName() + "msg-test-0");
         String msgId = this.getClass().getName() + "msg-test-1";
@@ -125,12 +113,12 @@ public class UserMessageDaoTestIT extends AbstractIT {
         PartyId toPartyId = partyIdDao.findExistingPartyId(testParty, type);
         UserMessage userMessage = userMessageDao.findLastTestMessageFromPartyToParty(fromPartyId, toPartyId);
         assertNotNull(userMessage);
-        assertEquals(msgId, userMessage.getMessageId());
+        Assertions.assertEquals(msgId, userMessage.getMessageId());
 
         SignalMessage signalMessage = signalMessageDao.findLastTestMessage(fromPartyId, toPartyId);
         assertNotNull(signalMessage);
-        assertEquals(msgId, signalMessage.getRefToMessageId());
-        assertEquals(msgId, signalMessage.getUserMessage().getMessageId());
+        Assertions.assertEquals(msgId, signalMessage.getRefToMessageId());
+        Assertions.assertEquals(msgId, signalMessage.getUserMessage().getMessageId());
 
         messageDaoTestUtil.deleteMessages(Arrays.asList(testMessageOlder.getEntityId(), testMessage.getEntityId()));
     }

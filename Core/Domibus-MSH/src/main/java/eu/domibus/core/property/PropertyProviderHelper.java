@@ -48,7 +48,7 @@ public class PropertyProviderHelper {
         return "super." + propertyName;
     }
 
-    protected String getPropertyKeyForDomain(Domain domain, String propertyName) {
+    public String getPropertyKeyForDomain(Domain domain, String propertyName) {
         return domain.getCode() + "." + propertyName;
     }
 

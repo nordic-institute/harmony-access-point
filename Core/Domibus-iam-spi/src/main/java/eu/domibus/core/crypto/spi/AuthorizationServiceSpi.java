@@ -23,7 +23,7 @@ public interface AuthorizationServiceSpi {
      * @param signingCertificateTrustChain the signing certificate trust chain.
      * @param signingCertificate           the signing certificate
      * @param userMessageDTO               the UserMessage information.
-     * @param securityProfileDTO           SecurityProfile information
+     * @param securityProfileDTO           the SecurityProfile information.
      * @param userMessagePmodeData         a class containing information from domibus configuration.
      * @throws AuthorizationException if the message is not authorized.
      */
@@ -40,12 +40,14 @@ public interface AuthorizationServiceSpi {
      * @param signingCertificateTrustChain the signing certificate trust chain.
      * @param signingCertificate           the signing certificate.
      * @param pullRequestDTO               the PullRequest information.
+     * @param securityProfileDTO           the SecurityProfile information.
      * @param pullRequestPmodeData         a class containing information from domibus configuration.
      * @throws AuthorizationException if the message is not authorized.
      */
     void authorize(List<X509Certificate> signingCertificateTrustChain,
                    X509Certificate signingCertificate,
                    PullRequestDTO pullRequestDTO,
+                   SecurityProfileDTO securityProfileDTO,
                    PullRequestPmodeData pullRequestPmodeData) throws AuthorizationException;
 
     /**

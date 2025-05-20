@@ -9,27 +9,29 @@ import eu.domibus.api.property.encryption.PasswordDecryptionContext;
 import eu.domibus.api.property.encryption.PasswordEncryptionContext;
 import eu.domibus.api.property.encryption.PasswordEncryptionSecret;
 import eu.domibus.api.util.EncryptionUtil;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.util.backup.BackupService;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.codec.binary.Base64;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import java.io.File;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * @author Cosmin Baciu
  * @since 4.1.1
  */
-@SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@SuppressWarnings({"ResultOfMethodCallIgnored", "unused"})
+@ExtendWith(JMockitExtension.class)
 public class PasswordDecryptionServiceImplTest {
 
     @Injectable
@@ -64,7 +66,7 @@ public class PasswordDecryptionServiceImplTest {
 
     @Test
     public void isValueEncryptedWithNonEncryptedValue() {
-        Assert.assertFalse(passwordDecryptorService.isValueEncrypted("nonEncrypted"));
+        Assertions.assertFalse(passwordDecryptorService.isValueEncrypted("nonEncrypted"));
     }
 
     @Test
@@ -78,25 +80,35 @@ public class PasswordDecryptionServiceImplTest {
                                 @Injectable PasswordEncryptionSecret secret,
                                 @Injectable SecretKey secretKey,
                                 @Injectable GCMParameterSpec secretKeySpec,
-                                @Mocked Base64 base64,
+                                @Injectable DomibusConfigurationManagerSpi domibusConfigurationManagerSpi,
                                 @Injectable Domain domain) {
         String propertyName = "myProperty";
         String encryptedFormatValue = PasswordEncryptionServiceImpl.ENC_START + "myValue" + PasswordEncryptionServiceImpl.ENC_END;
 
         new Expectations(passwordDecryptorService) {{
+            new MockUp<DomibusConfigurationManagerSpiProvider>() {
+                @Mock
+                public DomibusConfigurationManagerSpi getConfigurationProvider() {
+                    return domibusConfigurationManagerSpi;
+                }
+            };
+
             passwordDecryptionContextFactory.getContext(domain);
             result = passwordDecryptionContext;
 
-            passwordDecryptionContext.getEncryptedKeyFile();
-            result = encryptedKeyFile;
+            passwordDecryptionContext.getEncryptedKeyLocation();
+            result = "encryptedKeyFile";
 
-            passwordDecryptorService.decryptProperty(encryptedKeyFile, propertyName, encryptedFormatValue);
+            domibusConfigurationManagerSpi.exists("encryptedKeyFile");
+            result = true;
+
+            passwordDecryptorService.decryptProperty("encryptedKeyFile", propertyName, encryptedFormatValue);
         }};
 
         passwordDecryptorService.decryptProperty(domain, propertyName, encryptedFormatValue);
 
         new FullVerifications() {{
-            passwordDecryptorService.decryptProperty(encryptedKeyFile, propertyName, encryptedFormatValue);
+            passwordDecryptorService.decryptProperty("encryptedKeyFile", propertyName, encryptedFormatValue);
             times = 1;
         }};
     }
@@ -116,7 +128,7 @@ public class PasswordDecryptionServiceImplTest {
             passwordDecryptorService.isValueEncrypted(encryptedFormatValue);
             result = true;
 
-            passwordEncryptionDao.getSecret(encryptedKeyFile);
+            passwordEncryptionDao.getSecret("encryptedKeyFile");
             result = secret;
 
             secret.getSecretKey();
@@ -144,7 +156,7 @@ public class PasswordDecryptionServiceImplTest {
             result = "result";
         }};
 
-        String actual = passwordDecryptorService.decryptProperty(encryptedKeyFile, propertyName, encryptedFormatValue);
+        String actual = passwordDecryptorService.decryptProperty("encryptedKeyFile", propertyName, encryptedFormatValue);
 
         assertEquals("result", actual);
 
@@ -158,18 +170,16 @@ public class PasswordDecryptionServiceImplTest {
                                              @Injectable File encryptedKeyFile,
                                              @Injectable PasswordEncryptionSecret secret,
                                              @Injectable SecretKey secretKey,
-                                             @Injectable GCMParameterSpec secretKeySpec,
-                                             @Mocked Base64 base64) {
+                                             @Injectable GCMParameterSpec secretKeySpec) {
         String propertyName = "myProperty";
         String encryptedFormatValue = PasswordEncryptionServiceImpl.ENC_START + "myValue" + PasswordEncryptionServiceImpl.ENC_END;
-        byte[] encryptedValue = new byte[2];
 
         new Expectations(passwordDecryptorService) {{
             passwordDecryptorService.isValueEncrypted(encryptedFormatValue);
             result = false;
         }};
 
-        String actual = passwordDecryptorService.decryptProperty(encryptedKeyFile, propertyName, encryptedFormatValue);
+        String actual = passwordDecryptorService.decryptProperty("encryptedKeyFile", propertyName, encryptedFormatValue);
 
         assertEquals(encryptedFormatValue, actual);
 

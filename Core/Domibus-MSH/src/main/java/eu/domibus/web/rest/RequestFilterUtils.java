@@ -40,6 +40,7 @@ public class RequestFilterUtils {
         filters.put(MESSAGE_ACTION, request.getAction());
         filters.put(MESSAGE_SERVICE_TYPE, request.getServiceType());
         filters.put(MESSAGE_SERVICE_VALUE, request.getServiceValue());
+        filters.put(PROPERTY_PROCESSING_TYPE, request.getProcessingType());
         return filters;
     }
 
@@ -54,8 +55,6 @@ public class RequestFilterUtils {
         if (to == null) {
             to = Date.from(java.time.ZonedDateTime.now(ZoneOffset.UTC).toInstant());
         }
-        filters.put(PROPERTY_RECEIVED_FROM, from);
-        filters.put(PROPERTY_RECEIVED_TO, to);
 
         filters.put(PROPERTY_MIN_ENTITY_ID, from);
         filters.put(PROPERTY_MAX_ENTITY_ID, to);

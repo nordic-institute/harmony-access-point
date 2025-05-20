@@ -34,9 +34,6 @@ public abstract class SetPolicyInInterceptor extends AbstractSoapInterceptor {
     protected SoapService soapService;
 
     @Autowired
-    protected PolicyService policyService;
-
-    @Autowired
     protected DomibusVersionService domibusVersionService;
 
     public SetPolicyInInterceptor() {

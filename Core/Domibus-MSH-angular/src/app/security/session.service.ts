@@ -10,7 +10,6 @@ import {Router} from '@angular/router';
 import {DialogsService} from '../common/dialogs/dialogs.service';
 import {DomibusInfoService} from '../common/appinfo/domibusinfo.service';
 import {Subscription, timer} from 'rxjs';
-import {SecurityEventService} from './security.event.service';
 
 /**
  * Service providing operation required for managing sessions.
@@ -25,13 +24,11 @@ export class SessionService implements OnDestroy {
   private timerSubscription: Subscription;
 
   constructor(private router: Router, private dialogsService: DialogsService,
-              private domibusInfoService: DomibusInfoService, private securityEventService: SecurityEventService) {
+              private domibusInfoService: DomibusInfoService) {
 
     this.domibusInfoService.isExtAuthProviderEnabled().then(res => {
       this.extAuthProviderEnabled = res;
     });
-    this.timerSubscription = timer(0, 3000)
-      .subscribe(everyThreeSeconds => this.refreshUsingSessionState());
   }
 
   resetCurrentSession() {
@@ -109,8 +106,9 @@ export class SessionService implements OnDestroy {
   }
 
   private refreshRoute() {
+    console.log('session service refreshRoute nav to /')
     this.router.navigate([], {
-      skipLocationChange: true, // don't pushing a new state into history
+      skipLocationChange: true, // don't push a new state into history
     });
   }
 

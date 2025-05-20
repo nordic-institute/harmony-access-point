@@ -14,8 +14,8 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @Service
 public class MessageRetentionDefaultServiceTestHelper {
@@ -33,12 +33,12 @@ public class MessageRetentionDefaultServiceTestHelper {
     public void assertPayloadDeleted(String messageId) {
         UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId);
         em.refresh(userMessageLog);
-        assertEquals("Expecting change of status of message", MessageStatus.DELETED, userMessageLog.getMessageStatus());
+        assertEquals(MessageStatus.DELETED, userMessageLog.getMessageStatus(),"Expecting change of status of message");
         long entityId = userMessageLog.getEntityId();
         List<PartInfo> partInfoList = partInfoDao.findPartInfoByUserMessageEntityId(entityId);
         partInfoList.forEach(partInfo -> {
             em.refresh(partInfo);
-            assertNull("Expecting payload to be deleted", partInfo.getBinaryData());
+            assertNull(partInfo.getBinaryData(), "Expecting payload to be deleted");
         });
     }
 }

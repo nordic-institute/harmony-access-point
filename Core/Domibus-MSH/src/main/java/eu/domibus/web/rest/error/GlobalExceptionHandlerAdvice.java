@@ -10,6 +10,7 @@ import eu.domibus.web.rest.ro.ErrorRO;
 import eu.domibus.web.rest.ro.TestErrorsInfoRO;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
 import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.hibernate.HibernateException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -77,6 +78,11 @@ public class GlobalExceptionHandlerAdvice extends ResponseEntityExceptionHandler
         return errorHandlerService.createResponse(ex, HttpStatus.BAD_REQUEST);
     }
 
+    @ExceptionHandler({NumberFormatException.class})
+    public ResponseEntity<ErrorRO> handleNumberFormatException(NumberFormatException ex) {
+        return errorHandlerService.createResponse(ex, HttpStatus.BAD_REQUEST);
+    }
+
     @ExceptionHandler({TestServiceException.class})
     public ResponseEntity<TestErrorsInfoRO> handleTestServiceException(TestServiceException ex) {
         return errorHandlerService.createResponse(ex, HttpStatus.EXPECTATION_FAILED);
@@ -128,6 +134,7 @@ public class GlobalExceptionHandlerAdvice extends ResponseEntityExceptionHandler
         List<String> list = ex.getBindingResult()
                 .getAllErrors().stream()
                 .map(ObjectError::getDefaultMessage)
+                .map(StringEscapeUtils::escapeHtml4)
                 .collect(Collectors.toList());
         return new ResponseEntity(list, HttpStatus.BAD_REQUEST);
     }

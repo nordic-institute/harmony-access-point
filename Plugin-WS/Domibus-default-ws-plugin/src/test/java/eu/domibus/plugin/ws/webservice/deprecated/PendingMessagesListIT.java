@@ -8,11 +8,11 @@ import eu.domibus.common.DeliverMessageEvent;
 import eu.domibus.common.NotificationType;
 import eu.domibus.core.plugin.notification.NotifyMessageCreator;
 import eu.domibus.plugin.webService.generated.ListPendingMessagesResponse;
-import eu.domibus.plugin.ws.AbstractBackendWSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import org.apache.commons.lang3.tuple.Pair;
-import org.junit.Assert;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.*;
@@ -25,14 +25,14 @@ import java.util.stream.Collectors;
  * @deprecated to be removed when deprecated endpoint /backend is removed
  */
 @Deprecated
-public class PendingMessagesListIT extends AbstractBackendWSIT {
+public class PendingMessagesListIT extends AbstractWSPluginTestIT {
 
     @Autowired
     JMSManager jmsManager;
 
 
     @Test
-    @Ignore("[EDELIVERY-8828] WSPLUGIN: tests for rest methods ignored")
+    @Disabled("[EDELIVERY-8828] WSPLUGIN: tests for rest methods ignored")
     public void testListPendingMessagesOk() {
         Random random = new Random();
         List<Pair<Long, String>> messageIds = new ArrayList<>();
@@ -51,22 +51,22 @@ public class PendingMessagesListIT extends AbstractBackendWSIT {
 
 
         // Verifies the response
-        Assert.assertNotNull(response);
-        Assert.assertFalse(response.getMessageID().isEmpty());
-        Assert.assertTrue(response.getMessageID().containsAll(messageIds.stream().map(Pair::getRight).collect(Collectors.toList())));
+        Assertions.assertNotNull(response);
+        Assertions.assertFalse(response.getMessageID().isEmpty());
+        Assertions.assertTrue(response.getMessageID().containsAll(messageIds.stream().map(Pair::getRight).collect(Collectors.toList())));
 
     }
 
     @Test
-    @Ignore("[EDELIVERY-8828] WSPLUGIN: tests for rest methods ignored")
+    @Disabled("[EDELIVERY-8828] WSPLUGIN: tests for rest methods ignored")
     public void testListPendingMessagesNOk() {
 
         String request = "<listPendingMessagesRequest>1</listPendingMessagesRequest>";
         ListPendingMessagesResponse response = backendWebService.listPendingMessages(request);
 
         // Verifies the response
-        Assert.assertNotNull(response);
-        Assert.assertTrue(response.getMessageID().isEmpty());
+        Assertions.assertNotNull(response);
+        Assertions.assertTrue(response.getMessageID().isEmpty());
     }
 
 }

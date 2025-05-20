@@ -1,14 +1,18 @@
 package eu.domibus.core.message.pull;
 
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.RawEnvelopeDto;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.ResponseResult;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 
+import javax.jms.Queue;
 import javax.xml.soap.SOAPMessage;
+import java.util.List;
 
 public interface PullMessageService {
 
@@ -26,20 +30,11 @@ public interface PullMessageService {
     /**
      * When a message arrives in the system, if it is configured to be pulled, some extra information needed for finding
      * the message later will be extracted and saved in a different place where the message lock will be facilitated.
-     *
-     * @param userMessage the user message.
-     * @param messageLog  the message log.
-     */
-    void addPullMessageLock(UserMessage userMessage, UserMessageLog messageLog);
-
-    /**
-     * When a message arrives in the system, if it is configured to be pulled, some extra information needed for finding
-     * the message later will be extracted and saved in a different place where the message lock will be facilitated.
      * @param userMessage the party indentifier contained in the message.
-     * @param pModeKey      the pModeKey.
+     * @param legConfiguration      the legConfiguration of the exchange.
      * @param messageLog       the message log.
      */
-    void addPullMessageLock(UserMessage userMessage, String partyIdentifier, final String pModeKey, final UserMessageLog messageLog);
+    void addPullMessageLock(UserMessage userMessage, String partyIdentifier, final LegConfiguration legConfiguration, final UserMessageLog messageLog);
 
     /**
      * When a message has been successfully delivered or marked a failed, its lock counter part item should be removed from
@@ -64,15 +59,15 @@ public interface PullMessageService {
 
     /**
      * Manage the status of the pull message when the receipt arrives.
-     * @param reliabilityCheckSuccessful the state of the reality check process.
+     * @param reliabilityCheckResult     the state of the reliability check process.
      * @param isOk                       the OK or WARNING state of the acknowledgement.
      * @param userMessageLog             the message log.
      * @param legConfiguration           contains the context of the configured message exchange.
      * @param userMessage                not used.
      * @return the PullRequestResult of the userMessageLog
      */
-    PullRequestResult updatePullMessageAfterReceipt(
-            ReliabilityChecker.CheckResult reliabilityCheckSuccessful,
+    PullRequestResult updatePullMessageAfterIncomingReceipt(
+            ReliabilityChecker.CheckResult reliabilityCheckResult,
             ResponseHandler.ResponseStatus isOk,
             ResponseResult responseResult,
             SOAPMessage responseSoapMessage,
@@ -118,5 +113,41 @@ public interface PullMessageService {
      * @param requestResult the pull request result.
      */
     void releaseLockAfterReceipt(PullRequestResult requestResult);
+
+    /**
+     * Send message to {@link Queue}: {@code eu.domibus.jms.spi.InternalJMSConstants.PULL_MESSAGE_QUEUE}
+     * @param legConfiguration
+     * @param messageExchangeConfiguration
+     */
+    void sendPullRequest(LegConfiguration legConfiguration, MessageExchangeConfiguration messageExchangeConfiguration);
+
+    /**
+     * Check if ongoingPullRequestNumber > maxPullRequestNumber (Domain dependant)
+     * @return if the system should pause the pull process
+     */
+    boolean pausePullingSystem();
+
+    /**
+     *  Get the PullRequestNumber for an MPC (Domain dependant)
+     * @param mpcName name of the MPC
+     * @return Number of Pull request
+     */
+    Integer getPullRequestNumberForMpc(String mpcName);
+
+    /**
+     * Retrieve the unique raw message of UserMessage.
+     * Unicity is enforced by the database design (the raw user message envelope table shares a primary key with the user message table).
+     *
+     * @param messageEntityId the entityId of the message.
+     * @return the raw soap envelope.
+     */
+    RawEnvelopeDto findPulledMessageRawXmlByMessageEntityId(final Long messageEntityId);
+
+    /**
+     * Add the processes to the {@link PullFrequencyHelper} (Domain dependant)
+     *
+     * @param processes valid processes
+     */
+    void addMpcToFrequencyHelper(List<eu.domibus.common.model.configuration.Process> processes);
 
 }

@@ -1,11 +1,11 @@
 package eu.domibus.core.audit;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.core.user.ui.User;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.PersistenceContext;
@@ -15,14 +15,14 @@ import javax.persistence.PersistenceContext;
  * @since 4.0
  */
 @Transactional
-public class AuditIT extends AbstractIT {
+public class AuditIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AuditIT.class);
 
     @PersistenceContext
     private javax.persistence.EntityManager em;
 
-    @Before
+    @BeforeEach
     public void setup() {
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
     }

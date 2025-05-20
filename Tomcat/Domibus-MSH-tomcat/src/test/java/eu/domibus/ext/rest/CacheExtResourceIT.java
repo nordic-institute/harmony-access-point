@@ -1,41 +1,36 @@
 package eu.domibus.ext.rest;
 
-import eu.domibus.test.AbstractIT;
 import eu.domibus.api.model.MpcEntity;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.security.AuthRole;
 import eu.domibus.core.message.dictionary.MpcDao;
 import eu.domibus.ext.services.CacheExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.hamcrest.CoreMatchers;
+import eu.domibus.web.rest.BaseResourceIT;
 import org.hibernate.SessionFactory;
-import org.junit.*;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
-import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import org.springframework.transaction.annotation.Transactional;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
-public class CacheExtResourceIT extends AbstractIT {
+@Transactional
+public class CacheExtResourceIT extends BaseResourceIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusEArchiveExtResourceIT.class);
     public static final String NOT_FOUND = "not_found";
-
-    @Rule
-    public ExpectedException expectedException = ExpectedException.none();
 
     @Autowired
     private CacheExtResource cacheExtResource;
@@ -51,14 +46,12 @@ public class CacheExtResourceIT extends AbstractIT {
     @Autowired
     protected LocalContainerEntityManagerFactoryBean localContainerEntityManagerFactoryBean;
 
-    private MockMvc mockMvc;
     private org.hibernate.Cache secondLevelCache;
     private MpcEntity dummyMpc;
 
-    @Before
+    @BeforeEach
     public void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(cacheExtResource).build();
-
+        super.setUp();
         secondLevelCache = localContainerEntityManagerFactoryBean
                 .getNativeEntityManagerFactory()
                 .unwrap(SessionFactory.class)
@@ -71,11 +64,9 @@ public class CacheExtResourceIT extends AbstractIT {
 
         //set one value in 2L cache
         dummyMpc = mpcDao.findOrCreateMpc("DUMMY_MPC");
-        //check value is present in 2L Cache
-        checkStillIn2LCache();
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         cacheExtService.evict2LCaches();
         cacheExtService.evictCaches();
@@ -93,82 +84,73 @@ public class CacheExtResourceIT extends AbstractIT {
         return domainByCode.get(domainName);
     }
 
-
-
     @Test
     public void deleteCache_noUser() throws Exception {
-        authUtils.clearSecurityContext();
-
-        expectedException.expectCause(CoreMatchers.isA(AuthenticationCredentialsNotFoundException.class));
-
-        mockMvc.perform(delete("/ext/cache"));
+        mockMvc.perform(delete("/ext/cache"))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
 
         checkStillInCache();
     }
 
     private void checkStillInCache() {
-        Assert.assertNotNull(getSpecificDomainCached(NOT_FOUND));
+        Cache.ValueWrapper wrapper = getSpecificDomainCached(NOT_FOUND);
+        Assertions.assertNotNull(wrapper);
     }
 
     private void checkNothingInCache() {
-        Assert.assertNull(getSpecificDomainCached(NOT_FOUND));
+        Cache.ValueWrapper domainCached = getSpecificDomainCached(NOT_FOUND);
+        Assertions.assertNull(domainCached);
     }
 
     @Test
-    @WithMockUser
     public void deleteCache_notAdmin() throws Exception {
-        authUtils.setAuthenticationToSecurityContext("test", "test", AuthRole.ROLE_USER);
-
-        expectedException.expectCause(CoreMatchers.isA(AccessDeniedException.class));
-
-        mockMvc.perform(delete("/ext/cache"));
+        mockMvc.perform(delete("/ext/cache"))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
 
         checkStillInCache();
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = {"ADMIN"})
     public void deleteCache_admin() throws Exception {
-        mockMvc.perform(delete("/ext/cache"));
+        mockMvc.perform(delete("/ext/cache")
+                .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+        );
 
         checkNothingInCache();
     }
 
     @Test
     public void delete2LCache_noUser() throws Exception {
-        authUtils.clearSecurityContext();
-
-        expectedException.expectCause(CoreMatchers.isA(AuthenticationCredentialsNotFoundException.class));
-
-        mockMvc.perform(delete("/ext/2LCache"));
-
+        mockMvc.perform(delete("/ext/2LCache"))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
         checkStillIn2LCache();
     }
 
     private void checkStillIn2LCache() {
-        Assert.assertTrue(specificMpc2LIsCached(dummyMpc.getEntityId()));
+        boolean isCached = specificMpc2LIsCached(dummyMpc.getEntityId());
+        Assertions.assertTrue(isCached);
     }
 
     private void checkNothingIn2LCache() {
-        Assert.assertFalse(specificMpc2LIsCached(dummyMpc.getEntityId()));
+        Assertions.assertFalse(specificMpc2LIsCached(dummyMpc.getEntityId()));
     }
 
     @Test
-    @WithMockUser
     public void delete2LCache_notAdmin() throws Exception {
-        authUtils.setAuthenticationToSecurityContext("test", "test", AuthRole.ROLE_USER);
+        createUser();
 
-        expectedException.expectCause(CoreMatchers.isA(AccessDeniedException.class));
-
-        mockMvc.perform(delete("/ext/2LCache"));
+        mockMvc.perform(delete("/ext/2LCache")
+                .with(httpBasic(TEST_ROLE_USER_USERNAME, TEST_ROLE_USER_PASSWORD))
+        );
 
         checkStillIn2LCache();
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = {"ADMIN"})
     public void delete2LCache_admin() throws Exception {
-        mockMvc.perform(delete("/ext/2LCache"));
+        mockMvc.perform(delete("/ext/2LCache")
+                .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+        );
 
         checkNothingIn2LCache();
     }

@@ -33,7 +33,7 @@ import static org.springframework.util.CollectionUtils.contains;
  * since 4.1
  */
 @RestController
-@RequestMapping(value = "/rest/logging")
+@RequestMapping(value = "/rest/internal/admin/logging")
 @Validated
 public class LoggingResource {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(LoggingResource.class);

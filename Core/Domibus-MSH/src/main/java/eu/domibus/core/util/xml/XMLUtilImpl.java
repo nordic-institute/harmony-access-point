@@ -89,7 +89,9 @@ public class XMLUtilImpl implements XMLUtil {
 
     private static final ThreadLocal<MessageFactory> messageFactoryThreadLocal = ThreadLocal.withInitial(() -> {
         try {
-            return MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL);
+            MessageFactory messageFactory = MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL);
+            LOG.info("SOAP message factory type: [{}]", messageFactory.getClass().getName());
+            return messageFactory;
         } catch (SOAPException e) {
             throw new DomibusXMLException("Error initializing MessageFactory", e);
         }
