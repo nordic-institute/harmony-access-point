@@ -360,14 +360,13 @@ public class BackendNotificationService {
     @Transactional
     public void notifyOfMessageStatusChange(UserMessageLog messageLog, MessageStatus newStatus, Timestamp changeTimestamp, Boolean asyncNotificationForLeg) {
         UserMessage userMessage = userMessageDao.findByEntityId(messageLog.getEntityId());
-        UserMessageDefaultService.setMDCContext(userMessage);
         notifyOfMessageStatusChange(userMessage, messageLog, newStatus, changeTimestamp, asyncNotificationForLeg);
     }
 
     @Timer(clazz = BackendNotificationService.class, value = "notifyOfMessageStatusChange")
     @Counter(clazz = BackendNotificationService.class, value = "notifyOfMessageStatusChange")
     @Transactional
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, MDC_MESSAGE_ROLE, MDC_MESSAGE_ENTITY_ID})
+    @MDCKey({MDC_MESSAGE_ID, MDC_MESSAGE_ROLE, MDC_MESSAGE_ENTITY_ID, MDC_FROM, MDC_TO, MDC_SERVICE, MDC_ACTION, MDC_CONVERSATION_ID})
     public void notifyOfMessageStatusChange(UserMessage userMessage, UserMessageLog messageLog, MessageStatus newStatus, Timestamp changeTimestamp, Boolean asyncNotificationForLeg) {
         String backend = messageLog.getBackend();
         if (!shouldNotify(userMessage, backend)) {
@@ -377,7 +376,7 @@ public class BackendNotificationService {
         MSHRole role = userMessage.getMshRole().getRole();
         eventService.enqueueMessageStatusChangedEvent(userMessage.getMessageId(), messageLog.getMessageStatus(), newStatus, role, messageLog.getProcessingType());
 
-        handleLoggingContext(userMessage);
+        UserMessageDefaultService.setMDCContext(userMessage);
 
         if (messageLog.getMessageStatus() == newStatus) {
             LOG.debug("Notification not sent: message status change from [{}] to [{}]", newStatus, newStatus);
