@@ -122,12 +122,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         super(domain);
     }
 
-    // Only for the sake of the unit tests
-    @Override
-    public Configuration doGetConfiguration() {
-        return super.doGetConfiguration();
-    }
-
     @Override
     public void init() {
         load();

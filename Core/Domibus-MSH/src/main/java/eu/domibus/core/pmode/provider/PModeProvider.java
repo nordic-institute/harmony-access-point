@@ -35,6 +35,7 @@ import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
+import org.apache.commons.lang3.NotImplementedException;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -170,10 +171,6 @@ public abstract class PModeProvider {
     @Transactional(readOnly = true)
     public List<PModeArchiveInfo> getRawConfigurationList() {
         return this.configurationRawDAO.getDetailedConfigurationRaw();
-    }
-
-    protected Configuration doGetConfiguration() {
-        return null;
     }
 
     protected UnmarshallerResult parsePMode(byte[] bytes) throws XmlProcessingException {
@@ -534,7 +531,7 @@ public abstract class PModeProvider {
 
     public abstract String findServiceName(String service, String serviceType) throws EbMS3Exception;
 
-    // public just for the sake of the IT test
+    // public just for the IT test
     public String findPartyName(final PartyId partyId) throws EbMS3Exception {
         return findPartyName(partyId.getValue(), partyId.getType());
     }
@@ -542,21 +539,7 @@ public abstract class PModeProvider {
     public abstract String findPartyName(String partyId, String partyIdType) throws EbMS3Exception;
 
     protected String findAgreementName(final String agreementValue, String agreementType) throws EbMS3Exception {
-        if (StringUtils.isEmpty(agreementValue)) {
-            return null;
-        }
-
-        for (final Agreement agreement : this.doGetConfiguration().getBusinessProcesses().getAgreements()) {
-            // TODO: check condition if agreementType is empty, but agreementType from pmode is not empty
-            if ((StringUtils.isEmpty(agreementType) || equalsIgnoreCase(agreement.getType(), agreementType))
-                    && equalsIgnoreCase(agreementValue, agreement.getValue())) {
-                return agreement.getName();
-            }
-        }
-        throw EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                .message("No matching agreement found for type [" + agreementType + "] and value [" + agreementValue + "]")
-                .build();
+        throw new NotImplementedException("findAgreementName");
     }
 
     private String findServiceName(final ServiceEntity service) throws EbMS3Exception {
@@ -612,24 +595,7 @@ public abstract class PModeProvider {
     public abstract LegConfiguration getLegConfigurationByName(String legName);
 
     protected Role getBusinessProcessRole(String roleValue) throws EbMS3Exception {
-        for (Role role : this.doGetConfiguration().getBusinessProcesses().getRoles()) {
-            if (equalsIgnoreCase(role.getValue(), roleValue)) {
-                LOG.debug("Found role [{}]", roleValue);
-                return role;
-            }
-        }
-        boolean rolesEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-        if (rolesEnabled) {
-            LOG.businessError(DomibusMessageCode.BUS_PARTY_ROLE_NOT_FOUND, roleValue);
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                    .message("No matching role found with value: " + roleValue)
-                    .build();
-        } else {
-            LOG.debug("No Role with value [{}] has been found", roleValue);
-        }
-
-        return null;
+        throw new NotImplementedException("findAgreementName");
     }
 
     public abstract List<Process> findPullProcessesByInitiator(final Party party);
@@ -668,7 +634,8 @@ public abstract class PModeProvider {
         }
     }
 
-    protected void logCurrentPMode() {
+    protected void logCurrentPMode(){
+        throw new NotImplementedException("findAgreementName");
     }
 
     public void addAlreadyPersistedParty(String partyName) {
