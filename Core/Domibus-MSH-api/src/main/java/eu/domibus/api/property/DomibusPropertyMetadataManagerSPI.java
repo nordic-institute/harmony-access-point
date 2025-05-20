@@ -360,6 +360,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_EXTENSION_PAYLOAD_PERSISTENCE_IDENTIFIER = "domibus.payload.extension.persistence.identifier";
 
     String DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER = "domibus.extension.iam.authentication.identifier";
+    String DOMIBUS_EXTENSION_IAM_TRUST_ENABLED = "domibus.extension.iam.trust.enabled";
     String DOMIBUS_EXTENSION_IAM_AUTHORIZATION_IDENTIFIER = "domibus.extension.iam.authorization.identifier";
     String DOMIBUS_EXCEPTIONS_REST_ENABLE = "domibus.exceptions.rest.enable";
 
