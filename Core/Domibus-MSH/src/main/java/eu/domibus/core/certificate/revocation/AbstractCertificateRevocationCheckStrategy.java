@@ -71,12 +71,13 @@ public abstract class AbstractCertificateRevocationCheckStrategy {
         return result;
     }
 
-    protected boolean isURLSupported(final String url) {
+    public boolean isURLSupported(final String url) {
         if (!RevocationCheckUrlType.isURLSupported(url)) {
             return false;
         }
+        String urlToCheck = url.toLowerCase();
         return getSupportedAccessProtocols().stream()
-                .anyMatch(supportedProtocol -> url.toLowerCase().startsWith(supportedProtocol));
+                .anyMatch(supportedProtocol -> urlToCheck.startsWith(supportedProtocol + ":"));
     }
 
     private List<String> getSupportedAccessProtocols() {

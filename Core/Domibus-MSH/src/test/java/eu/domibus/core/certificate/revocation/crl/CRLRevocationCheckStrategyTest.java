@@ -249,4 +249,14 @@ public class CRLRevocationCheckStrategyTest {
             domibusLocalCacheService.clearCache(domibusLocalCacheService.CRL_BY_CERT);
         }};
     }
+
+    @Test
+    void testIsURLSupported() {
+        new Expectations() {{
+            domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS);
+            result = List.of("https");
+        }};
+        assertFalse(crlRevocationCheckStrategy.isURLSupported("https://some/url"));
+        assertTrue(crlRevocationCheckStrategy.isURLSupported("http://some/url"));
+    }
 }

@@ -13,7 +13,7 @@ public enum RevocationCheckUrlType {
     HTTP("http://"),
     HTTPS("https://"),
     FTP("ftp://"),
-    FILE("file:/"),
+    FILE("file:/"),             //see RFC8089 Appendix-B
     LDAP("ldap://");
 
     final String prefix;
