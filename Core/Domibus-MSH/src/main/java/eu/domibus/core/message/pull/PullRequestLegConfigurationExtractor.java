@@ -1,25 +1,16 @@
 package eu.domibus.core.message.pull;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
-import eu.domibus.api.ebms3.model.Ebms3PullRequest;
 import eu.domibus.api.model.MessageType;
-import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.receiver.leg.AbstractSignalLegConfigurationExtractor;
-import eu.domibus.core.ebms3.receiver.leg.MessageLegConfigurationVisitor;
+//import eu.domibus.core.ebms3.receiver.leg.MessageLegConfigurationVisitor;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
-import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.binding.soap.SoapMessage;
-
-import java.util.NoSuchElementException;
-import java.util.Set;
 
 /**
  * @author Thomas Dussart
@@ -30,10 +21,11 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PullRequestLegConfigurationExtractor.class);
 
-    private MessageExchangeService messageExchangeService;
+    private final MessageExchangeService messageExchangeService;
 
-    public PullRequestLegConfigurationExtractor(SoapMessage message, Ebms3Messaging messaging) {
+    public PullRequestLegConfigurationExtractor(SoapMessage message, Ebms3Messaging messaging, MessageExchangeService messageExchangeService) {
         super(message, messaging);
+        this.messageExchangeService = messageExchangeService;
     }
 
     @Override
@@ -48,12 +40,12 @@ public class PullRequestLegConfigurationExtractor extends AbstractSignalLegConfi
         setUpMessage(null); // no MessageExchangeConfiguration at this point (we don't know the UserMessage to be returned yet)
     }
 
-    @Override
-    public void accept(MessageLegConfigurationVisitor visitor) {
-        visitor.visit(this);
-    }
+//    @Override
+//    public void accept(MessageLegConfigurationVisitor visitor) {
+//        visitor.visit(this);
+//    }
 
-    public void setMessageExchangeService(MessageExchangeService messageExchangeService) {
-        this.messageExchangeService = messageExchangeService;
-    }
+//    public void setMessageExchangeService(MessageExchangeService messageExchangeService) {
+//        this.messageExchangeService = messageExchangeService;
+//    }
 }

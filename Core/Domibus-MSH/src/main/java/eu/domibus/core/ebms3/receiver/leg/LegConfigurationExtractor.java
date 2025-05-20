@@ -12,5 +12,5 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 public interface LegConfigurationExtractor {
     void extractMessageConfiguration(SecurityProfile securityProfile) throws EbMS3Exception;
 
-    void accept(MessageLegConfigurationVisitor visitor);
+//    void accept(MessageLegConfigurationVisitor visitor);
 }

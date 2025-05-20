@@ -13,7 +13,7 @@ public abstract class AbstractMessageLegConfigurationFactory implements MessageL
 
     private AbstractMessageLegConfigurationFactory next;
 
-    private MessageLegConfigurationVisitor messageLegConfigurationVisitor;
+//    private MessageLegConfigurationVisitor messageLegConfigurationVisitor;
 
     public AbstractMessageLegConfigurationFactory chain(AbstractMessageLegConfigurationFactory next) {
         this.next = next;
@@ -26,7 +26,8 @@ public abstract class AbstractMessageLegConfigurationFactory implements MessageL
             configuration = executeNextFactory(soapMessage, ebms3Messaging);
         } else {
             //@thom remove the visitor, do the injection directly in the factory.
-            configuration.accept(messageLegConfigurationVisitor);
+//            configuration.accept(messageLegConfigurationVisitor);
+//            configuration.prepare();
         }
         return configuration;
     }
@@ -41,8 +42,8 @@ public abstract class AbstractMessageLegConfigurationFactory implements MessageL
         }
     }
 
-    @Autowired
-    public void setMessageLegConfigurationVisitor(MessageLegConfigurationVisitor messageLegConfigurationVisitor) {
-        this.messageLegConfigurationVisitor = messageLegConfigurationVisitor;
-    }
+//    @Autowired
+//    public void setMessageLegConfigurationVisitor(MessageLegConfigurationVisitor messageLegConfigurationVisitor) {
+//        this.messageLegConfigurationVisitor = messageLegConfigurationVisitor;
+//    }
 }
