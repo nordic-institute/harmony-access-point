@@ -18,7 +18,6 @@ import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
-import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.spring.DomibusApplicationContextListener;
 import eu.domibus.core.spring.DomibusRootConfiguration;
@@ -139,7 +138,7 @@ public abstract class AbstractIT {
     protected UserMessageLogDao userMessageLogDao;
 
     @Autowired
-    protected CachingPModeProvider pModeProvider;
+    protected PModeProvider pModeProvider;
 
     @Autowired
     protected ConfigurationDAO configurationDAO;

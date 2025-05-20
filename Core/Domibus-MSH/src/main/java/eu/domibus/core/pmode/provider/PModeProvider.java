@@ -35,7 +35,6 @@ import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
-import org.apache.commons.lang3.NotImplementedException;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -97,6 +96,8 @@ public abstract class PModeProvider {
 
     @Autowired
     PModeValidationHelper pModeValidationHelper;
+
+    protected abstract void init();
 
     public abstract void refresh();
 
@@ -205,6 +206,7 @@ public abstract class PModeProvider {
 
         issues.addAll(pModeValidationService.validate(configuration));
 
+
         // retrieve preexisting dynamic parties before update
         List<DynamicParty> dynamicParties = onBeforePModeUpdate();
 
@@ -302,10 +304,10 @@ public abstract class PModeProvider {
      */
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
     protected MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
-                                                                          final MSHRole mshRole,
-                                                                          ProcessingType processingType,
-                                                                          SecurityProfile securityProfile,
-                                                                          boolean beforeDynamicDiscovery) throws EbMS3Exception {
+                                                                       final MSHRole mshRole,
+                                                                       ProcessingType processingType,
+                                                                       SecurityProfile securityProfile,
+                                                                       boolean beforeDynamicDiscovery) throws EbMS3Exception {
         final String agreementName;
         final String service;
         final String action;
@@ -521,6 +523,8 @@ public abstract class PModeProvider {
 
     public abstract List<String> getMpcURIList();
 
+    public abstract Mpc getMpcByName(final String mpcName) throws EbMS3Exception;
+
     public abstract String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty,
                                        String service, String action, Role senderRole, Role receiverRole, ProcessingType processingType,
                                        String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
@@ -531,16 +535,11 @@ public abstract class PModeProvider {
 
     public abstract String findServiceName(String service, String serviceType) throws EbMS3Exception;
 
-    // public just for the IT test
-    public String findPartyName(final PartyId partyId) throws EbMS3Exception {
-        return findPartyName(partyId.getValue(), partyId.getType());
-    }
+    public abstract String findPartyName(PartyId partyId) throws EbMS3Exception;
 
     public abstract String findPartyName(String partyId, String partyIdType) throws EbMS3Exception;
 
-    protected String findAgreementName(final String agreementValue, String agreementType) throws EbMS3Exception {
-        throw new NotImplementedException("findAgreementName");
-    }
+    public abstract String findAgreementName(final String agreementValue, String agreementType) throws EbMS3Exception;
 
     private String findServiceName(final ServiceEntity service) throws EbMS3Exception {
         if (service == null) {
@@ -594,9 +593,7 @@ public abstract class PModeProvider {
 
     public abstract LegConfiguration getLegConfigurationByName(String legName);
 
-    protected Role getBusinessProcessRole(String roleValue) throws EbMS3Exception {
-        throw new NotImplementedException("findAgreementName");
-    }
+    public abstract Role getBusinessProcessRole(String roleValue) throws EbMS3Exception;
 
     public abstract List<Process> findPullProcessesByInitiator(final Party party);
 
@@ -634,9 +631,7 @@ public abstract class PModeProvider {
         }
     }
 
-    protected void logCurrentPMode(){
-        throw new NotImplementedException("findAgreementName");
-    }
+    public abstract void logCurrentPMode();
 
     public void addAlreadyPersistedParty(String partyName) {
     }
@@ -656,7 +651,7 @@ public abstract class PModeProvider {
      * instead, we need to check the isDynamicInitiator flag on the process, as this is initialized from the xml
      * configuration and doesn't change when initiators are added dynamically.
      *
-     * @param process   the process containing the initiators
+     * @param process     the process containing the initiators
      * @param partyName the partyName
      */
     protected boolean matchInitiator(final Process process, final String partyName) {
