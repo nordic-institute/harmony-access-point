@@ -31,6 +31,7 @@ import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.core.user.plugin.PluginUserServiceImpl;
+import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
@@ -60,6 +61,7 @@ import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 
@@ -164,19 +166,25 @@ public class ITTestsService {
 
     @Transactional
     public String sendMessageWithStatus(MessageStatus endStatus) throws MessagingProcessingException {
-        UserMessageLog userMessageLog = sendMessageWithStatus(endStatus, null);
+        UserMessageLog userMessageLog = sendMessageWithStatus(endStatus, (String) null, null);
         return userMessageLog.getUserMessage().getMessageId();
     }
 
     @Transactional
     public UserMessageLog sendMessageWithStatus(MessageStatus endStatus, String messageId) throws MessagingProcessingException {
+        return sendMessageWithStatus(endStatus, messageId, null);
+    }
+    @Transactional
+    public UserMessageLog sendMessageWithStatus(MessageStatus endStatus, String messageId, Date date) throws MessagingProcessingException {
 
         Submission submission = submissionUtil.createSubmission(messageId);
         final String dbMessageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
         final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(dbMessageId, MSHRole.SENDING);
         userMessageLogDao.setMessageStatus(userMessageLog, endStatus);
-
+        if(date != null) {
+            setUserMessageLogDates(userMessageLog, date, null);
+        }
         return userMessageLog;
     }
 
@@ -420,5 +428,32 @@ public class ITTestsService {
 
     public void removePluginUser(AuthenticationEntity authenticationEntity) {
         pluginUserService.deleteUser(authenticationEntity);
+    }
+
+    @Transactional
+    public void setUserMessageLogDates(UserMessageLog userMessageLog, Date received, Date archivedAndExported) {
+        userMessageLog.setExported(archivedAndExported);
+        userMessageLog.setArchived(archivedAndExported);
+        userMessageLog.setReceived(received);
+        switch (userMessageLog.getMessageStatus()) {
+            case SEND_ENQUEUED:
+                userMessageLog.setReceived(received);
+                break;
+            case DELETED:
+                userMessageLog.setDeleted(received);
+                break;
+            case RECEIVED:
+                userMessageLog.setReceived(received);
+                break;
+            case DOWNLOADED:
+                userMessageLog.setDownloaded(received);
+                break;
+            case WAITING_FOR_RETRY:
+                userMessageLog.setNextAttempt(new DateUtilImpl().fromString("2019-01-01T12:00:00Z"));
+                userMessageLog.setSendAttempts(1);
+                userMessageLog.setSendAttemptsMax(5);
+                userMessageLog.setScheduled(false);
+                break;
+        }
     }
 }
