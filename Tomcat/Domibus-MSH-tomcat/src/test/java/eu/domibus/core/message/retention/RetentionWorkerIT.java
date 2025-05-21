@@ -4,9 +4,12 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.pmode.ConfigurationDAO;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.ITQuartzService;
 import eu.domibus.test.ITTestsService;
 import org.junit.jupiter.api.AfterEach;
@@ -18,11 +21,19 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.Date;
 import java.util.List;
 
+import static eu.domibus.api.model.MessageStatus.*;
+import static eu.domibus.api.model.MessageStatus.ACKNOWLEDGED;
+import static eu.domibus.api.model.MessageStatus.DELETED;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_ACTIVE;
+
 public class RetentionWorkerIT extends AbstractTomcatTestIT {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(RetentionWorkerIT.class);
 
     @Autowired
     private ITQuartzService itQuartzService;
@@ -73,24 +84,34 @@ public class RetentionWorkerIT extends AbstractTomcatTestIT {
 
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString())).thenReturn(backendConnectorMock);
 
-        downloadedNow = receiveMessage(MessageStatus.DOWNLOADED, dateUtil.convertFromLocalDateTime(LocalDateTime.now()));
-        downloadedBefore = receiveMessage(MessageStatus.DOWNLOADED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(150)));
+        downloadedNow = receiveMessage(DOWNLOADED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
+        downloadedBefore = receiveMessage(DOWNLOADED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
 
-        receivedNow = receiveMessage(MessageStatus.RECEIVED, dateUtil.convertFromLocalDateTime(LocalDateTime.now()));
-        receivedBefore = receiveMessage(MessageStatus.RECEIVED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(150)));
+        receivedNow = receiveMessage(RECEIVED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
+        receivedBefore = receiveMessage(RECEIVED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
 
-        sendFailedNow = receiveMessage(MessageStatus.SEND_FAILURE, dateUtil.convertFromLocalDateTime(LocalDateTime.now()));
-        sendFailedBefore = receiveMessage(MessageStatus.SEND_FAILURE, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(150)));
+        sendFailedNow = receiveMessage(SEND_FAILURE, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
+        sendFailedBefore = receiveMessage(SEND_FAILURE, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
 
-        deletedNow = receiveMessage(MessageStatus.DELETED, dateUtil.convertFromLocalDateTime(LocalDateTime.now()));
-        deletedBefore = receiveMessage(MessageStatus.DELETED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(100))); // only using the metadataRetentionOffset
+        deletedNow = receiveMessage(DELETED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
+        deletedBefore = receiveMessage(DELETED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1000).toInstant())); // only using the metadataRetentionOffset
 
-        ackNow = receiveMessage(MessageStatus.ACKNOWLEDGED, dateUtil.convertFromLocalDateTime(LocalDateTime.now()));
-        ackBefore = receiveMessage(MessageStatus.ACKNOWLEDGED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(150)));
+        ackNow = receiveMessage(ACKNOWLEDGED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
+        ackBefore = receiveMessage(ACKNOWLEDGED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
+
+        UserMessageLog u1 = userMessageLogDao.findByEntityId(downloadedNow.getEntityId());
+        LOG.info("[{}] [{}]", u1.getDownloaded(), u1);
+
+        UserMessageLog u2 = userMessageLogDao.findByEntityId(downloadedBefore.getEntityId());
+        LOG.info("[{}] [{}]", u2.getDownloaded(), u2);
+
+        domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_ACTIVE, "false");
+        domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_ACTIVE, "false");
     }
 
     @AfterEach
     void tearDown() {
+        LOG.info("Delete all messages");
         itTestsService.deleteAllMessages(
                 downloadedNow.getUserMessage().getMessageId(),
                 downloadedBefore.getUserMessage().getMessageId(),
@@ -114,12 +135,19 @@ public class RetentionWorkerIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    void test() {
+    void retentionJob() {
 
+        LOG.info("Start retention job");
         retentionWorker.executeJob(null, new Domain("default", "default"));
 
-        Assertions.assertNotNull(userMessageLogDao.findByEntityId(downloadedNow.getEntityId()));
-        Assertions.assertNull(userMessageLogDao.findByEntityId(downloadedBefore.getEntityId()));
+        UserMessageLog u1 = userMessageLogDao.findByEntityId(downloadedNow.getEntityId());
+        LOG.info("[{}] [{}]", u1.getDownloaded(), u1);
+        Assertions.assertNotNull(u1);
+        UserMessageLog u2 = userMessageLogDao.findByEntityId(downloadedBefore.getEntityId());
+        if(u2 != null) {
+            LOG.info("[{}] [{}]", u2.getDownloaded(), u2);
+        }
+        Assertions.assertNull(u2);
 
         Assertions.assertNotNull(userMessageLogDao.findByEntityId(receivedNow.getEntityId()));
         Assertions.assertNull(userMessageLogDao.findByEntityId(receivedBefore.getEntityId()));
