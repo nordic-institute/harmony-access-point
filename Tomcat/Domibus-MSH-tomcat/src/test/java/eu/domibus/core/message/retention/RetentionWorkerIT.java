@@ -74,19 +74,19 @@ public class RetentionWorkerIT extends AbstractTomcatTestIT {
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString())).thenReturn(backendConnectorMock);
 
         downloadedNow = receiveMessage(MessageStatus.DOWNLOADED, dateUtil.convertFromLocalDateTime(LocalDateTime.now()));
-        downloadedBefore = receiveMessage(MessageStatus.DOWNLOADED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(150)));
+        downloadedBefore = receiveMessage(MessageStatus.DOWNLOADED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(1500)));
 
         receivedNow = receiveMessage(MessageStatus.RECEIVED, dateUtil.convertFromLocalDateTime(LocalDateTime.now()));
-        receivedBefore = receiveMessage(MessageStatus.RECEIVED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(150)));
+        receivedBefore = receiveMessage(MessageStatus.RECEIVED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(1500)));
 
         sendFailedNow = receiveMessage(MessageStatus.SEND_FAILURE, dateUtil.convertFromLocalDateTime(LocalDateTime.now()));
-        sendFailedBefore = receiveMessage(MessageStatus.SEND_FAILURE, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(150)));
+        sendFailedBefore = receiveMessage(MessageStatus.SEND_FAILURE, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(1500)));
 
         deletedNow = receiveMessage(MessageStatus.DELETED, dateUtil.convertFromLocalDateTime(LocalDateTime.now()));
-        deletedBefore = receiveMessage(MessageStatus.DELETED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(100))); // only using the metadataRetentionOffset
+        deletedBefore = receiveMessage(MessageStatus.DELETED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(1000))); // only using the metadataRetentionOffset
 
         ackNow = receiveMessage(MessageStatus.ACKNOWLEDGED, dateUtil.convertFromLocalDateTime(LocalDateTime.now()));
-        ackBefore = receiveMessage(MessageStatus.ACKNOWLEDGED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(150)));
+        ackBefore = receiveMessage(MessageStatus.ACKNOWLEDGED, dateUtil.convertFromLocalDateTime(LocalDateTime.now().minusMinutes(1500)));
     }
 
     @AfterEach
@@ -114,7 +114,7 @@ public class RetentionWorkerIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    void test() {
+    void retentionJob() {
 
         retentionWorker.executeJob(null, new Domain("default", "default"));
 
