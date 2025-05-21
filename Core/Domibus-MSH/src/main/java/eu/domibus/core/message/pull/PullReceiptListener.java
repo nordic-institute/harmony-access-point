@@ -100,6 +100,9 @@ public class PullReceiptListener implements MessageListener {
 
             final String pModeKey = message.getStringProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
             MessageExchangeConfiguration exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pModeKey);
+            LOG.putMDC(DomibusLogger.MDC_FROM, exchangeConfig.getReceiverParty());
+            LOG.putMDC(DomibusLogger.MDC_TO, exchangeConfig.getSenderParty());
+
             final LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             LOG.debug("Found leg [{}] for message exchange configuration [{}]", legConfiguration.getName(), exchangeConfig);
 

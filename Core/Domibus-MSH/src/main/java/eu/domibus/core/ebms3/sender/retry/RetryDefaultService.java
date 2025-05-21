@@ -8,7 +8,6 @@ import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageLogDao;
@@ -18,6 +17,7 @@ import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.logging.MDCKey;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -31,6 +31,8 @@ import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_RETRY_TIMEOUT_DELAY;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_RECEIPT_TIMEOUT;
+import static eu.domibus.logging.DomibusLogger.*;
+import static eu.domibus.logging.DomibusLogger.MDC_CONVERSATION_ID;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -76,6 +78,7 @@ public class RetryDefaultService implements RetryService {
      */
     @Override
     @Transactional
+    @MDCKey({MDC_MESSAGE_ID, MDC_MESSAGE_ROLE, MDC_MESSAGE_ENTITY_ID, MDC_FROM, MDC_TO, MDC_SERVICE, MDC_ACTION, MDC_CONVERSATION_ID})
     public void enqueueMessage(long messageEntityId) {
         try {
             doEnqueueMessage(messageEntityId);
@@ -86,13 +89,13 @@ public class RetryDefaultService implements RetryService {
 
     /**
      * Tries to enqueue a message to be retried.
-     *
      * @param messageEntityId The message entity id to be enqueued for retrial
      */
     protected void doEnqueueMessage(long messageEntityId) {
         LOG.trace("Enqueueing message for retrial with entityId [{}]", messageEntityId);
 
         final UserMessage userMessage = userMessageService.getMessageEntity(messageEntityId);
+        UserMessageDefaultService.setMDCContext(userMessage);
         if(userMessage.isSourceMessage()) {
             LOG.debug("Source message [{}] not scheduled for retry.", userMessage.getMessageId());
             return;

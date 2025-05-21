@@ -179,6 +179,8 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     public void createUserFragmentsFromSourceFile(String sourceMessageFileName, SOAPMessage sourceMessageRequest, UserMessage userMessage, String contentTypeString, boolean compression) {
         MessageGroupEntity messageGroupEntity = new MessageGroupEntity();
 
+        UserMessageDefaultService.setMDCContext(userMessage);
+
         MSHRoleEntity mshRoleEntity = mshRoleDao.findOrCreate(MSHRole.SENDING);
         messageGroupEntity.setMshRole(mshRoleEntity);
         messageGroupEntity.setGroupId(userMessage.getMessageId());

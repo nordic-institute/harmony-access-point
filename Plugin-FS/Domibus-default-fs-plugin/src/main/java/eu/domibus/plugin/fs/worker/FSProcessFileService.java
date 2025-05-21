@@ -6,10 +6,8 @@ import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.plugin.fs.*;
 import eu.domibus.plugin.fs.ebms3.ProcessingType;
 import eu.domibus.plugin.fs.ebms3.UserMessage;
-import eu.domibus.plugin.fs.exception.FSPluginException;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import org.apache.commons.vfs2.FileObject;
-import org.apache.commons.vfs2.FileSystemException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -78,19 +76,6 @@ public class FSProcessFileService {
             } else {
                 LOG.error("Metadata file is missing for [{}]", processableFile.getName().getURI());
             }
-        }
-    }
-
-    public void renameProcessedFile(FileObject processableFile, String messageId) {
-        final String baseName = processableFile.getName().getBaseName();
-        String newFileName = fsFileNameHelper.deriveFileName(baseName, messageId);
-
-        LOG.debug("Renaming file [{}] to [{}]", baseName, newFileName);
-
-        try {
-            fsFilesManager.renameFile(processableFile, newFileName);
-        } catch (FileSystemException ex) {
-            throw new FSPluginException("Error renaming file [" + processableFile.getName().getURI() + "] to [" + newFileName + "]", ex);
         }
     }
 

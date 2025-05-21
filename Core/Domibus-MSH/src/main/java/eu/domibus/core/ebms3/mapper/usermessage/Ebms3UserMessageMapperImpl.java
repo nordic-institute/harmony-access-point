@@ -4,6 +4,7 @@ import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.model.*;
 import eu.domibus.api.model.*;
 import eu.domibus.core.message.TestMessageValidator;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.dictionary.*;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -123,6 +124,7 @@ public class Ebms3UserMessageMapperImpl implements Ebms3UserMessageMapper {
         final To to = ebms3FromToUserMessageFrom(ebms3PartyInfo.getTo());
         partyInfo.setTo(to);
 
+        UserMessageDefaultService.setMDCContext(userMessage);
         return userMessage;
     }
 
