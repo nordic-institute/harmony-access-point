@@ -74,14 +74,22 @@ public class ValueTypeValidator  implements PModeValidator {
 
     protected List<ValidationIssue> validateService(Service service) {
         List<ValidationIssue> issues = new ArrayList<>();
-        if (StringUtils.isEmpty(service.getServiceType())) {
+        String value = service.getValue();
+        if (!StringUtils.hasLength(service.getServiceType())) {
             try {
-                URI.create(service.getValue());
+                URI.create(value);
             } catch (IllegalArgumentException exc) {
                 String msg = "Service type is empty and the service value is not an URI for " + service.getName();
                 issues.add(new ValidationIssue(msg, ValidationIssue.Level.WARNING));
                 LOG.debug(msg);
             }
+        }
+
+        int wildcardPosition = value.indexOf('*');
+        if (wildcardPosition > -1 && wildcardPosition < (value.length() - 1)) {
+            String msg = "Service value contains a wildcard that is not last character for" + service.getName();
+            issues.add(new ValidationIssue(msg, ValidationIssue.Level.ERROR));
+            LOG.debug(msg);
         }
         return Collections.unmodifiableList(issues);
     }

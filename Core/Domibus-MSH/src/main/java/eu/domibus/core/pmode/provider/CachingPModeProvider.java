@@ -22,6 +22,7 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.pull.PullProcessValidator;
 import eu.domibus.core.pmode.CallableMethod;
+import eu.domibus.core.pmode.LongestMatchWithWildcard;
 import eu.domibus.core.pmode.ProcessPartyExtractorProvider;
 import eu.domibus.core.pmode.ProcessTypePartyExtractor;
 import eu.domibus.logging.DomibusLogger;
@@ -39,7 +40,9 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.OptimisticLockException;
 import java.net.URI;
 import java.util.*;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.ebms3.MessageExchangePattern.*;
@@ -597,9 +600,20 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     public String findServiceName(String service, String serviceType) throws EbMS3Exception {
+        final String trimmedServiceType = trimToEmpty(serviceType);
+        Predicate<Service> predicateServiceTypeEquality = aPmodeService -> equalsIgnoreCase(trimmedServiceType, trimToEmpty(aPmodeService.getServiceType()));
+        LongestMatchWithWildcard longestMatchWithWildcard = new LongestMatchWithWildcard();
+
         for (final Service pmodeService : this.doGetConfiguration().getBusinessProcesses().getServices()) {
-            if (serviceMatching(service, serviceType, pmodeService))
+            if (serviceMatching(service, pmodeService, predicateServiceTypeEquality)) {
                 return pmodeService.getName();
+            }
+            longestMatchWithWildcard.storeForLongestMatch(service, pmodeService, predicateServiceTypeEquality);
+        }
+        Service foundPmode = longestMatchWithWildcard.getSoredValue();
+        if (foundPmode != null) {
+            LOG.debug("Found matching service with longest wildcard value: [{}]", foundPmode.getValue());
+            return foundPmode.getName();
         }
         throw EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
@@ -607,10 +621,10 @@ public abstract class CachingPModeProvider extends PModeProvider {
                 .build();
     }
 
-    private boolean serviceMatching(String serviceValue, String serviceType, Service pmodeService) {
+    private boolean serviceMatching(String serviceValue, Service pmodeService, Predicate<Service> secondCondition) {
         return equalsIgnoreCase(serviceValue, pmodeService.getValue())
                 &&
-                equalsIgnoreCase(trimToEmpty(serviceType), trimToEmpty(pmodeService.getServiceType()));
+                secondCondition.test(pmodeService);
     }
 
     @Override

@@ -2,10 +2,14 @@ package eu.domibus.core.pmode.validation.validators;
 
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.common.model.configuration.Configuration;
+import eu.domibus.common.model.configuration.Service;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.core.IsNot.not;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -26,4 +30,21 @@ public class ValueTypeValidatorTest extends AbstractValidatorTest {
         assertTrue(results.stream().anyMatch(el -> el.getMessage().equals("Agreement type is empty and the agreement value is not an URI for agreement2")));
         assertTrue(results.stream().anyMatch(el -> el.getMessage().equals("Agreement type is empty and the agreement value is not an URI for agreement1")));
     }
+
+    @Test
+    public void testValidateServiceWithValidValue() {
+        Service service = new Service();
+        service.setValue("bdx:noprocess*");
+        List<ValidationIssue> issues = validator.validateService(service);
+        assertThat(issues, empty());
+    }
+
+    @Test
+    public void testValidateServiceWithInvalidValue() {
+        Service service = new Service();
+        service.setValue("bdx:nopro*cess");
+        List<ValidationIssue> issues = validator.validateService(service);
+        assertThat(issues, not(empty()));
+    }
+
 }
