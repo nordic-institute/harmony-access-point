@@ -61,6 +61,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static eu.domibus.logging.DomibusLogger.*;
+import static eu.domibus.logging.DomibusLogger.MDC_ACTION;
+import static eu.domibus.logging.DomibusLogger.MDC_CONVERSATION_ID;
+import static eu.domibus.logging.DomibusLogger.MDC_FROM;
+import static eu.domibus.logging.DomibusLogger.MDC_SERVICE;
+import static eu.domibus.logging.DomibusLogger.MDC_TO;
 import static eu.domibus.logging.DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
@@ -180,6 +186,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     @Timer(clazz = MessageSubmitterImpl.class, value = "submitMessage")
     @Counter(clazz = MessageSubmitterImpl.class, value = "submitMessage")
+    @MDCKey({MDC_MESSAGE_ID, MDC_MESSAGE_ROLE, MDC_MESSAGE_ENTITY_ID, MDC_FROM, MDC_TO, MDC_SERVICE, MDC_ACTION, MDC_CONVERSATION_ID})
     public MessageSubmitResult submitMessage(final Submission submission, final String backendName) throws MessagingProcessingException {
         if (!backendConnectorService.isBackendConnectorEnabled(backendName)) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, String.format("Backend connector [%s] is not enabled; Cancelling submit", backendName));
@@ -206,6 +213,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                 LOG.businessError(MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "UserMessage");
                 throw new MessageNotFoundException(USER_MESSAGE_IS_NULL);
             }
+
             List<PartInfo> partInfos = transformer.generatePartInfoList(submission);
 
             userMessageValidatorSpiService.validate(userMessage, partInfos);
@@ -213,7 +221,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             populateMessageIdIfNotPresent(userMessage);
             messageId = userMessage.getMessageId();
 
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+            UserMessageDefaultService.setMDCContext(userMessage);
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
 
             userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(userMessage, MessageConstants.ORIGINAL_SENDER);

@@ -1,6 +1,8 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Arrays;
@@ -12,6 +14,8 @@ import java.util.List;
  * Class in charge of keeping track of the exchange information.
  */
 public class MessageExchangeConfiguration {
+
+    public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageExchangeConfiguration.class);
 
     private final String agreementName;
     private final String senderParty;
@@ -45,7 +49,12 @@ public class MessageExchangeConfiguration {
         }
 
         List<String> pmodeKeyParts = Arrays.asList(pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR));
-        return new MessageExchangeConfiguration(pmodeKeyParts.get(4), pmodeKeyParts.get(0), pmodeKeyParts.get(1), pmodeKeyParts.get(2), pmodeKeyParts.get(3), pmodeKeyParts.get(5));
+        MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(pmodeKeyParts.get(4), pmodeKeyParts.get(0), pmodeKeyParts.get(1), pmodeKeyParts.get(2), pmodeKeyParts.get(3), pmodeKeyParts.get(5));
+        LOG.putMDC(DomibusLogger.MDC_FROM, messageExchangeConfiguration.getSenderParty());
+        LOG.putMDC(DomibusLogger.MDC_TO, messageExchangeConfiguration.getReceiverParty());
+        LOG.putMDC(DomibusLogger.MDC_SERVICE, messageExchangeConfiguration.getService());
+        LOG.putMDC(DomibusLogger.MDC_ACTION, messageExchangeConfiguration.getAction());
+        return messageExchangeConfiguration;
     }
 
     public String getAgreementName() {
