@@ -579,9 +579,9 @@ public abstract class CachingPModeProvider extends PModeProvider {
             }
             longestMatchWithWildcard.storeForLongestMatch(action, pmodeAction.getValue(), pmodeAction.getName());
         }
-        if (longestMatchWithWildcard.getSoredValue() != null) {
-            LOG.debug("Found matching action [{}] having the longest wildcard value [{}]", longestMatchWithWildcard.getSoredValue(), longestMatchWithWildcard.getLongestPmodeValue());
-            return longestMatchWithWildcard.getSoredValue();
+        if (longestMatchWithWildcard.getStoredValue() != null) {
+            LOG.debug("Found matching action [{}] having the longest wildcard value [{}]", longestMatchWithWildcard.getStoredValue(), longestMatchWithWildcard.getLongestPmodeValue());
+            return longestMatchWithWildcard.getStoredValue();
         }
         throw EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
@@ -638,9 +638,9 @@ public abstract class CachingPModeProvider extends PModeProvider {
             }
             longestMatchWithWildcard.storeForLongestMatch(service, pmodeService.getValue(), serviceTypeEqualityCheck, pmodeService.getName());
         }
-        if (longestMatchWithWildcard.getSoredValue() != null) {
-            LOG.debug("Found matching service [{}] having the longest wildcard value [{}]", longestMatchWithWildcard.getSoredValue(), longestMatchWithWildcard.getLongestPmodeValue());
-            return longestMatchWithWildcard.getSoredValue();
+        if (longestMatchWithWildcard.getStoredValue() != null) {
+            LOG.debug("Found matching service [{}] having the longest wildcard value [{}]", longestMatchWithWildcard.getStoredValue(), longestMatchWithWildcard.getLongestPmodeValue());
+            return longestMatchWithWildcard.getStoredValue();
         }
         throw EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)

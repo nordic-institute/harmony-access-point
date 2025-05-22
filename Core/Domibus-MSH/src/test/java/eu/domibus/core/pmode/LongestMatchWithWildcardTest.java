@@ -44,21 +44,21 @@ public class LongestMatchWithWildcardTest {
     void testLongestMatchWhenNoSecondConditionAndNoMatch() {
         final LongestMatchWithWildcard longestMatchWithWildcard = new LongestMatchWithWildcard();
         pmodeValuesToMatch.forEach(service -> longestMatchWithWildcard.storeForLongestMatch("value-with-no-match", service.getValue(), service.getName()));
-        assertNull(longestMatchWithWildcard.getSoredValue(), "No match should be found");
+        assertNull(longestMatchWithWildcard.getStoredValue(), "No match should be found");
     }
 
     @Test
     void testLongestMatchWhenNoSecondConditionAndOneMatch() {
         final LongestMatchWithWildcard longestMatchWithWildcard = new LongestMatchWithWildcard();
         pmodeValuesToMatch.forEach(service -> longestMatchWithWildcard.storeForLongestMatch("some-value-with-one-match", service.getValue(), service.getName()));
-        assertEquals("service D", longestMatchWithWildcard.getSoredValue());
+        assertEquals("service D", longestMatchWithWildcard.getStoredValue());
     }
 
     @Test
     void testLongestMatchWhenNoSecondConditionAndMultipleMatches() {
         final LongestMatchWithWildcard longestMatchWithWildcard = new LongestMatchWithWildcard();
         pmodeValuesToMatch.forEach(service -> longestMatchWithWildcard.storeForLongestMatch("abcd-longest-value-multiple-matches", service.getValue(), service.getName()));
-        assertEquals("service B", longestMatchWithWildcard.getSoredValue(), "Should store the name of the first longest match");
+        assertEquals("service B", longestMatchWithWildcard.getStoredValue(), "Should store the name of the first longest match");
     }
 
     @Test
@@ -67,7 +67,7 @@ public class LongestMatchWithWildcardTest {
         pmodeValuesToMatch.forEach(service ->
                 longestMatchWithWildcard.storeForLongestMatch("abcd-longest-value-multiple-matches", service.getValue(), () -> FALSE, service.getName())
         );
-        assertNull(longestMatchWithWildcard.getSoredValue(), "No match should be found when second condition is false");
+        assertNull(longestMatchWithWildcard.getStoredValue(), "No match should be found when second condition is false");
     }
 
     @Test
@@ -76,7 +76,7 @@ public class LongestMatchWithWildcardTest {
         pmodeValuesToMatch.forEach(service ->
                 longestMatchWithWildcard.storeForLongestMatch("abcd-longest-value-multiple-matches", service.getValue(), () -> TRUE, service.getName())
         );
-        assertEquals("service B", longestMatchWithWildcard.getSoredValue(), "Should store the name of the first longest match when second condition is true");
+        assertEquals("service B", longestMatchWithWildcard.getStoredValue(), "Should store the name of the first longest match when second condition is true");
     }
 
     private static Service buildService(String name, String value) {

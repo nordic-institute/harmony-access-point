@@ -10,14 +10,15 @@ public class LongestMatchWithWildcard {
     public static final char WILDCARD_CHAR = '*';
 
     private String longestPmodeValue = "";
-    private String soredValue;
+    private String storedValue;
 
     /**
      * @param userMessageValue  the value from the UserMessage for which we are searching a match
      * @param pmodeValue        the value from the Pmode configuration containing a wildcard that is being checked
-     * @param secondCondition   the condition to evaluate if <code>userMessageValue</code> starts with and ignoring case pmode service value
-     * @param pmodeValueToStore the object to store when <code>userMessageValue</code> starts with <code>pmodeValue</code>
-     *                          and when <code>pmodeValue</code> is longer than the previously matched string
+     * @param secondCondition   if <code>userMessageValue</code> starts with (ignoring case) <code>pmodeValue</code> and this is a longer match than the previous one
+     *                          and if <code>secondCondition</code> is true then store <code>pmodeValueToStore</code>
+     * @param pmodeValueToStore the object to store when conditions are satisfied
+     *
      */
     public void storeForLongestMatch(String userMessageValue, String pmodeValue, BooleanSupplier secondCondition, String pmodeValueToStore) {
         if (pmodeValue.indexOf(WILDCARD_CHAR) == -1) {
@@ -27,10 +28,10 @@ public class LongestMatchWithWildcard {
             return;
         }
 
-        if (startsWithIgnoreCase(userMessageValue, pmodeValue)
+        if (LongestMatchWithWildcard.startsWithIgnoreCase(userMessageValue, pmodeValue)
                 && secondCondition.getAsBoolean()) {
             longestPmodeValue = pmodeValue;
-            soredValue = pmodeValueToStore;
+            storedValue = pmodeValueToStore;
         }
     }
 
@@ -53,7 +54,7 @@ public class LongestMatchWithWildcard {
         return longestPmodeValue;
     }
 
-    public String getSoredValue() {
-        return soredValue;
+    public String getStoredValue() {
+        return storedValue;
     }
 }
