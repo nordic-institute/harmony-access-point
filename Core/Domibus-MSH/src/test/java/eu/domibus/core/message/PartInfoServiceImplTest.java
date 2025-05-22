@@ -1,9 +1,6 @@
 package eu.domibus.core.message;
 
-import eu.domibus.api.model.DatabasePartition;
-import eu.domibus.api.model.PartInfo;
-import eu.domibus.api.model.PartProperty;
-import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -60,7 +57,7 @@ public class PartInfoServiceImplTest {
     @Test
     void clearPayloadData_empty() {
         new Expectations(partInfoService) {{
-            partInfoDao.findPartInfoByUserMessageEntityId(1L);
+            partInfoDao.findPartInfo(1L);
             result = new ArrayList<>();
             times = 1;
         }};
@@ -120,11 +117,11 @@ public class PartInfoServiceImplTest {
     }
 
     @Test
-    void clearPayloadData_find2(@Injectable final PartInfo partInfo1,
-                                @Injectable final PartInfo partInfo2) {
-        List<PartInfo> partInfos = asList(partInfo1, partInfo2);
+    void clearPayloadData_find2(@Injectable final PartInfoDto partInfo1,
+                                @Injectable final PartInfoDto partInfo2) {
+        List<PartInfoDto> partInfos = asList(partInfo1, partInfo2);
         new Expectations(partInfoService) {{
-            partInfoDao.findPartInfoByUserMessageEntityId(1L);
+            partInfoDao.findPartInfo(1L);
             result = partInfos;
             times = 1;
 

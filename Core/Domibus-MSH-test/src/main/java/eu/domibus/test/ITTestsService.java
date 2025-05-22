@@ -176,9 +176,16 @@ public class ITTestsService {
 
     @Transactional
     public String sendMessageWithStatus(MessageStatus endStatus) throws MessagingProcessingException {
-        UserMessageLog userMessageLog = sendMessageWithStatus(endStatus, (String) null, null);
-        return userMessageLog.getUserMessage().getMessageId();
+        return sendMessage(endStatus).getUserMessage().getMessageId();
     }
+
+    @Transactional
+    public UserMessageLog sendMessage(MessageStatus endStatus) throws MessagingProcessingException {
+        UserMessageLog userMessageLog = sendMessageWithStatus(endStatus, (String) null, null);
+        userMessageLog.getUserMessage(); //eager fetch userMessage
+        return userMessageLog;
+    }
+
 
     @Transactional
     public UserMessageLog sendMessageWithStatus(MessageStatus endStatus, String messageId) throws MessagingProcessingException {
@@ -198,7 +205,7 @@ public class ITTestsService {
         if(date != null) {
             setUserMessageLogDates(userMessageLog, date, null);
         }
-        log.info("Submitted [{}] message", endStatus);
+        log.info("Submitted [{}] message with date [{}]", endStatus, date);
         return userMessageLog;
     }
 

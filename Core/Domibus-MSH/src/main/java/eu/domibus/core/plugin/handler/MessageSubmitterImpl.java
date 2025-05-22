@@ -61,16 +61,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_SUBMISSION_DIAGNOSTICS_ENABLED;
 import static eu.domibus.logging.DomibusLogger.*;
-import static eu.domibus.logging.DomibusLogger.MDC_ACTION;
-import static eu.domibus.logging.DomibusLogger.MDC_CONVERSATION_ID;
-import static eu.domibus.logging.DomibusLogger.MDC_FROM;
-import static eu.domibus.logging.DomibusLogger.MDC_SERVICE;
-import static eu.domibus.logging.DomibusLogger.MDC_TO;
 import static eu.domibus.logging.DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING;
 import static org.apache.commons.lang3.StringUtils.isBlank;
-
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_SUBMISSION_DIAGNOSTICS_ENABLED;
 
 /**
  * Service used for submitting messages (split from DatabaseMessageHandler)
@@ -449,7 +443,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             if (!domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase() && !e.isPayloadSavedAsync()) {
                 //in case of Split&Join async payloads saving - PartInfo.getFileName will not point
                 //to internal storage folder so we will not delete them
-                partInfoService.clearFileSystemPayloads(partInfos);
+                partInfoService.clearFileSystemPayloadsPartInfo(partInfos);
             }
             LOG.businessError(DomibusMessageCode.BUS_PAYLOAD_INVALID_SIZE, legConfiguration.getPayloadProfile().getMaxSize(), legConfiguration.getPayloadProfile().getName());
             throw EbMS3ExceptionBuilder.getInstance()
@@ -482,7 +476,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             if (!domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase() && !e.isPayloadSavedAsync()) {
                 //in case of Split&Join async payloads saving - PartInfo.getFileName will not point
                 //to internal storage folder so we will not delete them
-                partInfoService.clearFileSystemPayloads(partInfos);
+                partInfoService.clearFileSystemPayloadsPartInfo(partInfos);
             }
             LOG.businessError(DomibusMessageCode.BUS_PAYLOAD_INVALID_SIZE, legConfiguration.getPayloadProfile().getMaxSize(), legConfiguration.getPayloadProfile().getName());
             throw EbMS3ExceptionBuilder.getInstance()
