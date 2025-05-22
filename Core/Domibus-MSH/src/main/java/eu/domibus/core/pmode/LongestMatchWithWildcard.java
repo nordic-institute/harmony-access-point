@@ -46,8 +46,13 @@ public class LongestMatchWithWildcard {
      * or if <code>substring</code> is the wildcard character
      */
     protected static boolean startsWithIgnoreCase(String string, String substring) {
-        return string.length() >= (substring.length() - 1) &&
-                string.regionMatches(true, 0, substring, 0, substring.length() - 1);
+        int literalSubstringLength = substring.length() - 1;       //exclude the last char that is the wildcard
+        final boolean isTooLongToBeSubstring = string.length() < literalSubstringLength;
+        if (isTooLongToBeSubstring) {
+            return false;
+        }
+        //check if string starts with the literal part of substring ignoring case
+        return string.regionMatches(true, 0, substring, 0, literalSubstringLength);
     }
 
     public String getLongestPmodeValue() {
