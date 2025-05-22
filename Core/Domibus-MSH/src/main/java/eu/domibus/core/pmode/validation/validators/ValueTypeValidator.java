@@ -51,8 +51,10 @@ public class ValueTypeValidator  implements PModeValidator {
             issues.addAll(validateAgreement(agreement));
         }
 
-        for (Action action : businessProcesses.getActions()) {
-            issues.addAll(validateAction(action));
+        if (businessProcesses.getActions() != null) {
+            for (Action action : businessProcesses.getActions()) {
+                issues.addAll(validateAction(action));
+            }
         }
 
         return Collections.unmodifiableList(issues);
