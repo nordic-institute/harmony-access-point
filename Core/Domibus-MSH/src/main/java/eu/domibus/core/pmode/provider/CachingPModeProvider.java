@@ -40,9 +40,8 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.OptimisticLockException;
 import java.net.URI;
 import java.util.*;
-import java.util.function.BiPredicate;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.ebms3.MessageExchangePattern.*;
@@ -560,12 +559,29 @@ public abstract class CachingPModeProvider extends PModeProvider {
         legFilterCriteria.appendProcessMismatchErrors(process, "ResponderRole:[" + responderRole + DOES_NOT_MATCH_END_STRING);
     }
 
+    /**
+     * @param action
+     * @return the first action name found in the PMode whose value is equal (ignoring case) to <code>action</code>;
+     * if no exact match exists then it returns the first action name found in the PMode that satisfies all conditions:
+     * <li>it's value ends with a wildcard</li>
+     * <li><code>action</code> starts with the found PMode action value (ignoring case)</li>
+     * <li>the found PMode action value is the longest value</li>
+     *
+     * @throws EbMS3Exception if no match found
+     */
     @Override
     public String findActionName(final String action) throws EbMS3Exception {
-        for (final Action action1 : this.doGetConfiguration().getBusinessProcesses().getActions()) {
-            if (equalsIgnoreCase(action1.getValue(), action)) {
-                return action1.getName();
+        LongestMatchWithWildcard longestMatchWithWildcard = new LongestMatchWithWildcard();
+
+        for (final Action pmodeAction : this.doGetConfiguration().getBusinessProcesses().getActions()) {
+            if (equalsIgnoreCase(pmodeAction.getValue(), action)) {
+                return pmodeAction.getName();
             }
+            longestMatchWithWildcard.storeForLongestMatch(action, pmodeAction.getValue(), pmodeAction.getName());
+        }
+        if (longestMatchWithWildcard.getSoredValue() != null) {
+            LOG.debug("Found matching action [{}] having the longest wildcard value [{}]", longestMatchWithWildcard.getSoredValue(), longestMatchWithWildcard.getLongestPmodeValue());
+            return longestMatchWithWildcard.getSoredValue();
         }
         throw EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
@@ -599,21 +615,32 @@ public abstract class CachingPModeProvider extends PModeProvider {
                 .build();
     }
 
+    /**
+     * @param service
+     * @param serviceType
+     * @return the first service name found in the PMode whose value and type are equal (ignoring case) to <code>service</code> and <code>serviceType</code>, respectively;
+     * if no exact match exists then it returns the first service name found in the PMode that satisfies all conditions:
+     * <li>it's value ends with a wildcard</li>
+     * <li><code>service</code> starts with the found PMode service value (ignoring case)</li>
+     * <li>the found PMode service value is the longest value</li>
+     * <li>the <code>serviceType</code> is equal (ignoring case) to the PMode service type</li>
+     *
+     * @throws EbMS3Exception if no match found
+     */
     public String findServiceName(String service, String serviceType) throws EbMS3Exception {
         final String trimmedServiceType = trimToEmpty(serviceType);
-        Predicate<Service> predicateServiceTypeEquality = aPmodeService -> equalsIgnoreCase(trimmedServiceType, trimToEmpty(aPmodeService.getServiceType()));
         LongestMatchWithWildcard longestMatchWithWildcard = new LongestMatchWithWildcard();
 
         for (final Service pmodeService : this.doGetConfiguration().getBusinessProcesses().getServices()) {
-            if (serviceMatching(service, pmodeService, predicateServiceTypeEquality)) {
+            BooleanSupplier serviceTypeEqualityCheck = () -> equalsIgnoreCase(trimmedServiceType, trimToEmpty(pmodeService.getServiceType()));
+            if (serviceMatching(service, pmodeService, serviceTypeEqualityCheck)) {
                 return pmodeService.getName();
             }
-            longestMatchWithWildcard.storeForLongestMatch(service, pmodeService, predicateServiceTypeEquality);
+            longestMatchWithWildcard.storeForLongestMatch(service, pmodeService.getValue(), serviceTypeEqualityCheck, pmodeService.getName());
         }
-        Service foundPmode = longestMatchWithWildcard.getSoredValue();
-        if (foundPmode != null) {
-            LOG.debug("Found matching service with longest wildcard value: [{}]", foundPmode.getValue());
-            return foundPmode.getName();
+        if (longestMatchWithWildcard.getSoredValue() != null) {
+            LOG.debug("Found matching service [{}] having the longest wildcard value [{}]", longestMatchWithWildcard.getSoredValue(), longestMatchWithWildcard.getLongestPmodeValue());
+            return longestMatchWithWildcard.getSoredValue();
         }
         throw EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
@@ -621,10 +648,10 @@ public abstract class CachingPModeProvider extends PModeProvider {
                 .build();
     }
 
-    private boolean serviceMatching(String serviceValue, Service pmodeService, Predicate<Service> secondCondition) {
+    private boolean serviceMatching(String serviceValue, Service pmodeService, BooleanSupplier secondCondition) {
         return equalsIgnoreCase(serviceValue, pmodeService.getValue())
                 &&
-                secondCondition.test(pmodeService);
+                secondCondition.getAsBoolean();
     }
 
     @Override

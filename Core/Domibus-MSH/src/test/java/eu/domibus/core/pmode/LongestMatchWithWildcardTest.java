@@ -2,6 +2,8 @@ package eu.domibus.core.pmode;
 
 import junit.framework.TestCase;
 
+import static eu.domibus.core.pmode.LongestMatchWithWildcard.WILDCARD_CHAR;
+
 /**
  * @author G. Maier
  * @since 5.2
@@ -9,10 +11,10 @@ import junit.framework.TestCase;
 public class LongestMatchWithWildcardTest extends TestCase {
 
     public void testStartsWithIgnoreCase() {
-        String wildcardString = "abcd*";
+        String wildcardString = "abcd" + WILDCARD_CHAR;
 
-        assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("", "*"));
-        assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("abcd", "*"));
+        assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("", String.valueOf(WILDCARD_CHAR)));
+        assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("abcd", String.valueOf(WILDCARD_CHAR)));
         assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("abcd", wildcardString));
         assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("abcd123", wildcardString));
         assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("ABCD", wildcardString));

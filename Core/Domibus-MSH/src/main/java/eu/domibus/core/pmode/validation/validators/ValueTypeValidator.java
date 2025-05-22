@@ -11,8 +11,11 @@ import org.springframework.util.StringUtils;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+
+import static eu.domibus.core.pmode.LongestMatchWithWildcard.WILDCARD_CHAR;
 
 /**
  * @author idragusa
@@ -46,6 +49,10 @@ public class ValueTypeValidator  implements PModeValidator {
 
         for (Agreement agreement : businessProcesses.getAgreements()) {
             issues.addAll(validateAgreement(agreement));
+        }
+
+        for (Action action : businessProcesses.getActions()) {
+            issues.addAll(validateAction(action));
         }
 
         return Collections.unmodifiableList(issues);
@@ -85,13 +92,24 @@ public class ValueTypeValidator  implements PModeValidator {
             }
         }
 
-        int wildcardPosition = value.indexOf('*');
+        validateWildcardValue(value, issues, "service", "value", service.getName());
+        return Collections.unmodifiableList(issues);
+    }
+
+    private static void validateWildcardValue(String value, List<ValidationIssue> issues, String xmlElementName, String xmlAttributeName, String xmlElementIdentifier) {
+        int wildcardPosition = value.indexOf(WILDCARD_CHAR);
         if (wildcardPosition > -1 && wildcardPosition < (value.length() - 1)) {
-            String msg = "Service value contains a wildcard that is not last character for" + service.getName();
+            String msg = String.format("%s %s contains a wildcard that is not last character for %s",
+                    StringUtils.capitalize(xmlElementName), xmlAttributeName.toLowerCase(), xmlElementIdentifier);
             issues.add(new ValidationIssue(msg, ValidationIssue.Level.ERROR));
             LOG.debug(msg);
         }
-        return Collections.unmodifiableList(issues);
+    }
+
+    private Collection<ValidationIssue> validateAction(Action action) {
+        List<ValidationIssue> issues = new ArrayList<>();
+        validateWildcardValue(action.getValue(), issues, "action", "value", action.getName());
+        return issues;
     }
 
     protected List<ValidationIssue> validateAgreement(Agreement agreement) {

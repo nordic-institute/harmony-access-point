@@ -1,37 +1,41 @@
 package eu.domibus.core.pmode;
 
-import eu.domibus.common.model.configuration.Service;
-
-import java.util.function.Predicate;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author G. Maier
  * @since 5.2
  */
 public class LongestMatchWithWildcard {
-    private String longestWildcardString = "";
-    private Service soredValue;
+    public static final char WILDCARD_CHAR = '*';
+
+    private String longestPmodeValue = "";
+    private String soredValue;
 
     /**
-     * @param serviceValue      the value for which we are searching a match
-     * @param pmodeService      the object to store when <code>serviceValue</code> starts with <code>pmodeService.value</code>
-     *                          and when <code>pmodeService.value</code> is longer than the previously matched string
-     * @param secondCondition   conditon to evaluate if serviceValue starts with and ignoring case pmode service value
+     * @param userMessageValue  the value from the UserMessage for which we are searching a match
+     * @param pmodeValue        the value from the Pmode configuration containing a wildcard that is being checked
+     * @param secondCondition   the condition to evaluate if <code>userMessageValue</code> starts with and ignoring case pmode service value
+     * @param pmodeValueToStore the object to store when <code>userMessageValue</code> starts with <code>pmodeValue</code>
+     *                          and when <code>pmodeValue</code> is longer than the previously matched string
      */
-    public void storeForLongestMatch(String serviceValue, Service pmodeService, Predicate<Service> secondCondition) {
-        String wildcardString = pmodeService.getValue();
-        if (!wildcardString.endsWith("*")) {
+    public void storeForLongestMatch(String userMessageValue, String pmodeValue, BooleanSupplier secondCondition, String pmodeValueToStore) {
+        if (pmodeValue.indexOf(WILDCARD_CHAR) == -1) {
             return;
         }
-        if (longestWildcardString.length() >= wildcardString.length()) {
+        if (longestPmodeValue.length() >= pmodeValue.length()) {
             return;
         }
 
-        if (startsWithIgnoreCase(serviceValue, wildcardString)
-                && secondCondition.test(pmodeService)) {
-            longestWildcardString = wildcardString;
-            soredValue = pmodeService;
+        if (startsWithIgnoreCase(userMessageValue, pmodeValue)
+                && secondCondition.getAsBoolean()) {
+            longestPmodeValue = pmodeValue;
+            soredValue = pmodeValueToStore;
         }
+    }
+
+    public void storeForLongestMatch(String userMessageValue, String pmodeValue, String pmodeValueToStore) {
+        storeForLongestMatch(userMessageValue, pmodeValue, () -> Boolean.TRUE, pmodeValueToStore);
     }
 
     /**
@@ -45,7 +49,11 @@ public class LongestMatchWithWildcard {
                 string.regionMatches(true, 0, substring, 0, substring.length() - 1);
     }
 
-    public Service getSoredValue() {
+    public String getLongestPmodeValue() {
+        return longestPmodeValue;
+    }
+
+    public String getSoredValue() {
         return soredValue;
     }
 }
