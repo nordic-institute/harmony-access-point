@@ -37,7 +37,6 @@ public class ServerInMessageLegConfigurationFactory implements MessageLegConfigu
         init();
     }
 
-    //    @PostConstruct
     void init() {
         userMessageLegConfigurationFactory.
                 chain(pullRequestLegConfigurationFactory).
