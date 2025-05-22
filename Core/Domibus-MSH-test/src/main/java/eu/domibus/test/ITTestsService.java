@@ -34,6 +34,7 @@ import eu.domibus.core.user.plugin.PluginUserServiceImpl;
 import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.plugin.Submission;
@@ -44,6 +45,8 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -65,6 +68,12 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 
+import static eu.domibus.logging.DomibusLogger.*;
+import static eu.domibus.logging.DomibusLogger.MDC_ACTION;
+import static eu.domibus.logging.DomibusLogger.MDC_CONVERSATION_ID;
+import static eu.domibus.logging.DomibusLogger.MDC_FROM;
+import static eu.domibus.logging.DomibusLogger.MDC_SERVICE;
+import static eu.domibus.logging.DomibusLogger.MDC_TO;
 import static org.infinispan.commons.jdkspecific.CallerId.getCallerClass;
 
 /**
@@ -76,6 +85,7 @@ public class ITTestsService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ITTestsService.class);
     public static final String JMS_MANAGER = "jmsManager";
+    private static final Logger log = LoggerFactory.getLogger(ITTestsService.class);
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
@@ -174,7 +184,9 @@ public class ITTestsService {
     public UserMessageLog sendMessageWithStatus(MessageStatus endStatus, String messageId) throws MessagingProcessingException {
         return sendMessageWithStatus(endStatus, messageId, null);
     }
+
     @Transactional
+    @MDCKey({MDC_MESSAGE_ID, MDC_MESSAGE_ROLE, MDC_MESSAGE_ENTITY_ID, MDC_FROM, MDC_TO, MDC_SERVICE, MDC_ACTION, MDC_CONVERSATION_ID})
     public UserMessageLog sendMessageWithStatus(MessageStatus endStatus, String messageId, Date date) throws MessagingProcessingException {
 
         Submission submission = submissionUtil.createSubmission(messageId);
@@ -182,9 +194,11 @@ public class ITTestsService {
 
         final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(dbMessageId, MSHRole.SENDING);
         userMessageLogDao.setMessageStatus(userMessageLog, endStatus);
+        UserMessageDefaultService.setMDCContext(userMessageLog.getUserMessage());
         if(date != null) {
             setUserMessageLogDates(userMessageLog, date, null);
         }
+        log.info("Submitted [{}] message", endStatus);
         return userMessageLog;
     }
 
