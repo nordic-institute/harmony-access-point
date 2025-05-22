@@ -87,22 +87,26 @@ public class UserMessageDeletionService {
         em.unwrap(Session.class)
                 .setJdbcBatchSize(BATCH_SIZE);
 
-        List<Long> ids = userMessageLogs
-                .stream()
-                .map(UserMessageLogDto::getEntityId)
-                .collect(Collectors.toList());
-
         try {
-            ids.forEach(eid -> {
-                UserMessageLog userMessageLog = userMessageLogService.findByEntityId(eid);
+            userMessageLogs.forEach(userMessageLogDto -> {
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, userMessageLogDto.getMessageId());
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessageLogDto.getEntityId()));
+
+                UserMessageLog userMessageLog = userMessageLogService.findByEntityId(userMessageLogDto.getEntityId());
                 backendNotificationService.notifyOfMessageStatusChange(userMessageLog, MessageStatus.DELETED, new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
             });
 
         } catch (RuntimeException e) {
             LOG.warn("Error occurred while notifying message status change.", e);
             throw e;
+        } finally {
+            clearMDCForMessage();
         }
 
+        List<Long> ids = userMessageLogs
+                .stream()
+                .map(UserMessageLogDto::getEntityId)
+                .collect(Collectors.toList());
         deleteMessagesWithIDs(ids);
 
         backendNotificationService.notifyMessageDeleted(userMessageLogs);
@@ -150,20 +154,35 @@ public class UserMessageDeletionService {
     }
 
     @Transactional
-    public void clearPayloadData(List<Long> entityIds) {
-        if (CollectionUtils.isEmpty(entityIds)) {
+    public void clearPayloadData(List<UserMessageLogDto> messageInfoList) {
+        if (CollectionUtils.isEmpty(messageInfoList)) {
             return;
         }
         try {
-            entityIds.forEach(partInfoService::clearPayloadData);
-            entityIds.forEach(eid -> {
-                UserMessageLog userMessageLog = userMessageLogService.findByEntityId(eid);
+            messageInfoList.forEach(messageInfo -> {
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageInfo.getMessageId());
+                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(messageInfo.getEntityId()));
+
+                partInfoService.clearPayloadData(messageInfo.getEntityId());
+                UserMessageLog userMessageLog = userMessageLogService.findByEntityId(messageInfo.getEntityId());
                 backendNotificationService.notifyOfMessageStatusChange(userMessageLog, MessageStatus.DELETED, new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
             });
+            clearMDCForMessage();
+
+            List<Long> entityIds = messageInfoList.stream()
+                    .map(UserMessageLogDto::getEntityId)
+                    .collect(Collectors.toList());
             userMessageLogService.update(entityIds, userMessageLogService::updateDeletedBatched);
         } catch (RuntimeException e) {
             LOG.warn("Cleaning payload failed with exception", e);
             throw e;
+        } finally {
+            clearMDCForMessage();
         }
+    }
+
+    private void clearMDCForMessage() {
+        LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
+        LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID);
     }
 }

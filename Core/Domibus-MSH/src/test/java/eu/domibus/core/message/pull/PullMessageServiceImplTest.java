@@ -19,11 +19,11 @@ import eu.domibus.core.pulling.PullRequestDao;
 import eu.domibus.core.scheduler.ReprogrammableService;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Qualifier;
-
 import javax.jms.Queue;
 import java.sql.Timestamp;
 import java.util.Date;
@@ -50,7 +50,7 @@ public class PullMessageServiceImplTest {
 
     @Injectable
     protected MessageIdGenerator messageIdGenerator;
-
+    
     @Injectable
     private BackendNotificationService backendNotificationService;
 
@@ -220,7 +220,7 @@ public class PullMessageServiceImplTest {
         new Verifications() {{
             MessagingLock messagingLock;
             messagingLockDao.save(messagingLock = withCapture());
-            assertEquals(partyId, messagingLock.getInitiator());
+            assertEquals(StringUtils.lowerCase(partyId), messagingLock.getInitiator());
             assertEquals(mpc, messagingLock.getMpc());
             assertEquals(messageId, messagingLock.getMessageId());
             assertEquals(staledDate, messagingLock.getStaled());

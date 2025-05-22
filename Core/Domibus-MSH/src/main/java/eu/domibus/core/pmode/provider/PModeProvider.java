@@ -17,12 +17,13 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.xml.UnmarshallerResult;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
@@ -31,7 +32,6 @@ import eu.domibus.core.pmode.validation.PModeValidationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
-import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -302,7 +302,6 @@ public abstract class PModeProvider {
      * When mshRole = SENDING, the security profile is null because we don't know yet the legConfiguration
      * When mshRole = RECEIVING, the security profile is provided. The security profile is determined from the WS-Security header from the incoming SoapMessage
      */
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
     protected MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
                                                                        final MSHRole mshRole,
                                                                        ProcessingType processingType,
@@ -316,7 +315,7 @@ public abstract class PModeProvider {
         String senderParty;
         String receiverParty;
 
-        setMDCContext(userMessage);
+        UserMessageDefaultService.setMDCContext(userMessage);
         final String messageId = userMessage.getMessageId();
         LOG.debug("Finding the UserMessage exchange context for user message id [{}], mshRole [{}], processingType [{}], securityProfile [{}]", messageId, mshRole, processingType, securityProfile);
 
@@ -700,7 +699,7 @@ public abstract class PModeProvider {
      * @throws EbMS3Exception
      */
     public ProcessingType findProcessingType(UserMessage userMessage) throws EbMS3Exception {
-        setMDCContext(userMessage);
+        UserMessageDefaultService.setMDCContext(userMessage);
         final MSHRole mshRole = userMessage.getMshRole().getRole();
         final String messageId = userMessage.getMessageId();
         LOG.debug("Finding the processing type for submission with message id [{}], mshRole [{}]", messageId, mshRole);
@@ -862,18 +861,5 @@ public abstract class PModeProvider {
         }
 
         return true;
-    }
-
-    private static void setMDCContext(UserMessage userMessage) {
-        if (isNotBlank(userMessage.getMessageId())) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, userMessage.getMessageId());
-        }
-        if (userMessage.getEntityId() != 0L) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
-        }
-        LOG.putMDC(DomibusLogger.MDC_FROM, userMessage.getPartyInfo().getFrom().getFromPartyId().getValue());
-        LOG.putMDC(DomibusLogger.MDC_TO, userMessage.getPartyInfo().getToParty());
-        LOG.putMDC(DomibusLogger.MDC_SERVICE, userMessage.getService().getValue());
-        LOG.putMDC(DomibusLogger.MDC_ACTION, userMessage.getActionValue());
     }
 }

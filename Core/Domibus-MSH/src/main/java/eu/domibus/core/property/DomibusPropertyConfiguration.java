@@ -129,6 +129,10 @@ public class DomibusPropertyConfiguration {
         LOG.debug("Adding the following plugin default properties files {}", Arrays.toString(pluginDefaultResourceList));
         resources.addAll(Arrays.asList(pluginDefaultResourceList));
 
+        Resource[] extensionsDefaultResourceList = resolver.getResources("classpath*:config/*-extension-default.properties");
+        LOG.debug("Adding the following extension default properties files {}", Arrays.toString(extensionsDefaultResourceList));
+        resources.addAll(Arrays.asList(extensionsDefaultResourceList));
+
         final ClassPathResource serverDefaultProperties = new ClassPathResource("config/" + DOMIBUS_PROPERTY_FILE);
         final InputStream inputStream = serverDefaultProperties.getInputStream();
         final Properties properties = new Properties();

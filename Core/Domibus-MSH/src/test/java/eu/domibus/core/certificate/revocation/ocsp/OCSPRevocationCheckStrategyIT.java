@@ -8,18 +8,27 @@ import eu.domibus.core.cache.DomibusCacheConfiguration;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
 import eu.domibus.core.crypto.TLSGenericCertificateManagerImpl;
-import eu.domibus.core.property.*;
+import eu.domibus.core.property.DomibusPropertyProviderImpl;
+import eu.domibus.core.property.DomibusRawPropertyProvider;
+import eu.domibus.core.property.GlobalPropertyMetadataManager;
+import eu.domibus.core.property.GlobalPropertyMetadataManagerImpl;
+import eu.domibus.core.property.NestedPropertiesManager;
+import eu.domibus.core.property.PrimitivePropertyTypesManager;
+import eu.domibus.core.property.PropertyChangeManager;
+import eu.domibus.core.property.PropertyProviderDispatcher;
+import eu.domibus.core.property.PropertyProviderHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.PKIUtil;
 import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
-import org.springframework.cache.support.NoOpCacheManager;
+import org.springframework.cache.support.NoOpCache;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -38,6 +47,7 @@ import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.List;
 
+import static eu.domibus.api.cache.DomibusLocalCacheService.OCSP_BY_CERT;
 import static eu.domibus.common.DomibusCacheConstants.CACHE_MANAGER;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,12 +85,13 @@ public class OCSPRevocationCheckStrategyIT {
     @EnableCaching
     @Import({DomibusCacheConfiguration.class, SpringTestConfiguration.class})
     static class SpringConfig {
-
         @Bean
         public AbstractCertificateRevocationCheckStrategy ocspCheckStrategy() {
-            TLSGenericCertificateManagerImpl mock = mock(TLSGenericCertificateManagerImpl.class);
-            doReturn(keyStoreWithIssuerCertificate).when(mock).getTLSGenericTruststore();
-            return new OCSPRevocationCheckStrategy(getOcspUtil(), mock);
+            TLSGenericCertificateManagerImpl genericCertificateManager = mock(TLSGenericCertificateManagerImpl.class);
+            doReturn(keyStoreWithIssuerCertificate).when(genericCertificateManager).getTLSGenericTruststore();
+            DomibusPropertyProviderImpl propertyProvider = mock(DomibusPropertyProviderImpl.class);
+            doReturn(true).when(propertyProvider).getBooleanProperty(anyString());
+            return new OCSPRevocationCheckStrategy(getOcspUtil(), genericCertificateManager, propertyProvider);
         }
 
         @Bean
@@ -149,10 +160,10 @@ public class OCSPRevocationCheckStrategyIT {
             return mock(CertificateHelper.class);
         }
 
-        @Bean
         @Primary
-        public CacheManager getCacheManager() {
-            return new NoOpCacheManager();
+        @Bean
+        public CacheManager cacheManager() {
+            return mock(CacheManager.class);
         }
     }
 
@@ -160,26 +171,36 @@ public class OCSPRevocationCheckStrategyIT {
     private AbstractCertificateRevocationCheckStrategy ocspCheckStrategy;
 
     @Autowired
-    private HttpUtil httpUtil;
+    private HttpUtil httpUtilMock;
 
+    @Autowired
+    private CacheManager cacheManagerMock;
+
+    @BeforeEach
+    public void prepareTest() {
+        reset(cacheManagerMock);
+        doReturn(new NoOpCache(OCSP_BY_CERT)).when(cacheManagerMock).getCache(OCSP_BY_CERT);
+    }
 
     @Test
     void testIsCertificateRevokedWhenCertificateIsNotRevoked() throws IOException, NoSuchAlgorithmException, KeyManagementException {
         URL resource = Thread.currentThread().getContextClassLoader().getResource(RESOURCE_FILEPATH + "ocsp_response_not_revoked");
         ByteArrayInputStream preparedResponse = new ByteArrayInputStream(FileUtils.readFileToByteArray(new File(resource.getPath())));
-        doReturn(preparedResponse).when(httpUtil).postBytes(anyString(), anyList(), any(byte[].class));
+        doReturn(preparedResponse).when(httpUtilMock).postBytes(anyString(), anyList(), any(byte[].class));
 
         boolean revoked = ocspCheckStrategy.isCertificateRevoked(certificateNotRevoked);
         assertFalse(revoked, "Method should return false for revoked certificate");
+        verify(cacheManagerMock).getCache(OCSP_BY_CERT);
     }
 
     @Test
     void testIsCertificateRevokedWhenCertificateIsRevoked() throws IOException, NoSuchAlgorithmException, KeyManagementException {
         URL resource = Thread.currentThread().getContextClassLoader().getResource(RESOURCE_FILEPATH + "ocsp_response_revoked");
         ByteArrayInputStream preparedResponse = new ByteArrayInputStream(FileUtils.readFileToByteArray(new File(resource.getPath())));
-        doReturn(preparedResponse).when(httpUtil).postBytes(anyString(), anyList(), any(byte[].class));
+        doReturn(preparedResponse).when(httpUtilMock).postBytes(anyString(), anyList(), any(byte[].class));
 
         boolean revoked = ocspCheckStrategy.isCertificateRevoked(certificateRevoked);
         assertTrue(revoked, "Method should return false for revoked certificate");
+        verify(cacheManagerMock).getCache(OCSP_BY_CERT);
     }
 }

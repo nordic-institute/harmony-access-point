@@ -18,7 +18,10 @@ import eu.domibus.core.message.pull.MessagingLockDao;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.messaging.MessageConstants;
-import mockit.*;
+import mockit.Expectations;
+import mockit.FullVerifications;
+import mockit.Injectable;
+import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -100,18 +103,18 @@ public class RetryDefaultServiceTest {
     }
 
     @Test
-    public void doEnqueueMessageWithExpiredMessage(@Injectable UserMessage userMessage,
-                                                   @Injectable UserMessageLog userMessageLog,
+    public void doEnqueueMessageWithExpiredMessage(@Injectable UserMessageLog userMessageLog,
                                                    @Injectable ProcessingType processingType,
                                                    @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         String messageId = "123";
         long messageEntityId = 123L;
 
+
+        UserMessage userMessage = new UserMessage();
+        userMessage.setMessageId(messageId);
+        userMessage.setSourceMessage(false);
+
         new Expectations() {{
-
-            userMessage.getMessageId();
-            result = messageId;
-
             userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
 
@@ -132,9 +135,6 @@ public class RetryDefaultServiceTest {
 
             pModeProvider.getLegConfigurationByName("leg");
             result = legConfiguration;
-
-            userMessage.isSourceMessage();
-            result = false;
         }};
 
         retryService.doEnqueueMessage(messageEntityId);
@@ -146,17 +146,16 @@ public class RetryDefaultServiceTest {
     }
 
     @Test
-    public void doEnqueueMessage(@Injectable UserMessage userMessage,
-                                 @Injectable UserMessageLog userMessageLog,
+    public void doEnqueueMessage(@Injectable UserMessageLog userMessageLog,
                                  @Injectable ProcessingType processingType,
                                  @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         String messageId = "123";
         long messageEntityId = 123L;
 
+        UserMessage userMessage = new UserMessage();
+        userMessage.setMessageId(messageId);
+        userMessage.setSourceMessage(false);
         new Expectations() {{
-            userMessage.getMessageId();
-            result = messageId;
-
             userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
 
@@ -177,9 +176,6 @@ public class RetryDefaultServiceTest {
 
             pModeProvider.getLegConfigurationByName("leg");
             result = legConfiguration;
-
-            userMessage.isSourceMessage();
-            result = false;
         }};
 
         retryService.doEnqueueMessage(messageEntityId);
