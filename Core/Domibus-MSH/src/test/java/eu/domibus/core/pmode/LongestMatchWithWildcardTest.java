@@ -26,18 +26,18 @@ public class LongestMatchWithWildcardTest {
     void testStartsWithIgnoreCase() {
         String wildcardString = "abcd" + WILDCARD_CHAR;
 
-        assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("", String.valueOf(WILDCARD_CHAR)));
-        assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("abcd", String.valueOf(WILDCARD_CHAR)));
-        assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("abcd", wildcardString));
-        assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("abcd123", wildcardString));
-        assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("ABCD", wildcardString));
-        assertTrue(LongestMatchWithWildcard.startsWithIgnoreCase("ABCD123", wildcardString));
+        assertTrue(LongestMatchWithWildcard.matchesPrefixIgnoreCase("", String.valueOf(WILDCARD_CHAR)));
+        assertTrue(LongestMatchWithWildcard.matchesPrefixIgnoreCase("abcd", String.valueOf(WILDCARD_CHAR)));
+        assertTrue(LongestMatchWithWildcard.matchesPrefixIgnoreCase("abcd", wildcardString));
+        assertTrue(LongestMatchWithWildcard.matchesPrefixIgnoreCase("abcd123", wildcardString));
+        assertTrue(LongestMatchWithWildcard.matchesPrefixIgnoreCase("ABCD", wildcardString));
+        assertTrue(LongestMatchWithWildcard.matchesPrefixIgnoreCase("ABCD123", wildcardString));
 
-        assertFalse(LongestMatchWithWildcard.startsWithIgnoreCase("", wildcardString));
-        assertFalse(LongestMatchWithWildcard.startsWithIgnoreCase("abc", wildcardString));
-        assertFalse(LongestMatchWithWildcard.startsWithIgnoreCase("abc123", wildcardString));
-        assertFalse(LongestMatchWithWildcard.startsWithIgnoreCase("bcd123", wildcardString));
-        assertFalse(LongestMatchWithWildcard.startsWithIgnoreCase("Xbcd123", wildcardString));
+        assertFalse(LongestMatchWithWildcard.matchesPrefixIgnoreCase("", wildcardString));
+        assertFalse(LongestMatchWithWildcard.matchesPrefixIgnoreCase("abc", wildcardString));
+        assertFalse(LongestMatchWithWildcard.matchesPrefixIgnoreCase("abc123", wildcardString));
+        assertFalse(LongestMatchWithWildcard.matchesPrefixIgnoreCase("bcd123", wildcardString));
+        assertFalse(LongestMatchWithWildcard.matchesPrefixIgnoreCase("Xbcd123", wildcardString));
     }
 
     @Test

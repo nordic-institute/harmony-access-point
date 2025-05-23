@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static eu.domibus.core.pmode.LongestMatchWithWildcard.WILDCARD_CHAR;
+import static eu.domibus.core.pmode.LongestMatchWithWildcard.matchesPrefixIgnoreCase;
 
 /**
  * @author idragusa
@@ -127,7 +128,7 @@ public class ValueTypeValidator  implements PModeValidator {
                 LOG.debug(msg);
             }
             Optional<String> otherValueThatCanMatchTheSameString = otherValues.stream()
-                    .filter(otherValue -> LongestMatchWithWildcard.startsWithIgnoreCase(otherValue, value))
+                    .filter(otherValue -> matchesPrefixIgnoreCase(otherValue, value))
                     .findFirst();
             if (otherValueThatCanMatchTheSameString.isPresent()) {
                 String msg = String.format("For %s the %s %s is a substring of another %s %s so they both can match an incoming user message. " +

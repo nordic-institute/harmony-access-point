@@ -28,7 +28,7 @@ public class LongestMatchWithWildcard {
             return;
         }
 
-        if (LongestMatchWithWildcard.startsWithIgnoreCase(userMessageValue, pmodeValue)
+        if (LongestMatchWithWildcard.matchesPrefixIgnoreCase(userMessageValue, pmodeValue)
                 && secondCondition.getAsBoolean()) {
             longestPmodeValue = pmodeValue;
             storedValue = pmodeValueToStore;
@@ -45,7 +45,7 @@ public class LongestMatchWithWildcard {
      * @return true if <code>string</code> starts with <code>substring</code> minus the wildcard character
      * or if <code>substring</code> is the wildcard character
      */
-    public static boolean startsWithIgnoreCase(String string, String substring) {
+    public static boolean matchesPrefixIgnoreCase(String string, String substring) {
         int literalSubstringLength = substring.length() - 1;       //exclude the last char that is the wildcard
         final boolean isTooLongToBeSubstring = string.length() < literalSubstringLength;
         if (isTooLongToBeSubstring) {
