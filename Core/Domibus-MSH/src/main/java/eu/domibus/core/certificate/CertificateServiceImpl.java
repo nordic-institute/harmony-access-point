@@ -31,6 +31,7 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.ASN1OctetString;
 import org.bouncycastle.asn1.x509.CertificatePolicies;
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.PolicyInformation;
@@ -56,9 +57,11 @@ import java.security.cert.CertificateEncodingException;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -77,6 +80,7 @@ public class CertificateServiceImpl implements CertificateService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CertificateServiceImpl.class);
 
     public static final String REVOCATION_TRIGGER_OFFSET_PROPERTY = DOMIBUS_CERTIFICATE_REVOCATION_OFFSET;
+    public static final String SKI_OID = "2.5.29.14";
 
     private final CertificateRevocationCheckService certificateRevocationCheckService;
 
@@ -172,7 +176,7 @@ public class CertificateServiceImpl implements CertificateService {
         return true;
     }
 
-    @Override
+    @Override // TODO IB we have isCertificateValid that also check revocation
     public boolean isCertificateValid(X509Certificate cert) throws DomibusCertificateException {
         boolean isValid = checkValidity(cert);
         if (!isValid) {
@@ -533,6 +537,10 @@ public class CertificateServiceImpl implements CertificateService {
                     LOG.debug("The alias:[{}] does not exist or does not contain a certificate.", alias);
                 }
             }
+            // TODO IB call the 3rd validation
+            checkStoreEntriesExpiration(storeEntries);
+            checkDuplicateSubjectKeyIdentifiers(storeEntries);
+
             return storeEntries;
         } catch (KeyStoreException ex) {
             LOG.warn("Could not extract entries from the store", ex);
@@ -926,6 +934,8 @@ public class CertificateServiceImpl implements CertificateService {
                 certificate.getNotBefore(),
                 certificate.getNotAfter());
         entry.setFingerprints(extractFingerprints(certificate));
+        entry.setSerialNumber(certificate.getSerialNumber().toString());
+        entry.setSubjectKeyIdentifier(extractSubjectKeyIdentifier(certificate));
         return entry;
     }
 
@@ -1001,6 +1011,92 @@ public class CertificateServiceImpl implements CertificateService {
             throw new DomibusCertificateException("Error while reading content from source store", e);
         }
     }
+
+    @Override
+    public String extractSubjectKeyIdentifier(X509Certificate certificate) {
+        if (certificate == null) {
+            LOG.debug("No Subject Key Identifier to extract because no certificate provided");
+            return null;
+        }
+
+        try {
+            byte[] extensionValue = certificate.getExtensionValue(SKI_OID);
+            if (extensionValue != null) {
+                ASN1OctetString oct = ASN1OctetString.getInstance(extensionValue);
+                ASN1OctetString ski = ASN1OctetString.getInstance(oct.getOctets());
+                return DatatypeConverter.printHexBinary(ski.getOctets());
+            }
+        } catch (Exception e) {
+            LOG.warn("Could not extract Subject Key Identifier from certificate", e);
+        }
+        return null;
+    }
+
+    protected void checkStoreEntriesExpiration(List<TrustStoreEntry> storeEntries) {
+        if (storeEntries == null) {
+            return;
+        }
+        for (TrustStoreEntry entry : storeEntries) {
+            checkCertificateExpiration(entry);
+        }
+    }
+
+    protected static void checkCertificateExpiration(TrustStoreEntry entry) {
+        if (entry == null || entry.getValidUntil() == null) {
+            return;
+        }
+
+        Instant validUntil = entry.getValidUntil().toInstant();
+        List<String> errors = entry.getErrors();
+        if (errors == null) {
+            errors = new ArrayList<>();
+            entry.setErrors(errors);
+        }
+
+        Instant now = Instant.now();
+        Instant warningThreshold = now.plus(entry.getCertificateExpiryAlertDays(), ChronoUnit.DAYS);
+        if (validUntil.isBefore(now)) {
+            errors.add(String.format("Certificate expired on %s", entry.getValidUntil()));
+        } else if (validUntil.isBefore(warningThreshold)) {
+            errors.add(String.format("Certificate will expire on %s", entry.getValidUntil()));
+        }
+    }
+
+
+    // TODO IB call from a test
+    protected static void checkDuplicateSubjectKeyIdentifiers(List<TrustStoreEntry> storeEntries) {
+        if (storeEntries == null) {
+            return;
+        }
+
+        Map<String, List<TrustStoreEntry>> skiToEntries = new HashMap<>();
+
+        // Group entries by their subjectKeyIdentifier
+        for (TrustStoreEntry entry : storeEntries) {
+            if (entry == null) {
+                continue;
+            }
+            String ski = entry.getSubjectKeyIdentifier();
+            if (ski != null && !ski.isEmpty()) {
+                skiToEntries.computeIfAbsent(ski, k -> new ArrayList<>())
+                        .add(entry);
+            }
+        }
+
+        // Add error messages for entries with duplicate SKIs
+        skiToEntries.values().stream()
+                .filter(entries -> entries.size() > 1)
+                .forEach(entries -> {
+                    for (TrustStoreEntry entry : entries) {
+                        String duplicateAliases = entries.stream()
+                                .filter(e -> !e.getName().equals(entry.getName()))
+                                .map(TrustStoreEntry::getName)
+                                .collect(Collectors.joining(", "));
+                        if (entry.getErrors() == null) {
+                            entry.setErrors(new ArrayList<>());
+                        }
+                        entry.getErrors().add("Duplicate Subject Key Identifier found in certificate(s): " + duplicateAliases);
+                    }
+                });
+    }
 }
-
-

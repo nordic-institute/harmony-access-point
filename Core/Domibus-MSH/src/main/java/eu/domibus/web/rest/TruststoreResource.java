@@ -95,9 +95,9 @@ public class TruststoreResource extends TruststoreResourceBase {
         Domain currentDomain = domainProvider.getCurrentDomain();
         multiDomainCertificateProvider.resetTrustStore(currentDomain);
     }
-
-    @GetMapping(value = {"/list"})
-    public TrustStoreListRO trustStoreEntries() {
+    // TODO IB should we show SKI and serial number in the list? Maybe as optional columns
+    @GetMapping(value = {"/list"}) // TODO IB show errors in the list on the screen
+    public TrustStoreListRO trustStoreEntries() { // TODO IB add errors here
         LOG.debug("Listing entries of the truststore for the current domain");
         return new TrustStoreListRO()
                 .setTrustStoreList(getTrustStoreEntries());

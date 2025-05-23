@@ -186,6 +186,8 @@ public interface CertificateService {
 
     void saveStoresFromDBToDisk(KeystorePersistenceInfo keystorePersistenceInfo, List<Domain> domains);
 
+    String extractSubjectKeyIdentifier(X509Certificate certificate);
+
     /**
      * Generates and returns a SHA-256 fingerprint hash from the provided certificate.
      *
