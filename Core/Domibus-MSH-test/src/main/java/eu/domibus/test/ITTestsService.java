@@ -43,6 +43,7 @@ import eu.domibus.test.common.*;
 import org.apache.activemq.command.ActiveMQTextMessage;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.tuple.Pair;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.slf4j.Logger;
@@ -63,17 +64,9 @@ import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.HashSet;
-import java.util.List;
+import java.util.*;
 
 import static eu.domibus.logging.DomibusLogger.*;
-import static eu.domibus.logging.DomibusLogger.MDC_ACTION;
-import static eu.domibus.logging.DomibusLogger.MDC_CONVERSATION_ID;
-import static eu.domibus.logging.DomibusLogger.MDC_FROM;
-import static eu.domibus.logging.DomibusLogger.MDC_SERVICE;
-import static eu.domibus.logging.DomibusLogger.MDC_TO;
 import static org.infinispan.commons.jdkspecific.CallerId.getCallerClass;
 
 /**
@@ -362,12 +355,20 @@ public class ITTestsService {
     }
 
     public ActiveMQTextMessage getActiveMQTextMessage(String domain, String messageEntityId, String messageId) {
+        return getActiveMQTextMessage(Arrays.asList(
+                Pair.of(MessageConstants.DOMAIN, domain),
+                Pair.of(MessageConstants.MESSAGE_ENTITY_ID, messageEntityId),
+                Pair.of(MessageConstants.MESSAGE_ID, messageId)
+        ));
+    }
+
+    public ActiveMQTextMessage getActiveMQTextMessage(List<Pair<String, String>> stringProperties) {
         ActiveMQTextMessage activeMQTextMessage = new ActiveMQTextMessage();
 
         try {
-            activeMQTextMessage.setStringProperty(MessageConstants.DOMAIN, domain);
-            activeMQTextMessage.setStringProperty(MessageConstants.MESSAGE_ENTITY_ID, messageEntityId);
-            activeMQTextMessage.setStringProperty(MessageConstants.MESSAGE_ID, messageId);
+            for (Pair<String, String> stringProperty : stringProperties) {
+                activeMQTextMessage.setStringProperty(stringProperty.getKey(), stringProperty.getValue());
+            }
         } catch (JMSException e) {
             throw new IllegalStateException("Could not create getActiveMQTextMessage", e);
         }

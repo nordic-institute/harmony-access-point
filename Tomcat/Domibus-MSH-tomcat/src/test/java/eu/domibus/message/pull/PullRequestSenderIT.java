@@ -13,6 +13,7 @@ import eu.domibus.core.pulling.PullRequestDao;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.activemq.command.ActiveMQTextMessage;
+import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.xml.soap.SOAPMessage;
+import java.util.Arrays;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -49,15 +51,14 @@ class PullRequestSenderIT extends AbstractTomcatTestIT {
     void sendPullRequest_noUserMessage() throws Exception {
         String uuid = UUID.randomUUID().toString();
         pullRequestDao.savePullRequest(getPullRequest("mpc", uuid));
-        ActiveMQTextMessage map = new ActiveMQTextMessage();
-        map.setStringProperty(MessageConstants.DOMAIN, "default");
-        map.setStringProperty(PullContext.MPC, "mpc");
-        map.setStringProperty(PullContext.PMODE_KEY, "blue_gw:red_gw:testService1:tc1Action::pushTestcase1tc1Action".replaceAll(":", "_pMK_SEP_"));
-        map.setStringProperty(PullContext.PULL_REQUEST_ID, uuid);
-
+        ActiveMQTextMessage map = itTestsService.getActiveMQTextMessage(Arrays.asList(
+                Pair.of(MessageConstants.DOMAIN, "default"),
+                Pair.of(PullContext.MPC, "mpc"),
+                Pair.of(PullContext.PMODE_KEY, "blue_gw:red_gw:testService1:tc1Action::pushTestcase1tc1Action".replaceAll(":", "_pMK_SEP_")),
+                Pair.of(PullContext.PULL_REQUEST_ID, uuid))
+        );
         final SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage("validAS4Response.xml", "123");
-        Mockito.when(mshDispatcher.dispatch(any(SOAPMessage.class), anyString(), any(SecurityProfileConfiguration.class), any(LegConfiguration.class), anyString()))
-                .thenReturn(soapMessage);
+        Mockito.when(mshDispatcher.dispatch(any(SOAPMessage.class), anyString(), any(SecurityProfileConfiguration.class), any(LegConfiguration.class), anyString())).thenReturn(soapMessage);
 
         sender.processPullRequest(map);
 
@@ -67,8 +68,7 @@ class PullRequestSenderIT extends AbstractTomcatTestIT {
     @Test
     void sendPullRequest_ok() throws Exception {
 
-        Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
-                .thenReturn(backendConnectorMock);
+        Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString())).thenReturn(backendConnectorMock);
 
         String uuid = UUID.randomUUID().toString();
         pullRequestDao.savePullRequest(getPullRequest("mpc", uuid));
@@ -80,8 +80,7 @@ class PullRequestSenderIT extends AbstractTomcatTestIT {
 
         String messageId = UUID.randomUUID().toString();
         final SOAPMessage soapMessageOk = soapSampleUtil.createSOAPMessage("PullrequestResponse_1_message.xml", messageId);
-        Mockito.when(mshDispatcher.dispatch(any(SOAPMessage.class), anyString(), any(SecurityProfileConfiguration.class), any(LegConfiguration.class), anyString()))
-                .thenReturn(soapMessageOk);
+        Mockito.when(mshDispatcher.dispatch(any(SOAPMessage.class), anyString(), any(SecurityProfileConfiguration.class), any(LegConfiguration.class), anyString())).thenReturn(soapMessageOk);
 
         sender.processPullRequest(map);
 
