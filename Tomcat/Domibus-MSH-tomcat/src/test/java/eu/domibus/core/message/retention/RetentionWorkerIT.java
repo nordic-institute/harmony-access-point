@@ -134,14 +134,8 @@ public class RetentionWorkerIT extends AbstractTomcatTestIT {
         LOG.info("Start retention job");
         retentionWorker.executeJob(null, new Domain("default", "default"));
 
-        UserMessageLog u1 = userMessageLogDao.findByEntityId(downloadedNow.getEntityId());
-        LOG.info("[{}] [{}]", u1.getDownloaded(), u1);
-        Assertions.assertNotNull(u1);
-        UserMessageLog u2 = userMessageLogDao.findByEntityId(downloadedBefore.getEntityId());
-        if(u2 != null) {
-            LOG.info("[{}] [{}]", u2.getDownloaded(), u2);
-        }
-        Assertions.assertNull(u2);
+        Assertions.assertNotNull(userMessageLogDao.findByEntityId(downloadedNow.getEntityId()));
+        Assertions.assertNull(userMessageLogDao.findByEntityId(downloadedBefore.getEntityId()));
 
         Assertions.assertNotNull(userMessageLogDao.findByEntityId(receivedNow.getEntityId()));
         Assertions.assertNull(userMessageLogDao.findByEntityId(receivedBefore.getEntityId()));
