@@ -84,26 +84,20 @@ public class RetentionWorkerIT extends AbstractTomcatTestIT {
 
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString())).thenReturn(backendConnectorMock);
 
-        downloadedNow = receiveMessage(DOWNLOADED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
-        downloadedBefore = receiveMessage(DOWNLOADED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
+        downloadedNow = sendMessage(DOWNLOADED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
+        downloadedBefore = sendMessage(DOWNLOADED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
 
-        receivedNow = receiveMessage(RECEIVED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
-        receivedBefore = receiveMessage(RECEIVED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
+        receivedNow = sendMessage(RECEIVED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
+        receivedBefore = sendMessage(RECEIVED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
 
-        sendFailedNow = receiveMessage(SEND_FAILURE, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
-        sendFailedBefore = receiveMessage(SEND_FAILURE, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
+        sendFailedNow = sendMessage(SEND_FAILURE, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
+        sendFailedBefore = sendMessage(SEND_FAILURE, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
 
-        deletedNow = receiveMessage(DELETED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
-        deletedBefore = receiveMessage(DELETED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1000).toInstant())); // only using the metadataRetentionOffset
+        deletedNow = sendMessage(DELETED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
+        deletedBefore = sendMessage(DELETED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1000).toInstant())); // only using the metadataRetentionOffset
 
-        ackNow = receiveMessage(ACKNOWLEDGED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
-        ackBefore = receiveMessage(ACKNOWLEDGED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
-
-        UserMessageLog u1 = userMessageLogDao.findByEntityId(downloadedNow.getEntityId());
-        LOG.info("[{}] [{}]", u1.getDownloaded(), u1);
-
-        UserMessageLog u2 = userMessageLogDao.findByEntityId(downloadedBefore.getEntityId());
-        LOG.info("[{}] [{}]", u2.getDownloaded(), u2);
+        ackNow = sendMessage(ACKNOWLEDGED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()));
+        ackBefore = sendMessage(ACKNOWLEDGED, Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(1500).toInstant()));
 
         domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_ACTIVE, "false");
         domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_ACTIVE, "false");
@@ -130,7 +124,7 @@ public class RetentionWorkerIT extends AbstractTomcatTestIT {
         );
     }
 
-    private UserMessageLog receiveMessage(MessageStatus messageStatus, Date timeT) throws Exception {
+    private UserMessageLog sendMessage(MessageStatus messageStatus, Date timeT) throws Exception {
         return itTestsService.sendMessageWithStatus(messageStatus, null, timeT);
     }
 
@@ -140,14 +134,8 @@ public class RetentionWorkerIT extends AbstractTomcatTestIT {
         LOG.info("Start retention job");
         retentionWorker.executeJob(null, new Domain("default", "default"));
 
-        UserMessageLog u1 = userMessageLogDao.findByEntityId(downloadedNow.getEntityId());
-        LOG.info("[{}] [{}]", u1.getDownloaded(), u1);
-        Assertions.assertNotNull(u1);
-        UserMessageLog u2 = userMessageLogDao.findByEntityId(downloadedBefore.getEntityId());
-        if(u2 != null) {
-            LOG.info("[{}] [{}]", u2.getDownloaded(), u2);
-        }
-        Assertions.assertNull(u2);
+        Assertions.assertNotNull(userMessageLogDao.findByEntityId(downloadedNow.getEntityId()));
+        Assertions.assertNull(userMessageLogDao.findByEntityId(downloadedBefore.getEntityId()));
 
         Assertions.assertNotNull(userMessageLogDao.findByEntityId(receivedNow.getEntityId()));
         Assertions.assertNull(userMessageLogDao.findByEntityId(receivedBefore.getEntityId()));
