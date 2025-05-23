@@ -6,6 +6,7 @@ import eu.domibus.common.model.configuration.Service;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.empty;
@@ -35,7 +36,7 @@ public class ValueTypeValidatorTest extends AbstractValidatorTest {
     public void testValidateServiceWithValidValue() {
         Service service = new Service();
         service.setValue("bdx:noprocess*");
-        List<ValidationIssue> issues = validator.validateService(service);
+        List<ValidationIssue> issues = validator.validateService(service, Set.of(service));
         assertThat(issues, empty());
     }
 
@@ -43,7 +44,7 @@ public class ValueTypeValidatorTest extends AbstractValidatorTest {
     public void testValidateServiceWithInvalidValue() {
         Service service = new Service();
         service.setValue("bdx:nopro*cess");
-        List<ValidationIssue> issues = validator.validateService(service);
+        List<ValidationIssue> issues = validator.validateService(service, Set.of(service));
         assertThat(issues, not(empty()));
     }
 
