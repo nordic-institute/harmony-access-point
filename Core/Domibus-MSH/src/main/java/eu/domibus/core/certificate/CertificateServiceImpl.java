@@ -64,6 +64,7 @@ import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.function.Function;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CERTIFICATE_REVOCATION_OFFSET;
 import static eu.domibus.logging.DomibusMessageCode.SEC_CERTIFICATE_SOON_REVOKED;
@@ -537,9 +538,9 @@ public class CertificateServiceImpl implements CertificateService {
                     LOG.debug("The alias:[{}] does not exist or does not contain a certificate.", alias);
                 }
             }
-            // TODO IB call the 3rd validation
             checkStoreEntriesExpiration(storeEntries);
             checkDuplicateSubjectKeyIdentifiers(storeEntries);
+            checkDuplicateIssuerAndSerial(storeEntries);
 
             return storeEntries;
         } catch (KeyStoreException ex) {
@@ -1063,40 +1064,52 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
 
-    // TODO IB call from a test
     protected static void checkDuplicateSubjectKeyIdentifiers(List<TrustStoreEntry> storeEntries) {
+        checkDuplicates(storeEntries, TrustStoreEntry::getSubjectKeyIdentifier,
+                "Duplicate Subject Key Identifier found in certificate(s): ");
+    }
+
+    protected static void checkDuplicateIssuerAndSerial(List<TrustStoreEntry> storeEntries) {
+        checkDuplicates(storeEntries, entry -> entry.getIssuer() + "#" + entry.getSerialNumber(),
+                "Duplicate Issuer and Serial Number found in certificate(s): ");
+    }
+
+
+
+    protected static void checkDuplicates(List<TrustStoreEntry> storeEntries,
+            Function<TrustStoreEntry, String> keyExtractor, String errorMessagePrefix) {
         if (storeEntries == null) {
             return;
         }
 
-        Map<String, List<TrustStoreEntry>> skiToEntries = new HashMap<>();
+        Map<String, List<TrustStoreEntry>> keyToEntries = new HashMap<>();
 
-        // Group entries by their subjectKeyIdentifier
+        // Group entries by the key
         for (TrustStoreEntry entry : storeEntries) {
             if (entry == null) {
                 continue;
             }
-            String ski = entry.getSubjectKeyIdentifier();
-            if (ski != null && !ski.isEmpty()) {
-                skiToEntries.computeIfAbsent(ski, k -> new ArrayList<>())
+            String key = keyExtractor.apply(entry);
+            if (key != null && !key.isEmpty()) {
+                keyToEntries.computeIfAbsent(key, k -> new ArrayList<>())
                         .add(entry);
             }
         }
 
-        // Add error messages for entries with duplicate SKIs
-        skiToEntries.values().stream()
-                .filter(entries -> entries.size() > 1)
-                .forEach(entries -> {
-                    for (TrustStoreEntry entry : entries) {
-                        String duplicateAliases = entries.stream()
-                                .filter(e -> !e.getName().equals(entry.getName()))
-                                .map(TrustStoreEntry::getName)
-                                .collect(Collectors.joining(", "));
-                        if (entry.getErrors() == null) {
-                            entry.setErrors(new ArrayList<>());
-                        }
-                        entry.getErrors().add("Duplicate Subject Key Identifier found in certificate(s): " + duplicateAliases);
+        // Add error messages for entries with duplicates
+        for (List<TrustStoreEntry> entries : keyToEntries.values()) {
+            if (entries.size() > 1) {
+                for (TrustStoreEntry entry : entries) {
+                    String duplicateAliases = entries.stream()
+                            .map(TrustStoreEntry::getName)
+                            .filter(e -> !e.equals(entry.getName()))
+                            .collect(Collectors.joining(", "));
+                    if (entry.getErrors() == null) {
+                        entry.setErrors(new ArrayList<>());
                     }
-                });
+                    entry.getErrors().add(errorMessagePrefix + duplicateAliases);
+                }
+            }
+        }
     }
 }

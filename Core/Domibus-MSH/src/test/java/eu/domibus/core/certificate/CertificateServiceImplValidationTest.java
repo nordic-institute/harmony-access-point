@@ -111,7 +111,7 @@ public class CertificateServiceImplValidationTest {
     }
 
 
-    @Test // TODO IB run this test
+    @Test
     public void testCheckDuplicateSubjectKeyIdentifiers() {
         // Prepare test data
 
@@ -156,4 +156,45 @@ public class CertificateServiceImplValidationTest {
         assertTrue(entry3.getErrors() == null || entry3.getErrors().isEmpty());
         assertTrue(entry4.getErrors() == null || entry4.getErrors().isEmpty());
     }
+
+    @Test
+    public void testCheckDuplicateIssuerAndSerial() {
+        // Prepare test data
+
+        // Create entries with the same issuer and serial
+        TrustStoreEntry entry0 = createTrustStoreEntry("cert0","CN=Issuer1", "1234");
+        TrustStoreEntry entry1 = createTrustStoreEntry("cert1","CN=Issuer1", "1234");
+        TrustStoreEntry entry2 = createTrustStoreEntry("cert2","CN=Issuer1", "1234");
+
+        // Create entry with no duplication issuer and serial
+        TrustStoreEntry entry3 = createTrustStoreEntry("cert3","CN=Issuer1", "6789");
+        TrustStoreEntry entry4 = createTrustStoreEntry("cert4","CN=Issuer4", "1234");
+
+
+        List<TrustStoreEntry> storeEntries = new ArrayList<>(Arrays.asList(entry0, entry1, entry2, entry3, entry4));
+
+        // Execute method
+        CertificateServiceImpl.checkDuplicateIssuerAndSerial(storeEntries);
+
+        assertEquals(1, entry0.getErrors().size());
+        assertEquals("Duplicate Issuer and Serial Number found in certificate(s): cert1, cert2", entry0.getErrors().get(0));
+
+        assertEquals(1, entry1.getErrors().size());
+        assertEquals("Duplicate Issuer and Serial Number found in certificate(s): cert0, cert2", entry1.getErrors().get(0));
+
+        assertEquals(1, entry2.getErrors().size());
+        assertEquals("Duplicate Issuer and Serial Number found in certificate(s): cert0, cert1", entry2.getErrors().get(0));
+
+        assertTrue(entry3.getErrors() == null || entry3.getErrors().isEmpty());
+        assertTrue(entry4.getErrors() == null || entry4.getErrors().isEmpty());
+    }
+
+    private TrustStoreEntry createTrustStoreEntry(String name, String issuer, String serialNumber) {
+        TrustStoreEntry entry = new TrustStoreEntry();
+        entry.setName(name);
+        entry.setIssuer(issuer);
+        entry.setSerialNumber(serialNumber);
+        return entry;
+    }
+
 }
