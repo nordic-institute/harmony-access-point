@@ -124,6 +124,7 @@
             **/eu/domibus/core/crypto/spi/**,
             **/org/apache/cxf/jaxws/handler/soap/**,
             **/org/apache/xml/security/utils/**,
+            **/distribution/**,
             **/pom.xml
         </sonar.coverage.exclusions>
         <sonar.core.coveragePlugin>jacoco</sonar.core.coveragePlugin>

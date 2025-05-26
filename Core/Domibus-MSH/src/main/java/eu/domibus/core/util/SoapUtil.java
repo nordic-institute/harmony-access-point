@@ -12,6 +12,7 @@ import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.message.Attachment;
+import org.apache.cxf.message.ExchangeImpl;
 import org.apache.cxf.message.MessageImpl;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Document;
@@ -189,4 +190,9 @@ public class SoapUtil {
         return CollectionUtils.isNotEmpty(message.getAttachments());
     }
 
+    public SoapMessage getSimpleSoapMessage() {
+        SoapMessage t = new SoapMessage(new MessageImpl());
+        t.setExchange(new ExchangeImpl());
+        return t;
+    }
 }

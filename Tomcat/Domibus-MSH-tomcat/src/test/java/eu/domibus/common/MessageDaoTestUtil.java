@@ -1,6 +1,5 @@
 package eu.domibus.common;
 
-import com.github.jknack.handlebars.internal.lang3.StringUtils;
 import eu.domibus.api.model.*;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
@@ -8,16 +7,14 @@ import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.ReceiptDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.message.acknowledge.MessageAcknowledgeConverter;
-import eu.domibus.core.message.acknowledge.MessageAcknowledgementDao;
 import eu.domibus.core.message.dictionary.*;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
-import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.test.ITTestsService;
 import joptsimple.internal.Strings;
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,16 +79,13 @@ public class MessageDaoTestUtil {
     PartyIdDao partyIdDao;
 
     @Autowired
-    UserMessageRawEnvelopeDao userMessageRawEnvelopeDao;
+    private ITTestsService itTestsService;
 
     @Autowired
-    MessageAcknowledgementDao messageAcknowledgementDao;
+    UserMessageRawEnvelopeDao userMessageRawEnvelopeDao;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
-
-    @Autowired
-    MessageAcknowledgeConverter messageAcknowledgeConverter;
 
     @Autowired
     UserMessageDeletionService deletionService;
@@ -185,39 +179,13 @@ public class MessageDaoTestUtil {
         if (messageStatus == MessageStatus.SEND_FAILURE) {
             userMessageLog.setFailed(new Date());
         }
-        setUserMessageLogDates(userMessageLog, received, archivedAndExported);
+        itTestsService.setUserMessageLogDates(userMessageLog, received, archivedAndExported);
         userMessageLog.setNotificationStatus(notificationStatusDao.findOrCreate(NotificationStatus.NOTIFIED));
 
         userMessageLog.setUserMessage(userMessage);
         userMessageLogDao.create(userMessageLog);
 
         return userMessageLog;
-    }
-
-    public static void setUserMessageLogDates(UserMessageLog userMessageLog, Date received, Date archivedAndExported) {
-        userMessageLog.setExported(archivedAndExported);
-        userMessageLog.setArchived(archivedAndExported);
-        userMessageLog.setReceived(received);
-        switch (userMessageLog.getMessageStatus()) {
-            case SEND_ENQUEUED:
-                userMessageLog.setReceived(received);
-                break;
-            case DELETED:
-                userMessageLog.setDeleted(received);
-                break;
-            case RECEIVED:
-                userMessageLog.setReceived(received);
-                break;
-            case DOWNLOADED:
-                userMessageLog.setDownloaded(received);
-                break;
-            case WAITING_FOR_RETRY:
-                userMessageLog.setNextAttempt(new DateUtilImpl().fromString("2019-01-01T12:00:00Z"));
-                userMessageLog.setSendAttempts(1);
-                userMessageLog.setSendAttemptsMax(5);
-                userMessageLog.setScheduled(false);
-                break;
-        }
     }
 
     @Transactional

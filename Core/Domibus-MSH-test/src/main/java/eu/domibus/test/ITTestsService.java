@@ -4,7 +4,6 @@ import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -25,27 +24,30 @@ import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageDefaultServiceHelper;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.*;
+import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.retention.UserMessageDeletionService;
-import eu.domibus.core.multitenancy.dao.UserDomainDao;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
-import eu.domibus.core.user.UserPersistenceService;
-import eu.domibus.core.user.plugin.AuthenticationDAO;
 import eu.domibus.core.user.plugin.PluginUserServiceImpl;
-import eu.domibus.core.user.ui.UserRoleDaoImpl;
+import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.notification.AsyncNotificationConfiguration;
 import eu.domibus.test.common.*;
 import org.apache.activemq.command.ActiveMQTextMessage;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.tuple.Pair;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -61,10 +63,10 @@ import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 
+import static eu.domibus.logging.DomibusLogger.*;
 import static org.infinispan.commons.jdkspecific.CallerId.getCallerClass;
 
 /**
@@ -76,6 +78,7 @@ public class ITTestsService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ITTestsService.class);
     public static final String JMS_MANAGER = "jmsManager";
+    private static final Logger log = LoggerFactory.getLogger(ITTestsService.class);
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
@@ -90,16 +93,17 @@ public class ITTestsService {
     protected UserMessageDefaultServiceHelper userMessageDefaultServiceHelper;
 
     @Autowired
-    PluginUserServiceImpl pluginUserService;
+    protected UserMessageRawEnvelopeDao userMessageRawEnvelopeDao;
 
     @Autowired
-    protected UserPersistenceService userPersistenceService;
+    PluginUserServiceImpl pluginUserService;
 
     @Autowired
     protected UserMessageDefaultService userMessageDefaultService;
 
     @Autowired
     protected UserMessageDeletionService deletionService;
+
     @Autowired
     protected UserMessageLogDao userMessageLogDao;
 
@@ -126,12 +130,6 @@ public class ITTestsService {
 
     @Autowired
     protected PartyRoleDao partyRoleDao;
-
-    @Autowired
-    protected AuthenticationDAO userDao;
-
-    @Autowired
-    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
     protected ActionDao actionDao;
@@ -161,36 +159,74 @@ public class ITTestsService {
     protected MSHWebservice mshWebserviceTest;
 
     @Autowired
-    protected UserRoleDaoImpl userRoleDao;
-
-    @Autowired
     protected DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
     protected MessageSenderListener messageSenderListener;
 
     @Autowired
-    protected UserDomainDao userDomainDao;
-
-    @Autowired
     MultiDomainPModeProvider pModeProvider;
 
     @Transactional
     public String sendMessageWithStatus(MessageStatus endStatus) throws MessagingProcessingException {
-        UserMessageLog userMessageLog = sendMessageWithStatus(endStatus, null);
+        UserMessageLog userMessageLog = sendMessageWithStatus(endStatus, (String) null, null);
         return userMessageLog.getUserMessage().getMessageId();
     }
 
     @Transactional
     public UserMessageLog sendMessageWithStatus(MessageStatus endStatus, String messageId) throws MessagingProcessingException {
+        return sendMessageWithStatus(endStatus, messageId, null);
+    }
+
+    @Transactional
+    @MDCKey({MDC_MESSAGE_ID, MDC_MESSAGE_ROLE, MDC_MESSAGE_ENTITY_ID, MDC_FROM, MDC_TO, MDC_SERVICE, MDC_ACTION, MDC_CONVERSATION_ID})
+    public UserMessageLog sendMessageWithStatus(MessageStatus endStatus, String messageId, Date date) throws MessagingProcessingException {
 
         Submission submission = submissionUtil.createSubmission(messageId);
         final String dbMessageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
         final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(dbMessageId, MSHRole.SENDING);
         userMessageLogDao.setMessageStatus(userMessageLog, endStatus);
-
+        UserMessageDefaultService.setMDCContext(userMessageLog.getUserMessage());
+        if (date != null) {
+            setUserMessageLogDates(userMessageLog, date, null);
+        }
+        log.info("Submitted [{}] message with date [{}]", endStatus, date);
         return userMessageLog;
+    }
+
+    @Transactional
+    public UserMessageLog submitMessage(String messageId, String mpc, boolean saveRawMessage) throws MessagingProcessingException {
+
+        Submission submission = submissionUtil.createSubmission(messageId);
+        submission.setMpc(mpc);
+        final String dbMessageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+
+        UserMessageLog byMessageId = userMessageLogDao.findByMessageId(dbMessageId, MSHRole.SENDING);
+        if (saveRawMessage) {
+            //Some scenario get the rawEnvelope saved in an interceptor. We do it manually here.
+            userMessageRawEnvelopeDao.create(getUserMessageRaw("soapEnvelope-raw.xml", byMessageId));
+        }
+        return byMessageId;
+    }
+
+    private UserMessageRaw getUserMessageRaw(String dataset, UserMessageLog userMessageLog) {
+
+        String datasetPath = StringUtils.contains(dataset, "/") ? dataset : "dataset/as4/" + dataset;
+        String datasetString = null;
+        try {
+            datasetString = IOUtils.toString(getClass().getClassLoader().getResourceAsStream(datasetPath), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        if (StringUtils.isNotBlank(datasetString)) {
+            datasetString = StringUtils.replace(datasetString, "MESSAGE_ID", userMessageLog.getUserMessage().getMessageId());
+        }
+
+        UserMessageRaw entity = new UserMessageRaw();
+        entity.setUserMessage(userMessageLog.getUserMessage());
+        entity.setRawXML(datasetString);
+        return entity;
     }
 
     @Transactional
@@ -253,10 +289,8 @@ public class ITTestsService {
     public SOAPMessage receiveMessage(String filename, String messageId, boolean compression, List<SoapAttachmentTest> attachments) throws SOAPException, IOException, ParserConfigurationException, SAXException {
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId, attachments, compression);
         soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
-        mshWebserviceTest.invoke(soapMessage);
-        return soapMessage;
+        return mshWebserviceTest.invoke(soapMessage);
     }
-
 
     @Transactional
     public SOAPMessage receiveMessage(String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
@@ -314,12 +348,20 @@ public class ITTestsService {
     }
 
     public ActiveMQTextMessage getActiveMQTextMessage(String domain, String messageEntityId, String messageId) {
+        return getActiveMQTextMessage(Arrays.asList(
+                Pair.of(MessageConstants.DOMAIN, domain),
+                Pair.of(MessageConstants.MESSAGE_ENTITY_ID, messageEntityId),
+                Pair.of(MessageConstants.MESSAGE_ID, messageId)
+        ));
+    }
+
+    public ActiveMQTextMessage getActiveMQTextMessage(List<Pair<String, String>> stringProperties) {
         ActiveMQTextMessage activeMQTextMessage = new ActiveMQTextMessage();
 
         try {
-            activeMQTextMessage.setStringProperty(MessageConstants.DOMAIN, domain);
-            activeMQTextMessage.setStringProperty(MessageConstants.MESSAGE_ENTITY_ID, messageEntityId);
-            activeMQTextMessage.setStringProperty(MessageConstants.MESSAGE_ID, messageId);
+            for (Pair<String, String> stringProperty : stringProperties) {
+                activeMQTextMessage.setStringProperty(stringProperty.getKey(), stringProperty.getValue());
+            }
         } catch (JMSException e) {
             throw new IllegalStateException("Could not create getActiveMQTextMessage", e);
         }
@@ -332,9 +374,7 @@ public class ITTestsService {
         ReflectionTestUtils.setField(userMessageDefaultService, JMS_MANAGER, jmsManager);
     }
 
-    public Object prepareMocksForSendingMessage(String returnedAs4MessageFile,
-                                                String userMessageId,
-                                                ReliabilityChecker.CheckResult returnedCheckResult) throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
+    public Object prepareMocksForSendingMessage(String returnedAs4MessageFile, String userMessageId, ReliabilityChecker.CheckResult returnedCheckResult) throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
         LOG.info("Set Jms manager from [{}] ", getCallerClass(1));
         Object savedJmsManagerField = modifyJmsManagerToSubmitUserMessage();
 
@@ -403,5 +443,32 @@ public class ITTestsService {
 
     public void removePluginUser(AuthenticationEntity authenticationEntity) {
         pluginUserService.deleteUser(authenticationEntity);
+    }
+
+    @Transactional
+    public void setUserMessageLogDates(UserMessageLog userMessageLog, Date received, Date archivedAndExported) {
+        userMessageLog.setExported(archivedAndExported);
+        userMessageLog.setArchived(archivedAndExported);
+        userMessageLog.setReceived(received);
+        switch (userMessageLog.getMessageStatus()) {
+            case SEND_ENQUEUED:
+                userMessageLog.setReceived(received);
+                break;
+            case DELETED:
+                userMessageLog.setDeleted(received);
+                break;
+            case RECEIVED:
+                userMessageLog.setReceived(received);
+                break;
+            case DOWNLOADED:
+                userMessageLog.setDownloaded(received);
+                break;
+            case WAITING_FOR_RETRY:
+                userMessageLog.setNextAttempt(new DateUtilImpl().fromString("2019-01-01T12:00:00Z"));
+                userMessageLog.setSendAttempts(1);
+                userMessageLog.setSendAttemptsMax(5);
+                userMessageLog.setScheduled(false);
+                break;
+        }
     }
 }

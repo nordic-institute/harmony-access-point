@@ -21,17 +21,19 @@ public class PullRequestDao {
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
+    @Transactional(propagation = Propagation.REQUIRED)
     public void savePullRequest(PullRequest pullRequest) {
         em.persist(pullRequest);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void deletePullRequest(String pullRequestId) {
+    public void deletePullRequest(String pullRequestUUID) {
         Query query = this.em.createNamedQuery("PullRequest.delete");
-        query.setParameter("UUID",pullRequestId);
+        query.setParameter("UUID",pullRequestUUID);
         query.executeUpdate();
     }
 
+    @Transactional(propagation = Propagation.REQUIRED)
     public Long countPendingPullRequest() {
         final TypedQuery<Long> query = this.em.createNamedQuery("PullRequest.count", Long.class);
         return query.getSingleResult();
