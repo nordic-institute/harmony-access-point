@@ -641,7 +641,7 @@ public class UserMessageHandlerServiceImplTest {
             propertyProfileValidator.validate(userMessage, legConfiguration);
             times = 1;
 
-            partInfoService.clearFileSystemPayloads(null);
+            partInfoService.clearFileSystemPayloadsPartInfo(null);
             times = 1;
         }};
     }

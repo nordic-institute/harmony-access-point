@@ -404,7 +404,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
             final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpiForCurrentDomain();
 
             if (!domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
-                partInfoService.clearFileSystemPayloads(partInfoList);
+                partInfoService.clearFileSystemPayloadsPartInfo(partInfoList);
             }
             LOG.businessError(DomibusMessageCode.BUS_PAYLOAD_INVALID_SIZE, legConfiguration.getPayloadProfile().getMaxSize(), legConfiguration.getPayloadProfile().getName());
             throw EbMS3ExceptionBuilder.getInstance()

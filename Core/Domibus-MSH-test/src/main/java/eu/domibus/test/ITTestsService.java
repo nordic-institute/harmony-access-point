@@ -169,9 +169,16 @@ public class ITTestsService {
 
     @Transactional
     public String sendMessageWithStatus(MessageStatus endStatus) throws MessagingProcessingException {
-        UserMessageLog userMessageLog = sendMessageWithStatus(endStatus, (String) null, null);
-        return userMessageLog.getUserMessage().getMessageId();
+        return sendMessage(endStatus).getUserMessage().getMessageId();
     }
+
+    @Transactional
+    public UserMessageLog sendMessage(MessageStatus endStatus) throws MessagingProcessingException {
+        UserMessageLog userMessageLog = sendMessageWithStatus(endStatus, (String) null, null);
+        userMessageLog.getUserMessage(); //eager fetch userMessage
+        return userMessageLog;
+    }
+
 
     @Transactional
     public UserMessageLog sendMessageWithStatus(MessageStatus endStatus, String messageId) throws MessagingProcessingException {
@@ -188,7 +195,7 @@ public class ITTestsService {
         final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(dbMessageId, MSHRole.SENDING);
         userMessageLogDao.setMessageStatus(userMessageLog, endStatus);
         UserMessageDefaultService.setMDCContext(userMessageLog.getUserMessage());
-        if (date != null) {
+        if(date != null) {
             setUserMessageLogDates(userMessageLog, date, null);
         }
         log.info("Submitted [{}] message with date [{}]", endStatus, date);

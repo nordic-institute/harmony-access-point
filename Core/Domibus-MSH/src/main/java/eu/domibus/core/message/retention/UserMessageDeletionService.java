@@ -1,7 +1,7 @@
 package eu.domibus.core.message.retention;
 
 import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.PartInfoFileNameSpiDto;
+import eu.domibus.api.model.PartInfoDto;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.payload.PartInfoService;
@@ -119,7 +119,7 @@ public class UserMessageDeletionService {
         LOG.debug("Deleting [{}] user messages", ids.size());
         LOG.trace("Deleting user messages [{}]", ids);
 
-        List<PartInfoFileNameSpiDto> filenames = partInfoService.findFileSystemPayloadFilenames(ids);
+        List<PartInfoDto> filenames = partInfoService.findFileSystemPayloadFilenames(ids);
         partInfoService.deletePayloadFiles(filenames);
 
         em.flush();
