@@ -118,7 +118,7 @@ public class SoapSampleUtil {
         }
     }
 
-    private String composePModeKey(final String senderParty, final String receiverParty, final String service,
+    public String composePModeKey(final String senderParty, final String receiverParty, final String service,
                                   final String action, final String agreement, final String legName) {
         return StringUtils.joinWith(PModeConstants.PMODEKEY_SEPARATOR, senderParty,
                 receiverParty, service, action, agreement, legName);

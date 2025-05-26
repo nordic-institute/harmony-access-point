@@ -54,7 +54,10 @@ class PullRequestSenderIT extends AbstractTomcatTestIT {
         ActiveMQTextMessage map = itTestsService.getActiveMQTextMessage(Arrays.asList(
                 Pair.of(MessageConstants.DOMAIN, "default"),
                 Pair.of(PullContext.MPC, "mpc"),
-                Pair.of(PullContext.PMODE_KEY, "blue_gw:red_gw:testService1:tc1Action::pushTestcase1tc1Action".replaceAll(":", "_pMK_SEP_")),
+                Pair.of(PullContext.PMODE_KEY, soapSampleUtil.composePModeKey(
+                        "blue_gw", "red_gw",
+                        "testService1", "tc1Action",
+                        "", "pushTestcase1tc1Action")),
                 Pair.of(PullContext.PULL_REQUEST_ID, uuid))
         );
         final SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage("validAS4Response.xml", "123");
@@ -75,7 +78,10 @@ class PullRequestSenderIT extends AbstractTomcatTestIT {
         ActiveMQTextMessage map = new ActiveMQTextMessage();
         map.setStringProperty(MessageConstants.DOMAIN, "default");
         map.setStringProperty(PullContext.MPC, "mpc");
-        map.setStringProperty(PullContext.PMODE_KEY, "blue_gw:red_gw:testService1:tc1Action::pushTestcase1tc1Action".replaceAll(":", "_pMK_SEP_"));
+        map.setStringProperty(PullContext.PMODE_KEY, soapSampleUtil.composePModeKey(
+                "blue_gw", "red_gw",
+                "testService1", "tc1Action",
+                "", "pushTestcase1tc1Action"));
         map.setStringProperty(PullContext.PULL_REQUEST_ID, uuid);
 
         String messageId = UUID.randomUUID().toString();
