@@ -139,10 +139,10 @@ public class PartInfoServiceImpl implements PartInfoService {
 
     @Override
     public void clearFileSystemPayloadsPartInfo(final List<PartInfo> partInfos) {
-        clearFileSystemPayloads(getPartInfoFileNameSpiDtos(partInfos));
+        clearFileSystemPayloads(convertPartInfoToPartyInfoDto(partInfos));
     }
 
-    private List<PartInfoDto> getPartInfoFileNameSpiDtos(List<PartInfo> partInfos) {
+    private List<PartInfoDto> convertPartInfoToPartyInfoDto(List<PartInfo> partInfos) {
         return partInfos.stream().map(partInfo -> new PartInfoDto(partInfo.getEntityId(), partInfo.getFileName(), partInfo.getPayloadManagerSPI())).collect(Collectors.toList());
     }
 
@@ -201,8 +201,8 @@ public class PartInfoServiceImpl implements PartInfoService {
     }
 
     @Override
-    public void deletePayloadFiles(List<PartInfoDto> filenames) {
-        if (CollectionUtils.isEmpty(filenames)) {
+    public void deletePayloadFiles(List<PartInfoDto> partInfoDtoList) {
+        if (CollectionUtils.isEmpty(partInfoDtoList)) {
             LOG.debug("No payload data file to delete from the filesystem");
             return;
         }
@@ -212,16 +212,16 @@ public class PartInfoServiceImpl implements PartInfoService {
         final String domainCode = currentDomain.getCode();
 
 
-        LOG.debug("There are [{}] payloads on filesystem to delete: [{}] ", filenames.size(), filenames);
-        for (PartInfoDto partInfoDto : filenames) {
+        LOG.debug("There are [{}] payloads on filesystem to delete: [{}] ", partInfoDtoList.size(), partInfoDtoList);
+        for (PartInfoDto partInfoDto : partInfoDtoList) {
             final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(partInfoDto.getPayloadSpiIdentifier());
             LOG.debug("Deleting payload [{}] using provider [{}]", partInfoDto.getFileName(), domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
             domibusPayloadManagerSpiForCurrentDomain.deletePayload(domainCode, partInfoDto.getFileName());
         }
     }
 
-    protected void clearDatabasePayloads(final List<PartInfoDto> partInfos) {
-        List<PartInfoDto> databasePayloads = getDatabasePayloads(partInfos);
+    protected void clearDatabasePayloads(final List<PartInfoDto> partInfoDtos) {
+        List<PartInfoDto> databasePayloads = getDatabasePayloads(partInfoDtos);
         if (CollectionUtils.isEmpty(databasePayloads)) {
             LOG.debug("No database payloads to clear");
             return;
