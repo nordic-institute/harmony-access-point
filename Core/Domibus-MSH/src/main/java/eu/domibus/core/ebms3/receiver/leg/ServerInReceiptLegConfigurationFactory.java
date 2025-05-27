@@ -32,7 +32,7 @@ public class ServerInReceiptLegConfigurationFactory extends AbstractMessageLegCo
     }
 
     @Override
-    protected LegConfigurationExtractor getConfiguration(SoapMessage soapMessage, Ebms3Messaging messaging) {
+    protected LegConfigurationExtractor doGetConfigurationExtractor(SoapMessage soapMessage, Ebms3Messaging messaging) {
         ReceiptLegConfigurationExtractor receiptLegConfigurationExtractor = null;
         if (messaging.getSignalMessage().getReceipt() != null || handleError(messaging.getSignalMessage())) {
             receiptLegConfigurationExtractor = new ReceiptLegConfigurationExtractor(soapMessage, messaging, userMessageDao, pModeProvider);

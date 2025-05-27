@@ -37,7 +37,7 @@ public class PullRequestLegConfigurationFactory extends AbstractMessageLegConfig
     }
 
     @Override
-    protected LegConfigurationExtractor getConfiguration(SoapMessage soapMessage, Ebms3Messaging messaging) {
+    protected LegConfigurationExtractor doGetConfigurationExtractor(SoapMessage soapMessage, Ebms3Messaging messaging) {
         PullRequestLegConfigurationExtractor legConfigurationExtractor = null;
 
         logTraceInfo(soapMessage, messaging);

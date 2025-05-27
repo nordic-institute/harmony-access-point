@@ -14,15 +14,15 @@ public abstract class AbstractMessageLegConfigurationFactory implements MessageL
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractMessageLegConfigurationFactory.class);
 
-    private AbstractMessageLegConfigurationFactory next;
+    private AbstractMessageLegConfigurationFactory nextFactory;
 
     public AbstractMessageLegConfigurationFactory chain(AbstractMessageLegConfigurationFactory next) {
-        this.next = next;
-        return this.next;
+        this.nextFactory = next;
+        return this.nextFactory;
     }
 
-    public LegConfigurationExtractor extractMessageConfiguration(final SoapMessage soapMessage, final Ebms3Messaging ebms3Messaging) {
-        LegConfigurationExtractor configurationExtractor = getConfiguration(soapMessage, ebms3Messaging);
+    public LegConfigurationExtractor getConfigurationExtractor(final SoapMessage soapMessage, final Ebms3Messaging ebms3Messaging) {
+        LegConfigurationExtractor configurationExtractor = doGetConfigurationExtractor(soapMessage, ebms3Messaging);
         if (configurationExtractor == null) {
             LOG.debug("Leg configuration extractor not found in [{}], trying next factory.", this.getClass().getName());
             configurationExtractor = executeNextFactory(soapMessage, ebms3Messaging);
@@ -33,11 +33,11 @@ public abstract class AbstractMessageLegConfigurationFactory implements MessageL
         return configurationExtractor;
     }
 
-    abstract protected LegConfigurationExtractor getConfiguration(final SoapMessage soapMessage, final Ebms3Messaging ebms3Messaging);
+    abstract protected LegConfigurationExtractor doGetConfigurationExtractor(final SoapMessage soapMessage, final Ebms3Messaging ebms3Messaging);
 
     private LegConfigurationExtractor executeNextFactory(SoapMessage soapMessage, Ebms3Messaging messaging) {
-        if (next != null) {
-            return next.extractMessageConfiguration(soapMessage, messaging);
+        if (nextFactory != null) {
+            return nextFactory.getConfigurationExtractor(soapMessage, messaging);
         } else {
             LOG.info("Leg configuration extractor not found in any factory.");
             return null;

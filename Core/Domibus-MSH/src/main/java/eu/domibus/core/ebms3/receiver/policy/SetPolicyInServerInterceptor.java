@@ -117,7 +117,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             message.getExchange().put(MessageConstants.EMBS3_MESSAGING_OBJECT, ebms3Messaging);
             message.put(DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA, ebms3MessagingWithSecurityProfileMetadata);
             message.put(DispatchClientDefaultProvider.MESSAGING_KEY_CONTEXT_PROPERTY, ebms3Messaging);
-            LegConfigurationExtractor legConfigurationExtractor = serverInMessageLegConfigurationFactory.extractMessageConfiguration(message, ebms3Messaging);
+            LegConfigurationExtractor legConfigurationExtractor = serverInMessageLegConfigurationFactory.getConfigurationExtractor(message, ebms3Messaging);
             if (legConfigurationExtractor == null) {
                 throw new DomibusCoreException("Could not determine leg for the incoming message");
             }

@@ -44,8 +44,8 @@ public class ServerInMessageLegConfigurationFactory implements MessageLegConfigu
     }
 
     @Override
-    public LegConfigurationExtractor extractMessageConfiguration(SoapMessage soapMessage, Ebms3Messaging messaging) {
-        LegConfigurationExtractor legConfigurationExtractor = userMessageLegConfigurationFactory.extractMessageConfiguration(soapMessage, messaging);
+    public LegConfigurationExtractor getConfigurationExtractor(SoapMessage soapMessage, Ebms3Messaging messaging) {
+        LegConfigurationExtractor legConfigurationExtractor = userMessageLegConfigurationFactory.getConfigurationExtractor(soapMessage, messaging);
         if (legConfigurationExtractor == null) {
             LOG.error("Leg configuration not found for incoming message with id " + messaging.getId());
         }

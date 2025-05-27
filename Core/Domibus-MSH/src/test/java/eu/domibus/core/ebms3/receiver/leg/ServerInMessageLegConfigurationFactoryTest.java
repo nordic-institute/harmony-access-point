@@ -37,9 +37,9 @@ public class ServerInMessageLegConfigurationFactoryTest {
         Ebms3Messaging ebms3Messaging = new Ebms3Messaging();
         ebms3Messaging.setUserMessage(new Ebms3UserMessage());
         SoapMessage soapMessage = new SoapMessage(new MessageImpl());
-        configurationFactory.extractMessageConfiguration(soapMessage, ebms3Messaging);
+        configurationFactory.getConfigurationExtractor(soapMessage, ebms3Messaging);
         verify(userMessageLegConfigurationFactory, times(1)).
-                extractMessageConfiguration(Mockito.eq(soapMessage), Mockito.eq(ebms3Messaging));
+                getConfigurationExtractor(Mockito.eq(soapMessage), Mockito.eq(ebms3Messaging));
     }
 
 }
