@@ -32,6 +32,7 @@ import eu.domibus.core.util.MessageUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.Validate;
@@ -49,6 +50,13 @@ import java.io.IOException;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
+
+import static eu.domibus.logging.DomibusLogger.*;
+import static eu.domibus.logging.DomibusLogger.MDC_ACTION;
+import static eu.domibus.logging.DomibusLogger.MDC_CONVERSATION_ID;
+import static eu.domibus.logging.DomibusLogger.MDC_FROM;
+import static eu.domibus.logging.DomibusLogger.MDC_SERVICE;
+import static eu.domibus.logging.DomibusLogger.MDC_TO;
 
 /**
  * @author Thomas Dussart
@@ -112,9 +120,9 @@ public class PullRequestSender {
     @Autowired
     protected UserMessagePayloadService userMessagePayloadService;
 
-    @SuppressWarnings("squid:S2583") //TODO: SONAR version updated!
     @Timer(clazz = PullRequestSender.class, value = "outgoing_pull_request")
     @Counter(clazz = PullRequestSender.class, value = "outgoing_pull_request")
+    @MDCKey({MDC_MESSAGE_ID, MDC_MESSAGE_ROLE, MDC_MESSAGE_ENTITY_ID, MDC_FROM, MDC_TO, MDC_SERVICE, MDC_ACTION, MDC_CONVERSATION_ID})
     public void processPullRequest(final Message map) {
         if (domibusStatusService.isNotReady()) {
             LOG.debug("Domibus is not ready, skipping sending pull request");
@@ -147,6 +155,9 @@ public class PullRequestSender {
             final String mpcQualifiedName = map.getStringProperty(PullContext.MPC);
             final String pModeKey = map.getStringProperty(PullContext.PMODE_KEY);
             final MessageExchangeConfiguration exchangeConfig = MessageExchangeConfiguration.fromPmodeKey(pModeKey);
+            LOG.putMDC(DomibusLogger.MDC_FROM, exchangeConfig.getReceiverParty());
+            LOG.putMDC(DomibusLogger.MDC_TO, exchangeConfig.getSenderParty());
+
             pullRequestId = map.getStringProperty(PullContext.PULL_REQUEST_ID);
             notifyBusinessOnError = Boolean.valueOf(map.getStringProperty(PullContext.NOTIFY_BUSINNES_ON_ERROR));
             Ebms3SignalMessage signalMessage = new Ebms3SignalMessage();

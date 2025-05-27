@@ -124,6 +124,7 @@
             **/eu/domibus/core/crypto/spi/**,
             **/org/apache/cxf/jaxws/handler/soap/**,
             **/org/apache/xml/security/utils/**,
+            **/distribution/**,
             **/pom.xml
         </sonar.coverage.exclusions>
         <sonar.core.coveragePlugin>jacoco</sonar.core.coveragePlugin>
@@ -1442,10 +1443,17 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-failsafe-plugin</artifactId>
                     <version>${maven-failsafe-plugin.version}</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.jmockit</groupId>
+                            <artifactId>jmockit</artifactId>
+                            <version>${jmockit.version}</version>
+                        </dependency>
+                    </dependencies>
                     <configuration>
                         <!--Always run the tests in the same order for consistency of test results-->
                         <runOrder>alphabetical</runOrder>
-                        <argLine>${maven.test.argLine} @{argLine}</argLine>
+                        <argLine>${maven.test.argLine} ${argLine}</argLine>
                         <includes>
                             <include>**/*IT.java</include>
                         </includes>

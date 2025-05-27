@@ -11,10 +11,10 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.logging.MDCKey;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ErrorHandler;
 
@@ -45,7 +45,6 @@ public class MessageSenderErrorHandler implements ErrorHandler {
     }
 
     @Override
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     public void handleError(Throwable t) {
         String messageId = LOG.getMDC(DomibusLogger.MDC_MESSAGE_ID);
         LOG.warn("Handling dispatch error for message [{}]", messageId, t);
@@ -56,6 +55,7 @@ public class MessageSenderErrorHandler implements ErrorHandler {
             return;
         }
 
+        UserMessageDefaultService.setMDCContext(userMessage);
         MessageAttempt attempt = new MessageAttempt();
         attempt.setMessageId(messageId);
         attempt.setStartDate(new Timestamp(System.currentTimeMillis()));
@@ -68,7 +68,7 @@ public class MessageSenderErrorHandler implements ErrorHandler {
             MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
         } catch (final EbMS3Exception e) {
-            LOG.error("Could not get the pMode key for message " + messageId, e);
+            LOG.error("Could not get the pMode key for message [{}]", messageId, e);
             return;
         }
 

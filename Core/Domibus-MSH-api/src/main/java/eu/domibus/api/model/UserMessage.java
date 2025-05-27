@@ -6,8 +6,6 @@ import org.apache.commons.lang3.StringUtils;
 
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
-
-import java.util.Collection;
 import java.util.Date;
 import java.util.Set;
 
@@ -215,7 +213,7 @@ public class UserMessage extends AbstractBaseEntity {
     }
 
     public String getAgreementRefValue() {
-        if(agreementRef == null) {
+        if (agreementRef == null) {
             return null;
         }
         return agreementRef.getValue();

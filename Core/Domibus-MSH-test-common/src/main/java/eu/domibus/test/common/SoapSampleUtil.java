@@ -55,26 +55,30 @@ public class SoapSampleUtil {
         DocumentBuilder builder = dbFactory.newDocumentBuilder();
         String datasetPath = StringUtils.contains(dataset, "/") ? dataset : "dataset/as4/" + dataset;
         String datasetString = IOUtils.toString(getClass().getClassLoader().getResourceAsStream(datasetPath), StandardCharsets.UTF_8);
-        datasetString = StringUtils.replace(datasetString, "MESSAGE_ID", messageId);
+        if(StringUtils.isNotBlank(datasetString)) {
+            datasetString = StringUtils.replace(datasetString, "MESSAGE_ID", messageId);
+        }
 
         Document document = builder.parse(new ByteArrayInputStream(datasetString.getBytes(StandardCharsets.UTF_8)));
         DOMSource domSource = new DOMSource(document);
         SOAPPart soapPart = message.getSOAPPart();
         soapPart.setContent(domSource);
 
-        for (SoapAttachmentTest soapAttachment : attachments) {
-            AttachmentPart attachment = message.createAttachmentPart();
+        if(attachments != null) {
+            for (SoapAttachmentTest soapAttachment : attachments) {
+                AttachmentPart attachment = message.createAttachmentPart();
 
-            DataHandler dataHandler;
-            if (compression) {
-                dataHandler = new DataHandler(new ByteArrayDataSource(compress(soapAttachment.getAttachment()), "text/xml"));
-            } else {
-                dataHandler = new DataHandler(new ByteArrayDataSource(soapAttachment.getAttachment(), "text/xml"));
+                DataHandler dataHandler;
+                if (compression) {
+                    dataHandler = new DataHandler(new ByteArrayDataSource(compress(soapAttachment.getAttachment()), "text/xml"));
+                } else {
+                    dataHandler = new DataHandler(new ByteArrayDataSource(soapAttachment.getAttachment(), "text/xml"));
+                }
+                attachment.setDataHandler(dataHandler);
+
+                attachment.setContentId("cid:" + soapAttachment.getContentId());
+                message.addAttachmentPart(attachment);
             }
-            attachment.setDataHandler(dataHandler);
-
-            attachment.setContentId("cid:" + soapAttachment.getContentId());
-            message.addAttachmentPart(attachment);
         }
 
         String pModeKey = composePModeKey("blue_gw", "red_gw", "testService1", "tc4Action", "", "pushTestcase1tc4Action");
@@ -114,7 +118,7 @@ public class SoapSampleUtil {
         }
     }
 
-    private String composePModeKey(final String senderParty, final String receiverParty, final String service,
+    public String composePModeKey(final String senderParty, final String receiverParty, final String service,
                                   final String action, final String agreement, final String legName) {
         return StringUtils.joinWith(PModeConstants.PMODEKEY_SEPARATOR, senderParty,
                 receiverParty, service, action, agreement, legName);

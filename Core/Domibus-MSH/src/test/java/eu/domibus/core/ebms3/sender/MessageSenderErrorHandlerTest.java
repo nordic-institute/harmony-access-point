@@ -1,10 +1,9 @@
 package eu.domibus.core.ebms3.sender;
 
 import eu.domibus.api.message.attempt.MessageAttempt;
-import eu.domibus.api.model.Messaging;
+import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.model.MSHRole;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
@@ -46,14 +45,11 @@ public class MessageSenderErrorHandlerTest {
     LegConfiguration legConfiguration;
 
     @Mocked
-    UserMessage userMessage;
-
-    @Mocked
     MessageExchangeConfiguration messageExchangeConfiguration;
 
     @Test
     public void verifyHandler() throws EbMS3Exception {
-
+        UserMessage userMessage = new UserMessage();
         new Expectations(messageSenderErrorHandler) {{
             userMessageDao.findByMessageId(anyString, MSHRole.SENDING);
             result = userMessage;

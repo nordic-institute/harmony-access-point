@@ -5,7 +5,7 @@
                 <eb:MessageInfo>
                     <eb:Timestamp>2023-10-05T13:00:01.000Z</eb:Timestamp>
                     <eb:MessageId>184f4ad8-637f-11ee-bc72-2cf05db4a367@domibus.eu</eb:MessageId>
-                    <eb:RefToMessageId>-Dom00302-</eb:RefToMessageId>
+                    <eb:RefToMessageId>MESSAGE_ID</eb:RefToMessageId>
                 </eb:MessageInfo>
                 <eb:Receipt>
                     <ebbp:NonRepudiationInformation xmlns:ebbp="http://docs.oasis-open.org/ebxml-bp/ebbp-signals-2.0">
