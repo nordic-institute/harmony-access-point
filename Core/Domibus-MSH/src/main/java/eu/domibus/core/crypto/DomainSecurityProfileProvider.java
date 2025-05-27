@@ -75,7 +75,7 @@ public class DomainSecurityProfileProvider {
         LOG.debug("Created security profile alias configurations for domain [{}]", domain);
     }
 
-    public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(String securityProfileCode) {
+    public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(String securityProfileCode) {
         LOG.debug("Getting security profile configuration for domain [{}] and security profile code [{}]", domain, securityProfileCode);
 
         //for the sending side it can be that the security profile is not set on the leg in the PMode(for backward compatibility reasons)
@@ -87,9 +87,9 @@ public class DomainSecurityProfileProvider {
                         .filter(SecurityProfileConfiguration::isLegacyConfiguration)
                         .findFirst()
                         .orElse(null);
-            } else {//security profiles are used but the security profile is not set in the PMode; we default to RSA profile for backward compatibility reasons
+            } else {//security profiles are used but the security profile is not set in the PMode; we default to RSA Issuer Serial profile for backward compatibility reasons
                 LOG.debug("No security profile is set in the PMode: defaulting to RSA profile for domain [{}]", domain);
-                return getSecurityProfileConfiguration(SecurityProfile.RSA);
+                return getSecurityProfileConfiguration(SecurityProfile.RSA_ISSUER_SERIAL);
             }
         }
         return securityProfileAliasConfigurations.stream()

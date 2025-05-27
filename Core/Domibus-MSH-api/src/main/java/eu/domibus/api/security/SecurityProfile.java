@@ -8,7 +8,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
  */
 public class SecurityProfile {
 
-    public static final String RSA = "rsa";
+    public static final String RSA_ISSUER_SERIAL = "rsa_issuerserial";
 
     protected String code;
     protected String name;

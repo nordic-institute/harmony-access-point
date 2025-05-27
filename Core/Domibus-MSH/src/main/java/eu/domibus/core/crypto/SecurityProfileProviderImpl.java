@@ -7,6 +7,7 @@ import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileMetadata;
+import eu.domibus.api.security.SecurityTokenReferenceEnum;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
@@ -114,20 +115,24 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
         result.put("encryptionMGFAlgorithm", securityProfileMetadata.getEncryptionMGFAlgorithm());
         result.put("encryptionKeyAgreementMethod", securityProfileMetadata.getEncryptionKeyAgreementMethod());
         result.put("encryptionKeyDerivationFunction", securityProfileMetadata.getEncryptionKeyDerivationFunction());
+        final SecurityTokenReferenceEnum signatureCertificateReferenceType = securityProfileMetadata.getSignatureCertificateReferenceType();
+        if(signatureCertificateReferenceType != null) {
+            result.put("signatureCertificateReferenceType", signatureCertificateReferenceType.getIdentifierType());
+        }
 
         return result;
     }
 
     @Override
-    public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(String securityProfileCode) throws PModeException {
+    public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(String securityProfileCode) throws PModeException {
         Domain domain = domainContextProvider.getCurrentDomain();
         final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
-        return securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileCode);
+        return securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(securityProfileCode);
     }
 
     @Override
     public SecurityProfile getSecurityProfileWithRSAAsDefault(String securityProfileCode) throws PModeException {
-        SecurityProfileConfiguration securityProfileConfiguration = getSecurityProfileConfigurationWithRSAAsDefault(securityProfileCode);
+        SecurityProfileConfiguration securityProfileConfiguration = getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(securityProfileCode);
         return securityProfileConfiguration == null ? null : securityProfileConfiguration.getSecurityProfile();
     }
 

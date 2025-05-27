@@ -504,7 +504,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
     @Test
     public void authorizePullTestSecurityProfileException() throws Exception {
         new Expectations(defaultAuthorizationServiceSpi) {{
-            securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault("rsa");
+            securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault("rsa");
             result = new SecurityProfileException("some error");
         }};
         Assertions.assertThrows(AuthorizationException.class,

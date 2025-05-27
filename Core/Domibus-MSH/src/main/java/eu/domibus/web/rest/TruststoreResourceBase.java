@@ -9,7 +9,6 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.CertificatePurpose;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.DateUtil;
@@ -157,7 +156,7 @@ public abstract class TruststoreResourceBase extends BaseResource {
 
     protected String addCertificate(MultipartFile certificateFile, String partyName,
                                     String securityProfile, CertificatePurpose certificatePurpose) {
-        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfile);
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(securityProfile);
         String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfileConfiguration, certificatePurpose);
 
         return addCertificate(certificateFile, alias);

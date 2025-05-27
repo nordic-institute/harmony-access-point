@@ -2,14 +2,17 @@ package eu.domibus.core.ebms3;
 
 import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.api.security.SecurityProfileMetadata;
+import eu.domibus.api.security.SecurityTokenReferenceEnum;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.core.util.DomibusDomUtil;
+import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.wss4j.common.WSS4JConstants;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
+
+import javax.xml.transform.TransformerException;
 
 /**
  * Utility class for extracting various elements from the SoapMessage
@@ -30,11 +33,13 @@ public class SoapElementsExtractorUtilImpl {
 
     protected final XMLUtil xmlUtil;
     protected DomibusDomUtil domibusDomUtil;
+    protected SoapUtil soapUtil;
 
 
-    public SoapElementsExtractorUtilImpl(XMLUtil xmlUtil, DomibusDomUtil domibusDomUtil) {
+    public SoapElementsExtractorUtilImpl(XMLUtil xmlUtil, DomibusDomUtil domibusDomUtil, SoapUtil soapUtil) {
         this.xmlUtil = xmlUtil;
         this.domibusDomUtil = domibusDomUtil;
+        this.soapUtil = soapUtil;
     }
 
     /**
@@ -106,25 +111,99 @@ public class SoapElementsExtractorUtilImpl {
                 securityProfileMetadata.signatureSignatureAlgorithm(signatureAlgorithm);
             }
         }
+        final SecurityTokenReferenceEnum signatureCertificateReferenceType = getSignatureCertificateReferenceType(signatureElement);
+        securityProfileMetadata.signaureCertificateReference(signatureCertificateReferenceType);
     }
 
-    public String getSignatureAlgorithm(Node soapSecurityHeader) throws SecurityProfileException {
-        Element signatureElement = domibusDomUtil.getChildElementByName(soapSecurityHeader, SIGNATURE);
-        Element signedInfoElement = domibusDomUtil.getChildElementByName(signatureElement, SIGNED_INFO);
-        Element signatureMethodElement = domibusDomUtil.getChildElementByName(signedInfoElement, SIGNATURE_METHOD);
+    private SecurityTokenReferenceEnum getSignatureCertificateReferenceType(Element signatureElement) {
+        final Element keyInfoElement = domibusDomUtil.getChildElementByName(signatureElement, "KeyInfo");
+        if (keyInfoElement == null) {
+            LOG.debug("No KeyInfo element found inside ds:Signature element");
+            return null;
+        }
+        final Element securityTokenReferenceElement = domibusDomUtil.getChildElementByName(keyInfoElement, "SecurityTokenReference");
+        if (securityTokenReferenceElement == null) {
+            LOG.debug("No SecurityTokenReference element found inside ds:Signature/ds:KeyInfo element");
+            return null;
+        }
+        if (isBinarySecurityTokenReference(securityTokenReferenceElement)) {
+            LOG.debug("SecurityTokenReference is of type BinarySecurityToken");
+            return SecurityTokenReferenceEnum.BINARY_SECURITY_TOKEN;
+        }
+        if (isIssuerSerialTokenReference(securityTokenReferenceElement)) {
+            LOG.debug("SecurityTokenReference is of type IssuerSerial");
+            return SecurityTokenReferenceEnum.ISSUER_SERIAL;
+        }
+        if (isSubjectKeyIdentifierReference(securityTokenReferenceElement)) {
+            LOG.debug("SecurityTokenReference is of type SubjectKeyIdentifier");
+            return SecurityTokenReferenceEnum.SUBJECT_KEY_IDENTIFIER;
+        }
+        if (isPkiPathTokenReference(securityTokenReferenceElement)) {
+            LOG.debug("SecurityTokenReference is of type X509PKIPathv1");
+            return SecurityTokenReferenceEnum.PKI_PATH;
+        }
 
-        String signatureMethodAlgorithm = signatureMethodElement.getAttributes().getNamedItem(ALGORITHM_ATTRIBUTE).getNodeValue();
-        switch (signatureMethodAlgorithm) {
-            case WSS4JConstants.RSA_SHA256:
-            case WSS4JConstants.ECDSA_SHA256:
-                return signatureMethodAlgorithm;
-            default:
-                String errorMessage = "Invalid signature method algorithm " + signatureMethodAlgorithm +
-                        ", it does not correspond to any security profile";
-                LOG.error(errorMessage);
-                throw new SecurityProfileException(errorMessage);
+        try {
+            final String rawXMLMessage = soapUtil.getRawXMLMessage(securityTokenReferenceElement);
+            throw new SecurityProfileException("Could not determine Security Token Reference Type from: " + rawXMLMessage);
+        } catch (TransformerException e) {
+            throw new SecurityProfileException("Could not determine Security Token Reference Type", e);
         }
     }
 
+    //SKIKeyIdentifier(X509SubjectKeyIdentifier)
+    private boolean isSubjectKeyIdentifierReference(Element securityTokenReferenceElement) {
+        final Element keyIdentifierElement = domibusDomUtil.getChildElementByName(securityTokenReferenceElement, "KeyIdentifier");
+        if (keyIdentifierElement == null) {
+            LOG.debug("No KeyIdentifier element found inside ds:Signature/ds:KeyInfo/wsse:SecurityTokenReference element");
+            return false;
+        }
+        final String valueType = keyIdentifierElement.getAttribute("ValueType");
+        if ("http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509SubjectKeyIdentifier".equals(valueType)) {
+            return true;
+        }
+        return false;
+    }
 
+    //DirectReference(BinarySecurityToken)
+    private boolean isBinarySecurityTokenReference(Element securityTokenReferenceElement) {
+        final Element referenceElement = domibusDomUtil.getChildElementByName(securityTokenReferenceElement, "Reference");
+        if (referenceElement == null) {
+            LOG.debug("No Reference element found inside ds:Signature/ds:KeyInfo/wsse:SecurityTokenReference element");
+            return false;
+        }
+        final String valueType = referenceElement.getAttribute("ValueType");
+        if ("http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509v3".equals(valueType)) {
+            return true;
+        }
+        return false;
+    }
+
+    //IssuerSerial(X509Data/X509IssuerSerial)
+    private boolean isIssuerSerialTokenReference(Element securityTokenReferenceElement) {
+        final Element x509DataElement = domibusDomUtil.getChildElementByName(securityTokenReferenceElement, "X509Data");
+        if (x509DataElement == null) {
+            LOG.debug("No X509Data element found inside ds:Signature/ds:KeyInfo/wsse:SecurityTokenReference element");
+            return false;
+        }
+        final Element x509IssuerSerialElement = domibusDomUtil.getChildElementByName(x509DataElement, "X509IssuerSerial");
+        if (x509IssuerSerialElement != null) {
+            return true;
+        }
+        return false;
+    }
+
+    //X509PKIPathv1
+    private boolean isPkiPathTokenReference(Element securityTokenReferenceElement) {
+        final Element referenceElement = domibusDomUtil.getChildElementByName(securityTokenReferenceElement, "Reference");
+        if (referenceElement == null) {
+            LOG.debug("No Reference element found inside ds:Signature/ds:KeyInfo/wsse:SecurityTokenReference element");
+            return false;
+        }
+        final String valueType = referenceElement.getAttribute("ValueType");
+        if ("http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509PKIPathv1".equals(valueType)) {
+            return true;
+        }
+        return false;
+    }
 }
