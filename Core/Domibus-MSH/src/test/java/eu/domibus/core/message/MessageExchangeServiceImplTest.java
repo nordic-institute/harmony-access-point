@@ -104,7 +104,7 @@ public class MessageExchangeServiceImplTest {
 
     private Party responderParty;
 
-    private final static SecurityProfile securityProfile = new SecurityProfile("rsa", "rsa", 1);
+    private final static SecurityProfile securityProfile = new SecurityProfile(SecurityProfile.RSA_ISSUER_SERIAL, SecurityProfile.RSA_ISSUER_SERIAL, 1);
 
     @BeforeEach
     public void init() throws EbMS3Exception {

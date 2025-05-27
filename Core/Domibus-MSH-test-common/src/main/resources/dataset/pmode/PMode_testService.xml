@@ -60,7 +60,7 @@
         </properties>
         <payloadProfiles><payloadProfile name="messageProfile" maxSize="2147483647"/></payloadProfiles>
         <securities>
-            <security name="eDeliveryAS4Policy_BST_PKIP" policy="rsa"/>
+            <security name="eDeliveryAS4Policy_BST_PKIP" profile="rsa"/>
         </securities>
         <errorHandlings>
             <errorHandling name="demoErrorHandling" errorAsResponse="true" businessErrorNotifyProducer="true" businessErrorNotifyConsumer="true" deliveryFailureNotifyProducer="true"/>

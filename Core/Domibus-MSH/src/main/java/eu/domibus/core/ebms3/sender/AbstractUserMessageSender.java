@@ -152,8 +152,9 @@ public abstract class AbstractUserMessageSender implements MessageSender {
 
             SecurityProfileConfiguration securityProfileConfiguration;
             try {
-                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(legConfiguration.getSecurity().getSecurityProfile());
-                Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+                final String securityProfileConfiguredInPmodeLeg = legConfiguration.getSecurity().getSecurityProfile();
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(securityProfileConfiguredInPmodeLeg);
+                Validate.notNull(securityProfileConfiguration, "Security Profile configuration was not found for security profile defined in the PMode legConfiguration: " + securityProfileConfiguredInPmodeLeg);
             } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
