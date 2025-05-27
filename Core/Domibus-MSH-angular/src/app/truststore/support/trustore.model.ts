@@ -8,8 +8,6 @@ export class TrustStoreEntry {
   issuer: string;
   validFrom: string;
   validUntil: string;
-  isExpired: boolean;
-  isAboutToExpire: boolean;
-  certificateExpiryAlertDays: number;
+  errors: string[];
 }
 

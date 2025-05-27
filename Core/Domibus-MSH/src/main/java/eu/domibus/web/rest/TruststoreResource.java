@@ -70,7 +70,7 @@ public class TruststoreResource extends TruststoreResourceBase {
         this.certificateService = certificateService;
     }
 
-    @PostMapping(value = "/save")
+    @PostMapping(value = "/save") // TODO IB here is the start of upload
     public String uploadTruststoreFile(@RequestPart("file") MultipartFile truststoreFile,
                                        @SkipWhiteListed @RequestParam("password") String password,
                                        @RequestParam("allowChangingDiskStoreProps") Boolean allowChangingDiskStoreProps) throws RequestValidationException {
@@ -95,7 +95,6 @@ public class TruststoreResource extends TruststoreResourceBase {
         Domain currentDomain = domainProvider.getCurrentDomain();
         multiDomainCertificateProvider.resetTrustStore(currentDomain);
     }
-    // TODO IB should we show SKI and serial number in the list? Maybe as optional columns
     @GetMapping(value = {"/list"}) // TODO IB show errors in the list on the screen
     public TrustStoreListRO trustStoreEntries() { // TODO IB add errors here
         LOG.debug("Listing entries of the truststore for the current domain");

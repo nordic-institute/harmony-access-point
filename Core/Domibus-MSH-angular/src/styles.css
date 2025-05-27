@@ -637,3 +637,7 @@ ngx-mat-timepicker .mat-mdc-form-field {
 .cdk-overlay-pane {
   overflow-y: auto !important;
 }
+
+.multiline-tooltip {
+  white-space: pre-line;
+}

@@ -155,7 +155,7 @@ public class CertificateServiceImpl implements CertificateService {
         return true;
     }
 
-    @Override
+    @Override // TODO IB we could use this one but we could also cache these
     public boolean isCertificateChainValid(KeyStore keyStore, String alias) throws DomibusCertificateException {
         X509Certificate[] certificateChain = null;
         try {
@@ -372,7 +372,7 @@ public class CertificateServiceImpl implements CertificateService {
         return createTrustStoreEntry(alias, cert);
     }
 
-    public boolean replaceStore(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo, boolean checkEqual) {
+    public boolean replaceStore(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo, boolean checkEqual) { // TODO IB 8
         if (storeInfo.isReadOnly()) {
             LOG.warn("Will skip replacing the KeyStore because it is read-only");
             return false;
@@ -1057,9 +1057,9 @@ public class CertificateServiceImpl implements CertificateService {
         Instant now = Instant.now();
         Instant warningThreshold = now.plus(entry.getCertificateExpiryAlertDays(), ChronoUnit.DAYS);
         if (validUntil.isBefore(now)) {
-            errors.add(String.format("Certificate expired on %s", entry.getValidUntil()));
+            errors.add("Certificate is expired.");
         } else if (validUntil.isBefore(warningThreshold)) {
-            errors.add(String.format("Certificate will expire on %s", entry.getValidUntil()));
+            errors.add("Certificate will expire soon.");
         }
     }
 

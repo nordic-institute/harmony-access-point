@@ -50,7 +50,7 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   private isDownloadable = true;
 
   @ViewChild('rowWithDateFormatTpl') rowWithDateFormatTpl: TemplateRef<any>;
-
+  @ViewChild('errorIconTemplate') errorIconTemplate: TemplateRef<any>;
   constructor(private applicationService: ApplicationContextService, protected http: HttpClient, protected trustStoreService: TrustStoreService,
               public alertService: AlertService, private changeDetector: ChangeDetectorRef,
               private fileUploadValidatorService: FileUploadValidatorService, protected truststoreService: TrustStoreService,
@@ -98,12 +98,21 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
         prop: 'validUntil',
         width: 200,
         minWidth: 190,
+      },
+      {
+        name: 'Status',
+        prop: 'errors',
+        width: 70,
+        minWidth: 70,
+        cellTemplate: this.errorIconTemplate,
+        sortable: false
       }
 
     ];
 
     this.columnPicker.selectedColumns = this.columnPicker.allColumns.filter(col => {
-      return ['Name', 'Subject', 'Issuer', 'Valid from', 'Valid until'].indexOf(col.name) !== -1
+      return ['Name', 'Subject', 'Issuer', 'Valid from', 'Valid until', 'Status'
+      ].indexOf(col.name) !== -1
     });
   }
 
@@ -122,16 +131,8 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
     this.storeExists = true;
     this.isReadOnly = trustStoreList['readOnly'];
     this.isDownloadable = trustStoreList['downloadable'];
-
-    for (const el of trustStoreEntries) {
-      const dateDiffToExpiry = (new Date(el.validUntil).getTime() - new Date().getTime());
-      const certificateExpiryAlertDaysInMillis = (el.certificateExpiryAlertDays * 24 * 60 * 60 * 1000);
-      if ((dateDiffToExpiry > 0) && (dateDiffToExpiry < certificateExpiryAlertDaysInMillis)) {
-        el.isAboutToExpire = true;
-      } else if (dateDiffToExpiry <= 0) {
-        el.isExpired = true;
-      }
-    }
+    // TODO IB remove this
+    console.log("trustStoreEntries:", trustStoreEntries);
 
     super.rows = trustStoreEntries;
     super.count = trustStoreEntries ? trustStoreEntries.length : 0;
@@ -168,17 +169,6 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
 
   get csvUrl(): string {
     return this.CSV_URL;
-  }
-
-  getRowClass(row) {
-    if (row.isAboutToExpire) {
-      return {
-        'warnNearExpiry': true
-      }
-    }
-    return {
-      'highlighted-row': row.isExpired
-    };
   }
 
   canDownload(): boolean {

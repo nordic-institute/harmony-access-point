@@ -55,7 +55,7 @@ public class CertificateServiceImplValidationTest {
         // Assert
         Assertions.assertNotNull(entry.getErrors());
         assertEquals(1, entry.getErrors().size());
-        assertTrue(entry.getErrors().get(0).contains("Certificate expired on"));
+        assertEquals("Certificate is expired.", entry.getErrors().get(0));
     }
 
     @Test
@@ -72,7 +72,7 @@ public class CertificateServiceImplValidationTest {
         // Assert
         Assertions.assertNotNull(entry.getErrors());
         assertEquals(1, entry.getErrors().size());
-        assertTrue(entry.getErrors().get(0).contains("Certificate will expire on"));
+        assertTrue(entry.getErrors().get(0).contains("Certificate will expire soon"));
     }
 
     @Test
@@ -107,7 +107,7 @@ public class CertificateServiceImplValidationTest {
         Assertions.assertNotNull(entry.getErrors());
         assertEquals(2, entry.getErrors().size());
         assertEquals("Existing error", entry.getErrors().get(0));
-        assertTrue(entry.getErrors().get(1).contains("Certificate expired on"));
+        assertEquals("Certificate is expired.", entry.getErrors().get(1));
     }
 
 

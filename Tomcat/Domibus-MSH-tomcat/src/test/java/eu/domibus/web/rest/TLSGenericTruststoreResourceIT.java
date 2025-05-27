@@ -156,7 +156,7 @@ public class TLSGenericTruststoreResourceIT extends BaseResourceIT {
         }
     }
 
-    @Test // TODO IB make ITs work locally
+    @Test
     public void setAnew() throws IOException { // TODO IB maybe I can write a test like this
 
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore_original.jks")) {
