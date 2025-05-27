@@ -278,7 +278,7 @@
                                                 <xs:attribute name="name"
                                                               type="max255-non-empty-string"
                                                               use="required"/>
-                                                <xs:attribute name="policy"/><!-- deprecated1 this is kept so that old PModes can be imported -->
+                                                <xs:attribute name="policy"/><!-- deprecated; this is kept so that old PModes can be imported -->
                                                 <xs:attribute name="signatureMethod"/><!-- deprecated; this is kept so that old PModes can be imported -->
                                                 <xs:attribute name="profile"/>
                                             </xs:complexType>
