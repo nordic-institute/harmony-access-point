@@ -4,7 +4,6 @@ import com.google.common.base.Predicate;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.MessageStatus;
@@ -104,7 +103,7 @@ public class MessageExchangeServiceImplTest {
 
     private Party responderParty;
 
-    private final static SecurityProfile securityProfile = new SecurityProfile(SecurityProfile.RSA_ISSUER_SERIAL, SecurityProfile.RSA_ISSUER_SERIAL, 1);
+    private final static SecurityProfile securityProfile = new SecurityProfile(SecurityProfile.RSA, SecurityProfile.RSA, 1);
 
     @BeforeEach
     public void init() throws EbMS3Exception {

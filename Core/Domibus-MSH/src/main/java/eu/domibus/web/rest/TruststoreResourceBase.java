@@ -156,7 +156,7 @@ public abstract class TruststoreResourceBase extends BaseResource {
 
     protected String addCertificate(MultipartFile certificateFile, String partyName,
                                     String securityProfile, CertificatePurpose certificatePurpose) {
-        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(securityProfile);
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfile);
         String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfileConfiguration, certificatePurpose);
 
         return addCertificate(certificateFile, alias);

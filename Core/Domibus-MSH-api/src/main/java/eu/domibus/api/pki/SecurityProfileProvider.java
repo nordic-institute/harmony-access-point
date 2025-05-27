@@ -17,7 +17,7 @@ public interface SecurityProfileProvider {
 
     SecurityProfile determineSecurityProfile(SecurityProfileMetadata securityProfileMetadata);
 
-    SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(String securityProfileCode);
+    SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(String securityProfileCode);
 
     SecurityProfile getSecurityProfileWithRSAAsDefault(String securityProfileCode);
 

@@ -124,15 +124,15 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     }
 
     @Override
-    public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(String securityProfileCode) throws PModeException {
+    public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(String securityProfileCode) throws PModeException {
         Domain domain = domainContextProvider.getCurrentDomain();
         final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
-        return securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(securityProfileCode);
+        return securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileCode);
     }
 
     @Override
     public SecurityProfile getSecurityProfileWithRSAAsDefault(String securityProfileCode) throws PModeException {
-        SecurityProfileConfiguration securityProfileConfiguration = getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(securityProfileCode);
+        SecurityProfileConfiguration securityProfileConfiguration = getSecurityProfileConfigurationWithRSAAsDefault(securityProfileCode);
         return securityProfileConfiguration == null ? null : securityProfileConfiguration.getSecurityProfile();
     }
 

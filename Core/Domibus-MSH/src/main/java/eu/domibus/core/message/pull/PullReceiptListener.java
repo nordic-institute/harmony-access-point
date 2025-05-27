@@ -108,7 +108,7 @@ public class PullReceiptListener implements MessageListener {
 
             SecurityProfileConfiguration securityProfileConfiguration;
             try {
-                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(legConfiguration.getSecurity().getSecurityProfile());
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(legConfiguration.getSecurity().getSecurityProfile());
                 Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
             } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()

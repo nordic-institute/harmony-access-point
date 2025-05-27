@@ -250,7 +250,7 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
         try {
             SecurityProfileConfiguration securityProfileConfiguration;
             try {
-                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(leg.getSecurity().getSecurityProfile());
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(leg.getSecurity().getSecurityProfile());
                 Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
             } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()

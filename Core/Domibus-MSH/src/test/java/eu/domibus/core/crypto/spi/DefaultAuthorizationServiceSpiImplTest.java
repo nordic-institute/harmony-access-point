@@ -467,7 +467,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
     final PullContext pullContext = new PullContext(new Party(), new Party(), testQualifiedMpc);
     final PullRequestDTO pullRequestDTO = new PullRequestDTO(testQualifiedMpc);
     final PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(testMpcName);
-    final SecurityProfileDTO securityProfileDTO = new SecurityProfileDTO(SecurityProfile.RSA_ISSUER_SERIAL, SecurityProfile.RSA_ISSUER_SERIAL, 1);
+    final SecurityProfileDTO securityProfileDTO = new SecurityProfileDTO(SecurityProfile.RSA, SecurityProfile.RSA, 1);
 
     @Test
     public void authorizePullTest() throws Exception {
@@ -476,7 +476,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
         LegConfiguration legConfiguration = new LegConfiguration();
         legConfiguration.setName("myLegConfiguration");
         Security security = new Security();
-        security.setSecurityProfile(SecurityProfile.RSA_ISSUER_SERIAL);
+        security.setSecurityProfile(SecurityProfile.RSA);
         legConfiguration.setSecurity(security);
         Set<LegConfiguration> legConfigurations = Collections.singleton(legConfiguration);
 
@@ -490,7 +490,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
             messageExchangeService.extractPullContextByMpc(testQualifiedMpc, (SecurityProfile) any);
             result = pullContext;
             legConfigurations.iterator().next().getSecurity().getSecurityProfile();
-            result = SecurityProfile.RSA_ISSUER_SERIAL;
+            result = SecurityProfile.RSA;
         }};
 
         defaultAuthorizationServiceSpi.authorize(null, signingCertificate, pullRequestDTO, securityProfileDTO, pullRequestPmodeData);
@@ -504,7 +504,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
     @Test
     public void authorizePullTestSecurityProfileException() throws Exception {
         new Expectations(defaultAuthorizationServiceSpi) {{
-            securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(SecurityProfile.RSA_ISSUER_SERIAL);
+            securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(SecurityProfile.RSA);
             result = new SecurityProfileException("some error");
         }};
         Assertions.assertThrows(AuthorizationException.class,

@@ -75,7 +75,7 @@ public class DomainSecurityProfileProvider {
         LOG.debug("Created security profile alias configurations for domain [{}]", domain);
     }
 
-    public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(String securityProfileCode) {
+    public SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(String securityProfileCode) {
         LOG.debug("Getting security profile configuration for domain [{}] and security profile code [{}]", domain, securityProfileCode);
 
         //for the sending side it can be that the security profile is not set on the leg in the PMode(for backward compatibility reasons)
@@ -87,9 +87,9 @@ public class DomainSecurityProfileProvider {
                         .filter(SecurityProfileConfiguration::isLegacyConfiguration)
                         .findFirst()
                         .orElse(null);
-            } else {//security profiles are used but the security profile is not set in the PMode; we default to RSA Issuer Serial profile for backward compatibility reasons
+            } else {//security profiles are used but the security profile is not set in the PMode; we default to RSA profile for backward compatibility reasons
                 LOG.debug("No security profile is set in the PMode: defaulting to RSA profile for domain [{}]", domain);
-                return getSecurityProfileConfiguration(SecurityProfile.RSA_ISSUER_SERIAL);
+                return getSecurityProfileConfiguration(SecurityProfile.RSA);
             }
         }
         return securityProfileAliasConfigurations.stream()
@@ -259,9 +259,9 @@ public class DomainSecurityProfileProvider {
         result.domain(domain);
 
         //for the default profile we get the default values from the default RSA profile configuration
-        final String securityProfilePropertyName = getSecurityProfilePropertyName(SecurityProfile.RSA_ISSUER_SERIAL);
+        final String securityProfilePropertyName = getSecurityProfilePropertyName(SecurityProfile.RSA);
         final String securityProfileDescription = domibusPropertyProvider.getProperty(domain, securityProfilePropertyName);
-        final SecurityProfile securityProfile = new SecurityProfile(SecurityProfile.RSA_ISSUER_SERIAL, securityProfileDescription, 1);
+        final SecurityProfile securityProfile = new SecurityProfile(SecurityProfile.RSA, securityProfileDescription, 1);
         result.securityProfile(securityProfile);
 
         final Boolean signatureEnabled = domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_SECURITY_SIGNATURE_ENABLED);

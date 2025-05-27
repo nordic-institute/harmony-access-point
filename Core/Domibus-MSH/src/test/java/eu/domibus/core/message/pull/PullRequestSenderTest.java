@@ -124,7 +124,7 @@ class PullRequestSenderTest {
         String mpcQualifiedName = "mpcQualifiedName";
         String pullRequestId = "pullRequestId";
         final Security security = new Security();
-        security.setSecurityProfile(SecurityProfile.RSA_ISSUER_SERIAL);
+        security.setSecurityProfile(SecurityProfile.RSA);
 
         new Expectations() {{
             map.getStringProperty(MessageConstants.DOMAIN);

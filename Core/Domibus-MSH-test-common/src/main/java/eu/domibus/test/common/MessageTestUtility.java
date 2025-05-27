@@ -23,8 +23,8 @@ public class MessageTestUtility {
     private static final String RED = "red_gw";
     private static final String BLUE = "blue_gw";
 
-    public static final SecurityProfile SECURITY_PROFILE_RSA = new SecurityProfile(SecurityProfile.RSA_ISSUER_SERIAL, SecurityProfile.RSA_ISSUER_SERIAL, 1);
-    public static final SecurityProfileDTO SECURITY_PROFILE_DTO_RSA = new SecurityProfileDTO(SecurityProfile.RSA_ISSUER_SERIAL, SecurityProfile.RSA_ISSUER_SERIAL, 1);
+    public static final SecurityProfile SECURITY_PROFILE_RSA = new SecurityProfile(SecurityProfile.RSA, SecurityProfile.RSA, 1);
+    public static final SecurityProfileDTO SECURITY_PROFILE_DTO_RSA = new SecurityProfileDTO(SecurityProfile.RSA, SecurityProfile.RSA, 1);
 
     public UserMessage createSampleUserMessage() {
         UserMessage userMessage = new UserMessage();

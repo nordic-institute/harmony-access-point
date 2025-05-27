@@ -91,7 +91,7 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
                           SecurityProfileDTO securityProfileDTO,
                           UserMessagePmodeData userMessagePmodeData) throws AuthorizationException {
 
-        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(securityProfileDTO.getCode());
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileDTO.getCode());
         String alias = securityProfileService.getCertificateAliasForPurpose(userMessagePmodeData.getPartyName(), securityProfileConfiguration, CertificatePurpose.SIGN);
         doAuthorize(signingCertificate, alias);
     }
@@ -110,7 +110,7 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
 
         final SecurityProfileConfiguration securityProfileConfiguration;
         try {
-            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAIssuerSerialAsDefault(securityProfileDTO.getCode());
+            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileDTO.getCode());
             Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
         } catch (final SecurityProfileException | PModeException | NullPointerException e) {
             LOG.error("Could not authorize pull request with invalid security profile [{}]", securityProfileDTO, e);
