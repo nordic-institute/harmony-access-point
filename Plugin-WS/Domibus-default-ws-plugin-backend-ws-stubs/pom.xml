@@ -28,15 +28,20 @@
             <artifactId>jsr181-api</artifactId>
             <scope>provided</scope>
         </dependency>
+<!--        <dependency>-->
+<!--            <groupId>jakarta.xml.ws</groupId>-->
+<!--            <artifactId>jakarta.xml.ws-api</artifactId>-->
+<!--            <version>4.0.2</version>-->
+<!--        </dependency>-->
     </dependencies>
 
     <build>
         <plugins>
 
             <plugin>
-                <groupId>org.jvnet.jax-ws-commons</groupId>
+                <groupId>com.sun.xml.ws</groupId>
                 <artifactId>jaxws-maven-plugin</artifactId>
-                <version>2.2</version>
+                <version>4.0.2</version>
                 <executions>
                     <execution>
                         <id>generate-stubs-push-backend</id>
