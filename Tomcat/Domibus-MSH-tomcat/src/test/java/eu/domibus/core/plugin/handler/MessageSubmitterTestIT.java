@@ -179,7 +179,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     @Test
     void messageSendSuccessWithStaticDiscoveryAndSecurityProfilesActiveAndCorrectProfileSetInThePmode() throws Exception {
         Map<String, String> toReplace = new HashMap<>();
-        toReplace.put("profile=\"rsa\"", "profile=\"rsa_issuerserial\"");
+        toReplace.put("profile=\"rsa\"", "profile=\"rsa_bst\"");
         uploadPMode(null, "dataset/pmode/PModeTemplate.xml", toReplace);
 
         sendMessageAndAssertSendSuccess();
@@ -192,7 +192,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
         try {
             //we enable 2 security profiles before activating the security profiles; this is needed so that the security profiles are correctly initialized
-            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_issuerserial.enabled", "true");
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "true");
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst.enabled", "true");
 
             domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SECURITY_PROFILES_ACTIVE, "true");
@@ -207,7 +207,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         } finally {
             domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SECURITY_PROFILES_ACTIVE, "false");
             //we disable the 2 security profiles we enabled above
-            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_issuerserial.enabled", "false");
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "false");
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst.enabled", "false");
             itTestsService.resetBackJmsManager(savedJmsManagerField);
         }
@@ -216,7 +216,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     @Test
     void messageSendSuccessWithStaticDiscoveryAndSecurityProfilesActiveAndWrongSecurityProfileSetInThePmode() throws Exception {
         Map<String, String> toReplace = new HashMap<>();
-        toReplace.put("profile=\"rsaNotConfigured\"", "");
+        toReplace.put("profile=\"rsa\"", "profile=\"rsaProfile_not_configured\"");
         uploadPMode(null, "dataset/pmode/PModeTemplate.xml", toReplace);
 
         //we save the JMS manager to restore it later
@@ -225,7 +225,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
         try {
             //we enable 2 security profiles before activating the security profiles; this is needed so that the security profiles are correctly initialized
-            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_issuerserial.enabled", "true");
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "true");
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst.enabled", "true");
 
             domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SECURITY_PROFILES_ACTIVE, "true");
@@ -240,7 +240,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         } finally {
             domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SECURITY_PROFILES_ACTIVE, "false");
             //we disable the 2 security profiles we enabled above
-            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_issuerserial.enabled", "false");
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "false");
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst.enabled", "false");
             itTestsService.resetBackJmsManager(savedJmsManagerField);
         }
