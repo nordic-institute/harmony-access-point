@@ -38,6 +38,9 @@ export class KeystoreComponent extends BaseTruststoreComponent implements OnInit
     this.checkModifiedOnDisk();
   }
 
+  // TODO IB should I disable Status for keystore? it's computed for it too
+  // TODO IB is status a good column name?
+  // TODO IB should I add a green icon if there are no errors?
   protected getUploadDialogParams() {
     return {title: 'Upload keystore', description: 'Please make sure to use a keystore with the same passwords for keystore and all private keys present inside'};
   }

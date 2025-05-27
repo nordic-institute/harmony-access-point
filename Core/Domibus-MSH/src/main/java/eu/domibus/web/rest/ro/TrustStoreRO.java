@@ -18,6 +18,7 @@ public class TrustStoreRO {
     private Date validFrom;
     private Date validUntil;
     private String fingerprints;
+    // TODO IB do we still need this?
     private int certificateExpiryAlertDays;
     private String serialNumber;
     private String subjectKeyIdentifier;
