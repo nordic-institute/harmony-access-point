@@ -21,8 +21,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MutablePropertySources;
 import org.xml.sax.SAXException;
@@ -71,19 +69,6 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
 
     String messageId, filename;
 
-    @Configuration
-    static class ContextConfiguration {
-        @Bean
-        public TestWSPluginMock testWSPluginMock(TestWSPluginPropertyManager testWSPluginPropertyManager) {
-            return new TestWSPluginMock(testWSPluginPropertyManager);
-        }
-
-        @Bean
-        public TestFSPluginMock testWSFsPluginMockPluginMock(TestFSPluginPropertyManager testPluginPropertyManager) {
-            return new TestFSPluginMock(testPluginPropertyManager);
-        }
-    }
-
     @Override
     protected List<BackendConnector<?, ?>> getBackendConnectors() {
         return Arrays.asList(testWSPluginMock, testFSPluginMock);
@@ -103,7 +88,9 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
                 .thenReturn(testFSPluginMock);
 
         Mockito.when(backendConnectorProvider.getEnableAwares())
-                .thenReturn(Arrays.asList(testWSPluginMock, testFSPluginMock));
+                .thenReturn(Arrays.asList(testWSPluginMock, testFSPluginMock))
+                //then Answer force this mock to return the list only once.
+                .thenAnswer(invocation -> Collections.emptyList());;
 
         routingService.invalidateBackendFiltersCache();
         domibusLocalCacheService.clearCache(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE);

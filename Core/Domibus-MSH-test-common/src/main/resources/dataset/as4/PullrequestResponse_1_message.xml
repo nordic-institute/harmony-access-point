@@ -80,10 +80,10 @@
             </ds:Signature>
         </wsse:Security>
         <eb:Messaging xmlns:eb="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/" xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd" env:mustUnderstand="true" wsu:Id="_18addf19224a903df539398046ed3ac0d403a20deb88fb5791ea3e7ad2ae19bf9">
-            <eb:UserMessage mpc="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/mpcPull">
+            <eb:UserMessage mpc="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull">
                 <eb:MessageInfo>
                     <eb:Timestamp>2025-02-03T08:31:20.000Z</eb:Timestamp>
-                    <eb:MessageId>3e1633e9-e209-11ef-8be9-2cf05db4a367@domibus.eu</eb:MessageId>
+                    <eb:MessageId>MESSAGE_ID</eb:MessageId>
                 </eb:MessageInfo>
                 <eb:PartyInfo>
                     <eb:From>
@@ -96,8 +96,8 @@
                     </eb:To>
                 </eb:PartyInfo>
                 <eb:CollaborationInfo>
-                    <eb:Service type="tc13">bdx:noprocess</eb:Service>
-                    <eb:Action>TC13Leg1</eb:Action>
+                    <eb:Service type="tc1">bdx:noprocess</eb:Service>
+                    <eb:Action>TC1Leg1</eb:Action>
                     <eb:ConversationId>3e19683a-e209-11ef-8be9-2cf05db4a367@domibus.eu</eb:ConversationId>
                 </eb:CollaborationInfo>
                 <eb:MessageProperties>
@@ -108,7 +108,6 @@
                     <eb:PartInfo href="cid:message">
                         <eb:PartProperties>
                             <eb:Property name="MimeType">text/xml</eb:Property>
-                            <eb:Property name="CompressionType">application/gzip</eb:Property>
                         </eb:PartProperties>
                     </eb:PartInfo>
                 </eb:PayloadInfo>
