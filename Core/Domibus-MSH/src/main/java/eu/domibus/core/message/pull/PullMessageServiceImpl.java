@@ -1,11 +1,9 @@
 package eu.domibus.core.message.pull;
 
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
-import eu.domibus.api.reliability.ReliabilityException;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -109,7 +107,7 @@ public class PullMessageServiceImpl implements PullMessageService {
      * {@inheritDoc}
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void updatePullMessageAfterRequest(final UserMessage userMessage,
                                               final String messageId,
                                               final LegConfiguration legConfiguration,
@@ -249,7 +247,7 @@ public class PullMessageServiceImpl implements PullMessageService {
 
         return new MessagingLock(
                 messageId,
-                partyIdentifier,
+                partyIdentifier, // NOTE: the initiator will be converted to lower case when persisted
                 mpc,
                 messageLog.getReceived(),
                 staledDate,

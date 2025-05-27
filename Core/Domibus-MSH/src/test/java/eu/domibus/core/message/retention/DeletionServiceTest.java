@@ -1,7 +1,7 @@
 package eu.domibus.core.message.retention;
 
 import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.PartInfoFileNameSpiDto;
+import eu.domibus.api.model.PartInfoDto;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.payload.PartInfoService;
@@ -88,8 +88,8 @@ class DeletionServiceTest {
                                    @Injectable Session session,
                                    @Injectable UserMessageLog userMessageLog) {
         List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
-        List<PartInfoFileNameSpiDto> filenames = new ArrayList<>();
-        filenames.add(new PartInfoFileNameSpiDto("file1", null));
+        List<PartInfoDto> filenames = new ArrayList<>();
+        filenames.add(new PartInfoDto(1L, "file1", null));
         new Expectations() {{
             uml1.getEntityId();
             result = 1L;
