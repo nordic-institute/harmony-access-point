@@ -25,6 +25,7 @@ import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
 import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
 import eu.domibus.core.party.DynamicPartyDao;
+import eu.domibus.core.pmode.PModeMatchingException;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -202,10 +203,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, exchangeConfig);
             }
             return exchangeConfig;
-        } catch (final PModeException pme) {
+        } catch (final PModeMatchingException pme) {
             // so we still throw an EBMS3Exception to the outside world
             throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.valueOf(pme.getEbMS3ErrorCode()))
+                    .ebMS3ErrorCode(pme.getEbMS3ErrorCode())
                     .message(pme.getMessage())
                     .build();
         } catch (final EbMS3Exception e) {

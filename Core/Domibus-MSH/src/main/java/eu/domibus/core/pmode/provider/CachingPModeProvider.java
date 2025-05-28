@@ -23,6 +23,7 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.pull.PullProcessValidator;
 import eu.domibus.core.pmode.CallableMethod;
+import eu.domibus.core.pmode.PModeMatchingException;
 import eu.domibus.core.pmode.ProcessPartyExtractorProvider;
 import eu.domibus.core.pmode.ProcessTypePartyExtractor;
 import eu.domibus.logging.DomibusLogger;
@@ -559,13 +560,13 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findActionName(final String action) throws PModeException {
+    public String findActionName(final String action) throws PModeMatchingException {
         for (final Action action1 : this.doGetConfiguration().getBusinessProcesses().getActions()) {
             if (equalsIgnoreCase(action1.getValue(), action)) {
                 return action1.getName();
             }
         }
-        throw new PModeException(DomibusCoreErrorCode.DOM_003.name(), "No matching action found [" + action + "]");
+        throw new PModeMatchingException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching action found [" + action + "]");
 //        throw EbMS3ExceptionBuilder.getInstance()
 //                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
 //                .message("No matching action found [" + action + "]")
@@ -603,7 +604,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
             if (serviceMatching(service, serviceType, pmodeService))
                 return pmodeService.getName();
         }
-        throw new PModeException(ErrorCode.EbMS3ErrorCode.EBMS_0001.name(), "No matching service found for type [" + serviceType + "] and value [" + service + "]");
+        throw new PModeMatchingException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching service found for type [" + serviceType + "] and value [" + service + "]");
 //        throw EbMS3ExceptionBuilder.getInstance()
 //                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
 //                .message("No matching service found for type [" + serviceType + "] and value [" + service + "]")

@@ -12,6 +12,7 @@ import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.pmode.PModeMatchingException;
 import eu.domibus.core.pmode.provider.LegConfigurationPerMpc;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
@@ -90,7 +91,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findActionName(String action) throws PModeException {
+    public String findActionName(String action) throws PModeMatchingException {
         return getCurrentPModeProvider().findActionName(action);
     }
 
@@ -100,7 +101,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findServiceName(String service, String serviceType) throws PModeException {
+    public String findServiceName(String service, String serviceType) throws PModeMatchingException {
         return getCurrentPModeProvider().findServiceName(service, serviceType);
     }
 

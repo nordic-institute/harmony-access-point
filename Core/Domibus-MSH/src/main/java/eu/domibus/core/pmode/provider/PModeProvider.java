@@ -27,6 +27,7 @@ import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
+import eu.domibus.core.pmode.PModeMatchingException;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import eu.domibus.logging.DomibusLogger;
@@ -528,11 +529,11 @@ public abstract class PModeProvider {
                                        String service, String action, Role senderRole, Role receiverRole, ProcessingType processingType,
                                        String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
 
-    public abstract String findActionName(String actionValue) throws PModeException;
+    public abstract String findActionName(String actionValue) throws PModeMatchingException;
 
     public abstract Mpc findMpc(final String mpcValue) throws EbMS3Exception;
 
-    public abstract String findServiceName(String service, String serviceType) throws PModeException;
+    public abstract String findServiceName(String service, String serviceType) throws PModeMatchingException;
 
     public abstract String findPartyName(PartyId partyId) throws EbMS3Exception;
 
@@ -540,9 +541,9 @@ public abstract class PModeProvider {
 
     public abstract String findAgreementName(final String agreementValue, String agreementType) throws EbMS3Exception;
 
-    private String findServiceName(final ServiceEntity service) throws EbMS3Exception {
+    private String findServiceName(final ServiceEntity service) throws PModeMatchingException {
         if (service == null) {
-            throw new PModeException(ErrorCode.EbMS3ErrorCode.EBMS_0001.name(), "Service is not found in the message");
+            throw new PModeMatchingException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "Service is not found in the message");
 
 //            throw EbMS3ExceptionBuilder.getInstance()
 //                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)

@@ -796,7 +796,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findActionName("action");
-        } catch (PModeException ex) {
+        } catch (PModeMatchingException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
@@ -824,7 +824,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findServiceName(serviceEntity.getValue(), serviceEntity.getType());
-        } catch (PModeException ex) {
+        } catch (PModeMatchingException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }

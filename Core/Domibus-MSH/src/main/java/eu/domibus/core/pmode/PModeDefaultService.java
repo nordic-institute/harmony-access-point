@@ -99,7 +99,7 @@ public class PModeDefaultService implements PModeService {
     public String findServiceName(String service, String serviceType) {
         try {
             return pModeProvider.findServiceName(service, serviceType);
-        } catch (PModeException e) {
+        } catch (PModeMatchingException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find service:[" + service + "] with type:[" + serviceType + "]", e);
         }
     }
