@@ -154,7 +154,7 @@ public class CertificateServiceImpl implements CertificateService {
         return true;
     }
 
-    @Override // TODO IB we could use this one but we could also cache these
+    @Override
     public boolean isCertificateChainValid(KeyStore keyStore, String alias) throws DomibusCertificateException {
         X509Certificate[] certificateChain = null;
         try {
@@ -176,7 +176,9 @@ public class CertificateServiceImpl implements CertificateService {
         return true;
     }
 
+    // TODO IB this checks revocation. shouldn't we cache this for 1h?
     @Override
+    // @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "isCertificateValid", key = "#trustStoreEntry.issuer + '_' + #trustStoreEntry.serialNumber + '_' + #trustStoreEntry.fingerprints")
     public boolean isCertificateValid(X509Certificate cert) throws DomibusCertificateException {
         boolean isValid = checkValidity(cert);
         if (!isValid) {
@@ -1032,44 +1034,21 @@ public class CertificateServiceImpl implements CertificateService {
         return null;
     }
 
-    // TODO IB adapt tests
-    // TODO IB check with all kind of problems
-    // TODO IB I need to move this to a different service for the cache to have effect
-    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "certificateErrors", key = "#trustStoreEntry.issuer + '_' + #trustStoreEntry.serialNumber + '_' + #trustStoreEntry.fingerprints")
     public void checkCertificateErrors(final KeyStore store, final TrustStoreEntry trustStoreEntry) throws KeyStoreException {
         if (trustStoreEntry.getErrors() == null) {
             trustStoreEntry.setErrors(new ArrayList<>());
         }
-        boolean isExpired = false;
-        final X509Certificate certificate = (X509Certificate) store.getCertificate(trustStoreEntry.getName());
-        try {
-            certificate.checkValidity();
-        } catch (CertificateExpiredException e) {
-            trustStoreEntry.getErrors().add("Certificate is expired.");
-            isExpired = true;
-        } catch (CertificateNotYetValidException e) {
-            trustStoreEntry.getErrors().add("Certificate is not valid yet.");
-        }
 
-        if (!isExpired) {
+        if (isCertificateChainValid(store, trustStoreEntry.getName())) {
+            trustStoreEntry.getErrors().add("Certificate is not valid.");
+        } else {
             Instant validUntil = trustStoreEntry.getValidUntil().toInstant();
             Instant warningThreshold = Instant.now().plus(trustStoreEntry.getCertificateExpiryAlertDays(), ChronoUnit.DAYS);
             if (validUntil.isBefore(warningThreshold)) {
                 trustStoreEntry.getErrors().add("Certificate will expire soon.");
             }
         }
-
-        // TODO IB maybe we should cache validity checks
-        if (isCertificateChainValid(store, trustStoreEntry.getName())) {
-            trustStoreEntry.getErrors().add("Certificate is not valid.");
-        }
-
-        // TODO IB maybe we should cache revocation checks
-        if (!certificateRevocationCheckService.isCertificateValid(certificate)) {
-            trustStoreEntry.getErrors().add("Certificate is revoked.");
-        }
     }
-
 
     protected static void checkDuplicateSubjectKeyIdentifiers(List<TrustStoreEntry> storeEntries) {
         checkDuplicates(storeEntries, TrustStoreEntry::getSubjectKeyIdentifier,

@@ -70,6 +70,7 @@ public class TruststoreResource extends TruststoreResourceBase {
         this.certificateService = certificateService;
     }
 
+    // TODO IB is there another Resource for external?
     @PostMapping(value = "/save") // TODO IB here is the start of upload
     public String uploadTruststoreFile(@RequestPart("file") MultipartFile truststoreFile,
                                        @SkipWhiteListed @RequestParam("password") String password,
