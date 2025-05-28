@@ -27,6 +27,7 @@ import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryAssertion
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryClientSpecification;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.MessagingProcessingException;
+import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.Submission;
@@ -63,6 +64,7 @@ import static eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoverySe
 import static eu.domibus.test.common.SubmissionUtil.DOMIBUS_BLUE;
 import static eu.domibus.test.common.SubmissionUtil.DOMIBUS_RED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrowsExactly;
 
 @SuppressWarnings("deprecation")
 @Transactional
@@ -244,6 +246,56 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst.enabled", "false");
             itTestsService.resetBackJmsManager(savedJmsManagerField);
         }
+    }
+
+
+    @Test
+    void messageSendSuccessWithWildCardPmode() throws Exception {
+        //we save the JMS manager to restore it later
+        savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
+
+        Submission submission = submissionUtil.createSubmission();
+        deleteCurrentPMode();
+        HashMap<String, String> toReplace = new HashMap<>();
+        toReplace.put("<service name=\"testService1\" value=\"bdx:noprocess\" type=\"tc1\"/>", "<service name=\"testService1\" value=\"bdx:noproc*\" type=\"tc1\"/>");
+        toReplace.put("<action name=\"tc1Action\" value=\"TC1Leg1\"/>", "<action name=\"tc1Action\" value=\"TC1Leg*\"/>");
+        uploadPMode(null, toReplace);
+
+        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+
+        assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, DOMIBUS_BLUE, DOMIBUS_RED);
+
+        itTestsService.resetBackJmsManager(savedJmsManagerField);
+    }
+
+    @Test
+    void messageSendWithWildCardPmodeServiceMismatch() throws Exception {
+        //we save the JMS manager to restore it later
+        savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
+
+        Submission submission = submissionUtil.createSubmission();
+        deleteCurrentPMode();
+        HashMap<String, String> toReplace = new HashMap<>();
+        toReplace.put("<service name=\"testService1\" value=\"bdx:noprocess\" type=\"tc1\"/>", "<service name=\"testService1\" value=\"bdx:somethingElse\" type=\"tc1\"/>");
+        uploadPMode(null, toReplace);
+
+        assertThrowsExactly(PModeMismatchException.class, () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME),
+                "Should fail to submit valid message if service value doesn't match");
+    }
+
+    @Test
+    void messageSendFailWithWildCardPmodeActionMismatch() throws Exception {
+        //we save the JMS manager to restore it later
+        savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
+
+        Submission submission = submissionUtil.createSubmission();
+        deleteCurrentPMode();
+        HashMap<String, String> toReplace = new HashMap<>();
+        toReplace.put("<action name=\"tc1Action\" value=\"TC1Leg1\"/>", "<action name=\"tc1Action\" value=\"somethingElse\"/>");
+        uploadPMode(null, toReplace);
+
+        assertThrowsExactly(PModeMismatchException.class, () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME),
+                "Should fail to submit valid message if action value doesn't match");
     }
 
     private void assertUserMessageAndUserMessageLogAfterSubmission(String messageId, Submission submission, String expectedPartyFrom, String expectedPartyTo) {
