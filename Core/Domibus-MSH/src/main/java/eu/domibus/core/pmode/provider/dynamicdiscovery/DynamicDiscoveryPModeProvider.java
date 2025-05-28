@@ -7,6 +7,7 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
+import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -201,12 +202,19 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, exchangeConfig);
             }
             return exchangeConfig;
+        } catch (final PModeException pme) {
+            // so we still throw an EBMS3Exception to the outside world
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.valueOf(pme.getEbMS3ErrorCode()))
+                    .message(pme.getMessage())
+                    .build();
         } catch (final EbMS3Exception e) {
             if (useDynamicDiscovery()) {
                 LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
                         + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
                 doDynamicDiscovery(userMessage, mshRole);
             } else {
+                //??? is this message correct??
                 LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
                 throw e;
             }

@@ -2,6 +2,7 @@ package eu.domibus.core.pmode.provider;
 
 import com.google.common.collect.Lists;
 import eu.domibus.api.ebms3.MessageExchangePattern;
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartyId;
 import eu.domibus.api.model.ProcessingType;
@@ -558,16 +559,17 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findActionName(final String action) throws EbMS3Exception {
+    public String findActionName(final String action) throws PModeException {
         for (final Action action1 : this.doGetConfiguration().getBusinessProcesses().getActions()) {
             if (equalsIgnoreCase(action1.getValue(), action)) {
                 return action1.getName();
             }
         }
-        throw EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                .message("No matching action found [" + action + "]")
-                .build();
+        throw new PModeException(DomibusCoreErrorCode.DOM_003.name(), "No matching action found [" + action + "]");
+//        throw EbMS3ExceptionBuilder.getInstance()
+//                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+//                .message("No matching action found [" + action + "]")
+//                .build();
     }
 
     @Override
@@ -596,15 +598,16 @@ public abstract class CachingPModeProvider extends PModeProvider {
                 .build();
     }
 
-    public String findServiceName(String service, String serviceType) throws EbMS3Exception {
+    public String findServiceName(String service, String serviceType) throws PModeException {
         for (final Service pmodeService : this.doGetConfiguration().getBusinessProcesses().getServices()) {
             if (serviceMatching(service, serviceType, pmodeService))
                 return pmodeService.getName();
         }
-        throw EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                .message("No matching service found for type [" + serviceType + "] and value [" + service + "]")
-                .build();
+        throw new PModeException(ErrorCode.EbMS3ErrorCode.EBMS_0001.name(), "No matching service found for type [" + serviceType + "] and value [" + service + "]");
+//        throw EbMS3ExceptionBuilder.getInstance()
+//                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+//                .message("No matching service found for type [" + serviceType + "] and value [" + service + "]")
+//                .build();
     }
 
     private boolean serviceMatching(String serviceValue, String serviceType, Service pmodeService) {

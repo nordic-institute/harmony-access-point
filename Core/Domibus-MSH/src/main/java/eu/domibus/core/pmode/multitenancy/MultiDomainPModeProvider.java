@@ -90,7 +90,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findActionName(String action) throws EbMS3Exception {
+    public String findActionName(String action) throws PModeException {
         return getCurrentPModeProvider().findActionName(action);
     }
 
@@ -100,7 +100,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findServiceName(String service, String serviceType) throws EbMS3Exception {
+    public String findServiceName(String service, String serviceType) throws PModeException {
         return getCurrentPModeProvider().findServiceName(service, serviceType);
     }
 

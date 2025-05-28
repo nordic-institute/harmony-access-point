@@ -12,6 +12,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pmode.PModeEventListener;
+import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
@@ -795,7 +796,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findActionName("action");
-        } catch (EbMS3Exception ex) {
+        } catch (PModeException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
@@ -823,7 +824,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findServiceName(serviceEntity.getValue(), serviceEntity.getType());
-        } catch (EbMS3Exception ex) {
+        } catch (PModeException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }

@@ -528,11 +528,11 @@ public abstract class PModeProvider {
                                        String service, String action, Role senderRole, Role receiverRole, ProcessingType processingType,
                                        String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
 
-    public abstract String findActionName(String actionValue) throws EbMS3Exception;
+    public abstract String findActionName(String actionValue) throws PModeException;
 
     public abstract Mpc findMpc(final String mpcValue) throws EbMS3Exception;
 
-    public abstract String findServiceName(String service, String serviceType) throws EbMS3Exception;
+    public abstract String findServiceName(String service, String serviceType) throws PModeException;
 
     public abstract String findPartyName(PartyId partyId) throws EbMS3Exception;
 
@@ -542,10 +542,12 @@ public abstract class PModeProvider {
 
     private String findServiceName(final ServiceEntity service) throws EbMS3Exception {
         if (service == null) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                    .message("Service is not found in the message")
-                    .build();
+            throw new PModeException(ErrorCode.EbMS3ErrorCode.EBMS_0001.name(), "Service is not found in the message");
+
+//            throw EbMS3ExceptionBuilder.getInstance()
+//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+//                    .message("Service is not found in the message")
+//                    .build();
         }
         String type = service.getType();
         String value = service.getValue();

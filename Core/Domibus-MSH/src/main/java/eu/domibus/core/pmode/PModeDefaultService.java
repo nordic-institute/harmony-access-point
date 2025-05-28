@@ -90,7 +90,7 @@ public class PModeDefaultService implements PModeService {
     public String findActionName(String action) {
         try {
             return pModeProvider.findActionName(action);
-        } catch (EbMS3Exception e) {
+        } catch (PModeException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find action for value:[" + action + "]", e);
         }
     }
@@ -99,7 +99,7 @@ public class PModeDefaultService implements PModeService {
     public String findServiceName(String service, String serviceType) {
         try {
             return pModeProvider.findServiceName(service, serviceType);
-        } catch (EbMS3Exception e) {
+        } catch (PModeException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find service:[" + service + "] with type:[" + serviceType + "]", e);
         }
     }
