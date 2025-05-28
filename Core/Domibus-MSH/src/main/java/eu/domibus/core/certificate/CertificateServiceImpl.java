@@ -13,6 +13,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.DomibusStringUtil;
+import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration;
 import eu.domibus.core.alerts.model.common.AlertType;
@@ -41,6 +42,7 @@ import org.bouncycastle.util.io.pem.PemObject;
 import org.bouncycastle.util.io.pem.PemObjectGenerator;
 import org.bouncycastle.util.io.pem.PemReader;
 import org.bouncycastle.util.io.pem.PemWriter;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,10 +55,7 @@ import javax.xml.bind.DatatypeConverter;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
-import java.security.cert.CertificateEncodingException;
-import java.security.cert.CertificateException;
-import java.security.cert.CertificateFactory;
-import java.security.cert.X509Certificate;
+import java.security.cert.*;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -177,7 +176,7 @@ public class CertificateServiceImpl implements CertificateService {
         return true;
     }
 
-    @Override // TODO IB we have isCertificateValid that also check revocation
+    @Override
     public boolean isCertificateValid(X509Certificate cert) throws DomibusCertificateException {
         boolean isValid = checkValidity(cert);
         if (!isValid) {
@@ -521,7 +520,7 @@ public class CertificateServiceImpl implements CertificateService {
         }
     }
 
-    @Override
+    @Override // TODO IB call this when setting the store to raise warnings in the logs
     public List<TrustStoreEntry> getStoreEntries(final KeyStore store) {
         try {
             List<TrustStoreEntry> storeEntries = new ArrayList<>();
@@ -534,11 +533,11 @@ public class CertificateServiceImpl implements CertificateService {
                     Integer certificateExpiryAlertDays = domibusPropertyProvider.getIntegerProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_ALERT_CERT_IMMINENT_EXPIRATION_DELAY_DAYS);
                     storeEntry.setCertificateExpiryAlertDays(certificateExpiryAlertDays);
                     storeEntries.add(storeEntry);
+                    checkCertificateErrors(store, storeEntry);
                 } else {
                     LOG.debug("The alias:[{}] does not exist or does not contain a certificate.", alias);
                 }
             }
-            checkStoreEntriesExpiration(storeEntries);
             checkDuplicateSubjectKeyIdentifiers(storeEntries);
             checkDuplicateIssuerAndSerial(storeEntries);
 
@@ -1033,33 +1032,41 @@ public class CertificateServiceImpl implements CertificateService {
         return null;
     }
 
-    protected void checkStoreEntriesExpiration(List<TrustStoreEntry> storeEntries) {
-        if (storeEntries == null) {
-            return;
+    // TODO IB adapt tests
+    // TODO IB check with all kind of problems
+    // TODO IB I need to move this to a different service for the cache to have effect
+    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "certificateErrors", key = "#trustStoreEntry.issuer + '_' + #trustStoreEntry.serialNumber + '_' + #trustStoreEntry.fingerprints")
+    public void checkCertificateErrors(final KeyStore store, final TrustStoreEntry trustStoreEntry) throws KeyStoreException {
+        if (trustStoreEntry.getErrors() == null) {
+            trustStoreEntry.setErrors(new ArrayList<>());
         }
-        for (TrustStoreEntry entry : storeEntries) {
-            checkCertificateExpiration(entry);
-        }
-    }
-
-    protected static void checkCertificateExpiration(TrustStoreEntry entry) {
-        if (entry == null || entry.getValidUntil() == null) {
-            return;
-        }
-
-        Instant validUntil = entry.getValidUntil().toInstant();
-        List<String> errors = entry.getErrors();
-        if (errors == null) {
-            errors = new ArrayList<>();
-            entry.setErrors(errors);
+        boolean isExpired = false;
+        final X509Certificate certificate = (X509Certificate) store.getCertificate(trustStoreEntry.getName());
+        try {
+            certificate.checkValidity();
+        } catch (CertificateExpiredException e) {
+            trustStoreEntry.getErrors().add("Certificate is expired.");
+            isExpired = true;
+        } catch (CertificateNotYetValidException e) {
+            trustStoreEntry.getErrors().add("Certificate is not valid yet.");
         }
 
-        Instant now = Instant.now();
-        Instant warningThreshold = now.plus(entry.getCertificateExpiryAlertDays(), ChronoUnit.DAYS);
-        if (validUntil.isBefore(now)) {
-            errors.add("Certificate is expired.");
-        } else if (validUntil.isBefore(warningThreshold)) {
-            errors.add("Certificate will expire soon.");
+        if (!isExpired) {
+            Instant validUntil = trustStoreEntry.getValidUntil().toInstant();
+            Instant warningThreshold = Instant.now().plus(trustStoreEntry.getCertificateExpiryAlertDays(), ChronoUnit.DAYS);
+            if (validUntil.isBefore(warningThreshold)) {
+                trustStoreEntry.getErrors().add("Certificate will expire soon.");
+            }
+        }
+
+        // TODO IB maybe we should cache validity checks
+        if (isCertificateChainValid(store, trustStoreEntry.getName())) {
+            trustStoreEntry.getErrors().add("Certificate is not valid.");
+        }
+
+        // TODO IB maybe we should cache revocation checks
+        if (!certificateRevocationCheckService.isCertificateValid(certificate)) {
+            trustStoreEntry.getErrors().add("Certificate is revoked.");
         }
     }
 
