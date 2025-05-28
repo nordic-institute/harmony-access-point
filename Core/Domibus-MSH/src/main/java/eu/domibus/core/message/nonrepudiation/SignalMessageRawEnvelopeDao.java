@@ -29,7 +29,7 @@ public class SignalMessageRawEnvelopeDao extends BasicDao<SignalMessageRaw> {
         super(SignalMessageRaw.class);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public RawEnvelopeDto findSignalMessageByUserMessageId(final String userMessageId, MSHRole mshRole) {
         TypedQuery<RawEnvelopeDto> namedQuery = em.createNamedQuery("SignalMessageRaw.findByUserMessageId", RawEnvelopeDto.class);
         namedQuery.setParameter("MESSAGE_ID", userMessageId);

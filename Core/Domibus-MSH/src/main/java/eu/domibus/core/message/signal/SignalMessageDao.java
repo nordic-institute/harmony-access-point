@@ -43,7 +43,7 @@ public class SignalMessageDao extends BasicDao<SignalMessage> {
         return DataAccessUtils.singleResult(query.getResultList());
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public SignalMessage findByUserMessageIdWithUserMessage(String messageId, MSHRole mshRole) {
         final TypedQuery<SignalMessage> query = em.createNamedQuery("SignalMessage.findSignalMessageWithUserMessageByUserMessageIdAndRole", SignalMessage.class);
         query.setParameter("MESSAGE_ID", messageId);
