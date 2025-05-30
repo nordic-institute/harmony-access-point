@@ -205,10 +205,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         } catch (final PModeMismatchException pme) {
             // we still throw an EBMS3Exception to the outside world
             throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(pme.getEbMS3ErrorCode())
-                    .message(pme.getMessage())
-                    .refToMessageId(pme.getMessageId())
-                    .mshRole(MSHRole.valueOf(pme.getMshRole()))
+                    .cause(pme)
                     .build();
         } catch (final EbMS3Exception e) {
             if (useDynamicDiscovery()) {

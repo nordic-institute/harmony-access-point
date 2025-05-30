@@ -804,10 +804,7 @@ public abstract class PModeProvider {
             throw e;
         } catch (PModeMismatchException pme) {
             throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(pme.getEbMS3ErrorCode())
-                    .message(pme.getMessage())
-                    .refToMessageId(pme.getMessageId())
-                    .mshRole(MSHRole.valueOf(pme.getMshRole()))
+                    .cause(pme)
                     .build();
         } catch (IllegalStateException ise) {
             // It can happen if DB is clean and no pmodes are configured yet!
