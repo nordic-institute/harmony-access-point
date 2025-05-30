@@ -120,6 +120,10 @@
                                                 <file>${project.basedir}/../../Tomcat/Domibus-MSH-tomcat/src/main/conf/domibus</file>
                                                 <todir>conf/domibus</todir>
                                             </file>
+                                            <file>
+                                                <file>${project.basedir}/../../Tomcat/Domibus-MSH-tomcat/src/main/resources/pages/error.html</file>
+                                                <todir>webapps/</todir>
+                                            </file>
                                         </files>
                                     </configuration>
                                 </configuration>
@@ -167,6 +171,13 @@
     <location>/error.jsp</location>
 </error-page>
 </web-app>]]>
+                                            </value>
+                                        </replacement>
+                                        <replacement>
+                                            <token>&lt;/Host&gt;</token>
+                                            <value><![CDATA[
+          <Valve className="org.apache.catalina.valves.ErrorReportValve" errorCode.0="webapps/error.html" />
+      </Host>]]>
                                             </value>
                                         </replacement>
                                         <!-- Cookies -->
