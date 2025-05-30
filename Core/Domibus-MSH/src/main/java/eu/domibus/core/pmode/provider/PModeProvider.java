@@ -440,14 +440,16 @@ public abstract class PModeProvider {
         return party;
     }
 
-    protected Role findSenderRole(UserMessage userMessage) throws EbMS3Exception {
+    protected Role findSenderRole(UserMessage userMessage) throws PModeMatchingException {
         String senderRole = userMessage.getPartyInfo().getFrom() == null ? null : userMessage.getPartyInfo().getFrom().getRoleValue();
         if (isBlank(senderRole)) {
             LOG.businessError(DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "From/Role");
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                    .message("Mandatory field Sender Role is not provided.")
-                    .build();
+            throw new PModeMatchingException(ErrorCode.EbMS3ErrorCode.EBMS_0003, "Mandatory field From Role is not provided.");
+
+//            throw EbMS3ExceptionBuilder.getInstance()
+//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
+//                    .message("Mandatory field Sender Role is not provided.")
+//                    .build();
         }
         return getBusinessProcessRole(senderRole);
     }
@@ -539,7 +541,7 @@ public abstract class PModeProvider {
 
     public abstract String findPartyName(String partyId, String partyIdType) throws EbMS3Exception;
 
-    public abstract String findAgreementName(final String agreementValue, String agreementType) throws EbMS3Exception;
+    public abstract String findAgreementName(final String agreementValue, String agreementType) throws PModeMatchingException;
 
     private String findServiceName(final ServiceEntity service) throws PModeMatchingException {
         if (service == null) {
@@ -595,7 +597,7 @@ public abstract class PModeProvider {
 
     public abstract LegConfiguration getLegConfigurationByName(String legName);
 
-    public abstract Role getBusinessProcessRole(String roleValue) throws EbMS3Exception;
+    public abstract Role getBusinessProcessRole(String roleValue) throws PModeMatchingException;
 
     public abstract List<Process> findPullProcessesByInitiator(final Party party);
 

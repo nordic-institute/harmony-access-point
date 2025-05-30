@@ -121,7 +121,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findAgreementName(final String agreementValue, String agreementType) throws EbMS3Exception {
+    public String findAgreementName(final String agreementValue, String agreementType) throws PModeMatchingException {
         return getCurrentPModeProvider().findAgreementName(agreementValue, agreementType);
     }
 
@@ -136,7 +136,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public Role getBusinessProcessRole(String roleValue) throws EbMS3Exception {
+    public Role getBusinessProcessRole(String roleValue) throws PModeMatchingException {
         return getCurrentPModeProvider().getBusinessProcessRole(roleValue);
     }
 

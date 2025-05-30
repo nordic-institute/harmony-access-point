@@ -250,7 +250,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/notMyInitiator");
             fail();
-        } catch (EbMS3Exception cex) {
+        } catch (PModeMatchingException cex) {
             assertEquals("No matching role found with value: http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/notMyInitiator", cex.getMessage());
         }
     }
@@ -840,7 +840,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findAgreementName(agreementRef.getValue(), agreementRef.getType());
-        } catch (EbMS3Exception ex) {
+        } catch (PModeMatchingException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
@@ -1015,7 +1015,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.findSenderRole(userMessage);
             Assertions.fail("expected error that sender role should be provided");
-        } catch (EbMS3Exception e) {
+        } catch (PModeMatchingException e) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
             assertEquals("Mandatory field Sender Role is not provided.", e.getErrorDetail());
         }

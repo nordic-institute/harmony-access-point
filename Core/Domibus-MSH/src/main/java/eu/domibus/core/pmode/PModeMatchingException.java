@@ -11,12 +11,19 @@ import eu.domibus.common.ErrorCode;
 public class PModeMatchingException extends DomibusCoreException {
     private final ErrorCode.EbMS3ErrorCode ebMS3ErrorCode;
 
+    private final String errorDetail;
+
     public PModeMatchingException(ErrorCode.EbMS3ErrorCode ebMS3ErrorCode, String message) {
         super(DomibusCoreErrorCode.DOM_003, message);
         this.ebMS3ErrorCode = ebMS3ErrorCode;
+        this.errorDetail = message;
     }
 
     public ErrorCode.EbMS3ErrorCode getEbMS3ErrorCode() {
         return ebMS3ErrorCode;
+    }
+
+    public String getErrorDetail() {
+        return errorDetail;
     }
 }
