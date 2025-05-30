@@ -5,28 +5,21 @@ import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.MessageDaoTestUtil;
-import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ONGOING_MESSAGES_SANITIZING_WORKER_DELAY_HOURS;
 
@@ -45,12 +38,6 @@ public class OngoingMessageSanitizingServiceTestIT extends AbstractTomcatTestIT 
     MessageDaoTestUtil messageDaoTestUtil;
 
     @Autowired
-    UserMessageLogDao userMessageLogDao;
-
-    @Autowired
-    private DateUtil dateUtil;
-
-    @Autowired
     private DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
@@ -58,38 +45,38 @@ public class OngoingMessageSanitizingServiceTestIT extends AbstractTomcatTestIT 
 
     private long counter = 1;
 
-    @BeforeEach
-    public void setup() {
-        deleteAllMessages();
-    }
+    private final List<String> listMessageIdsToDelete = new ArrayList<>();
 
     @AfterEach
     public void clean() {
-        deleteAllMessages();
+        itTestsService.deleteAllMessages(listMessageIdsToDelete.toArray(new String[0]));
     }
 
     @Test
-    public void findOngoingMessagesWhichAreNotProcessedAnymoreWhenNoOngoingMessagesFound() throws XmlProcessingException, IOException, SQLException {
+    public void findOngoingMessagesWhichAreNotProcessedAnymoreWhenNoOngoingMessagesFound() throws XmlProcessingException, IOException {
         //persist the change the database
         Map<String, String> toReplace = new HashMap<>();
         toReplace.put("retention_downloaded=\"0\"", "retention_downloaded=\"10\"");
         toReplace.put("retention_undownloaded=\"0\"", "retention_undownloaded=\"10\"");
         uploadPMode(SERVICE_PORT, toReplace);
-        UserMessageLog userMessageLog1 = messageDaoTestUtil.createUserMessageAndUserMessageLog(
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(
                 "msg1@domibus.eu",
                 new Date(),
                 MessageStatus.SEND_ENQUEUED);
-        UserMessageLog userMessageLog2 = messageDaoTestUtil.createUserMessageAndUserMessageLog(
+        listMessageIdsToDelete.add("msg1@domibus.eu");
+
+        messageDaoTestUtil.createUserMessageAndUserMessageLog(
                 "msg2@domibus.eu",
                 new Date(),
                 MessageStatus.WAITING_FOR_RETRY);
+        listMessageIdsToDelete.add("msg2@domibus.eu");
 
         final List<EArchiveBatchUserMessage> ongoingMessagesWhichAreNotProcessedAnymore = ongoingMessageSanitizingService.findOngoingMessagesWhichAreNotProcessedAnymore();
         Assertions.assertEquals(0, ongoingMessagesWhichAreNotProcessedAnymore.size());
     }
 
     @Test
-    public void findOngoingMessagesWhichAreNotProcessedAnymoreWhenOngoingMessagesFound_extendedDelay() throws XmlProcessingException, IOException, SQLException {
+    public void findOngoingMessagesWhichAreNotProcessedAnymoreWhenOngoingMessagesFound_extendedDelay() throws XmlProcessingException, IOException {
         Map<String, String> toReplace = new HashMap<>();
         toReplace.put("retention_downloaded=\"0\"", "retention_downloaded=\"10\"");
         toReplace.put("retention_undownloaded=\"0\"", "retention_undownloaded=\"10\"");
@@ -108,7 +95,7 @@ public class OngoingMessageSanitizingServiceTestIT extends AbstractTomcatTestIT 
     }
 
     @Test
-    public void findOngoingMessagesWhichAreNotProcessedAnymoreWhenOngoingMessagesFound_reducedDelay() throws XmlProcessingException, IOException, SQLException {
+    public void findOngoingMessagesWhichAreNotProcessedAnymoreWhenOngoingMessagesFound_reducedDelay() throws XmlProcessingException, IOException {
         Map<String, String> toReplace = new HashMap<>();
         toReplace.put("retention_downloaded=\"0\"", "retention_downloaded=\"10\"");
         toReplace.put("retention_undownloaded=\"0\"", "retention_undownloaded=\"10\"");
@@ -131,7 +118,8 @@ public class OngoingMessageSanitizingServiceTestIT extends AbstractTomcatTestIT 
                 receivedDate,
                 waitingForRetry);
         long idPk =  tsidUtil.dateToTsid(receivedDate) + counter++;
-        LOG.info("IDPK generated: [{}]", idPk);
+        LOG.info("ID_PK generated: [{}]", idPk);
         messageDaoTestUtil.updateUserMessageAndUserMessageLogPrimaryKey(userMessageLog2.getEntityId(), idPk);
+        listMessageIdsToDelete.add(messageId);
     }
 }
