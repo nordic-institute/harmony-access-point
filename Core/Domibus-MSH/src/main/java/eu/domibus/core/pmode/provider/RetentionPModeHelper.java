@@ -1,15 +1,13 @@
 package eu.domibus.core.pmode.provider;
 
 import eu.domibus.common.model.configuration.Mpc;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.collections4.CollectionUtils;
+import eu.domibus.messaging.PModeMismatchException;
 import org.springframework.stereotype.Service;
 
-import java.util.Optional;
-import java.util.Set;
 import java.util.List;
+import java.util.Optional;
 
 import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
 
@@ -161,7 +159,8 @@ public class RetentionPModeHelper {
         }
         try {
             return Optional.of(pModeProvider.findMpc(mpcURI));
-        } catch (EbMS3Exception e) { // this exception is not thrown (unless some race condition): we already checked that the mpcURI exists in the pmode
+        } catch (PModeMismatchException e) {
+            // this exception is not thrown (unless some race condition): we already checked that the mpcURI exists in the pmode
             return Optional.empty();
         }
     }

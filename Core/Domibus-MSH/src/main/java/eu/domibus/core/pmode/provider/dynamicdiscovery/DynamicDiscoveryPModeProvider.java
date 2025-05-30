@@ -7,7 +7,6 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -25,10 +24,10 @@ import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
 import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
 import eu.domibus.core.party.DynamicPartyDao;
-import eu.domibus.core.pmode.PModeMatchingException;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.PModeMismatchException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -203,11 +202,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, exchangeConfig);
             }
             return exchangeConfig;
-        } catch (final PModeMatchingException pme) {
-            // so we still throw an EBMS3Exception to the outside world
+        } catch (final PModeMismatchException pme) {
+            // we still throw an EBMS3Exception to the outside world
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(pme.getEbMS3ErrorCode())
                     .message(pme.getMessage())
+                    .refToMessageId(pme.getMessageId())
+                    .mshRole(MSHRole.valueOf(pme.getMshRole()))
                     .build();
         } catch (final EbMS3Exception e) {
             if (useDynamicDiscovery()) {

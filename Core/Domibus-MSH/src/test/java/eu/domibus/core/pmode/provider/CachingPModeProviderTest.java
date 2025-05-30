@@ -12,7 +12,6 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pmode.PModeEventListener;
-import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
@@ -27,6 +26,7 @@ import eu.domibus.core.pmode.*;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.test.common.PojoInstaciatorUtil;
 import mockit.Expectations;
 import mockit.FullVerifications;
@@ -250,7 +250,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/notMyInitiator");
             fail();
-        } catch (PModeMatchingException cex) {
+        } catch (PModeMismatchException cex) {
             assertEquals("No matching role found with value: http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/notMyInitiator", cex.getMessage());
         }
     }
@@ -796,7 +796,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findActionName("action");
-        } catch (PModeMatchingException ex) {
+        } catch (PModeMismatchException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
@@ -810,7 +810,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findMpc("no_mpc");
-        } catch (EbMS3Exception ex) {
+        } catch (PModeMismatchException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
@@ -824,7 +824,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findServiceName(serviceEntity.getValue(), serviceEntity.getType());
-        } catch (PModeMatchingException ex) {
+        } catch (PModeMismatchException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
@@ -840,7 +840,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findAgreementName(agreementRef.getValue(), agreementRef.getType());
-        } catch (PModeMatchingException ex) {
+        } catch (PModeMismatchException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
@@ -1015,7 +1015,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.findSenderRole(userMessage);
             Assertions.fail("expected error that sender role should be provided");
-        } catch (PModeMatchingException e) {
+        } catch (PModeMismatchException e) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
             assertEquals("Mandatory field Sender Role is not provided.", e.getErrorDetail());
         }
@@ -1044,7 +1044,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.findReceiverRole(userMessage);
             Assertions.fail("expected error that responder role should be provided");
-        } catch (EbMS3Exception e) {
+        } catch (PModeMismatchException e) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
             assertEquals("Mandatory field Receiver Role is not provided.", e.getErrorDetail());
         }

@@ -28,6 +28,7 @@ import eu.domibus.core.pmode.ProcessTypePartyExtractor;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -48,7 +49,6 @@ import static eu.domibus.api.ebms3.MessageExchangePattern.*;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static org.apache.commons.lang3.StringUtils.*;
 
-import eu.domibus.core.pmode.PModeMatchingException;
 /**
  * @author Cosmin Baciu, Thomas Dussart, Ioana Dragusanu
  */
@@ -570,7 +570,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
      * @throws EbMS3Exception if no match found
      */
     @Override
-    public String findActionName(final String action) throws PModeMatchingException {
+    public String findActionName(final String action) throws PModeMismatchException {
         LongestMatchWithWildcard longestMatchWithWildcard = new LongestMatchWithWildcard();
 
         for (final Action pmodeAction : this.doGetConfiguration().getBusinessProcesses().getActions()) {
@@ -583,7 +583,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
             LOG.debug("Found matching action [{}] having the longest wildcard value [{}]", longestMatchWithWildcard.getStoredValue(), longestMatchWithWildcard.getLongestPmodeValue());
             return longestMatchWithWildcard.getStoredValue();
         }
-        throw new PModeMatchingException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching action found [" + action + "]");
+        throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching action found [" + action + "]");
 //        throw EbMS3ExceptionBuilder.getInstance()
 //                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
 //                .message("No matching action found [" + action + "]")
@@ -591,16 +591,18 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public Mpc findMpc(final String mpcValue) throws EbMS3Exception {
+    public Mpc findMpc(final String mpcValue) throws PModeMismatchException {
         for (final Mpc mpc : this.doGetConfiguration().getMpcs()) {
             if (equalsIgnoreCase(mpc.getQualifiedName(), mpcValue)) {
                 return mpc;
             }
         }
-        throw EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                .message("No matching mpc found [" + mpcValue + "]")
-                .build();
+        throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching mpc found [" + mpcValue + "]");
+
+//        throw EbMS3ExceptionBuilder.getInstance()
+//                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+//                .message("No matching mpc found [" + mpcValue + "]")
+//                .build();
     }
 
     @Override
@@ -627,7 +629,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
      * <li>the <code>serviceType</code> is equal (ignoring case) to the PMode service type</li>
      * @throws EbMS3Exception if no match found
      */
-    public String findServiceName(String service, String serviceType) throws PModeMatchingException {
+    public String findServiceName(String service, String serviceType) throws PModeMismatchException {
         final String trimmedServiceType = trimToEmpty(serviceType);
         LongestMatchWithWildcard longestMatchWithWildcard = new LongestMatchWithWildcard();
 
@@ -642,7 +644,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
             LOG.debug("Found matching service [{}] having the longest wildcard value [{}]", longestMatchWithWildcard.getStoredValue(), longestMatchWithWildcard.getLongestPmodeValue());
             return longestMatchWithWildcard.getStoredValue();
         }
-        throw new PModeMatchingException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching service found for type [" + serviceType + "] and value [" + service + "]");
+        throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching service found for type [" + serviceType + "] and value [" + service + "]");
 //        throw EbMS3ExceptionBuilder.getInstance()
 //                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
 //                .message("No matching service found for type [" + serviceType + "] and value [" + service + "]")
@@ -723,7 +725,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findAgreementName(final String agreementValue, final String agreementType) throws PModeMatchingException {
+    public String findAgreementName(final String agreementValue, final String agreementType) throws PModeMismatchException {
         if (StringUtils.isEmpty(agreementValue)) {
             return null;
         }
@@ -735,7 +737,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
                 return agreement.getName();
             }
         }
-        throw new PModeMatchingException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching agreement found for type [" + agreementType + "] and value [" + agreementValue + "]");
+        throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching agreement found for type [" + agreementType + "] and value [" + agreementValue + "]");
 
 //        throw EbMS3ExceptionBuilder.getInstance()
 //                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
@@ -857,7 +859,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
-    public Role getBusinessProcessRole(String roleValue) throws PModeMatchingException {
+    public Role getBusinessProcessRole(String roleValue) throws PModeMismatchException {
         for (Role role : this.doGetConfiguration().getBusinessProcesses().getRoles()) {
             if (equalsIgnoreCase(role.getValue(), roleValue)) {
                 LOG.debug("Found role [{}]", roleValue);
@@ -867,7 +869,7 @@ public abstract class CachingPModeProvider extends PModeProvider {
         boolean rolesEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
         if (rolesEnabled) {
             LOG.businessError(DomibusMessageCode.BUS_PARTY_ROLE_NOT_FOUND, roleValue);
-            throw new PModeMatchingException(ErrorCode.EbMS3ErrorCode.EBMS_0003, "No matching role found with value: " + roleValue);
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0003, "No matching role found with value: " + roleValue);
 
 //            throw EbMS3ExceptionBuilder.getInstance()
 //                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)

@@ -12,12 +12,12 @@ import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.MessageExchangeConfiguration;
-import eu.domibus.core.pmode.PModeMatchingException;
 import eu.domibus.core.pmode.provider.LegConfigurationPerMpc;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.messaging.XmlProcessingException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Primary;
@@ -91,17 +91,17 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findActionName(String action) throws PModeMatchingException {
+    public String findActionName(String action) throws PModeMismatchException {
         return getCurrentPModeProvider().findActionName(action);
     }
 
     @Override
-    public Mpc findMpc(String mpcValue) throws EbMS3Exception {
+    public Mpc findMpc(String mpcValue) throws PModeMismatchException {
         return getCurrentPModeProvider().findMpc(mpcValue);
     }
 
     @Override
-    public String findServiceName(String service, String serviceType) throws PModeMatchingException {
+    public String findServiceName(String service, String serviceType) throws PModeMismatchException {
         return getCurrentPModeProvider().findServiceName(service, serviceType);
     }
 
@@ -121,7 +121,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public String findAgreementName(final String agreementValue, String agreementType) throws PModeMatchingException {
+    public String findAgreementName(final String agreementValue, String agreementType) throws PModeMismatchException {
         return getCurrentPModeProvider().findAgreementName(agreementValue, agreementType);
     }
 
@@ -136,7 +136,7 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public Role getBusinessProcessRole(String roleValue) throws PModeMatchingException {
+    public Role getBusinessProcessRole(String roleValue) throws PModeMismatchException {
         return getCurrentPModeProvider().getBusinessProcessRole(roleValue);
     }
 

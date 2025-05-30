@@ -29,6 +29,7 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.PModeMismatchException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -358,7 +359,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             final Mpc mpc;
             try {
                 mpc = pModeProvider.findMpcWithSplit(mpcAttribute);
-            } catch (Exception e) {
+            } catch (PModeMismatchException e) {
                 LOG.debug("Could not extract mpc from mpc attribute [{}]", mpcAttribute);
                 throw new PModeException(e);
             }

@@ -17,8 +17,8 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.xml.UnmarshallerResult;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.*;
 import eu.domibus.common.model.configuration.Process;
+import eu.domibus.common.model.configuration.*;
 import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
@@ -27,12 +27,12 @@ import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
-import eu.domibus.core.pmode.PModeMatchingException;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -304,10 +304,10 @@ public abstract class PModeProvider {
      * When mshRole = RECEIVING, the security profile is provided. The security profile is determined from the WS-Security header from the incoming SoapMessage
      */
     protected MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
-                                                                       final MSHRole mshRole,
-                                                                       ProcessingType processingType,
-                                                                       SecurityProfile securityProfile,
-                                                                       boolean beforeDynamicDiscovery) throws EbMS3Exception {
+                                                                          final MSHRole mshRole,
+                                                                          ProcessingType processingType,
+                                                                          SecurityProfile securityProfile,
+                                                                          boolean beforeDynamicDiscovery) throws EbMS3Exception, PModeMismatchException {
         final String agreementName;
         final String service;
         final String action;
@@ -356,30 +356,51 @@ public abstract class PModeProvider {
             LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, service, action, mpcValue);
 
             if ((equalsIgnoreCase(action, Ebms3Constants.TEST_ACTION) && !equalsIgnoreCase(service, Ebms3Constants.TEST_SERVICE))) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("ebMS3 Test Service: " + Ebms3Constants.TEST_SERVICE + " and ebMS3 Test Action: " + Ebms3Constants.TEST_ACTION + " can only be used together [CORE]")
-                        .refToMessageId(messageId)
-                        .build();
+                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0010, "ebMS3 Test Service: " + Ebms3Constants.TEST_SERVICE
+                        + " and ebMS3 Test Action: " + Ebms3Constants.TEST_ACTION + " can only be used together [CORE]");
+
+//                throw EbMS3ExceptionBuilder.getInstance()
+//                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+//                        .message("ebMS3 Test Service: " + Ebms3Constants.TEST_SERVICE + " and ebMS3 Test Action: " + Ebms3Constants.TEST_ACTION + " can only be used together [CORE]")
+//                        .refToMessageId(messageId)
+//                        .build();
             }
 
             MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, service, action, leg, mpcValue);
             LOG.debug("Found message exchange configuration [{}] for message [{}]", exchangeConfig, userMessage);
             return exchangeConfig;
         } catch (EbMS3Exception e) {
-            e.setRefToMessageId(messageId);
-            e.setMshRole(mshRole);
-            logDiagnosticsData(userMessage, mshRole);
+            setAdditionalInfo(userMessage, mshRole, messageId, e);
             throw e;
-        } catch (IllegalStateException ise) {
+        } catch (PModeMismatchException pmEx) {
+            setAdditionalInfo(userMessage, mshRole, messageId, pmEx);
+            throw pmEx;
+        } catch (IllegalStateException isEx) {
             // It can happen if DB is clean and no pmodes are configured yet!
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("PMode could not be found. Are PModes configured in the database?")
-                    .refToMessageId(messageId)
-                    .cause(ise)
-                    .build();
+            PModeMismatchException pmEx = new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0010, "PMode could not be found. Are PModes configured in the database?");
+            setAdditionalInfo(userMessage, mshRole, messageId, pmEx);
+            throw pmEx;
+
+//            throw EbMS3ExceptionBuilder.getInstance()
+//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+//                    .message("PMode could not be found. Are PModes configured in the database?")
+//                    .refToMessageId(messageId)
+//                    .mshRole(mshRole)
+//                    .cause(ise)
+//                    .build();
         }
+    }
+
+    private void setAdditionalInfo(UserMessage userMessage, MSHRole mshRole, String messageId, EbMS3Exception e) {
+        e.setRefToMessageId(messageId);
+        e.setMshRole(mshRole);
+        logDiagnosticsData(userMessage, mshRole);
+    }
+
+    private void setAdditionalInfo(UserMessage userMessage, MSHRole mshRole, String messageId, PModeMismatchException pmEx) {
+        pmEx.setRefToMessageId(messageId);
+        pmEx.setMshRole(mshRole.name());
+        logDiagnosticsData(userMessage, mshRole);
     }
 
     private String findSenderParty(UserMessage userMessage) throws EbMS3Exception {
@@ -440,11 +461,11 @@ public abstract class PModeProvider {
         return party;
     }
 
-    protected Role findSenderRole(UserMessage userMessage) throws PModeMatchingException {
+    protected Role findSenderRole(UserMessage userMessage) throws PModeMismatchException {
         String senderRole = userMessage.getPartyInfo().getFrom() == null ? null : userMessage.getPartyInfo().getFrom().getRoleValue();
         if (isBlank(senderRole)) {
             LOG.businessError(DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "From/Role");
-            throw new PModeMatchingException(ErrorCode.EbMS3ErrorCode.EBMS_0003, "Mandatory field From Role is not provided.");
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0003, "Mandatory field From Role is not provided.");
 
 //            throw EbMS3ExceptionBuilder.getInstance()
 //                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
@@ -483,14 +504,16 @@ public abstract class PModeProvider {
         return receiverParty;
     }
 
-    protected Role findReceiverRole(UserMessage userMessage) throws EbMS3Exception {
+    protected Role findReceiverRole(UserMessage userMessage) throws PModeMismatchException {
         String receiverRole = userMessage.getPartyInfo().getTo() == null ? null : userMessage.getPartyInfo().getTo().getRoleValue();
         if (isBlank(receiverRole)) {
             LOG.businessError(DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "To Role");
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                    .message("Mandatory field Receiver Role is not provided.")
-                    .build();
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0003, "Mandatory field To Role is not provided.");
+
+//            throw EbMS3ExceptionBuilder.getInstance()
+//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
+//                    .message("Mandatory field Receiver Role is not provided.")
+//                    .build();
         }
         return getBusinessProcessRole(receiverRole);
     }
@@ -498,7 +521,7 @@ public abstract class PModeProvider {
     private Role findReceiverRoleSafely(UserMessage userMessage) {
         try {
             return findReceiverRole(userMessage);
-        } catch (EbMS3Exception e) {
+        } catch (PModeMismatchException e) {
             LOG.debug("Error finding receiver role", e);
         }
         return null;
@@ -531,21 +554,21 @@ public abstract class PModeProvider {
                                        String service, String action, Role senderRole, Role receiverRole, ProcessingType processingType,
                                        String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
 
-    public abstract String findActionName(String actionValue) throws PModeMatchingException;
+    public abstract String findActionName(String actionValue) throws PModeMismatchException;
 
-    public abstract Mpc findMpc(final String mpcValue) throws EbMS3Exception;
+    public abstract Mpc findMpc(final String mpcValue) throws PModeMismatchException;
 
-    public abstract String findServiceName(String service, String serviceType) throws PModeMatchingException;
+    public abstract String findServiceName(String service, String serviceType) throws PModeMismatchException;
 
     public abstract String findPartyName(PartyId partyId) throws EbMS3Exception;
 
     public abstract String findPartyName(String partyId, String partyIdType) throws EbMS3Exception;
 
-    public abstract String findAgreementName(final String agreementValue, String agreementType) throws PModeMatchingException;
+    public abstract String findAgreementName(final String agreementValue, String agreementType) throws PModeMismatchException;
 
-    private String findServiceName(final ServiceEntity service) throws PModeMatchingException {
+    private String findServiceName(final ServiceEntity service) throws PModeMismatchException {
         if (service == null) {
-            throw new PModeMatchingException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "Service is not found in the message");
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "Service is not found in the message");
 
 //            throw EbMS3ExceptionBuilder.getInstance()
 //                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
@@ -557,16 +580,16 @@ public abstract class PModeProvider {
         return findServiceName(value, type);
     }
 
-    public String findMpcName(String mpcValue) throws EbMS3Exception {
+    public String findMpcName(String mpcValue) throws PModeMismatchException {
         Mpc mpc = findMpcWithSplit(mpcValue);
         return mpc.getName();
     }
 
-    public Mpc findMpcWithSplit(String mpcValue) throws EbMS3Exception {
+    public Mpc findMpcWithSplit(String mpcValue) throws PModeMismatchException {
         try {
             LOG.debug("Find the mpc based on the mpc value [{}] from pullRequest or submission", mpcValue);
             return findMpc(mpcValue);
-        } catch (EbMS3Exception e) {
+        } catch (PModeMismatchException e) {
             LOG.debug("Could not find the mpc [{}], try to split mpc in base mpc and party", mpcValue);
             String separator = isBlank(mpcValue) ? null : domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR); // eg "EORI"
             if (isEmpty(separator)) {
@@ -597,7 +620,7 @@ public abstract class PModeProvider {
 
     public abstract LegConfiguration getLegConfigurationByName(String legName);
 
-    public abstract Role getBusinessProcessRole(String roleValue) throws PModeMatchingException;
+    public abstract Role getBusinessProcessRole(String roleValue) throws PModeMismatchException;
 
     public abstract List<Process> findPullProcessesByInitiator(final Party party);
 
@@ -655,7 +678,7 @@ public abstract class PModeProvider {
      * instead, we need to check the isDynamicInitiator flag on the process, as this is initialized from the xml
      * configuration and doesn't change when initiators are added dynamically.
      *
-     * @param process     the process containing the initiators
+     * @param process   the process containing the initiators
      * @param partyName the partyName
      */
     protected boolean matchInitiator(final Process process, final String partyName) {
@@ -777,10 +800,15 @@ public abstract class PModeProvider {
 
             return processingTypes.iterator().next(); // return the only processing type
         } catch (EbMS3Exception e) {
-            e.setRefToMessageId(messageId);
-            e.setMshRole(mshRole);
-            logDiagnosticsData(userMessage, mshRole);
+            setAdditionalInfo(userMessage, mshRole, messageId, e);
             throw e;
+        } catch (PModeMismatchException pme) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(pme.getEbMS3ErrorCode())
+                    .message(pme.getMessage())
+                    .refToMessageId(pme.getMessageId())
+                    .mshRole(MSHRole.valueOf(pme.getMshRole()))
+                    .build();
         } catch (IllegalStateException ise) {
             // It can happen if DB is clean and no pmodes are configured yet!
             throw EbMS3ExceptionBuilder.getInstance()
