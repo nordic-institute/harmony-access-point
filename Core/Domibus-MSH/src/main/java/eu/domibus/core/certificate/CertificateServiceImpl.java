@@ -13,7 +13,6 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.DomibusStringUtil;
-import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration;
 import eu.domibus.core.alerts.model.common.AlertType;
@@ -42,7 +41,6 @@ import org.bouncycastle.util.io.pem.PemObject;
 import org.bouncycastle.util.io.pem.PemObjectGenerator;
 import org.bouncycastle.util.io.pem.PemReader;
 import org.bouncycastle.util.io.pem.PemWriter;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,14 +54,11 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.security.cert.*;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.function.Function;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CERTIFICATE_REVOCATION_OFFSET;
 import static eu.domibus.logging.DomibusMessageCode.SEC_CERTIFICATE_SOON_REVOKED;
@@ -176,9 +171,7 @@ public class CertificateServiceImpl implements CertificateService {
         return true;
     }
 
-    // TODO IB this checks revocation. shouldn't we cache this for 1h?
     @Override
-    // @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "isCertificateValid", key = "#trustStoreEntry.issuer + '_' + #trustStoreEntry.serialNumber + '_' + #trustStoreEntry.fingerprints")
     public boolean isCertificateValid(X509Certificate cert) throws DomibusCertificateException {
         boolean isValid = checkValidity(cert);
         if (!isValid) {
@@ -389,6 +382,8 @@ public class CertificateServiceImpl implements CertificateService {
                 return false;
             }
             validateAliases(uploadedStore);
+            //TODO IB test this
+            checkDuplicateCertificates(uploadedStore);
             if (sameProperties(storeInfo, persistenceInfo)) {
                 LOG.info("New and current stores have the same type and password, so persisting it with these values.");
                 keystorePersistenceService.saveStore(storeInfo.getContent(), persistenceInfo);
@@ -402,7 +397,7 @@ public class CertificateServiceImpl implements CertificateService {
                 String storeType = persistenceInfo.getType();
 
                 //if it's blank it means it is the first time the store is persisted(the user didn't configure it yet in domibus.properties and it uploads the store via the UI)
-                if(StringUtils.isBlank(storeType)) {
+                if (StringUtils.isBlank(storeType)) {
                     storeType = storeInfo.getType();
                 }
                 KeyStore destStore = certificateHelper.getNewKeystore(storeType);
@@ -410,7 +405,7 @@ public class CertificateServiceImpl implements CertificateService {
                 //get the existing key password for the store
                 String keyEntryPassword = persistenceInfo.getKeyEntryPassword();
                 //if it's blank it means it is the first time the store is persisted(the user didn't configure it yet in domibus.properties and it uploads the store via the UI)
-                if(StringUtils.isBlank(keyEntryPassword)) {
+                if (StringUtils.isBlank(keyEntryPassword)) {
                     keyEntryPassword = storeInfo.getPassword();
                 }
 
@@ -535,13 +530,10 @@ public class CertificateServiceImpl implements CertificateService {
                     Integer certificateExpiryAlertDays = domibusPropertyProvider.getIntegerProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_ALERT_CERT_IMMINENT_EXPIRATION_DELAY_DAYS);
                     storeEntry.setCertificateExpiryAlertDays(certificateExpiryAlertDays);
                     storeEntries.add(storeEntry);
-                    checkCertificateErrors(store, storeEntry);
                 } else {
                     LOG.debug("The alias:[{}] does not exist or does not contain a certificate.", alias);
                 }
             }
-            checkDuplicateSubjectKeyIdentifiers(storeEntries);
-            checkDuplicateIssuerAndSerial(storeEntries);
 
             return storeEntries;
         } catch (KeyStoreException ex) {
@@ -937,7 +929,6 @@ public class CertificateServiceImpl implements CertificateService {
                 certificate.getNotAfter());
         entry.setFingerprints(extractFingerprints(certificate));
         entry.setSerialNumber(certificate.getSerialNumber().toString());
-        entry.setSubjectKeyIdentifier(extractSubjectKeyIdentifier(certificate));
         return entry;
     }
 
@@ -1034,68 +1025,63 @@ public class CertificateServiceImpl implements CertificateService {
         return null;
     }
 
-    public void checkCertificateErrors(final KeyStore store, final TrustStoreEntry trustStoreEntry) throws KeyStoreException {
-        if (trustStoreEntry.getErrors() == null) {
-            trustStoreEntry.setErrors(new ArrayList<>());
+    @Override
+    // TODO IB add LOGs
+    // TODO IB also call when adding certifs to truststore
+    public void checkDuplicateCertificates(KeyStore store) {
+        //TODO IB remove this
+        LOG.debug("checkDuplicateCertificates");
+        if (store == null) {
+            throw new DomibusCertificateException("KeyStore cannot be null");
         }
 
-        if (isCertificateChainValid(store, trustStoreEntry.getName())) {
-            trustStoreEntry.getErrors().add("Certificate is not valid.");
-        } else {
-            Instant validUntil = trustStoreEntry.getValidUntil().toInstant();
-            Instant warningThreshold = Instant.now().plus(trustStoreEntry.getCertificateExpiryAlertDays(), ChronoUnit.DAYS);
-            if (validUntil.isBefore(warningThreshold)) {
-                trustStoreEntry.getErrors().add("Certificate will expire soon.");
-            }
-        }
-    }
+        Map<String, List<String>> issuerSnMap = new HashMap<>();
+        Map<String, List<String>> skiMap = new HashMap<>();
 
-    protected static void checkDuplicateSubjectKeyIdentifiers(List<TrustStoreEntry> storeEntries) {
-        checkDuplicates(storeEntries, TrustStoreEntry::getSubjectKeyIdentifier,
-                "Duplicate Subject Key Identifier found in certificate(s): ");
-    }
+        try {
+            for (Enumeration<String> aliases = store.aliases(); aliases.hasMoreElements(); ) {
+                final String alias = aliases.nextElement();
+                java.security.cert.Certificate cert = store.getCertificate(alias);
 
-    protected static void checkDuplicateIssuerAndSerial(List<TrustStoreEntry> storeEntries) {
-        checkDuplicates(storeEntries, entry -> entry.getIssuer() + "#" + entry.getSerialNumber(),
-                "Duplicate Issuer and Serial Number found in certificate(s): ");
-    }
+                if (!(cert instanceof X509Certificate)) {
+                    continue;
+                }
 
+                final X509Certificate certificate = (X509Certificate) cert;
+                String sn = certificate.getSerialNumber().toString();
+                String issuer = certificate.getIssuerDN().getName();
+                String issuerSn = issuer + "#" + sn;
+                issuerSnMap.computeIfAbsent(issuerSn, k -> new ArrayList<>())
+                        .add(alias);
 
-
-    protected static void checkDuplicates(List<TrustStoreEntry> storeEntries,
-            Function<TrustStoreEntry, String> keyExtractor, String errorMessagePrefix) {
-        if (storeEntries == null) {
-            return;
-        }
-
-        Map<String, List<TrustStoreEntry>> keyToEntries = new HashMap<>();
-
-        // Group entries by the key
-        for (TrustStoreEntry entry : storeEntries) {
-            if (entry == null) {
-                continue;
-            }
-            String key = keyExtractor.apply(entry);
-            if (key != null && !key.isEmpty()) {
-                keyToEntries.computeIfAbsent(key, k -> new ArrayList<>())
-                        .add(entry);
-            }
-        }
-
-        // Add error messages for entries with duplicates
-        for (List<TrustStoreEntry> entries : keyToEntries.values()) {
-            if (entries.size() > 1) {
-                for (TrustStoreEntry entry : entries) {
-                    String duplicateAliases = entries.stream()
-                            .map(TrustStoreEntry::getName)
-                            .filter(e -> !e.equals(entry.getName()))
-                            .collect(Collectors.joining(", "));
-                    if (entry.getErrors() == null) {
-                        entry.setErrors(new ArrayList<>());
-                    }
-                    entry.getErrors().add(errorMessagePrefix + duplicateAliases);
+                String subjectKeyIdentifier = extractSubjectKeyIdentifier(certificate);
+                if (subjectKeyIdentifier != null) {
+                    skiMap.computeIfAbsent(subjectKeyIdentifier, k -> new ArrayList<>())
+                            .add(alias);
                 }
             }
+        } catch (KeyStoreException e) {
+            throw new DomibusCertificateException("Error accessing store", e);
+        }
+
+        List<String> errorMessages = new ArrayList<>();
+
+        for (Map.Entry<String, List<String>> entry : issuerSnMap.entrySet()) {
+            if (entry.getValue().size() > 1) {
+                errorMessages.add("Duplicate Issuer and Serial Number found for certificates: " +
+                        String.join(", ", entry.getValue()) + ".");
+            }
+        }
+
+        for (Map.Entry<String, List<String>> entry : skiMap.entrySet()) {
+            if (entry.getValue().size() > 1) {
+                errorMessages.add("Duplicate Subject Key Identifier found for certificates: " +
+                        String.join(", ", entry.getValue()) + ".");
+            }
+        }
+
+        if (!errorMessages.isEmpty()) {
+            throw new DomibusCertificateException(String.join(" ", errorMessages));
         }
     }
 }

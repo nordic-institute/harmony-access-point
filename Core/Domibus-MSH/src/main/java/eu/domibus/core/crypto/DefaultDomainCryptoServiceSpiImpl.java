@@ -571,9 +571,9 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         return true;
     }
 
-    protected void initTrustStore() { // TODO IB initial set of the truststore
+    protected void initTrustStore() { //TODO IB test this
         initStore(DOMIBUS_TRUSTSTORE_NAME, this::loadTrustStoreProperties, keystorePersistenceService::getTrustStorePersistenceInfo,
-                (trustStore) -> merlin.setTrustStore(trustStore), null);
+                (trustStore) -> merlin.setTrustStore(trustStore), certificateService::checkDuplicateCertificates);
     }
 
     protected void loadTrustStoreProperties() {
@@ -626,7 +626,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     protected void initStore(String storeName, Runnable propertiesLoader, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
-                             Consumer<KeyStore> merlinStoreSetter, Consumer<KeyStore> certificateTypeValidator) {
+                             Consumer<KeyStore> merlinStoreSetter, Consumer<KeyStore> storeValidator) {
         LOG.debug("Initializing the [{}] certificate provider for domain [{}]", storeName, domain);
 
         domainTaskExecutor.submit(() -> {
@@ -635,8 +635,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             KeyStore store = certificateService.getStore(persistenceInfoGetter.get());
 
             try {
-                if (certificateTypeValidator != null) {
-                    certificateTypeValidator.accept(store);
+                if (storeValidator != null) {
+                    storeValidator.accept(store);
                 }
             } catch (CertificateException e) {
                 LOG.error("Error validating store [{}]: {}", storeName, e.getMessage(), e);

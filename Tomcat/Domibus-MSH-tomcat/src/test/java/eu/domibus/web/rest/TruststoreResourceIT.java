@@ -288,6 +288,22 @@ public class TruststoreResourceIT extends BaseResourceIT {
         }
     }
 
+    @Test
+    void testUploadWithDuplicates() throws IOException {
+        try {
+            String fileName = "gateway_truststore_duplicates.jks";
+            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, fileName);
+            byte[] content = Files.readAllBytes(path);
+            MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
+
+            truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
+            Assertions.fail("Expected exception was not raised!");
+        } catch (Exception ex) {
+            Assertions.assertTrue(ex.getMessage().contains("Duplicate Subject Key Identifier found for certificates:"));
+            Assertions.assertTrue(ex.getMessage().contains("Duplicate Issuer and Serial Number found for certificates:"));
+        }
+    }
+
     private void resetInitialTruststore() {
         Domain domain = DomainService.DEFAULT_DOMAIN;
         try {
