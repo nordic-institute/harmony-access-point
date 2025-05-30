@@ -748,14 +748,22 @@ public class CertificateServiceImplTest {
         new Expectations() {{
             trustStore.containsAlias("alias");
             result = true;
+
             trustStore.deleteEntry("alias");
             result = new KeyStoreException();
+
+            certificate.getSerialNumber();
+            result = java.math.BigInteger.valueOf(123);
+
+            certificate.getIssuerDN().getName();
+            result = "C=BE,O=eDelivery,CN=blue_gw";
         }};
 
         // When
         Assertions.assertThrows(ConfigurationException.class,
                 () -> certificateService.doAddCertificate(trustStore, certificate, "alias", true));
     }
+
 
     @Disabled
     @Test
@@ -831,6 +839,12 @@ public class CertificateServiceImplTest {
         new Expectations() {{
             trustStore.containsAlias(alias);
             result = true;
+
+            certificate.getSerialNumber();
+            result = java.math.BigInteger.valueOf(123);
+
+            certificate.getIssuerDN().getName();
+            result = "C=BE,O=eDelivery,CN=blue_gw";
         }};
 
         // When
@@ -851,6 +865,12 @@ public class CertificateServiceImplTest {
         new Expectations() {{
             trustStore.containsAlias(alias);
             result = false;
+
+            certificate.getSerialNumber();
+            result = java.math.BigInteger.valueOf(123);
+
+            certificate.getIssuerDN().getName();
+            result = "C=BE,O=eDelivery,CN=blue_gw";
         }};
 
         // When
@@ -871,8 +891,15 @@ public class CertificateServiceImplTest {
         new Expectations() {{
             trustStore.containsAlias("alias");
             result = false;
+
             trustStore.setCertificateEntry("alias", certificate);
             result = new KeyStoreException();
+
+            certificate.getSerialNumber();
+            result = java.math.BigInteger.valueOf(123);
+
+            certificate.getIssuerDN().getName();
+            result = "C=BE,O=eDelivery,CN=blue_gw";
         }};
 
         // When
