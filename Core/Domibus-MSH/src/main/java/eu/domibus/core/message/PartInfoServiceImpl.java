@@ -17,8 +17,8 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.PayloadPersistenceHelper;
-import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.core.spi.payload.DeleteFolderResult;
+import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -125,7 +125,7 @@ public class PartInfoServiceImpl implements PartInfoService {
     public void clearPayloadData(long entityId) {
         LOG.debug("Start clearing payloadData");
 
-        List<PartInfo> partInfos = partInfoDao.findPartInfoByUserMessageEntityId(entityId);
+        List<PartInfoDto> partInfos = partInfoDao.findPartInfo(entityId);
 
         if (CollectionUtils.isEmpty(partInfos)) {
             LOG.debug("No payloads to clear");
@@ -138,8 +138,17 @@ public class PartInfoServiceImpl implements PartInfoService {
     }
 
     @Override
-    public void clearFileSystemPayloads(final List<PartInfo> partInfos) {
-        List<PartInfo> fileSystemPayloads = getFileSystemPayloads(partInfos);
+    public void clearFileSystemPayloadsPartInfo(final List<PartInfo> partInfos) {
+        clearFileSystemPayloads(convertPartInfoToPartyInfoDto(partInfos));
+    }
+
+    private List<PartInfoDto> convertPartInfoToPartyInfoDto(List<PartInfo> partInfos) {
+        return partInfos.stream().map(partInfo -> new PartInfoDto(partInfo.getEntityId(), partInfo.getFileName(), partInfo.getPayloadManagerSPI())).collect(Collectors.toList());
+    }
+
+    @Override
+    public void clearFileSystemPayloads(final List<PartInfoDto> partInfos) {
+        List<PartInfoDto> fileSystemPayloads = getFileSystemPayloads(partInfos);
         if (CollectionUtils.isEmpty(fileSystemPayloads)) {
             LOG.debug("No file system payloads to clear");
             return;
@@ -148,9 +157,9 @@ public class PartInfoServiceImpl implements PartInfoService {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
         final String domainCode = currentDomain.getCode();
 
-        for (PartInfo result : fileSystemPayloads) {
+        for (PartInfoDto result : fileSystemPayloads) {
             final String fileNameToBeDeleted = result.getFileName();
-            deletePayload(result.getPayloadManagerSPI(), fileNameToBeDeleted, domainCode);
+            deletePayload(result.getPayloadSpiIdentifier(), fileNameToBeDeleted, domainCode);
         }
     }
 
@@ -178,22 +187,22 @@ public class PartInfoServiceImpl implements PartInfoService {
         }
     }
 
-    protected List<PartInfo> getFileSystemPayloads(final List<PartInfo> partInfos) {
-        Predicate<PartInfo> filenamePresentPredicate = getFilenameEmptyPredicate().negate();
+    protected List<PartInfoDto> getFileSystemPayloads(final List<PartInfoDto> partInfos) {
+        Predicate<PartInfoDto> filenamePresentPredicate = getFilenameEmptyPredicate().negate();
         return getPayloads(partInfos, filenamePresentPredicate);
     }
 
-    protected List<PartInfo> getPayloads(final List<PartInfo> partInfos, Predicate<PartInfo> partInfoPredicate) {
+    protected List<PartInfoDto> getPayloads(final List<PartInfoDto> partInfos, Predicate<PartInfoDto> partInfoPredicate) {
         return partInfos.stream().filter(partInfoPredicate).collect(Collectors.toList());
     }
 
-    protected Predicate<PartInfo> getFilenameEmptyPredicate() {
+    protected Predicate<PartInfoDto> getFilenameEmptyPredicate() {
         return partInfo -> StringUtils.isBlank(partInfo.getFileName());
     }
 
     @Override
-    public void deletePayloadFiles(List<PartInfoFileNameSpiDto> filenames) {
-        if (CollectionUtils.isEmpty(filenames)) {
+    public void deletePayloadFiles(List<PartInfoDto> partInfoDtoList) {
+        if (CollectionUtils.isEmpty(partInfoDtoList)) {
             LOG.debug("No payload data file to delete from the filesystem");
             return;
         }
@@ -203,32 +212,35 @@ public class PartInfoServiceImpl implements PartInfoService {
         final String domainCode = currentDomain.getCode();
 
 
-        LOG.debug("There are [{}] payloads on filesystem to delete: [{}] ", filenames.size(), filenames);
-        for (PartInfoFileNameSpiDto partInfoFileNameSpiDto : filenames) {
-            final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(partInfoFileNameSpiDto.getPayloadSpiIdentifier());
-            LOG.debug("Deleting payload [{}] using provider [{}]", partInfoFileNameSpiDto.getFileName(), domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
-            domibusPayloadManagerSpiForCurrentDomain.deletePayload(domainCode, partInfoFileNameSpiDto.getFileName());
+        LOG.debug("There are [{}] payloads on filesystem to delete: [{}] ", partInfoDtoList.size(), partInfoDtoList);
+        for (PartInfoDto partInfoDto : partInfoDtoList) {
+            final DomibusPayloadManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusPayloadManagerSpiProvider.getDomibusPayloadManagerSpi(partInfoDto.getPayloadSpiIdentifier());
+            LOG.debug("Deleting payload [{}] using provider [{}]", partInfoDto.getFileName(), domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
+            domibusPayloadManagerSpiForCurrentDomain.deletePayload(domainCode, partInfoDto.getFileName());
         }
     }
 
-    protected void clearDatabasePayloads(final List<PartInfo> partInfos) {
-        List<PartInfo> databasePayloads = getDatabasePayloads(partInfos);
+    protected void clearDatabasePayloads(final List<PartInfoDto> partInfoDtos) {
+        List<PartInfoDto> databasePayloads = getDatabasePayloads(partInfoDtos);
         if (CollectionUtils.isEmpty(databasePayloads)) {
             LOG.debug("No database payloads to clear");
             return;
         }
 
-        partInfoDao.clearDatabasePayloads(databasePayloads);
+        List<Long> entityIds = databasePayloads.stream()
+                .map(PartInfoDto::getEntityId)
+                .collect(Collectors.toList());
+        partInfoDao.clearDatabasePayloads(entityIds);
     }
 
-    protected List<PartInfo> getDatabasePayloads(final List<PartInfo> partInfos) {
-        Predicate<PartInfo> filenameEmptyPredicate = getFilenameEmptyPredicate();
+    protected List<PartInfoDto> getDatabasePayloads(final List<PartInfoDto> partInfos) {
+        Predicate<PartInfoDto> filenameEmptyPredicate = getFilenameEmptyPredicate();
         return getPayloads(partInfos, filenameEmptyPredicate);
     }
 
     @Override
     @Transactional
-    public List<PartInfoFileNameSpiDto> findFileSystemPayloadFilenames(List<Long> userMessageEntityIds) {
+    public List<PartInfoDto> findFileSystemPayloadFilenames(List<Long> userMessageEntityIds) {
         return partInfoDao.findFileSystemPayloadFilenames(userMessageEntityIds);
     }
 

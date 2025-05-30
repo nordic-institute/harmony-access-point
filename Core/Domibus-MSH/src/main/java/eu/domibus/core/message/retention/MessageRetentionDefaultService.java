@@ -154,9 +154,9 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         }
 
         int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
-        LOG.debug("Deleting expired downloaded messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
-                mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset);
         Date messageRetentionDate = getMessageRetentionDate(messageRetentionMinutes);
+        LOG.debug("Deleting expired downloaded messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}], retention date [{}]",
+                mpc, deleteMessagesLimit, messageRetentionMinutes, metadataRetentionOffset, messageRetentionDate);
         List<UserMessageLogDto> messagesToClean = userMessageLogDao.getDownloadedUserMessagesOlderThan(messageRetentionDate,
                 mpc, deleteMessagesLimit, eArchiveIsActive);
         if (isDeleteMessageMetadataAndPayload(mpc, metadataRetentionOffset)) {

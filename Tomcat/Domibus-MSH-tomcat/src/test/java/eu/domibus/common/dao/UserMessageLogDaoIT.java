@@ -152,13 +152,13 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
             MessageProperty messageProperty2 = messageDaoTestUtil.createMessageProperty("finalRecipient", FINAL_RECIPIENT, "");
             messageProperties.addAll(Arrays.asList(messageProperty1, messageProperty2));
         }
-        MessageDaoTestUtil.setUserMessageLogDates(userMessageLog, timeT, archivedAndExported);
+        itTestsService.setUserMessageLogDates(userMessageLog, timeT, archivedAndExported);
     }
 
     private UserMessageLog receiveMessage(String messageId, Date timeT, boolean isFragment) throws Exception {
         itTestsService.receiveMessage(messageId);
         UserMessageLog msg = userMessageLogDao.findByMessageId(messageId);
-        MessageDaoTestUtil.setUserMessageLogDates(msg, timeT, null);
+        itTestsService.setUserMessageLogDates(msg, timeT, null);
         if (isFragment) {
             msg.getUserMessage().setMessageFragment(true);
         }
