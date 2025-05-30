@@ -928,7 +928,6 @@ public class CertificateServiceImpl implements CertificateService {
                 certificate.getNotBefore(),
                 certificate.getNotAfter());
         entry.setFingerprints(extractFingerprints(certificate));
-        entry.setSerialNumber(certificate.getSerialNumber().toString());
         return entry;
     }
 

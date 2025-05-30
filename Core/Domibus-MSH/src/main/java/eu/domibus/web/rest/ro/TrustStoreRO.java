@@ -4,7 +4,6 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 
 import java.util.Date;
-import java.util.List;
 
 /**
  * @author Thomas Dussart
@@ -18,11 +17,7 @@ public class TrustStoreRO {
     private Date validFrom;
     private Date validUntil;
     private String fingerprints;
-    // TODO IB do we still need this?
     private int certificateExpiryAlertDays;
-    private String serialNumber;
-    private String subjectKeyIdentifier;
-    private List<String> errors;
 
     public String getName() {
         return name;
@@ -80,33 +75,6 @@ public class TrustStoreRO {
         this.certificateExpiryAlertDays = certificateExpiryAlertDays;
     }
 
-    public String getSerialNumber() {
-        return serialNumber;
-    }
-
-    public TrustStoreRO setSerialNumber(String serialNumber) {
-        this.serialNumber = serialNumber;
-        return this;
-    }
-
-    public String getSubjectKeyIdentifier() {
-        return subjectKeyIdentifier;
-    }
-
-    public TrustStoreRO setSubjectKeyIdentifier(String subjectKeyIdentifier) {
-        this.subjectKeyIdentifier = subjectKeyIdentifier;
-        return this;
-    }
-
-    public List<String> getErrors() {
-        return errors;
-    }
-
-    public TrustStoreRO setErrors(List<String> errors) {
-        this.errors = errors;
-        return this;
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -122,9 +90,6 @@ public class TrustStoreRO {
                 .append(validFrom, that.validFrom)
                 .append(validUntil, that.validUntil)
                 .append(fingerprints, that.fingerprints)
-                .append(serialNumber, that.serialNumber)
-                .append(subjectKeyIdentifier, that.subjectKeyIdentifier)
-                .append(errors, that.errors)
                 .isEquals();
     }
 
@@ -137,9 +102,6 @@ public class TrustStoreRO {
                 .append(validFrom)
                 .append(validUntil)
                 .append(fingerprints)
-                .append(serialNumber)
-                .append(subjectKeyIdentifier)
-                .append(errors)
                 .toHashCode();
     }
 }

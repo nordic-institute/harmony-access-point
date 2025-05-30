@@ -96,7 +96,8 @@ public class TruststoreResource extends TruststoreResourceBase {
         Domain currentDomain = domainProvider.getCurrentDomain();
         multiDomainCertificateProvider.resetTrustStore(currentDomain);
     }
-    @GetMapping(value = {"/list"}) // TODO IB show errors in the list on the screen
+
+    @GetMapping(value = {"/list"})
     public TrustStoreListRO trustStoreEntries() {
         LOG.debug("Listing entries of the truststore for the current domain");
         return new TrustStoreListRO()

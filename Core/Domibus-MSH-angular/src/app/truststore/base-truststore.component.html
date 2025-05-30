@@ -4,22 +4,12 @@
   <grid-header [parent]="this"></grid-header>
 
   <div class="domibus-grid-container">
-    <page-grid [parent]="this" [selectionType]="'single'"
+    <page-grid [parent]="this" [selectionType]="'single'" [rowClassFn]="getRowClass"
                [sortedColumns]="[{prop: 'alias', dir: 'desc'}]"></page-grid>
   </div>
 
   <ng-template #rowWithDateFormatTpl let-row="row" let-value="value" ngx-datatable-cell-template>
     <span class="text-select">{{value | domibusDate}}</span>
-  </ng-template>
-
-  <ng-template #errorIconTemplate let-row="row">
-    <i *ngIf="row.errors?.length"
-       class="material-icons"
-       [matTooltip]="row.errors.join('\n\n')"
-       matTooltipClass="multiline-tooltip"
-       style="color: red; cursor: default;">
-      error
-    </i>
   </ng-template>
 
   <div class="group-action-button">
