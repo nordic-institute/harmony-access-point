@@ -537,7 +537,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                                    String storeName, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
                                    Runnable storeReloader, Consumer<KeyStore> certificateTypeValidator,
                                    Supplier<KeyStore> storeGetter) throws CryptoSpiException {
-        // TODO IB 7
         KeyStoreContentInfo storeContentInfo = certificateHelper.createStoreContentInfo(storeName, storeFileName, storeContent, storePassword, allowChangingDiskStoreProps);
         KeyStore newStore = certificateService.loadStore(storeContentInfo);
         try {
@@ -571,7 +570,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         return true;
     }
 
-    protected void initTrustStore() { //TODO IB test this
+    protected void initTrustStore() {
         initStore(DOMIBUS_TRUSTSTORE_NAME, this::loadTrustStoreProperties, keystorePersistenceService::getTrustStorePersistenceInfo,
                 (trustStore) -> merlin.setTrustStore(trustStore), certificateService::checkDuplicateCertificates);
     }
@@ -641,7 +640,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             } catch (CertificateException e) {
                 LOG.error("Error validating store [{}]: {}", storeName, e.getMessage(), e);
             }
-            // TODO IB here I think we are setting the initial store
             merlinStoreSetter.accept(store);
         }, domain);
 
@@ -700,7 +698,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                 signalService::signalKeyStoreUpdate, this::validateKeyStoreCertificateTypes);
     }
 
-    private boolean reloadTrustStore() throws CryptoSpiException { // TODO IB 9
+    private boolean reloadTrustStore() throws CryptoSpiException {
         return reloadStore(keystorePersistenceService::getTrustStorePersistenceInfo, this::getTrustStore, this::loadTrustStoreProperties,
                 (keyStore) -> merlin.setTrustStore(keyStore),
                 signalService::signalTrustStoreUpdate, null);
@@ -712,7 +710,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                                 Consumer<KeyStore> storeSetter,
                                 Consumer<Domain> signaller,
                                 Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
-        KeystorePersistenceInfo persistenceInfo = persistenceGetter.get(); // TODO IB 10
+        KeystorePersistenceInfo persistenceInfo = persistenceGetter.get();
         String storeLocation = persistenceInfo.getFileLocation();
         try {
             final KeyStore newStore = certificateService.getStore(persistenceInfo);
@@ -736,7 +734,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                         storeName, storeLocation, certificateService.getStoreEntries(newStore), domain);
             }
             storePropertiesLoader.run();
-            // TODO IB 11 !!!! here is the store set
             storeSetter.accept(newStore);
             merlin.clearCache();
 

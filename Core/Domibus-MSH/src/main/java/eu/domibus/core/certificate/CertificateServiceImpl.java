@@ -366,7 +366,7 @@ public class CertificateServiceImpl implements CertificateService {
         return createTrustStoreEntry(alias, cert);
     }
 
-    public boolean replaceStore(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo, boolean checkEqual) { // TODO IB 8
+    public boolean replaceStore(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo, boolean checkEqual) {
         if (storeInfo.isReadOnly()) {
             LOG.warn("Will skip replacing the KeyStore because it is read-only");
             return false;
@@ -382,7 +382,6 @@ public class CertificateServiceImpl implements CertificateService {
                 return false;
             }
             validateAliases(uploadedStore);
-            //TODO IB test this
             checkDuplicateCertificates(uploadedStore);
             if (sameProperties(storeInfo, persistenceInfo)) {
                 LOG.info("New and current stores have the same type and password, so persisting it with these values.");
@@ -517,7 +516,7 @@ public class CertificateServiceImpl implements CertificateService {
         }
     }
 
-    @Override // TODO IB call this when setting the store to raise warnings in the logs
+    @Override
     public List<TrustStoreEntry> getStoreEntries(final KeyStore store) {
         try {
             List<TrustStoreEntry> storeEntries = new ArrayList<>();
@@ -700,7 +699,10 @@ public class CertificateServiceImpl implements CertificateService {
             LOG.info("The store already contains alias [{}] and it is identical so no adding.", alias);
             return false;
         }
+
         try {
+            checkDuplicatesCertificatesForAdd(keystore, certificate, alias);
+
             if (containsAlias) {
                 keystore.deleteEntry(alias);
                 LOG.info("Deleted certificate with alias [{}]", alias);
@@ -1024,12 +1026,36 @@ public class CertificateServiceImpl implements CertificateService {
         return null;
     }
 
+    private void checkDuplicatesCertificatesForAdd(KeyStore keystore, X509Certificate newCertificate, String newAlias) throws KeyStoreException {
+        // Create a temporary keystore with existing certs plus the new one
+        KeyStore tempStore;
+        try {
+            tempStore = KeyStore.getInstance(keystore.getType());
+            tempStore.load(null, null);
+        } catch (Exception e) {
+            throw new DomibusCertificateException("Error initializing temporary keystore", e);
+        }
+
+        // Copy all existing certificates except the one being replaced (if overwrite=true)
+        Enumeration<String> existingAliases = keystore.aliases();
+        while (existingAliases.hasMoreElements()) {
+            String existingAlias = existingAliases.nextElement();
+            if (!existingAlias.equals(newAlias)) {
+                tempStore.setCertificateEntry(existingAlias, keystore.getCertificate(existingAlias));
+            }
+        }
+        // Add the new certificate
+        tempStore.setCertificateEntry(newAlias, newCertificate);
+
+        // Check for duplicates in the combined store
+        checkDuplicateCertificates(tempStore);
+    }
+
+
+
     @Override
-    // TODO IB add LOGs
-    // TODO IB also call when adding certifs to truststore
     public void checkDuplicateCertificates(KeyStore store) {
-        //TODO IB remove this
-        LOG.debug("checkDuplicateCertificates");
+        LOG.debug("checkDuplicateCertificates is called for truststore");
         if (store == null) {
             throw new DomibusCertificateException("KeyStore cannot be null");
         }

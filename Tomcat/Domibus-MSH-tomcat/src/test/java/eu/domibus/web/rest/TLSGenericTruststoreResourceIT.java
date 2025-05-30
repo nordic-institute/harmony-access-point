@@ -156,7 +156,7 @@ public class TLSGenericTruststoreResourceIT extends BaseResourceIT {
         }
     }
 
-    @Test // TODO IB I could write a test like this one
+    @Test
     public void setAnew() throws IOException {
 
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream("keystores/gateway_truststore_original.jks")) {

@@ -213,6 +213,13 @@ public interface CertificateService {
 
     String extractSubjectKeyIdentifier(X509Certificate certificate);
 
-    // TODO IB add description
+    /**
+     * Checks for duplicate certificates in the provided KeyStore. It performs the validation by
+     * comparing Issuer and Serial Number, as well as Subject Key Identifier of the certificates.
+     * If duplicates are found, an exception is thrown with details about the conflicts.
+     *
+     * @param store the KeyStore instance containing the certificates to validate
+     * @throws DomibusCertificateException if duplicate certificates are detected.
+     */
     void checkDuplicateCertificates(KeyStore store);
 }
