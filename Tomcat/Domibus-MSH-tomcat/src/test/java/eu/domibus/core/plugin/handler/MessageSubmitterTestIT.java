@@ -18,14 +18,12 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.MessageSenderListener;
 import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.error.ErrorLogDao;
 import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.MessagesLogServiceImpl;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.error.ErrorLogDao;
-import eu.domibus.core.message.*;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
-import eu.domibus.core.plugin.BackendConnectorHelper;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryAssertionUtil;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryClientSpecification;
@@ -47,7 +45,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
@@ -56,11 +53,7 @@ import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTORE_NAME;
@@ -193,6 +186,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
 
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        String messageId = null;
         try {
             //we enable 2 security profiles before activating the security profiles; this is needed so that the security profiles are correctly initialized
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "true");
@@ -204,10 +198,12 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
             savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
 
             Submission submission = submissionUtil.createSubmission();
-            final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+            messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
 
             assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, DOMIBUS_BLUE, DOMIBUS_RED);
         } finally {
+            itTestsService.deleteAllMessages(messageId);
+
             domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SECURITY_PROFILES_ACTIVE, "false");
             //we disable the 2 security profiles we enabled above
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "false");
@@ -226,6 +222,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
 
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        String messageId = null;
         try {
             //we enable 2 security profiles before activating the security profiles; this is needed so that the security profiles are correctly initialized
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "true");
@@ -237,10 +234,11 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
             savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
 
             Submission submission = submissionUtil.createSubmission();
-            final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
-            final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+            messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+            final UserMessageLog userMessageLog = itTestsService.findByMessageId(messageId, MSHRole.SENDING);
             assertEquals(MessageStatus.WAITING_FOR_RETRY, userMessageLog.getMessageStatus());
         } finally {
+            itTestsService.deleteAllMessages(messageId);
             domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SECURITY_PROFILES_ACTIVE, "false");
             //we disable the 2 security profiles we enabled above
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "false");
