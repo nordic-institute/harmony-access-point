@@ -120,62 +120,40 @@ public class PKIUtil {
         return result.toArray(new DistributionPoint[0]);
     }
 
-    public X509Certificate createCertificateWithSubject(BigInteger serial, String certificateSubject, Date notBefore, Date notAfter) {
-        try {
-            return generateCertificate(certificateSubject, serial,
-                    notBefore,
-                    notAfter, null, null, null, null, null,
-                    SIGNATURE_ALGORITHM, null);
-        } catch (Exception e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not generate certificate with subject [" + certificateSubject + "]", e);
-        }
-    }
 
     public X509Certificate createCertificateWithSubject(BigInteger serial, String certificateSubject) {
         return createCertificateWithSubject(serial, certificateSubject, DateUtils.addDays(Calendar.getInstance().getTime(), -30), DateUtils.addDays(Calendar.getInstance().getTime(), 30));
     }
 
+    public X509Certificate createCertificateWithSubject(BigInteger serial, String certificateSubject, Date notBefore, Date notAfter) {
+        try {
+            return createCertificateWithSubject(serial, certificateSubject, notBefore, notAfter, generateKeyPair());
+        } catch (Exception e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not generate certificate with subject [" + certificateSubject + "]", e);
+        }
+    }
+
+    public X509Certificate createCertificateWithSubject(BigInteger serial, String certificateSubject, Date notBefore, Date notAfter, KeyPair certificateKey) {
+        try {
+            return generateCertificate(certificateSubject, serial,
+                    notBefore,
+                    notAfter, null, null, null, null, null,
+                    SIGNATURE_ALGORITHM, null, false, certificateKey);
+        } catch (Exception e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not generate certificate with subject [" + certificateSubject + "]", e);
+        }
+    }
 
     public X509Certificate createCertificate(BigInteger serial, List<String> crlUrls, List<String> policies) throws
             NoSuchAlgorithmException, CertificateException, OperatorCreationException, IOException {
         return generateCertificate("CN=test,OU=Domibus,O=eDelivery,C=EU", serial,
                 DateUtils.addDays(Calendar.getInstance().getTime(), -1),
                 DateUtils.addDays(Calendar.getInstance().getTime(), 1), null, null, crlUrls, null, null,
-                SIGNATURE_ALGORITHM, policies);
+                SIGNATURE_ALGORITHM, policies, false, generateKeyPair());
     }
 
     /**
-     * Generic method for generating test certificatese
-     *
-     * @param subjectDn                  - subject certificate
-     * @param serial                     - serial number
-     * @param notBefore                  - start valid period for certificate
-     * @param notAfter-                  end valid period for certificate
-     * @param issuerCertificate          - issuer certificate
-     * @param issuerPrivateKeyForSigning - certificate signing key
-     * @param crlUris                    - list of CRLs
-     * @param ocspUri                    - OCSP URO
-     * @param keyUsage                   - key usage
-     * @param signatureAlgorithm         - signature algorithms
-     * @param certificatePolicies        - certificate policy
-     * @return
-     * @throws IllegalStateException
-     * @throws IOException
-     * @throws NoSuchAlgorithmException
-     * @throws OperatorCreationException
-     * @throws CertificateException
-     */
-    public X509Certificate generateCertificate(String subjectDn, BigInteger serial,
-                                               Date notBefore, Date notAfter, X509Certificate issuerCertificate, PrivateKey issuerPrivateKeyForSigning,
-                                               List<String> crlUris, String ocspUri, KeyUsage keyUsage,
-                                               String signatureAlgorithm,
-                                               List<String> certificatePolicies
-    ) throws IllegalStateException, IOException, NoSuchAlgorithmException, OperatorCreationException, CertificateException {
-        return generateCertificate(subjectDn, serial, notBefore, notAfter, issuerCertificate, issuerPrivateKeyForSigning, crlUris, ocspUri, keyUsage, signatureAlgorithm, certificatePolicies, false);
-    }
-
-    /**
-     * Generic method for generating test certificatese
+     * Generic method for generating test certificates
      *
      * @param subjectDn                  - subject certificate
      * @param serial                     - serial number
@@ -189,6 +167,7 @@ public class PKIUtil {
      * @param signatureAlgorithm         - signature algorithms
      * @param certificatePolicies        - certificate policy
      * @param isRootCA                   - Add Extension.basicConstraints
+     * @param certificateKey             - to allow having certificates with duplicate certificateKey for tests
      * @return
      * @throws IllegalStateException
      * @throws IOException
@@ -200,12 +179,8 @@ public class PKIUtil {
                                                Date notBefore, Date notAfter, X509Certificate issuerCertificate, PrivateKey issuerPrivateKeyForSigning,
                                                List<String> crlUris, String ocspUri, KeyUsage keyUsage,
                                                String signatureAlgorithm,
-                                               List<String> certificatePolicies, boolean isRootCA
-    ) throws IllegalStateException, IOException, NoSuchAlgorithmException, OperatorCreationException, CertificateException {
-
-
-        KeyPair certificateKey = generateKeyPair();
-
+                                               List<String> certificatePolicies, boolean isRootCA, KeyPair certificateKey
+    ) throws IllegalStateException, IOException, OperatorCreationException, CertificateException {
         X500Name issuerName;
         if (ObjectUtils.isNotEmpty(issuerCertificate)) {
             issuerName = new X500Name(issuerCertificate.getSubjectX500Principal().toString());

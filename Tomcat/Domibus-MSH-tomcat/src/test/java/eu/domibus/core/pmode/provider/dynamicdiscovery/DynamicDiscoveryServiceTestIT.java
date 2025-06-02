@@ -9,6 +9,7 @@ import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.party.PartyService;
+import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
@@ -57,6 +58,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
 import java.net.URI;
+import java.security.KeyPair;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.time.OffsetDateTime;
@@ -84,6 +86,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     public static final String CERTIFICATE_POLICY_QCP_LEGAL_QSCD = "0.4.0.194112.1.3";
     public static final String KEYSTORES_GATEWAY_TRUSTSTORE_DYN_DISC_JKS = "keystores/gateway_truststore_dyn_disc.jks";
     public static final String KEYSTORES_GATEWAY_TRUSTSTORE_DYN_DISC_JKS_PASSWORD = "test123";
+
+    PKIUtil pkiUtil = new PKIUtil();
 
     @Autowired
     MultiDomainPModeProvider multiDomainPModeProvider;
@@ -321,7 +325,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         int numberOfThreads = 10;
 
         //we create the final recipient name, party name and the party Access Point X509 certificate
-        PKIUtil pkiUtil = new PKIUtil();
         for (int index = 0; index < numberOfThreads; index++) {
 
             final String finalRecipient = String.format(FINAL_RECIPIENT_MULTIPLE_THREADS_FORMAT, index);
@@ -1355,5 +1358,55 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final eu.domibus.common.model.configuration.Configuration configuration = dynamicDiscoveryPModeProvider.getConfiguration();
         //check it is successfully added in the PMode
         assertTrue(configuration.getBusinessProcesses().getParties().stream().noneMatch(p -> p.getName().equals(partyName)));
+    }
+
+    /**
+     * Test that tries to add a certificate in the truststore when another certificate with the same SKI exists.
+     * The test should fail with a DomibusCertificateException.
+     */
+    @Test
+    public void testAddCertificateWithSameSKI() throws Exception {
+        // Try to add second certificate to truststore directly - this should fail with DomibusCertificateException
+        KeyPair keyPair = PKIUtil.generateKeyPair();
+        // generate 2 certificates from the same keypair => same SKI
+        Date notBefore = DateUtils.addDays(Calendar.getInstance().getTime(), -30);
+        Date notAfter = DateUtils.addDays(Calendar.getInstance().getTime(), 30);
+        final X509Certificate cert1 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(1),
+                "CN=cert1,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair);
+        final X509Certificate cert2 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(2),
+                "CN=cert2,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair);
+        multiDomainCertificateProvider.addCertificate(DOMAIN, cert1, "cert1", true);
+
+        // Initialize the environment
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+        cleanBeforeLookup();
+
+        // Configure the system to return this certificate when doLookupForFinalRecipient is called
+        String finalRecipient = "testRecipient";
+        String partyName = "cert2";
+        DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(
+                finalRecipient,
+                partyName,
+                "peppol-transport-as4-v2_0",
+                new SMPProcessIdentifier("bdx:noprocess", "tc1"),
+                cert2
+        );
+
+        try {
+            // Call doLookupForFinalRecipient to add the duplicated certificate to the truststore
+            doLookupForFinalRecipient(finalRecipient);
+            Assertions.fail("Expected exception was not raised!");
+        } catch (DomibusCertificateException e) {
+            // Expected exception
+            assertTrue(e.getMessage().contains("Duplicate Subject Key Identifier"),
+                    "Exception message should mention duplicate SKI: " + e.getMessage());
+        }
+
+
+
+
+
+
+
     }
 }
