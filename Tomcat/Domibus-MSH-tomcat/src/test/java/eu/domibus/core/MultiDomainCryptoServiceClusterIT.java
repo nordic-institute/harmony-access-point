@@ -9,15 +9,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.apache.commons.lang3.time.DateUtils;
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.cert.X509Certificate;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Base64;
-import java.util.List;
+import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_LOCATION;
 
@@ -62,9 +61,10 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
         checkDiskFileinSyncWithMemoryStore(false);
 
         // when adding or removing a cert, the store is read from the disk first to have the latest version
-        String fileName = "red_gw.cer";
-        byte[] content = getKeystoreContentForDomainFromClasspath(fileName, domain);
-        X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
+        final X509Certificate x509Certificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(10L),
+                "CN=red_gw,OU=Domibus,O=eDelivery,C=EU",
+                DateUtils.addDays(Calendar.getInstance().getTime(), -1),
+                DateUtils.addDays(Calendar.getInstance().getTime(), 100));
         multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), Arrays.asList(new CertificateEntry(added_cer, x509Certificate)), true);
 
         trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
@@ -123,7 +123,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
         }
         List<Runnable> tasks = new ArrayList<>();
         for (String name : addedCertNames) {
-            tasks.add(() -> addCertificate(name));
+            tasks.add(() -> addNewCertificate(name));
         }
         runThreads(tasks);
 
