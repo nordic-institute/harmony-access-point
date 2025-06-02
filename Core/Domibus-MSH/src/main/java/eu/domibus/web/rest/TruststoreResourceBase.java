@@ -9,7 +9,6 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.CertificatePurpose;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.DateUtil;

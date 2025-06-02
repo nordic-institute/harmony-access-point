@@ -2,6 +2,7 @@ package eu.domibus.core.message.pull;
 
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Mpc;
 import eu.domibus.common.model.configuration.Party;
@@ -123,7 +124,7 @@ class PullRequestSenderTest {
         String mpcQualifiedName = "mpcQualifiedName";
         String pullRequestId = "pullRequestId";
         final Security security = new Security();
-        security.setSecurityProfile("rsa");
+        security.setSecurityProfile(SecurityProfile.RSA);
 
         new Expectations() {{
             map.getStringProperty(MessageConstants.DOMAIN);

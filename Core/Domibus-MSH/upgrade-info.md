@@ -87,7 +87,7 @@ Release checklist:
                 
                 #Defines which key identifier type to use for signature.
                 #The WS-Security specifications recommends to use the identifier type IssuerSerial.
-                #For signature IssuerSerial, DirectReference, X509KeyIdentifier and SKIKeyIdentifier.
+                #For signature IssuerSerial, DirectReference and SKIKeyIdentifier.
                 #domibus.security.signature.keyIdentifier=IssuerSerial
                 
                 #This parameter sets whether to use a single certificate or a whole certificate chain
@@ -100,7 +100,7 @@ Release checklist:
                 
                 #Defines which key identifier type to use for encryption.
                 #The WS-Security specifications recommends to use the identifier type IssuerSerial.
-                #For signature IssuerSerial, DirectReference, X509KeyIdentifier and SKIKeyIdentifier.
+                #For signature IssuerSerial, DirectReference and SKIKeyIdentifier.
                 #domibus.security.encryption.keyIdentifier=IssuerSerial
                 
 
@@ -823,4 +823,3 @@ Release checklist:
                 - Replace the Domibus war
                 - Replace the default plugins property files and jars into "conf/domibus/plugins/config" respectively into "/conf/domibus/plugins/lib"
                 - Replace the default dss extention jar into  "/conf/domibus/extensions/lib"
- 

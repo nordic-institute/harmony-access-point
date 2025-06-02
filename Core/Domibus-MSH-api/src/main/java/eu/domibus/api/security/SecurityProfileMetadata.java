@@ -10,6 +10,7 @@ package eu.domibus.api.security;
 public class SecurityProfileMetadata {
     //signature
     protected String signatureAlgorithm;
+    protected SecurityTokenReferenceEnum signatureCertificateReferenceType;
 
     //encryption eg RSA
     protected String encryptionKeyTransportAlgorithm;
@@ -21,6 +22,11 @@ public class SecurityProfileMetadata {
     protected String encryptionKeyDerivationFunction;
     
     //create builder methods for all fields
+    public SecurityProfileMetadata signaureCertificateReference(SecurityTokenReferenceEnum signatureCertificateReference) {
+        this.signatureCertificateReferenceType = signatureCertificateReference;
+        return this;
+    }
+
     public SecurityProfileMetadata signatureSignatureAlgorithm(String signatureSignatureAlgorithm) {
         this.signatureAlgorithm = signatureSignatureAlgorithm;
         return this;
@@ -97,5 +103,13 @@ public class SecurityProfileMetadata {
 
     public void setEncryptionKeyDerivationFunction(String encryptionKeyDerivationFunction) {
         this.encryptionKeyDerivationFunction = encryptionKeyDerivationFunction;
+    }
+
+    public SecurityTokenReferenceEnum getSignatureCertificateReferenceType() {
+        return signatureCertificateReferenceType;
+    }
+
+    public void setSignatureCertificateReferenceType(SecurityTokenReferenceEnum signatureCertificateReferenceType) {
+        this.signatureCertificateReferenceType = signatureCertificateReferenceType;
     }
 }
