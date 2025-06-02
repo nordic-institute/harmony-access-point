@@ -21,6 +21,7 @@ import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.certificate.CertificateTestUtils;
+import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.MessageSenderErrorHandler;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
@@ -1375,29 +1376,25 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final X509Certificate cert2 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(2),
                 "CN=cert2,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair);
 
-        // add cert1 to the truststore
-        multiDomainCertificateProvider.addCertificate(DOMAIN, cert1, "cert1", true);
-
         // Initialize the Dynamic Discovery environment
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
         cleanBeforeLookup();
 
-        // Configure the system to return cert2 when doLookupForFinalRecipient is called
-        String finalRecipient = "testRecipient";
-        String partyName = "cert2";
-        DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(
-                finalRecipient,
-                partyName,
-                "peppol-transport-as4-v2_0",
-                new SMPProcessIdentifier("bdx:noprocess", "tc1"),
-                cert2
-        );
+        // Configure the system to return cert2 when doLookupForFinalRecipient is called with testRecipient2
+        String finalRecipient1 = "testRecipient1";
+        DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(finalRecipient1, "cert1",
+                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1"), cert1);
+
+        String finalRecipient2 = "testRecipient2";
+        DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(finalRecipient2, "cert2",
+                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1"), cert2);
 
         try {
             // Call doLookupForFinalRecipient to add the duplicated certificate to the truststore
-            doLookupForFinalRecipient(finalRecipient);
+            doLookupForFinalRecipient(finalRecipient1);
+            doLookupForFinalRecipient(finalRecipient2);
             Assertions.fail("Expected exception was not raised!");
-        } catch (DomibusCertificateException e) {
+        } catch (CryptoSpiException e) {
             // Expected exception
             assertTrue(e.getMessage().contains("Duplicate Subject Key Identifier"),
                     "Exception message should mention duplicate SKI: " + e.getMessage());

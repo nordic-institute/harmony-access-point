@@ -1,5 +1,6 @@
 package eu.domibus.web.rest;
 
+import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
@@ -12,6 +13,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.crypto.MultiDomainCryptoServiceImpl;
+import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.MessageTestUtility;
@@ -192,7 +194,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
             MultipartFile multiPartFile = getMultipartFile();
             truststoreResource.addDomibusCertificate(multiPartFile, "red_gw_bis", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
             Assertions.fail("Expected exception was not raised!");
-        } catch (Exception ex) {
+        } catch (CryptoSpiException ex) {
             Assertions.assertTrue(ex.getMessage().contains("Duplicate Subject Key Identifier found for certificates:"));
             Assertions.assertTrue(ex.getMessage().contains("Duplicate Issuer and Serial Number found for certificates:"));
         }
@@ -276,7 +278,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
             truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
             Assertions.fail("Expected exception was not raised!");
-        } catch (Exception ex) {
+        } catch (CryptoException ex) {
             Assertions.assertTrue(ex.getMessage().contains("Duplicate Subject Key Identifier found for certificates:"));
             Assertions.assertTrue(ex.getMessage().contains("Duplicate Issuer and Serial Number found for certificates:"));
         }

@@ -75,7 +75,6 @@ public class CertificateServiceImpl implements CertificateService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CertificateServiceImpl.class);
 
     public static final String REVOCATION_TRIGGER_OFFSET_PROPERTY = DOMIBUS_CERTIFICATE_REVOCATION_OFFSET;
-    public static final String SKI_OID = "2.5.29.14";
 
     private final CertificateRevocationCheckService certificateRevocationCheckService;
 
@@ -1014,7 +1013,7 @@ public class CertificateServiceImpl implements CertificateService {
         }
 
         try {
-            byte[] extensionValue = certificate.getExtensionValue(SKI_OID);
+            byte[] extensionValue = certificate.getExtensionValue(Extension.subjectKeyIdentifier.getId());
             if (extensionValue != null) {
                 ASN1OctetString oct = ASN1OctetString.getInstance(extensionValue);
                 ASN1OctetString ski = ASN1OctetString.getInstance(oct.getOctets());
