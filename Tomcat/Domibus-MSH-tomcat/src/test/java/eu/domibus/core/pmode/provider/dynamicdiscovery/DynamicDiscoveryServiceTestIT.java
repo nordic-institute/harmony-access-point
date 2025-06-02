@@ -1366,7 +1366,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
      */
     @Test
     public void testAddCertificateWithSameSKI() throws Exception {
-        // Try to add second certificate to truststore directly - this should fail with DomibusCertificateException
         KeyPair keyPair = PKIUtil.generateKeyPair();
         // generate 2 certificates from the same keypair => same SKI
         Date notBefore = DateUtils.addDays(Calendar.getInstance().getTime(), -30);
@@ -1375,13 +1374,15 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
                 "CN=cert1,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair);
         final X509Certificate cert2 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(2),
                 "CN=cert2,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair);
+
+        // add cert1 to the truststore
         multiDomainCertificateProvider.addCertificate(DOMAIN, cert1, "cert1", true);
 
-        // Initialize the environment
+        // Initialize the Dynamic Discovery environment
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
         cleanBeforeLookup();
 
-        // Configure the system to return this certificate when doLookupForFinalRecipient is called
+        // Configure the system to return cert2 when doLookupForFinalRecipient is called
         String finalRecipient = "testRecipient";
         String partyName = "cert2";
         DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(
@@ -1401,12 +1402,5 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             assertTrue(e.getMessage().contains("Duplicate Subject Key Identifier"),
                     "Exception message should mention duplicate SKI: " + e.getMessage());
         }
-
-
-
-
-
-
-
     }
 }
