@@ -61,6 +61,7 @@ public class SubmitMessageCaseInsensitiveIT extends AbstractWSPluginTestIT {
         //message will fail as the response message does not contain the right security details(signature, etc)
         domibusConditionUtil.waitUntilMessageIsInWaitingForRetry(messageId);
 
-        deleteAllMessages(message_id.getRight(), messageId);
+        String[] messageIds = new String[]{message_id.getRight(), messageId};
+        itTestsService.deleteAllMessages(messageIds);
     }
 }

@@ -13,11 +13,9 @@ import eu.domibus.api.routing.BackendFilter;
 import eu.domibus.common.NotificationType;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.jms.JMSManagerImpl;
-import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.message.nonrepudiation.SignalMessageRawEnvelopeDao;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
-import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.plugin.BackendConnectorHelper;
@@ -25,7 +23,6 @@ import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.core.util.MessageUtil;
-import eu.domibus.test.SoapMessageSecurityUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -33,6 +30,7 @@ import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
+import eu.domibus.test.SoapMessageSecurityUtil;
 import eu.domibus.test.common.SoapSampleUtil;
 import mockit.Injectable;
 import org.apache.commons.io.IOUtils;
@@ -62,13 +60,7 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MshWebServiceTestIT.class);
 
     @Autowired
-    MessageRetentionDefaultService messageRetentionService;
-
-    @Autowired
     BackendConnectorProvider backendConnectorProvider;
-
-    @Autowired
-    MessagingService messagingService;
 
     @Autowired
     MSHWebservice mshWebserviceTest;
@@ -96,12 +88,6 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     protected SignalMessageLogDao signalMessageLogDao;
-
-    @Autowired
-    protected MessageStatusDao messageStatusDao;
-
-    @Autowired
-    protected MshRoleDao mshRoleDao;
 
     @Autowired
     protected ReceiptDao receiptDao;
@@ -172,7 +158,7 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
         final String secondReceipt = secondSignalMessage.getReceipt().getAny().iterator().next();
         assertEquals(firstReceipt, secondReceipt);
 
-        deleteAllMessages(messageId);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -282,6 +268,7 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
 
         String rawXMLMessage = soapUtil.getRawXMLMessage(soapResponse);
         assertTrue(Arrays.equals(signalMessageRaw.getRawXML(), rawXMLMessage.getBytes(StandardCharsets.UTF_8)));
+        itTestsService.deleteAllMessages(messageId);
     }
 
     protected String getExpectedResponseXml(final String signalMessageRawString) throws IOException {
@@ -343,6 +330,7 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
         } finally {
             domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE, initialHttpHeaderMetadataActive);
             ReflectionTestUtils.setField(mshWebserviceTest, "signalMessageSoapEnvelopeSpiDelegate", savedField);
+            itTestsService.deleteAllMessages(messageId);
         }
     }
 }

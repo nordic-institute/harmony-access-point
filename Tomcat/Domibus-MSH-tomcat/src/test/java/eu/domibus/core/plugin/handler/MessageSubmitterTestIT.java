@@ -18,6 +18,10 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.MessageSenderListener;
 import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.message.MessageStatusDao;
+import eu.domibus.core.message.MessagesLogServiceImpl;
+import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.error.ErrorLogDao;
 import eu.domibus.core.message.*;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
@@ -56,6 +60,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTORE_NAME;
@@ -66,11 +71,9 @@ import static eu.domibus.test.common.SubmissionUtil.DOMIBUS_RED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrowsExactly;
 
-@SuppressWarnings("deprecation")
-@Transactional
 class MessageSubmitterTestIT extends AbstractTomcatTestIT {
 
-    public static final String DOMIBUS_MESSAGE_ID = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
+    public static final String DOMIBUS_MESSAGE_ID = "MessageSubmitterTestIT" + UUID.randomUUID() + "@domibus.eu";
 
     @Autowired
     DynamicDiscoveryAssertionUtil dynamicDiscoveryAssertionUtil;
@@ -94,9 +97,6 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     UserMessageDao userMessageDao;
 
     @Autowired
-    UserMessageDefaultService userMessageDefaultService;
-
-    @Autowired
     MessageSenderListener messageSenderListener;
 
     @Autowired
@@ -107,9 +107,6 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     ReliabilityChecker reliabilityChecker;
-
-    @Autowired
-    BackendConnectorHelper backendConnectorHelper;
 
     @Autowired
     DomibusPropertyProvider domibusPropertyProvider;
@@ -153,6 +150,8 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         messageSenderListener.onMessage(itTestsService.getActiveMQTextMessage("default", messageSubmitResult.getMessageEntityId() + "", messageSubmitResult.getAs4MessageId()));
 
         itTestsService.resetBackJmsManager(savedJmsManagerField);
+
+        itTestsService.deleteAllMessages(messageSubmitResult.getAs4MessageId());
     }
 
     @Test
@@ -162,11 +161,13 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
 
         Submission submission = submissionUtil.createSubmission();
         uploadPMode();
-        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+        final String messageId = messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME).getAs4MessageId();
 
         assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, DOMIBUS_BLUE, DOMIBUS_RED);
 
         itTestsService.resetBackJmsManager(savedJmsManagerField);
+        itTestsService.deleteAllMessages(messageId);
+
     }
 
     @Test
@@ -261,11 +262,12 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         toReplace.put("<action name=\"tc1Action\" value=\"TC1Leg1\"/>", "<action name=\"tc1Action\" value=\"TC1Leg*\"/>");
         uploadPMode(null, toReplace);
 
-        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+        final String messageId = messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME).getAs4MessageId();
 
         assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, DOMIBUS_BLUE, DOMIBUS_RED);
 
         itTestsService.resetBackJmsManager(savedJmsManagerField);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -279,7 +281,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         toReplace.put("<service name=\"testService1\" value=\"bdx:noprocess\" type=\"tc1\"/>", "<service name=\"testService1\" value=\"bdx:somethingElse\" type=\"tc1\"/>");
         uploadPMode(null, toReplace);
 
-        assertThrowsExactly(PModeMismatchException.class, () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME),
+        assertThrowsExactly(PModeMismatchException.class, () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME),
                 "Should fail to submit valid message if service value doesn't match");
     }
 
@@ -294,7 +296,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         toReplace.put("<action name=\"tc1Action\" value=\"TC1Leg1\"/>", "<action name=\"tc1Action\" value=\"somethingElse\"/>");
         uploadPMode(null, toReplace);
 
-        assertThrowsExactly(PModeMismatchException.class, () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME),
+        assertThrowsExactly(PModeMismatchException.class, () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME),
                 "Should fail to submit valid message if action value doesn't match");
     }
 
@@ -313,7 +315,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         Assertions.assertNotNull(sendSuccessEvent.getMessageEntityId());
 
         //check the UserMessageLog
-        final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+        final UserMessageLog userMessageLog = itTestsService.findByMessageId(messageId, MSHRole.SENDING);
         Assertions.assertNotNull(userMessageLog);
         assertEquals(MessageStatus.ACKNOWLEDGED, userMessageLog.getMessageStatus());
         assertEquals(MSHRole.SENDING, userMessageLog.getMshRole().getRole());
@@ -339,7 +341,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    void messageSendSuccessWithDynamicDiscovery() throws MessagingProcessingException, IOException, EbMS3Exception, SOAPException, ParserConfigurationException, SAXException, KeyStoreException {
+    void messageSendSuccessWithDynamicDiscovery() throws MessagingProcessingException, IOException, EbMS3Exception, SOAPException, KeyStoreException {
         //we save the JMS manager to restore it later
 
         itTestsService.modifyJmsManagerToSubmitUserMessage();
@@ -376,7 +378,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         submission.getFromParties().add(new Submission.Party("blue_gw", "urn:fdc:peppol.eu:2017:identifiers:ap"));
         final String finalRecipient = "0208:1111";
         finalRecipientProperty.setValue(finalRecipient);
-        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+        final String messageId = messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME).getAs4MessageId();
 
         //we check that the discovered certificate was added to the truststore by the dynamic discovery mechanism
         final X509Certificate certificateFromTruststore = multiDomainCryptoService.getCertificateFromTruststore(currentDomain, expectedDiscoveredPartyName);
@@ -396,6 +398,8 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v1p0");
 
         multiDomainCryptoService.removeCertificate(currentDomain, expectedDiscoveredPartyName);
+        itTestsService.deleteAllMessages(messageId);
+
     }
 
     @Test
@@ -406,7 +410,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         uploadPMode();
 
         MessagingProcessingException messagingProcessingException = Assertions.assertThrows(MessagingProcessingException.class,
-                () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
         Assertions.assertTrue(messagingProcessingException.getMessage().contains("Mandatory field From PartyId is not provided"));
     }
 
@@ -418,7 +422,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         uploadPMode();
 
         MessagingProcessingException messagingProcessingException = Assertions.assertThrows(MessagingProcessingException.class,
-                () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
         Assertions.assertTrue(messagingProcessingException.getMessage().contains("ValueInconsistent detail: Mandatory field To PartyId is not provided"));
     }
 

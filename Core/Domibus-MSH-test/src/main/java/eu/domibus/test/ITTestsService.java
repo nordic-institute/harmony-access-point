@@ -1,5 +1,6 @@
 package eu.domibus.test;
 
+import eu.domibus.api.earchive.EArchiveBatchEntity;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
@@ -13,6 +14,7 @@ import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Mpc;
 import eu.domibus.common.model.configuration.ReceptionAwareness;
 import eu.domibus.common.model.configuration.Reliability;
+import eu.domibus.core.earchive.EArchiveBatchDao;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.ebms3.sender.MessageSenderListener;
@@ -97,6 +99,9 @@ public class ITTestsService {
 
     @Autowired
     PluginUserServiceImpl pluginUserService;
+
+    @Autowired
+    EArchiveBatchDao eArchiveBatchDao;
 
     @Autowired
     protected UserMessageDefaultService userMessageDefaultService;
@@ -285,7 +290,7 @@ public class ITTestsService {
     }
 
     @Transactional
-    public SOAPMessage receiveMessage(String filename, String messageId, boolean compression) throws SOAPException, IOException, ParserConfigurationException, SAXException {
+    public SOAPMessage receiveMessage(String filename, String messageId, boolean compression) throws SOAPException {
         SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(filename, messageId, compression);
         soapMessageSecurityUtil.setEbms3MessagingWithSecurityProfileMetadata(soapMessage);
         mshWebserviceTest.invoke(soapMessage);
@@ -307,6 +312,7 @@ public class ITTestsService {
 
     @Transactional
     public void deleteAllMessages(String... messageIds) {
+        LOG.putMDC(DomibusLogger.MDC_DOMAIN, "default");
         List<UserMessageLogDto> allMessages = new ArrayList<>();
         for (String messageId : messageIds) {
             if (StringUtils.isNotBlank(messageId)) {
@@ -355,14 +361,20 @@ public class ITTestsService {
     }
 
     public ActiveMQTextMessage getActiveMQTextMessage(String domain, String messageEntityId, String messageId) {
-        return getActiveMQTextMessage(Arrays.asList(
+        return getActiveMQTextMessage(
                 Pair.of(MessageConstants.DOMAIN, domain),
                 Pair.of(MessageConstants.MESSAGE_ENTITY_ID, messageEntityId),
                 Pair.of(MessageConstants.MESSAGE_ID, messageId)
-        ));
+        );
     }
 
-    public ActiveMQTextMessage getActiveMQTextMessage(List<Pair<String, String>> stringProperties) {
+    @SafeVarargs
+    public final ActiveMQTextMessage getActiveMQTextMessage(Pair<String, String>... stringProperties) {
+        return getActiveMQTextMessage(null, stringProperties);
+    }
+
+    @SafeVarargs
+    public final ActiveMQTextMessage getActiveMQTextMessage(String type, Pair<String, String>... stringProperties) {
         ActiveMQTextMessage activeMQTextMessage = new ActiveMQTextMessage();
 
         try {
@@ -372,6 +384,7 @@ public class ITTestsService {
         } catch (JMSException e) {
             throw new IllegalStateException("Could not create getActiveMQTextMessage", e);
         }
+        activeMQTextMessage.setType(type);
         return activeMQTextMessage;
     }
 
@@ -477,5 +490,19 @@ public class ITTestsService {
                 userMessageLog.setScheduled(false);
                 break;
         }
+    }
+
+    @Transactional
+    public UserMessageLog findByMessageId(String messageId, MSHRole mshRole) {
+        UserMessageLog byMessageId = userMessageLogDao.findByMessageId(messageId, mshRole);
+        byMessageId.getUserMessage();
+        byMessageId.getMessageStatus();
+        byMessageId.getMshRole().getRole();
+        return byMessageId;
+    }
+
+    @Transactional
+    public EArchiveBatchEntity createEarchiveBatch(EArchiveBatchEntity eArchiveBatchEntity) {
+        return eArchiveBatchDao.merge(eArchiveBatchEntity);
     }
 }

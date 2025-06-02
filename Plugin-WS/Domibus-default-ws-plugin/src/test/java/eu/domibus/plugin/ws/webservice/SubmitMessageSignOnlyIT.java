@@ -75,6 +75,6 @@ public class SubmitMessageSignOnlyIT extends AbstractWSPluginTestIT {
                 .withRequestBody(containing("DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\""))
                 .withHeader("Content-Type", notMatching("application/soap+xml")));
 
-        deleteAllMessages(msgId);
+        itTestsService.deleteAllMessages(msgId);
     }
 }
