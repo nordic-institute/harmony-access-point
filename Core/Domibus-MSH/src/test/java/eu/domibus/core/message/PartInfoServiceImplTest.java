@@ -14,6 +14,7 @@ import eu.domibus.core.spi.payload.DeleteFolderResult;
 import eu.domibus.core.util.TsidUtilImpl;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
+import org.hamcrest.CoreMatchers;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,7 +23,8 @@ import java.util.*;
 
 import static eu.domibus.api.multitenancy.DomainService.DEFAULT_DOMAIN;
 import static java.util.Arrays.asList;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * @author François Gautier
@@ -52,6 +54,17 @@ public class PartInfoServiceImplTest {
 
     @Injectable
     private TsidUtil tsidUtil;
+
+    @Test
+    void getPayloadFolder() {
+        long databasePartitionHighValue = 717316581557796723L;
+        new Expectations() {{
+            tsidUtil.getZonedDateTimeFromTsid(databasePartitionHighValue);
+            result = new TsidUtilImpl().getZonedDateTimeFromTsid(databasePartitionHighValue);
+
+        }};
+        assertThat(partInfoService.getPayloadFolder(databasePartitionHighValue), CoreMatchers.containsString("2025/06/02/09/"));
+    }
 
     @SuppressWarnings("squid:S2699")
     @Test
@@ -89,7 +102,6 @@ public class PartInfoServiceImplTest {
     @SuppressWarnings("squid:S2699")
     @Test
     void test_deleteAllPayloadFromFileSystem_ok(@Injectable FileSystemPayloadManagerSpi fileSystemPayloadManagerSpi) {
-//        DatabasePartition p123 = new DatabasePartition("P123", 689473113292800000L);
         DatabasePartition p123 = new DatabasePartition("P123", 689850600652800000L);
         DeleteFolderResult deleteFolderResult = new DeleteFolderResult();
         deleteFolderResult.setResult(DeleteFolderResult.Result.OK);
@@ -101,8 +113,8 @@ public class PartInfoServiceImplTest {
             fileSystemPayloadManagerSpi.arePayloadsStoredInDomibusDatabase();
             result = false;
 
-            tsidUtil.getZonedDateTimeFromTsid(p123.getHighValue() - 1);
-            result = new TsidUtilImpl().getZonedDateTimeFromTsid(p123.getHighValue() - 1);
+            tsidUtil.getZonedDateTimeFromTsid(p123.getHighValue());
+            result = new TsidUtilImpl().getZonedDateTimeFromTsid(p123.getHighValue());
 
             domainContextProvider.getCurrentDomain();
             result = DEFAULT_DOMAIN;
@@ -184,12 +196,8 @@ public class PartInfoServiceImplTest {
     void testCheckCharset_InvalidCharset() {
         UserMessage userMessage = new UserMessage();
         PartInfo partInfo = getPartInfo("CharacterSet", "!#InvalidCharSet");
-        try {
-            partInfoService.checkPartInfoCharset(userMessage, Collections.singletonList(partInfo));
-            fail("EBMS3Exception was expected!!");
-        } catch (EbMS3Exception e) {
-            Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
-        }
+        EbMS3Exception e = assertThrows(EbMS3Exception.class, () -> partInfoService.checkPartInfoCharset(userMessage, Collections.singletonList(partInfo)));
+        Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
 
         new Verifications() {
         };
