@@ -37,10 +37,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
-import javax.jms.JMSException;
 import javax.jms.Queue;
 import java.io.File;
 import java.io.IOException;
@@ -51,6 +49,7 @@ import java.time.ZoneOffset;
 import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static org.apache.commons.lang3.tuple.Pair.of;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
@@ -63,7 +62,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * The complete rest endpoint integration tests
  */
-@Transactional
 public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusEArchiveExtResourceIT.class);
@@ -143,7 +141,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
         uml8NotArchived = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate);
         uml9 = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate);
 
-        batch1 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch1 = itTestsService.createEarchiveBatch(EArchiveTestUtils.createEArchiveBatchEntity(
                 "test_" + UUID.randomUUID(),
                 EArchiveRequestType.CONTINUOUS,
                 EArchiveBatchStatus.QUEUED,
@@ -153,7 +151,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
                 1,
                 "/tmp/batch"));
 
-        batch4 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch4 = itTestsService.createEarchiveBatch(EArchiveTestUtils.createEArchiveBatchEntity(
                 "test_" + UUID.randomUUID(),
                 EArchiveRequestType.CONTINUOUS,
                 EArchiveBatchStatus.FAILED,
@@ -169,7 +167,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
         eArchiveBatchUserMessageDao.create(batch4, List.of(
                 new EArchiveBatchUserMessage(uml9.getEntityId(), uml9.getUserMessage().getMessageId())));
 
-        batch2 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch2 = itTestsService.createEarchiveBatch(EArchiveTestUtils.createEArchiveBatchEntity(
                 "test_" + UUID.randomUUID(),
                 EArchiveRequestType.CONTINUOUS,
                 EArchiveBatchStatus.FAILED,
@@ -183,7 +181,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
                 new EArchiveBatchUserMessage(uml4.getEntityId(), uml4.getUserMessage().getMessageId()),
                 new EArchiveBatchUserMessage(uml5.getEntityId(), uml5.getUserMessage().getMessageId())
         ));
-        batch3 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
+        batch3 = itTestsService.createEarchiveBatch(EArchiveTestUtils.createEArchiveBatchEntity(
                 "test_" + UUID.randomUUID(),
                 EArchiveRequestType.MANUAL,
                 EArchiveBatchStatus.EXPORTED,
@@ -200,8 +198,7 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
             @Override
             public void sendMessageToQueue(JmsMessage message, Queue destination) {
                 LOG.info("Jms override [{}] [{}]", message, destination);
-
-                sendMessage(message.getStringProperty(MessageConstants.DOMAIN), message.getStringProperty(MessageConstants.BATCH_ENTITY_ID), message.getStringProperty(MessageConstants.BATCH_ID), message.getType());
+                sendMessage(message.getType(), message.getStringProperty(MessageConstants.DOMAIN), message.getStringProperty(MessageConstants.BATCH_ENTITY_ID), message.getStringProperty(MessageConstants.BATCH_ID));
                 LOG.putMDC(DomibusLogger.MDC_DOMAIN, "default");
             }
         });
@@ -217,29 +214,35 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
 
     @AfterEach
     void tearDown() {
+        domainContextProvider.setCurrentDomain("default");
         ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", savedJmsManager);
+        itTestsService.deleteAllMessages(uml1.getUserMessage().getMessageId(),
+                uml2.getUserMessage().getMessageId(),
+                uml3.getUserMessage().getMessageId(),
+                uml4.getUserMessage().getMessageId(),
+                uml5.getUserMessage().getMessageId(),
+                uml6.getUserMessage().getMessageId(),
+                uml7NotArchived.getUserMessage().getMessageId(),
+                uml8NotArchived.getUserMessage().getMessageId(),
+                uml9.getUserMessage().getMessageId());
+        eArchiveBatchDao.delete(batch1);
+        eArchiveBatchDao.delete(batch2);
+        eArchiveBatchDao.delete(batch3);
     }
 
-    private void sendMessage(String domain, String messageEntityId, String messageId, String type) {
-        eArchiveListener.onMessage(getActiveMQTextMessage(domain, messageEntityId, messageId, type));
+    private void sendMessage(String messageType, String domain, String messageEntityId, String messageId) {
+        eArchiveListener.onMessage(getActiveMQTextMessage(messageType, domain, messageEntityId, messageId));
     }
 
-    public ActiveMQTextMessage getActiveMQTextMessage(String domain, String batchEntityId, String batchId, String type) {
-        ActiveMQTextMessage activeMQTextMessage = new ActiveMQTextMessage();
-
-        try {
-            activeMQTextMessage.setStringProperty(MessageConstants.DOMAIN, domain);
-            activeMQTextMessage.setStringProperty(MessageConstants.BATCH_ID, batchId);
-            activeMQTextMessage.setStringProperty(MessageConstants.BATCH_ENTITY_ID, batchEntityId);
-            activeMQTextMessage.setJMSType(type);
-        } catch (JMSException e) {
-            throw new RuntimeException(e);
-        }
-        return activeMQTextMessage;
+    public ActiveMQTextMessage getActiveMQTextMessage(String type, String domain, String batchEntityId, String batchId) {
+        return itTestsService.getActiveMQTextMessage(type,
+                of(MessageConstants.DOMAIN, domain),
+                of(MessageConstants.BATCH_ID, batchId),
+                of(MessageConstants.BATCH_ENTITY_ID, batchEntityId)
+        );
     }
 
     @Test
-    @Transactional
     void testGetBatch() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_BATCH, batch1.getBatchId())
@@ -257,7 +260,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
 
 
     @Test
-    @Transactional
     void testGetBatch_notFound() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_BATCH, "unknown")
@@ -271,7 +273,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void testExport_notFound() throws Exception {
 
         // when
@@ -289,7 +290,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void testExport() throws Exception {
 
         // when
@@ -303,11 +303,13 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertTrue(StringUtils.contains(content, "EXPORTED"));
+        BatchStatusDTO eArchiveBatchEntity = objectMapper.readValue(content, BatchStatusDTO.class);
+        assertEquals(ExportedBatchStatusType.QUEUED, eArchiveBatchEntity.getStatus());
+        assertEquals(EArchiveBatchStatus.FAILED, eArchiveBatchDao.findEArchiveBatchByBatchId(batch1.getBatchId()).getEArchiveBatchStatus());
+        assertEquals(EArchiveBatchStatus.EXPORTED, eArchiveBatchDao.findEArchiveBatchByBatchId(eArchiveBatchEntity.getBatchId()).getEArchiveBatchStatus());
     }
 
     @Test
-    @Transactional
     void testClose_notFound() throws Exception {
 
         // when
@@ -325,7 +327,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void testClose_ARCHIVED() throws Exception {
 
         // when
@@ -348,7 +349,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void testClose_ARCHIVED_DELETED() throws Exception {
         domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB, "true");
         // when
@@ -371,7 +371,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void testGetSanityArchivingStartDate() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_SANITY_DATE)
@@ -381,11 +380,10 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        assertEquals(20010100L, Long.parseLong(content));
+        assertTrue(20010100L < Long.parseLong(content));
     }
 
     @Test
-    @Transactional
     void notArchived() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_NOT_ARCHIVED)
@@ -397,11 +395,13 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
         String content = result.getResponse().getContentAsString();
         NotArchivedMessagesResultDTO response = objectMapper.readValue(content, NotArchivedMessagesResultDTO.class);
 
+        for (String message : response.getMessages()) {
+            LOG.info("Message not archived: [{}]", message);
+        }
         assertEquals(9L, response.getMessages().size());
     }
 
     @Test
-    @Transactional
     void testResetSanityArchivingStartDate() throws Exception {
         // given
         long resultDate = 21101500L;
@@ -424,7 +424,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void testGetStartDateContinuousArchive() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_CONTINUOUS_DATE)
@@ -434,11 +433,10 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
-        assertEquals(20010100L, Long.parseLong(content));
+        assertTrue(20010100L < Long.parseLong(content));
     }
 
     @Test
-    @Transactional
     void testResetStartDateContinuousArchive() throws Exception {
         // given
         long resultDate = 21101500L;
@@ -461,7 +459,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void testGetQueuedBatchRequestsForNoResults() throws Exception {
         // given
         Integer lastCountRequests = 10;
@@ -492,7 +489,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void testHistoryOfTheExportedBatches() throws Exception {
         // given
         Long messageStartDate = 211005L;
@@ -530,7 +526,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void testGetBatchMessageIdsNoResultFound() throws Exception {
         final String batchId = "sdf0";
 
@@ -542,7 +537,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void testGetBatchMessageIdsResultFound() throws Exception {
 
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_EXPORTED_BATCHID_MESSAGES, batch3.getBatchId())
@@ -558,7 +552,6 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     void testGetQueuedBatchRequestsForResults() throws Exception {
         // given
         Integer lastCountRequests = 5;

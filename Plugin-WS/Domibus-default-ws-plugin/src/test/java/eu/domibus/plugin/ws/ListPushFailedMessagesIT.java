@@ -1,15 +1,11 @@
 package eu.domibus.plugin.ws;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
-import eu.domibus.core.ebms3.receiver.MSHWebservice;
-import eu.domibus.core.message.MessagingService;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.ws.generated.ListPushFailedMessagesFault;
 import eu.domibus.plugin.ws.generated.body.ListPushFailedMessagesRequest;
 import eu.domibus.plugin.ws.generated.body.ListPushFailedMessagesResponse;
-import eu.domibus.test.DomibusConditionUtil;
 import eu.domibus.test.PModeUtil;
-import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,23 +24,10 @@ import java.util.Collections;
 public class ListPushFailedMessagesIT extends AbstractWSPluginTestIT {
 
     @Autowired
-    MessagingService messagingService;
-
-    @Autowired
-    MSHWebservice mshWebserviceTest;
-
-    @Autowired
-    DomibusConditionUtil domibusConditionUtil;
-
-    @Autowired
     PModeUtil pModeUtil;
-
-    @Autowired
-    SoapSampleUtil soapSampleUtil;
 
     @BeforeEach
     public void before(WireMockRuntimeInfo wmRuntimeInfo) throws IOException, XmlProcessingException {
-        domibusConditionUtil.waitUntilDatabaseIsInitialized();
         pModeUtil.uploadPmode(wmRuntimeInfo.getHttpPort());
     }
 
