@@ -852,8 +852,8 @@ public abstract class PModeProvider {
             final String actionName = findActionName(userMessage.getActionValue());
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, actionName, userMessage.getActionValue());
 
-            final String mpcName = getMpcName(userMessage, processingType);
-            LOG.debug("UserMessage mpc [{}] ", mpcName);
+            final String mpcName = StringUtils.isBlank(userMessage.getMpcValue()) ? null : findMpcName(userMessage.getMpcValue());
+            LOG.debug("UserMessage mpc value:[{}]; PMode mpc name:[{}]", userMessage.getMpcValue(), mpcName);
 
             PModeMatchingErrors matchingErrors = new PModeMatchingErrors();
 
@@ -931,6 +931,7 @@ public abstract class PModeProvider {
         return matchingProcesses;
     }
 
+    // TODO: either fix or remove getMpcName
     private String getMpcName(UserMessage userMessage, ProcessingType processingType) {
         String mpcName = userMessage.getMpcValue();
         if (processingType == ProcessingType.PULL) { // TODO: add tests for this change - refactor EDELIVERY-14841
