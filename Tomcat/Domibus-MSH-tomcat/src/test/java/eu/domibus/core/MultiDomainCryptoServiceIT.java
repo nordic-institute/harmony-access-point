@@ -10,6 +10,7 @@ import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
+import static org.hamcrest.Matchers.containsString;
 
 /**
  * @author Ion Perpegel
@@ -214,10 +216,9 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
         List<TrustStoreEntry> initialStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assertions.assertEquals(2, initialStoreEntries.size());
 
-        String certName = "green_gw.cer";
-//        Path path = getPath(certName);
+        String certName = "green_gw_distinct.cer";
         byte[] content = getKeystoreContentForDomainFromClasspath(certName, domain);
-        String green_gw = "green_gw";
+        String green_gw = "green_gw_distinct";
         X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
         multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), Arrays.asList(new CertificateEntry(green_gw, x509Certificate)), true);
 
@@ -237,21 +238,15 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
             Assertions.assertEquals(2, initialStoreEntries.size());
 
             String certName = "green_gw.cer";
-//            Path path = getPath(certName);
             byte[] content = getKeystoreContentForDomainFromClasspath(certName, domain);
             String green_gw = "green_gw";
             X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
 
-            multiDomainCryptoService.addCertificate(domain, Arrays.asList(new CertificateEntry(green_gw, x509Certificate)), true);
-
-            List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
-            Assertions.assertEquals(3, trustStoreEntries.size());
-            Assertions.assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals(green_gw)));
-
-            boolean added = multiDomainCryptoService.addCertificate(domain, x509Certificate, green_gw, true);
-            Assertions.assertFalse(added);
-            trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
-            Assertions.assertEquals(3, trustStoreEntries.size());
+            Throwable exception = Assertions.assertThrows(Exception.class, () ->
+                    multiDomainCryptoService.addCertificate(domain, Arrays.asList(new CertificateEntry(green_gw, x509Certificate)), true)
+            );
+            MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Subject Key Identifier found for certificates:"));
+            MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Issuer and Serial Number found for certificates:"));
         } finally {
             domibusPropertyProvider.setProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD, initialPassword);
         }

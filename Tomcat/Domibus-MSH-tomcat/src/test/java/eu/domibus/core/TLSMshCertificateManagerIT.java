@@ -98,9 +98,9 @@ public class TLSMshCertificateManagerIT extends AbstractTomcatTestIT {
         List<TrustStoreEntry> trustStoreEntries = tlsMshCertificateManager.getTrustStoreEntries();
         Assertions.assertEquals(2, trustStoreEntries.size());
 
-        Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "green_gw.cer");
+        Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "green_gw_distinct.cer");
         byte[] content = Files.readAllBytes(path);
-        String green_gw = "green_gw";
+        String green_gw = "green_gw_distinct";
         tlsMshCertificateManager.addCertificate(content, green_gw);
 
         trustStoreEntries = tlsMshCertificateManager.getTrustStoreEntries();

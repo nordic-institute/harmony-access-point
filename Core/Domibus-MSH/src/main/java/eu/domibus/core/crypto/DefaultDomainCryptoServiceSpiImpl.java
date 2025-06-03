@@ -383,7 +383,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         executeWithLock(() ->
                 replaceStore(storeContent, storeFileName, storePassword, false, DOMIBUS_TRUSTSTORE_NAME,
                         keystorePersistenceService::getTrustStorePersistenceInfo, this::reloadTrustStore,
-                        null, this::getTrustStore)
+                        certificateService::checkDuplicateCertificates, this::getTrustStore)
         );
     }
 
@@ -393,7 +393,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                 replaceStore(storeContentInfoDTO.getContent(), storeContentInfoDTO.getFileName(), storeContentInfoDTO.getPassword(),
                         storeContentInfoDTO.isAllowChangingDiskStoreProps(), DOMIBUS_TRUSTSTORE_NAME,
                         keystorePersistenceService::getTrustStorePersistenceInfo, this::reloadTrustStore,
-                        null, this::getTrustStore)
+                        certificateService::checkDuplicateCertificates, this::getTrustStore)
         );
 
     }
@@ -535,9 +535,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     protected boolean replaceStore(byte[] storeContent, String storeFileName, String storePassword, boolean allowChangingDiskStoreProps,
                                    String storeName, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
-                                   Runnable storeReloader, Consumer<KeyStore> certificateTypeValidator,
+                                   Runnable storeReloader, Consumer<KeyStore> storeValidator,
                                    Supplier<KeyStore> storeGetter) throws CryptoSpiException {
-
         KeyStoreContentInfo storeContentInfo = certificateHelper.createStoreContentInfo(storeName, storeFileName, storeContent, storePassword, allowChangingDiskStoreProps);
         KeyStore newStore = certificateService.loadStore(storeContentInfo);
         try {
@@ -556,8 +555,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
 
         try {
-            if (certificateTypeValidator != null) {
-                certificateTypeValidator.accept(newStore);
+            if (storeValidator != null) {
+                storeValidator.accept(newStore);
             }
 
             KeystorePersistenceInfo persistenceInfo = persistenceInfoGetter.get();
@@ -573,7 +572,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     protected void initTrustStore() {
         initStore(DOMIBUS_TRUSTSTORE_NAME, this::loadTrustStoreProperties, keystorePersistenceService::getTrustStorePersistenceInfo,
-                (trustStore) -> merlin.setTrustStore(trustStore), null);
+                (trustStore) -> merlin.setTrustStore(trustStore), certificateService::checkDuplicateCertificates);
     }
 
     protected void loadTrustStoreProperties() {
@@ -626,7 +625,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     protected void initStore(String storeName, Runnable propertiesLoader, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
-                             Consumer<KeyStore> merlinStoreSetter, Consumer<KeyStore> certificateTypeValidator) {
+                             Consumer<KeyStore> merlinStoreSetter, Consumer<KeyStore> storeValidator) {
         LOG.debug("Initializing the [{}] certificate provider for domain [{}]", storeName, domain);
 
         domainTaskExecutor.submit(() -> {
@@ -635,13 +634,12 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             KeyStore store = certificateService.getStore(persistenceInfoGetter.get());
 
             try {
-                if (certificateTypeValidator != null) {
-                    certificateTypeValidator.accept(store);
+                if (storeValidator != null) {
+                    storeValidator.accept(store);
                 }
             } catch (CertificateException e) {
                 LOG.error("Error validating store [{}]: {}", storeName, e.getMessage(), e);
             }
-
             merlinStoreSetter.accept(store);
         }, domain);
 
@@ -703,7 +701,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     private boolean reloadTrustStore() throws CryptoSpiException {
         return reloadStore(keystorePersistenceService::getTrustStorePersistenceInfo, this::getTrustStore, this::loadTrustStoreProperties,
                 (keyStore) -> merlin.setTrustStore(keyStore),
-                signalService::signalTrustStoreUpdate, null);
+                signalService::signalTrustStoreUpdate, certificateService::checkDuplicateCertificates);
     }
 
     private boolean reloadStore(Supplier<KeystorePersistenceInfo> persistenceGetter,
@@ -711,14 +709,14 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                                 Runnable storePropertiesLoader,
                                 Consumer<KeyStore> storeSetter,
                                 Consumer<Domain> signaller,
-                                Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
+                                Consumer<KeyStore> storeValidator) throws CryptoSpiException {
         KeystorePersistenceInfo persistenceInfo = persistenceGetter.get();
         String storeLocation = persistenceInfo.getFileLocation();
         try {
             final KeyStore newStore = certificateService.getStore(persistenceInfo);
             String storeName = persistenceInfo.getName();
-            if (certificateTypeValidator != null) {
-                certificateTypeValidator.accept(newStore);
+            if (storeValidator != null) {
+                storeValidator.accept(newStore);
             }
 
             try {
@@ -736,7 +734,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                         storeName, storeLocation, certificateService.getStoreEntries(newStore), domain);
             }
             storePropertiesLoader.run();
-
             storeSetter.accept(newStore);
             merlin.clearCache();
 

@@ -31,6 +31,7 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.ASN1OctetString;
 import org.bouncycastle.asn1.x509.CertificatePolicies;
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.PolicyInformation;
@@ -52,10 +53,7 @@ import javax.xml.bind.DatatypeConverter;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
-import java.security.cert.CertificateEncodingException;
-import java.security.cert.CertificateException;
-import java.security.cert.CertificateFactory;
-import java.security.cert.X509Certificate;
+import java.security.cert.*;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -396,7 +394,7 @@ public class CertificateServiceImpl implements CertificateService {
                 String storeType = persistenceInfo.getType();
 
                 //if it's blank it means it is the first time the store is persisted(the user didn't configure it yet in domibus.properties and it uploads the store via the UI)
-                if(StringUtils.isBlank(storeType)) {
+                if (StringUtils.isBlank(storeType)) {
                     storeType = storeInfo.getType();
                 }
                 KeyStore destStore = certificateHelper.getNewKeystore(storeType);
@@ -404,7 +402,7 @@ public class CertificateServiceImpl implements CertificateService {
                 //get the existing key password for the store
                 String keyEntryPassword = persistenceInfo.getKeyEntryPassword();
                 //if it's blank it means it is the first time the store is persisted(the user didn't configure it yet in domibus.properties and it uploads the store via the UI)
-                if(StringUtils.isBlank(keyEntryPassword)) {
+                if (StringUtils.isBlank(keyEntryPassword)) {
                     keyEntryPassword = storeInfo.getPassword();
                 }
 
@@ -533,6 +531,7 @@ public class CertificateServiceImpl implements CertificateService {
                     LOG.debug("The alias:[{}] does not exist or does not contain a certificate.", alias);
                 }
             }
+
             return storeEntries;
         } catch (KeyStoreException ex) {
             LOG.warn("Could not extract entries from the store", ex);
@@ -698,7 +697,10 @@ public class CertificateServiceImpl implements CertificateService {
             LOG.info("The store already contains alias [{}] and it is identical so no adding.", alias);
             return false;
         }
+
         try {
+            checkDuplicatesCertificatesForAdd(keystore, certificate, alias);
+
             if (containsAlias) {
                 keystore.deleteEntry(alias);
                 LOG.info("Deleted certificate with alias [{}]", alias);
@@ -1001,6 +1003,108 @@ public class CertificateServiceImpl implements CertificateService {
             throw new DomibusCertificateException("Error while reading content from source store", e);
         }
     }
+
+    @Override
+    public String extractSubjectKeyIdentifier(X509Certificate certificate) {
+        if (certificate == null) {
+            LOG.debug("No Subject Key Identifier to extract because no certificate provided");
+            return null;
+        }
+
+        try {
+            byte[] extensionValue = certificate.getExtensionValue(Extension.subjectKeyIdentifier.getId());
+            if (extensionValue != null) {
+                ASN1OctetString oct = ASN1OctetString.getInstance(extensionValue);
+                ASN1OctetString ski = ASN1OctetString.getInstance(oct.getOctets());
+                return DatatypeConverter.printHexBinary(ski.getOctets());
+            }
+        } catch (Exception e) {
+            LOG.warn("Could not extract Subject Key Identifier from certificate [{}]", certificate.getSubjectDN().getName(), e);
+        }
+        return null;
+    }
+
+    private void checkDuplicatesCertificatesForAdd(KeyStore keystore, X509Certificate newCertificate, String newAlias) throws KeyStoreException {
+        // Create a temporary keystore with existing certs plus the new one
+        KeyStore tempStore;
+        try {
+            tempStore = KeyStore.getInstance("JKS");
+            tempStore.load(null, null);
+        } catch (Exception e) {
+            throw new DomibusCertificateException("Error initializing temporary keystore", e);
+        }
+
+        // Copy all existing certificates except the one being replaced (if overwrite=true)
+        Enumeration<String> existingAliases = keystore.aliases();
+        while (existingAliases.hasMoreElements()) {
+            String existingAlias = existingAliases.nextElement();
+            if (!existingAlias.equals(newAlias)) {
+                tempStore.setCertificateEntry(existingAlias, keystore.getCertificate(existingAlias));
+            }
+        }
+        // Add the new certificate
+        tempStore.setCertificateEntry(newAlias, newCertificate);
+
+        // Check for duplicates in the combined store
+        checkDuplicateCertificates(tempStore);
+    }
+
+
+
+    @Override
+    public void checkDuplicateCertificates(KeyStore store) {
+        LOG.debug("checkDuplicateCertificates is called for truststore");
+        if (store == null) {
+            throw new DomibusCertificateException("KeyStore cannot be null");
+        }
+
+        Map<String, List<String>> issuerSnMap = new HashMap<>();
+        Map<String, List<String>> skiMap = new HashMap<>();
+
+        try {
+            for (Enumeration<String> aliases = store.aliases(); aliases.hasMoreElements(); ) {
+                final String alias = aliases.nextElement();
+                java.security.cert.Certificate cert = store.getCertificate(alias);
+
+                if (!(cert instanceof X509Certificate)) {
+                    continue;
+                }
+
+                final X509Certificate certificate = (X509Certificate) cert;
+                String sn = certificate.getSerialNumber().toString();
+                String issuer = certificate.getIssuerDN().getName();
+                String issuerSn = issuer + "#" + sn;
+                issuerSnMap.computeIfAbsent(issuerSn, k -> new ArrayList<>())
+                        .add(alias);
+
+                String subjectKeyIdentifier = extractSubjectKeyIdentifier(certificate);
+                if (subjectKeyIdentifier != null) {
+                    skiMap.computeIfAbsent(subjectKeyIdentifier, k -> new ArrayList<>())
+                            .add(alias);
+                }
+            }
+        } catch (KeyStoreException e) {
+            throw new DomibusCertificateException("Error accessing store", e);
+        }
+
+        List<String> errorMessages = new ArrayList<>();
+
+        for (Map.Entry<String, List<String>> entry : issuerSnMap.entrySet()) {
+            if (entry.getValue().size() > 1) {
+                errorMessages.add("Duplicate Issuer and Serial Number found for certificates: " +
+                        String.join(", ", entry.getValue()) + ".");
+            }
+        }
+
+        for (Map.Entry<String, List<String>> entry : skiMap.entrySet()) {
+            if (entry.getValue().size() > 1) {
+                errorMessages.add("Duplicate Subject Key Identifier found for certificates: " +
+                        String.join(", ", entry.getValue()) + ".");
+            }
+        }
+
+        if (!errorMessages.isEmpty()) {
+            throw new DomibusCertificateException(String.join(" ", errorMessages));
+        }
+    }
 }
-
-

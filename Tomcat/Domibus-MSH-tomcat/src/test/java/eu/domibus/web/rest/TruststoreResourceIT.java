@@ -1,5 +1,6 @@
 package eu.domibus.web.rest;
 
+import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
@@ -12,11 +13,13 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.crypto.MultiDomainCryptoServiceImpl;
+import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.web.rest.ro.TrustStoreRO;
 import org.apache.commons.io.IOUtils;
+import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +40,7 @@ import java.util.List;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
+import static org.hamcrest.Matchers.containsString;
 
 public class TruststoreResourceIT extends BaseResourceIT {
     public static final String KEYSTORES = "keystores";
@@ -178,11 +182,6 @@ public class TruststoreResourceIT extends BaseResourceIT {
         Files.delete(Paths.get(back));
     }
 
-    @Test
-    void addSameCertificateWithoutSecurityProfiles() throws IOException {
-        addSameCertificate(false);
-    }
-
     protected MultipartFile getMultipartFile() throws IOException {
         String certFileName = "green_gw.cer";
         Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, certFileName);
@@ -191,33 +190,14 @@ public class TruststoreResourceIT extends BaseResourceIT {
         return new MockMultipartFile(certFileName, certFileName, "octetstream", content);
     }
 
-    public void addSameCertificate(boolean areSecurityProfilesUsed) throws IOException {
-        List<TrustStoreRO> initialStoreEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
-        Assertions.assertEquals(2, initialStoreEntries.size());
-        String alias = areSecurityProfilesUsed ? "green_gw_rsa_encrypt" : "green_gw";
-
+    @Test
+    void addDuplicatedCertificate() throws IOException {
         MultipartFile multiPartFile = getMultipartFile();
-        if (areSecurityProfilesUsed) {
-            truststoreResource.addDomibusCertificate(multiPartFile, "green_gw", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
-        } else {
-            truststoreResource.addDomibusCertificate(multiPartFile, alias);
-        }
-
-        List<TrustStoreRO> trustStoreEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
-        Assertions.assertEquals(3, trustStoreEntries.size());
-        Assertions.assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals(alias)));
-
-        try {
-            if (areSecurityProfilesUsed) {
-                truststoreResource.addDomibusCertificate(multiPartFile, "green_gw", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
-            } else {
-                truststoreResource.addDomibusCertificate(multiPartFile, alias);
-            }
-        } catch (DomibusCertificateException ex) {
-            Assertions.assertTrue(ex.getMessage().contains("Certificate [" + alias + "] was not added to the [domibus.truststore] most probably because it already contains the same certificate."));
-            trustStoreEntries = truststoreResource.trustStoreEntries().getTrustStoreList();
-            Assertions.assertEquals(3, trustStoreEntries.size());
-        }
+        CryptoSpiException exception = Assertions.assertThrows(CryptoSpiException.class, () -> {
+            truststoreResource.addDomibusCertificate(multiPartFile, "red_gw_bis", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
+        });
+        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Subject Key Identifier found for certificates:"));
+        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Issuer and Serial Number found for certificates:"));
     }
 
     @Test
@@ -285,6 +265,22 @@ public class TruststoreResourceIT extends BaseResourceIT {
             Assertions.assertTrue(ex.getMessage().contains("exceeds the maximum size limit"));
         } finally {
             domibusPropertyProvider.setProperty(defaultDomain, DOMIBUS_FILE_UPLOAD_MAX_SIZE, previousFileUploadMaxSize, false);
+        }
+    }
+
+    @Test
+    void testUploadWithDuplicates() throws IOException {
+        try {
+            String fileName = "gateway_truststore_duplicates.jks";
+            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, fileName);
+            byte[] content = Files.readAllBytes(path);
+            MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
+
+            truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
+            Assertions.fail("Expected exception was not raised!");
+        } catch (CryptoException ex) {
+            MatcherAssert.assertThat(ex.getMessage(), containsString("Duplicate Subject Key Identifier found for certificates:"));
+            MatcherAssert.assertThat(ex.getMessage(), containsString("Duplicate Issuer and Serial Number found for certificates:"));
         }
     }
 
