@@ -1,6 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.dynamicdyscovery.DynamicDiscoveryLookupEntity;
@@ -45,6 +46,7 @@ import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.AfterEach;
@@ -151,6 +153,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     PartyService partyService;
+
+    @Autowired
+    protected DomibusLocalCacheService domibusLocalCacheService;
+
 
 //    @Mock
 //    private ConsoleAppender<ILoggingEvent> mockAppender;
@@ -1401,84 +1407,55 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     }
 
     /**
-     * Test that verifies a certificate is overwritten when adding it twice when calling doLookupForFinalRecipient.
+     * Test that verifies a certificate is overwritten in the truststore when a party certificate is updated
      */
     @Test
-    // TODO IB - not finished. Not sure it matches the real
     public void testOverwriteCertificate() throws Exception {
         // Initialize the Dynamic Discovery environment
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
         cleanBeforeLookup();
 
-        // Create two certificates with different key pairs (to have different SKIs)
+        // Create two certificates with different key pairs for the same CN
         KeyPair keyPair1 = PKIUtil.generateKeyPair();
         KeyPair keyPair2 = PKIUtil.generateKeyPair();
-
         Date notBefore = DateUtils.addDays(Calendar.getInstance().getTime(), -30);
         Date notAfter = DateUtils.addDays(Calendar.getInstance().getTime(), 30);
-
         final X509Certificate cert1 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(1),
-                "CN=cert1,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair1);
+                "CN=party1,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair1);
         final X509Certificate cert2 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(2),
-                "CN=cert1,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair2);
+                "CN=party1,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair2);
 
         // Configure the system to return the first certificate when doLookupForFinalRecipient is called
         String finalRecipient = "testRecipient";
-        String partyName = "cert1";
-        DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(
-                finalRecipient,
-                partyName,
-                "peppol-transport-as4-v2_0",
-                new SMPProcessIdentifier("bdx:noprocess", "tc1"),
-                cert1
-        );
+        String partyName = "party1";
+        DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(finalRecipient, partyName,
+                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1"), cert1);
 
         // Call doLookupForFinalRecipient with the specific finalRecipient
         doLookupForFinalRecipient(finalRecipient);
 
-        // Verify that the first certificate was added to the truststore
-        List<TrustStoreEntry> trustStoreEntries = multiDomainCertificateProvider.getTrustStoreEntries(DOMAIN);
-        TrustStoreEntry firstCertEntry = trustStoreEntries.stream()
-                .filter(entry -> entry.getName().equals(partyName))
-                .findFirst()
-                .orElse(null);
+        // The first certificate should be in the store
+        X509Certificate storedCert = multiDomainCertificateProvider.getCertificateFromTruststore(DOMAIN, partyName);
+        assertNotNull(storedCert, "First certificate should be in the truststore");
+        assertEquals(cert1.getSerialNumber(), storedCert.getSerialNumber(),
+                "The stored certificate should be the first certificate");
 
-        assertNotNull(firstCertEntry, "First certificate should be added to the truststore");
-        String firstCertSubject = firstCertEntry.getSubject();
-
+        // reset all, but keep the truststore
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
         deleteAllFinalRecipients();
         refreshPmode();
+        domibusLocalCacheService.clearAllCaches(false);
 
         // Configure the system to return the second certificate when doLookupForFinalRecipient is called
-        DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(
-                finalRecipient,
-                partyName,
-                "peppol-transport-as4-v2_0",
-                new SMPProcessIdentifier("bdx:noprocess", "tc1"),
-                cert2
-        );
-
+        DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(finalRecipient, partyName,
+                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1"), cert2);
 
         // Call doLookupForFinalRecipient again with the same finalRecipient
         doLookupForFinalRecipient(finalRecipient);
 
-        // Verify that the second certificate overwrote the first one in the truststore
-        trustStoreEntries = multiDomainCertificateProvider.getTrustStoreEntries(DOMAIN);
-        TrustStoreEntry secondCertEntry = trustStoreEntries.stream()
-                .filter(entry -> entry.getName().equals(partyName))
-                .findFirst()
-                .orElse(null);
-
-        assertNotNull(secondCertEntry, "Second certificate should be in the truststore");
-
-        assertEquals(firstCertSubject, secondCertEntry.getSubject(), "Certificate subjects should be the same");
-
-        // Get the certificates from the truststore to verify they are different
-        X509Certificate storedCert = multiDomainCertificateProvider.getCertificateFromTruststore(DOMAIN, partyName);
+        // The second certificate should be in the store
+        storedCert = multiDomainCertificateProvider.getCertificateFromTruststore(DOMAIN, partyName);
         assertNotNull(storedCert, "Certificate should be in the truststore");
-
-        // Compare the stored certificate with cert2 (they should be the same)
-        // TODO IB fix this
         assertEquals(cert2.getSerialNumber(), storedCert.getSerialNumber(),
                 "The stored certificate should be the second certificate");
     }
