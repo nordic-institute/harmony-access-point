@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
+import java.security.cert.CertificateEncodingException;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
@@ -121,12 +122,13 @@ public class CertificateHelper {
             return false;
         } catch (KeyStoreException e) {
             throw new CryptoException("Error while trying to get the alias from the store. This should never happen", e);
+        } catch (CertificateEncodingException e) {
+            throw new CryptoException("Error while comparing certificates. This should never happen", e);
         }
     }
 
-    private boolean certificateAreEqual(X509Certificate certificate, X509Certificate cert) {
-        return Arrays.equals(cert.getIssuerUniqueID(), certificate.getIssuerUniqueID())
-                && Objects.equals(cert.getSerialNumber(), certificate.getSerialNumber());
+    private boolean certificateAreEqual(X509Certificate certificate, X509Certificate cert) throws CertificateEncodingException {
+        return Arrays.equals(certificate.getEncoded(), cert.getEncoded());
     }
 
     public KeyStoreContentInfo createStoreContentInfo(String storeName, byte[] storeContent, String storeType, String storePassword) {

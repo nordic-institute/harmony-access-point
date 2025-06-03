@@ -17,22 +17,22 @@ import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.lang3.time.DateUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import eu.domibus.test.common.PKIUtil;
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_LOCATION;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD;
@@ -47,6 +47,8 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
     public static final String KEYSTORES = "keystores";
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MultiDomainCryptoServiceBase.class);
+
+    protected PKIUtil pkiUtil = new PKIUtil();
 
     @Autowired
     MultiDomainCryptoServiceImpl multiDomainCryptoService;
@@ -115,23 +117,15 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
         Assertions.assertTrue(removed);
     }
 
-    void addCertificate(String alias) {
+    void addNewCertificate(String alias) {
         domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
-        String certFileName = "red_gw.cer";
-        addCertificate(alias, certFileName);
-    }
-
-    void addCertificate(String alias, String certFileName) {
-        domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
-        try {
-            byte[] content = getKeystoreContentForDomainFromClasspath(certFileName, domain);
-            X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
-            boolean added = multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), x509Certificate, alias, true);
-            Assertions.assertTrue(added);
-            checkDiskFileinSyncWithMemoryStore();
-        } catch (IOException ex) {
-            throw new RuntimeException(ex);
-        }
+        final X509Certificate x509Certificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(10L),
+                "CN=" + alias + ",OU=Domibus,O=eDelivery,C=EU",
+                DateUtils.addDays(Calendar.getInstance().getTime(), -1),
+                DateUtils.addDays(Calendar.getInstance().getTime(), 100));
+        boolean added = multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), x509Certificate, alias, true);
+        Assertions.assertTrue(added);
+        checkDiskFileinSyncWithMemoryStore();
     }
 
     protected void resetInitialTruststore() {
