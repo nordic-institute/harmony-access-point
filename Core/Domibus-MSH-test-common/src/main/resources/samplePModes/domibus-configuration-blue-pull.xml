@@ -69,7 +69,7 @@
         </payloadProfiles>
         <securities>
             <security name="eDeliveryAS4Policy"
-                      policy="rsa" />
+                      profile="rsa" />
         </securities>
         <errorHandlings>
             <errorHandling name="demoErrorHandling"

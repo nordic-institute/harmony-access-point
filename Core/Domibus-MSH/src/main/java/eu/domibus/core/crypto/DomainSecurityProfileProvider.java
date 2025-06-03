@@ -62,7 +62,7 @@ public class DomainSecurityProfileProvider {
         if (areSecurityProfilesDisabled) {
             LOG.info("Security profiles are disabled for domain [{}]: initializing the default configuration", domain);
             final SecurityProfileConfiguration defaultRSASecurityProfileAliasConfiguration = createDefaultRSASecurityProfileAliasConfiguration();
-            addSecurityProfileAliasConfiguration(defaultRSASecurityProfileAliasConfiguration, "RSA");
+            addSecurityProfileAliasConfiguration(defaultRSASecurityProfileAliasConfiguration, "RSA Issuer Serial");
         } else {
             LOG.info("Security profiles are enabled for domain [{}]: initializing the security profile alias configurations", domain);
             final List<SecurityProfileConfiguration> securityProfileAliasConfigurationsList = createSecurityProfileAliasConfigurations();
@@ -259,9 +259,9 @@ public class DomainSecurityProfileProvider {
         result.domain(domain);
 
         //for the default profile we get the default values from the default RSA profile configuration
-        final String securityProfilePropertyName = getSecurityProfilePropertyName("rsa");
+        final String securityProfilePropertyName = getSecurityProfilePropertyName(SecurityProfile.RSA);
         final String securityProfileDescription = domibusPropertyProvider.getProperty(domain, securityProfilePropertyName);
-        final SecurityProfile securityProfile = new SecurityProfile("rsa", securityProfileDescription, 1);
+        final SecurityProfile securityProfile = new SecurityProfile(SecurityProfile.RSA, securityProfileDescription, 1);
         result.securityProfile(securityProfile);
 
         final Boolean signatureEnabled = domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_SECURITY_SIGNATURE_ENABLED);
@@ -311,6 +311,8 @@ public class DomainSecurityProfileProvider {
         final String signatureAliasValue = configuration.getSignaturePrivateKeyAlias();
         final String signaturePasswordValue = configuration.getSignaturePrivateKeyPassword();
 
+        LOG.info("Adding security profile configuration [{}]", configuration.getSecurityProfile());
+
         if (configuration.isSignatureEnabled()) {
             if (StringUtils.isBlank(signatureAliasValue)) {
                 String message = String.format("The signature private key alias was not set for domain [%s]: ", domain);
@@ -320,7 +322,6 @@ public class DomainSecurityProfileProvider {
                 String message = String.format("The signature private key password corresponding to the alias=[%s] was not set for domain [%s]: ", signatureAliasValue, domain);
                 throw new ConfigurationException(message);
             }
-            checkIfSignatureAliasIsDuplicated(signatureAliasValue, description);
         }
 
         final String encryptionAliasValue = configuration.getEncryptionPrivateKeyAlias();
@@ -334,39 +335,8 @@ public class DomainSecurityProfileProvider {
                 String message = String.format("The encryption private key password corresponding to the alias=[%s] was not set for domain [%s]: ", encryptionAliasValue, domain);
                 throw new ConfigurationException(message);
             }
-            checkIfEncryptionAliasIsDuplicated(encryptionAliasValue, description);
         }
         securityProfileAliasConfigurations.add(configuration);
-    }
-
-    private void checkIfSignatureAliasIsDuplicated(String aliasValue, String aliasDescription) {
-        Optional<SecurityProfileConfiguration> existing = securityProfileAliasConfigurations.stream()
-                .filter(configuration -> configuration.getSignaturePrivateKeyAlias().equalsIgnoreCase(aliasValue))
-                .findFirst();
-        if (existing.isPresent()) {
-            String message = getDuplicateErrorMessage(aliasValue, aliasDescription, existing.get());
-            throw new ConfigurationException(message);
-        }
-    }
-
-    private void checkIfEncryptionAliasIsDuplicated(String aliasValue, String aliasDescription) {
-        Optional<SecurityProfileConfiguration> existing = securityProfileAliasConfigurations.stream()
-                .filter(configuration -> configuration.getEncryptionPrivateKeyAlias().equalsIgnoreCase(aliasValue))
-                .findFirst();
-        if (existing.isPresent()) {
-            String message = getDuplicateErrorMessage(aliasValue, aliasDescription, existing.get());
-            throw new ConfigurationException(message);
-        }
-    }
-
-
-    private String getDuplicateErrorMessage(String aliasValue, String aliasDescription, SecurityProfileConfiguration profileConfiguration) {
-        if (securityProfileHelper.areSecurityProfilesDisabled(domain)) {
-            return String.format("Both legacy single keystore alias [%s] and security profile alias [%s] for [%s] are defined for domain: [%s]",
-                    aliasValue, profileConfiguration.getSignaturePrivateKeyAlias(), aliasDescription, domain);
-        }
-        return String.format("Keystore alias [%s] for [%s] already used on domain [%s]. All security profiles aliases (decrypt, sign) must be different from each other.",
-                aliasValue, aliasDescription, domain);
     }
 
     public List<SecurityProfileConfiguration> getSecurityProfileConfigurations() {
