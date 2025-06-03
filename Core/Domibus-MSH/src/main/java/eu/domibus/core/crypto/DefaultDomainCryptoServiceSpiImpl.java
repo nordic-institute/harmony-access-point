@@ -383,7 +383,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         executeWithLock(() ->
                 replaceStore(storeContent, storeFileName, storePassword, false, DOMIBUS_TRUSTSTORE_NAME,
                         keystorePersistenceService::getTrustStorePersistenceInfo, this::reloadTrustStore,
-                        null, this::getTrustStore)
+                        certificateService::checkDuplicateCertificates, this::getTrustStore)
         );
     }
 
@@ -393,7 +393,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                 replaceStore(storeContentInfoDTO.getContent(), storeContentInfoDTO.getFileName(), storeContentInfoDTO.getPassword(),
                         storeContentInfoDTO.isAllowChangingDiskStoreProps(), DOMIBUS_TRUSTSTORE_NAME,
                         keystorePersistenceService::getTrustStorePersistenceInfo, this::reloadTrustStore,
-                        null, this::getTrustStore)
+                        certificateService::checkDuplicateCertificates, this::getTrustStore)
         );
 
     }
@@ -535,7 +535,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     protected boolean replaceStore(byte[] storeContent, String storeFileName, String storePassword, boolean allowChangingDiskStoreProps,
                                    String storeName, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
-                                   Runnable storeReloader, Consumer<KeyStore> certificateTypeValidator,
+                                   Runnable storeReloader, Consumer<KeyStore> storeValidator,
                                    Supplier<KeyStore> storeGetter) throws CryptoSpiException {
         KeyStoreContentInfo storeContentInfo = certificateHelper.createStoreContentInfo(storeName, storeFileName, storeContent, storePassword, allowChangingDiskStoreProps);
         KeyStore newStore = certificateService.loadStore(storeContentInfo);
@@ -555,8 +555,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
 
         try {
-            if (certificateTypeValidator != null) {
-                certificateTypeValidator.accept(newStore);
+            if (storeValidator != null) {
+                storeValidator.accept(newStore);
             }
 
             KeystorePersistenceInfo persistenceInfo = persistenceInfoGetter.get();
@@ -701,7 +701,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     private boolean reloadTrustStore() throws CryptoSpiException {
         return reloadStore(keystorePersistenceService::getTrustStorePersistenceInfo, this::getTrustStore, this::loadTrustStoreProperties,
                 (keyStore) -> merlin.setTrustStore(keyStore),
-                signalService::signalTrustStoreUpdate, null);
+                signalService::signalTrustStoreUpdate, certificateService::checkDuplicateCertificates);
     }
 
     private boolean reloadStore(Supplier<KeystorePersistenceInfo> persistenceGetter,
@@ -709,14 +709,14 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                                 Runnable storePropertiesLoader,
                                 Consumer<KeyStore> storeSetter,
                                 Consumer<Domain> signaller,
-                                Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
+                                Consumer<KeyStore> storeValidator) throws CryptoSpiException {
         KeystorePersistenceInfo persistenceInfo = persistenceGetter.get();
         String storeLocation = persistenceInfo.getFileLocation();
         try {
             final KeyStore newStore = certificateService.getStore(persistenceInfo);
             String storeName = persistenceInfo.getName();
-            if (certificateTypeValidator != null) {
-                certificateTypeValidator.accept(newStore);
+            if (storeValidator != null) {
+                storeValidator.accept(newStore);
             }
 
             try {

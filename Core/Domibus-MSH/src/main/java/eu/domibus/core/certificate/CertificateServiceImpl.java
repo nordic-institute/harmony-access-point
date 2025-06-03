@@ -381,7 +381,6 @@ public class CertificateServiceImpl implements CertificateService {
                 return false;
             }
             validateAliases(uploadedStore);
-            checkDuplicateCertificates(uploadedStore);
             if (sameProperties(storeInfo, persistenceInfo)) {
                 LOG.info("New and current stores have the same type and password, so persisting it with these values.");
                 keystorePersistenceService.saveStore(storeInfo.getContent(), persistenceInfo);
