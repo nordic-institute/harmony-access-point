@@ -46,6 +46,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.time.DateUtils;
+import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -68,6 +69,7 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryServicePEPPOLConfigurationMockup.*;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -1367,6 +1369,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
      */
     @Test
     public void testAddCertificateWithSameSKI() throws Exception {
+        // Initialize the Dynamic Discovery environment
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+        cleanBeforeLookup();
+
         KeyPair keyPair = PKIUtil.generateKeyPair();
         // generate 2 certificates from the same keypair => same SKI
         Date notBefore = DateUtils.addDays(Calendar.getInstance().getTime(), -30);
@@ -1376,9 +1382,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final X509Certificate cert2 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(2),
                 "CN=cert2,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair);
 
-        // Initialize the Dynamic Discovery environment
-        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
-        cleanBeforeLookup();
 
         // Configure the system to return cert2 when doLookupForFinalRecipient is called with testRecipient2
         String finalRecipient1 = "testRecipient1";
@@ -1389,15 +1392,11 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(finalRecipient2, "cert2",
                 "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1"), cert2);
 
-        try {
-            // Call doLookupForFinalRecipient to add the duplicated certificate to the truststore
+        // Call doLookupForFinalRecipient to add the duplicated certificate to the truststore
+        CryptoSpiException exception = Assertions.assertThrows(CryptoSpiException.class, () -> {
             doLookupForFinalRecipient(finalRecipient1);
             doLookupForFinalRecipient(finalRecipient2);
-            Assertions.fail("Expected exception was not raised!");
-        } catch (CryptoSpiException e) {
-            // Expected exception
-            assertTrue(e.getMessage().contains("Duplicate Subject Key Identifier"),
-                    "Exception message should mention duplicate SKI: " + e.getMessage());
-        }
+        });
+        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Subject Key Identifier"));
     }
 }

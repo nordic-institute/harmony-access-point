@@ -10,6 +10,7 @@ import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
+import static org.hamcrest.Matchers.containsString;
 
 /**
  * @author Ion Perpegel
@@ -240,13 +242,11 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
             String green_gw = "green_gw";
             X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
 
-            try {
-                multiDomainCryptoService.addCertificate(domain, Arrays.asList(new CertificateEntry(green_gw, x509Certificate)), true);
-                Assertions.fail("Expected exception was not raised!");
-            } catch (Exception ex) {
-                Assertions.assertTrue(ex.getMessage().contains("Duplicate Subject Key Identifier found for certificates:"));
-                Assertions.assertTrue(ex.getMessage().contains("Duplicate Issuer and Serial Number found for certificates:"));
-            }
+            Throwable exception = Assertions.assertThrows(Exception.class, () ->
+                    multiDomainCryptoService.addCertificate(domain, Arrays.asList(new CertificateEntry(green_gw, x509Certificate)), true)
+            );
+            MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Subject Key Identifier found for certificates:"));
+            MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Issuer and Serial Number found for certificates:"));
         } finally {
             domibusPropertyProvider.setProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD, initialPassword);
         }

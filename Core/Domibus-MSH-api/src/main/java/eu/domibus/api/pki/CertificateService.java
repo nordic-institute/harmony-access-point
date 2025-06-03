@@ -211,6 +211,14 @@ public interface CertificateService {
      */
     boolean isStoreChangedOnDisk(KeyStore store, KeystorePersistenceInfo persistenceInfo);
 
+    /**
+     * Extracts the Subject Key Identifier (SKI) from the given X509 certificate.
+     * The Subject Key Identifier is an optional extension in X.509 certificates
+     * that uniquely identifies the certificate's public key.
+     *
+     * @param certificate the X509 certificate from which to extract the Subject Key Identifier
+     * @return the Subject Key Identifier as a String, or null if the extension is not present or cannot be retrieved
+     */
     String extractSubjectKeyIdentifier(X509Certificate certificate);
 
     /**

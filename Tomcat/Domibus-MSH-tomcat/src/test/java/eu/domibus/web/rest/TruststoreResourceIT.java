@@ -19,6 +19,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.MessageTestUtility;
 import eu.domibus.web.rest.ro.TrustStoreRO;
 import org.apache.commons.io.IOUtils;
+import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,7 @@ import java.util.List;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
+import static org.hamcrest.Matchers.containsString;
 
 public class TruststoreResourceIT extends BaseResourceIT {
     public static final String KEYSTORES = "keystores";
@@ -190,14 +192,12 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
     @Test
     void addDuplicatedCertificate() throws IOException {
-        try {
-            MultipartFile multiPartFile = getMultipartFile();
+        MultipartFile multiPartFile = getMultipartFile();
+        CryptoSpiException exception = Assertions.assertThrows(CryptoSpiException.class, () -> {
             truststoreResource.addDomibusCertificate(multiPartFile, "red_gw_bis", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
-            Assertions.fail("Expected exception was not raised!");
-        } catch (CryptoSpiException ex) {
-            Assertions.assertTrue(ex.getMessage().contains("Duplicate Subject Key Identifier found for certificates:"));
-            Assertions.assertTrue(ex.getMessage().contains("Duplicate Issuer and Serial Number found for certificates:"));
-        }
+        });
+        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Subject Key Identifier found for certificates:"));
+        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Issuer and Serial Number found for certificates:"));
     }
 
     @Test
@@ -279,8 +279,8 @@ public class TruststoreResourceIT extends BaseResourceIT {
             truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
             Assertions.fail("Expected exception was not raised!");
         } catch (CryptoException ex) {
-            Assertions.assertTrue(ex.getMessage().contains("Duplicate Subject Key Identifier found for certificates:"));
-            Assertions.assertTrue(ex.getMessage().contains("Duplicate Issuer and Serial Number found for certificates:"));
+            MatcherAssert.assertThat(ex.getMessage(), containsString("Duplicate Subject Key Identifier found for certificates:"));
+            MatcherAssert.assertThat(ex.getMessage(), containsString("Duplicate Issuer and Serial Number found for certificates:"));
         }
     }
 

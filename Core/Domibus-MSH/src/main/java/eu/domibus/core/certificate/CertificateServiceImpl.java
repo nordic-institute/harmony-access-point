@@ -1020,7 +1020,7 @@ public class CertificateServiceImpl implements CertificateService {
                 return DatatypeConverter.printHexBinary(ski.getOctets());
             }
         } catch (Exception e) {
-            LOG.warn("Could not extract Subject Key Identifier from certificate", e);
+            LOG.warn("Could not extract Subject Key Identifier from certificate [{}]", certificate.getSubjectDN().getName(), e);
         }
         return null;
     }
