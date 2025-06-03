@@ -9,10 +9,13 @@ import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.model.configuration.Configuration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileHelper;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
+import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import mockit.Expectations;
@@ -82,6 +85,18 @@ public class PModeProviderTest {
 
     @Injectable
     PModeValidationHelper pModeValidationHelper;
+
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
+
+    @Injectable
+    SecurityProfileHelper securityProfileHelper;
+
+    @Injectable
+    protected PModeProviderFactoryImpl pModeProviderFactory;
+
+    @Tested
+    MultiDomainPModeProvider multiDomainPModeProvider;
 
     @Test
     public void test_checkSelfSending_DifferentAPs_False() throws Exception {

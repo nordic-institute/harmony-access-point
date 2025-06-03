@@ -8,7 +8,6 @@ import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeArchiveInfo;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.ValidationIssue;
@@ -96,9 +95,6 @@ public abstract class PModeProvider {
 
     @Autowired
     private DomibusLocalCacheService domibusLocalCacheService;
-
-    @Autowired
-    protected DomainContextProvider domainProvider;
 
     @Autowired
     PModeValidationHelper pModeValidationHelper;
@@ -395,7 +391,6 @@ public abstract class PModeProvider {
 ////                    .build();
 //        }
 //    }
-
     private void setAdditionalInfo(UserMessage userMessage, MSHRole mshRole, String messageId, EbMS3Exception e) {
         e.setRefToMessageId(messageId);
         e.setMshRole(mshRole);
@@ -824,10 +819,10 @@ public abstract class PModeProvider {
     }
 
     protected MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
-                                                                           final MSHRole mshRole,
-                                                                           final ProcessingType processingType,
-                                                                           SecurityProfile securityProfile,
-                                                                           boolean beforeDynamicDiscovery) throws EbMS3Exception, PModeMismatchException {
+                                                                          final MSHRole mshRole,
+                                                                          final ProcessingType processingType,
+                                                                          SecurityProfile securityProfile,
+                                                                          boolean beforeDynamicDiscovery) throws EbMS3Exception, PModeMismatchException {
 
         UserMessageDefaultService.setMDCContext(userMessage);
 
@@ -1056,7 +1051,7 @@ public abstract class PModeProvider {
             matchingErrors.addProcessMismatchError(process, "Processing type could not be determined");
             return false; // not a match - the process is neither for PUSH nor for PULL
         }
-        if(processingType != null) {
+        if (processingType != null) {
             if (processProcessingType != processingType) {
                 matchingErrors.addProcessMismatchError(process, "Process processing type:[" + processProcessingType + "] does not match [" + processingType + "]");
                 return false; // not a match - the process's processing type does not match the one from the message
