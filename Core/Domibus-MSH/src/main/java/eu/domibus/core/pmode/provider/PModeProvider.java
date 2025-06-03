@@ -947,9 +947,6 @@ public abstract class PModeProvider {
     }
 
     @Autowired
-    protected SecurityProfileHelper securityProfileHelper;
-
-    @Autowired
     protected SecurityProfileProviderImpl securityProfileProvider;
 
     protected Domain domain;
@@ -960,7 +957,7 @@ public abstract class PModeProvider {
             throw new ConfigurationException("Matching leg configurations are empty");
         }
 
-        if (securityProfileHelper.areSecurityProfilesDisabled()) { //no security profiles are used
+        if (areSecurityProfilesDisabled()) { //no security profiles are used
             if (matchingLegs.size() > 1) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
@@ -1011,6 +1008,10 @@ public abstract class PModeProvider {
         }
 
         throw new ConfigurationException("Could not find leg configuration for role [" + mshRole + "], security profile [" + securityProfile + "] and candidate legs [" + getLegNamesAsString(matchingLegs) + "]");
+    }
+
+    private boolean areSecurityProfilesDisabled() {
+        return !domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_PROFILES_ACTIVE);
     }
 
     private String getLegNamesAsString(Set<LegConfiguration> matchingLegs) {
