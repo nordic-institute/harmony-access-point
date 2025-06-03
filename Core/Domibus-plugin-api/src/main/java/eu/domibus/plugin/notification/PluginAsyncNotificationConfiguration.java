@@ -5,8 +5,8 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.BackendConnector;
 import org.apache.commons.lang3.StringUtils;
 
-import javax.jms.JMSException;
-import javax.jms.Queue;
+import jakarta.jms.JMSException;
+import jakarta.jms.Queue;
 
 /**
  * Class responsible for holding the configuration for an {@link AsyncNotificationConfiguration}

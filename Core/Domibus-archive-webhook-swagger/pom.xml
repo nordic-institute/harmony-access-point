@@ -31,12 +31,16 @@
             <artifactId>swagger-jaxrs2</artifactId>
         </dependency>
         <dependency>
-            <groupId>javax.ws.rs</groupId>
-            <artifactId>javax.ws.rs-api</artifactId>
+            <groupId>jakarta.ws.rs</groupId>
+            <artifactId>jakarta.ws.rs-api</artifactId>
         </dependency>
         <dependency>
-            <groupId>javax.servlet</groupId>
-            <artifactId>javax.servlet-api</artifactId>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>javax.ws.rs</groupId>
+            <artifactId>javax.ws.rs-api</artifactId>
         </dependency>
     </dependencies>
 
@@ -182,7 +186,8 @@
                                             <arg value="-Dproject.reporting.outputEncoding=UTF-8" />
                                             <arg value="org.codehaus.classworlds.Launcher" />
                                             <arg value="org.apache.maven.plugins:maven-failsafe-plugin:${maven-failsafe-plugin.version}:integration-test" />
-                                            <arg value="-Dit.test=OpenApiGeneratorIT" />
+<!--                                            <arg value="-Dit.test=OpenApiGeneratorTest" />-->
+                                            <arg value="-Dfailsafe.failIfNoSpecifiedTests=false" />
                                         </exec>
                                     </target>
                                 </configuration>

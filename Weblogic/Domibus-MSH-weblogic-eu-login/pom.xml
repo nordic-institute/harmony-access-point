@@ -51,8 +51,8 @@
         <!-- End Domibus modules -->
 
         <dependency>
-            <groupId>javax</groupId>
-            <artifactId>javaee-api</artifactId>
+            <groupId>jakarta.platform</groupId>
+            <artifactId>jakarta.jakartaee-api</artifactId>
             <scope>provided</scope>
         </dependency>
 
@@ -69,7 +69,7 @@
 
         <dependency>
             <groupId>org.glassfish.main.javaee-api</groupId>
-            <artifactId>javax.jws</artifactId>
+            <artifactId>jakarta.jws</artifactId>
             <version>3.1.2.2</version>
         </dependency>
 

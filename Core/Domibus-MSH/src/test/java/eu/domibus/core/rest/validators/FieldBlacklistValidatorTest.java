@@ -8,7 +8,7 @@ import mockit.Tested;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import javax.validation.ValidationException;
+import jakarta.validation.ValidationException;
 import java.lang.annotation.Annotation;
 
 public class FieldBlacklistValidatorTest {

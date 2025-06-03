@@ -16,13 +16,13 @@
   <dependencies>
       <!-- these dependencies are not included in jdk11 -->
       <dependency>
-          <groupId>javax.xml.bind</groupId>
-          <artifactId>jaxb-api</artifactId>
+          <groupId>jakarta.xml.bind</groupId>
+          <artifactId>jakarta.xml.bind-api</artifactId>
           <scope>provided</scope>
       </dependency>
       <dependency>
-          <groupId>javax.activation</groupId>
-          <artifactId>activation</artifactId>
+          <groupId>jakarta.activation</groupId>
+          <artifactId>jakarta.activation-api</artifactId>
           <scope>provided</scope>
       </dependency>
       <dependency>
@@ -30,11 +30,11 @@
           <artifactId>jakarta.xml.ws-api</artifactId>
           <scope>provided</scope>
       </dependency>
-      <dependency>
-          <groupId>javax.jws</groupId>
-          <artifactId>jsr181-api</artifactId>
-          <scope>provided</scope>
-      </dependency>
+<!--      <dependency>-->
+<!--          <groupId>javax.jws</groupId>-->
+<!--          <artifactId>jsr181-api</artifactId>-->
+<!--          <scope>provided</scope>-->
+<!--      </dependency>-->
       <!--Domibus dependencies start-->
       <dependency>
           <groupId>eu.domibus</groupId>
@@ -60,9 +60,14 @@
                           <extension>true</extension>
                           <wsdlDirectory>src/main/resources/schemas</wsdlDirectory>
                           <verbose>true</verbose>
+                          <packageName>eu.domibus.webservice.backend.generated</packageName>
                           <wsdlFiles>
                               <wsdlFile>WebServicePlugin.wsdl</wsdlFile>
                           </wsdlFiles>
+                          <bindingFiles>
+                              <bindingFile>../main/resources/schemas/webservicePlugin-body.xsd</bindingFile>
+                              <bindingFile>../main/resources/schemas/webservicePlugin-header.xsd</bindingFile>
+                          </bindingFiles>
                       </configuration>
                   </execution>
               </executions>

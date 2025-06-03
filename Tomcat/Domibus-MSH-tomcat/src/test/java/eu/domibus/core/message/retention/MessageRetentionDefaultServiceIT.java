@@ -23,7 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPException;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashMap;

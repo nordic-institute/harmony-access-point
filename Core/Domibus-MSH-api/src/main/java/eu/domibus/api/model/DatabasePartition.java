@@ -1,6 +1,6 @@
 package eu.domibus.api.model;
 
-import javax.persistence.Entity;
+import jakarta.persistence.Entity;
 import java.util.Objects;
 
 /**

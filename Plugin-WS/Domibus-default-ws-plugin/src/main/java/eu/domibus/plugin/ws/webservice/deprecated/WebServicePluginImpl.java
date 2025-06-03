@@ -31,9 +31,9 @@ import org.apache.cxf.common.util.CollectionUtils;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.xml.ws.BindingType;
-import javax.xml.ws.Holder;
-import javax.xml.ws.soap.SOAPBinding;
+import jakarta.xml.ws.BindingType;
+import jakarta.xml.ws.Holder;
+import jakarta.xml.ws.soap.SOAPBinding;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -48,7 +48,7 @@ import java.util.stream.Collectors;
  */
 @SuppressWarnings("ValidExternallyBoundObject")
 @Deprecated
-@javax.jws.WebService(
+@jakarta.jws.WebService(
         serviceName = "BackendService_1_1",
         portName = "BACKEND_PORT",
         targetNamespace = "http://org.ecodex.backend/1_1/",

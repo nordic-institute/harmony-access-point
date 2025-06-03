@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.jms.JMSException;
-import javax.jms.Message;
+import jakarta.jms.JMSException;
+import jakarta.jms.Message;
 
 import static eu.domibus.plugin.ws.backend.WSBackendMessageType.RECEIVE_SUCCESS;
 import static eu.domibus.plugin.ws.backend.WSBackendMessageType.SUBMIT_MESSAGE;

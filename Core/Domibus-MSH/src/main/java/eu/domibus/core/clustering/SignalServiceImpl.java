@@ -17,7 +17,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
-import javax.jms.Topic;
+import jakarta.jms.Topic;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

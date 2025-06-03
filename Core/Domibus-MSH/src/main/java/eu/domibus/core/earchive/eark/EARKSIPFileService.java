@@ -24,8 +24,8 @@ import org.roda_project.commons_ip2.utils.Utils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Nullable;
-import javax.xml.bind.JAXBException;
+import jakarta.annotation.Nullable;
+import jakarta.xml.bind.JAXBException;
 import javax.xml.datatype.DatatypeFactory;
 import java.io.FileInputStream;
 import java.io.IOException;

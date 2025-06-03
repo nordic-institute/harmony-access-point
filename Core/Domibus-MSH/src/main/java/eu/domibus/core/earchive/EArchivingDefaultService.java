@@ -24,8 +24,8 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.Queue;
-import javax.validation.constraints.NotNull;
+import jakarta.jms.Queue;
+import jakarta.validation.constraints.NotNull;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;

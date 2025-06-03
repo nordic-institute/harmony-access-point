@@ -16,7 +16,7 @@ import org.springframework.web.context.support.AnnotationConfigWebApplicationCon
 import org.springframework.web.filter.DelegatingFilterProxy;
 import org.springframework.web.servlet.DispatcherServlet;
 
-import javax.servlet.*;
+import jakarta.servlet.*;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;

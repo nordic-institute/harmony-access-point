@@ -3,7 +3,7 @@ package eu.domibus.api.model.splitandjoin;
 import eu.domibus.api.model.AbstractNoGeneratedPkEntity;
 import eu.domibus.api.model.UserMessage;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /**
  * Entity class for storing message fragments

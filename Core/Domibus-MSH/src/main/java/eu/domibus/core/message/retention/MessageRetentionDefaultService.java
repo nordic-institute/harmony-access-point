@@ -21,7 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import javax.jms.Queue;
+import jakarta.jms.Queue;
 import java.util.*;
 import java.util.stream.Collectors;
 

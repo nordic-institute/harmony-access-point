@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.TypedQuery;
+import jakarta.persistence.TypedQuery;
 import java.math.BigInteger;
 import java.security.cert.X509Certificate;
 import java.time.LocalDateTime;
@@ -89,7 +89,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
         //we set a null value for the certificate type to trigger the constraint violation
         firstCertificate.setCertificateType(null);
         firstCertificate.setCertificateStatus(CertificateStatus.OK);
-        Assertions.assertThrows(javax.validation.ConstraintViolationException.class, () -> {
+        Assertions.assertThrows(jakarta.validation.ConstraintViolationException.class, () -> {
             certificateDao.saveOrUpdate(firstCertificate);
 
             //we flush the persistence context to trigger the constraint violation

@@ -7,7 +7,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.session.web.context.AbstractHttpSessionApplicationInitializer;
 import org.springframework.util.ClassUtils;
 
-import javax.servlet.ServletContext;
+import jakarta.servlet.ServletContext;
 
 import static eu.domibus.core.spring.DomibusSessionInitializer.SESSION_INITIALIZER_ORDER;
 

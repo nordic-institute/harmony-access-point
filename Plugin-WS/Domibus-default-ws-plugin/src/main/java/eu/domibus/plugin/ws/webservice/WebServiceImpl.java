@@ -32,12 +32,12 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.activation.DataHandler;
-import javax.activation.URLDataSource;
-import javax.xml.bind.JAXBElement;
-import javax.xml.ws.BindingType;
-import javax.xml.ws.Holder;
-import javax.xml.ws.soap.SOAPBinding;
+import jakarta.activation.DataHandler;
+import jakarta.activation.URLDataSource;
+import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.ws.BindingType;
+import jakarta.xml.ws.Holder;
+import jakarta.xml.ws.soap.SOAPBinding;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.sql.Timestamp;
@@ -55,7 +55,7 @@ import static org.apache.commons.lang3.BooleanUtils.toBooleanDefaultIfNull;
 import static org.apache.commons.lang3.BooleanUtils.toBooleanObject;
 
 @SuppressWarnings("ValidExternallyBoundObject")
-@javax.jws.WebService(
+@jakarta.jws.WebService(
         serviceName = "WebServicePlugin",
         portName = "WEBSERVICEPLUGIN_PORT",
         targetNamespace = "http://eu.domibus.wsplugin/",

@@ -20,8 +20,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import javax.jms.MapMessage;
-import javax.jms.Message;
+import jakarta.jms.MapMessage;
+import jakarta.jms.Message;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;

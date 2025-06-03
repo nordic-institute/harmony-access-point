@@ -23,9 +23,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.JMSException;
-import javax.jms.Queue;
-import javax.persistence.TypedQuery;
+import jakarta.jms.JMSException;
+import jakarta.jms.Queue;
+import jakarta.persistence.TypedQuery;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;

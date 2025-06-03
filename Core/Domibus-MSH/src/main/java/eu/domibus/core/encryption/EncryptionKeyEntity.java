@@ -3,8 +3,8 @@ package eu.domibus.core.encryption;
 
 import eu.domibus.api.model.AbstractBaseEntity;
 
-import javax.persistence.*;
-import javax.validation.constraints.NotNull;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * @author Cosmin Baciu

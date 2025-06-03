@@ -6,7 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.collections4.CollectionUtils;
 
-import javax.activation.DataHandler;
+import jakarta.activation.DataHandler;
 import java.util.*;
 
 import static org.apache.commons.lang3.StringUtils.*;

@@ -3,7 +3,7 @@ package eu.domibus.core.clustering;
 import eu.domibus.core.dao.BasicDao;
 import org.springframework.stereotype.Repository;
 
-import javax.persistence.TypedQuery;
+import jakarta.persistence.TypedQuery;
 import java.util.List;
 
 /**

@@ -55,7 +55,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.ApplicationEventPublisher;
 
-import javax.jms.Queue;
+import jakarta.jms.Queue;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.UUID;

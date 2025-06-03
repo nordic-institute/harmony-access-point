@@ -32,7 +32,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import javax.jms.Queue;
+import jakarta.jms.Queue;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Date;

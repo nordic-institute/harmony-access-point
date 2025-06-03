@@ -12,8 +12,8 @@ import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.RequestBodyAdviceAdapter;
 
-import javax.annotation.PostConstruct;
-import javax.validation.ValidationException;
+import jakarta.annotation.PostConstruct;
+import jakarta.validation.ValidationException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.util.Arrays;

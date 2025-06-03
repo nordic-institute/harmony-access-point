@@ -11,7 +11,7 @@ import org.apache.activemq.broker.jmx.QueueViewMBean;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import javax.management.MBeanServerConnection;
 import javax.management.ObjectName;
 import java.util.ArrayList;

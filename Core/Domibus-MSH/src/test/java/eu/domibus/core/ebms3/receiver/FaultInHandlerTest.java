@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.xml.XMLConstants;
 import javax.xml.namespace.QName;
-import javax.xml.ws.WebServiceException;
+import jakarta.xml.ws.WebServiceException;
 import java.security.cert.CertificateException;
 import java.util.MissingResourceException;
 import java.util.ResourceBundle;

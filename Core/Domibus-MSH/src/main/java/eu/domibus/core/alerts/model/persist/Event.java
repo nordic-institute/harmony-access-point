@@ -5,8 +5,8 @@ import eu.domibus.api.model.AbstractBaseEntity;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.slf4j.Logger;
 
-import javax.persistence.*;
-import javax.validation.constraints.NotNull;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.util.*;
 

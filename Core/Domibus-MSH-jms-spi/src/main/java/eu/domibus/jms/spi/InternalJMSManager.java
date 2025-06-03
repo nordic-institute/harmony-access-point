@@ -2,8 +2,8 @@ package eu.domibus.jms.spi;
 
 import org.springframework.jms.core.JmsOperations;
 
-import javax.jms.Destination;
-import javax.jms.Topic;
+import jakarta.jms.Destination;
+import jakarta.jms.Topic;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;

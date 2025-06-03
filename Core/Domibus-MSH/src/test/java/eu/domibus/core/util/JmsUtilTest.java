@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import javax.jms.Message;
+import jakarta.jms.Message;
 import java.util.Random;
 import java.util.UUID;
 

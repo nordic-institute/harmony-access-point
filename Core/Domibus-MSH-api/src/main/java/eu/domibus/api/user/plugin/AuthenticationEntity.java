@@ -7,7 +7,7 @@ import eu.domibus.api.user.UserEntityBaseImpl;
 import org.apache.commons.lang3.StringUtils;
 import org.hibernate.envers.Audited;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity

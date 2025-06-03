@@ -15,8 +15,8 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 
-import javax.transaction.Transactional;
-import javax.xml.soap.SOAPMessage;
+import jakarta.transaction.Transactional;
+import jakarta.xml.soap.SOAPMessage;
 import java.util.List;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;

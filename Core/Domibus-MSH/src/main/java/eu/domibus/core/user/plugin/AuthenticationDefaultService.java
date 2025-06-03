@@ -18,7 +18,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.security.cert.X509Certificate;
 
 @Component(value = "domibusAuthenticationService")
@@ -28,7 +28,7 @@ public class AuthenticationDefaultService implements AuthenticationService {
 
     public static final String BASIC_AUTH_HEADER_KEY = "Authorization";
     public static final String BASIC_AUTH_SCHEME_PREFIX = "Basic ";
-    public static final String CLIENT_CERT_ATTRIBUTE_KEY = "javax.servlet.request.X509Certificate";
+    public static final String CLIENT_CERT_ATTRIBUTE_KEY = "jakarta.servlet.request.X509Certificate";
     public static final String CLIENT_CERT_HEADER_KEY = "Client-Cert";
 
     @Autowired

@@ -28,11 +28,11 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import javax.xml.namespace.QName;
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.Dispatch;
-import javax.xml.ws.soap.SOAPBinding;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.Dispatch;
+import jakarta.xml.ws.soap.SOAPBinding;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
@@ -173,17 +173,17 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
     }
 
     protected Dispatch<SOAPMessage> createWSServiceDispatcher(String endpoint) {
-        final javax.xml.ws.Service service = javax.xml.ws.Service.create(SERVICE_NAME);
+        final jakarta.xml.ws.Service service = jakarta.xml.ws.Service.create(SERVICE_NAME);
         service.setExecutor(executor);
         service.addPort(PORT_NAME, SOAPBinding.SOAP12HTTP_BINDING, endpoint);
-        return service.createDispatch(PORT_NAME, SOAPMessage.class, javax.xml.ws.Service.Mode.MESSAGE);
+        return service.createDispatch(PORT_NAME, SOAPMessage.class, jakarta.xml.ws.Service.Mode.MESSAGE);
     }
 
     protected Dispatch<SOAPMessage> createLocalWSServiceDispatcher(String endpoint) {
-        final javax.xml.ws.Service service = javax.xml.ws.Service.create(LOCAL_SERVICE_NAME);
+        final jakarta.xml.ws.Service service = jakarta.xml.ws.Service.create(LOCAL_SERVICE_NAME);
         service.setExecutor(executor);
         service.addPort(LOCAL_PORT_NAME, SOAPBinding.SOAP12HTTP_BINDING, endpoint);
-        return service.createDispatch(LOCAL_PORT_NAME, SOAPMessage.class, javax.xml.ws.Service.Mode.MESSAGE);
+        return service.createDispatch(LOCAL_PORT_NAME, SOAPMessage.class, jakarta.xml.ws.Service.Mode.MESSAGE);
     }
 
 }

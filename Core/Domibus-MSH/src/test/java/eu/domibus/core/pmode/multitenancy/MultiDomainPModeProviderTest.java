@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import javax.persistence.EntityManager;
-import javax.xml.bind.JAXBContext;
+import jakarta.persistence.EntityManager;
+import jakarta.xml.bind.JAXBContext;
 import java.util.HashMap;
 import java.util.Map;
 

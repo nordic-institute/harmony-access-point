@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import mockit.integration.junit5.JMockitExtension;
-import javax.jms.Queue;
+import jakarta.jms.Queue;
 import java.util.HashMap;
 import java.util.Map;
 

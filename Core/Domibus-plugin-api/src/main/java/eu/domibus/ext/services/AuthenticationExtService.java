@@ -3,7 +3,7 @@ package eu.domibus.ext.services;
 import eu.domibus.common.AuthRole;
 import eu.domibus.ext.exceptions.AuthenticationExtException;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Responsible for operations related to the plugin authentication

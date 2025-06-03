@@ -31,7 +31,7 @@ import org.springframework.jms.core.MessageCreator;
 import org.springframework.jms.support.destination.JndiDestinationResolver;
 import eu.domibus.ext.services.AuthenticationExtService;
 
-import javax.jms.*;
+import jakarta.jms.*;
 import java.text.MessageFormat;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;

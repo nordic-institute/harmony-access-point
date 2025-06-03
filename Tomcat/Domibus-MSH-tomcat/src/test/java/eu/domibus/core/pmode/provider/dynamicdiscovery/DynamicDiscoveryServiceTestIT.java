@@ -52,7 +52,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import javax.jms.Topic;
+import jakarta.jms.Topic;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;

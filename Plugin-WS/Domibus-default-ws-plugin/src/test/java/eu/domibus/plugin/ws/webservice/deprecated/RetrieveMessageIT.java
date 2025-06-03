@@ -31,9 +31,9 @@ import org.xml.sax.SAXException;
 import eu.domibus.plugin.ws.webservice.*;
 
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.Holder;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.Holder;
 import java.io.IOException;
 import java.nio.charset.Charset;
 

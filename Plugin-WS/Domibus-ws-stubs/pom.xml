@@ -41,13 +41,13 @@
 
         <!-- these dependencies are not included in jdk11 -->
         <dependency>
-            <groupId>javax.xml.bind</groupId>
-            <artifactId>jaxb-api</artifactId>
+            <groupId>jakarta.xml.bind</groupId>
+            <artifactId>jakarta.xml.bind-api</artifactId>
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>javax.activation</groupId>
-            <artifactId>activation</artifactId>
+            <groupId>jakarta.activation</groupId>
+            <artifactId>jakarta.activation-api</artifactId>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -55,11 +55,11 @@
             <artifactId>jakarta.xml.ws-api</artifactId>
             <scope>provided</scope>
         </dependency>
-        <dependency>
-            <groupId>javax.jws</groupId>
-            <artifactId>jsr181-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
+<!--        <dependency>-->
+<!--            <groupId>javax.jws</groupId>-->
+<!--            <artifactId>jsr181-api</artifactId>-->
+<!--            <scope>provided</scope>-->
+<!--        </dependency>-->
     </dependencies>
 
     <build>
@@ -79,9 +79,13 @@
                         <configuration>
                             <extension>true</extension>
                             <wsdlDirectory>src/main/resources/schemas</wsdlDirectory>
+                            <packageName>eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704</packageName>
                             <wsdlFiles>
                                 <wsdlFile>BackendService_1_1.wsdl</wsdlFile>
                             </wsdlFiles>
+                            <bindingFiles>
+                                <bindingFile>../main/resources/schemas/domibus-header.xsd</bindingFile>
+                                <bindingFile>../main/resources/schemas/domibus-backend.xsd</bindingFile>                            </bindingFiles>
                         </configuration>
                     </execution>
                 </executions>

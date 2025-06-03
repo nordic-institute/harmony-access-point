@@ -2,7 +2,7 @@ package eu.domibus.api.datasource;
 
 import org.apache.commons.io.input.AutoCloseInputStream;
 
-import javax.activation.DataSource;
+import jakarta.activation.DataSource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
