@@ -1399,4 +1399,87 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         });
         MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Subject Key Identifier"));
     }
+
+    /**
+     * Test that verifies a certificate is overwritten when adding it twice when calling doLookupForFinalRecipient.
+     */
+    @Test
+    // TODO IB - not finished. Not sure it matches the real
+    public void testOverwriteCertificate() throws Exception {
+        // Initialize the Dynamic Discovery environment
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+        cleanBeforeLookup();
+
+        // Create two certificates with different key pairs (to have different SKIs)
+        KeyPair keyPair1 = PKIUtil.generateKeyPair();
+        KeyPair keyPair2 = PKIUtil.generateKeyPair();
+
+        Date notBefore = DateUtils.addDays(Calendar.getInstance().getTime(), -30);
+        Date notAfter = DateUtils.addDays(Calendar.getInstance().getTime(), 30);
+
+        final X509Certificate cert1 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(1),
+                "CN=cert1,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair1);
+        final X509Certificate cert2 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(2),
+                "CN=cert1,OU=Domibus,O=eDelivery,C=EU", notBefore, notAfter, keyPair2);
+
+        // Configure the system to return the first certificate when doLookupForFinalRecipient is called
+        String finalRecipient = "testRecipient";
+        String partyName = "cert1";
+        DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(
+                finalRecipient,
+                partyName,
+                "peppol-transport-as4-v2_0",
+                new SMPProcessIdentifier("bdx:noprocess", "tc1"),
+                cert1
+        );
+
+        // Call doLookupForFinalRecipient with the specific finalRecipient
+        doLookupForFinalRecipient(finalRecipient);
+
+        // Verify that the first certificate was added to the truststore
+        List<TrustStoreEntry> trustStoreEntries = multiDomainCertificateProvider.getTrustStoreEntries(DOMAIN);
+        TrustStoreEntry firstCertEntry = trustStoreEntries.stream()
+                .filter(entry -> entry.getName().equals(partyName))
+                .findFirst()
+                .orElse(null);
+
+        assertNotNull(firstCertEntry, "First certificate should be added to the truststore");
+        String firstCertSubject = firstCertEntry.getSubject();
+
+        deleteAllFinalRecipients();
+        refreshPmode();
+
+        // Configure the system to return the second certificate when doLookupForFinalRecipient is called
+        DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(
+                finalRecipient,
+                partyName,
+                "peppol-transport-as4-v2_0",
+                new SMPProcessIdentifier("bdx:noprocess", "tc1"),
+                cert2
+        );
+
+
+        // Call doLookupForFinalRecipient again with the same finalRecipient
+        doLookupForFinalRecipient(finalRecipient);
+
+        // Verify that the second certificate overwrote the first one in the truststore
+        trustStoreEntries = multiDomainCertificateProvider.getTrustStoreEntries(DOMAIN);
+        TrustStoreEntry secondCertEntry = trustStoreEntries.stream()
+                .filter(entry -> entry.getName().equals(partyName))
+                .findFirst()
+                .orElse(null);
+
+        assertNotNull(secondCertEntry, "Second certificate should be in the truststore");
+
+        assertEquals(firstCertSubject, secondCertEntry.getSubject(), "Certificate subjects should be the same");
+
+        // Get the certificates from the truststore to verify they are different
+        X509Certificate storedCert = multiDomainCertificateProvider.getCertificateFromTruststore(DOMAIN, partyName);
+        assertNotNull(storedCert, "Certificate should be in the truststore");
+
+        // Compare the stored certificate with cert2 (they should be the same)
+        // TODO IB fix this
+        assertEquals(cert2.getSerialNumber(), storedCert.getSerialNumber(),
+                "The stored certificate should be the second certificate");
+    }
 }
