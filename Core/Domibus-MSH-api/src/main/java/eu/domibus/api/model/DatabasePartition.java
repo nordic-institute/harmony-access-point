@@ -45,5 +45,13 @@ public class DatabasePartition extends AbstractBaseEntity {
     public int hashCode() {
         return Objects.hash(partitionName, highValue);
     }
+
+    @Override
+    public String toString() {
+        return "DatabasePartition{" +
+                "partitionName='" + partitionName + '\'' +
+                ", highValue=" + highValue +
+                "} ";
+    }
 }
 

@@ -32,6 +32,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import java.util.zip.GZIPInputStream;
@@ -138,9 +139,13 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
 
     protected String createPayloadRelativeLocation() {
         final String uuid = UUID.randomUUID() + PAYLOAD_EXTENSION;
-        Integer integerProperty = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PAYLOAD_FILE_SYSTEM_FOLDER_ADDED_MINUTES);
-        return partInfoService.getPayloadFolder(ZonedDateTime.now(ZoneOffset.UTC).plusMinutes(integerProperty)) + uuid;
-
+        Integer addedMinutes = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PAYLOAD_FILE_SYSTEM_FOLDER_ADDED_MINUTES);
+        ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
+        String relativePath = partInfoService.getPayloadFolder(now.plusMinutes(addedMinutes)) + uuid;
+        if(LOG.isDebugEnabled()) {
+            LOG.debug("Created relative location [{}] with time [{}] + [{}]", relativePath, now.format(DateTimeFormatter.ISO_ZONED_DATE_TIME), addedMinutes);
+        }
+        return relativePath;
     }
 
     private FileWriteResult saveIncomingFile(String relativeFileLocation,
