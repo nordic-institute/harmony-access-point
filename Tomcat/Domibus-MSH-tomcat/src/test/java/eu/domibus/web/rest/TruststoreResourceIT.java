@@ -17,8 +17,10 @@ import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.MessageTestUtility;
+import eu.domibus.test.common.PKIUtil;
 import eu.domibus.web.rest.ro.TrustStoreRO;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.time.DateUtils;
 import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,10 +32,14 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.attribute.FileTime;
+import java.security.KeyPair;
+import java.security.cert.X509Certificate;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
@@ -41,11 +47,14 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.anyOf;
 
 public class TruststoreResourceIT extends BaseResourceIT {
     public static final String KEYSTORES = "keystores";
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TruststoreResourceIT.class);
+
+    PKIUtil pkiUtil = new PKIUtil();
 
     @Autowired
     private TruststoreResource truststoreResource;
@@ -148,6 +157,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
+        //FIXME: EDELIVERY-14362 - unstable test
     void isChangedOnDisk() throws IOException {
 
         boolean changedOnDisk = truststoreResource.isChangedOnDisk();
@@ -196,7 +206,30 @@ public class TruststoreResourceIT extends BaseResourceIT {
         truststoreResource.addDomibusCertificate(multiPartFile, "red_gw_bis", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
     }
 
-    //TODO IB add a test for adding duplicated non-identical certif
+    @Test
+    void addDuplicatedNonIdenticalCertificates() throws Exception {
+        KeyPair keyPair1 = PKIUtil.generateKeyPair();
+        KeyPair keyPair2 = PKIUtil.generateKeyPair();
+        Date notBefore = DateUtils.addDays(Calendar.getInstance().getTime(), -30);
+        Date notAfter = DateUtils.addDays(Calendar.getInstance().getTime(), 30);
+        final X509Certificate newCert1 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(1),
+                "C=BE,O=eDelivery,CN=certif", notBefore, notAfter, keyPair1);
+        final X509Certificate newCert2 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(1),
+                "C=BE,O=eDelivery,CN=certif", notBefore, notAfter, keyPair2);
+
+        byte[] cert1Bytes = newCert1.getEncoded();
+        MultipartFile multiPartFile1 = new MockMultipartFile("newCert1.cer", "newCert1.cer", "octetstream", cert1Bytes);
+        truststoreResource.addDomibusCertificate(multiPartFile1, "newCert1", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
+
+
+        byte[] cert2Bytes = newCert2.getEncoded();
+        MultipartFile multiPartFile2 = new MockMultipartFile("newCert2.cer", "newCert2.cer", "octetstream", cert2Bytes);
+
+        CryptoSpiException exception = Assertions.assertThrows(CryptoSpiException.class,
+                () -> truststoreResource.addDomibusCertificate(multiPartFile2, "newCert2", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT)
+        );
+        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Issuer and Serial Number found for certificates:"));
+    }
 
     @Test
     void removeSameCertificateWithoutSecurityProfiles() throws IOException {
@@ -268,7 +301,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
 
     @Test
     void testUploadWithDuplicateIdenticalCertificates() throws IOException {
-        String fileName = "gateway_truststore_duplicates.jks";
+        String fileName = "gateway_truststore_duplicates_identical.jks";
         Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, fileName);
         byte[] content = Files.readAllBytes(path);
         MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
@@ -276,7 +309,43 @@ public class TruststoreResourceIT extends BaseResourceIT {
         truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
     }
 
-    //TODO IB add a test with adding duplicated, non-identical certificates
+    @Test
+    void testUploadWithDuplicateNonIdenticalCertificates() throws Exception {
+        // Create two different certificates with the same issuer+SN
+
+        KeyPair keyPair1 = PKIUtil.generateKeyPair();
+        KeyPair keyPair2 = PKIUtil.generateKeyPair();
+        Date notBefore = DateUtils.addDays(Calendar.getInstance().getTime(), -30);
+        Date notAfter = DateUtils.addDays(Calendar.getInstance().getTime(), 30);
+        final X509Certificate cert1 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(1),
+                "C=BE,O=eDelivery,CN=certificate", notBefore, notAfter, keyPair1);
+        final X509Certificate cert2 = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(1),
+                "C=BE,O=eDelivery,CN=certificate", notBefore, notAfter, keyPair2);
+
+        java.security.KeyStore truststore = java.security.KeyStore.getInstance("JKS");
+        truststore.load(null, null);
+        truststore.setCertificateEntry("cert1", cert1);
+        truststore.setCertificateEntry("cert1_bis", cert1);
+        truststore.setCertificateEntry("cert2", cert2);
+
+        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+        truststore.store(bos, "test123".toCharArray());
+        byte[] content = bos.toByteArray();
+        MultipartFile multiPartFile = new MockMultipartFile("new.jks", "new.jks", "octetstream", content);
+
+        CryptoException ex = Assertions.assertThrows(CryptoException.class, () ->
+            truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false)
+        );
+
+        // the order of the certificates in the error depends on the enumeration of certificate aliases
+        MatcherAssert.assertThat(ex.getMessage(), containsString("Duplicate Issuer and Serial Number found"));
+        MatcherAssert.assertThat(ex.getMessage(), anyOf(
+                containsString("cert2, cert1/cert1_bis"),
+                containsString("cert2, cert1_bis/cert1"),
+                containsString("cert1/cert1_bis, cert2"),
+                containsString("cert1_bis/cert1, cert2")
+        ));
+    }
 
     private void resetInitialTruststore() {
         Domain domain = DomainService.DEFAULT_DOMAIN;

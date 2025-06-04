@@ -218,9 +218,9 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
         List<TrustStoreEntry> initialStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assertions.assertEquals(2, initialStoreEntries.size());
 
-        String certName = "green_gw_distinct.cer";
+        String certName = "green_gw.cer";
         byte[] content = getKeystoreContentForDomainFromClasspath(certName, domain);
-        String green_gw = "green_gw_distinct";
+        String green_gw = "green_gw";
         X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
         multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), Arrays.asList(new CertificateEntry(green_gw, x509Certificate)), true);
 
