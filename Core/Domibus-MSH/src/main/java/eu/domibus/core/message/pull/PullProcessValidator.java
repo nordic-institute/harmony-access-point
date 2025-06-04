@@ -32,7 +32,7 @@ public class PullProcessValidator {
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    public PullProcessValidator(DomibusPropertyProvider domibusPropertyProvider){
+    public PullProcessValidator(DomibusPropertyProvider domibusPropertyProvider) {
         this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
@@ -47,7 +47,7 @@ public class PullProcessValidator {
     public void validatePullProcess(List<Process> pullProcesses) {
         Set<Process> processes = new HashSet<>(pullProcesses);
         Set<PullProcessStatus> pullProcessStatuses = verifyPullProcessStatus(processes);
-        if (!uniqueCorrectlyConfiguredPullProcess(pullProcessStatuses)) {
+        if (!correctlyConfiguredPullProcess(pullProcessStatuses)) {
             LOG.error("There is a misconfiguration with pull processes:");
             for (Process process : processes) {
                 LOG.error("Process name:" + process.getName());
@@ -94,8 +94,19 @@ public class PullProcessValidator {
         return status;
     }
 
-    private boolean uniqueCorrectlyConfiguredPullProcess(Set<PullProcessStatus> pullProcessStatuses) {
-        return pullProcessStatuses.size() == 1 && pullProcessStatuses.contains(ONE_MATCHING_PROCESS);
+    private boolean correctlyConfiguredPullProcess(Set<PullProcessStatus> pullProcessStatuses) {
+        if (pullProcessStatuses.size() == 1 && pullProcessStatuses.contains(ONE_MATCHING_PROCESS)) {
+            LOG.debug("Pull process is correctly configured, only one matching process found.");
+            return true;
+        }
+        if(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PULL_MULTIPLE_LEGS)
+                && pullProcessStatuses.contains(MULTIPLE_LEGS_DIFFERENT_SECURITY)) {
+            // in case of multiple legs with different security profiles, we allow the process to be valid
+            LOG.debug("Pull process is correctly configured, multiple legs with different security profiles are allowed.");
+            return true;
+        }
+        LOG.debug("Pull process is not correctly configured, found the following statuses: {}", pullProcessStatuses);
+        return false;
     }
 
 
