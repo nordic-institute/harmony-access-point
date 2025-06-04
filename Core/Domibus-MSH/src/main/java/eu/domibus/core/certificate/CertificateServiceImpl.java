@@ -1057,7 +1057,6 @@ public class CertificateServiceImpl implements CertificateService {
         if (store == null) {
             throw new DomibusCertificateException("KeyStore cannot be null");
         }
-        if(store!=null) return;
 
         Map<String, List<String>> issuerSnMap = new HashMap<>();
         Map<String, List<String>> skiMap = new HashMap<>();
