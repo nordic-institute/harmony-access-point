@@ -191,14 +191,12 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    void addDuplicatedCertificate() throws IOException {
+    void addDuplicatedIdenticalCertificate() throws IOException {
         MultipartFile multiPartFile = getMultipartFile();
-        CryptoSpiException exception = Assertions.assertThrows(CryptoSpiException.class, () -> {
-            truststoreResource.addDomibusCertificate(multiPartFile, "red_gw_bis", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
-        });
-        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Subject Key Identifier found for certificates:"));
-        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Issuer and Serial Number found for certificates:"));
+        truststoreResource.addDomibusCertificate(multiPartFile, "red_gw_bis", MessageTestUtility.SECURITY_PROFILE_RSA.getCode(), CertificatePurpose.ENCRYPT);
     }
+
+    //TODO IB add a test for adding duplicated non-identical certif
 
     @Test
     void removeSameCertificateWithoutSecurityProfiles() throws IOException {
@@ -269,20 +267,16 @@ public class TruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    void testUploadWithDuplicates() throws IOException {
-        try {
-            String fileName = "gateway_truststore_duplicates.jks";
-            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, fileName);
-            byte[] content = Files.readAllBytes(path);
-            MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
+    void testUploadWithDuplicateIdenticalCertificates() throws IOException {
+        String fileName = "gateway_truststore_duplicates.jks";
+        Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, fileName);
+        byte[] content = Files.readAllBytes(path);
+        MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
 
-            truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
-            Assertions.fail("Expected exception was not raised!");
-        } catch (CryptoException ex) {
-            MatcherAssert.assertThat(ex.getMessage(), containsString("Duplicate Subject Key Identifier found for certificates:"));
-            MatcherAssert.assertThat(ex.getMessage(), containsString("Duplicate Issuer and Serial Number found for certificates:"));
-        }
+        truststoreResource.uploadTruststoreFile(multiPartFile, "test123", false);
     }
+
+    //TODO IB add a test with adding duplicated, non-identical certificates
 
     private void resetInitialTruststore() {
         Domain domain = DomainService.DEFAULT_DOMAIN;
