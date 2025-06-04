@@ -1050,7 +1050,6 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
 
-
     @Override
     public void checkDuplicateCertificates(KeyStore store) {
         LOG.debug("checkDuplicateCertificates is called for truststore");
@@ -1058,29 +1057,26 @@ public class CertificateServiceImpl implements CertificateService {
             throw new DomibusCertificateException("KeyStore cannot be null");
         }
 
+        Map<String, List<String>> distinctCertificateGroups = getDistinctCertificateGroups(store);
+
         Map<String, List<String>> issuerSnMap = new HashMap<>();
         Map<String, List<String>> skiMap = new HashMap<>();
 
         try {
-            for (Enumeration<String> aliases = store.aliases(); aliases.hasMoreElements(); ) {
-                final String alias = aliases.nextElement();
-                java.security.cert.Certificate cert = store.getCertificate(alias);
-
-                if (!(cert instanceof X509Certificate)) {
-                    continue;
-                }
-
-                final X509Certificate certificate = (X509Certificate) cert;
+            for (Map.Entry<String, List<String>> certificateGroup : distinctCertificateGroups.entrySet()) {
+                String firstAlias = certificateGroup.getValue().get(0);
+                String allAliases = String.join("/", certificateGroup.getValue());
+                final X509Certificate certificate = (X509Certificate)store.getCertificate(firstAlias);
                 String sn = certificate.getSerialNumber().toString();
                 String issuer = certificate.getIssuerDN().getName();
                 String issuerSn = issuer + "#" + sn;
                 issuerSnMap.computeIfAbsent(issuerSn, k -> new ArrayList<>())
-                        .add(alias);
+                        .add(allAliases);
 
                 String subjectKeyIdentifier = extractSubjectKeyIdentifier(certificate);
                 if (subjectKeyIdentifier != null) {
                     skiMap.computeIfAbsent(subjectKeyIdentifier, k -> new ArrayList<>())
-                            .add(alias);
+                            .add(allAliases);
                 }
             }
         } catch (KeyStoreException e) {
@@ -1106,5 +1102,36 @@ public class CertificateServiceImpl implements CertificateService {
         if (!errorMessages.isEmpty()) {
             throw new DomibusCertificateException(String.join(" ", errorMessages));
         }
+    }
+
+    private Map<String, List<String>> getDistinctCertificateGroups(KeyStore store) {
+        Map<String, List<String>> encodedCertAliasMap = new HashMap<>();
+
+        try {
+            for (Enumeration<String> aliases = store.aliases(); aliases.hasMoreElements(); ) {
+                final String alias = aliases.nextElement();
+                java.security.cert.Certificate cert = store.getCertificate(alias);
+
+                if (!(cert instanceof X509Certificate)) {
+                    continue;
+                }
+
+                final X509Certificate certificate = (X509Certificate) cert;
+
+                // Use certificate encoded bytes as the key for grouping
+                String encodedKey;
+                try {
+                    encodedKey = DatatypeConverter.printHexBinary(certificate.getEncoded());
+                } catch (CertificateEncodingException e) {
+                    throw new DomibusCertificateException("Error encoding certificate for alias: " + alias, e);
+                }
+
+                encodedCertAliasMap.computeIfAbsent(encodedKey, k -> new ArrayList<>())
+                        .add(alias);
+            }
+        } catch (KeyStoreException e) {
+            throw new DomibusCertificateException("Error accessing store", e);
+        }
+        return encodedCertAliasMap;
     }
 }
