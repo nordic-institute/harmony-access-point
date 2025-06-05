@@ -476,7 +476,7 @@ public abstract class PModeProvider {
     }
 
     protected String findReceiverParty(UserMessage userMessage, ProcessingType processingType, String senderParty, boolean beforeDynamicDiscovery) throws EbMS3Exception {
-        String receiverParty = StringUtils.EMPTY;
+        String receiverPartyName = StringUtils.EMPTY;
         final PartyId toPartyId = userMessage.getPartyInfo().getTo().getToPartyId();
         if (toPartyId == null) {
             if (!beforeDynamicDiscovery) {
@@ -488,20 +488,22 @@ public abstract class PModeProvider {
                     .build();
         }
         try {
-            receiverParty = findPartyName(toPartyId);
-            LOG.businessInfo(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_FOUND, receiverParty, toPartyId);
+            receiverPartyName = findPartyName(toPartyId);
+            LOG.businessInfo(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_FOUND, receiverPartyName, toPartyId);
         } catch (EbMS3Exception exc) {
+            // TODO: EDELIVERY-14841 remove forcePullByMpc
             if (processingType == ProcessingType.PULL && mpcService.forcePullOnMpc(userMessage.getMpcValue())) {
                 LOG.info("Receiver party not found in pMode, extract from MPC");
-                receiverParty = mpcService.extractInitiator(userMessage.getMpcValue());
-//                exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverParty + ", and SenderParty is " + senderParty);
+                receiverPartyName = mpcService.extractInitiator(userMessage.getMpcValue());
+                exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverPartyName + ", and SenderParty is " + senderParty);
+                throw exc;
             } else {
                 LOG.businessError(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_NOT_FOUND, toPartyId);
-                exc.setErrorDetail((receiverParty.isEmpty()) ? "Receiver party could not be found for the value " + toPartyId : "Receiver Party in Pmode is " + receiverParty + ", and SenderParty is " + senderParty);
+                exc.setErrorDetail((receiverPartyName.isEmpty()) ? "Receiver party could not be found for the value " + toPartyId : "Receiver Party in Pmode is " + receiverPartyName + ", and SenderParty is " + senderParty);
                 throw exc;
             }
         }
-        return receiverParty;
+        return receiverPartyName;
     }
 
     protected Role findReceiverRole(UserMessage userMessage) throws PModeMismatchException {

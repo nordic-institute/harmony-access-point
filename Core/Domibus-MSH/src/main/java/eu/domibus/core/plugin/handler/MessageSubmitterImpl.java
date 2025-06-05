@@ -231,9 +231,9 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             messageStatus = messageStatusEntity.getMessageStatus();
 
             if (processingType == eu.domibus.api.model.ProcessingType.PULL) {
-                // TODO: remove force pull on mpc - EDELIVERY-14841
+                // TODO: EDELIVERY-14841 remove force pull on mpc
                 if (!StringUtils.equalsIgnoreCase(userMessage.getMpcValue(), exchangeConfig.getMpc())) {
-                    to = createNewParty(userMessage.getMpcValue());
+                    to = mpcService.createNewParty(userMessage.getMpcValue());
                 }
             }
 
@@ -537,21 +537,21 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         userMessage.setMpc(mpcEntity);
     }
 
-    protected Party createNewParty(String mpcAttribute) {
-        if (mpcAttribute == null) {
-            return null;
-        }
-        String extractedPartyId = mpcService.extractInitiator(mpcAttribute);
-        List<Identifier> identifiers = new ArrayList<>();
-        Party party = new Party();
-        Identifier identifier = new Identifier();
-        identifiers.add(identifier);
-        party.setIdentifiers(identifiers);
-        identifier.setPartyId(extractedPartyId);
-        party.setIdentifiers(identifiers);
-        party.setName(extractedPartyId);
-
-        return party;
-    }
+//    protected Party createNewParty(String mpcAttribute) {
+//        if (mpcAttribute == null) {
+//            return null;
+//        }
+//        String extractedPartyId = mpcService.extractInitiator(mpcAttribute);
+//        List<Identifier> identifiers = new ArrayList<>();
+//        Party party = new Party();
+//        Identifier identifier = new Identifier();
+//        identifiers.add(identifier);
+//        party.setIdentifiers(identifiers);
+//        identifier.setPartyId(extractedPartyId);
+//        party.setIdentifiers(identifiers);
+//        party.setName(extractedPartyId);
+//
+//        return party;
+//    }
 
 }

@@ -3,11 +3,15 @@ package eu.domibus.core.message.pull;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.model.UserMessage;
+import eu.domibus.common.model.configuration.Identifier;
+import eu.domibus.common.model.configuration.Party;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_FORCE_BY_MPC;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR;
@@ -65,5 +69,23 @@ public class MpcServiceImpl implements MpcService {
             LOG.error("Invalid mpc value [{}]", mpc);
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_007, "Invalid mpc value " + mpc);
         }
+    }
+
+    @Override
+    public Party createNewParty(String mpcAttribute) {
+        if (mpcAttribute == null) {
+            return null;
+        }
+        String extractedPartyId = extractInitiator(mpcAttribute);
+        List<Identifier> identifiers = new ArrayList<>();
+        Party party = new Party();
+        Identifier identifier = new Identifier();
+        identifiers.add(identifier);
+        party.setIdentifiers(identifiers);
+        identifier.setPartyId(extractedPartyId);
+        party.setIdentifiers(identifiers);
+        party.setName(extractedPartyId);
+
+        return party;
     }
 }

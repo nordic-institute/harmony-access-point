@@ -343,7 +343,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         }
         if (pullProcessValidator.allowDynamicInitiatorInPullProcess()) {
             LOG.debug("Pmode initiator list is empty, extracting partyId from mpc [{}]", mpc);
-            return Sets.newHashSet(mpcService.extractInitiator(mpc));
+            return Sets.newHashSet(mpcService.extractInitiator(mpc)); // TODO: refactor EDELIVERY-15131 : we already have extractor the initiatorId from mpc
         }
         return Sets.newHashSet();
     }
@@ -487,11 +487,17 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             LOG.trace("The mpc attribute in the pull request matches the mpc from the pmode means no initiator party in the pull request");
             return null;
         }
-        String initiatorPartyId = mpcService.extractInitiator(mpcAttribute);
+        final String initiatorPartyId = mpcService.extractInitiator(mpcAttribute);
         return pModeProvider.findAllParties().stream()
                 .filter(p -> p.getIdentifiers().stream().anyMatch(i -> StringUtils.equalsIgnoreCase(i.getPartyId(), initiatorPartyId)))
                 .findFirst()
-                .orElseThrow(() -> new PModeException(DomibusCoreErrorCode.DOM_003, "Could not extract valid pull process initiator on mpc " + mpcAttribute));
+                .orElse(createParty(mpcAttribute, initiatorPartyId));
+//              .orElseThrow(() -> new PModeException(DomibusCoreErrorCode.DOM_003, "Could not extract valid pull process initiator on mpc " + mpcAttribute));
+    }
+
+    private Party createParty(String mpcAttribute, String initiatorPartyId) {
+        LOG.debug("Could not find initiator party with id [{}] in the PMode. Assuming dynamic initiator.", initiatorPartyId);
+        return mpcService.createNewParty(mpcAttribute);
     }
 
     @Override
