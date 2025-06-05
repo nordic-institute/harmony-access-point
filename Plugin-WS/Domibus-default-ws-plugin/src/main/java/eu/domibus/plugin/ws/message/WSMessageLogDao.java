@@ -5,6 +5,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.NoResultException;
 import javax.persistence.Query;
@@ -24,6 +25,7 @@ import java.util.List;
  * @since 4.2
  */
 @Repository
+@Transactional
 public class WSMessageLogDao extends WSBasicDao<WSMessageLogEntity> {
 
     private static final String MESSAGE_ID = "MESSAGE_ID";

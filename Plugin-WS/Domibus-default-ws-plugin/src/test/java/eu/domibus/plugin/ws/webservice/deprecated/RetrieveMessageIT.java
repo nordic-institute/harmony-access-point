@@ -1,38 +1,29 @@
 package eu.domibus.plugin.ws.webservice.deprecated;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
-import eu.domibus.api.jms.JMSManager;
 import eu.domibus.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
-import eu.domibus.core.ebms3.receiver.MSHWebservice;
-import eu.domibus.core.message.MessagingService;
-import eu.domibus.core.message.UserMessageLogDefaultService;
-import eu.domibus.core.message.retention.MessageRetentionDefaultService;
-import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.handler.MessageRetriever;
 import eu.domibus.plugin.webService.generated.LargePayloadType;
 import eu.domibus.plugin.webService.generated.RetrieveMessageFault;
 import eu.domibus.plugin.webService.generated.RetrieveMessageRequest;
 import eu.domibus.plugin.webService.generated.RetrieveMessageResponse;
 import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
+import eu.domibus.plugin.ws.webservice.WebServiceImpl;
 import eu.domibus.test.DomibusConditionUtil;
 import eu.domibus.test.PModeUtil;
-import eu.domibus.test.common.UserMessageSampleUtil;
-import eu.domibus.test.common.SoapSampleUtil;
+import mockit.Expectations;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.hamcrest.CoreMatchers;
+import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.xml.sax.SAXException;
 
-import eu.domibus.plugin.ws.webservice.*;
-
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.Holder;
 import java.io.IOException;
 import java.nio.charset.Charset;
@@ -41,45 +32,21 @@ import java.nio.charset.Charset;
  * @deprecated to be removed when deprecated endpoint /backend is removed
  */
 @Deprecated
-@Disabled("[EDELIVERY-8828] WSPLUGIN: tests for rest methods ignored")
 public class RetrieveMessageIT extends AbstractWSPluginTestIT {
-
-    @Autowired
-    JMSManager jmsManager;
-
-    @Autowired
-    MessagingService messagingService;
-
-    @Autowired
-    protected MessageRetriever messageRetriever;
-
-    @Autowired
-    UserMessageLogDefaultService userMessageLogService;
-
-    @Autowired
-    protected ConfigurationDAO configurationDAO;
 
     @Autowired
     PModeUtil pModeUtil;
 
     @Autowired
-    SoapSampleUtil soapSampleUtil;
-
-    @Autowired
-    UserMessageSampleUtil userMessageSampleUtil;
-
-    @Autowired
-    MSHWebservice mshWebserviceTest;
-
-    @Autowired
     DomibusConditionUtil domibusConditionUtil;
-
-    @Autowired
-    MessageRetentionDefaultService messageRetentionService;
 
     @BeforeEach
     public void updatePMode(WireMockRuntimeInfo wmRuntimeInfo) throws IOException, XmlProcessingException, SOAPException, ParserConfigurationException, SAXException {
         pModeUtil.uploadPmode(wmRuntimeInfo.getHttpPort());
+        new Expectations() {{
+            backendConnectorProvider.getBackendConnector(anyString);
+            result = wsPluginConnector;
+        }};
     }
 
     private void receiveMessage(String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
@@ -111,7 +78,6 @@ public class RetrieveMessageIT extends AbstractWSPluginTestIT {
     }
 
     @Test
-    @Disabled("[EDELIVERY-8828] WSPLUGIN: tests for rest methods ignored")
     public void testMessageIdNeedsATrimSpacesAndTabs() throws Exception {
         retrieveMessage(" \t 33bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu \t ");
     }
@@ -142,7 +108,7 @@ public class RetrieveMessageIT extends AbstractWSPluginTestIT {
         receiveMessage(trimmedMessage);
 
         // requires a time to consume messages from the notification queue
-        waitForMessage(trimmedMessage);
+
         RetrieveMessageRequest retrieveMessageRequest = createRetrieveMessageRequest(messageId);
         Holder<RetrieveMessageResponse> retrieveMessageResponse = new Holder<>();
         Holder<Messaging> ebMSHeaderInfo = new Holder<>();
@@ -156,7 +122,7 @@ public class RetrieveMessageIT extends AbstractWSPluginTestIT {
         Assertions.assertFalse(retrieveMessageResponse.value.getPayload().isEmpty());
         LargePayloadType payloadType = retrieveMessageResponse.value.getPayload().iterator().next();
         String payload = IOUtils.toString(payloadType.getValue().getDataSource().getInputStream(), Charset.defaultCharset());
-        Assertions.assertEquals("", payload);
+        MatcherAssert.assertThat(payload, CoreMatchers.containsString("<hello>world</hello>"));
     }
 
     private RetrieveMessageRequest createRetrieveMessageRequest(String messageId) {

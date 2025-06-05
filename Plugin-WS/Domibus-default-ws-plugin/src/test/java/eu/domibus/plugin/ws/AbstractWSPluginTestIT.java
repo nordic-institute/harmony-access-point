@@ -2,8 +2,6 @@ package eu.domibus.plugin.ws;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import eu.domibus.api.ebms3.Ebms3Constants;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.*;
 import eu.domibus.core.message.UserMessageDefaultService;
@@ -15,8 +13,6 @@ import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.webService.generated.BackendInterface;
 import eu.domibus.plugin.webService.generated.LargePayloadType;
 import eu.domibus.plugin.webService.generated.SubmitRequest;
-import eu.domibus.plugin.webService.generated.SubmitResponse;
-import eu.domibus.plugin.ws.backend.WSBackendMessageLogDao;
 import eu.domibus.plugin.ws.backend.WSBackendMessageLogEntity;
 import eu.domibus.plugin.ws.backend.WSBackendMessageStatus;
 import eu.domibus.plugin.ws.backend.dispatch.WSPluginDispatchClientProvider;
@@ -28,7 +24,6 @@ import eu.domibus.test.DomibusConditionUtil;
 import eu.domibus.test.PModeUtil;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.lang3.tuple.Pair;
-import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,13 +54,8 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.TimeUnit;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
-import static org.awaitility.Awaitility.with;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * Created by draguio on 18/02/2016.
@@ -84,7 +74,7 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
     protected BackendInterface backendWebService;
 
     @Autowired
-    private WSBackendMessageLogDao wsBackendMessageLogDao;
+    private ITTestsServiceWS itTestsServiceWS;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected javax.persistence.EntityManager em;
@@ -112,6 +102,8 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
 
     @BeforeEach
     public void initialize() {
+        LOG.putMDC(DomibusLogger.MDC_DOMAIN, "default");
+
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn((BackendConnector) wsPluginConnector);
         //activate sync notifications
         itTestsService.clearConnectorFromAsyncNotification();
@@ -137,32 +129,11 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
         }
     }
 
-    /**
-     * @deprecated to be removed when deprecated endpoint /backend is removed
-     */
-    @Deprecated
-    protected void verifySendMessageAck(SubmitResponse response) {
-        final List<String> messageID = response.getMessageID();
-        assertNotNull(response);
-        assertNotNull(messageID);
-        assertEquals(1, messageID.size());
-        final String messageId = messageID.iterator().next();
-
-        domibusConditionUtil.waitUntilMessageIsAcknowledged(messageId);
-
-        verify(postRequestedFor(urlMatching("/domibus/services/msh"))
-                .withRequestBody(matching(".*"))
-                .withHeader("Content-Type", notMatching("application/soap+xml")));
-
-        final MessageStatus messageStatus = userMessageLogDao.getMessageStatus(messageId, MSHRole.SENDING);
-        Assertions.assertEquals(MessageStatus.ACKNOWLEDGED, messageStatus);
-
-    }
-
     protected eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging createMessageHeaderWs(String payloadHref) {
         return createMessageHeaderWs(payloadHref, "text/xml");
     }
 
+    @SuppressWarnings("HttpUrlsUsage")
     protected eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging createMessageHeaderWs(String payloadHref, String mimeType) {
         eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging ebMSHeaderInfo = new eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging();
         eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.UserMessage userMessage = new eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.UserMessage();
@@ -178,11 +149,13 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
         collaborationInfo.setService(service);
         userMessage.setCollaborationInfo(collaborationInfo);
         eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.MessageProperties messageProperties = new eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.MessageProperties();
-        messageProperties.getProperty().add(createPropertyWs("originalSender", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1", STRING_TYPE));
-        messageProperties.getProperty().add(createPropertyWs("finalRecipient", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4", STRING_TYPE));
+        messageProperties.getProperty().add(createPropertyWs("originalSender", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1"));
+        messageProperties.getProperty().add(createPropertyWs("finalRecipient", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4"));
         userMessage.setMessageProperties(messageProperties);
-        eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.PartyInfo partyInfo = new eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.PartyInfo();
-        eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.From from = new eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.From();
+        eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.PartyInfo partyInfo =
+                new eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.PartyInfo();
+        eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.From from =
+                new eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.From();
         from.setRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.PartyId sender = new eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.PartyId();
         sender.setType("urn:oasis:names:tc:ebcore:partyid-type:unregistered");
@@ -202,7 +175,7 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
         partInfo.setHref(payloadHref);
         if (mimeType != null) {
             eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.PartProperties partProperties = new eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.PartProperties();
-            partProperties.getProperty().add(createPropertyWs("MimeType", mimeType, STRING_TYPE));
+            partProperties.getProperty().add(createPropertyWs("MimeType", mimeType));
             partInfo.setPartProperties(partProperties);
         }
 
@@ -212,11 +185,11 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
         return ebMSHeaderInfo;
     }
 
-    protected eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Property createPropertyWs(String name, String value, String type) {
+    protected eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Property createPropertyWs(String name, String value) {
         eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Property aProperty = new eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Property();
         aProperty.setName(name);
         aProperty.setValue(value);
-        aProperty.setType(type);
+        aProperty.setType(AbstractWSPluginTestIT.STRING_TYPE);
         return aProperty;
     }
 
@@ -277,6 +250,8 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
         payloadInfo.getPartInfo().add(partInfo);
         userMessage.setPayloadInfo(payloadInfo);
         ebMSHeaderInfo.setUserMessage(userMessage);
+
+        userMessage.setMpc("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC");
         return ebMSHeaderInfo;
     }
 
@@ -316,27 +291,6 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
         largePayload.setValue(messageHandler);
         submitRequest.getPayload().add(largePayload);
         return submitRequest;
-    }
-
-    protected void waitForMessages(int count) {
-        with().pollInterval(200, TimeUnit.MILLISECONDS).await().atMost(2, TimeUnit.SECONDS).until(findAllHasCount(count));
-    }
-
-    protected Callable<Boolean> findAllHasCount(int count) {
-        return () -> wsMessageLogDao.findAll().size() == count;
-    }
-
-    protected void waitForMessage(String messageId) {
-        try {
-            with().pollInterval(200, TimeUnit.MILLISECONDS).await().atMost(2, TimeUnit.SECONDS).until(findByMessageIdReturnMessage(messageId));
-        } catch (
-                ConditionTimeoutException e) { //workaround as awaitility has no (yet) implemented a callable for onTimeout()
-            LOG.debug("ConditionTimeoutException: ", e);
-        }
-    }
-
-    protected Callable<Boolean> findByMessageIdReturnMessage(String messageId) {
-        return () -> wsMessageLogDao.findByMessageId(messageId) == null;
     }
 
     protected void uploadPmode(Integer redHttpPort) throws IOException, XmlProcessingException {
@@ -387,10 +341,7 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
     }
 
     public void createEntityAndFlush(List<WSBackendMessageLogEntity> entities) {
-        for (WSBackendMessageLogEntity entity : entities) {
-            wsBackendMessageLogDao.create(entity);
-        }
-        em.flush();
+        itTestsServiceWS.createEntityAndFlush(entities);
     }
 
     @SuppressWarnings("SameParameterValue")
@@ -424,7 +375,7 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
     }
 
     protected void deleteAllWsPluginMessages() {
-        wsMessageLogDao.deleteAll(wsMessageLogDao.findAll());
+        itTestsServiceWS.deleteAllWsPluginMessages();
     }
 
 }
