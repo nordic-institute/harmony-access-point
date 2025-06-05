@@ -40,7 +40,7 @@ public class SaveRawEnvelopeInterceptorTestIT extends AbstractTomcatTestIT {
 
     //an exception is thrown and caught but the UserMessage exchange is marked as successfully
     @Test
-    public void handleMessageWhenTheSignalMessageIsNotSavedInTheDatabase() throws IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void handleMessageWhenTheSignalMessageIsNotSavedInTheDatabase() throws IOException, SOAPException {
         String filename = "MSHAS4Response.xml";
         final String messageId = UUID.randomUUID() + "@domibus.eu";
         Long userMessageEntityId = 123L;

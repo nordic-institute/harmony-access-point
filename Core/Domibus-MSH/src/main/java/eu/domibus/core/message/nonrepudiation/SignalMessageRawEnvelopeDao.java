@@ -10,6 +10,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.Query;
 import jakarta.persistence.TypedQuery;
@@ -28,6 +29,7 @@ public class SignalMessageRawEnvelopeDao extends BasicDao<SignalMessageRaw> {
         super(SignalMessageRaw.class);
     }
 
+    @Transactional(readOnly = true)
     public RawEnvelopeDto findSignalMessageByUserMessageId(final String userMessageId, MSHRole mshRole) {
         TypedQuery<RawEnvelopeDto> namedQuery = em.createNamedQuery("SignalMessageRaw.findByUserMessageId", RawEnvelopeDto.class);
         namedQuery.setParameter("MESSAGE_ID", userMessageId);

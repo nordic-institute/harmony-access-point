@@ -4,17 +4,15 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.MessageType;
-import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.common.MessageDaoTestUtil;
-import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.web.rest.ro.MessageLogResultRO;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.platform.commons.util.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.time.ZoneOffset;
@@ -31,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Ion Perpegel
  * @since 5.0
  */
-@Transactional
 public class MessagesLogServiceImplTestIT extends AbstractTomcatTestIT {
     public static final String MPC = "UserMessageLogDaoITMpc";
 
@@ -40,9 +37,6 @@ public class MessagesLogServiceImplTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     MessageDaoTestUtil messageDaoTestUtil;
-
-    @Autowired
-    protected RoutingService routingService;
 
     @Autowired
     DateUtil dateUtil;
@@ -63,10 +57,7 @@ public class MessagesLogServiceImplTestIT extends AbstractTomcatTestIT {
     private final String sendFailureNoProperties = randomUUID().toString();
     private final String sendFailureWithProperties = randomUUID().toString();
     private final String testDate = randomUUID().toString();
-    private long maxEntityId;
-    private UserMessageLog msg1;
-    private UserMessageLog msg2;
-    private UserMessageLog msg3;
+    private List<Long> ids= new ArrayList<>();
 
     @BeforeEach
     public void before() throws IOException, XmlProcessingException {
@@ -75,29 +66,34 @@ public class MessagesLogServiceImplTestIT extends AbstractTomcatTestIT {
         addMessages();
     }
 
+    @AfterEach
+    void tearDown() {
+        messageDaoTestUtil.deleteMessages(ids);
+    }
+
     private void addMessages() {
         before = dateUtil.fromString("2019-01-01T12:00:00Z");
         timeT = dateUtil.fromString("2020-01-01T12:00:00Z");
         after = dateUtil.fromString("2021-01-01T12:00:00Z");
         old = Date.from(before.toInstant().minusSeconds(60 * 60 * 24)); // one day older than "before"
 
-        msg1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("msg1-" + UUID.randomUUID(), timeT);
-        msg2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("msg2-" + randomUUID(), timeT);
-        msg3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("msg3-" + UUID.randomUUID(), old);
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog("msg1-" + UUID.randomUUID(), timeT).getEntityId());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog("msg2-" + randomUUID(), timeT).getEntityId());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog("msg3-" + UUID.randomUUID(), old).getEntityId());
 
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(testDate, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()), MSHRole.RECEIVING, MessageStatus.NOT_FOUND, true, MPC, new Date());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog(testDate, Date.from(ZonedDateTime.now(ZoneOffset.UTC).toInstant()), MSHRole.RECEIVING, MessageStatus.NOT_FOUND, true, MPC, new Date()).getEntityId());
 
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(deletedNoProperties, timeT, MSHRole.SENDING, MessageStatus.DELETED, false, MPC, new Date());
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(receivedNoProperties, timeT, MSHRole.SENDING, RECEIVED, false, MPC, new Date());
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(downloadedNoProperties, timeT, MSHRole.SENDING, MessageStatus.DOWNLOADED, false, MPC, new Date());
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(waitingForRetryNoProperties, timeT, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, false, MPC, new Date());
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(sendFailureNoProperties, timeT, MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, MPC, new Date());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog(deletedNoProperties, timeT, MSHRole.SENDING, MessageStatus.DELETED, false, MPC, new Date()).getEntityId());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog(receivedNoProperties, timeT, MSHRole.SENDING, RECEIVED, false, MPC, new Date()).getEntityId());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog(downloadedNoProperties, timeT, MSHRole.SENDING, MessageStatus.DOWNLOADED, false, MPC, new Date()).getEntityId());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog(waitingForRetryNoProperties, timeT, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, false, MPC, new Date()).getEntityId());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog(sendFailureNoProperties, timeT, MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, MPC, new Date()).getEntityId());
 
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(deletedWithProperties, timeT, MSHRole.SENDING, MessageStatus.DELETED, "sender1", "recipient1");
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(receivedWithProperties, timeT, MSHRole.SENDING, RECEIVED, "sender1", "recipient1");
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(downloadedWithProperties, timeT, MSHRole.SENDING, MessageStatus.DOWNLOADED, "sender1", "recipient1");
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(waitingForRetryWithProperties, timeT, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, "sender1", "recipient1");
-        messageDaoTestUtil.createUserMessageAndUserMessageLog(sendFailureWithProperties, timeT, MSHRole.SENDING, MessageStatus.SEND_FAILURE, "sender1", "recipient1");
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog(deletedWithProperties, timeT, MSHRole.SENDING, MessageStatus.DELETED, "sender1", "recipient1").getEntityId());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog(receivedWithProperties, timeT, MSHRole.SENDING, RECEIVED, "sender1", "recipient1").getEntityId());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog(downloadedWithProperties, timeT, MSHRole.SENDING, MessageStatus.DOWNLOADED, "sender1", "recipient1").getEntityId());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog(waitingForRetryWithProperties, timeT, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, "sender1", "recipient1").getEntityId());
+        ids.add(messageDaoTestUtil.createUserMessageAndUserMessageLog(sendFailureWithProperties, timeT, MSHRole.SENDING, MessageStatus.SEND_FAILURE, "sender1", "recipient1").getEntityId());
     }
 
     @Test

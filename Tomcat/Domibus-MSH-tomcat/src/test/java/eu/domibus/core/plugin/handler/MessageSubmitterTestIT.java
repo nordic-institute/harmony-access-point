@@ -18,9 +18,12 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.MessageSenderListener;
 import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
-import eu.domibus.core.message.*;
+import eu.domibus.core.error.ErrorLogDao;
+import eu.domibus.core.message.MessageStatusDao;
+import eu.domibus.core.message.MessagesLogServiceImpl;
+import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
-import eu.domibus.core.plugin.BackendConnectorHelper;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryAssertionUtil;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryClientSpecification;
@@ -35,11 +38,13 @@ import eu.domibus.plugin.handler.MessageSubmitter;
 import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
@@ -48,24 +53,20 @@ import jakarta.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
+import java.util.*;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTORE_NAME;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 import static eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryServicePEPPOLConfigurationMockup.DOMAIN;
 import static eu.domibus.test.common.SubmissionUtil.DOMIBUS_BLUE;
 import static eu.domibus.test.common.SubmissionUtil.DOMIBUS_RED;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrowsExactly;
 
-@SuppressWarnings("deprecation")
-@Transactional
 class MessageSubmitterTestIT extends AbstractTomcatTestIT {
 
-    public static final String DOMIBUS_MESSAGE_ID = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
+    public static final String DOMIBUS_MESSAGE_ID = "MessageSubmitterTestIT" + UUID.randomUUID() + "@domibus.eu";
 
     @Autowired
     DynamicDiscoveryAssertionUtil dynamicDiscoveryAssertionUtil;
@@ -89,9 +90,6 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     UserMessageDao userMessageDao;
 
     @Autowired
-    UserMessageDefaultService userMessageDefaultService;
-
-    @Autowired
     MessageSenderListener messageSenderListener;
 
     @Autowired
@@ -104,9 +102,6 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     ReliabilityChecker reliabilityChecker;
 
     @Autowired
-    BackendConnectorHelper backendConnectorHelper;
-
-    @Autowired
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
@@ -114,6 +109,9 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     DomainContextProvider domainContextProvider;
+
+    @Autowired
+    ErrorLogDao errorLogDao;
 
     @Autowired
     protected MessageStatusDao messageStatusDao;
@@ -126,7 +124,6 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     void before() throws XmlProcessingException, IOException {
         Mockito.when(backendConnectorProvider.getBackendConnector(Mockito.any(String.class))).thenReturn(backendConnector);
         Mockito.when(backendConnector.getRequiredNotifications()).thenReturn(NotificationType.DEFAULT_PUSH_NOTIFICATIONS);
-        uploadPMode();
     }
 
     @AfterEach
@@ -146,6 +143,8 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         messageSenderListener.onMessage(itTestsService.getActiveMQTextMessage("default", messageSubmitResult.getMessageEntityId() + "", messageSubmitResult.getAs4MessageId()));
 
         itTestsService.resetBackJmsManager(savedJmsManagerField);
+
+        itTestsService.deleteAllMessages(messageSubmitResult.getAs4MessageId());
     }
 
     @Test
@@ -155,12 +154,99 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
 
         Submission submission = submissionUtil.createSubmission();
         uploadPMode();
-        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+        final String messageId = messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME).getAs4MessageId();
 
         assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, DOMIBUS_BLUE, DOMIBUS_RED);
 
         itTestsService.resetBackJmsManager(savedJmsManagerField);
+        itTestsService.deleteAllMessages(messageId);
+
     }
+
+    @Test
+    void messageSendSuccessWithStaticDiscoveryAndSecurityProfilesActiveAndNoProfileSetInThePmode() throws Exception {
+        Map<String, String> toReplace = new HashMap<>();
+        toReplace.put("profile=\"rsa\"", "");
+        uploadPMode(null, "dataset/pmode/PModeTemplate.xml", toReplace);
+
+        sendMessageAndAssertSendSuccess();
+    }
+
+    @Test
+    void messageSendSuccessWithStaticDiscoveryAndSecurityProfilesActiveAndCorrectProfileSetInThePmode() throws Exception {
+        Map<String, String> toReplace = new HashMap<>();
+        toReplace.put("profile=\"rsa\"", "profile=\"rsa_bst\"");
+        uploadPMode(null, "dataset/pmode/PModeTemplate.xml", toReplace);
+
+        sendMessageAndAssertSendSuccess();
+    }
+
+    private void sendMessageAndAssertSendSuccess() throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception, MessagingProcessingException {
+        //we save the JMS manager to restore it later
+        savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
+
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        String messageId = null;
+        try {
+            //we enable 2 security profiles before activating the security profiles; this is needed so that the security profiles are correctly initialized
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "true");
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst.enabled", "true");
+
+            domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SECURITY_PROFILES_ACTIVE, "true");
+
+            //we save the JMS manager to restore it later
+            savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
+
+            Submission submission = submissionUtil.createSubmission();
+            messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+
+            assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, DOMIBUS_BLUE, DOMIBUS_RED);
+        } finally {
+            itTestsService.deleteAllMessages(messageId);
+
+            domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SECURITY_PROFILES_ACTIVE, "false");
+            //we disable the 2 security profiles we enabled above
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "false");
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst.enabled", "false");
+            itTestsService.resetBackJmsManager(savedJmsManagerField);
+        }
+    }
+
+    @Test
+    void messageSendSuccessWithStaticDiscoveryAndSecurityProfilesActiveAndWrongSecurityProfileSetInThePmode() throws Exception {
+        Map<String, String> toReplace = new HashMap<>();
+        toReplace.put("profile=\"rsa\"", "profile=\"rsaProfile_not_configured\"");
+        uploadPMode(null, "dataset/pmode/PModeTemplate.xml", toReplace);
+
+        //we save the JMS manager to restore it later
+        savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
+
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        String messageId = null;
+        try {
+            //we enable 2 security profiles before activating the security profiles; this is needed so that the security profiles are correctly initialized
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "true");
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst.enabled", "true");
+
+            domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SECURITY_PROFILES_ACTIVE, "true");
+
+            //we save the JMS manager to restore it later
+            savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
+
+            Submission submission = submissionUtil.createSubmission();
+            messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+            final UserMessageLog userMessageLog = itTestsService.findByMessageId(messageId, MSHRole.SENDING);
+            assertEquals(MessageStatus.WAITING_FOR_RETRY, userMessageLog.getMessageStatus());
+        } finally {
+            itTestsService.deleteAllMessages(messageId);
+            domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SECURITY_PROFILES_ACTIVE, "false");
+            //we disable the 2 security profiles we enabled above
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "false");
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst.enabled", "false");
+            itTestsService.resetBackJmsManager(savedJmsManagerField);
+        }
+    }
+
 
     @Test
     void messageSendSuccessWithWildCardPmode() throws Exception {
@@ -174,11 +260,12 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         toReplace.put("<action name=\"tc1Action\" value=\"TC1Leg1\"/>", "<action name=\"tc1Action\" value=\"TC1Leg*\"/>");
         uploadPMode(null, toReplace);
 
-        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+        final String messageId = messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME).getAs4MessageId();
 
         assertUserMessageAndUserMessageLogAfterSubmission(messageId, submission, DOMIBUS_BLUE, DOMIBUS_RED);
 
         itTestsService.resetBackJmsManager(savedJmsManagerField);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -192,7 +279,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         toReplace.put("<service name=\"testService1\" value=\"bdx:noprocess\" type=\"tc1\"/>", "<service name=\"testService1\" value=\"bdx:somethingElse\" type=\"tc1\"/>");
         uploadPMode(null, toReplace);
 
-        assertThrowsExactly(PModeMismatchException.class, () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME),
+        assertThrowsExactly(PModeMismatchException.class, () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME),
                 "Should fail to submit valid message if service value doesn't match");
     }
 
@@ -207,10 +294,9 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         toReplace.put("<action name=\"tc1Action\" value=\"TC1Leg1\"/>", "<action name=\"tc1Action\" value=\"somethingElse\"/>");
         uploadPMode(null, toReplace);
 
-        assertThrowsExactly(PModeMismatchException.class, () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME),
+        assertThrowsExactly(PModeMismatchException.class, () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME),
                 "Should fail to submit valid message if action value doesn't match");
     }
-
 
     private void assertUserMessageAndUserMessageLogAfterSubmission(String messageId, Submission submission, String expectedPartyFrom, String expectedPartyTo) {
         //check that PayloadSubmittedEvent was called
@@ -227,18 +313,18 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         Assertions.assertNotNull(sendSuccessEvent.getMessageEntityId());
 
         //check the UserMessageLog
-        final UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId, MSHRole.SENDING);
+        final UserMessageLog userMessageLog = itTestsService.findByMessageId(messageId, MSHRole.SENDING);
         Assertions.assertNotNull(userMessageLog);
-        Assertions.assertEquals(MessageStatus.ACKNOWLEDGED, userMessageLog.getMessageStatus());
-        Assertions.assertEquals(MSHRole.SENDING, userMessageLog.getMshRole().getRole());
+        assertEquals(MessageStatus.ACKNOWLEDGED, userMessageLog.getMessageStatus());
+        assertEquals(MSHRole.SENDING, userMessageLog.getMshRole().getRole());
         Assertions.assertNotNull(userMessageLog.getAcknowledged());
 
         //check the UserMessage
         final UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
         Assertions.assertNotNull(userMessage);
-        Assertions.assertEquals(submission.getRefToMessageId(), userMessage.getRefToMessageId());
-        Assertions.assertEquals(submission.getAction(), userMessage.getActionValue());
-        Assertions.assertEquals(submission.getService(), userMessage.getServiceValue());
+        assertEquals(submission.getRefToMessageId(), userMessage.getRefToMessageId());
+        assertEquals(submission.getAction(), userMessage.getActionValue());
+        assertEquals(submission.getService(), userMessage.getServiceValue());
 
         //check that we can retrieve the message by simulating the UI
         final HashMap<String, Object> filters = new HashMap<>();
@@ -247,13 +333,13 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     }
 
     protected void assertSubmittedEvent(MessageEvent messageEvent, String expectedMessageId, String expectedPartyFrom, String expectedPartyTo) {
-        Assertions.assertEquals(expectedMessageId, messageEvent.getMessageId());
-        Assertions.assertEquals(expectedPartyFrom, messageEvent.getProps().get(MessageConstants.FROM_PARTY_ID));
-        Assertions.assertEquals(expectedPartyTo, messageEvent.getProps().get(MessageConstants.TO_PARTY_ID));
+        assertEquals(expectedMessageId, messageEvent.getMessageId());
+        assertEquals(expectedPartyFrom, messageEvent.getProps().get(MessageConstants.FROM_PARTY_ID));
+        assertEquals(expectedPartyTo, messageEvent.getProps().get(MessageConstants.TO_PARTY_ID));
     }
 
     @Test
-    void messageSendSuccessWithDynamicDiscovery() throws MessagingProcessingException, IOException, EbMS3Exception, SOAPException, ParserConfigurationException, SAXException, KeyStoreException {
+    void messageSendSuccessWithDynamicDiscovery() throws MessagingProcessingException, IOException, EbMS3Exception, SOAPException, KeyStoreException {
         //we save the JMS manager to restore it later
 
         itTestsService.modifyJmsManagerToSubmitUserMessage();
@@ -290,7 +376,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         submission.getFromParties().add(new Submission.Party("blue_gw", "urn:fdc:peppol.eu:2017:identifiers:ap"));
         final String finalRecipient = "0208:1111";
         finalRecipientProperty.setValue(finalRecipient);
-        final String messageId = messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+        final String messageId = messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME).getAs4MessageId();
 
         //we check that the discovered certificate was added to the truststore by the dynamic discovery mechanism
         final X509Certificate certificateFromTruststore = multiDomainCryptoService.getCertificateFromTruststore(currentDomain, expectedDiscoveredPartyName);
@@ -310,6 +396,8 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v1p0");
 
         multiDomainCryptoService.removeCertificate(currentDomain, expectedDiscoveredPartyName);
+        itTestsService.deleteAllMessages(messageId);
+
     }
 
     @Test
@@ -320,7 +408,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         uploadPMode();
 
         MessagingProcessingException messagingProcessingException = Assertions.assertThrows(MessagingProcessingException.class,
-                () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
         Assertions.assertTrue(messagingProcessingException.getMessage().contains("Mandatory field From PartyId is not provided"));
     }
 
@@ -332,7 +420,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         uploadPMode();
 
         MessagingProcessingException messagingProcessingException = Assertions.assertThrows(MessagingProcessingException.class,
-                () -> messageSubmitter.submit(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
         Assertions.assertTrue(messagingProcessingException.getMessage().contains("ValueInconsistent detail: Mandatory field To PartyId is not provided"));
     }
 

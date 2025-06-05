@@ -48,6 +48,7 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractTomcatTestIT {
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapMessage);
         final IncomingMessageHandler messageHandler = incomingMessageHandlerDefaultFactory.getMessageHandler(soapMessage, secondEbms3Messaging);
         Assertions.assertEquals(incomingUserMessageReceiptHandler, messageHandler);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -59,6 +60,7 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractTomcatTestIT {
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapMessage);
         final IncomingMessageHandler messageHandler = incomingMessageHandlerDefaultFactory.getMessageHandler(soapMessage, secondEbms3Messaging);
         Assertions.assertEquals(incomingUserMessageReceiptHandler, messageHandler);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -70,6 +72,7 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractTomcatTestIT {
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapMessage);
         final IncomingMessageHandler messageHandler = incomingMessageHandlerDefaultFactory.getMessageHandler(soapMessage, secondEbms3Messaging);
         Assertions.assertEquals(incomingUserMessageHandler, messageHandler);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -81,6 +84,7 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractTomcatTestIT {
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapMessage);
         final IncomingMessageHandler messageHandler = incomingMessageHandlerDefaultFactory.getMessageHandler(soapMessage, secondEbms3Messaging);
         Assertions.assertEquals(incomingSignalErrorHandler, messageHandler);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -92,5 +96,6 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractTomcatTestIT {
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapMessage);
         final IncomingMessageHandler messageHandler = incomingMessageHandlerDefaultFactory.getMessageHandler(soapMessage, secondEbms3Messaging);
         Assertions.assertEquals(incomingMessagePullRequestHandler, messageHandler);
+        itTestsService.deleteAllMessages(messageId);
     }
 }

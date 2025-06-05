@@ -12,7 +12,6 @@ import org.apache.cxf.message.ExchangeImpl;
 import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Document;
-import org.xml.sax.SAXException;
 
 import jakarta.activation.DataHandler;
 import jakarta.mail.util.ByteArrayDataSource;
@@ -34,11 +33,11 @@ import java.util.zip.GZIPOutputStream;
 @Service
 public class SoapSampleUtil {
 
-    public SOAPMessage createSOAPMessage(String dataset, String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
+    public SOAPMessage createSOAPMessage(String dataset, String messageId) throws SOAPException {
         return createSOAPMessage(dataset, messageId, false);
     }
 
-    public SOAPMessage createSOAPMessage(String dataset, String messageId, boolean compression) throws SOAPException, IOException, ParserConfigurationException, SAXException {
+    public SOAPMessage createSOAPMessage(String dataset, String messageId, boolean compression) throws SOAPException {
         final ArrayList<SoapAttachmentTest> attachments = new ArrayList<>();
         byte[] decodeBase64 = Base64.decodeBase64("PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=".getBytes());
         attachments.add(new SoapAttachmentTest(decodeBase64, "message"));
@@ -46,47 +45,50 @@ public class SoapSampleUtil {
         return createSOAPMessage(dataset, messageId, attachments, compression);
     }
 
-    public SOAPMessage createSOAPMessage(String dataset, String messageId, List<SoapAttachmentTest> attachments, boolean compression) throws SOAPException, IOException, ParserConfigurationException, SAXException {
-        MessageFactory factory = MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL);
-        SOAPMessage message = factory.createMessage();
+    public SOAPMessage createSOAPMessage(String dataset, String messageId, List<SoapAttachmentTest> attachments, boolean compression) throws SOAPException {
+        try {
+            MessageFactory factory = MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL);
+            SOAPMessage message = factory.createMessage();
 
-        DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
-        dbFactory.setNamespaceAware(true);
-        DocumentBuilder builder = dbFactory.newDocumentBuilder();
-        String datasetPath = StringUtils.contains(dataset, "/") ? dataset : "dataset/as4/" + dataset;
-        String datasetString = IOUtils.toString(getClass().getClassLoader().getResourceAsStream(datasetPath), StandardCharsets.UTF_8);
-        if(StringUtils.isNotBlank(datasetString)) {
-            datasetString = StringUtils.replace(datasetString, "MESSAGE_ID", messageId);
-        }
-
-        Document document = builder.parse(new ByteArrayInputStream(datasetString.getBytes(StandardCharsets.UTF_8)));
-        DOMSource domSource = new DOMSource(document);
-        SOAPPart soapPart = message.getSOAPPart();
-        soapPart.setContent(domSource);
-
-        if(attachments != null) {
-            for (SoapAttachmentTest soapAttachment : attachments) {
-                AttachmentPart attachment = message.createAttachmentPart();
-
-                DataHandler dataHandler;
-                if (compression) {
-                    dataHandler = new DataHandler(new ByteArrayDataSource(compress(soapAttachment.getAttachment()), "text/xml"));
-                } else {
-                    dataHandler = new DataHandler(new ByteArrayDataSource(soapAttachment.getAttachment(), "text/xml"));
-                }
-                attachment.setDataHandler(dataHandler);
-
-                attachment.setContentId("cid:" + soapAttachment.getContentId());
-                message.addAttachmentPart(attachment);
+            DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
+            dbFactory.setNamespaceAware(true);
+            DocumentBuilder builder = dbFactory.newDocumentBuilder();
+            String datasetPath = StringUtils.contains(dataset, "/") ? dataset : "dataset/as4/" + dataset;
+            String datasetString = IOUtils.toString(getClass().getClassLoader().getResourceAsStream(datasetPath), StandardCharsets.UTF_8);
+            if (StringUtils.isNotBlank(datasetString)) {
+                datasetString = StringUtils.replace(datasetString, "MESSAGE_ID", messageId);
             }
+
+            Document document = builder.parse(new ByteArrayInputStream(datasetString.getBytes(StandardCharsets.UTF_8)));
+            DOMSource domSource = new DOMSource(document);
+            SOAPPart soapPart = message.getSOAPPart();
+            soapPart.setContent(domSource);
+
+            if (attachments != null) {
+                for (SoapAttachmentTest soapAttachment : attachments) {
+                    AttachmentPart attachment = message.createAttachmentPart();
+
+                    DataHandler dataHandler;
+                    if (compression) {
+                        dataHandler = new DataHandler(new ByteArrayDataSource(compress(soapAttachment.getAttachment()), "text/xml"));
+                    } else {
+                        dataHandler = new DataHandler(new ByteArrayDataSource(soapAttachment.getAttachment(), "text/xml"));
+                    }
+                    attachment.setDataHandler(dataHandler);
+
+                    attachment.setContentId("cid:" + soapAttachment.getContentId());
+                    message.addAttachmentPart(attachment);
+                }
+            }
+
+            String pModeKey = composePModeKey("blue_gw", "red_gw", "testService1", "tc4Action", "", "pushTestcase1tc4Action");
+
+            message.setProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, pModeKey);
+            message.setProperty(DomainContextProvider.HEADER_DOMIBUS_DOMAIN, DomainService.DEFAULT_DOMAIN.getCode());
+            return message;
+        } catch (Exception e){
+            throw new SOAPException("Could not create createSOAPMessage", e);
         }
-
-        String pModeKey = composePModeKey("blue_gw", "red_gw", "testService1", "tc4Action", "", "pushTestcase1tc4Action");
-
-        message.setProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, pModeKey);
-        message.setProperty(DomainContextProvider.HEADER_DOMIBUS_DOMAIN, DomainService.DEFAULT_DOMAIN.getCode());
-
-        return message;
     }
 
     public SoapMessage createSoapMessage(String filename, String messageId) throws IOException {

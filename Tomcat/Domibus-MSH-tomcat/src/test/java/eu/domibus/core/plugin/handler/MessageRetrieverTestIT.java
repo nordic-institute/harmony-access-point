@@ -6,7 +6,6 @@ import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.ErrorResult;
 import eu.domibus.common.MSHRole;
 import eu.domibus.common.MessageStatus;
-import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.messaging.MessageNotFoundException;
 import eu.domibus.messaging.MessagingProcessingException;
@@ -18,7 +17,6 @@ import eu.domibus.plugin.handler.MessageSubmitResult;
 import eu.domibus.plugin.handler.MessageSubmitter;
 import eu.domibus.test.ITTestsService;
 import eu.domibus.test.common.BackendConnectorMock;
-import eu.domibus.test.common.SoapSampleUtil;
 import eu.domibus.test.common.SubmissionUtil;
 import org.apache.commons.collections4.CollectionUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -27,11 +25,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,19 +37,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Cosmin Baciu
  * @since 5.2
  */
-@Transactional
 public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
 
-    public static final String DOMIBUS_MESSAGE_ID = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
+    public static final String DOMIBUS_MESSAGE_ID = "MessageRetrieverTestIT" + UUID.randomUUID() + "@domibus.eu";
 
     @Autowired
     BackendConnectorProvider backendConnectorProvider;
-
-    @Autowired
-    SoapSampleUtil soapSampleUtil;
-
-    @Autowired
-    MSHWebservice mshWebserviceTest;
 
     @Autowired
     MessageRetriever messageRetriever;

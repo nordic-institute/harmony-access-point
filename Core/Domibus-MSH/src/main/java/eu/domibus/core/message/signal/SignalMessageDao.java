@@ -14,6 +14,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.Query;
 import jakarta.persistence.TypedQuery;
@@ -42,6 +43,7 @@ public class SignalMessageDao extends BasicDao<SignalMessage> {
         return DataAccessUtils.singleResult(query.getResultList());
     }
 
+    @Transactional(readOnly = true)
     public SignalMessage findByUserMessageIdWithUserMessage(String messageId, MSHRole mshRole) {
         final TypedQuery<SignalMessage> query = em.createNamedQuery("SignalMessage.findSignalMessageWithUserMessageByUserMessageIdAndRole", SignalMessage.class);
         query.setParameter("MESSAGE_ID", messageId);

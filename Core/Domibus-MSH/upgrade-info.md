@@ -15,6 +15,7 @@ Release checklist:
 
 # Domibus upgrade information
 ## Domibus 5.2 (from 5.1.8)
+                - Domibus 5.2 does not allow in truststore certificates with duplicate Subject Key Identifier or duplicate Issuer and Serial Number. Remove the duplicates from the truststore before starting Domibus. 
                 - Removed messageFactoryClass property. Use system property javax.xml.soap.SAAJMetaFactory instead. For Weblogic installations use -Djavax.xml.soap.SAAJMetaFactory=com.sun.xml.messaging.saaj.soap.SAAJMetaFactoryImpl on the managed servers.
                 - Use new property domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS MSH requests
                 - Use new property domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests
@@ -87,7 +88,7 @@ Release checklist:
                 
                 #Defines which key identifier type to use for signature.
                 #The WS-Security specifications recommends to use the identifier type IssuerSerial.
-                #For signature IssuerSerial, DirectReference, X509KeyIdentifier and SKIKeyIdentifier.
+                #For signature IssuerSerial, DirectReference and SKIKeyIdentifier.
                 #domibus.security.signature.keyIdentifier=IssuerSerial
                 
                 #This parameter sets whether to use a single certificate or a whole certificate chain
@@ -100,7 +101,7 @@ Release checklist:
                 
                 #Defines which key identifier type to use for encryption.
                 #The WS-Security specifications recommends to use the identifier type IssuerSerial.
-                #For signature IssuerSerial, DirectReference, X509KeyIdentifier and SKIKeyIdentifier.
+                #For signature IssuerSerial, DirectReference and SKIKeyIdentifier.
                 #domibus.security.encryption.keyIdentifier=IssuerSerial
                 
 
@@ -823,4 +824,3 @@ Release checklist:
                 - Replace the Domibus war
                 - Replace the default plugins property files and jars into "conf/domibus/plugins/config" respectively into "/conf/domibus/plugins/lib"
                 - Replace the default dss extention jar into  "/conf/domibus/extensions/lib"
- 

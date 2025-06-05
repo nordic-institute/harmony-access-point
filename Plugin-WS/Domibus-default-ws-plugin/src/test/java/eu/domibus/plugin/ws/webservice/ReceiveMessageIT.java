@@ -92,7 +92,7 @@ public class ReceiveMessageIT extends AbstractWSPluginTestIT {
 
         itTestsService.receiveMessage(filename, messageId);
 
-        deleteAllMessages(messageId);
+        itTestsService.deleteAllMessages(messageId);
 
         Thread.sleep(1000);
     }

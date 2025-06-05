@@ -1,36 +1,33 @@
 package eu.domibus.test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import eu.domibus.api.datasource.DataSourceConstants;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.*;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.user.User;
 import eu.domibus.api.user.UserState;
+import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.plugin.BackendConnectorProvider;
-import eu.domibus.core.pmode.ConfigurationDAO;
-import eu.domibus.core.pmode.ConfigurationRawDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.spring.DomibusApplicationContextListener;
 import eu.domibus.core.spring.DomibusRootConfiguration;
 import eu.domibus.core.spring.lock.LockDao;
 import eu.domibus.core.user.multitenancy.SuperUserManagementServiceImpl;
 import eu.domibus.core.user.ui.UserManagementServiceImpl;
-import eu.domibus.core.user.ui.UserRoleDao;
 import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
-import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.DomibusMTTestDatasourceConfiguration;
 import eu.domibus.web.spring.DomibusWebConfiguration;
 import org.apache.commons.collections4.CollectionUtils;
@@ -41,9 +38,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.mock.web.MockMultipartFile;
@@ -141,17 +136,7 @@ public abstract class AbstractIT {
     protected PModeProvider pModeProvider;
 
     @Autowired
-    protected ConfigurationDAO configurationDAO;
-
-    @Autowired
     LockDao lockDao;
-
-    @Autowired
-    @Qualifier(DataSourceConstants.DOMIBUS_JDBC_DATA_SOURCE)
-    DataSource dataSource;
-
-    @Autowired
-    protected ConfigurationRawDAO configurationRawDAO;
 
     @Autowired
     protected PModeTestService pModeTestService;
@@ -160,16 +145,7 @@ public abstract class AbstractIT {
     protected DomainContextProvider domainContextProvider;
 
     @Autowired
-    protected DomibusProxyService domibusProxyService;
-
-    @Autowired
     protected TruststoreDao truststoreDao;
-
-    @Autowired
-    protected UserRoleDao userRoleDao;
-
-    @Autowired
-    protected DomainService domainService;
 
     @Autowired
     protected DomibusTaskExecutor domainTaskExecutor;
@@ -181,7 +157,7 @@ public abstract class AbstractIT {
     public DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
-    protected ObjectProvider<BackendConnectorMock> backendConnectorMocksProvider;
+    public DbSchemaUtil dbSchemaUtil;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
@@ -259,7 +235,8 @@ public abstract class AbstractIT {
     @BeforeEach
     public void initInstance() {
         setAuth();
-
+        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         if (!springContextInitialized) {
             //the code below must run for general schema(without a domain)
             domainContextProvider.clearCurrentDomain();
@@ -512,16 +489,13 @@ public abstract class AbstractIT {
         }
     }
 
-    public void deleteAllMessages(String... messageIds) {
-        itTestsService.deleteAllMessages(messageIds);
-    }
-
     protected void deleteAllMessages() {
         final List<UserMessage> userMessages = userMessageDao.findAll();
         if (CollectionUtils.isEmpty(userMessages)) {
             return;
         }
-        deleteAllMessages(userMessages.stream().map(UserMessage::getMessageId).toArray(String[]::new));
+        String[] messageIds = userMessages.stream().map(UserMessage::getMessageId).toArray(String[]::new);
+        itTestsService.deleteAllMessages(messageIds);
     }
 
     protected byte[] getKeystoreContentForDomainFromClasspath(String resourceName, Domain domain) throws IOException {

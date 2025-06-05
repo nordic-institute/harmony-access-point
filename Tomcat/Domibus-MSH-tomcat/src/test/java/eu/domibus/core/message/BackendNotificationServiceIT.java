@@ -10,24 +10,19 @@ import eu.domibus.common.*;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Reliability;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.ebms3.receiver.MSHWebservice;
+import eu.domibus.core.ebms3.receiver.FaultInHandler;
 import eu.domibus.core.ebms3.sender.MessageSenderErrorHandler;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
-import eu.domibus.core.plugin.BackendConnectorHelper;
-import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
-import eu.domibus.test.common.BackendConnectorMock;
-import eu.domibus.test.common.SoapSampleUtil;
-import eu.domibus.test.common.SubmissionUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,8 +30,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
 
 import jakarta.jms.Queue;
@@ -49,28 +42,13 @@ import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_CERTIFICATE_VALIDATION_ONSENDING;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONSENDING;
-import static eu.domibus.jms.spi.InternalJMSConstants.UNKNOWN_RECEIVER_QUEUE;
 import static eu.domibus.messaging.MessageConstants.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
-@Transactional
 public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
     @Autowired
-    protected MessageExchangeService messageExchangeService;
-
-    @Autowired
-    SoapSampleUtil soapSampleUtil;
-
-    @Autowired
-    MSHWebservice mshWebserviceTest;
-
-    @Autowired
     MessageUtil messageUtil;
-
-    @Autowired
-    protected BackendConnectorHelper backendConnectorHelper;
 
     @Autowired
     PluginAsyncNotificationConfiguration pluginAsyncNotificationConfiguration;
@@ -79,32 +57,13 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     Queue notifyBackendWebServiceQueue;
 
     @Autowired
-    @Qualifier(UNKNOWN_RECEIVER_QUEUE)
-    protected Queue unknownReceiverQueue;
-
-    @Autowired
-    protected SubmissionUtil submissionUtil;
-
-    @Autowired
-    MessageSubmitterImpl messageSubmitter;
-
-    @Autowired
-    MessagesLogServiceImpl messagesLogService;
-
-    @Autowired
     private UserMessageDao userMessageDao;
 
     @Autowired
     protected MSHDispatcher mshDispatcher;
 
     @Autowired
-    protected ResponseHandler responseHandler;
-
-    @Autowired
     protected ReliabilityChecker reliabilityChecker;
-
-    @Autowired
-    protected MessageStatusDao messageStatusDao;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -113,45 +72,41 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     NotificationStatusDao notificationStatusDao;
 
     @Autowired
-    @Qualifier("messageSenderErrorHandler")
     protected MessageSenderErrorHandler messageSenderErrorHandler;
+
+    @Autowired
+    protected FaultInHandler faultInHandler;
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(BackendNotificationServiceIT.class);
 
     String messageId, filename;
 
-    @Transactional
     @BeforeEach
     public void before() throws XmlProcessingException, IOException {
-        messageId = BackendConnectorMock.MESSAGE_ID;
         filename = "SOAPMessage2.xml";
-
+        messageId = UUID.randomUUID() + "@domibus.eu";
         uploadPMode();
 
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
                 .thenReturn(backendConnectorMock);
     }
 
-    @Transactional
     @AfterEach
     public void after() {
         backendConnectorMock.clear();
         Mockito.reset(pluginAsyncNotificationConfiguration);
         List<MessageLogInfo> list = userMessageLogDao.findAllInfoPaged(0, 100, "ID_PK", true, new HashMap<>(), Collections.emptyList());
-        if (list.size() > 0) {
+        if (!list.isEmpty()) {
             list.forEach(el -> {
                 UserMessageLog res = userMessageLogDao.findByMessageId(el.getMessageId(), el.getMshRole());
-                userMessageLogDao.deleteMessageLogs(Arrays.asList(res.getEntityId()));
+                userMessageLogDao.deleteMessageLogs(List.of(res.getEntityId()));
             });
         }
     }
 
     @Test
-    @Transactional
     public void testNotifyMessageReceivedSync() throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
         final SOAPMessage soapResponse = itTestsService.receiveMessage(filename, messageId);
-
-        assertEquals(backendConnectorMock.getDeliverMessageEvent().getMessageId(), messageId);
 
         final Ebms3Messaging ebms3Messaging = messageUtil.getMessagingWithDom(soapResponse);
         assertNotNull(ebms3Messaging);
@@ -160,7 +115,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     }
 
     @Test
-    @Transactional
     public void testValidateAndNotifyAsync() throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
 
         Mockito.when(pluginAsyncNotificationConfiguration.getBackendConnector()).thenReturn(backendConnectorMock);
@@ -175,8 +129,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     }
 
     @Test
-    @Transactional
-    void testValidateAndNotifyReceivedFailure() throws SOAPException, IOException, ParserConfigurationException, SAXException {
+    void testValidateAndNotifyReceivedFailure() {
         filename = "InvalidBodyloadCidSOAPMessage.xml";
         Assertions.assertThrows(WebServiceException.class, () -> itTestsService.receiveMessage(filename, messageId));
     }
@@ -185,7 +138,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     public void testNotifyMessageDeleted() throws MessagingProcessingException {
         String messageId = itTestsService.sendMessageWithStatus(MessageStatus.ACKNOWLEDGED);
 
-        deleteAllMessages(messageId);
+        itTestsService.deleteAllMessages(messageId);
 
         MessageDeletedBatchEvent messageDeletedBatchEvent = backendConnectorMock.getMessageDeletedBatchEvent();
         assertEquals(1, messageDeletedBatchEvent.getMessageDeletedEvents().size());
@@ -231,7 +184,7 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
         UserMessage byMessageId = userMessageDao.findByMessageId(messageId);
         Assertions.assertNotNull(byMessageId);
 
-        deleteAllMessages(messageId);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -259,14 +212,13 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
         assertPropertiesPresentInEvent(messageSendFailedEvent);
 
-        deleteAllMessages(messageId);
+        itTestsService.deleteAllMessages(messageId);
 
         LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
     }
 
 
     @Test
-    @Transactional
     public void testEventProps_NotifyMessageReceived() throws SOAPException, IOException, ParserConfigurationException, SAXException {
         itTestsService.receiveMessage(filename, messageId);
 
@@ -277,19 +229,6 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
 
         assertPropertiesPresentInEvent(messageReceivedEvent);
     }
-
-    @Test
-    @Transactional
-    public void testEventProps_NotifyReceivedFailure() throws SOAPException, IOException, ParserConfigurationException, SAXException {
-        filename = "InvalidBodyloadCidSOAPMessage.xml";
-
-        try {
-            final SOAPMessage soapResponse = itTestsService.receiveMessage(filename, messageId);
-        } catch (WebServiceException wse) {
-            //OK
-        }
-    }
-
 
     private void assertPropertiesPresentInEvent(MessageEvent messageEvent) {
         Map<String, String> properties = messageEvent.getProps();

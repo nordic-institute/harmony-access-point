@@ -84,7 +84,7 @@ public class SubmitMessageIT extends AbstractWSPluginTestIT {
 
         domibusConditionUtil.waitUntilMessageIsAcknowledged(messageId);
 
-        deleteAllMessages(messageID.get(0));
+        itTestsService.deleteAllMessages(messageID.get(0));
 
         return response;
     }
@@ -134,7 +134,7 @@ public class SubmitMessageIT extends AbstractWSPluginTestIT {
         final ErrorResultImplArray messageErrorsBasedOnMessageEntityId = webServicePluginInterface.getMessageErrors(errorRequestWithMessageEntityId);
         assertTrue(messageErrorsBasedOnMessageEntityId.getItem().size() > 0);
 
-        deleteAllMessages(messageID.get(0));
+        itTestsService.deleteAllMessages(messageID.get(0));
         errorLogDao.deleteAll(errorLogDao.getErrorsForMessage(messageId));
     }
 }

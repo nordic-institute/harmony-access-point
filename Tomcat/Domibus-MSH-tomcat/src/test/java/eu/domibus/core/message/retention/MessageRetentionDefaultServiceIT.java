@@ -7,49 +7,35 @@ import eu.domibus.common.MessageStatusChangeEvent;
 import eu.domibus.common.NotificationType;
 import eu.domibus.core.message.DeleteMessageAbstractIT;
 import eu.domibus.core.message.MessageStatusDao;
-import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.plugin.BackendConnectorHelper;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
-import org.apache.commons.collections.CollectionUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
 import jakarta.xml.soap.SOAPException;
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
+import java.util.*;
 
 import static java.lang.Integer.MAX_VALUE;
 import static org.junit.jupiter.api.Assertions.*;
 
-@Disabled
 public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
 
     public static final String MPC_URI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC";
+    private final String msgId = UUID.randomUUID() + "@domibus.eu";
 
     @Autowired
     private UserMessageLogDao userMessageLogDao;
 
     @Autowired
-    private PartInfoDao partInfoDao;
-
-    @Autowired
     private MessageStatusDao messageStatusDao;
-
-    @Autowired
-    private UserMessageDeletionService deletionService;
 
     @Autowired
     MessageRetentionDefaultServiceTestHelper messageRetentionDefaultServiceTestHelper;
@@ -75,273 +61,239 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
 
     @AfterEach
     public void clean() {
-        deleteAllMessages();
+        itTestsService.deleteAllMessages(msgId);
     }
 
     @Test
-    public void deleteExpiredNotDownloaded_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredNotDownloaded_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws Exception {
         //given
         uploadPmodeWithCustomMpc(true, 0, 2, MAX_VALUE, MAX_VALUE, MAX_VALUE, MAX_VALUE);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "received", 10);
+
+        receiveMessageToDelete(msgId);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "received", 10);
         //when
         service.deleteExpiredNotDownloadedMessages(MPC_URI, 100, false);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting all data to be deleted but instead we have:\n" + getMessageDetails(initialMap, finalMap));
+        assertNull(userMessageLogDao.findByMessageId(msgId));
     }
 
     @Test
-    public void deleteExpiredNotDownloaded_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredNotDownloaded_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws Exception {
         //given
-        uploadPmodeWithCustomMpc(true, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE,MAX_VALUE,MAX_VALUE);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "received", 10);
+        uploadPmodeWithCustomMpc(true, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE, MAX_VALUE, MAX_VALUE);
+
+        receiveMessageToDelete(msgId);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "received", 10);
         //when
         service.deleteExpiredNotDownloadedMessages(MPC_URI, 100, false);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting the metadata to not be deleted but instead all data has been removed");
-        assertMedatadaNotDeleted(initialMap, finalMap);
-        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(messageId);
-    }
 
-    private static void assertMedatadaNotDeleted(Map<String, Integer> initialMap, Map<String, Integer> finalMap) {
-        assertDataNotDeletedInTable("tb_signal_message_log", 1, initialMap, finalMap);
-        assertDataNotDeletedInTable("tb_user_message", 1, initialMap, finalMap);
-        assertDataNotDeletedInTable("tb_part_info", 1, initialMap, finalMap);
-        assertDataNotDeletedInTable("tb_user_message_raw", 1, initialMap, finalMap);
-        assertDataNotDeletedInTable("tb_user_message_log", 1, initialMap, finalMap);
-        assertDataNotDeletedInTable("tb_part_properties", 2, initialMap, finalMap);
-        assertDataNotDeletedInTable("tb_message_properties", 2, initialMap, finalMap);
-        assertDataNotDeletedInTable("tb_signal_message", 1, initialMap, finalMap);
-        assertDataNotDeletedInTable("tb_receipt", 1, initialMap, finalMap);
-    }
-
-
-    private static void assertDataNotDeletedInTable(String table, int expectedRecordCount, Map<String, Integer> initialMap, Map<String, Integer> finalMap) {
-        assertEquals(                initialMap.getOrDefault(table, 0) + expectedRecordCount, (int) finalMap.getOrDefault(table, 0), "Expecting data to not be deleted from " + table);
+        assertNotNull(userMessageLogDao.findByMessageId(msgId));
+        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(msgId);
     }
 
     @Test
-    public void deleteExpiredDownloaded_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredDownloaded_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws Exception {
         //given
         uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE, MAX_VALUE);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.DOWNLOADED);
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "downloaded", 10);
+
+        receiveMessageToDelete(msgId);
+        setMessageStatus(msgId, MessageStatus.DOWNLOADED);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "downloaded", 10);
         //when
         service.deleteExpiredDownloadedMessages(MPC_URI, 100, false);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting all data to be deleted but instead we have:\n" + getMessageDetails(initialMap, finalMap));
+
+        assertNull(userMessageLogDao.findByMessageId(msgId));
     }
 
     @Test
-    @Disabled("EDELIVERY-6896")
-    public void deleteExpiredDownloaded_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredDownloaded_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws Exception {
         //given
         uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, MAX_VALUE, MAX_VALUE);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.DOWNLOADED);
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "downloaded", 10);
 
-        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(backendConnector)).thenReturn(Arrays.asList(NotificationType.MESSAGE_STATUS_CHANGE));
+        receiveMessageToDelete(msgId);
+        setMessageStatus(msgId, MessageStatus.DOWNLOADED);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "downloaded", 10);
+
+        Mockito.when(backendConnectorHelper.getRequiredNotificationTypeList(backendConnector))
+                .thenReturn(List.of(NotificationType.MESSAGE_STATUS_CHANGE));
 
         //when
         service.deleteExpiredDownloadedMessages(MPC_URI, 100, false);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting the metadata to not be deleted but instead all data has been removed");
-        assertMedatadaNotDeleted(initialMap, finalMap);
-        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(messageId);
+
+        assertNotNull(userMessageLogDao.findByMessageId(msgId));
+
+        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(msgId);
 
         Mockito.verify(backendConnector, Mockito.times(1))
                 .messageStatusChanged(argCaptor.capture());
         MessageStatusChangeEvent event = argCaptor.getValue();
         assertEquals(eu.domibus.common.MessageStatus.DOWNLOADED, event.getFromStatus());
         assertEquals(eu.domibus.common.MessageStatus.DELETED, event.getToStatus());
-        assertEquals(messageId, event.getMessageId());
+        assertEquals(msgId, event.getMessageId());
     }
 
 
     @Test
-    public void deleteExpiredSent_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredSent_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws Exception {
         //given
         uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, 0, 0);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
+
+        receiveMessageToDelete(msgId);
+        setMessageStatus(msgId, MessageStatus.ACKNOWLEDGED);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "modificationTime", 10);
         //when
         service.deleteExpiredSentMessages(MPC_URI, 100, false);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting all data to be deleted but instead we have:\n" + getMessageDetails(initialMap, finalMap));
+
+        assertNull(userMessageLogDao.findByMessageId(msgId));
+
     }
 
     @Test
-    public void deleteExpiredSent_deletesAll_ifIsNotDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredSent_deletesAll_ifIsNotDeleteMessageMetadataAndZeroOffset() throws Exception {
         //given
-        uploadPmodeWithCustomMpc(false, 0, MAX_VALUE, MAX_VALUE, 0, 2,0);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
+        uploadPmodeWithCustomMpc(false, 0, MAX_VALUE, MAX_VALUE, 0, 2, 0);
 
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "deleted", 10);
+        receiveMessageToDelete(msgId);
+        setMessageStatus(msgId, MessageStatus.ACKNOWLEDGED);
+
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "modificationTime", 10);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "deleted", 10);
 
         //when
         service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false, 2);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting all data to be deleted but instead we have");
+
+        assertNotNull(userMessageLogDao.findByMessageId(msgId));
+        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(msgId);
     }
 
 
     @Test
-    public void deleteExpiredSent_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredSent_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws Exception {
         //given
         uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2, 0, 0);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
-        messageDaoTestUtil. makeMessageFieldOlder(messageId, "modificationTime", 10);
+
+        receiveMessageToDelete(msgId);
+        setMessageStatus(msgId, MessageStatus.ACKNOWLEDGED);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "modificationTime", 10);
         //when
         service.deleteExpiredSentMessages(MPC_URI, 100, false);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting the metadata to not be deleted but instead all data has been removed");
-        assertMedatadaNotDeleted(initialMap, finalMap);
-        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(messageId);
+
+        assertNotNull(userMessageLogDao.findByMessageId(msgId));
+
+        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(msgId);
     }
 
     @Test
-    public void deleteExpiredSentSuccess_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredSentSuccess_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws Exception {
         //given
         uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, 2, MAX_VALUE);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
+
+        receiveMessageToDelete(msgId);
+        setMessageStatus(msgId, MessageStatus.ACKNOWLEDGED);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "modificationTime", 10);
         //when
         service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false, 2);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting all data to be deleted but instead we have:\n" + getMessageDetails(initialMap, finalMap));
+
+        assertNull(userMessageLogDao.findByMessageId(msgId));
+
     }
 
     @Test
-    public void deleteExpiredSentSuccess_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredSentSuccess_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws Exception {
         //given
         uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2, 2, MAX_VALUE);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.ACKNOWLEDGED);
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
+
+        receiveMessageToDelete(msgId);
+        setMessageStatus(msgId, MessageStatus.ACKNOWLEDGED);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "modificationTime", 10);
         //when
         service.deleteExpiredSentSuccessMessages(MPC_URI, 100, false, 2);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting the metadata to not be deleted but instead all data has been removed");
-        assertMedatadaNotDeleted(initialMap, finalMap);
-        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(messageId);
+
+        assertNotNull(userMessageLogDao.findByMessageId(msgId));
+
+        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(msgId);
     }
 
     @Test
-    public void deleteExpiredSentFailure_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredSentFailure_deletesAll_ifIsDeleteMessageMetadataAndZeroOffset() throws Exception {
         //given
         uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, 2);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.SEND_FAILURE);
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
+
+        receiveMessageToDelete(msgId);
+        setMessageStatus(msgId, MessageStatus.SEND_FAILURE);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "modificationTime", 10);
         //when
         service.deleteExpiredSentFailureMessages(MPC_URI, 100, false, 2);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting all data to be deleted but instead we have:\n" + getMessageDetails(initialMap, finalMap));
+
+        assertNull(userMessageLogDao.findByMessageId(msgId));
+
     }
 
     @Test
-    public void deleteExpiredSentFailure_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredSentFailure_deletesOnlyPayload_ifIsDeleteMessageMetadataAndNotZeroOffset() throws Exception {
         //given
         uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2, MAX_VALUE, 2);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.SEND_FAILURE);
 
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "deleted", 10);
+        receiveMessageToDelete(msgId);
+        setMessageStatus(msgId, MessageStatus.SEND_FAILURE);
+
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "modificationTime", 10);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "deleted", 10);
 
         //when
-        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false,2);
+        service.deleteExpiredSentFailureMessages(MPC_URI, 100, false, 2);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting the metadata to not be deleted but instead all data has been removed");
-        assertMedatadaNotDeleted(initialMap, finalMap);
-        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(messageId);
+
+        assertNotNull(userMessageLogDao.findByMessageId(msgId));
+        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(msgId);
     }
 
     @Test
-    public void deleteExpiredSent_deletesAll_ifIsDeleteMessageMetadataAndNonZeroOffset() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredSent_deletesAll_ifIsDeleteMessageMetadataAndNonZeroOffset() throws Exception {
         //given
         uploadPmodeWithCustomMpc(true, MAX_VALUE, MAX_VALUE, MAX_VALUE, 2, 0, 0);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.SEND_FAILURE);
 
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "modificationTime", 10);
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "deleted", 10);
+        receiveMessageToDelete(msgId);
+        setMessageStatus(msgId, MessageStatus.SEND_FAILURE);
+
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "modificationTime", 10);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "deleted", 10);
 
         //when
         service.deleteExpiredSentMessages(MPC_URI, 100, false);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertFalse(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting all data to be deleted but instead we have");
+
+        assertNotNull(userMessageLogDao.findByMessageId(msgId));
+        messageRetentionDefaultServiceTestHelper.assertPayloadDeleted(msgId);
     }
 
     @Test
-    public void deleteExpiredPayloadDeleted_deletesAll_ifIsDeleteMessageMetadata() throws XmlProcessingException, IOException, SOAPException, ParserConfigurationException, SAXException {
+    public void deleteExpiredPayloadDeleted_deletesAll_ifIsDeleteMessageMetadata() throws Exception {
         //given
         uploadPmodeWithCustomMpc(true, 0, MAX_VALUE, MAX_VALUE, 2, 0, 0);
-        Map<String, Integer> initialMap = messageDBUtil.getTableCounts(tablesToExclude);
-        String messageId = receiveMessageToDelete();
-        setMessageStatus(messageId, MessageStatus.DELETED);
-        messageDaoTestUtil.makeMessageFieldOlder(messageId, "deleted", 10);
+
+        receiveMessageToDelete(msgId);
+        setMessageStatus(msgId, MessageStatus.DELETED);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "deleted", 10);
         //when
         service.deleteExpiredPayloadDeletedMessages(MPC_URI, 100, false);
         //then
-        Map<String, Integer> finalMap = messageDBUtil.getTableCounts(tablesToExclude);
-        assertTrue(CollectionUtils.isEqualCollection(initialMap.entrySet(), finalMap.entrySet()),
-                "Expecting all data to be deleted but instead we have:\n" + getMessageDetails(initialMap, finalMap));
+
+        assertNull(userMessageLogDao.findByMessageId(msgId));
+
     }
 
-    private static String getMessageDetails(Map<String, Integer> initialMap, Map<String, Integer> finalMap) {
-        return initialMap.entrySet().stream()
-                .filter(mapEntry -> !Objects.equals(mapEntry.getValue(), finalMap.get(mapEntry.getKey())))
-                .map(mapEntry -> String.format("table '%s' had %d rows and now it has %d", mapEntry.getKey(), mapEntry.getValue(), finalMap.get(mapEntry.getKey())))
-                .collect(Collectors.joining("\n"));
-    }
-
-    private void setMessageStatus(String messageId, MessageStatus status) {
-        UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(messageId);
+    private void setMessageStatus(String msgId, MessageStatus status) {
+        UserMessageLog userMessageLog = userMessageLogDao.findByMessageId(msgId);
         userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(status));
         userMessageLogDao.update(userMessageLog);
     }

@@ -9,7 +9,6 @@ import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.api.util.FaultyDatabaseSchemaNameException;
 import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.user.ui.UserRoleDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.awaitility.Awaitility;
@@ -34,9 +33,6 @@ public class DomibusConditionUtil {
     public static final String SELECT_FROM = "SELECT * FROM ";
 
     @Autowired
-    protected UserRoleDao userRoleDao;
-
-    @Autowired
     protected UserMessageLogDao userMessageLogDao;
 
     @Autowired
@@ -55,9 +51,9 @@ public class DomibusConditionUtil {
 
     public Callable<Boolean> databaseIsInitialized() {
         return () -> {
+            boolean generalOk = doIsDatabaseSchemaReady(dbSchemaUtil.getGeneralSchema(), true);
             boolean defaultOk = doIsDatabaseSchemaReady(dbSchemaUtil.getDatabaseSchema(new Domain("default", "default")));
             boolean redOk = doIsDatabaseSchemaReady(dbSchemaUtil.getDatabaseSchema(new Domain("red", "default")));
-            boolean generalOk = doIsDatabaseSchemaReady(dbSchemaUtil.getGeneralSchema(), true);
             boolean result = defaultOk && redOk && generalOk;
             String msg =
                     "general schema is " + getModifier(generalOk) + " ready, " +

@@ -2,11 +2,7 @@ package eu.domibus.core.message;
 
 
 import eu.domibus.AbstractTomcatTestIT;
-import eu.domibus.core.ebms3.receiver.MSHWebservice;
-import eu.domibus.core.message.retention.MessageRetentionDefaultService;
-import eu.domibus.test.common.MessageDBUtil;
 import eu.domibus.test.common.SoapSampleUtil;
-import org.junit.jupiter.api.BeforeAll;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.xml.sax.SAXException;
 
@@ -25,39 +21,13 @@ import java.util.List;
 public abstract class DeleteMessageAbstractIT extends AbstractTomcatTestIT {
 
     @Autowired
-    protected MessageRetentionDefaultService messageRetentionService;
-
-    @Autowired
-    protected MSHWebservice mshWebserviceTest;
-
-    @Autowired
-    protected MessageDBUtil messageDBUtil;
-
-    @Autowired
     protected SoapSampleUtil soapSampleUtil;
 
-    protected static List<String> tablesToExclude;
-
-    @BeforeAll
-    public static void initTablesToExclude() {
-        tablesToExclude = new ArrayList<>(Arrays.asList(
-                "TB_EVENT",
-                "TB_EVENT_ALERT",
-                "TB_EVENT_PROPERTY",
-                "TB_ALERT"
-        ));
-    }
-
-    protected String receiveMessageToDelete() throws SOAPException, IOException, ParserConfigurationException, SAXException {
+    protected String receiveMessageToDelete(String messageId) throws Exception {
         String filename = "SOAPMessage4.xml";
-        String messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
 
         itTestsService.receiveMessage(filename, messageId);
         return messageId;
-    }
-
-    protected void deleteExpiredMessages() {
-        messageRetentionService.deleteExpiredMessages();
     }
 
 }
