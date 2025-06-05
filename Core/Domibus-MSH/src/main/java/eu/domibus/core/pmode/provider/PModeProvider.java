@@ -20,7 +20,6 @@ import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.common.model.parties.DynamicParty;
-import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
@@ -475,8 +474,8 @@ public abstract class PModeProvider {
         return getBusinessProcessRole(senderRole);
     }
 
-    protected String findReceiverParty(UserMessage userMessage, ProcessingType processingType, String senderParty, boolean beforeDynamicDiscovery) throws EbMS3Exception {
-        String receiverPartyName = StringUtils.EMPTY;
+    protected String findReceiverParty(UserMessage userMessage, ProcessingType processingType, boolean beforeDynamicDiscovery) throws EbMS3Exception {
+        String receiverPartyName;
         final PartyId toPartyId = userMessage.getPartyInfo().getTo().getToPartyId();
         if (toPartyId == null) {
             if (!beforeDynamicDiscovery) {
@@ -491,18 +490,18 @@ public abstract class PModeProvider {
             receiverPartyName = findPartyName(toPartyId);
             LOG.businessInfo(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_FOUND, receiverPartyName, toPartyId);
         } catch (EbMS3Exception exc) {
-            // TODO: EDELIVERY-14841 remove forcePullByMpc
-            if (processingType == ProcessingType.PULL && mpcService.forcePullOnMpc(userMessage.getMpcValue())) {
-                LOG.info("Receiver party not found in pMode, extract from MPC");
+            if (processingType == ProcessingType.PULL && mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
                 receiverPartyName = mpcService.extractInitiator(userMessage.getMpcValue());
-                exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverPartyName + ", and SenderParty is " + senderParty);
-                throw exc;
+                LOG.info("Receiver party not found in pMode, extracted from MPC is [{}]", receiverPartyName);
+                //TODO throw an exception to trigger dynamic discovery
+//                exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverPartyName );
             } else {
                 LOG.businessError(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_NOT_FOUND, toPartyId);
-                exc.setErrorDetail((receiverPartyName.isEmpty()) ? "Receiver party could not be found for the value " + toPartyId : "Receiver Party in Pmode is " + receiverPartyName + ", and SenderParty is " + senderParty);
+                exc.setErrorDetail("Receiver party could not be found for the value " + toPartyId);
                 throw exc;
             }
         }
+        LOG.debug("Receiver Party in Pmode is " + receiverPartyName);
         return receiverPartyName;
     }
 
@@ -593,24 +592,33 @@ public abstract class PModeProvider {
             return findMpc(mpcValue);
         } catch (PModeMismatchException e) {
             LOG.debug("Could not find the mpc [{}], try to split mpc in base mpc and party", mpcValue);
-            String separator = isBlank(mpcValue) ? null : domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR); // eg "EORI"
-            if (isEmpty(separator)) {
-                throw e;
-            }
-            // eg "urn:fdc:ec.europa.eu:2019:eu_ics2_c2t/EORI/CBPull@DE6373283"
-            if (!separator.startsWith("/")) {
-                separator = "/" + separator;
-            }
-            if (!separator.endsWith("/")) {
-                separator = separator + "/";
-            }
-            int separatorIndex = mpcValue.indexOf(separator);
-            if (separatorIndex <= 0) {
-                throw e;
-            }
 
-            String mpcQualifiedName = mpcValue.substring(0, separatorIndex);
-            return findMpc(mpcQualifiedName);
+            try{
+                String baseMpc = mpcService.extractBaseMpc(mpcValue);
+                return findMpc(baseMpc);
+            } catch (PModeMismatchException pmEx) {
+                LOG.error("Could not extract base mpc from [{}]", mpcValue, pmEx);
+                throw e;
+            }
+//            String separator = isBlank(mpcValue) ? null : domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR); // eg "EORI"
+//            if (isEmpty(separator)) {
+//                throw e;
+//            }
+//            // eg "urn:fdc:ec.europa.eu:2019:eu_ics2_c2t/EORI/CBPull@DE6373283"
+//            if (!separator.startsWith("/")) {
+//                separator = "/" + separator;
+//            }
+//            if (!separator.endsWith("/")) {
+//                separator = separator + "/";
+//            }
+//            int separatorIndex = mpcValue.indexOf(separator);
+//            if (separatorIndex <= 0) {
+//                throw e;
+//            }
+//
+//            String mpcQualifiedName = mpcValue.substring(0, separatorIndex);
+
+//            return findMpc(mpcQualifiedName);
         }
     }
 
@@ -840,7 +848,7 @@ public abstract class PModeProvider {
 
             final String senderParty = findSenderParty(userMessage);
             final Role senderRole = findSenderRole(userMessage);
-            final String receiverParty = findReceiverParty(userMessage, processingType, senderParty, beforeDynamicDiscovery);
+            final String receiverParty = findReceiverParty(userMessage, processingType, beforeDynamicDiscovery);
             final Role receiverRole = findReceiverRole(userMessage);
             LOG.debug("Found SenderParty as [{}], senderRole as [{}] and  Receiver Party as [{}], receiverRole as [{}]", senderParty, senderRole, receiverParty, receiverRole);
 

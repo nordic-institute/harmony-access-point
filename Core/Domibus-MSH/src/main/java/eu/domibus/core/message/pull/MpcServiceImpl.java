@@ -1,5 +1,6 @@
 package eu.domibus.core.message.pull;
 
+import com.mchange.v2.lang.StringUtils;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -15,6 +16,7 @@ import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_FORCE_BY_MPC;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR;
+import static org.apache.commons.lang3.StringUtils.*;
 
 /**
  * @author idragusa
@@ -27,17 +29,26 @@ public class MpcServiceImpl implements MpcService {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
+//    @Override
+//    public boolean forcePullOnMpc(String mpc) {
+//        if (mpc == null) {
+//            return false;
+//        }
+//        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_PULL_FORCE_BY_MPC)) {
+//            return false;
+//        }
+//        // Result is true when DOMIBUS_PULL_FORCE_BY_MPC is true AND the mpc contains the separator
+//        String separator = domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR);
+//        if (separator != null && mpc.contains(separator)) {
+//            return true;
+//        }
+//        return false;
+//    }
+
     @Override
-    public boolean forcePullOnMpc(String mpc) {
-        if (mpc == null) {
-            return false;
-        }
-        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_PULL_FORCE_BY_MPC)) {
-            return false;
-        }
-        // Result is true when DOMIBUS_PULL_FORCE_BY_MPC is true AND the mpc contains the separator
+    public boolean containsInitiatorParty(String mpcAttribute) {
         String separator = domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR);
-        if (separator != null && mpc.contains(separator)) {
+        if (isNotEmpty(mpcAttribute) && mpcAttribute.contains(separator)) {
             return true;
         }
         return false;
@@ -58,17 +69,24 @@ public class MpcServiceImpl implements MpcService {
     }
 
     @Override
-    public String extractBaseMpc(String mpc) {
-        if (mpc == null) {
-            return null;
+    public String extractBaseMpc(String mpcValue) {
+        String separator = isBlank(mpcValue) ? null : domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR); // eg "EORI"
+        if (isEmpty(separator)) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_007, "Invalid mpc value " + mpcValue);
         }
-        String separator = domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR);
-        try {
-            return mpc.substring(0, mpc.indexOf(separator) - 1); // -1 for the '/'
-        } catch (StringIndexOutOfBoundsException exc) {
-            LOG.error("Invalid mpc value [{}]", mpc);
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_007, "Invalid mpc value " + mpc);
+        // eg "urn:fdc:ec.europa.eu:2019:eu_ics2_c2t/EORI/CBPull@DE6373283"
+        if (!separator.startsWith("/")) {
+            separator = "/" + separator;
         }
+        if (!separator.endsWith("/")) {
+            separator = separator + "/";
+        }
+        int separatorIndex = mpcValue.indexOf(separator);
+        if (separatorIndex <= 0) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_007, "Invalid mpc value " + mpcValue);
+        }
+
+        return mpcValue.substring(0, separatorIndex);
     }
 
     @Override

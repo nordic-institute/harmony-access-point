@@ -19,15 +19,9 @@ import eu.domibus.common.model.configuration.Party;
  */
 public interface MpcService {
 
+//    boolean forcePullOnMpc(String mpc);
 
-    /**
-     * Verify the conditions for pull: DOMIBUS_PULL_FORCE_BY_MPC enabled and the
-     * mpc contains the initiator party
-     *
-     * @param mpc the full qualified mpc
-     * @return true when pull is enforced
-     */
-    boolean forcePullOnMpc(String mpc);
+    boolean containsInitiatorParty(String mpcAttribute);
 
     /**
      * This method extracts the initiator name (e.g BE1234567890)
