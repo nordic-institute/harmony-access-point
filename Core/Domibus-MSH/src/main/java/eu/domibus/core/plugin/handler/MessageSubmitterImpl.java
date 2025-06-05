@@ -119,8 +119,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     protected TestMessageValidator testMessageValidator;
 
-    protected UserMessagePayloadService userMessagePayloadService;
-
     protected BackendConnectorService backendConnectorService;
 
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -150,7 +148,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                                 PartInfoService partInfoService,
                                 MessageSubmitterHelper messageSubmitterHelper,
                                 TestMessageValidator testMessageValidator,
-                                UserMessagePayloadService userMessagePayloadService,
                                 BackendConnectorService backendConnectorService,
                                 DomibusPropertyProvider domibusPropertyProvider, MpcService mpcService) {
         this.authUtils = authUtils;
@@ -172,7 +169,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         this.partInfoService = partInfoService;
         this.messageSubmitterHelper = messageSubmitterHelper;
         this.testMessageValidator = testMessageValidator;
-        this.userMessagePayloadService = userMessagePayloadService;
         this.backendConnectorService = backendConnectorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.mpcService = mpcService;

@@ -494,7 +494,7 @@ public abstract class PModeProvider {
             if (processingType == ProcessingType.PULL && mpcService.forcePullOnMpc(userMessage.getMpcValue())) {
                 LOG.info("Receiver party not found in pMode, extract from MPC");
                 receiverParty = mpcService.extractInitiator(userMessage.getMpcValue());
-                exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverParty + ", and SenderParty is " + senderParty);
+//                exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverParty + ", and SenderParty is " + senderParty);
             } else {
                 LOG.businessError(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_NOT_FOUND, toPartyId);
                 exc.setErrorDetail((receiverParty.isEmpty()) ? "Receiver party could not be found for the value " + toPartyId : "Receiver Party in Pmode is " + receiverParty + ", and SenderParty is " + senderParty);
@@ -831,10 +831,10 @@ public abstract class PModeProvider {
 
         try {
             // TODO: this is temporary, there should not be any places left where we don't send the processingType - EDELIVERY-14841
-//            if (processingType == null) {
+            if (processingType == null) {
 //                processingType = findProcessingType(userMessage);
-//                LOG.warn("ProcessingType not defined, we'll use [{}]", processingType, new Exception("Dummy exception to log the stack trace"));
-//            }
+                LOG.warn("ProcessingType not defined, we'll use [{}]", processingType, new Exception("Dummy exception to log the stack trace"));
+            }
 
             final String senderParty = findSenderParty(userMessage);
             final Role senderRole = findSenderRole(userMessage);
@@ -929,18 +929,6 @@ public abstract class PModeProvider {
                     .build();
         }
         return matchingProcesses;
-    }
-
-    // TODO: either fix or remove getMpcName
-    private String getMpcName(UserMessage userMessage, ProcessingType processingType) {
-        String mpcName = userMessage.getMpcValue();
-        if (processingType == ProcessingType.PULL) { // TODO: add tests for this change - refactor EDELIVERY-14841
-            if (isNotBlank(userMessage.getMpcValue())) {
-                Mpc mpc = findMpcWithSplit(userMessage.getMpcValue());
-                mpcName = mpc.getQualifiedName();
-            }
-        }
-        return mpcName;
     }
 
     private String getAgreementName(UserMessage userMessage) {
