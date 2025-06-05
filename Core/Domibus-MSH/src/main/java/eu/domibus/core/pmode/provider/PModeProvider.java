@@ -593,7 +593,7 @@ public abstract class PModeProvider {
         } catch (PModeMismatchException e) {
             LOG.debug("Could not find the mpc [{}], try to split mpc in base mpc and party", mpcValue);
 
-            try{
+            try {
                 String baseMpc = mpcService.extractBaseMpc(mpcValue);
                 return findMpc(baseMpc);
             } catch (PModeMismatchException pmEx) {

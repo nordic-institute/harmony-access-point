@@ -29,22 +29,6 @@ public class MpcServiceImpl implements MpcService {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
-//    @Override
-//    public boolean forcePullOnMpc(String mpc) {
-//        if (mpc == null) {
-//            return false;
-//        }
-//        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_PULL_FORCE_BY_MPC)) {
-//            return false;
-//        }
-//        // Result is true when DOMIBUS_PULL_FORCE_BY_MPC is true AND the mpc contains the separator
-//        String separator = domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR);
-//        if (separator != null && mpc.contains(separator)) {
-//            return true;
-//        }
-//        return false;
-//    }
-
     @Override
     public boolean containsInitiatorParty(String mpcAttribute) {
         String separator = domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR);

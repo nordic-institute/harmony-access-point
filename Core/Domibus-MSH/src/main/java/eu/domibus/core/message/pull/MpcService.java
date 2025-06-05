@@ -19,8 +19,6 @@ import eu.domibus.common.model.configuration.Party;
  */
 public interface MpcService {
 
-//    boolean forcePullOnMpc(String mpc);
-
     boolean containsInitiatorParty(String mpcAttribute);
 
     /**
