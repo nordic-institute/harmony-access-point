@@ -1057,32 +1057,49 @@ public class CertificateServiceImpl implements CertificateService {
             throw new DomibusCertificateException("KeyStore cannot be null");
         }
 
-        Map<String, List<String>> distinctCertificateGroups = getDistinctCertificateGroups(store);
-
         Map<String, List<String>> issuerSnMap = new HashMap<>();
         Map<String, List<String>> skiMap = new HashMap<>();
 
+        Map<String, List<String>> identicalCertificateGroups = groupIdenticalCertificates(store);
+
         try {
-            for (Map.Entry<String, List<String>> certificateGroup : distinctCertificateGroups.entrySet()) {
-                String firstAlias = certificateGroup.getValue().get(0);
-                String allAliases = String.join("/", certificateGroup.getValue());
-                final X509Certificate certificate = (X509Certificate)store.getCertificate(firstAlias);
+            for (Map.Entry<String, List<String>> certificateGroup : identicalCertificateGroups.entrySet()) {
+                String firstAliasOfTheGroup = certificateGroup.getValue().get(0);
+                String allAliasesInTheGroup = String.join("/", certificateGroup.getValue());
+
+                // get the certificate for this group and add in the issuerSnMap and skiMap to be able to check for duplicates
+                final X509Certificate certificate = (X509Certificate)store.getCertificate(firstAliasOfTheGroup);
                 String sn = certificate.getSerialNumber().toString();
                 String issuer = certificate.getIssuerDN().getName();
                 String issuerSn = issuer + "#" + sn;
                 issuerSnMap.computeIfAbsent(issuerSn, k -> new ArrayList<>())
-                        .add(allAliases);
+                        .add(allAliasesInTheGroup);
 
                 String subjectKeyIdentifier = extractSubjectKeyIdentifier(certificate);
                 if (subjectKeyIdentifier != null) {
                     skiMap.computeIfAbsent(subjectKeyIdentifier, k -> new ArrayList<>())
-                            .add(allAliases);
+                            .add(allAliasesInTheGroup);
                 }
             }
         } catch (KeyStoreException e) {
             throw new DomibusCertificateException("Error accessing store", e);
         }
 
+        raiseErrorIfDuplicatedCertificatesFound(issuerSnMap, skiMap);
+    }
+
+    /**
+     * Checks for duplicate certificates based on Issuer and Serial Number or Subject Key Identifier
+     * in the provided maps. If duplicates are found, an exception is thrown with the appropriate
+     * error messages.
+     *
+     * @param issuerSnMap a map where the key represents the Issuer and Serial Number of certificates,
+     *                    and the value is a list of associated certificate details.
+     * @param skiMap a map where the key represents the Subject Key Identifier of certificates,
+     *               and the value is a list of associated certificate details.
+     * @throws DomibusCertificateException if duplicate certificates are found in either map.
+     */
+    private static void raiseErrorIfDuplicatedCertificatesFound(Map<String, List<String>> issuerSnMap, Map<String, List<String>> skiMap) {
         List<String> errorMessages = new ArrayList<>();
 
         for (Map.Entry<String, List<String>> entry : issuerSnMap.entrySet()) {
@@ -1104,7 +1121,17 @@ public class CertificateServiceImpl implements CertificateService {
         }
     }
 
-    private Map<String, List<String>> getDistinctCertificateGroups(KeyStore store) {
+    /**
+     * Groups certificate aliases in the KeyStore into groups based on
+     * the encoded binary representation of their certificates.
+     *
+     * @param store the KeyStore containing the certificates to group
+     * @return a map where the key is the encoded certificate as a hexadecimal string
+     *         and the value is a list of aliases that share the same certificate
+     * @throws DomibusCertificateException if an error occurs accessing the KeyStore
+     *         or encoding a certificate
+     */
+    private Map<String, List<String>> groupIdenticalCertificates(KeyStore store) {
         Map<String, List<String>> encodedCertAliasMap = new HashMap<>();
 
         try {
