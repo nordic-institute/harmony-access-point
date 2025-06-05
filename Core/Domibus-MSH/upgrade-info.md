@@ -15,7 +15,7 @@ Release checklist:
 
 # Domibus upgrade information
 ## Domibus 5.2 (from 5.1.8)
-                - Domibus 5.2 does not allow in truststore certificates with duplicate Subject Key Identifier or duplicate Issuer and Serial Number. Remove the duplicates from the truststore before starting Domibus. 
+                - Domibus 5.2 does not allow in truststore distinct certificates with duplicate Subject Key Identifier or duplicate Issuer and Serial Number. Remove the duplicates from the truststore before starting Domibus. 
                 - Removed messageFactoryClass property. Use system property javax.xml.soap.SAAJMetaFactory instead. For Weblogic installations use -Djavax.xml.soap.SAAJMetaFactory=com.sun.xml.messaging.saaj.soap.SAAJMetaFactoryImpl on the managed servers.
                 - Use new property domibus.security.tls.use.cacerts to allow use of system default certificates (cacerts) for TLS MSH requests
                 - Use new property domibus.security.tls.generic.use.cacerts to allow use of system default certificates (cacerts) for TLS Generic requests
