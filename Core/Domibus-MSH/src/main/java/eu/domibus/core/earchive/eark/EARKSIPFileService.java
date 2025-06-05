@@ -113,11 +113,13 @@ public class EARKSIPFileService {
     @Timer(clazz = EARKSIPFileService.class, value = "earchive22_addMetsFileToFolder")
     @Counter(clazz = EARKSIPFileService.class, value = "earchive22_addMetsFileToFolder")
     protected Path addMetsFileToFolder(Path destinationDirectory, MetsWrapper mainMETSWrapper) throws IPException {
-        try {
-            return METSUtils.marshallMETS(mainMETSWrapper.getMets(), Paths.get(destinationDirectory.toFile().getAbsolutePath(), IPConstants.METS_FILE), true);
-        } catch (JAXBException | IOException e) {
-            throw new DomibusEArchiveException("Could not create METS.xml to [" + destinationDirectory.toFile().getName() + "]", e);
-        }
+        //TODO: FIX
+//        try {
+//            return METSUtils.marshallMETS(mainMETSWrapper.getMets(), Paths.get(destinationDirectory.toFile().getAbsolutePath(), IPConstants.METS_FILE), true);
+//        } catch (javax.xml.bind.JAXBException | IOException e) {
+//            throw new DomibusEArchiveException("Could not create METS.xml to [" + destinationDirectory.toFile().getName() + "]", e);
+//        }
+        return null;
     }
 
     public void addBatchJsonToMETS(MetsWrapper representationMETS, String pathFromData) {

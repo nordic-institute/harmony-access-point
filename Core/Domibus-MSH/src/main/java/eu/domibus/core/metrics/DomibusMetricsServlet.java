@@ -2,13 +2,12 @@ package eu.domibus.core.metrics;
 
 import com.codahale.metrics.Metric;
 import com.codahale.metrics.MetricRegistry;
-import com.codahale.metrics.servlets.MetricsServlet;
 import com.fasterxml.jackson.databind.util.JSONPObject;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import io.dropwizard.metrics.servlets.MetricsServlet;
 import org.springframework.web.context.support.SpringBeanAutowiringSupport;
 
 import jakarta.servlet.ServletConfig;

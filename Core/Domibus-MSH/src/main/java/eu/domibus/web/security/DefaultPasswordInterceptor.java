@@ -6,7 +6,7 @@ import eu.domibus.api.security.DomibusUserDetails;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
+import org.springframework.web.servlet.HandlerInterceptor;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,7 +18,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @author Ion Perpegel
  * @since 4.1
  */
-public class DefaultPasswordInterceptor extends HandlerInterceptorAdapter {
+public class DefaultPasswordInterceptor implements HandlerInterceptor {
 
     private static final Logger LOG = DomibusLoggerFactory.getLogger(DefaultPasswordInterceptor.class);
 

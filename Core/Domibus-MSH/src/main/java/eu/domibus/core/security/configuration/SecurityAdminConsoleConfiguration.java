@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
@@ -17,6 +18,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHttpSession;
+import org.springframework.web.servlet.handler.HandlerMappingIntrospector;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_HTTP_SECURITY_STRICT_TRANSPORT_SECURITY;
 
@@ -49,9 +51,8 @@ public class SecurityAdminConsoleConfiguration extends AbstractWebSecurityConfig
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Bean(name = "authenticationManagerForAdminConsole")
-    @Override
-    public AuthenticationManager authenticationManagerBean() throws Exception {
-        return super.authenticationManagerBean();
+    public AuthenticationManager authenticationManagerBean(DaoAuthenticationProvider daoAuthenticationProvider) throws Exception {
+        return new ProviderManager(daoAuthenticationProvider);
     }
 
     @Bean
@@ -62,10 +63,17 @@ public class SecurityAdminConsoleConfiguration extends AbstractWebSecurityConfig
         return provider;
     }
 
+    @Bean(name = "mvcHandlerMappingIntrospector")
+    public HandlerMappingIntrospector mvcHandlerMappingIntrospector() {
+        return new HandlerMappingIntrospector();
+    }
+
     @Override
     public void configureHttpSecurity(HttpSecurity httpSecurity) throws Exception {
         httpSecurity
                 .authorizeRequests()
+                .requestMatchers("/rest/internal/user/security/user/domain")
+                .hasAnyAuthority(AuthRole.ROLE_USER.name(), AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
                 .and()
                 .sessionManagement()
                 .maximumSessions(10)
@@ -82,14 +90,15 @@ public class SecurityAdminConsoleConfiguration extends AbstractWebSecurityConfig
     }
 
     @Override
-    protected void configureWebSecurity(WebSecurity web) throws Exception {
+    protected void configureWebSecurity(WebSecurity web)  {
         //nothing here
     }
 
-    @Autowired
+    //TODO: Enable spring security
+  /*  @Autowired
     @Override
     protected void configureAuthenticationManagerBuilder(AuthenticationManagerBuilder auth) {
         auth.authenticationProvider(daoAuthenticationProvider());
-    }
+    }*/
 
 }

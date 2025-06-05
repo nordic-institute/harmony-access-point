@@ -4,8 +4,8 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,7 +18,7 @@ import static eu.domibus.logging.DomibusLogger.MDC_USER;
  * @author Sebastian-Ion TINCU
  * @since 4.2
  */
-public class AuthenticatedPrincipalInterceptor extends HandlerInterceptorAdapter {
+public class AuthenticatedPrincipalInterceptor implements HandlerInterceptor {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AuthenticatedPrincipalInterceptor.class);
 

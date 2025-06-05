@@ -23,7 +23,6 @@ import org.springframework.stereotype.Service;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATABASE_GENERAL_SCHEMA;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATABASE_SCHEMA;
@@ -36,7 +35,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  */
 @Conditional(MultiTenantAwareEntityManagerCondition.class)
 @Service
-public class DomibusMultiTenantConnectionProvider implements MultiTenantConnectionProvider {
+public class DomibusMultiTenantConnectionProvider implements MultiTenantConnectionProvider<String> {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusMultiTenantConnectionProvider.class);
 
@@ -82,6 +81,8 @@ public class DomibusMultiTenantConnectionProvider implements MultiTenantConnecti
     public void releaseAnyConnection(Connection connection) throws SQLException {
         connection.close();
     }
+
+
 
     @Override
     public Connection getConnection(String identifier) throws SQLException {

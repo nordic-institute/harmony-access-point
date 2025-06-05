@@ -18,15 +18,15 @@
         <cxf.version>4.1.2</cxf.version>
         <wss4j-ws-security.version>4.0.0</wss4j-ws-security.version>
         <xmlsec.version>4.0.4</xmlsec.version>
-        <messaging.saaj.version>1.5.3</messaging.saaj.version>
+        <messaging.saaj.version>3.0.3</messaging.saaj.version>
         <spring.version>6.2.7</spring.version>
-        <spring.security.version>6.5.0</spring.security.version>
+        <spring.security.version>6.2.5</spring.security.version>
         <spring.session.core.version>3.5.0</spring.session.core.version>
         <spring.session.jdbc.version>3.5.0</spring.session.jdbc.version>
         <springdoc.version>1.8.0</springdoc.version>
         <io.swagger.core.v3.version>2.2.31</io.swagger.core.v3.version>
         <swagger-ui.version>5.22.0</swagger-ui.version>
-        <hibernate.version>7.0.0.Final</hibernate.version>
+        <hibernate.version>6.4.4.Final</hibernate.version>
         <activemq.version>6.1.6</activemq.version>
         <aspectj.version>1.9.22.1</aspectj.version>
         <slf4j.version>2.0.13</slf4j.version>
@@ -35,7 +35,7 @@
         <httpclient5.version>5.3.1</httpclient5.version>
         <commons-lang3.version>3.15.0</commons-lang3.version>
         <commons-io.version>2.17.0</commons-io.version>
-        <commons-fileupload.version>1.5</commons-fileupload.version>
+<!--        <commons-fileupload.version>1.5</commons-fileupload.version>-->
         <commons-collections4.version>4.4</commons-collections4.version>
         <commons-beanutils.version>1.9.4</commons-beanutils.version>
         <commons-codec.version>1.17.1</commons-codec.version>
@@ -66,7 +66,7 @@
         <!-- wiremock 3.x is needed for junit5 to be updated in final version asap        -->
         <wiremock.version>3.0.0-beta-10</wiremock.version>
         <handlebars.version>4.3.1</handlebars.version>
-        <dropwizard.metrics.version>4.2.32</dropwizard.metrics.version>
+        <dropwizard.metrics.version>4.2.25</dropwizard.metrics.version>
         <owasp.dependency.check.version>10.0.3</owasp.dependency.check.version>
         <maven-dependency-plugin.version>3.8.0</maven-dependency-plugin.version>
         <hikaricp.version>5.1.0</hikaricp.version>
@@ -148,13 +148,12 @@
         <awaitility.version>4.2.1</awaitility.version>
         <jmockit.version>1.49</jmockit.version>
         <org.reflections.version>0.10.2</org.reflections.version>
-        <jakarta.xml.ws-api.version>2.3.1</jakarta.xml.ws-api.version>
         <jakarta.xml.ws-api.version>4.0.2</jakarta.xml.ws-api.version>
-        <jakarta.annotation.version>3.0.0</jakarta.annotation.version>
+        <jakarta.annotation-api.version>3.0.0</jakarta.annotation-api.version>
         <jakarta.jms-api.version>3.1.0</jakarta.jms-api.version>
 <!--        <jsr181-api.version>1.0-MR1</jsr181-api.version>-->
         <httpcore.version>4.4.16</httpcore.version>
-        <infinispan.version>13.0.22.Final</infinispan.version>
+        <infinispan.version>14.0.34.Final</infinispan.version>
         <ehcache.version>3.10.8</ehcache.version>
         <cache-api.version>1.1.1</cache-api.version>
         <commons-collections.version>3.2.2</commons-collections.version>
@@ -184,7 +183,7 @@
         <httpmime.version>4.5.14</httpmime.version>
         <jdom2.version>2.0.6.1</jdom2.version>
         <xml-apis.version>1.4.01</xml-apis.version>
-        <hazelcast.version>5.3.8</hazelcast.version>
+        <hazelcast.version>5.4.0</hazelcast.version>
 
         <!-- For increased readability, please leave these Java properties at the very end -->
         <jdk.version>21</jdk.version>
@@ -201,6 +200,8 @@
         <hypersistence-tsid.version>2.1.2</hypersistence-tsid.version>
         <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
         <edelivery-vault.version>1.0-SNAPSHOT</edelivery-vault.version>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
     </properties>
 
     <scm>
@@ -593,12 +594,12 @@
 <!--                </exclusions>-->
 <!--            </dependency>-->
             <dependency>
-                <groupId>org.hibernate</groupId>
+                <groupId>org.hibernate.orm</groupId>
                 <artifactId>hibernate-envers</artifactId>
                 <version>${hibernate.version}</version>
             </dependency>
             <dependency>
-                <groupId>org.hibernate</groupId>
+                <groupId>org.hibernate.orm</groupId>
                 <artifactId>hibernate-core</artifactId>
                 <version>${hibernate.version}</version>
                 <exclusions>
@@ -609,13 +610,13 @@
                 </exclusions>
             </dependency>
             <dependency>
-                <groupId>org.hibernate</groupId>
+                <groupId>org.hibernate.orm</groupId>
                 <artifactId>hibernate-jcache</artifactId>
                 <version>${hibernate.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.infinispan</groupId>
-                <artifactId>infinispan-hibernate-cache-v53</artifactId>
+                <artifactId>infinispan-hibernate-cache-v60</artifactId>
                 <version>${infinispan.version}</version>
             </dependency>
 
@@ -646,7 +647,7 @@
             <dependency>
                 <groupId>jakarta.annotation</groupId>
                 <artifactId>jakarta.annotation-api</artifactId>
-                <version>${jakarta.annotation.version}</version>
+                <version>${jakarta.annotation-api.version}</version>
             </dependency>
             <dependency>
                 <groupId>jakarta.xml.ws</groupId>
@@ -768,11 +769,11 @@
                 <artifactId>httpcore</artifactId>
                 <version>${httpcore.version}</version>
             </dependency>
-            <dependency>
-                <groupId>commons-fileupload</groupId>
-                <artifactId>commons-fileupload</artifactId>
-                <version>${commons-fileupload.version}</version>
-            </dependency>
+<!--            <dependency>-->
+<!--                <groupId>commons-fileupload</groupId>-->
+<!--                <artifactId>commons-fileupload</artifactId>-->
+<!--                <version>${commons-fileupload.version}</version>-->
+<!--            </dependency>-->
             <dependency>
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-collections4</artifactId>
@@ -1106,7 +1107,12 @@
             </dependency>
             <dependency>
                 <groupId>io.dropwizard.metrics</groupId>
-                <artifactId>metrics-servlets</artifactId>
+                <artifactId>metrics-jakarta-servlet</artifactId>
+                <version>${dropwizard.metrics.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.dropwizard.metrics</groupId>
+                <artifactId>metrics-jakarta-servlets</artifactId>
                 <version>${dropwizard.metrics.version}</version>
             </dependency>
             <dependency>

@@ -54,7 +54,7 @@
             <!-- Generate openApi document -->
             <plugin>
                 <groupId>io.swagger.core.v3</groupId>
-                <artifactId>swagger-maven-plugin</artifactId>
+                <artifactId>swagger-maven-plugin-jakarta</artifactId>
                 <configuration>
                     <outputFileName>${openapi.output.document}</outputFileName>
                     <outputPath>${generator.resourcesDirectory}</outputPath>

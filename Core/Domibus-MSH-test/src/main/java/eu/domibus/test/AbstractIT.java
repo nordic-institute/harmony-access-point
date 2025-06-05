@@ -59,7 +59,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.context.web.WebAppConfiguration;
-import org.springframework.util.SocketUtils;
+import org.springframework.test.util.TestSocketUtils;
 import org.w3c.dom.Document;
 
 import jakarta.persistence.EntityManager;
@@ -236,7 +236,7 @@ public abstract class AbstractIT {
         });
 
         //we are using randomly available port in order to allow run in parallel
-        String activeMQBrokerName = "localhost" + SocketUtils.findAvailableTcpPort(61616, 62690);
+        String activeMQBrokerName = "localhost" + TestSocketUtils.findAvailableTcpPort();
         System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_TRANSPORT_CONNECTOR_URI, "vm://" + activeMQBrokerName + "?broker.persistent=false&create=false");
         System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_BROKER_NAME, activeMQBrokerName);
         LOG.info("activeMQBrokerName=[{}]", activeMQBrokerName);

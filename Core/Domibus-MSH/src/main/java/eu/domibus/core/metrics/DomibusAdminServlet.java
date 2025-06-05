@@ -1,10 +1,10 @@
 package eu.domibus.core.metrics;
 
-import com.codahale.metrics.servlets.AdminServlet;
-import com.codahale.metrics.servlets.MetricsServlet;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 
+import io.dropwizard.metrics.servlets.AdminServlet;
+import io.dropwizard.metrics.servlets.MetricsServlet;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
