@@ -2,6 +2,7 @@ package eu.domibus.core.message.pull;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
+import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -18,11 +19,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_MULTIPLE_LEGS;
 import static eu.domibus.core.message.pull.PullProcessStatus.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -131,6 +130,24 @@ public class PullProcessValidatorTest {
         security2.setName("eDeliveryAS4_BST");
         iterator.next().setSecurity(security2);
         Assertions.assertEquals(PullProcessStatus.MULTIPLE_LEGS_DIFFERENT_SECURITY, pullProcessValidator.checkMpcConfigurationSameSecurityPolicy(process));
+    }
+
+    @Test
+    public void correctlyConfiguredPullProcess() {
+        Set<PullProcessStatus> pullProcessStatuses =  new HashSet<>(Arrays.asList(ONE_MATCHING_PROCESS));
+        Assertions.assertEquals(true, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
+
+        new Expectations() {{
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PULL_MULTIPLE_LEGS);
+            result = true;
+        }};
+
+        pullProcessStatuses =  new HashSet<>(Arrays.asList(MULTIPLE_LEGS_DIFFERENT_SECURITY));
+        Assertions.assertEquals(true, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
+
+        pullProcessStatuses =  new HashSet<>(Arrays.asList(TOO_MANY_RESPONDER));
+        Assertions.assertEquals(false, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
+
     }
 
     private Set<PullProcessStatus> getProcessStatuses(Process process) {

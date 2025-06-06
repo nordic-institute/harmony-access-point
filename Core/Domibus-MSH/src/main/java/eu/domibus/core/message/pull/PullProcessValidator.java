@@ -94,7 +94,7 @@ public class PullProcessValidator {
         return status;
     }
 
-    private boolean correctlyConfiguredPullProcess(Set<PullProcessStatus> pullProcessStatuses) {
+    protected boolean correctlyConfiguredPullProcess(Set<PullProcessStatus> pullProcessStatuses) {
         if (pullProcessStatuses.size() == 1 && pullProcessStatuses.contains(ONE_MATCHING_PROCESS)) {
             LOG.debug("Pull process is correctly configured, only one matching process found.");
             return true;
