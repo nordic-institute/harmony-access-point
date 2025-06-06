@@ -62,13 +62,13 @@ public class DomainSecurityProfileProvider {
         if (areSecurityProfilesDisabled) {
             LOG.info("Security profiles are disabled for domain [{}]: initializing the default configuration", domain);
             final SecurityProfileConfiguration defaultRSASecurityProfileAliasConfiguration = createDefaultRSASecurityProfileAliasConfiguration();
-            addSecurityProfileAliasConfiguration(defaultRSASecurityProfileAliasConfiguration, "RSA Issuer Serial");
+            addSecurityProfileAliasConfiguration(defaultRSASecurityProfileAliasConfiguration);
         } else {
             LOG.info("Security profiles are enabled for domain [{}]: initializing the security profile alias configurations", domain);
             final List<SecurityProfileConfiguration> securityProfileAliasConfigurationsList = createSecurityProfileAliasConfigurations();
             for (SecurityProfileConfiguration securityProfileAliasConfiguration : securityProfileAliasConfigurationsList) {
                 LOG.info("Adding security profile alias configuration for domain [{}]: [{}]", domain, securityProfileAliasConfiguration.getSecurityProfile().getName());
-                addSecurityProfileAliasConfiguration(securityProfileAliasConfiguration, securityProfileAliasConfiguration.getSecurityProfile().getName());
+                addSecurityProfileAliasConfiguration(securityProfileAliasConfiguration);
             }
         }
 
@@ -307,7 +307,7 @@ public class DomainSecurityProfileProvider {
         return DOMIBUS_SECURITY_PROFILE + "." + securityProfileCode;
     }
 
-    private void addSecurityProfileAliasConfiguration(final SecurityProfileConfiguration configuration, String description) {
+    private void addSecurityProfileAliasConfiguration(final SecurityProfileConfiguration configuration) {
         final String signatureAliasValue = configuration.getSignaturePrivateKeyAlias();
         final String signaturePasswordValue = configuration.getSignaturePrivateKeyPassword();
 

@@ -112,7 +112,7 @@ public class SoapElementsExtractorUtilImpl {
             }
         }
         final SecurityTokenReferenceEnum signatureCertificateReferenceType = getSignatureCertificateReferenceType(signatureElement);
-        securityProfileMetadata.signaureCertificateReference(signatureCertificateReferenceType);
+        securityProfileMetadata.signatureCertificateReference(signatureCertificateReferenceType);
     }
 
     private SecurityTokenReferenceEnum getSignatureCertificateReferenceType(Element signatureElement) {
