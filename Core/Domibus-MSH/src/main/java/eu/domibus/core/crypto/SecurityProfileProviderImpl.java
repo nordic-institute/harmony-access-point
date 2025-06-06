@@ -32,7 +32,8 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     protected volatile Map<Domain, DomainSecurityProfileProvider> domainSecurityProfileProviderMap = new HashMap<>();
 
     @Autowired
-    @Lazy // todo: remove lazy
+    // todo: remove lazy EDELIVERY-15179
+    @Lazy
     private DomainSecurityProfileProviderFactory domainSecurityProfileProviderFactory;
 
     @Autowired
