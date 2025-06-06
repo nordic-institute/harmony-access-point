@@ -25,7 +25,6 @@ import java.util.List;
  * @since 4.2
  */
 @Repository
-@Transactional
 public class WSMessageLogDao extends WSBasicDao<WSMessageLogEntity> {
 
     private static final String MESSAGE_ID = "MESSAGE_ID";
@@ -188,6 +187,7 @@ public class WSMessageLogDao extends WSBasicDao<WSMessageLogEntity> {
      * @param messageId the id of the message.
      * @return the number of entities deleted
      */
+    @Transactional
     public int deleteByMessageId(final String messageId) {
         Query query = em.createNamedQuery("WSMessageLogEntity.deleteByMessageId");
         query.setParameter(MESSAGE_ID, messageId);

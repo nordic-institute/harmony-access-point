@@ -5,7 +5,6 @@ import eu.domibus.plugin.ws.util.WSBasicDao;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.NoResultException;
 import javax.persistence.TypedQuery;
@@ -23,7 +22,6 @@ import static eu.domibus.plugin.ws.backend.WSBackendMessageStatus.SEND_FAILURE;
  * @since 4.2
  */
 @Repository
-@Transactional
 public class WSBackendMessageLogDao extends WSBasicDao<WSBackendMessageLogEntity> {
 
     private static final String MESSAGE_ID = "MESSAGE_ID";
