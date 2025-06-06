@@ -53,7 +53,6 @@ public class SubmitMessageIT extends AbstractWSPluginTestIT {
         assertEquals(1, messageID.size());
         final String messageId = messageID.iterator().next();
 
-        //message will fail as the response message does not contain the right security details(signature, etc)
         final MessageStatus currentMessageStatus = userMessageLogDao.getMessageStatus(messageId, MSHRole.SENDING);
 
         assertEquals( MessageStatus.ACKNOWLEDGED, currentMessageStatus);
