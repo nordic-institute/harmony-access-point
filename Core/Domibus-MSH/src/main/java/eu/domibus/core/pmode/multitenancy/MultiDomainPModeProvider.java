@@ -83,13 +83,6 @@ public class MultiDomainPModeProvider extends PModeProvider {
         return getCurrentPModeProvider().getMpcURIList();
     }
 
-//    @Override
-//    public String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty, String service, String action,
-//                              Role senderRole, Role receiverRole, ProcessingType processingType, String mpc, SecurityProfile securityProfile)
-//            throws EbMS3Exception {
-//        return getCurrentPModeProvider().findLegName(mshRole, agreementRef, senderParty, receiverParty, service, action, senderRole, receiverRole, processingType, mpc, securityProfile);
-//    }
-
     @Override
     public String findActionName(String action) throws PModeMismatchException {
         return getCurrentPModeProvider().findActionName(action);

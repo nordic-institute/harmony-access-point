@@ -537,21 +537,4 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         userMessage.setMpc(mpcEntity);
     }
 
-//    protected Party createNewParty(String mpcAttribute) {
-//        if (mpcAttribute == null) {
-//            return null;
-//        }
-//        String extractedPartyId = mpcService.extractInitiator(mpcAttribute);
-//        List<Identifier> identifiers = new ArrayList<>();
-//        Party party = new Party();
-//        Identifier identifier = new Identifier();
-//        identifiers.add(identifier);
-//        party.setIdentifiers(identifiers);
-//        identifier.setPartyId(extractedPartyId);
-//        party.setIdentifiers(identifiers);
-//        party.setName(extractedPartyId);
-//
-//        return party;
-//    }
-
 }

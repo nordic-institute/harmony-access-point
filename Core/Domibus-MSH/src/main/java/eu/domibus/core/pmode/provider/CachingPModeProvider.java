@@ -58,8 +58,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
     private static final String DOES_NOT_MATCH_END_STRING = "] does not match";
     private static final String CURRENTLY_UNAVAILABLE = "currently unavailable";
 
-//    protected Domain domain;
-
     @Autowired
     protected SecurityProfileHelper securityProfileHelper;
 
@@ -216,10 +214,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
             return longestMatchWithWildcard.getStoredValue();
         }
         throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching action found [" + action + "]");
-//        throw EbMS3ExceptionBuilder.getInstance()
-//                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-//                .message("No matching action found [" + action + "]")
-//                .build();
     }
 
     @Override
@@ -230,11 +224,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
             }
         }
         throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching mpc found [" + mpcValue + "]");
-
-//        throw EbMS3ExceptionBuilder.getInstance()
-//                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-//                .message("No matching mpc found [" + mpcValue + "]")
-//                .build();
     }
 
     @Override
@@ -277,10 +266,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
             return longestMatchWithWildcard.getStoredValue();
         }
         throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching service found for type [" + serviceType + "] and value [" + service + "]");
-//        throw EbMS3ExceptionBuilder.getInstance()
-//                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-//                .message("No matching service found for type [" + serviceType + "] and value [" + service + "]")
-//                .build();
     }
 
     private boolean serviceMatching(String serviceValue, Service pmodeService, BooleanSupplier secondCondition) {
@@ -370,11 +355,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
             }
         }
         throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "No matching agreement found for type [" + agreementType + "] and value [" + agreementValue + "]");
-
-//        throw EbMS3ExceptionBuilder.getInstance()
-//                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-//                .message("No matching agreement found for type [" + agreementType + "] and value [" + agreementValue + "]")
-//                .build();
     }
 
     @Override

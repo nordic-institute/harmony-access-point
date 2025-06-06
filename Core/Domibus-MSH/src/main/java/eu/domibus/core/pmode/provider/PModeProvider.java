@@ -374,11 +374,6 @@ public abstract class PModeProvider {
         if (isBlank(senderRole)) {
             LOG.businessError(DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "From/Role");
             throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0003, "Mandatory field From Role is not provided.");
-
-//            throw EbMS3ExceptionBuilder.getInstance()
-//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-//                    .message("Mandatory field Sender Role is not provided.")
-//                    .build();
         }
         return getBusinessProcessRole(senderRole);
     }
@@ -419,11 +414,6 @@ public abstract class PModeProvider {
         if (isBlank(receiverRole)) {
             LOG.businessError(DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "To Role");
             throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0003, "Mandatory field To Role is not provided.");
-
-//            throw EbMS3ExceptionBuilder.getInstance()
-//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-//                    .message("Mandatory field Receiver Role is not provided.")
-//                    .build();
         }
         return getBusinessProcessRole(receiverRole);
     }
@@ -460,10 +450,6 @@ public abstract class PModeProvider {
 
     public abstract Mpc getMpcByName(final String mpcName) throws EbMS3Exception;
 
-//    public abstract String findLegName(MSHRole mshRole, String agreementRef, String senderParty, String receiverParty,
-//                                       String service, String action, Role senderRole, Role receiverRole, ProcessingType processingType,
-//                                       String mpc, SecurityProfile securityProfile) throws EbMS3Exception;
-
     public abstract String findActionName(String actionValue) throws PModeMismatchException;
 
     public abstract Mpc findMpc(final String mpcValue) throws PModeMismatchException;
@@ -479,11 +465,6 @@ public abstract class PModeProvider {
     private String findServiceName(final ServiceEntity service) throws PModeMismatchException {
         if (service == null) {
             throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "Service is not found in the message");
-
-//            throw EbMS3ExceptionBuilder.getInstance()
-//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-//                    .message("Service is not found in the message")
-//                    .build();
         }
         String type = service.getType();
         String value = service.getValue();
@@ -509,25 +490,6 @@ public abstract class PModeProvider {
                 LOG.error("Could not extract base mpc from [{}]", mpcValue, pmEx);
                 throw e;
             }
-//            String separator = isBlank(mpcValue) ? null : domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR); // eg "EORI"
-//            if (isEmpty(separator)) {
-//                throw e;
-//            }
-//            // eg "urn:fdc:ec.europa.eu:2019:eu_ics2_c2t/EORI/CBPull@DE6373283"
-//            if (!separator.startsWith("/")) {
-//                separator = "/" + separator;
-//            }
-//            if (!separator.endsWith("/")) {
-//                separator = separator + "/";
-//            }
-//            int separatorIndex = mpcValue.indexOf(separator);
-//            if (separatorIndex <= 0) {
-//                throw e;
-//            }
-//
-//            String mpcQualifiedName = mpcValue.substring(0, separatorIndex);
-
-//            return findMpc(mpcQualifiedName);
         }
     }
 

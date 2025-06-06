@@ -8,7 +8,6 @@ import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.receiver.interceptor.CheckEBMSHeaderInterceptor;
 import eu.domibus.core.ebms3.receiver.interceptor.SOAPMessageBuilderInterceptor;
-//import eu.domibus.core.ebms3.receiver.leg.ClientInMessageLegConfigurationFactory;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -40,18 +39,15 @@ public class SetPolicyInClientInterceptor extends SetPolicyInInterceptor {
     public static final ThreadLocal<String> RAW_MESSAGE_XML = new ThreadLocal<>();
 
     protected PModeProvider pModeProvider;
-//    protected ClientInMessageLegConfigurationFactory clientInMessageLegConfigurationFactory;
     protected WSS4JInInterceptor wss4JInInterceptor;
     protected SoapUtil soapUtil;
     protected SecurityProfileHelper securityProfileHelper;
 
     public SetPolicyInClientInterceptor(PModeProvider pModeProvider,
-//                                        ClientInMessageLegConfigurationFactory clientInMessageLegConfigurationFactory,
                                         WSS4JInInterceptor wss4JInInterceptor,
                                         SoapUtil soapUtil,
                                         SecurityProfileHelper securityProfileHelper) {
         this.pModeProvider = pModeProvider;
-//        this.clientInMessageLegConfigurationFactory = clientInMessageLegConfigurationFactory;
         this.wss4JInInterceptor = wss4JInInterceptor;
         this.soapUtil = soapUtil;
         this.securityProfileHelper = securityProfileHelper;
