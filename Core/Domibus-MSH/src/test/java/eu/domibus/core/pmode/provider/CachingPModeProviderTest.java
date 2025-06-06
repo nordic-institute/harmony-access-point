@@ -152,8 +152,6 @@ public class CachingPModeProviderTest {
     @Injectable
     ProcessTypePartyExtractor processTypePartyExtractor;
     @Injectable
-    LegFilterCriteria legFilterCriteria;
-    @Injectable
     Role role1;
     @Injectable
     LegConfiguration legConfiguration;
