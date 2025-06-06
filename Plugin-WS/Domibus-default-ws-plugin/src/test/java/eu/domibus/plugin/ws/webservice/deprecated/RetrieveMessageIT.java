@@ -11,7 +11,6 @@ import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import eu.domibus.plugin.ws.webservice.WebServiceImpl;
 import eu.domibus.test.DomibusConditionUtil;
 import eu.domibus.test.PModeUtil;
-import mockit.Expectations;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.hamcrest.CoreMatchers;
@@ -43,10 +42,6 @@ public class RetrieveMessageIT extends AbstractWSPluginTestIT {
     @BeforeEach
     public void updatePMode(WireMockRuntimeInfo wmRuntimeInfo) throws IOException, XmlProcessingException, SOAPException, ParserConfigurationException, SAXException {
         pModeUtil.uploadPmode(wmRuntimeInfo.getHttpPort());
-        new Expectations() {{
-            backendConnectorProvider.getBackendConnector(anyString);
-            result = wsPluginConnector;
-        }};
     }
 
     private void receiveMessage(String messageId) throws SOAPException, IOException, ParserConfigurationException, SAXException {
