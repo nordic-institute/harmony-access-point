@@ -111,7 +111,7 @@ class AlertEventsTestIT extends AbstractTomcatTestIT {
         Event event = alert.getEvents().toArray(new Event[0])[0];
         Assertions.assertEquals(EventType.MSG_STATUS_CHANGED, event.getType());
         Map<String, AbstractPropertyValue> properties = event.getProperties();
-        Assertions.assertEquals(5, properties.size());
+        Assertions.assertEquals(7, properties.size());
         Assertions.assertEquals(properties.get("OLD_STATUS").getValue(), MessageStatus.SEND_ENQUEUED.name());
         Assertions.assertEquals(properties.get("NEW_STATUS").getValue(), MessageStatus.SEND_FAILURE.name());
         Assertions.assertEquals(properties.get("MESSAGE_ID").getValue(), messageId);
