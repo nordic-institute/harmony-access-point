@@ -505,7 +505,7 @@ public abstract class PModeProvider {
             try {
                 String baseMpc = mpcService.extractBaseMpc(mpcValue);
                 return findMpc(baseMpc);
-            } catch (PModeMismatchException pmEx) {
+            } catch (Exception pmEx) {
                 LOG.error("Could not extract base mpc from [{}]", mpcValue, pmEx);
                 throw e;
             }
