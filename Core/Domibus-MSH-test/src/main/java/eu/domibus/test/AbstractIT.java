@@ -10,7 +10,6 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.user.User;
 import eu.domibus.api.user.UserState;
-import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.crypto.TruststoreEntity;
@@ -154,9 +153,6 @@ public abstract class AbstractIT {
 
     @Autowired
     public DomibusPropertyProvider domibusPropertyProvider;
-
-    @Autowired
-    public DbSchemaUtil dbSchemaUtil;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;

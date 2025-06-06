@@ -394,7 +394,7 @@ public class ITTestsService {
         ReflectionTestUtils.setField(userMessageDefaultService, JMS_MANAGER, jmsManager);
     }
 
-    public Object prepareMocksForSendingMessage(String returnedAs4MessageFile, String userMessageId, ReliabilityChecker.CheckResult returnedCheckResult) throws SOAPException, IOException, ParserConfigurationException, SAXException, EbMS3Exception {
+    public Object prepareMocksForSendingMessage(String returnedAs4MessageFile, String userMessageId, ReliabilityChecker.CheckResult returnedCheckResult) throws SOAPException, EbMS3Exception {
         LOG.info("Set Jms manager from [{}] ", getCallerClass(1));
         Object savedJmsManagerField = modifyJmsManagerToSubmitUserMessage();
 
