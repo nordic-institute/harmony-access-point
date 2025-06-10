@@ -35,6 +35,8 @@ Domibus 5.2
 - Added support for getting Domibus properties from a Vault
 - The eArchive batch status DELETED is replaced by the column DATE_DELETED that contains the date when the batch was marked as deleted for the first time
 - Improved performance of the default retention mechanism when payloads are stored in database
+- IssuerSerial is used by default(before it was SubjectKeyIdentifier) to reference certificates when sending UserMessages
+- Removed the extra space in front of the WARN and INFO log levels from Domibus logs
 Domibus 5.1.8
 - Add new optional attribute asyncNotification to the leg configuration in the Pmode. If this boolean attribute is set then, if true, it enables asynchronous processing of notifications, or, if false, it makes processing notifications synchronously. When the attribute is set it is overriding the plugin's behavior. If the attribute is not present on the leg then the plugin's behavior is used like before
 - Fixed issue with pull locking mechanism on Oracle causing delays under high concurrency

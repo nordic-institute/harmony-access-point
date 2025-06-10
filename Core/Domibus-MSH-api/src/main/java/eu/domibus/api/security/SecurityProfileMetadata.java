@@ -22,7 +22,7 @@ public class SecurityProfileMetadata {
     protected String encryptionKeyDerivationFunction;
     
     //create builder methods for all fields
-    public SecurityProfileMetadata signaureCertificateReference(SecurityTokenReferenceEnum signatureCertificateReference) {
+    public SecurityProfileMetadata signatureCertificateReference(SecurityTokenReferenceEnum signatureCertificateReference) {
         this.signatureCertificateReferenceType = signatureCertificateReference;
         return this;
     }
