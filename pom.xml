@@ -80,7 +80,7 @@
 
         <!-- Sonar properties -->
         <maven.test.argLine> -XX:+EnableDynamicAgentLoading </maven.test.argLine>
-        <domibus.test.argLine>-javaagent:${settings.localRepository}/org/jmockit/jmockit/${jmockit.version}/jmockit-${jmockit.version}.jar</domibus.test.argLine>
+        <argLine>-javaagent:${settings.localRepository}/org/jmockit/jmockit/${jmockit.version}/jmockit-${jmockit.version}.jar</argLine>
         <jacocoRemotePort />
         <jacocoRemoteAddress />
         <sonar.jacoco.remotePort>${jacocoRemotePort}</sonar.jacoco.remotePort>
@@ -1431,7 +1431,7 @@
                                 <!--Always run the tests in the same order for consistency of test results-->
                                 <runOrder>alphabetical</runOrder>
                                 <!--suppress UnresolvedMavenProperty -->
-                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${maven.test.argLine} @{domibus.test.argLine}</argLine>
+                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${maven.test.argLine} @{argLine}</argLine>
                                 <excludes>
                                     <exclude>**/IT*.java</exclude>
                                 </excludes>
@@ -1446,7 +1446,7 @@
                     <configuration>
                         <!--Always run the tests in the same order for consistency of test results-->
                         <runOrder>alphabetical</runOrder>
-                        <argLine>${maven.test.argLine} @{domibus.test.argLine}</argLine>
+                        <argLine>${maven.test.argLine} @{argLine}</argLine>
                         <includes>
                             <include>**/*IT.java</include>
                         </includes>
@@ -2013,7 +2013,7 @@
         <profile>
             <id>jacoco-it</id>
             <properties>
-                <domibus.test.argLine></domibus.test.argLine>
+                <argLine></argLine>
                 <skipUT>true</skipUT>
             </properties>
             <build>
@@ -2061,7 +2061,7 @@
         <profile>
             <id>jacoco-soapui</id>
             <properties>
-                <domibus.test.argLine></domibus.test.argLine>
+                <argLine></argLine>
                 <skipUT>true</skipUT>
             </properties>
             <build>
