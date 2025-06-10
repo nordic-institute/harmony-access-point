@@ -475,11 +475,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
         if (rolesEnabled) {
             LOG.businessError(DomibusMessageCode.BUS_PARTY_ROLE_NOT_FOUND, roleValue);
             throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0003, "No matching role found with value: " + roleValue);
-
-//            throw EbMS3ExceptionBuilder.getInstance()
-//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-//                    .message("No matching role found with value: " + roleValue)
-//                    .build();
         } else {
             LOG.debug("No Role with value [{}] has been found", roleValue);
         }

@@ -14,6 +14,7 @@ public abstract class AbstractMessageLegConfigurationFactory implements MessageL
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractMessageLegConfigurationFactory.class);
 
+    // TODO: remove the nextFactory field and the chain method EDELIVERY-15202
     private AbstractMessageLegConfigurationFactory nextFactory;
 
     public AbstractMessageLegConfigurationFactory chain(AbstractMessageLegConfigurationFactory next) {

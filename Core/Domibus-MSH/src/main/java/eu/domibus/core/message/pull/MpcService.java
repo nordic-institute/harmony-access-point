@@ -19,6 +19,13 @@ import eu.domibus.common.model.configuration.Party;
  */
 public interface MpcService {
 
+    /**
+     * Verify that the mpc contains the initiator party
+     * Used in tandem with PULL processing type to find the initiator party
+     *
+     * @param mpcAttribute the full qualified mpc
+     * @return true when pull is enforced
+     */
     boolean containsInitiatorParty(String mpcAttribute);
 
     /**

@@ -98,6 +98,11 @@ public abstract class PModeProvider {
     @Autowired
     PModeValidationHelper pModeValidationHelper;
 
+    @Autowired
+    protected SecurityProfileProviderImpl securityProfileProvider;
+
+    protected Domain domain;
+
     protected abstract void init();
 
     public abstract void refresh();
@@ -397,7 +402,7 @@ public abstract class PModeProvider {
             if (processingType == ProcessingType.PULL && mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
                 receiverPartyName = mpcService.extractInitiator(userMessage.getMpcValue());
                 LOG.info("Receiver party not found in pMode, extracted from MPC is [{}]", receiverPartyName);
-                //TODO throw an exception to trigger dynamic discovery
+                //TODO throw an exception to trigger dynamic discovery EDELIVERY-15179
 //                exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverPartyName );
             } else {
                 LOG.businessError(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_NOT_FOUND, toPartyId);
@@ -405,7 +410,7 @@ public abstract class PModeProvider {
                 throw exc;
             }
         }
-        LOG.debug("Receiver Party in Pmode is " + receiverPartyName);
+        LOG.debug("Receiver Party in Pmode is [{}]", receiverPartyName);
         return receiverPartyName;
     }
 
@@ -699,6 +704,10 @@ public abstract class PModeProvider {
         }
     }
 
+    /**
+     * When mshRole = SENDING, the security profile is null because we don't know yet the legConfiguration
+     * When mshRole = RECEIVING, the security profile is provided. The security profile is determined from the WS-Security header from the incoming SoapMessage
+     */
     protected MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
                                                                           final MSHRole mshRole,
                                                                           final ProcessingType processingType,
@@ -784,7 +793,6 @@ public abstract class PModeProvider {
                     .build();
         }
 
-        //trebuie asta asa???
         if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
             LOG.info("Multiple matching legs found: [{}]. Matching processes: [{}]",
                     matchingLegs.stream().map(LegConfiguration::getName).collect(Collectors.joining(",")),
@@ -815,11 +823,6 @@ public abstract class PModeProvider {
     private String getAgreementName(UserMessage userMessage) {
         return userMessage.getAgreementRef() == null ? null : findAgreementName(userMessage.getAgreementRef().getValue(), userMessage.getAgreementRef().getType());
     }
-
-    @Autowired
-    protected SecurityProfileProviderImpl securityProfileProvider;
-
-    protected Domain domain;
 
     private Optional<LegConfiguration> getMatchingLegConfiguration(MSHRole mshRole, SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) throws EbMS3Exception {
         //this check is already done in the upper layers but for safety reasons(future refactoring) we do it here as well
