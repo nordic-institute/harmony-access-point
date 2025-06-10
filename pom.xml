@@ -2013,7 +2013,7 @@
         <profile>
             <id>jacoco-it</id>
             <properties>
-                <argLine></argLine>
+                <domibus.test.argLine></domibus.test.argLine>
                 <skipUT>true</skipUT>
             </properties>
             <build>
@@ -2061,7 +2061,7 @@
         <profile>
             <id>jacoco-soapui</id>
             <properties>
-                <argLine></argLine>
+                <domibus.test.argLine></domibus.test.argLine>
                 <skipUT>true</skipUT>
             </properties>
             <build>
