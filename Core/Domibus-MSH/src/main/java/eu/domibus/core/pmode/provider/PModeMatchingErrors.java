@@ -4,9 +4,7 @@ import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Process;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -28,9 +26,13 @@ public class PModeMatchingErrors {
             return;
         }
         if (!processMismatchErrors.containsKey(process)) {
-            processMismatchErrors.put(process, List.of(new ErrorInfo("For Process:[" + process.getName() + "]")));
+            ErrorInfo errorInfo = new ErrorInfo("For Process:[" + process.getName() + "]");
+            List<ErrorInfo> list = new ArrayList<>();
+            list.add(errorInfo);
+            processMismatchErrors.put(process, list);
         }
-        processMismatchErrors.get(process)
+        List<ErrorInfo> errorInfos = processMismatchErrors.get(process);
+        errorInfos
                 .add(new ErrorInfo(newErrorDetail, shouldTriggerDynamicDiscovery));
     }
 
