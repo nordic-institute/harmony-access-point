@@ -720,10 +720,8 @@ public abstract class PModeProvider {
         LOG.debug("Finding the UserMessage exchange context for user message id [{}], mshRole [{}], processingType [{}], securityProfile [{}]", messageId, mshRole, processingType, securityProfile);
 
         try {
-            // TODO: this is temporary, there should not be any places left where we don't send the processingType - EDELIVERY-14841
             if (processingType == null) {
-//                processingType = findProcessingType(userMessage);
-                LOG.warn("ProcessingType not defined, we'll use [{}]", processingType, new Exception("Dummy exception to log the stack trace"));
+                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0010, "Processing type is not provided");
             }
 
             final String senderParty = findSenderParty(userMessage);
