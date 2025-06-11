@@ -119,8 +119,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     protected TestMessageValidator testMessageValidator;
 
-    protected UserMessagePayloadService userMessagePayloadService;
-
     protected BackendConnectorService backendConnectorService;
 
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -150,7 +148,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                                 PartInfoService partInfoService,
                                 MessageSubmitterHelper messageSubmitterHelper,
                                 TestMessageValidator testMessageValidator,
-                                UserMessagePayloadService userMessagePayloadService,
                                 BackendConnectorService backendConnectorService,
                                 DomibusPropertyProvider domibusPropertyProvider, MpcService mpcService) {
         this.authUtils = authUtils;
@@ -172,7 +169,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         this.partInfoService = partInfoService;
         this.messageSubmitterHelper = messageSubmitterHelper;
         this.testMessageValidator = testMessageValidator;
-        this.userMessagePayloadService = userMessagePayloadService;
         this.backendConnectorService = backendConnectorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.mpcService = mpcService;
@@ -235,9 +231,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             messageStatus = messageStatusEntity.getMessageStatus();
 
             if (processingType == eu.domibus.api.model.ProcessingType.PULL) {
-                // TODO: remove force pull on mpc - EDELIVERY-14841
                 if (!StringUtils.equalsIgnoreCase(userMessage.getMpcValue(), exchangeConfig.getMpc())) {
-                    to = createNewParty(userMessage.getMpcValue());
+                    to = mpcService.createNewParty(userMessage.getMpcValue());
                 }
             }
 
@@ -539,23 +534,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
         MpcEntity mpcEntity = mpcDictionaryService.findOrCreateMpc(StringUtils.isBlank(mpc) ? Ebms3Constants.DEFAULT_MPC : mpc);
         userMessage.setMpc(mpcEntity);
-    }
-
-    protected Party createNewParty(String mpcAttribute) {
-        if (mpcAttribute == null) {
-            return null;
-        }
-        String extractedPartyId = mpcService.extractInitiator(mpcAttribute);
-        List<Identifier> identifiers = new ArrayList<>();
-        Party party = new Party();
-        Identifier identifier = new Identifier();
-        identifiers.add(identifier);
-        party.setIdentifiers(identifiers);
-        identifier.setPartyId(extractedPartyId);
-        party.setIdentifiers(identifiers);
-        party.setName(extractedPartyId);
-
-        return party;
     }
 
 }

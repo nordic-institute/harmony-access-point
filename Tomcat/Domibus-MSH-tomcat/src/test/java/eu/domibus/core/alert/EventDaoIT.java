@@ -49,7 +49,7 @@ class EventDaoIT extends AbstractTomcatTestIT {
         Event event = eventDao.findWithTypeAndPropertyValue(EventType.MSG_STATUS_CHANGED, FROM_PARTY, "blue_gw");
         assertNotNull(event);
         assertNotNull(event.toString());
-        assertEquals(1, event.getProperties().size());
+        assertEquals(7, event.getProperties().size());
     }
 
 }

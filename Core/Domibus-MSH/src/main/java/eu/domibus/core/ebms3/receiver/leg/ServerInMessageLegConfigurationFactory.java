@@ -5,13 +5,10 @@ import eu.domibus.core.message.pull.PullRequestLegConfigurationFactory;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.binding.soap.SoapMessage;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
-
-import javax.annotation.PostConstruct;
 
 /**
  * @author Thomas Dussart
@@ -30,23 +27,25 @@ public class ServerInMessageLegConfigurationFactory implements MessageLegConfigu
 
     private final ServerInReceiptLegConfigurationFactory serverInReceiptLegConfigurationFactory;
 
-    public ServerInMessageLegConfigurationFactory(UserMessageLegConfigurationFactory userMessageLegConfigurationFactory, PullRequestLegConfigurationFactory pullRequestLegConfigurationFactory, ServerInReceiptLegConfigurationFactory serverInReceiptLegConfigurationFactory) {
+    public ServerInMessageLegConfigurationFactory(UserMessageLegConfigurationFactory userMessageLegConfigurationFactory,
+                                                  PullRequestLegConfigurationFactory pullRequestLegConfigurationFactory,
+                                                  ServerInReceiptLegConfigurationFactory serverInReceiptLegConfigurationFactory) {
         this.userMessageLegConfigurationFactory = userMessageLegConfigurationFactory;
         this.pullRequestLegConfigurationFactory = pullRequestLegConfigurationFactory;
         this.serverInReceiptLegConfigurationFactory = serverInReceiptLegConfigurationFactory;
+
+        init();
     }
 
-    @PostConstruct
     void init() {
         userMessageLegConfigurationFactory.
                 chain(pullRequestLegConfigurationFactory).
                 chain(serverInReceiptLegConfigurationFactory);
-
     }
 
     @Override
-    public LegConfigurationExtractor extractMessageConfiguration(SoapMessage soapMessage, Ebms3Messaging messaging) {
-        LegConfigurationExtractor legConfigurationExtractor = userMessageLegConfigurationFactory.extractMessageConfiguration(soapMessage, messaging);
+    public LegConfigurationExtractor getConfigurationExtractor(SoapMessage soapMessage, Ebms3Messaging messaging) {
+        LegConfigurationExtractor legConfigurationExtractor = userMessageLegConfigurationFactory.getConfigurationExtractor(soapMessage, messaging);
         if (legConfigurationExtractor == null) {
             LOG.error("Leg configuration not found for incoming message with id " + messaging.getId());
         }

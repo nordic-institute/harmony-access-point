@@ -1,6 +1,7 @@
 package eu.domibus.core.message.pull;
 
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.common.model.configuration.Party;
 
 /**
  * User Messages submitted with the optional attribute mpc filled in
@@ -18,15 +19,14 @@ import eu.domibus.api.model.UserMessage;
  */
 public interface MpcService {
 
-
     /**
-     * Verify the conditions for pull: DOMIBUS_PULL_FORCE_BY_MPC enabled and the
-     * mpc contains the initiator party
+     * Verify that the mpc contains the initiator party
+     * Used in tandem with PULL processing type to find the initiator party
      *
-     * @param mpc the full qualified mpc
+     * @param mpcAttribute the full qualified mpc
      * @return true when pull is enforced
      */
-    boolean forcePullOnMpc(String mpc);
+    boolean containsInitiatorParty(String mpcAttribute);
 
     /**
      * This method extracts the initiator name (e.g BE1234567890)
@@ -43,4 +43,6 @@ public interface MpcService {
      * @return the base mpc
      */
     String extractBaseMpc(String mpc);
+
+    Party createNewParty(String mpcAttribute);
 }

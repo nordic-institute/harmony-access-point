@@ -27,6 +27,7 @@ import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.PModeMismatchException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -201,12 +202,18 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, exchangeConfig);
             }
             return exchangeConfig;
+        } catch (final PModeMismatchException pme) {
+            // we still throw an EBMS3Exception to the outside world
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .cause(pme)
+                    .build();
         } catch (final EbMS3Exception e) {
             if (useDynamicDiscovery()) {
                 LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
                         + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
                 doDynamicDiscovery(userMessage, mshRole);
             } else {
+                //??? is this message correct??
                 LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
                 throw e;
             }
