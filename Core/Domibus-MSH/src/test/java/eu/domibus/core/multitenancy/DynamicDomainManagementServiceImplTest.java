@@ -90,7 +90,7 @@ public class DynamicDomainManagementServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        dynamicDomainManagementService = new DynamicDomainManagementServiceImpl(domainService, domibusPropertyProvider, domainDao, signalService, domainsAwareList, externalDomainsAwareList, coreMapper, domibusConfigurationService, backendConnectorService);
+        dynamicDomainManagementService = new DynamicDomainManagementServiceImpl(domainService, domibusPropertyProvider, domainDao, signalService, domainsAwareList, externalDomainsAwareList, coreMapper, backendConnectorService);
     }
 
     @Test

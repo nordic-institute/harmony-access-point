@@ -1,7 +1,6 @@
 package eu.domibus.core.user.ui;
 
 import eu.domibus.api.multitenancy.UserDomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
@@ -71,10 +70,7 @@ public class UserManagementServiceImpl implements UserService {
     private UserFilteringDao userFilteringDao;
 
     @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
-
-    @Autowired
-    DomibusPropertyProvider domibusPropertyProvider;
+    private DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     protected AuthCoreMapper authCoreMapper;
@@ -113,7 +109,7 @@ public class UserManagementServiceImpl implements UserService {
     public void updateUsers(List<eu.domibus.api.user.User> users) {
         try {
             userPersistenceService.updateUsers(users);
-            if (!domibusConfigurationService.isMultiTenantAware()) {
+            if (!domibusPropertyProvider.isMultiTenantAware()) {
                 LOG.debug("Check at least one admin exists.");
                 ensureAtLeastOneActiveAdmin();
             } else {
@@ -285,7 +281,7 @@ public class UserManagementServiceImpl implements UserService {
 
     @Override
     public void createDefaultUserIfApplicable() {
-        if (domibusConfigurationService.isExtAuthProviderEnabled()) {
+        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED)) {
             LOG.info("Default user creation is disabled when using EU Login; exiting.");
             return;
         }

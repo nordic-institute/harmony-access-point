@@ -3,7 +3,6 @@ package eu.domibus.core.property;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -31,23 +30,21 @@ public class DomibusPropertyValidatorService {
     private static final Logger LOG = DomibusLoggerFactory.getLogger(DomibusPropertyValidatorService.class);
 
     private final DomibusPropertyProvider domibusPropertyProvider;
-    private final DomibusConfigurationService domibusConfigurationService;
     private final DomainService domainService;
     private final DomibusTaskExecutor domibusTaskExecutor;
     private final GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
-    public DomibusPropertyValidatorService(DomibusPropertyProvider domibusPropertyProvider, DomibusConfigurationService domibusConfigurationService,
+    public DomibusPropertyValidatorService(DomibusPropertyProvider domibusPropertyProvider,
                                            DomainService domainService, DomibusTaskExecutor domibusTaskExecutor,
                                            GlobalPropertyMetadataManager globalPropertyMetadataManager) {
         this.domibusPropertyProvider = domibusPropertyProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.domainService = domainService;
         this.domibusTaskExecutor = domibusTaskExecutor;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
     }
 
     public void enforceValidation() {
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             validationEArchiveAndRetentionForAllDomains();
 
             validateUnsecureLoginAllowed();

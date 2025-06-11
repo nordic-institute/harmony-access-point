@@ -3,7 +3,6 @@ package eu.domibus.core.user.ui;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.UserDomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
@@ -22,6 +21,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED;
 
 /**
  * @author Thomas Dussart
@@ -56,9 +57,6 @@ public class UserManagementServiceImplTest {
 
     @Injectable
     UserFilteringDao userFilteringDao;
-
-    @Injectable
-    protected DomibusConfigurationService domibusConfigurationService;
 
     @Injectable
     DomainService domainService;
@@ -317,7 +315,7 @@ public class UserManagementServiceImplTest {
         ArrayList<eu.domibus.api.user.User> users = new ArrayList<>();
 
         new Expectations(userManagementService) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
 
             userManagementService.ensureAtLeastOneActiveAdmin();
@@ -337,7 +335,7 @@ public class UserManagementServiceImplTest {
         ArrayList<eu.domibus.api.user.User> users = new ArrayList<>();
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
         }};
 
@@ -440,7 +438,7 @@ public class UserManagementServiceImplTest {
     public void createDefaultUserIfApplicable_EuLogin() {
         // WHEN
         new Expectations() {{
-            domibusConfigurationService.isExtAuthProviderEnabled();
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED);
             result = true;
         }};
 

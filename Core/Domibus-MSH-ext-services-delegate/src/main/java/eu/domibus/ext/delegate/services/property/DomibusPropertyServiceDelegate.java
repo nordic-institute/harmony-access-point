@@ -150,4 +150,14 @@ public class DomibusPropertyServiceDelegate implements DomibusPropertyExtService
         return domibusPropertyProvider.getCommaSeparatedPropertyValues(propertyName);
     }
 
+    @Override
+    public boolean isSingleTenantAware() {
+        return domibusPropertyProvider.isSingleTenantAware();
+    }
+
+    @Override
+    public boolean isMultiTenantAware() {
+        return domibusPropertyProvider.isMultiTenantAware();
+    }
+
 }

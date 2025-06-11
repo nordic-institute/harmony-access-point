@@ -3,7 +3,7 @@ package eu.domibus.plugin.fs.worker;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomainExtService;
-import eu.domibus.ext.services.DomibusConfigurationExtService;
+import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import mockit.Expectations;
 import mockit.Injectable;
@@ -24,7 +24,7 @@ import static eu.domibus.plugin.fs.worker.FSSendMessagesService.DEFAULT_DOMAIN;
 public class FSDomainServiceTest {
 
     @Injectable
-    protected DomibusConfigurationExtService domibusConfigurationExtService;
+    protected DomibusPropertyExtService domibusPropertyExtService;
 
     @Injectable
     protected DomainExtService domainExtService;
@@ -68,7 +68,7 @@ public class FSDomainServiceTest {
         String fsPluginDomain = "myDomain";
 
         new Expectations() {{
-            domibusConfigurationExtService.isMultiTenantAware();
+            domibusPropertyExtService.isMultiTenantAware();
             result = false;
 
             domainExtService.getDomain("default");
@@ -89,7 +89,7 @@ public class FSDomainServiceTest {
         String fsPluginDomain = "myDomain";
 
         new Expectations() {{
-            domibusConfigurationExtService.isMultiTenantAware();
+            domibusPropertyExtService.isMultiTenantAware();
             result = true;
 
             domainExtService.getDomain(fsPluginDomain);

@@ -3,7 +3,6 @@ package eu.domibus.core.certificate;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
@@ -20,18 +19,15 @@ public class TLSGenericTrustStorePersistenceInfoImpl implements KeystorePersiste
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
     protected final DomibusRawPropertyProvider domibusRawPropertyProvider;
-    protected final DomibusConfigurationService domibusConfigurationService;
     protected final DomainContextProvider domainContextProvider;
     protected final CertificateHelper certificateHelper;
 
     public TLSGenericTrustStorePersistenceInfoImpl(DomibusPropertyProvider domibusPropertyProvider,
                                                    DomibusRawPropertyProvider domibusRawPropertyProvider,
-                                                   DomibusConfigurationService domibusConfigurationService,
                                                    DomainContextProvider domainContextProvider,
                                                    CertificateHelper certificateHelper) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.domainContextProvider = domainContextProvider;
         this.certificateHelper = certificateHelper;
     }
@@ -95,11 +91,10 @@ public class TLSGenericTrustStorePersistenceInfoImpl implements KeystorePersiste
     public KeystorePersistenceInfo createDefault(String storeFileName, String password) {
         LOG.debug("Creating a default TLS Generic truststore with file name [{}].", storeFileName);
 
-        return new TLSGenericTrustStorePersistenceInfoImpl(domibusPropertyProvider, domibusRawPropertyProvider,
-                domibusConfigurationService, domainContextProvider, certificateHelper) {
+        return new TLSGenericTrustStorePersistenceInfoImpl(domibusPropertyProvider, domibusRawPropertyProvider, domainContextProvider, certificateHelper) {
             @Override
             public String getFileLocation() {
-                if (domibusConfigurationService.isMultiTenantAware()) {
+                if (domibusPropertyProvider.isMultiTenantAware()) {
                     Domain currentDomain = domainContextProvider.getCurrentDomain();
                     String storeFilePath = DOMAINS_HOME + "/" + currentDomain + "/keystores/" + storeFileName;
                     return storeFilePath;

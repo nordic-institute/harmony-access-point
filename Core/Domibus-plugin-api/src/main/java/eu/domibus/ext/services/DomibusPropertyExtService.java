@@ -142,4 +142,8 @@ public interface DomibusPropertyExtService {
      * @return a list of the individual values being part of the comma-separated value
      */
     List<String> getCommaSeparatedPropertyValues(String propertyName);
+
+    boolean isSingleTenantAware();
+
+    boolean isMultiTenantAware();
 }

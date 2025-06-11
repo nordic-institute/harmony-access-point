@@ -6,7 +6,7 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.EncryptionUtil;
 import eu.domibus.core.encryption.EncryptionKeyDao;
 import eu.domibus.core.encryption.EncryptionKeyEntity;
@@ -20,6 +20,8 @@ import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import java.util.List;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_ENCRYPTION_ACTIVE;
 
 /**
  * @author Cosmin Baciu
@@ -40,20 +42,20 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
 
     protected final DomibusTaskExecutor domainTaskExecutor;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
     public PayloadEncryptionServiceImpl(EncryptionKeyDao encryptionKeyDao,
                                         DomainContextProvider domainContextProvider,
                                         EncryptionUtil encryptionUtil,
                                         DomainService domainService,
                                         DomibusTaskExecutor domainTaskExecutor,
-                                        DomibusConfigurationService domibusConfigurationService) {
+                                        DomibusPropertyProvider domibusPropertyProvider) {
         this.encryptionKeyDao = encryptionKeyDao;
         this.domainContextProvider = domainContextProvider;
         this.encryptionUtil = encryptionUtil;
         this.domainService = domainService;
         this.domainTaskExecutor = domainTaskExecutor;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
     @Override
@@ -85,7 +87,7 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
 
     @Override
     public void createPayloadEncryptionKeyIfNotExists(Domain domain) {
-        final boolean encryptionActive = BooleanUtils.isTrue(domibusConfigurationService.isPayloadEncryptionActive(domain));
+        final boolean encryptionActive = BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PAYLOAD_ENCRYPTION_ACTIVE));
         if (encryptionActive) {
             domainTaskExecutor.submit(this::createPayloadEncryptionKey, domain);
         } else {
@@ -163,7 +165,7 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
     @Override
     public boolean isPayloadEncryptionActive(UserMessage userMessage) {
         //EDELIVERY-4749 - SplitAndJoin limitation
-        final boolean isPayloadEncryptionActive = !userMessage.isSplitAndJoin() && domibusConfigurationService.isPayloadEncryptionActive(domainContextProvider.getCurrentDomain());
+        final boolean isPayloadEncryptionActive = !userMessage.isSplitAndJoin() && domibusPropertyProvider.getBooleanProperty(domainContextProvider.getCurrentDomain(), DOMIBUS_PAYLOAD_ENCRYPTION_ACTIVE);
         LOG.debug("Is payload encryption active? [{}]", isPayloadEncryptionActive);
         return isPayloadEncryptionActive;
     }

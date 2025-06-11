@@ -1,7 +1,7 @@
 package eu.domibus.api.model;
 
 import eu.domibus.api.cluster.ClusterNodeIdentifierService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.spring.SpringContextProvider;
 import io.hypersistence.tsid.TSID;
 import org.hibernate.HibernateException;
@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component;
 
 import java.io.Serializable;
 import java.util.Properties;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED;
 
 /**
  * Domibus primary key generator. Generates TSID(Time-Sorted Unique Identifiers (TSID)) primary keys keys.
@@ -82,8 +84,8 @@ public class DatePrefixedGenericSequenceIdGenerator implements IdentifierGenerat
 
     protected boolean isClusterDeployment() {
         if (isClusterDeployment == null) {
-            DomibusConfigurationService domibusConfigurationService = SpringContextProvider.getApplicationContext().getBean(DomibusConfigurationService.class);
-            isClusterDeployment = domibusConfigurationService.isClusterDeployment();
+            DomibusPropertyProvider domibusPropertyProvider = SpringContextProvider.getApplicationContext().getBean(DomibusPropertyProvider.class);
+            isClusterDeployment = domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED);
         }
         return isClusterDeployment;
     }

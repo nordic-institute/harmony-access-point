@@ -1,12 +1,11 @@
 package eu.domibus.web.rest;
 
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
-import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.property.DomibusVersionService;
 import eu.domibus.web.rest.ro.DomibusInfoRO;
@@ -37,9 +36,6 @@ public class ApplicationResourceTest {
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
-
-    @Injectable
-    DomibusConfigurationService domibusConfigurationService;
 
     @Injectable
     DomainService domainService;
@@ -103,7 +99,7 @@ public class ApplicationResourceTest {
     public void testGetMultiTenancy() {
         // Given
         new Expectations(applicationResource) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
         }};
 

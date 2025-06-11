@@ -4,7 +4,7 @@ import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.api.validators.SkipWhiteListed;
@@ -44,13 +44,13 @@ public class KeystoreResource extends TruststoreResourceBase {
                             MultiPartFileUtil multiPartFileUtil,
                             AuditService auditService,
                             DomainContextProvider domainContextProvider,
-                            DomibusConfigurationService domibusConfigurationService,
+                            DomibusPropertyProvider domibusPropertyProvider,
                             CertificateHelper certificateHelper,
                             KeystorePersistenceService keystorePersistenceService,
                             SecurityProfileService securityProfileService,
                             SecurityProfileProvider securityProfileProvider) {
         super(partyConverter, errorHandlerService, multiPartFileUtil, auditService, domainContextProvider,
-                domibusConfigurationService, certificateHelper, keystorePersistenceService, securityProfileProvider, securityProfileService);
+                domibusPropertyProvider, certificateHelper, keystorePersistenceService, securityProfileProvider, securityProfileService);
 
         this.multiDomainCertificateProvider = multiDomainCertificateProvider;
         this.domainProvider = domainProvider;

@@ -4,7 +4,7 @@ import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.core.audit.AuditService;
@@ -68,7 +68,7 @@ public class TruststoreResourceBaseTest {
     DomainContextProvider domainContextProvider;
 
     @Injectable
-    DomibusConfigurationService domibusConfigurationService;
+    DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     CertificateHelper certificateHelper;

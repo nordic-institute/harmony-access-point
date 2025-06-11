@@ -5,7 +5,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordEncryptionService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -14,6 +14,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PASSWORD_ENCRYPTION_ACTIVE;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_ENCRYPTION_ACTIVE;
 
 @Service
 public class EncryptionServiceImpl implements EncryptionService {
@@ -24,7 +27,7 @@ public class EncryptionServiceImpl implements EncryptionService {
 
     protected PasswordEncryptionService passwordEncryptionService;
 
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     protected DomainService domainService;
 
@@ -37,18 +40,18 @@ public class EncryptionServiceImpl implements EncryptionService {
     public EncryptionServiceImpl(
             PayloadEncryptionService payloadEncryptionService,
             PasswordEncryptionService passwordEncryptionService,
-            DomibusConfigurationService domibusConfigurationService,
+            DomibusPropertyProvider domibusPropertyProvider,
             DomainService domainService,
             DomainContextProvider domainContextProvider) {
         this.payloadEncryptionService = payloadEncryptionService;
         this.passwordEncryptionService = passwordEncryptionService;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.domainService = domainService;
         this.domainContextProvider = domainContextProvider;
     }
 
     @Override
-    public void handleEncryption() {
+    public void initEncryption() {
         final boolean anyEncryptionActive = isAnyEncryptionActive();
         if (!anyEncryptionActive) {
             LOG.info("Encryption is not active; exiting");
@@ -73,7 +76,7 @@ public class EncryptionServiceImpl implements EncryptionService {
     }
 
     protected boolean isAnyEncryptionActive() {
-        final boolean generalPasswordEncryptionActive = domibusConfigurationService.isPasswordEncryptionActive();
+        final boolean generalPasswordEncryptionActive = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PASSWORD_ENCRYPTION_ACTIVE);
         if (generalPasswordEncryptionActive) {
             LOG.debug("General password encryption is active");
             return true;
@@ -81,13 +84,13 @@ public class EncryptionServiceImpl implements EncryptionService {
 
         final List<Domain> domains = domainService.getDomains();
         for (Domain domain : domains) {
-            final Boolean payloadEncryptionActive = domibusConfigurationService.isPayloadEncryptionActive(domain);
+            final Boolean payloadEncryptionActive = domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_PAYLOAD_ENCRYPTION_ACTIVE);
             if (BooleanUtils.isTrue(payloadEncryptionActive)) {
                 LOG.debug("Payload encryption is active for domain [{}]", domain);
                 return true;
             }
 
-            final boolean passwordEncryptionActive = domibusConfigurationService.isPasswordEncryptionActive(domain);
+            final boolean passwordEncryptionActive = domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_PASSWORD_ENCRYPTION_ACTIVE);
             if (passwordEncryptionActive) {
                 LOG.debug("Password encryption is active for domain [{}]", domain);
                 return true;

@@ -1,13 +1,12 @@
 package eu.domibus.web.rest;
 
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
-import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.property.DomibusVersionService;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -20,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import static eu.domibus.api.property.DomibusConfigurationService.EXTERNAL_AUTH_PROVIDER;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
@@ -42,8 +42,6 @@ public class ApplicationResource {
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
-
     protected final DomainService domainService;
 
     protected final DomibusCoreMapper coreMapper;
@@ -56,13 +54,15 @@ public class ApplicationResource {
 
     protected DomibusLocalCacheService domibusLocalCacheService;
 
-    public ApplicationResource(DomibusVersionService domibusVersionService, DomibusPropertyProvider domibusPropertyProvider,
-                               DomibusConfigurationService domibusConfigurationService, DomainService domainService,
-                               DomibusCoreMapper coreMapper, DomainContextProvider domainContextProvider, AuthUtils authUtils,
+    public ApplicationResource(DomibusVersionService domibusVersionService,
+                               DomibusPropertyProvider domibusPropertyProvider,
+                               DomainService domainService,
+                               DomibusCoreMapper coreMapper,
+                               DomainContextProvider domainContextProvider,
+                               AuthUtils authUtils,
                                DomibusTaskExecutor domainTaskExecutor) {
         this.domibusVersionService = domibusVersionService;
         this.domibusPropertyProvider = domibusPropertyProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.domainService = domainService;
         this.coreMapper = coreMapper;
         this.domainContextProvider = domainContextProvider;
@@ -111,7 +111,7 @@ public class ApplicationResource {
     @RequestMapping(value = "/internal/user/application/multitenancy", method = RequestMethod.GET)
     public Boolean getMultiTenancy() {
         LOG.debug("Getting multi-tenancy status");
-        return domibusConfigurationService.isMultiTenantAware();
+        return domibusPropertyProvider.isMultiTenantAware();
     }
 
     /**
@@ -122,7 +122,7 @@ public class ApplicationResource {
     @RequestMapping(value = "/public/application/extauthproviderenabled", method = RequestMethod.GET)
     public boolean getExtAuthProviderEnabled() {
         LOG.debug("Getting external authentication provider enabled");
-        return domibusConfigurationService.isExtAuthProviderEnabled();
+        return domibusPropertyProvider.getBooleanProperty(EXTERNAL_AUTH_PROVIDER);
     }
 
     /**

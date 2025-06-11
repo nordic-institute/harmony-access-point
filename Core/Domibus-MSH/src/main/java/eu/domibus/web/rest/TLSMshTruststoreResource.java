@@ -7,7 +7,7 @@ import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.KeystorePersistenceService;
 import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pki.SecurityProfileService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.api.validators.SkipWhiteListed;
@@ -43,12 +43,12 @@ public class TLSMshTruststoreResource extends TruststoreResourceBase {
                                     MultiPartFileUtil multiPartFileUtil,
                                     AuditService auditService,
                                     DomainContextProvider domainContextProvider,
-                                    DomibusConfigurationService domibusConfigurationService,
+                                    DomibusPropertyProvider domibusPropertyProvider,
                                     CertificateHelper certificateHelper,
                                     KeystorePersistenceService keystorePersistenceService,
                                     SecurityProfileService securityProfileService,
                                     SecurityProfileProvider securityProfileProvider) {
-        super(coreMapper, errorHandlerService, multiPartFileUtil, auditService, domainContextProvider, domibusConfigurationService,
+        super(coreMapper, errorHandlerService, multiPartFileUtil, auditService, domainContextProvider, domibusPropertyProvider,
                 certificateHelper, keystorePersistenceService, securityProfileProvider, securityProfileService);
         this.tlsMshCertificateManager = tlsMshCertificateManager;
     }

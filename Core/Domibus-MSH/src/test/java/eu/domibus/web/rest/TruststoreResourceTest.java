@@ -3,7 +3,7 @@ package eu.domibus.web.rest;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.core.audit.AuditService;
@@ -12,7 +12,10 @@ import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.csv.CsvServiceImpl;
 import eu.domibus.web.rest.error.ErrorHandlerService;
-import mockit.*;
+import mockit.Expectations;
+import mockit.Injectable;
+import mockit.Tested;
+import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -59,7 +62,7 @@ public class TruststoreResourceTest {
     DomainContextProvider domainContextProvider;
 
     @Injectable
-    DomibusConfigurationService domibusConfigurationService;
+    DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     KeystorePersistenceService keystorePersistenceService;

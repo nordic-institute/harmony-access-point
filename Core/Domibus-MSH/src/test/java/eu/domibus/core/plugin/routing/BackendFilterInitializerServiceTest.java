@@ -3,7 +3,7 @@ package eu.domibus.core.plugin.routing;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.functions.AuthenticatedProcedure;
@@ -15,10 +15,8 @@ import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
 import org.junit.jupiter.api.Assertions;
-
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,7 +32,7 @@ public class BackendFilterInitializerServiceTest {
     BackendFilterInitializerService backendFilterInitializerService;
 
     @Injectable
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     protected BackendConnectorProvider backendConnectorProvider;
@@ -62,7 +60,7 @@ public class BackendFilterInitializerServiceTest {
             backendConnectorProvider.getBackendConnectors();
             result = backendConnectors;
 
-            domibusConfigurationService.isSingleTenantAware();
+            domibusPropertyProvider.isSingleTenantAware();
             result = true;
 
             authUtils.runWithDomibusSecurityContext((AuthenticatedProcedure) any, (AuthRole) any, anyBoolean);
@@ -96,7 +94,7 @@ public class BackendFilterInitializerServiceTest {
             backendConnectorProvider.getBackendConnectors();
             result = backendConnectors;
 
-            domibusConfigurationService.isSingleTenantAware();
+            domibusPropertyProvider.isSingleTenantAware();
             result = false;
 
             domainService.getDomains();

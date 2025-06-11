@@ -4,7 +4,6 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
-import eu.domibus.core.multitenancy.dao.DomainDao;
 import eu.domibus.core.property.vault.DomibusVaultPropertyProvider;
 import eu.domibus.core.property.vault.PropertyVaultHelper;
 import eu.domibus.logging.DomibusLogger;
@@ -38,7 +37,6 @@ public class PropertyRetrieveManager {
                                    GlobalPropertyMetadataManager globalPropertyMetadataManager,
                                    PropertyProviderHelper propertyProviderHelper,
                                    PropertyVaultHelper propertyVaultHelper,
-                                   DomainDao domainDao,
                                    DomibusVaultPropertyProvider domibusVaultPropertyProvider
     ) {
         this.environment = environment;
@@ -54,6 +52,12 @@ public class PropertyRetrieveManager {
         return getInternalProperty(currentDomain, propertyName);
     }
 
+    /**
+     * Get Property without cache
+     * @param domain
+     * @param propertyName
+     * @return
+     */
     public String getInternalProperty(Domain domain, String propertyName) {
         DomibusPropertyMetadata prop = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
 

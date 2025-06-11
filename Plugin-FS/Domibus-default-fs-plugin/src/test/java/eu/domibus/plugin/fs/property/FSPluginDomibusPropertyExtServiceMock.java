@@ -83,4 +83,14 @@ public class FSPluginDomibusPropertyExtServiceMock implements DomibusPropertyExt
     public List<String> getCommaSeparatedPropertyValues(String propertyName) {
         return List.of();
     }
+
+    @Override
+    public boolean isSingleTenantAware() {
+        return false;
+    }
+
+    @Override
+    public boolean isMultiTenantAware() {
+        return false;
+    }
 }

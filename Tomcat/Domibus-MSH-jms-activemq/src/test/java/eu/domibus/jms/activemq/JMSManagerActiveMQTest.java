@@ -1,7 +1,7 @@
 package eu.domibus.jms.activemq;
 
 import eu.domibus.api.jms.JMSDestinationHelper;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.jms.spi.InternalJMSDestination;
@@ -62,7 +62,7 @@ public class JMSManagerActiveMQTest {
     private AuthUtils authUtils;
 
     @Injectable
-    private DomibusConfigurationService domibusConfigurationService;
+    private DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     private ServerInfoService serverInfoService;

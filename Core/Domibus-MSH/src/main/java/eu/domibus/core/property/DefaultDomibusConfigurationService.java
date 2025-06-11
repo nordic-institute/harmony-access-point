@@ -74,26 +74,6 @@ public class DefaultDomibusConfigurationService implements DomibusConfigurationS
     }
 
     @Override
-    public boolean isExtAuthProviderEnabled() {
-        return getBooleanProperty(EXTERNAL_AUTH_PROVIDER);
-    }
-
-    @Override
-    public boolean isPayloadEncryptionActive(Domain domain) {
-        return getBooleanProperty(domain, PAYLOAD_ENCRYPTION_PROPERTY);
-    }
-
-    @Override
-    public boolean isPasswordEncryptionActive() {
-        return getBooleanProperty(PASSWORD_ENCRYPTION_ACTIVE_PROPERTY);
-    }
-
-    @Override
-    public boolean isPasswordEncryptionActive(Domain domain) {
-        return getBooleanProperty(domain, PASSWORD_ENCRYPTION_ACTIVE_PROPERTY);
-    }
-
-    @Override
     public String getConfigurationFileName() {
         return DomibusConfigurationServiceUtil.getConfigurationFileName();
     }
