@@ -614,6 +614,7 @@ public abstract class PModeProvider {
      */
     public ProcessingType findProcessingType(UserMessage userMessage) throws EbMS3Exception {
         UserMessageDefaultService.setMDCContext(userMessage);
+
         final MSHRole mshRole = userMessage.getMshRole().getRole();
         final String messageId = userMessage.getMessageId();
         LOG.debug("Finding the processing type for submission with message id [{}], mshRole [{}]", messageId, mshRole);
@@ -628,10 +629,8 @@ public abstract class PModeProvider {
             LOG.debug("Found SenderParty as [{}], senderRole as [{}] and  Receiver Party as [{}], receiverRole as [{}]", senderParty, senderRole, receiverParty, receiverRole);
 
             final String agreementName = getAgreementName(userMessage);
-            final String serviceName = findServiceName(userMessage.getService());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SERVICE_FOUND, serviceName, userMessage.getService());
-            final String actionName = findActionName(userMessage.getActionValue());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, actionName, userMessage.getActionValue());
+            final String serviceName = getServiceName(userMessage);
+            final String actionName = getActionName(userMessage);
             final String mpcName = getMpcName(userMessage);
 
             PModeMatchingErrors matchingErrors = new PModeMatchingErrors();
@@ -681,6 +680,12 @@ public abstract class PModeProvider {
         }
     }
 
+    private String getServiceName(UserMessage userMessage) {
+        String serviceName = findServiceName(userMessage.getService());
+        LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SERVICE_FOUND, serviceName, userMessage.getService());
+        return serviceName;
+    }
+
     /**
      * When mshRole = SENDING, the security profile is null because we don't know yet the legConfiguration
      * When mshRole = RECEIVING, the security profile is provided. The security profile is determined from the WS-Security header from the incoming SoapMessage
@@ -708,18 +713,16 @@ public abstract class PModeProvider {
             LOG.debug("Found SenderParty as [{}], senderRole as [{}] and  Receiver Party as [{}], receiverRole as [{}]", senderParty, senderRole, receiverParty, receiverRole);
 
             final String agreementName = getAgreementName(userMessage);
-            final String serviceName = findServiceName(userMessage.getService());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SERVICE_FOUND, serviceName, userMessage.getService());
-            final String actionName = findActionName(userMessage.getActionValue());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, actionName, userMessage.getActionValue());
+            final String serviceName = getServiceName(userMessage);
+            final String actionName = getActionName(userMessage);
             final String mpcName = getMpcName(userMessage);
 
             PModeMatchingErrors matchingErrors = new PModeMatchingErrors();
 
             final Set<Process> matchingProcesses = findMatchingProcesses(processingType, senderParty, senderRole, receiverParty, receiverRole, agreementName,
                     serviceName, actionName, findAllProcesses(), matchingErrors);
-            
-            Optional<LegConfiguration> selectedLeg = findMatchingLeg(mshRole, securityProfile, senderParty, receiverParty, agreementName, serviceName, actionName, mpcName, 
+
+            Optional<LegConfiguration> selectedLeg = findMatchingLeg(mshRole, securityProfile, senderParty, receiverParty, agreementName, serviceName, actionName, mpcName,
                     matchingErrors, matchingProcesses);
 
             final String leg = selectedLeg.map(LegConfiguration::getName).orElse(null);
@@ -748,6 +751,12 @@ public abstract class PModeProvider {
         }
     }
 
+    private String getActionName(UserMessage userMessage) {
+        String actionName = findActionName(userMessage.getActionValue());
+        LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, actionName, userMessage.getActionValue());
+        return actionName;
+    }
+
     private String getMpcName(UserMessage userMessage) {
         String mpcName = isBlank(userMessage.getMpcValue()) ? null : findMpcName(userMessage.getMpcValue());
         LOG.debug("UserMessage mpc value:[{}]; PMode mpc name:[{}]", userMessage.getMpcValue(), mpcName);
@@ -756,7 +765,7 @@ public abstract class PModeProvider {
 
     private Optional<LegConfiguration> findMatchingLeg(MSHRole mshRole, SecurityProfile securityProfile, String senderParty, String receiverParty, String agreementName,
                                                        String serviceName, String actionName, String mpcName,
-                                                       PModeMatchingErrors matchingErrors, Set<Process> matchingProcesses) throws EbMS3Exception {
+                                                       PModeMatchingErrors matchingErrors, Set<Process> matchingProcesses) throws EbMS3Exception, PModeMismatchException {
         Set<LegConfiguration> legConfigurations = new LinkedHashSet<>();
         matchingProcesses.forEach(process -> legConfigurations.addAll(process.getLegs()));
         Set<LegConfiguration> matchingLegs = findMatchingLegs(senderParty, receiverParty, agreementName, serviceName, actionName, mpcName, matchingErrors, legConfigurations);
@@ -767,12 +776,16 @@ public abstract class PModeProvider {
                     matchingProcesses.stream().filter(proc -> proc.getLegs().stream().anyMatch(matchingLegs::contains)).map(Process::getName)
                             .collect(Collectors.joining(",")));
         }
-
+        if (matchingLegs.isEmpty()) {
+            //pmode mismatch??
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,"Matching leg configurations are empty");
+//            throw new ConfigurationException("Matching leg configurations are empty");
+        }
         return getMatchingLegConfiguration(mshRole, securityProfile, matchingLegs);
     }
 
     private Set<LegConfiguration> findMatchingLegs(String senderParty, String receiverParty, String agreementName, String serviceName, String actionName, String mpcName,
-                                                   PModeMatchingErrors matchingErrors, Set<LegConfiguration> matchingLegs) throws EbMS3Exception {
+                                                   PModeMatchingErrors matchingErrors, Set<LegConfiguration> matchingLegs) throws PModeMismatchException {
         // keep only the leg configurations that match the service and action (and mpc if provided)
         matchingLegs.removeIf(legConfiguration -> !legMatches(legConfiguration, serviceName, actionName, mpcName, matchingErrors));
         if (matchingLegs.isEmpty()) {
@@ -780,10 +793,11 @@ public abstract class PModeProvider {
                     matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
 
             String errorDetail = "No matching Legs found. Leg mismatch details:\n" + matchingErrors.getLegConfigurationMismatchErrorDetails();
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                    .message(errorDetail)
-                    .build();
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, errorDetail);
+//            throw EbMS3ExceptionBuilder.getInstance()
+//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+//                    .message(errorDetail)
+//                    .build();
         }
         return matchingLegs;
     }
@@ -797,11 +811,15 @@ public abstract class PModeProvider {
                     matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
 
             String errorDetail = "None of the Processes matched with message metadata. Process mismatch details:\n" + matchingErrors.getProcessMismatchErrorDetails();
-            throw EbMS3ExceptionBuilder.getInstance()
-                    // change this error to EBMS_0010 in 6.0. See EDELIVERY-15109
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                    .message(errorDetail)
-                    .build();
+            if(matchingErrors.shouldTriggerDynamicDiscovery()) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        // change this error to EBMS_0010 in 6.0. See EDELIVERY-15109
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+                        .message(errorDetail)
+                        .build();
+            } else {
+                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, errorDetail);
+            }
         }
         return new HashSet<>(processes);
     }
@@ -814,18 +832,15 @@ public abstract class PModeProvider {
         return agreementName;
     }
 
-    private Optional<LegConfiguration> getMatchingLegConfiguration(MSHRole mshRole, SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) throws EbMS3Exception {
-        //this check is already done in the upper layers but for safety reasons(future refactoring) we do it here as well
-        if (matchingLegs.isEmpty()) {
-            throw new ConfigurationException("Matching leg configurations are empty");
-        }
-
+    private Optional<LegConfiguration> getMatchingLegConfiguration(MSHRole mshRole, SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) throws PModeMismatchException {
         if (areSecurityProfilesDisabled()) { //no security profiles are used
             if (matchingLegs.size() > 1) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                        .message("Multiple leg candidates found " + getLegNamesAsString(matchingLegs))
-                        .build();
+                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,
+                        "Multiple leg candidates found " + getLegNamesAsString(matchingLegs));
+//                throw EbMS3ExceptionBuilder.getInstance()
+//                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+//                        .message("Multiple leg candidates found " + getLegNamesAsString(matchingLegs))
+//                        .build();
             }
         }
 
@@ -836,7 +851,9 @@ public abstract class PModeProvider {
             final String legSecurityProfile = legConfiguration.get().getSecurity().getSecurityProfile();
             if (securityProfile != null && StringUtils.isNotBlank(legSecurityProfile)) {
                 if (!StringUtils.equalsIgnoreCase(securityProfile.getCode(), legSecurityProfile)) {
-                    throw new ConfigurationException("The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
+                    throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,
+                            "The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
+//                    throw new ConfigurationException("The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
                 }
             }
 
@@ -912,12 +929,12 @@ public abstract class PModeProvider {
                                    @Nullable ProcessingType processingType, PModeMatchingErrors matchingErrors) {
         ProcessingType processProcessingType = getProcessingType(process);
         if (processProcessingType == null) {
-            matchingErrors.addProcessMismatchError(process, "Processing type could not be determined");
+            matchingErrors.addProcessMismatchError(process, "Processing type could not be determined", false);
             return false; // not a match - the process is neither for PUSH nor for PULL
         }
         if (processingType != null) {
             if (processProcessingType != processingType) {
-                matchingErrors.addProcessMismatchError(process, "Process processing type:[" + processProcessingType + "] does not match [" + processingType + "]");
+                matchingErrors.addProcessMismatchError(process, "Process processing type:[" + processProcessingType + "] does not match [" + processingType + "]", false);
                 return false; // not a match - the process's processing type does not match the one from the message
             }
         }
@@ -925,7 +942,7 @@ public abstract class PModeProvider {
         String processAgreementName = process.getAgreement() == null ? null : process.getAgreement().getName();
         if ((!isEmptyAgreement(process.getAgreement()) && !equalsIgnoreCase(agreementName, processAgreementName))
                 || (isEmptyAgreement(process.getAgreement()) && isNotBlank(agreementName))) {
-            matchingErrors.addProcessMismatchError(process, "Process agreement:[" + processAgreementName + "] does not match [" + agreementName + "]");
+            matchingErrors.addProcessMismatchError(process, "Process agreement:[" + processAgreementName + "] does not match [" + agreementName + "]", false);
             return false; // not a match - the process doesn't match the agreement from the message
         }
 
@@ -941,20 +958,20 @@ public abstract class PModeProvider {
             LOG.trace("Roles validation disabled");
         } else {
             if (initiatorRole != null && !equalsIgnoreCase(initiatorRole.getName(), process.getInitiatorRole().getName())) {
-                matchingErrors.addProcessMismatchError(process, "Process initiator role:[" + process.getInitiatorRole().getName() + "] does not match [" + initiatorRole.getName() + "]");
+                matchingErrors.addProcessMismatchError(process, "Process initiator role:[" + process.getInitiatorRole().getName() + "] does not match [" + initiatorRole.getName() + "]", true);
                 return false; //  not a match - the process doesn't match the initiator role from the message
             }
             if (responderRole != null && !equalsIgnoreCase(responderRole.getName(), process.getResponderRole().getName())) {
-                matchingErrors.addProcessMismatchError(process, "Process responder role:[" + process.getResponderRole().getName() + "] does not match [" + responderRole.getName() + "]");
+                matchingErrors.addProcessMismatchError(process, "Process responder role:[" + process.getResponderRole().getName() + "] does not match [" + responderRole.getName() + "]", true);
                 return false; // not a match - the process doesn't match the responder role from the message
             }
         }
         if (initiatorParty != null && !matchInitiator(process, initiatorParty)) {
-            matchingErrors.addProcessMismatchError(process, "Process does not match initiator party [" + initiatorParty + "]");
+            matchingErrors.addProcessMismatchError(process, "Process does not match initiator party [" + initiatorParty + "]", true);
             return false; // not a match - the process doesn't contain the initiator party from the message
         }
         if (responderParty != null && !matchResponder(process, responderParty)) {
-            matchingErrors.addProcessMismatchError(process, "Process does not match responder party [" + responderParty + "]");
+            matchingErrors.addProcessMismatchError(process, "Process does not match responder party [" + responderParty + "]", true);
             return false; //  not a match - the process doesn't contain the responder party from the message
         }
 

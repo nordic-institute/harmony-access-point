@@ -5,7 +5,9 @@ import eu.domibus.common.model.configuration.Process;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @author Ion Perpegel
@@ -13,7 +15,7 @@ import java.util.Map;
  */
 public class PModeMatchingErrors {
 
-    private final Map<Process, String> processMismatchErrors;
+    private final Map<Process, List<ErrorInfo>> processMismatchErrors;
     private final Map<LegConfiguration, String> legMismatchErrors;
 
     public PModeMatchingErrors() {
@@ -21,18 +23,24 @@ public class PModeMatchingErrors {
         this.legMismatchErrors = new HashMap<>();
     }
 
-    public void addProcessMismatchError(Process process, String newErrorDetail) {
+    public void addProcessMismatchError(Process process, String newErrorDetail, boolean shouldTriggerDynamicDiscovery) {
         if (process == null || StringUtils.isBlank(newErrorDetail)) {
             return;
         }
         if (!processMismatchErrors.containsKey(process)) {
-            processMismatchErrors.put(process, "For Process:[" + process.getName() + "]");
+            processMismatchErrors.put(process, List.of(new ErrorInfo("For Process:[" + process.getName() + "]")));
         }
-        processMismatchErrors.put(process, processMismatchErrors.get(process).concat(", ").concat(newErrorDetail));
+        processMismatchErrors.get(process)
+                .add(new ErrorInfo(newErrorDetail, shouldTriggerDynamicDiscovery));
     }
 
     public String getProcessMismatchErrorDetails() {
-        return String.join("\n", processMismatchErrors.values());
+         return processMismatchErrors.values().stream().map(
+                errorInfos -> errorInfos.stream()
+                        .map(ErrorInfo::getErrorDetail)
+                        .reduce((a, b) -> a + ", " + b)
+                        .orElse(""))
+                 .collect(Collectors.joining("\n"));
     }
 
     public void addLegMismatchError(LegConfiguration legConfiguration, String newErrorDetail) {
@@ -49,4 +57,32 @@ public class PModeMatchingErrors {
         return String.join("\n", legMismatchErrors.values());
     }
 
+    public boolean shouldTriggerDynamicDiscovery() {
+        return processMismatchErrors.values().stream()
+                .flatMap(List::stream)
+                .anyMatch(ErrorInfo::shouldTriggerDynamicDiscovery);
+    }
+
+    private static class ErrorInfo {
+        private final String errorDetail;
+
+        private final boolean shouldTriggerDynamicDiscovery;
+
+        public ErrorInfo(String errorDetail, boolean shouldTriggerDynamicDiscovery) {
+            this.errorDetail = errorDetail;
+            this.shouldTriggerDynamicDiscovery = shouldTriggerDynamicDiscovery;
+        }
+
+        public ErrorInfo(String errorDetail) {
+            this(errorDetail, false);
+        }
+
+        public String getErrorDetail() {
+            return errorDetail;
+        }
+
+        public boolean shouldTriggerDynamicDiscovery() {
+            return shouldTriggerDynamicDiscovery;
+        }
+    }
 }
