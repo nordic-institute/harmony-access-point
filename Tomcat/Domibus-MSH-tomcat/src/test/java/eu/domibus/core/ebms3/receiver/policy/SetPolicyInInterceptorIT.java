@@ -4,10 +4,10 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.security.SecurityProfileConfiguration;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.cxf.binding.soap.SoapMessage;
+import org.apache.cxf.interceptor.Fault;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,7 @@ public class SetPolicyInInterceptorIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void testHandleMessage() throws  IOException {
+    public void testHandleMessage() throws IOException {
         String filename = "SOAPMessage2.xml";
 
         SoapMessage sm = soapSampleUtil.createSoapMessage(filename, UUID.randomUUID() + "@domibus.eu");
@@ -106,8 +106,8 @@ public class SetPolicyInInterceptorIT extends AbstractTomcatTestIT {
 
             try {
                 setPolicyInInterceptorServer.handleMessage(sm);
-                fail("Should have thrown a ConfigurationException");
-            } catch (ConfigurationException e) {
+                fail("Should have thrown a Fault");
+            } catch (Fault e) {
                 Assertions.assertTrue(e.getMessage().contains("The matched legConfiguration security profile [rsa_profile_not_matching] does not match the security profile"));
             }
 
@@ -126,6 +126,6 @@ public class SetPolicyInInterceptorIT extends AbstractTomcatTestIT {
         SoapMessage sm = soapSampleUtil.createSoapMessage(filename, UUID.randomUUID() + "@domibus.eu");
 
         // handle message without adding any content
-        Assertions.assertThrows(org.apache.cxf.interceptor.Fault. class,() -> setPolicyInInterceptorServer.handleMessage(sm));
+        Assertions.assertThrows(org.apache.cxf.interceptor.Fault.class, () -> setPolicyInInterceptorServer.handleMessage(sm));
     }
 }
