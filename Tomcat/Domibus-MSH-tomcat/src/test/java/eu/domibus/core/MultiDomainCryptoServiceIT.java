@@ -387,7 +387,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
             Files.write(currentPath, content, StandardOpenOption.WRITE);
 
             boolean isChangedOnDisk = multiDomainCryptoService.isTrustStoreChangedOnDisk(domain);
-            Assertions.assertTrue(isChangedOnDisk);
+            Assertions.assertTrue(isChangedOnDisk, "The keyStore on disk should have changed");
 
             trustStore = multiDomainCryptoService.getTrustStore(domain);
             Assertions.assertFalse(trustStore.containsAlias("ceftestparty4gw"));
