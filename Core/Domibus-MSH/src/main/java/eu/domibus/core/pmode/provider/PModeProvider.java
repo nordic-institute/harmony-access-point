@@ -694,7 +694,8 @@ public abstract class PModeProvider {
                                                                           final MSHRole mshRole,
                                                                           final ProcessingType processingType,
                                                                           SecurityProfile securityProfile,
-                                                                          boolean beforeDynamicDiscovery) throws EbMS3Exception, PModeMismatchException {
+                                                                          boolean beforeDynamicDiscovery)
+            throws EbMS3Exception, PModeMismatchException {
 
         UserMessageDefaultService.setMDCContext(userMessage);
 
@@ -717,6 +718,11 @@ public abstract class PModeProvider {
             final String actionName = getActionName(userMessage);
             final String mpcName = getMpcName(userMessage);
 
+            if ((equalsIgnoreCase(actionName, Ebms3Constants.TEST_ACTION) && !equalsIgnoreCase(serviceName, Ebms3Constants.TEST_SERVICE))) {
+                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0010, "ebMS3 Test Service: " + Ebms3Constants.TEST_SERVICE
+                        + " and ebMS3 Test Action: " + Ebms3Constants.TEST_ACTION + " can only be used together [CORE]");
+            }
+
             PModeMatchingErrors matchingErrors = new PModeMatchingErrors();
 
             final Set<Process> matchingProcesses = findMatchingProcesses(processingType, senderParty, senderRole, receiverParty, receiverRole, agreementName,
@@ -724,14 +730,8 @@ public abstract class PModeProvider {
 
             Optional<LegConfiguration> selectedLeg = findMatchingLeg(mshRole, securityProfile, senderParty, receiverParty, agreementName, serviceName, actionName, mpcName,
                     matchingErrors, matchingProcesses);
-
             final String leg = selectedLeg.map(LegConfiguration::getName).orElse(null);
             LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, serviceName, actionName, mpcName);
-
-            if ((equalsIgnoreCase(actionName, Ebms3Constants.TEST_ACTION) && !equalsIgnoreCase(serviceName, Ebms3Constants.TEST_SERVICE))) {
-                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0010, "ebMS3 Test Service: " + Ebms3Constants.TEST_SERVICE
-                        + " and ebMS3 Test Action: " + Ebms3Constants.TEST_ACTION + " can only be used together [CORE]");
-            }
 
             MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, serviceName, actionName, leg, mpcName);
             LOG.debug("Found message exchange configuration [{}] for message [{}]", exchangeConfig, userMessage);
