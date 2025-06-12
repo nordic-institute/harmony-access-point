@@ -26,6 +26,7 @@ import eu.domibus.core.pmode.*;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.test.common.PojoInstaciatorUtil;
 import mockit.Expectations;
 import mockit.FullVerifications;
@@ -151,8 +152,6 @@ public class CachingPModeProviderTest {
     @Injectable
     ProcessTypePartyExtractor processTypePartyExtractor;
     @Injectable
-    LegFilterCriteria legFilterCriteria;
-    @Injectable
     Role role1;
     @Injectable
     LegConfiguration legConfiguration;
@@ -249,7 +248,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/notMyInitiator");
             fail();
-        } catch (EbMS3Exception cex) {
+        } catch (PModeMismatchException cex) {
             assertEquals("No matching role found with value: http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/notMyInitiator", cex.getMessage());
         }
     }
@@ -477,24 +476,6 @@ public class CachingPModeProviderTest {
     }
 
     @Test
-    public void testMatchAgreement() {
-        Process process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:twoway]", "mepBinding[name:push]", "agreement[name:a1,value:v1,type:t1]");
-        Assertions.assertTrue(cachingPModeProvider.matchAgreement(process, "a1"));
-    }
-
-    @Test
-    public void testMatchRole() {
-        new Expectations() {{
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-        }};
-        Process process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:oneway]", "mepBinding[name:push]", "agreement[name:a1,value:v1,type:t1]", "initiatorRole[name:myInitiatorRole,value:iRole]", "responderRole[name:myResponderRole,value:rRole]");
-        Assertions.assertFalse(cachingPModeProvider.matchRole(process.getResponderRole(), new Role("myResponderRole", "notrRole")));
-        Assertions.assertFalse(cachingPModeProvider.matchRole(process.getInitiatorRole(), new Role("myInitiatorRole", "notiRole")));
-        Assertions.assertTrue(cachingPModeProvider.matchRole(process.getResponderRole(), new Role("myResponderRole", "rRole")));
-    }
-
-    @Test
     public void testMatchInitiator() {
         Process process = PojoInstaciatorUtil.instanciate(Process.class, "initiatorParties{[name:initiator1];[name:initiator2]}");
         ProcessTypePartyExtractor processTypePartyExtractor = new PullProcessPartyExtractor(null, "initiator1");
@@ -585,207 +566,6 @@ public class CachingPModeProviderTest {
     }
 
     @Test
-    public void testFindLegNameOK() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException, EbMS3Exception {
-        final String expectedLegName = "pushNoSecnoSecAction";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), senderParty, receiverParty);
-            result = pushProcessPartyExtractor;
-
-        }};
-        String legName = cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, initiatorRole,
-                responderRole, null, null, null);
-        assertEquals(expectedLegName, legName);
-    }
-
-    @Test
-    public void testFindLegNameMissingInitiatorRole() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final Role notMyInitiatorRole = new Role("defaultSenderRole", "notMyInitiator");
-        final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), senderParty, receiverParty);
-            result = pushProcessPartyExtractor;
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-        }};
-
-        try {
-            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, notMyInitiatorRole, responderRole, null, null, null);
-            fail("Expected EbMS3Exception to be thrown with InitiatorRole mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
-            assertTrue(StringUtils.contains(ex.getErrorDetail(), "InitiatorRole:[" + notMyInitiatorRole + "] does not match"), "Expected error message to contain Role details.");
-        }
-    }
-
-    @Test
-    public void testFindLegNameMismatchResponderRole() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final Role notMyResponderRole = new Role("defaultReceiverRole", "notMyResponder");
-        final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), senderParty, receiverParty);
-            result = pushProcessPartyExtractor;
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-        }};
-        try {
-            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, initiatorRole, notMyResponderRole, null, null, null);
-            fail("Expected EbMS3Exception to be thrown with ResponderRole mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
-            assertTrue(StringUtils.contains(ex.getErrorDetail(), "ResponderRole:[" + notMyResponderRole + "] does not match"), "Expected error message to contain Role details.");
-        }
-    }
-
-    @Test
-    public void testFindLegNameMismatchInitiatorResponder() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        String incorrectSender = "BadSender";
-        String incorrectReceiver = "BadReceiver";
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), incorrectSender, incorrectReceiver);
-            result = new PushProcessPartyExtractor(incorrectSender, incorrectReceiver);
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-        }};
-        try {
-            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, incorrectSender, incorrectReceiver, service, action, initiatorRole, responderRole, null, null, null);
-            fail("Expected EbMS3Exception to be thrown with Initiator and Responder mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
-            assertTrue(StringUtils.contains(ex.getErrorDetail(), "Initiator:[" + incorrectSender + "] does not match"), "Expected error message to contain Sender details.");
-            assertTrue(StringUtils.contains(ex.getErrorDetail(), "Responder:[" + incorrectReceiver + "] does not match"), "Expected error message to contain Receiver details.");
-        }
-    }
-
-    @Test
-    public void testFindLegNameProcessMismatchCombinationErrors() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        String incorrectAgreement = "IncorrectAgreement";
-        String incorrectSender = "BadSender";
-        String incorrectReceiver = "BadReceiver";
-        Role incorrectInitiatorRole = new Role("defaultSenderRole", "notMyInitiator");
-        Role incorrectResponderRole = new Role("defaultReceiverRole", "notMyResponder");
-
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), incorrectSender, incorrectReceiver);
-            result = new PushProcessPartyExtractor(incorrectSender, incorrectReceiver);
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-        }};
-        try {
-            cachingPModeProvider.findLegName(MSHRole.SENDING, incorrectAgreement, incorrectSender, incorrectReceiver, service, action,
-                    incorrectInitiatorRole, incorrectResponderRole, null, null, null);
-            fail("Expected EbMS3Exception to be thrown with all mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
-            assertTrue(StringUtils.contains(ex.getErrorDetail(), "Agreement:[" + incorrectAgreement + "] does not match"), "Expected error message to contain Agreement details.");
-            assertTrue(StringUtils.contains(ex.getErrorDetail(), "Initiator:[" + incorrectSender + "] does not match"), "Expected error message to contain Initiator details.");
-            assertTrue(StringUtils.contains(ex.getErrorDetail(), "Responder:[" + incorrectReceiver + "] does not match"), "Expected error message to contain Responder details.");
-            //Validations on InitiatorRoole and ResponderRole cannot be enforced due to 255 characters limit in EbMS3Exception:getErrorDetail()
-        }
-    }
-
-    @Test
-    public void testFindLegNameEmptyLegCandidate() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        String expectedErrorMsgStart = "No matching Legs found among matched Processes:";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        configuration.getBusinessProcesses().getLegConfigurations().clear();
-        configuration.getBusinessProcesses().getProcesses().forEach(process1 -> process1.getLegs().clear());
-
-        new Expectations(cachingPModeProvider) {
-            {
-                cachingPModeProvider.doGetConfiguration().getBusinessProcesses();
-                result = configuration.getBusinessProcesses();
-
-                domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-                result = true;
-
-                processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), senderParty, receiverParty);
-                result = pushProcessPartyExtractor;
-            }
-        };
-
-        try {
-            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
-            fail("Expected EbMS3Exception to be thrown with Leg mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to begin with:" + expectedErrorMsgStart);
-        }
-    }
-
-    @Test
-    public void testFindLegNameServiceActionMismatch() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        final String service = "MismatchService";
-        final String action = "IncorrectAction";
-        final String expectedErrorMsgStart = "No matching Legs found among matched Processes:";
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.doGetConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), senderParty, receiverParty);
-            result = pushProcessPartyExtractor;
-
-        }};
-        try {
-            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
-            fail("Expected EbMS3Exception to be thrown with Service and Action mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue(StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart), "Expected error message to start with:" + expectedErrorMsgStart);
-            assertTrue(StringUtils.contains(ex.getErrorDetail(), "Service:[" + service + "] does not match"), "Expected error message to contain Service details.");
-            assertTrue(StringUtils.contains(ex.getErrorDetail(), "Action:[" + action + "] does not match"), "Expected error message to contain Action details.");
-        }
-    }
-
-    @Test
     public void testFindActionName() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
 
@@ -795,7 +575,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findActionName("action");
-        } catch (EbMS3Exception ex) {
+        } catch (PModeMismatchException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
@@ -809,7 +589,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findMpc("no_mpc");
-        } catch (EbMS3Exception ex) {
+        } catch (PModeMismatchException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
@@ -823,7 +603,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findServiceName(serviceEntity.getValue(), serviceEntity.getType());
-        } catch (EbMS3Exception ex) {
+        } catch (PModeMismatchException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
@@ -839,7 +619,7 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findAgreementName(agreementRef.getValue(), agreementRef.getType());
-        } catch (EbMS3Exception ex) {
+        } catch (PModeMismatchException ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
@@ -904,44 +684,6 @@ public class CachingPModeProviderTest {
     }
 
     @Test
-    public void findUserMessageExchangeContextPush() throws EbMS3Exception {
-        String legName = "NoSecNoEnc";
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.findAgreementName(anyString, anyString);
-            result = agreement;
-
-            cachingPModeProvider.findReceiverParty(userMessage, ProcessingType.PUSH, senderParty, false);
-            result = receiverParty;
-
-            cachingPModeProvider.findSenderRole(userMessage);
-            result = initiatorRole;
-
-            cachingPModeProvider.findReceiverRole(userMessage);
-            result = responderRole;
-
-            userMessage.getService();
-            result = serviceEntity;
-
-            cachingPModeProvider.findServiceName(serviceEntity.getValue(), serviceEntity.getType());
-            result = service;
-
-            userMessage.getActionValue();
-            result = action;
-
-            cachingPModeProvider.findActionName(action);
-            result = action;
-
-            cachingPModeProvider.findLegName(MSHRole.SENDING, agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null, null);
-            result = legName;
-        }};
-
-        MessageExchangeConfiguration messageExchangeConfiguration = cachingPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL, null);
-        MessageExchangeConfiguration expected = new MessageExchangeConfiguration(senderParty, receiverParty, service, action, agreement, legName);
-        assertEquals(expected.getPmodeKey(), messageExchangeConfiguration.getPmodeKey());
-    }
-
-    @Test
     public void testFindUserMessageExchangeContextSenderNotProvided() throws JAXBException, InvocationTargetException, NoSuchMethodException, IllegalAccessException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         MSHRole mshRole1 = MSHRole.SENDING;
@@ -998,7 +740,7 @@ public class CachingPModeProviderTest {
             result = expectedException;
         }};
         try {
-            cachingPModeProvider.findReceiverParty(userMessage, ProcessingType.PUSH, senderParty, false);
+            cachingPModeProvider.findReceiverParty(userMessage, ProcessingType.PUSH, false);
             Assertions.fail("expected error:" + expectedException.getMessage());
         } catch (EbMS3Exception e) {
             assertEquals(expectedException, e);
@@ -1014,7 +756,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.findSenderRole(userMessage);
             Assertions.fail("expected error that sender role should be provided");
-        } catch (EbMS3Exception e) {
+        } catch (PModeMismatchException e) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
             assertEquals("Mandatory field Sender Role is not provided.", e.getErrorDetail());
         }
@@ -1043,7 +785,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.findReceiverRole(userMessage);
             Assertions.fail("expected error that responder role should be provided");
-        } catch (EbMS3Exception e) {
+        } catch (PModeMismatchException e) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
             assertEquals("Mandatory field Receiver Role is not provided.", e.getErrorDetail());
         }
@@ -1063,140 +805,6 @@ public class CachingPModeProviderTest {
 
         new FullVerifications() {
         };
-    }
-
-    @Test
-    public void checkAgreementMismatch() {
-        new Expectations() {{
-            legFilterCriteria.getAgreementName();
-            result = agreement;
-        }};
-        cachingPModeProvider.checkAgreementMismatch(process, legFilterCriteria);
-
-        new FullVerifications() {{
-            cachingPModeProvider.matchAgreement(process, agreement);
-            final String errorString;
-            legFilterCriteria.appendProcessMismatchErrors(process, errorString = withCapture());
-            assertTrue(errorString.contains(agreement));
-        }};
-    }
-
-    @Test
-    public void checkInitiatorMismatch() {
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.matchInitiator(process, anyString);
-            result = false;
-
-            processTypePartyExtractor.getSenderParty();
-            result = senderParty;
-        }};
-        cachingPModeProvider.checkInitiatorMismatch(process, processTypePartyExtractor, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendProcessMismatchErrors(process, errorString = withCapture());
-            assertTrue(errorString.contains(senderParty));
-        }};
-    }
-
-    @Test
-    public void checkResponderMismatch() {
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.matchResponder(process, anyString);
-            result = false;
-
-            processTypePartyExtractor.getReceiverParty();
-            result = receiverParty;
-        }};
-        cachingPModeProvider.checkResponderMismatch(process, processTypePartyExtractor, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendProcessMismatchErrors(process, errorString = withCapture());
-            assertTrue(errorString.contains(receiverParty));
-        }};
-    }
-
-    @Test
-    public void checkInitiatorRoleMismatch() {
-        Binding pushBinding = new Binding();
-        pushBinding.setValue(MessageExchangePattern.ONE_WAY_PUSH.getUri());
-        new Expectations(cachingPModeProvider) {{
-            process.getMepBinding();
-            result = pushBinding;
-
-            process.getInitiatorRole();
-            result = role1;
-
-            legFilterCriteria.getSenderRole();
-            result = initiatorRole;
-
-            cachingPModeProvider.matchRole(role1, initiatorRole);
-            result = false;
-        }};
-        cachingPModeProvider.checkInitiatorRoleMismatch(process, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendProcessMismatchErrors(process, errorString = withCapture());
-            assertTrue(errorString.contains(initiatorRole.toString()));
-        }};
-    }
-
-    @Test
-    public void checkResponderRoleMismatch() {
-        Binding pushBinding = new Binding();
-        pushBinding.setValue(MessageExchangePattern.ONE_WAY_PUSH.getUri());
-        new Expectations(cachingPModeProvider) {{
-            process.getMepBinding();
-            result = pushBinding;
-
-            process.getResponderRole();
-            result = role1;
-
-            legFilterCriteria.getReceiverRole();
-            result = responderRole;
-
-            cachingPModeProvider.matchRole(role1, responderRole);
-            result = false;
-        }};
-        cachingPModeProvider.checkResponderRoleMismatch(process, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendProcessMismatchErrors(process, errorString = withCapture());
-            assertTrue(errorString.contains(responderRole.toString()));
-        }};
-    }
-
-    @Test
-    public void checkServiceMismatch() {
-        new Expectations() {{
-            legConfiguration.getService().getName();
-            result = "anotherServiceName";
-
-            legFilterCriteria.getService();
-            result = service;
-        }};
-        cachingPModeProvider.checkServiceMismatch(legConfiguration, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendLegMismatchErrors(legConfiguration, errorString = withCapture());
-            assertTrue(errorString.contains(service));
-        }};
-    }
-
-    @Test
-    public void checkActionMismatch() {
-        new Expectations() {{
-            legConfiguration.getAction().getName();
-            result = "anotherActionName";
-
-            legFilterCriteria.getAction();
-            result = action;
-        }};
-        cachingPModeProvider.checkActionMismatch(legConfiguration, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendLegMismatchErrors(legConfiguration, errorString = withCapture());
-            assertTrue(errorString.contains(action));
-        }};
     }
 
     @Test

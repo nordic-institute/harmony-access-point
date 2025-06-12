@@ -3,10 +3,9 @@ package eu.domibus.core.message.pull;
 import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.Ebms3PullRequest;
-import eu.domibus.api.model.Messaging;
-import eu.domibus.api.model.PullRequest;
 import eu.domibus.core.ebms3.receiver.leg.AbstractMessageLegConfigurationFactory;
 import eu.domibus.core.ebms3.receiver.leg.LegConfigurationExtractor;
+import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.headers.Header;
@@ -31,9 +30,26 @@ public class PullRequestLegConfigurationFactory extends AbstractMessageLegConfig
 
     private final static Logger LOG = DomibusLoggerFactory.getLogger(PullRequestLegConfigurationFactory.class);
 
+    private final MessageExchangeService messageExchangeService;
+
+    public PullRequestLegConfigurationFactory(MessageExchangeService messageExchangeService) {
+        this.messageExchangeService = messageExchangeService;
+    }
+
     @Override
-    protected LegConfigurationExtractor getConfiguration(SoapMessage soapMessage, Ebms3Messaging messaging) {
+    protected LegConfigurationExtractor doGetConfigurationExtractor(SoapMessage soapMessage, Ebms3Messaging messaging) {
         PullRequestLegConfigurationExtractor legConfigurationExtractor = null;
+
+        logTraceInfo(soapMessage, messaging);
+
+        Ebms3PullRequest pullRequest = messaging.getSignalMessage().getPullRequest();
+        if (pullRequest != null) {
+            legConfigurationExtractor = new PullRequestLegConfigurationExtractor(soapMessage, messaging);
+        }
+        return legConfigurationExtractor;
+    }
+
+    private void logTraceInfo(SoapMessage soapMessage, Ebms3Messaging messaging) {
         if (LOG.isTraceEnabled()) {
             final List<Header> headers = soapMessage.getHeaders();
             if (headers != null) {
@@ -55,10 +71,5 @@ public class PullRequestLegConfigurationFactory extends AbstractMessageLegConfig
                 }
             }
         }
-        Ebms3PullRequest pullRequest = messaging.getSignalMessage().getPullRequest();
-        if (pullRequest != null) {
-            legConfigurationExtractor = new PullRequestLegConfigurationExtractor(soapMessage, messaging);
-        }
-        return legConfigurationExtractor;
     }
 }

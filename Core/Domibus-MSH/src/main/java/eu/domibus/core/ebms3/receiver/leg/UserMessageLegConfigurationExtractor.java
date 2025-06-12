@@ -6,7 +6,6 @@ import eu.domibus.api.model.MessageType;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
@@ -30,11 +29,14 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageLegConfigurationExtractor.class);
 
-    private PModeProvider pModeProvider;
-    private Ebms3Converter ebms3Converter;
 
-    public UserMessageLegConfigurationExtractor(SoapMessage message, Ebms3Messaging messaging) {
+    private final PModeProvider pModeProvider;
+    private final Ebms3Converter ebms3Converter;
+
+    public UserMessageLegConfigurationExtractor(SoapMessage message, Ebms3Messaging messaging, PModeProvider pModeProvider, Ebms3Converter ebms3Converter) {
         super(message, messaging);
+        this.pModeProvider = pModeProvider;
+        this.ebms3Converter = ebms3Converter;
     }
 
     @Override
@@ -68,16 +70,4 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
         return this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, processingType, securityProfile);
     }
 
-    @Override
-    public void accept(MessageLegConfigurationVisitor visitor) {
-        visitor.visit(this);
-    }
-
-    public void setpModeProvider(PModeProvider pModeProvider) {
-        this.pModeProvider = pModeProvider;
-    }
-
-    public void setEbms3Converter(Ebms3Converter ebms3Converter) {
-        this.ebms3Converter = ebms3Converter;
-    }
 }

@@ -7,7 +7,6 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageExchangeService;
@@ -26,12 +25,14 @@ public class ReceiptLegConfigurationExtractor extends AbstractSignalLegConfigura
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ReceiptLegConfigurationExtractor.class);
 
-    private UserMessageDao userMessageDao;
-    private PModeProvider pModeProvider;
-    private MessageExchangeService messageExchangeService;
+    private final UserMessageDao userMessageDao;
+    private final PModeProvider pModeProvider;
 
-    public ReceiptLegConfigurationExtractor(SoapMessage message, Ebms3Messaging messaging) {
+    public ReceiptLegConfigurationExtractor(SoapMessage message, Ebms3Messaging messaging, UserMessageDao userMessageDao,
+                                            PModeProvider pModeProvider) {
         super(message, messaging);
+        this.userMessageDao = userMessageDao;
+        this.pModeProvider = pModeProvider;
     }
 
     @Override
@@ -60,20 +61,4 @@ public class ReceiptLegConfigurationExtractor extends AbstractSignalLegConfigura
         setUpMessage(exchangeConfig);
     }
 
-    @Override
-    public void accept(MessageLegConfigurationVisitor visitor) {
-        visitor.visit(this);
-    }
-
-    public void setUserMessageDao(UserMessageDao userMessageDao) {
-        this.userMessageDao = userMessageDao;
-    }
-
-    public void setpModeProvider(PModeProvider pModeProvider) {
-        this.pModeProvider = pModeProvider;
-    }
-
-    public void setMessageExchangeService(MessageExchangeService messageExchangeService) {
-        this.messageExchangeService = messageExchangeService;
-    }
 }

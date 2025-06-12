@@ -5,6 +5,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.Query;
@@ -186,6 +187,7 @@ public class WSMessageLogDao extends WSBasicDao<WSMessageLogEntity> {
      * @param messageId the id of the message.
      * @return the number of entities deleted
      */
+    @Transactional
     public int deleteByMessageId(final String messageId) {
         Query query = em.createNamedQuery("WSMessageLogEntity.deleteByMessageId");
         query.setParameter(MESSAGE_ID, messageId);

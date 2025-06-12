@@ -6,6 +6,8 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.xml.XMLUtil;
+import eu.domibus.core.crypto.SecurityProfileHelper;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
@@ -27,6 +29,7 @@ import jakarta.xml.bind.JAXBContext;
 import java.util.HashMap;
 import java.util.Map;
 
+
 @ExtendWith(MockitoExtension.class)
 public class MultiDomainPModeProviderTest {
 
@@ -46,6 +49,10 @@ public class MultiDomainPModeProviderTest {
 
     @Injectable
     protected EntityManager entityManager;
+
+    @Injectable
+    SecurityProfileHelper securityProfileHelper;
+
 
     @Injectable
     private JAXBContext jaxbContextConfig;
@@ -74,6 +81,9 @@ public class MultiDomainPModeProviderTest {
 
     @Injectable
     PModeValidationHelper pModeValidationHelper;
+
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Tested
     MultiDomainPModeProvider multiDomainPModeProvider;

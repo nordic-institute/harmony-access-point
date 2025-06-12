@@ -10,13 +10,11 @@ import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.cxf.binding.soap.SoapFault;
 import org.apache.cxf.binding.soap.SoapMessage;
-import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.message.ExchangeImpl;
 import org.apache.cxf.service.model.BindingOperationInfo;
 import org.apache.cxf.service.model.OperationInfo;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -25,8 +23,7 @@ import org.springframework.transaction.UnexpectedRollbackException;
 import jakarta.persistence.OptimisticLockException;
 import javax.xml.namespace.QName;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Cosmin Baciu
@@ -200,39 +197,23 @@ public class WSPluginFaultOutInterceptorTest {
     }
 
     @Test
-    @Disabled("temporarily commented out to pass bamboo, but treat it with EDELIVERY-9783")
-    public void handleRetrieveMessageUnexpectedRollbackException(@Injectable Exception exception,
-                                                                 @Injectable UnexpectedRollbackException cause) {
-
+    public void handleRetrieveMessageUnexpectedRollbackException() {
+        Exception exception = new Exception("Exception Message");
+        UnexpectedRollbackException cause;
         String errorMessage = "customMessage";
         new Expectations(wsPluginFaultOutInterceptor) {{
-            wsPluginFaultOutInterceptor.getRetrieveMessageErrorMessage(cause, anyString);
+            wsPluginFaultOutInterceptor.getRetrieveMessageErrorMessage((UnexpectedRollbackException) any, anyString);
             result = errorMessage;
-
-            exception.getMessage();
-            result = "Exception Message";
-
-            exception.getStackTrace();
-            result = null;
-
-            exception.getCause();
-            result = null;
-
-            exception.getSuppressed();
-            result = null;
 
             webServicePluginExceptionFactory.createFault("Error retrieving message");
             result = WebServicePluginImpl.WEBSERVICE_OF.createFaultDetail();
         }};
 
-        wsPluginFaultOutInterceptor.handleRetrieveMessageUnexpectedRollbackException(message, exception, cause);
+        wsPluginFaultOutInterceptor.handleRetrieveMessageUnexpectedRollbackException(message, exception, new UnexpectedRollbackException("TEST"));
 
-        new FullVerifications() {{
-            Fault fault;
-            message.setContent(Exception.class, fault = withCapture());
+        assertInstanceOf(RetrieveMessageFault.class, message.getContent(Exception.class).getCause());
 
-            assertTrue(fault.getCause() instanceof RetrieveMessageFault);
-        }};
+        new FullVerifications() {};
     }
 
     @Test

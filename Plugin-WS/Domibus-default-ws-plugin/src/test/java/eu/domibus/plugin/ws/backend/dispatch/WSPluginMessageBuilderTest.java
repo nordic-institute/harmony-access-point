@@ -1,6 +1,5 @@
 package eu.domibus.plugin.ws.backend.dispatch;
 
-import eu.domibus.common.MSHRole;
 import eu.domibus.ext.services.XMLUtilExtService;
 import eu.domibus.messaging.MessageNotFoundException;
 import eu.domibus.plugin.ws.backend.WSBackendMessageLogEntity;
@@ -18,8 +17,8 @@ import mockit.Injectable;
 import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import jakarta.activation.DataHandler;
@@ -33,7 +32,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import static eu.domibus.plugin.ws.backend.dispatch.WSPluginMessageBuilder.PAYLOAD_NAME;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * @author François Gautier
@@ -405,7 +405,6 @@ public class WSPluginMessageBuilderTest {
     }
 
     @Test
-    @Disabled("EDELIVERY-10727")
     public void fillInPart_notInBody(@Injectable SubmitRequest submitMessage,
                                      @Injectable ExtendedPartInfo partInfo,
                                      @Injectable DataHandler dataHandler) {

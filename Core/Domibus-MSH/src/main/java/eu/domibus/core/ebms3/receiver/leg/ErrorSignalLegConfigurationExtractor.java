@@ -23,10 +23,11 @@ public class ErrorSignalLegConfigurationExtractor extends AbstractSignalLegConfi
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ErrorSignalLegConfigurationExtractor.class);
 
-    private PModeProvider pModeProvider;
+    private final PModeProvider pModeProvider;
 
-    public ErrorSignalLegConfigurationExtractor(SoapMessage message, Ebms3Messaging messaging) {
+    public ErrorSignalLegConfigurationExtractor(SoapMessage message, Ebms3Messaging messaging, PModeProvider pModeProvider) {
         super(message, messaging);
+        this.pModeProvider = pModeProvider;
     }
 
     @Override
@@ -62,12 +63,4 @@ public class ErrorSignalLegConfigurationExtractor extends AbstractSignalLegConfi
         }
     }
 
-    @Override
-    public void accept(MessageLegConfigurationVisitor visitor) {
-        visitor.visit(this);
-    }
-
-    public void setpModeProvider(PModeProvider pModeProvider) {
-        this.pModeProvider = pModeProvider;
-    }
 }

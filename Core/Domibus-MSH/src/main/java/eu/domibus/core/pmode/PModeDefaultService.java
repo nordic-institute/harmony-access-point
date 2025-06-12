@@ -13,6 +13,7 @@ import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupSer
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -90,7 +91,7 @@ public class PModeDefaultService implements PModeService {
     public String findActionName(String action) {
         try {
             return pModeProvider.findActionName(action);
-        } catch (EbMS3Exception e) {
+        } catch (PModeException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find action for value:[" + action + "]", e);
         }
     }
@@ -99,7 +100,7 @@ public class PModeDefaultService implements PModeService {
     public String findServiceName(String service, String serviceType) {
         try {
             return pModeProvider.findServiceName(service, serviceType);
-        } catch (EbMS3Exception e) {
+        } catch (PModeMismatchException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find service:[" + service + "] with type:[" + serviceType + "]", e);
         }
     }
@@ -108,7 +109,7 @@ public class PModeDefaultService implements PModeService {
     public String findMpcName(String mpc) {
         try {
             return pModeProvider.findMpcName(mpc);
-        } catch (EbMS3Exception e) {
+        } catch (PModeMismatchException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find mpc:[" + mpc + "]", e);
         }
 
