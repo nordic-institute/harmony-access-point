@@ -61,7 +61,7 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
             final SecurityProfile securityProfile = securityProfileConfiguration.getSecurityProfile();
             alias = partyName + "_" + StringUtils.lowerCase(securityProfile.getCode()) + "_" + certificatePurpose.getCertificatePurpose().toLowerCase();
         }
-        LOG.info("The following alias was determined for [{}ing]: [{}]", certificatePurpose.getCertificatePurpose().toLowerCase(), alias);
+        LOG.info("During the process of [{}ing], the certificate with the alias [{}] will be used", certificatePurpose.getCertificatePurpose().toLowerCase(), alias);
         return alias;
     }
 
