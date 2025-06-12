@@ -62,11 +62,11 @@
 <!--            <groupId>com.sun.xml.messaging.saaj</groupId>-->
 <!--            <artifactId>saaj-impl</artifactId>-->
 <!--        </dependency>-->
-        <dependency>
-            <groupId>jakarta.activation</groupId>
-            <artifactId>jakarta.activation-api</artifactId>
-<!--            <scope>test</scope>-->
-        </dependency>
+<!--        <dependency>-->
+<!--            <groupId>jakarta.activation</groupId>-->
+<!--            <artifactId>jakarta.activation-api</artifactId>-->
+<!--&lt;!&ndash;            <scope>test</scope>&ndash;&gt;-->
+<!--        </dependency>-->
 <!--        TEST-->
         <dependency>
             <groupId>com.sun.xml.ws</groupId>

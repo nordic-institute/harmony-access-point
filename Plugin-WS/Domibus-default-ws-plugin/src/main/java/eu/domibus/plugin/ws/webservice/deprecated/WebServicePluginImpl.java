@@ -24,16 +24,18 @@ import eu.domibus.plugin.ws.exception.WSMessageLogNotFoundException;
 import eu.domibus.plugin.ws.message.WSMessageLogDao;
 import eu.domibus.plugin.ws.message.WSMessageLogEntity;
 import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
+import eu.domibus.plugin.ws.webservice.WSPluginDateUtil;
 import eu.domibus.plugin.ws.webservice.WebServiceImpl;
 import eu.domibus.plugin.ws.webservice.deprecated.mapper.WSPluginMessagingMapper;
-import org.apache.commons.lang3.StringUtils;
-import org.apache.cxf.common.util.CollectionUtils;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-
 import jakarta.xml.ws.BindingType;
 import jakarta.xml.ws.Holder;
 import jakarta.xml.ws.soap.SOAPBinding;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.cxf.common.util.CollectionUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -88,6 +90,9 @@ public class WebServicePluginImpl implements BackendInterface {
     private WSPluginImpl wsPlugin;
     private WSPluginMessagingMapper messagingMapper;
 
+    @Autowired
+    WSPluginDateUtil wsPluginDateUtil;
+
     public WebServicePluginImpl(MessageAcknowledgeExtService messageAcknowledgeExtService,
                                 WebServicePluginExceptionFactory webServicePluginExceptionFactory,
                                 WSMessageLogDao wsMessageLogDao,
@@ -123,7 +128,7 @@ public class WebServicePluginImpl implements BackendInterface {
 
         if (ebMSHeaderInfo.getUserMessage().getMessageInfo() == null) {
             MessageInfo messageInfo = new MessageInfo();
-            messageInfo.setTimestamp(LocalDateTime.now());
+            messageInfo.setTimestamp(wsPluginDateUtil.fromNow());
             ebMSHeaderInfo.getUserMessage().setMessageInfo(messageInfo);
         } else {
             final String submittedMessageId = ebMSHeaderInfo.getUserMessage().getMessageInfo().getMessageId();
@@ -472,11 +477,12 @@ public class WebServicePluginImpl implements BackendInterface {
             if (errorResult.getNotified() != null) {
                 dateTime = errorResult.getNotified().toInstant().atZone(ZoneOffset.UTC).toLocalDateTime();
             }
-            errorResultImpl.setNotified(dateTime);
+
+            errorResultImpl.setNotified(wsPluginDateUtil.fromLocalDateTime(dateTime));
             if (errorResult.getTimestamp() != null) {
                 dateTime = errorResult.getTimestamp().toInstant().atZone(ZoneOffset.UTC).toLocalDateTime();
             }
-            errorResultImpl.setTimestamp(dateTime);
+            errorResultImpl.setTimestamp(wsPluginDateUtil.fromLocalDateTime(dateTime));
             errorList.getItem().add(errorResultImpl);
         }
         return errorList;

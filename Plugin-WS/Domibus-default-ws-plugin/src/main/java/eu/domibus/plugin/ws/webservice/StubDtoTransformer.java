@@ -22,6 +22,7 @@ import java.util.Collection;
 import static eu.domibus.messaging.MessageConstants.PAYLOAD_PROPERTY_FILE_PATH;
 import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.SUBMISSION_PROCESSINGTYPE_DEFAULT;
 import static org.apache.commons.lang3.StringUtils.trim;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Converter class for Submission <-> UserMessage objects.
@@ -35,6 +36,10 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
 
 
     protected final MessageExtService messageExtService;
+
+    @Autowired
+    WSPluginDateUtil wsPluginDateUtil;
+
     protected final WSPluginPropertyManager wsPluginPropertyManager;
 
     public StubDtoTransformer(MessageExtService messageExtService, WSPluginPropertyManager wsPluginPropertyManager) {
@@ -97,7 +102,7 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
         final MessageInfo messageInfo = new MessageInfo();
         messageInfo.setMessageId(submission.getMessageId());
         LOG.debug("MESSAGE ID " + messageInfo.getMessageId());
-        messageInfo.setTimestamp(LocalDateTime.now());
+        messageInfo.setTimestamp(wsPluginDateUtil.fromNow());
         LOG.debug("TIMESTAMP " + messageInfo.getTimestamp());
         messageInfo.setRefToMessageId(submission.getRefToMessageId());
         result.setMessageInfo(messageInfo);

@@ -41,6 +41,15 @@
           <artifactId>domibus-default-ws-plugin-stub-utils</artifactId>
           <version>${project.version}</version>
       </dependency>
+      <dependency>
+          <groupId>org.glassfish.jaxb</groupId>
+          <artifactId>jaxb-runtime</artifactId>
+          <scope>provided</scope>
+      </dependency>
+      <dependency>
+          <groupId>com.sun.xml.messaging.saaj</groupId>
+          <artifactId>saaj-impl</artifactId>
+      </dependency>
   </dependencies>
 
   <build>
@@ -60,13 +69,13 @@
                           <extension>true</extension>
                           <wsdlDirectory>src/main/resources/schemas</wsdlDirectory>
                           <verbose>true</verbose>
-                          <packageName>eu.domibus.webservice.backend.generated</packageName>
+<!--                          <packageName>eu.domibus.webservice.backend.generated</packageName>-->
                           <wsdlFiles>
                               <wsdlFile>WebServicePlugin.wsdl</wsdlFile>
                           </wsdlFiles>
                           <bindingFiles>
-                              <bindingFile>../main/resources/schemas/webservicePlugin-body.xsd</bindingFile>
-                              <bindingFile>../main/resources/schemas/webservicePlugin-header.xsd</bindingFile>
+                              <bindingFile>${basedir}/src/jaxws/domibus-ws-plugin-definitions-binding.xml</bindingFile>
+                              <bindingFile>${basedir}/src/jaxws/domibus-ws-plugin-types-binding.xml</bindingFile>
                           </bindingFiles>
                       </configuration>
                   </execution>

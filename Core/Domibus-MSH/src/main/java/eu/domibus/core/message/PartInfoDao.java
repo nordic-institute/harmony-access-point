@@ -9,7 +9,6 @@ import eu.domibus.core.message.dictionary.PartPropertyDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections.CollectionUtils;
-import org.hibernate.jpa.QueryHints;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +37,6 @@ public class PartInfoDao extends BasicDao<PartInfo> {
     public List<PartInfo> findPartInfoByUserMessageEntityId(final Long userMessageEntityId) {
         final Query query = this.em.createNamedQuery("PartInfo.findPartInfos");
         query.setParameter("ENTITY_ID", userMessageEntityId);
-        query.setHint(QueryHints.HINT_PASS_DISTINCT_THROUGH, false);
         List<PartInfo> partInfos = query.getResultList();
         partInfos.forEach(this::setPartProperties);
         return partInfos;
@@ -48,7 +46,6 @@ public class PartInfoDao extends BasicDao<PartInfo> {
         final TypedQuery<PartInfo> query = this.em.createNamedQuery("PartInfo.findPartInfoByUserMessageEntityIdAndCid", PartInfo.class);
         query.setParameter("ENTITY_ID", userMessageEntityId);
         query.setParameter("CID", cid);
-        query.setHint(QueryHints.HINT_PASS_DISTINCT_THROUGH, false);
         PartInfo result = DataAccessUtils.singleResult(query.getResultList());
         setPartProperties(result);
         return result;
@@ -76,7 +73,6 @@ public class PartInfoDao extends BasicDao<PartInfo> {
     public List<Long> findPartInfoLengthByUserMessageEntityId(final Long userMessageEntityId) {
         final Query query = this.em.createNamedQuery("PartInfo.findPartInfosLength");
         query.setParameter("ENTITY_ID", userMessageEntityId);
-        query.setHint(QueryHints.HINT_PASS_DISTINCT_THROUGH, false);
         return query.getResultList();
     }
 
