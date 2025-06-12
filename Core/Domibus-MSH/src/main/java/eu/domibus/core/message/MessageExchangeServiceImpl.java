@@ -343,7 +343,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         }
         if (pullProcessValidator.allowDynamicInitiatorInPullProcess()) {
             LOG.debug("Pmode initiator list is empty, extracting partyId from mpc [{}]", mpc);
-            return Sets.newHashSet(mpcService.extractInitiator(mpc)); // TODO: refactor EDELIVERY-15131 : we already have extractor the initiatorId from mpc
+            return Sets.newHashSet(mpcService.extractInitiator(mpc)); // TODO: refactor EDELIVERY-15131 : we already have extracted the initiatorId from mpc
         }
         return Sets.newHashSet();
     }

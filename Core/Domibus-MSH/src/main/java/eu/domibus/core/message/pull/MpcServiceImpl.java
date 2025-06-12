@@ -32,7 +32,7 @@ public class MpcServiceImpl implements MpcService {
     @Override
     public boolean containsInitiatorParty(String mpcAttribute) {
         String separator = domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR);
-        if (isNotEmpty(mpcAttribute) && mpcAttribute.contains(separator)) {
+        if (isNotEmpty(mpcAttribute) && isNotEmpty(separator) && mpcAttribute.contains(separator)) {
             return true;
         }
         return false;
@@ -54,7 +54,11 @@ public class MpcServiceImpl implements MpcService {
 
     @Override
     public String extractBaseMpc(String mpcValue) {
-        String separator = isBlank(mpcValue) ? null : domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR); // eg "EORI"
+        if (isBlank(mpcValue)) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_007, "Invalid mpc value " + mpcValue
+                    + ". The mpc value is null or empty.");
+        }
+        String separator = domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR); // eg "EORI" or "/EORI/"
         if (isEmpty(separator)) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_007, "Invalid mpc value " + mpcValue
                     + ". The property " + DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR + " is not set or empty.");
@@ -70,7 +74,7 @@ public class MpcServiceImpl implements MpcService {
         if (separatorIndex <= 0) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_007, "Invalid mpc value " + mpcValue +
                     ". The mpc value does not contain the separator " + separator
-                    + ". Eg: 'urn:fdc:ec.europa.eu:2019:eu_ics2_c2t" + "initiatorPartyId'");
+                    + ". Eg: 'urn:fdc:ec.europa.eu:2019:eu_ics2_c2t" + separator + "initiatorPartyId'");
         }
 
         return mpcValue.substring(0, separatorIndex);
