@@ -487,12 +487,18 @@ public abstract class PModeProvider {
             return findMpc(mpcValue);
         } catch (PModeMismatchException e) {
             LOG.debug("Could not find the mpc [{}], try to split mpc in base mpc and party", mpcValue);
+            final String baseMpc;
+            try {
+                baseMpc = mpcService.extractBaseMpc(mpcValue);
+            } catch (Exception pmEx) {
+                LOG.debug("Could not extract base mpc from [{}]", mpcValue, pmEx);
+                throw e;
+            }
 
             try {
-                String baseMpc = mpcService.extractBaseMpc(mpcValue);
                 return findMpc(baseMpc);
             } catch (Exception pmEx) {
-                LOG.error("Could not extract base mpc from [{}]", mpcValue, pmEx);
+                LOG.warn("Could not find mpc based on the mpc value [{}] with base mpc [{}]", mpcValue, baseMpc, pmEx);
                 throw e;
             }
         }

@@ -213,7 +213,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                         + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
                 doDynamicDiscovery(userMessage, mshRole);
             } else {
-                //??? is this message correct??
+                // TODO: EDELIVERY-15178 recheck if this message is correct
                 LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
                 throw e;
             }
