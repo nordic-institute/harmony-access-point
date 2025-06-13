@@ -620,6 +620,7 @@ public abstract class PModeProvider {
      */
     public ProcessingType findProcessingType(UserMessage userMessage) throws EbMS3Exception {
         UserMessageDefaultService.setMDCContext(userMessage);
+
         final MSHRole mshRole = userMessage.getMshRole().getRole();
         final String messageId = userMessage.getMessageId();
         LOG.debug("Finding the processing type for submission with message id [{}], mshRole [{}]", messageId, mshRole);
@@ -633,57 +634,32 @@ public abstract class PModeProvider {
             final Role receiverRole = findReceiverRoleSafely(userMessage);
             LOG.debug("Found SenderParty as [{}], senderRole as [{}] and  Receiver Party as [{}], receiverRole as [{}]", senderParty, senderRole, receiverParty, receiverRole);
 
-            final String agreementName = userMessage.getAgreementRef() == null ? null : findAgreementName(userMessage.getAgreementRef().getValue(), userMessage.getAgreementRef().getType());
-            if (isNotEmpty(agreementName)) {
-                LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_AGREEMENT_FOUND, agreementName, userMessage.getAgreementRef());
-            }
-            final String serviceName = findServiceName(userMessage.getService());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SERVICE_FOUND, serviceName, userMessage.getService());
-            final String actionName = findActionName(userMessage.getActionValue());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, actionName, userMessage.getActionValue());
-            final String mpcName = isBlank(userMessage.getMpcValue()) ? null : findMpcName(userMessage.getMpcValue());
-
-            final List<LegConfiguration> legConfigurations = new ArrayList<>();
-            getAllLegConfigurations().values().stream().forEach(legConfigurations::addAll);
+            final String agreementName = getAgreementName(userMessage);
+            final String serviceName = getServiceName(userMessage);
+            final String actionName = getActionName(userMessage);
+            final String mpcName = getMpcName(userMessage);
 
             PModeMatchingErrors matchingErrors = new PModeMatchingErrors();
-            // keep only the leg configurations that match the service and action (and mpc if provided)
-            legConfigurations.removeIf(legConfiguration -> !legMatches(legConfiguration, serviceName, actionName, mpcName, matchingErrors));
-            if (legConfigurations.isEmpty()) {
-                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName,
-                        matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
 
-                String errorDetail = "No matching Legs found. Leg mismatch details:\n" + matchingErrors.getLegConfigurationMismatchErrorDetails();
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message(errorDetail)
-                        .build();
-            }
+            final Set<LegConfiguration> legConfigurations = new LinkedHashSet<>();
+            getAllLegConfigurations().values().forEach(legConfigurations::addAll);
+            Set<LegConfiguration> matchingLegs = findMatchingLegs(senderParty, receiverParty, agreementName, serviceName, actionName, mpcName, matchingErrors, legConfigurations);
 
             // find processes for these legs
-            final Set<Process> processes = findAllProcesses().stream().filter(
-                            process -> legConfigurations.stream().anyMatch(legConfiguration -> process.getLegs().contains(legConfiguration)))
-                    .collect(Collectors.toSet());
+            final List<Process> processes = findAllProcesses().stream().filter(
+                            process -> matchingLegs.stream().anyMatch(legConfiguration -> process.getLegs().contains(legConfiguration)))
+                    .collect(Collectors.toList());
+            final Set<Process> matchingProcesses = findMatchingProcesses(null, senderParty, senderRole, receiverParty,
+                    receiverRole, agreementName, serviceName, actionName, processes, matchingErrors);
 
-            processes.removeIf(process -> !processMatches(process, senderParty, senderRole, receiverParty, receiverRole, agreementName, null, matchingErrors));
-            if (processes.isEmpty()) {
-                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName,
-                        matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
-
-                String errorDetail = "None of the Processes matched with message metadata. Process mismatch details:\n" + matchingErrors.getProcessMismatchErrorDetails();
-                throw EbMS3ExceptionBuilder.getInstance()
-                        // change this error to EBMS_0010 in 6.0. See EDELIVERY-15109
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                        .message(errorDetail)
-                        .build();
-            }
-
-            final Set<ProcessingType> processingTypes = processes.stream().map(process -> getProcessingType(process))
-                    .filter(Objects::nonNull).collect(Collectors.toSet()); // matching processing types (distinct)
+            final Set<ProcessingType> processingTypes = matchingProcesses.stream()
+                    .map(this::getProcessingType)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet()); // matching processing types (distinct)
             if (processingTypes.size() > 1) {
-                String processessNames = processes.stream().map(Process::getName).collect(Collectors.joining(", "));
-                String errorDetail = "Multiple Processes with different processing types. Processes: " + processessNames;
-                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName, processessNames, null);
+                String processNames = processes.stream().map(Process::getName).collect(Collectors.joining(", "));
+                String errorDetail = "Multiple Processes with different processing types. Processes: " + processNames;
+                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName, processNames, null);
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                         .message(errorDetail)
@@ -710,6 +686,12 @@ public abstract class PModeProvider {
         }
     }
 
+    private String getServiceName(UserMessage userMessage) {
+        String serviceName = findServiceName(userMessage.getService());
+        LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SERVICE_FOUND, serviceName, userMessage.getService());
+        return serviceName;
+    }
+
     /**
      * When mshRole = SENDING, the security profile is null because we don't know yet the legConfiguration
      * When mshRole = RECEIVING, the security profile is provided. The security profile is determined from the WS-Security header from the incoming SoapMessage
@@ -718,7 +700,8 @@ public abstract class PModeProvider {
                                                                           final MSHRole mshRole,
                                                                           final ProcessingType processingType,
                                                                           SecurityProfile securityProfile,
-                                                                          boolean beforeDynamicDiscovery) throws EbMS3Exception, PModeMismatchException {
+                                                                          boolean beforeDynamicDiscovery)
+            throws EbMS3Exception, PModeMismatchException {
 
         UserMessageDefaultService.setMDCContext(userMessage);
 
@@ -737,31 +720,24 @@ public abstract class PModeProvider {
             LOG.debug("Found SenderParty as [{}], senderRole as [{}] and  Receiver Party as [{}], receiverRole as [{}]", senderParty, senderRole, receiverParty, receiverRole);
 
             final String agreementName = getAgreementName(userMessage);
-            if (isNotEmpty(agreementName)) {
-                LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_AGREEMENT_FOUND, agreementName, userMessage.getAgreementRef());
-            }
-
-            final String serviceName = findServiceName(userMessage.getService());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SERVICE_FOUND, serviceName, userMessage.getService());
-            final String actionName = findActionName(userMessage.getActionValue());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, actionName, userMessage.getActionValue());
-
-            final String mpcName = StringUtils.isBlank(userMessage.getMpcValue()) ? null : findMpcName(userMessage.getMpcValue());
-            LOG.debug("UserMessage mpc value:[{}]; PMode mpc name:[{}]", userMessage.getMpcValue(), mpcName);
-
-            PModeMatchingErrors matchingErrors = new PModeMatchingErrors();
-
-            final Set<Process> matchingProcesses = findMatchingProcesses(processingType, senderParty, senderRole, receiverParty, receiverRole, agreementName, serviceName, actionName, matchingErrors);
-
-            Optional<LegConfiguration> selectedLeg = findMatchingLegs(mshRole, securityProfile, senderParty, receiverParty, agreementName, serviceName, actionName, mpcName, matchingErrors, matchingProcesses);
-
-            final String leg = selectedLeg.map(LegConfiguration::getName).orElse(null);
-            LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, serviceName, actionName, mpcName);
+            final String serviceName = getServiceName(userMessage);
+            final String actionName = getActionName(userMessage);
+            final String mpcName = getMpcName(userMessage);
 
             if ((equalsIgnoreCase(actionName, Ebms3Constants.TEST_ACTION) && !equalsIgnoreCase(serviceName, Ebms3Constants.TEST_SERVICE))) {
                 throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0010, "ebMS3 Test Service: " + Ebms3Constants.TEST_SERVICE
                         + " and ebMS3 Test Action: " + Ebms3Constants.TEST_ACTION + " can only be used together [CORE]");
             }
+
+            PModeMatchingErrors matchingErrors = new PModeMatchingErrors();
+
+            final Set<Process> matchingProcesses = findMatchingProcesses(processingType, senderParty, senderRole, receiverParty, receiverRole, agreementName,
+                    serviceName, actionName, findAllProcesses(), matchingErrors);
+
+            Optional<LegConfiguration> selectedLeg = findMatchingLeg(mshRole, securityProfile, senderParty, receiverParty, agreementName, serviceName, actionName, mpcName,
+                    matchingErrors, matchingProcesses);
+            final String leg = selectedLeg.map(LegConfiguration::getName).orElse(null);
+            LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, serviceName, actionName, mpcName);
 
             MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, serviceName, actionName, leg, mpcName);
             LOG.debug("Found message exchange configuration [{}] for message [{}]", exchangeConfig, userMessage);
@@ -781,21 +757,24 @@ public abstract class PModeProvider {
         }
     }
 
-    private Optional<LegConfiguration> findMatchingLegs(MSHRole mshRole, SecurityProfile securityProfile, String senderParty, String receiverParty, String agreementName, String serviceName, String actionName, String mpcName, PModeMatchingErrors matchingErrors, Set<Process> matchingProcesses) throws EbMS3Exception {
-        Set<LegConfiguration> matchingLegs = new LinkedHashSet<>();
-        matchingProcesses.forEach(process -> matchingLegs.addAll(process.getLegs()));
-        // keep only the leg configurations that match the service and action (and mpc if provided)
-        matchingLegs.removeIf(legConfiguration -> !legMatches(legConfiguration, serviceName, actionName, mpcName, matchingErrors));
-        if (matchingLegs.isEmpty()) {
-            LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName,
-                    matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
+    private String getActionName(UserMessage userMessage) {
+        String actionName = findActionName(userMessage.getActionValue());
+        LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, actionName, userMessage.getActionValue());
+        return actionName;
+    }
 
-            String errorDetail = "No matching Legs found. Leg mismatch details:\n" + matchingErrors.getLegConfigurationMismatchErrorDetails();
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                    .message(errorDetail)
-                    .build();
-        }
+    private String getMpcName(UserMessage userMessage) {
+        String mpcName = isBlank(userMessage.getMpcValue()) ? null : findMpcName(userMessage.getMpcValue());
+        LOG.debug("UserMessage mpc value:[{}]; PMode mpc name:[{}]", userMessage.getMpcValue(), mpcName);
+        return mpcName;
+    }
+
+    private Optional<LegConfiguration> findMatchingLeg(MSHRole mshRole, SecurityProfile securityProfile, String senderParty, String receiverParty, String agreementName,
+                                                       String serviceName, String actionName, String mpcName,
+                                                       PModeMatchingErrors matchingErrors, Set<Process> matchingProcesses) throws EbMS3Exception, PModeMismatchException {
+        Set<LegConfiguration> legConfigurations = new LinkedHashSet<>();
+        matchingProcesses.forEach(process -> legConfigurations.addAll(process.getLegs()));
+        Set<LegConfiguration> matchingLegs = findMatchingLegs(senderParty, receiverParty, agreementName, serviceName, actionName, mpcName, matchingErrors, legConfigurations);
 
         if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
             LOG.info("Multiple matching legs found: [{}]. Matching processes: [{}]",
@@ -803,43 +782,71 @@ public abstract class PModeProvider {
                     matchingProcesses.stream().filter(proc -> proc.getLegs().stream().anyMatch(matchingLegs::contains)).map(Process::getName)
                             .collect(Collectors.joining(",")));
         }
-
+        if (matchingLegs.isEmpty()) {
+            //pmode mismatch??
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,"Matching leg configurations are empty");
+//            throw new ConfigurationException("Matching leg configurations are empty");
+        }
         return getMatchingLegConfiguration(mshRole, securityProfile, matchingLegs);
     }
 
-    private Set<Process> findMatchingProcesses(ProcessingType processingType, String senderParty, Role senderRole, String receiverParty, Role receiverRole, String agreementName, String serviceName, String actionName, PModeMatchingErrors matchingErrors) throws EbMS3Exception {
-        final Set<Process> matchingProcesses = new HashSet<>(findAllProcesses());
-        matchingProcesses.removeIf(process -> !processMatches(process, senderParty, senderRole, receiverParty, receiverRole, agreementName, processingType, matchingErrors));
-        if (matchingProcesses.isEmpty()) {
+    private Set<LegConfiguration> findMatchingLegs(String senderParty, String receiverParty, String agreementName, String serviceName, String actionName, String mpcName,
+                                                   PModeMatchingErrors matchingErrors, Set<LegConfiguration> matchingLegs) throws PModeMismatchException {
+        // keep only the leg configurations that match the service and action (and mpc if provided)
+        matchingLegs.removeIf(legConfiguration -> !legMatches(legConfiguration, serviceName, actionName, mpcName, matchingErrors));
+        if (matchingLegs.isEmpty()) {
+            LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName,
+                    matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
+
+            String errorDetail = "No matching Legs found. Leg mismatch details:\n" + matchingErrors.getLegConfigurationMismatchErrorDetails();
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, errorDetail);
+//            throw EbMS3ExceptionBuilder.getInstance()
+//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+//                    .message(errorDetail)
+//                    .build();
+        }
+        return matchingLegs;
+    }
+
+    private Set<Process> findMatchingProcesses(ProcessingType processingType, String senderParty, Role senderRole, String receiverParty,
+                                               Role receiverRole, String agreementName, String serviceName, String actionName,
+                                               List<Process> processes, PModeMatchingErrors matchingErrors) throws EbMS3Exception {
+        processes.removeIf(process -> !processMatches(process, senderParty, senderRole, receiverParty, receiverRole, agreementName, processingType, matchingErrors));
+        if (processes.isEmpty()) {
             LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName,
                     matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
 
             String errorDetail = "None of the Processes matched with message metadata. Process mismatch details:\n" + matchingErrors.getProcessMismatchErrorDetails();
-            throw EbMS3ExceptionBuilder.getInstance()
-                    // change this error to EBMS_0010 in 6.0. See EDELIVERY-15109
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                    .message(errorDetail)
-                    .build();
+            if(matchingErrors.shouldTriggerDynamicDiscovery()) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        // change this error to EBMS_0010 in 6.0. See EDELIVERY-15109
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+                        .message(errorDetail)
+                        .build();
+            } else {
+                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, errorDetail);
+            }
         }
-        return matchingProcesses;
+        return new HashSet<>(processes);
     }
 
     private String getAgreementName(UserMessage userMessage) {
-        return userMessage.getAgreementRef() == null ? null : findAgreementName(userMessage.getAgreementRef().getValue(), userMessage.getAgreementRef().getType());
+        String agreementName = userMessage.getAgreementRef() == null ? null : findAgreementName(userMessage.getAgreementRef().getValue(), userMessage.getAgreementRef().getType());
+        if (isNotEmpty(agreementName)) {
+            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_AGREEMENT_FOUND, agreementName, userMessage.getAgreementRef());
+        }
+        return agreementName;
     }
 
-    private Optional<LegConfiguration> getMatchingLegConfiguration(MSHRole mshRole, SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) throws EbMS3Exception {
-        //this check is already done in the upper layers but for safety reasons(future refactoring) we do it here as well
-        if (matchingLegs.isEmpty()) {
-            throw new ConfigurationException("Matching leg configurations are empty");
-        }
-
+    private Optional<LegConfiguration> getMatchingLegConfiguration(MSHRole mshRole, SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) throws PModeMismatchException {
         if (areSecurityProfilesDisabled()) { //no security profiles are used
             if (matchingLegs.size() > 1) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                        .message("Multiple leg candidates found " + getLegNamesAsString(matchingLegs))
-                        .build();
+                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,
+                        "Multiple leg candidates found " + getLegNamesAsString(matchingLegs));
+//                throw EbMS3ExceptionBuilder.getInstance()
+//                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+//                        .message("Multiple leg candidates found " + getLegNamesAsString(matchingLegs))
+//                        .build();
             }
         }
 
@@ -850,7 +857,9 @@ public abstract class PModeProvider {
             final String legSecurityProfile = legConfiguration.get().getSecurity().getSecurityProfile();
             if (securityProfile != null && StringUtils.isNotBlank(legSecurityProfile)) {
                 if (!StringUtils.equalsIgnoreCase(securityProfile.getCode(), legSecurityProfile)) {
-                    throw new ConfigurationException("The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
+                    throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,
+                            "The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
+//                    throw new ConfigurationException("The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
                 }
             }
 
@@ -926,12 +935,12 @@ public abstract class PModeProvider {
                                    @Nullable ProcessingType processingType, PModeMatchingErrors matchingErrors) {
         ProcessingType processProcessingType = getProcessingType(process);
         if (processProcessingType == null) {
-            matchingErrors.addProcessMismatchError(process, "Processing type could not be determined");
+            matchingErrors.addProcessMismatchError(process, "Processing type could not be determined", false);
             return false; // not a match - the process is neither for PUSH nor for PULL
         }
         if (processingType != null) {
             if (processProcessingType != processingType) {
-                matchingErrors.addProcessMismatchError(process, "Process processing type:[" + processProcessingType + "] does not match [" + processingType + "]");
+                matchingErrors.addProcessMismatchError(process, "Process processing type:[" + processProcessingType + "] does not match [" + processingType + "]", false);
                 return false; // not a match - the process's processing type does not match the one from the message
             }
         }
@@ -939,7 +948,7 @@ public abstract class PModeProvider {
         String processAgreementName = process.getAgreement() == null ? null : process.getAgreement().getName();
         if ((!isEmptyAgreement(process.getAgreement()) && !equalsIgnoreCase(agreementName, processAgreementName))
                 || (isEmptyAgreement(process.getAgreement()) && isNotBlank(agreementName))) {
-            matchingErrors.addProcessMismatchError(process, "Process agreement:[" + processAgreementName + "] does not match [" + agreementName + "]");
+            matchingErrors.addProcessMismatchError(process, "Process agreement:[" + processAgreementName + "] does not match [" + agreementName + "]", false);
             return false; // not a match - the process doesn't match the agreement from the message
         }
 
@@ -955,20 +964,20 @@ public abstract class PModeProvider {
             LOG.trace("Roles validation disabled");
         } else {
             if (initiatorRole != null && !equalsIgnoreCase(initiatorRole.getName(), process.getInitiatorRole().getName())) {
-                matchingErrors.addProcessMismatchError(process, "Process initiator role:[" + process.getInitiatorRole().getName() + "] does not match [" + initiatorRole.getName() + "]");
+                matchingErrors.addProcessMismatchError(process, "Process initiator role:[" + process.getInitiatorRole().getName() + "] does not match [" + initiatorRole.getName() + "]", true);
                 return false; //  not a match - the process doesn't match the initiator role from the message
             }
             if (responderRole != null && !equalsIgnoreCase(responderRole.getName(), process.getResponderRole().getName())) {
-                matchingErrors.addProcessMismatchError(process, "Process responder role:[" + process.getResponderRole().getName() + "] does not match [" + responderRole.getName() + "]");
+                matchingErrors.addProcessMismatchError(process, "Process responder role:[" + process.getResponderRole().getName() + "] does not match [" + responderRole.getName() + "]", true);
                 return false; // not a match - the process doesn't match the responder role from the message
             }
         }
         if (initiatorParty != null && !matchInitiator(process, initiatorParty)) {
-            matchingErrors.addProcessMismatchError(process, "Process does not match initiator party [" + initiatorParty + "]");
+            matchingErrors.addProcessMismatchError(process, "Process does not match initiator party [" + initiatorParty + "]", true);
             return false; // not a match - the process doesn't contain the initiator party from the message
         }
         if (responderParty != null && !matchResponder(process, responderParty)) {
-            matchingErrors.addProcessMismatchError(process, "Process does not match responder party [" + responderParty + "]");
+            matchingErrors.addProcessMismatchError(process, "Process does not match responder party [" + responderParty + "]", true);
             return false; //  not a match - the process doesn't contain the responder party from the message
         }
 

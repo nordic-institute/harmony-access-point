@@ -68,9 +68,6 @@ public abstract class CachingPModeProvider extends PModeProvider {
     private volatile Configuration configuration;
 
     @Autowired
-    private ProcessPartyExtractorProvider processPartyExtractorProvider;
-
-    @Autowired
     protected List<PModeEventListener> pModeEventListeners;
 
     @Autowired
