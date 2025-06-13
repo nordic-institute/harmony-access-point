@@ -4,7 +4,7 @@ import com.google.common.collect.Collections2;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.UserDomainService;
 import eu.domibus.api.multitenancy.UserSessionsService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.DomibusUserDetails;
@@ -54,14 +54,14 @@ public class UserPersistenceServiceImpl implements UserPersistenceService {
 
     protected final DomainContextProvider domainContextProvider; //NOSONAR: not necessary to be transient or serializable
 
-    protected final DomibusConfigurationService domibusConfigurationService;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
     protected final AuthUtils authUtils;
 
     public UserPersistenceServiceImpl(UserDao userDao, UserRoleDao userRoleDao, BCryptPasswordEncoder bCryptEncoder, AuthCoreMapper authCoreMapper,
                                       UserDomainService userDomainService, ConsoleUserSecurityPolicyManager securityPolicyManager,
                                       UserSessionsService userSessionsService, DomainContextProvider domainContextProvider,
-                                      DomibusConfigurationService domibusConfigurationService, AuthUtils authUtils) {
+                                      DomibusPropertyProvider propertyProvider, AuthUtils authUtils) {
         this.userDao = userDao;
         this.userRoleDao = userRoleDao;
         this.bCryptEncoder = bCryptEncoder;
@@ -70,7 +70,7 @@ public class UserPersistenceServiceImpl implements UserPersistenceService {
         this.securityPolicyManager = securityPolicyManager;
         this.userSessionsService = userSessionsService;
         this.domainContextProvider = domainContextProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = propertyProvider;
         this.authUtils = authUtils;
     }
 
@@ -144,7 +144,7 @@ public class UserPersistenceServiceImpl implements UserPersistenceService {
     }
 
     private void setUserDomainForMultiTenancy(eu.domibus.api.user.User user) {
-        if (StringUtils.isNotEmpty(user.getDomain()) && domibusConfigurationService.isMultiTenantAware() && (domainContextProvider.getCurrentDomainSafely() != null)) {
+        if (StringUtils.isNotEmpty(user.getDomain()) && domibusPropertyProvider.isMultiTenantAware() && (domainContextProvider.getCurrentDomainSafely() != null)) {
             LOG.debug("Setting current domain:[{}]", user.getDomain());
             domainContextProvider.setCurrentDomain(user.getDomain());
         }

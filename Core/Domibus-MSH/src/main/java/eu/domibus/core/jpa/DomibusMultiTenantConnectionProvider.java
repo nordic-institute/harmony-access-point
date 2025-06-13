@@ -5,7 +5,6 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.api.util.DbSchemaUtil;
@@ -23,7 +22,6 @@ import org.springframework.stereotype.Service;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATABASE_GENERAL_SCHEMA;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATABASE_SCHEMA;
@@ -52,9 +50,6 @@ public class DomibusMultiTenantConnectionProvider implements MultiTenantConnecti
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider; //NOSONAR: not necessary to be transient or serializable
-
-    @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
     private DatabaseUtil databaseUtil;

@@ -2,6 +2,7 @@ package eu.domibus.core.property.encryption;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordEncryptionContext;
 import eu.domibus.api.property.encryption.PasswordEncryptionService;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
@@ -33,6 +34,9 @@ public class PasswordEncryptionContextFactoryTest {
     @Injectable
     private GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
+    @Injectable
+    private DomibusPropertyProvider domibusPropertyProvider;
+
     @Tested
     PasswordEncryptionContextFactory passwordEncryptionContextFactory;
 
@@ -42,7 +46,7 @@ public class PasswordEncryptionContextFactoryTest {
         Assertions.assertTrue(passwordEncryptionContext instanceof PasswordEncryptionContextGlobal);
 
         new Verifications() {{
-            new PasswordEncryptionContextGlobal(passwordEncryptionService, domibusRawPropertyProvider, domibusConfigurationService, globalPropertyMetadataManager);
+            new PasswordEncryptionContextGlobal(passwordEncryptionService, domibusRawPropertyProvider, domibusConfigurationService, domibusPropertyProvider, globalPropertyMetadataManager);
         }};
     }
 
@@ -52,7 +56,7 @@ public class PasswordEncryptionContextFactoryTest {
         Assertions.assertTrue(passwordEncryptionContext instanceof PasswordEncryptionContextDomain);
 
         new Verifications() {{
-            new PasswordEncryptionContextDomain(passwordEncryptionService, domibusRawPropertyProvider, domibusConfigurationService, globalPropertyMetadataManager, domain);
+            new PasswordEncryptionContextDomain(passwordEncryptionService, domibusRawPropertyProvider, domibusConfigurationService, domibusPropertyProvider, globalPropertyMetadataManager, domain);
         }};
     }
 }

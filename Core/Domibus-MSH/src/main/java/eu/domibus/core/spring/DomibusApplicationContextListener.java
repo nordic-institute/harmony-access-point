@@ -185,7 +185,7 @@ public class DomibusApplicationContextListener {
         }
 
         messageDictionaryService.createStaticDictionaryEntries();
-        encryptionService.handleEncryption();
+        encryptionService.initEncryption();
 
         backendFilterInitializerService.updateMessageFilters();
 

@@ -4,7 +4,6 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.UserDomain;
 import eu.domibus.api.multitenancy.UserDomainService;
 import eu.domibus.api.multitenancy.UserSessionsService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
@@ -76,9 +75,6 @@ public class UserPersistenceServiceImplTest {
 
     @Injectable
     DomainContextProvider domainContextProvider;
-
-    @Injectable
-    DomibusConfigurationService domibusConfigurationService;
 
     @Tested
     private UserPersistenceServiceImpl userPersistenceService;
@@ -194,7 +190,7 @@ public class UserPersistenceServiceImplTest {
         List<eu.domibus.api.user.User> addedUsers = Collections.singletonList(addedUser);
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authCoreMapper.userApiToUserSecurity(addedUser);
@@ -230,7 +226,7 @@ public class UserPersistenceServiceImplTest {
         List<eu.domibus.api.user.User> addedUsers = Collections.singletonList(addedUser);
 
         new Expectations(userPersistenceService) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
             domainContextProvider.getCurrentDomainSafely();
             result = null;
@@ -265,7 +261,7 @@ public class UserPersistenceServiceImplTest {
         }};
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
             userDao.loadUserByUsername(deletedUser.getUserName());
             result = deletedUserEntity;
@@ -297,7 +293,7 @@ public class UserPersistenceServiceImplTest {
         }};
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
             userDao.loadUserByUsername(modifiedUser.getUserName());
             result = updatedUserEntity;

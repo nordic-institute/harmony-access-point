@@ -3,9 +3,10 @@ package eu.domibus.core.encryption;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.property.encryption.PasswordEncryptionService;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
+import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.property.encryption.PasswordEncryptionService;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PASSWORD_ENCRYPTION_ACTIVE;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -33,6 +35,9 @@ class EncryptionServiceImplTest {
     protected DomibusConfigurationService domibusConfigurationService;
 
     @Injectable
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
     protected DomainContextProvider domainContextProvider;
 
     @Injectable
@@ -44,7 +49,7 @@ class EncryptionServiceImplTest {
     @Test
     void isAnyEncryptionActiveWithGeneralEncryptionActive() {
         new Expectations() {{
-            domibusConfigurationService.isPasswordEncryptionActive();
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PASSWORD_ENCRYPTION_ACTIVE);
             result = true;
         }};
 
@@ -58,13 +63,13 @@ class EncryptionServiceImplTest {
         domains.add(domain);
 
         new Expectations() {{
-            domibusConfigurationService.isPasswordEncryptionActive();
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PASSWORD_ENCRYPTION_ACTIVE);
             result = false;
 
             domainService.getDomains();
             result = domains;
 
-            domibusConfigurationService.isPayloadEncryptionActive(domain);
+            domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_PASSWORD_ENCRYPTION_ACTIVE);
             result = true;
         }};
 
@@ -79,7 +84,7 @@ class EncryptionServiceImplTest {
             encryptionService.doHandleEncryption();
         }};
 
-        encryptionService.handleEncryption();
+        encryptionService.initEncryption();
 
         new Verifications() {{
             encryptionService.doHandleEncryption();
@@ -94,7 +99,7 @@ class EncryptionServiceImplTest {
             result = false;
         }};
 
-        encryptionService.handleEncryption();
+        encryptionService.initEncryption();
 
         new Verifications() {{
             encryptionService.doHandleEncryption();

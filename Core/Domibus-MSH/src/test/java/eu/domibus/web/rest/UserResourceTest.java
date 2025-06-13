@@ -2,7 +2,7 @@ package eu.domibus.web.rest;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.user.User;
@@ -59,7 +59,7 @@ public class UserResourceTest {
     ErrorHandlerService errorHandlerService;
 
     @Injectable
-    DomibusConfigurationService domibusConfigurationService;
+    DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     DomainService domainService;

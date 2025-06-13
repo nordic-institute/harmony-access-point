@@ -138,6 +138,12 @@ public class PropertyChangeManager {
         return propertyValue;
     }
 
+    /**
+     * Get property without cache
+     * @param domain
+     * @param propertyName
+     * @return
+     */
     protected String getInternalPropertyValue(Domain domain, String propertyName) {
         if (domain == null) {
             return propertyRetrieveManager.getInternalProperty(propertyName);

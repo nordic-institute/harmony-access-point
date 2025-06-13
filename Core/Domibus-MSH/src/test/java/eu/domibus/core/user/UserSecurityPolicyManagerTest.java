@@ -5,7 +5,6 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.UserDomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.api.user.UserManagementException;
@@ -69,9 +68,6 @@ public class UserSecurityPolicyManagerTest {
 
     @Injectable
     private AlertConfigurationService alertConfigurationService;
-
-    @Injectable
-    protected DomibusConfigurationService domibusConfigurationService;
 
     @Tested
     UserSecurityPolicyManager<User> securityPolicyManager;
@@ -919,7 +915,7 @@ public class UserSecurityPolicyManagerTest {
         }};
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
             userDomainService.getDomainForUser(testUsername);
             result = testDomain;
@@ -942,7 +938,7 @@ public class UserSecurityPolicyManagerTest {
         }};
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
             userDomainService.getDomainForUser(testUsername);
             result = null;
@@ -967,7 +963,7 @@ public class UserSecurityPolicyManagerTest {
         }};
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
             userDomainService.getDomainForUser(testUsername);
             result = null;
@@ -992,7 +988,7 @@ public class UserSecurityPolicyManagerTest {
         }};
 
         new Expectations(securityPolicyManager) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
             securityPolicyManager.getUserDao();
             result = userDao;
@@ -1017,7 +1013,7 @@ public class UserSecurityPolicyManagerTest {
         }};
 
         new Expectations(securityPolicyManager) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
 
             securityPolicyManager.getUserDao();

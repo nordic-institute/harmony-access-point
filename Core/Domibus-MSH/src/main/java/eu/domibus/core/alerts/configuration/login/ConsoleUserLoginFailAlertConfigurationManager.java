@@ -1,6 +1,6 @@
 package eu.domibus.core.alerts.configuration.login;
 
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationManager;
 import eu.domibus.core.alerts.configuration.common.AlertModuleConfigurationBase;
 import eu.domibus.core.alerts.configuration.common.BaseConfigurationManager;
@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED;
 
 /**
  * Custom manager for console users because we need to check for external authentication
@@ -26,7 +28,8 @@ public class ConsoleUserLoginFailAlertConfigurationManager extends BaseConfigura
     private static final Logger LOG = DomibusLoggerFactory.getLogger(ConsoleUserLoginFailAlertConfigurationManager.class);
 
     @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
+    private DomibusPropertyProvider domibusPropertyProvider;
+
 
     public ConsoleUserLoginFailAlertConfigurationManager(AlertType alertType) {
         super(alertType);
@@ -39,7 +42,7 @@ public class ConsoleUserLoginFailAlertConfigurationManager extends BaseConfigura
 
     @Override
     public AlertModuleConfigurationBase readConfiguration() {
-        if (domibusConfigurationService.isExtAuthProviderEnabled()) {
+        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED)) {
             LOG.debug("[{}] module is inactive for the following reason: external authentication provider is enabled", alertType.getTitle());
             return createNewInstance(alertType);
         }

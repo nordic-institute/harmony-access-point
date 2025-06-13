@@ -2,7 +2,7 @@ package eu.domibus.core.multitenancy.lock;
 
 import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Service;
@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED;
 
 /**
  * Executes a task with a lock (either a db lock for cluster deployment or a simple java lock otherwise)
@@ -23,13 +25,13 @@ public class SynchronizationService {
 
     private final Map<String, Object> locks = new ConcurrentHashMap<>();
 
-    private final DomibusConfigurationService domibusConfigurationService;
+    private final DomibusPropertyProvider domibusPropertyProvider;
 
     private final DbClusterSynchronizedRunnableFactory dbClusterSynchronizedRunnableFactory;
 
-    public SynchronizationService(DomibusConfigurationService domibusConfigurationService,
+    public SynchronizationService(DomibusPropertyProvider domibusPropertyProvider,
                                   DbClusterSynchronizedRunnableFactory dbClusterSynchronizedRunnableFactory) {
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.dbClusterSynchronizedRunnableFactory = dbClusterSynchronizedRunnableFactory;
     }
 
@@ -44,7 +46,7 @@ public class SynchronizationService {
      */
     public <T> Callable<T> getSynchronizedCallable(Callable<T> task, String dbLockKey, String javaLockKey) {
         Callable<T> synchronizedRunnable;
-        if (domibusConfigurationService.isClusterDeployment()) {
+        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED)) {
             synchronizedRunnable = dbClusterSynchronizedRunnableFactory.synchronizedCallable(task, dbLockKey);
         } else {
             synchronizedRunnable = javaSyncCallable(task, javaLockKey);

@@ -4,7 +4,6 @@ package eu.domibus.weblogic.security;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.DomibusUserDetails;
@@ -60,9 +59,6 @@ public class ECASUserDetailsService implements AuthenticationUserDetailsService<
 
     @Autowired
     private DomainService domainService;
-
-    @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
     private DomainContextProvider domainContextProvider;
@@ -180,7 +176,7 @@ public class ECASUserDetailsService implements AuthenticationUserDetailsService<
     }
 
     protected Domain getFirstDomain(Set<String> domainCodesFromLDAP) {
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             LOG.info("assigned single tenancy default domain");
             return DomainService.DEFAULT_DOMAIN;
         }
@@ -195,7 +191,7 @@ public class ECASUserDetailsService implements AuthenticationUserDetailsService<
     }
 
     protected Set<String> getAvailableDomainCodes(Set<String> domainCodesFromLDAP, GrantedAuthority highestAuthority) {
-        if (domibusConfigurationService.isMultiTenantAware() && hasSuperAdminUserPrivilege(highestAuthority)) {
+        if (domibusPropertyProvider.isMultiTenantAware() && hasSuperAdminUserPrivilege(highestAuthority)) {
             LOG.info("Adding all available domain codes to the super admin user in multitenancy");
             return domainService.getDomains()
                     .stream()
@@ -217,7 +213,7 @@ public class ECASUserDetailsService implements AuthenticationUserDetailsService<
         List<GrantedAuthority> authorities = Collections.emptyList();
         if (applicableAuthority != null) {
             if (hasSuperAdminUserPrivilege(applicableAuthority)) {
-                if (domibusConfigurationService.isMultiTenantAware()) {
+                if (domibusPropertyProvider.isMultiTenantAware()) {
                     //we set the groups only if the privilege is that of a super admin user in a multitenancy scenario
                     LOG.debug("granted role is [{}]", applicableAuthority.getAuthority());
                     authorities = Collections.singletonList(applicableAuthority);

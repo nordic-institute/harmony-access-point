@@ -1,6 +1,5 @@
 package eu.domibus.core.security;
 
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthenticationException;
@@ -37,9 +36,6 @@ public class AuthUtilsImplTest {
     public static final String STRING = "TEST";
     @Injectable
     protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Injectable
-    protected DomibusConfigurationService domibusConfigurationService;
 
     @Tested
     private AuthUtilsImpl authUtilsImpl;
@@ -279,7 +275,7 @@ public class AuthUtilsImplTest {
     @Test
     public void isUnsecureLoginAllowed() {
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
             result = true;
@@ -292,7 +288,7 @@ public class AuthUtilsImplTest {
     @Test
     public void isUnsecureLoginAllowed_multitenant() {
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
         }};
         assertFalse(authUtilsImpl.isUnsecureLoginAllowed());
@@ -514,7 +510,7 @@ public class AuthUtilsImplTest {
     @Test
     public void isAdminMultiAware_multiTenant() {
         new Expectations(authUtilsImpl) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtilsImpl.isSuperAdmin();
@@ -530,7 +526,7 @@ public class AuthUtilsImplTest {
     @Test
     public void isAdminMultiAware_MonoTenant() {
         new Expectations(authUtilsImpl) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
 
             authUtilsImpl.isAdmin();
@@ -548,7 +544,7 @@ public class AuthUtilsImplTest {
         String expectedUsername = UUID.randomUUID().toString();
         String expectedPassword = UUID.randomUUID().toString();
         new Expectations(authUtilsImpl) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtilsImpl.setAuthenticationToSecurityContext(anyString, anyString, (AuthRole) any);
@@ -577,7 +573,7 @@ public class AuthUtilsImplTest {
         String expectedUsername = UUID.randomUUID().toString();
         String expectedPassword = UUID.randomUUID().toString();
         new Expectations(authUtilsImpl) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
 
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
@@ -603,7 +599,7 @@ public class AuthUtilsImplTest {
         String expectedUsername = UUID.randomUUID().toString();
         String expectedPassword = UUID.randomUUID().toString();
         new Expectations(authUtilsImpl) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
 
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);

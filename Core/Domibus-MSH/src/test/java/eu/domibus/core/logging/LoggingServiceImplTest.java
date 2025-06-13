@@ -6,6 +6,7 @@ import ch.qos.logback.classic.LoggerContext;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -36,6 +37,9 @@ public class LoggingServiceImplTest {
 
     @Injectable
     protected DomibusConfigurationService domibusConfigurationService;
+
+    @Injectable
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     protected SignalService signalService;

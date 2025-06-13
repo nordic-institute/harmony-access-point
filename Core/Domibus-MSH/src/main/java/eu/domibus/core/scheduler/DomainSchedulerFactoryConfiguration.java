@@ -134,7 +134,7 @@ public class DomainSchedulerFactoryConfiguration {
         // The solution is to make the argument optional and in case it is not present, the bean will not be created.
         if (!optionalDomain.isPresent()) {
             // General schema
-            if (domibusConfigurationService.isMultiTenantAware()) {
+            if (domibusPropertyProvider.isMultiTenantAware()) {
                 return schedulerFactoryGeneral();
             }
             return null;
@@ -818,7 +818,7 @@ public class DomainSchedulerFactoryConfiguration {
      * @return General schema prefix
      */
     protected String getGeneralSchemaPrefix() {
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             throw new UnsupportedOperationException("There is no scheduling tables prefix for a general schema in single tenancy");
         }
         final String generalSchema = dbSchemaUtil.getGeneralSchema();
@@ -835,7 +835,7 @@ public class DomainSchedulerFactoryConfiguration {
      * @return Domain' schema prefix
      */
     protected String getTablePrefix(Domain domain) {
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             LOG.debug("There is no scheduling tables prefix for a domain schema in single tenancy");
             return null;
         }

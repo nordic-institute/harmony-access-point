@@ -4,7 +4,6 @@ import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
@@ -23,28 +22,25 @@ public class TLSMshTrustStorePersistenceInfoImpl implements KeystorePersistenceI
     protected final DomibusRawPropertyProvider domibusRawPropertyProvider;
     protected final DomainContextProvider domainContextProvider;
     protected final CertificateHelper certificateHelper;
-    protected final DomibusConfigurationService domibusConfigurationService;
 
     public TLSMshTrustStorePersistenceInfoImpl(DomibusPropertyProvider domibusPropertyProvider,
                                                DomibusRawPropertyProvider domibusRawPropertyProvider,
                                                DomainContextProvider domainContextProvider,
-                                               CertificateHelper certificateHelper,
-                                               DomibusConfigurationService domibusConfigurationService) {
+                                               CertificateHelper certificateHelper) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
         this.domainContextProvider = domainContextProvider;
         this.certificateHelper = certificateHelper;
-        this.domibusConfigurationService = domibusConfigurationService;
     }
 
     @Override
     public KeystorePersistenceInfo createDefault(String storeFileName, String password) {
         LOG.debug("Creating a default TLS truststore with file name [{}].", storeFileName);
 
-        return new TLSMshTrustStorePersistenceInfoImpl(domibusPropertyProvider, domibusRawPropertyProvider, domainContextProvider, certificateHelper, domibusConfigurationService) {
+        return new TLSMshTrustStorePersistenceInfoImpl(domibusPropertyProvider, domibusRawPropertyProvider, domainContextProvider, certificateHelper) {
             @Override
             public String getFileLocation() {
-                if (domibusConfigurationService.isMultiTenantAware()) {
+                if (domibusPropertyProvider.isMultiTenantAware()) {
                     final Domain domainCode = getDomainCode();
                     String storeFilePath = DOMAINS_HOME + "/" + domainCode + "/keystores/" + storeFileName;
                     return storeFilePath;

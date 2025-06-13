@@ -35,16 +35,17 @@ public class PasswordDecryptionServiceImpl implements PasswordDecryptionService 
 
     private final EncryptionUtil encryptionUtil;
 
-    private final PasswordDecryptionContextFactory passwordDecryptionContextFactory;
+    private final PasswordDecryptionContext passwordDecryptionContext;
 
     private final PasswordDecryptionHelper passwordDecryptionHelper;
 
-    public PasswordDecryptionServiceImpl(PasswordEncryptionDao passwordEncryptionDao, EncryptionUtil encryptionUtil,
-                                         PasswordDecryptionContextFactory passwordDecryptionContextFactory,
+    public PasswordDecryptionServiceImpl(PasswordEncryptionDao passwordEncryptionDao,
+                                         EncryptionUtil encryptionUtil,
+                                         PasswordDecryptionContext passwordDecryptionContext,
                                          PasswordDecryptionHelper passwordDecryptionHelper) {
         this.passwordEncryptionDao = passwordEncryptionDao;
         this.encryptionUtil = encryptionUtil;
-        this.passwordDecryptionContextFactory = passwordDecryptionContextFactory;
+        this.passwordDecryptionContext = passwordDecryptionContext;
         this.passwordDecryptionHelper = passwordDecryptionHelper;
     }
 
@@ -55,9 +56,7 @@ public class PasswordDecryptionServiceImpl implements PasswordDecryptionService 
 
     @Override
     public String decryptProperty(Domain domain, String propertyName, String encryptedFormatValue) {
-        final PasswordDecryptionContext passwordEncryptionContext = passwordDecryptionContextFactory.getContext(domain);
-
-        final String encryptedKeyLocation = passwordEncryptionContext.getEncryptedKeyLocation();
+        final String encryptedKeyLocation = passwordDecryptionContext.getEncryptedKeyLocation(domain);
 
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 

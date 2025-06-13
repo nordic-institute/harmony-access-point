@@ -5,7 +5,6 @@ import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.PartInfoService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.DbSchemaUtil;
@@ -54,8 +53,6 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
 
     protected final EventService eventService;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
-
     protected final DbSchemaUtil dbSchemaUtil;
 
     protected final DomainContextProvider domainContextProvider;
@@ -71,7 +68,6 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
                                              UserMessageLogDao userMessageLogDao,
                                              DomibusPropertyProvider domibusPropertyProvider,
                                              EventService eventService,
-                                             DomibusConfigurationService domibusConfigurationService,
                                              DbSchemaUtil dbSchemaUtil,
                                              DomainContextProvider domainContextProvider,
                                              DateUtil dateUtil,
@@ -82,7 +78,6 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         this.userMessageLogDao = userMessageLogDao;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.eventService = eventService;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.dbSchemaUtil = dbSchemaUtil;
         this.domainContextProvider = domainContextProvider;
         this.dateUtil = dateUtil;
@@ -187,7 +182,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
      */
     protected List<DatabasePartition> getAllPartitionNames() {
         List<DatabasePartition> partitions;
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             Domain currentDomain = domainContextProvider.getCurrentDomain();
             partitions = userMessageDao.findAllPartitions(dbSchemaUtil.getDatabaseSchema(currentDomain));
         } else {

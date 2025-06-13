@@ -186,4 +186,7 @@ public interface DomibusPropertyProvider {
      */
     List<String> getCommaSeparatedPropertyValues(String propertyName);
 
+    boolean isMultiTenantAware();
+
+    boolean isSingleTenantAware();
 }

@@ -15,7 +15,7 @@ import eu.domibus.ext.exceptions.CryptoExtException;
 import eu.domibus.ext.rest.error.ExtExceptionHelper;
 import eu.domibus.ext.rest.validator.ValidString;
 import eu.domibus.ext.services.DomainContextExtService;
-import eu.domibus.ext.services.DomibusConfigurationExtService;
+import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.ext.services.TLSMshTrustStoreExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -66,11 +66,11 @@ public class TLSMshTrustStoreExtResource {
 
     final DomainContextExtService domainContextExtService;
 
-    final DomibusConfigurationExtService domibusConfigurationExtService;
+    final DomibusPropertyExtService domibusPropertyExtService;
 
     final SecurityProfileService securityProfileService;
 
-    SecurityProfileProvider securityProfileProvider;
+    final SecurityProfileProvider securityProfileProvider;
 
     final DomibusExtMapper domibusExtMapper;
 
@@ -80,7 +80,7 @@ public class TLSMshTrustStoreExtResource {
                                        ExtExceptionHelper extExceptionHelper,
                                        MultiPartFileUtil multiPartFileUtil,
                                        DomainContextExtService domainContextExtService,
-                                       DomibusConfigurationExtService domibusConfigurationExtService,
+                                       DomibusPropertyExtService domibusPropertyExtService,
                                        SecurityProfileService securityProfileService,
                                        DomibusExtMapper domibusExtMapper,
                                        DomainContextProvider domainContextProvider,
@@ -89,7 +89,7 @@ public class TLSMshTrustStoreExtResource {
         this.extExceptionHelper = extExceptionHelper;
         this.multiPartFileUtil = multiPartFileUtil;
         this.domainContextExtService = domainContextExtService;
-        this.domibusConfigurationExtService = domibusConfigurationExtService;
+        this.domibusPropertyExtService = domibusPropertyExtService;
         this.securityProfileService = securityProfileService;
         this.domibusExtMapper = domibusExtMapper;
         this.domainContextProvider = domainContextProvider;
@@ -213,7 +213,7 @@ public class TLSMshTrustStoreExtResource {
     private String getFileName() {
         String fileName = TLS_MSH_TRUSTSTORE_NAME;
         DomainDTO domain = domainContextExtService.getCurrentDomainSafely();
-        if (domibusConfigurationExtService.isMultiTenantAware() && domain != null) {
+        if (domibusPropertyExtService.isMultiTenantAware() && domain != null) {
             fileName = fileName + "_" + domain.getName();
         }
         fileName = fileName + "_"

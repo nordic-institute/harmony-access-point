@@ -25,19 +25,6 @@ public interface DomibusConfigurationService {
 
     boolean isSingleTenantAware();
 
-    /**
-     * Returns true if external authentication provider is enabled
-     *
-     * @return boolean - true if an authentication external provider is enabled
-     */
-    boolean isExtAuthProviderEnabled();
-
-    boolean isPayloadEncryptionActive(Domain domain);
-
-    boolean isPasswordEncryptionActive();
-
-    boolean isPasswordEncryptionActive(Domain domain);
-
     String getConfigurationFileName();
 
     String getConfigurationFileName(Domain domain);

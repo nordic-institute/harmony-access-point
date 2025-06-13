@@ -6,7 +6,7 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.common.model.configuration.Party;
@@ -31,6 +31,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED;
 
 /**
  * @author Thomas Dussart
@@ -60,7 +62,7 @@ public class AuditServiceImpl implements AuditService {
     private DomainService domainService;
 
     @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
+    private DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     private DomibusTaskExecutor domainTaskExecutor;
@@ -120,7 +122,7 @@ public class AuditServiceImpl implements AuditService {
         Set<Class<?>> typesAnnotatedWith = new Reflections("eu.domibus").
                 getTypesAnnotatedWith(RevisionLogicalName.class).stream().
                 filter(aClass -> aClass != Party.class && aClass != PartyIdType.class).collect(Collectors.toSet());
-        if (domibusConfigurationService.isExtAuthProviderEnabled()) {
+        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED)) {
             return typesAnnotatedWith.stream().filter(aClass -> aClass != User.class && aClass != UserRole.class).collect(Collectors.toSet());
         }
         return typesAnnotatedWith;
@@ -230,7 +232,7 @@ public class AuditServiceImpl implements AuditService {
     protected void handleSaveJMSMessage(String messageId, String fromQueue, ModificationType modificationType, String domainCode) {
         Domain domain = domainService.getDomain(domainCode);
         final String userName = authUtils.getAuthenticatedUser();
-        if (domibusConfigurationService.isSingleTenantAware() || (domibusConfigurationService.isMultiTenantAware() && domain == null)) {
+        if (domibusPropertyProvider.isSingleTenantAware() || (domibusPropertyProvider.isMultiTenantAware() && domain == null)) {
             LOG.debug("Audit for JMS Message=[{}] {} will be saved on default domain", messageId, modificationType == ModificationType.DEL ? "deleted" : "moved");
             saveJmsMessage(messageId, fromQueue, null, modificationType, userName);
             return;

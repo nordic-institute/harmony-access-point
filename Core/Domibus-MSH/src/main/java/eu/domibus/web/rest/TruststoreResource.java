@@ -4,7 +4,7 @@ import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.TrustStoreEntry;
@@ -17,7 +17,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.error.ErrorHandlerService;
 import eu.domibus.web.rest.ro.TrustStoreListRO;
-import eu.domibus.web.rest.ro.TrustStoreRO;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -57,12 +56,12 @@ public class TruststoreResource extends TruststoreResourceBase {
                               MultiPartFileUtil multiPartFileUtil,
                               AuditService auditService,
                               DomainContextProvider domainContextProvider,
-                              DomibusConfigurationService domibusConfigurationService,
+                              DomibusPropertyProvider domibusPropertyProvider,
                               CertificateHelper certificateHelper,
                               KeystorePersistenceService keystorePersistenceService,
                               SecurityProfileService securityProfileService,
                               SecurityProfileProvider securityProfileProvider) {
-        super(partyConverter, errorHandlerService, multiPartFileUtil, auditService, domainContextProvider, domibusConfigurationService,
+        super(partyConverter, errorHandlerService, multiPartFileUtil, auditService, domainContextProvider, domibusPropertyProvider,
                 certificateHelper, keystorePersistenceService, securityProfileProvider, securityProfileService);
 
         this.multiDomainCertificateProvider = multiDomainCertificateProvider;
