@@ -783,9 +783,7 @@ public abstract class PModeProvider {
                             .collect(Collectors.joining(",")));
         }
         if (matchingLegs.isEmpty()) {
-            //pmode mismatch??
             throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,"Matching leg configurations are empty");
-//            throw new ConfigurationException("Matching leg configurations are empty");
         }
         return getMatchingLegConfiguration(mshRole, securityProfile, matchingLegs);
     }
@@ -800,10 +798,6 @@ public abstract class PModeProvider {
 
             String errorDetail = "No matching Legs found. Leg mismatch details:\n" + matchingErrors.getLegConfigurationMismatchErrorDetails();
             throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, errorDetail);
-//            throw EbMS3ExceptionBuilder.getInstance()
-//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-//                    .message(errorDetail)
-//                    .build();
         }
         return matchingLegs;
     }
@@ -972,15 +966,22 @@ public abstract class PModeProvider {
                 return false; // not a match - the process doesn't match the responder role from the message
             }
         }
-        if (initiatorParty != null && !matchInitiator(process, initiatorParty)) {
-            matchingErrors.addProcessMismatchError(process, "Process does not match initiator party [" + initiatorParty + "]", true);
-            return false; // not a match - the process doesn't contain the initiator party from the message
+        if (!matchInitiator(process, initiatorParty)) {
+            if (initiatorParty != null) {
+                matchingErrors.addProcessMismatchError(process, "Process does not match initiator party [" + initiatorParty + "]", true);
+            } else {
+                matchingErrors.addProcessMismatchError(process, "Process does not match dynamic initiator party", false);
+            }
+            return false; // not a match - the process doesn't contain the initiator party from the message (or the initiator is unknown and the process doesn't support dynamic initiators)
         }
-        if (responderParty != null && !matchResponder(process, responderParty)) {
-            matchingErrors.addProcessMismatchError(process, "Process does not match responder party [" + responderParty + "]", true);
-            return false; //  not a match - the process doesn't contain the responder party from the message
+        if (!matchResponder(process, responderParty)) {
+            if (responderParty != null) {
+                matchingErrors.addProcessMismatchError(process, "Process does not match responder party [" + responderParty + "]", true);
+            } else {
+                matchingErrors.addProcessMismatchError(process, "Process does not match dynamic responder party", false);
+            }
+            return false; //  not a match - the process doesn't contain the responder party from the message (or the receiver is unknown and the process doesn't support dynamic responders)
         }
-
         return true; // it's a match
     }
 
