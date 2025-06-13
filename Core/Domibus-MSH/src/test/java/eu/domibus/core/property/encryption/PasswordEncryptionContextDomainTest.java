@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PASSWORD_ENCRYPTION_ACTIVE;
+
 /**
  * @author Cosmin Baciu
  * @since 4.1.1
@@ -29,10 +31,12 @@ public class PasswordEncryptionContextDomainTest {
     private PasswordEncryptionService passwordEncryptionService;
 
     @Injectable
-    private DomibusRawPropertyProvider domibusPropertyProvider;
+    private DomibusRawPropertyProvider domibusRawPropertyProvider;
 
     @Injectable
     private DomibusConfigurationService domibusConfigurationService;
+    @Injectable
+    private DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     private GlobalPropertyMetadataManager globalPropertyMetadataManager;
@@ -43,7 +47,7 @@ public class PasswordEncryptionContextDomainTest {
     @Test
     public void isPasswordEncryptionActive() {
         new Expectations() {{
-            domibusConfigurationService.isPasswordEncryptionActive(domain);
+            domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_PASSWORD_ENCRYPTION_ACTIVE);
             result = true;
         }};
 
@@ -56,7 +60,7 @@ public class PasswordEncryptionContextDomainTest {
         passwordEncryptionContextDomain.getProperty(myProperty);
 
         new Verifications() {{
-            domibusPropertyProvider.getRawPropertyValue(domain, myProperty);
+            domibusRawPropertyProvider.getRawPropertyValue(domain, myProperty);
         }};
     }
 

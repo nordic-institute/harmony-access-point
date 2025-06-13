@@ -8,6 +8,7 @@ import ch.qos.logback.core.joran.spi.JoranException;
 import ch.qos.logback.core.util.StatusPrinter;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.ro.LoggingLevelRO;
@@ -39,6 +40,8 @@ public class LoggingServiceImpl implements LoggingService {
     @Autowired
     protected DomibusConfigurationService domibusConfigurationService;
 
+    @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     protected SignalService signalService;
@@ -127,7 +130,9 @@ public class LoggingServiceImpl implements LoggingService {
     @Override
     public void resetLogging() {
         //we are re-using the same service used at context initialization
-        final String logbackConfigurationFile = new LogbackLoggingConfigurator(domibusConfigurationService.getConfigLocation(), domibusConfigurationService.isSingleTenantAware()).getLoggingConfigurationFile();
+        final String logbackConfigurationFile = new LogbackLoggingConfigurator(
+                domibusConfigurationService.getConfigLocation(),
+                domibusPropertyProvider.isSingleTenantAware()).getLoggingConfigurationFile();
 
         // assume SLF4J is bound to logback in the current environment
         LoggerContext context = (LoggerContext) LoggerFactory.getILoggerFactory();

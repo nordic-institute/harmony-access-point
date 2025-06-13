@@ -3,7 +3,6 @@ package eu.domibus.core.message.retention;
 import eu.domibus.api.model.DatabasePartition;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.PartInfoService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.DbSchemaUtil;
@@ -59,9 +58,6 @@ public class MessageRetentionPartitionsServiceTest {
     EventService eventService;
 
     @Injectable
-    DomibusConfigurationService domibusConfigurationService;
-
-    @Injectable
     DbSchemaUtil dbSchemaUtil;
 
     @Injectable
@@ -109,7 +105,7 @@ public class MessageRetentionPartitionsServiceTest {
             retentionPModeHelper.getMpcURIList();
             result = mpcs;
 
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
 
             userMessageDao.findAllPartitions();

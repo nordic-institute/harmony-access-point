@@ -2,7 +2,7 @@ package eu.domibus.core.property;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
@@ -66,11 +66,16 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
 
     private final DomibusLocalCacheService domibusLocalCacheService;
 
-    public DomibusPropertyProviderImpl(GlobalPropertyMetadataManager globalPropertyMetadataManager, PropertyProviderDispatcher propertyProviderDispatcher,
-                                       PrimitivePropertyTypesManager primitivePropertyTypesManager, NestedPropertiesManager nestedPropertiesManager,
-                                       ConfigurableEnvironment environment, PropertyProviderHelper propertyProviderHelper,
-                                       PasswordDecryptionService passwordDecryptionService, AnnotationConfigWebApplicationContext rootContext,
-                                       DomibusConfigurationService domibusConfigurationService, DomibusLocalCacheService domibusLocalCacheService) {
+    public DomibusPropertyProviderImpl(GlobalPropertyMetadataManager globalPropertyMetadataManager,
+                                       PropertyProviderDispatcher propertyProviderDispatcher,
+                                       PrimitivePropertyTypesManager primitivePropertyTypesManager,
+                                       NestedPropertiesManager nestedPropertiesManager,
+                                       ConfigurableEnvironment environment,
+                                       PropertyProviderHelper propertyProviderHelper,
+                                       PasswordDecryptionService passwordDecryptionService,
+                                       AnnotationConfigWebApplicationContext rootContext,
+                                       DomibusConfigurationService domibusConfigurationService,
+                                       DomibusLocalCacheService domibusLocalCacheService) {
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
         this.propertyProviderDispatcher = propertyProviderDispatcher;
         this.primitivePropertyTypesManager = primitivePropertyTypesManager;
@@ -330,5 +335,16 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
         if (!propMeta.getTypeAsEnum().isBoolean()) {
             throw new DomibusPropertyException(String.format("Cannot call getBooleanProperty because property [%s] has [%s] type.", propertyName, propMeta.getType()));
         }
+    }
+
+    @Override
+    public boolean isMultiTenantAware() {
+        String internalProperty = getProperty(DomainService.GENERAL_SCHEMA_PROPERTY);
+        return StringUtils.isNotBlank(internalProperty);
+    }
+
+    @Override
+    public boolean isSingleTenantAware() {
+        return !isMultiTenantAware();
     }
 }

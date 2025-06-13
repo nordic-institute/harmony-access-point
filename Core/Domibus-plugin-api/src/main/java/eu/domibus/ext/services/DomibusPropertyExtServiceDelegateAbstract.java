@@ -208,7 +208,7 @@ public abstract class DomibusPropertyExtServiceDelegateAbstract implements Domib
             throw new DomibusPropertyExtException("Domain cannot be null. Call the method without the domain if this is the intention.");
         }
 
-        if (domibusConfigurationExtService.isSingleTenantAware()) {
+        if (domibusPropertyExtService.isSingleTenantAware()) {
             throw new DomibusPropertyExtException("PLease call the method without the domain ST mode");
         }
 

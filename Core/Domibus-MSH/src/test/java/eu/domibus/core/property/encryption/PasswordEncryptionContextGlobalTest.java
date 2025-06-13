@@ -46,16 +46,6 @@ public class PasswordEncryptionContextGlobalTest {
     private PasswordEncryptionContextGlobal passwordEncryptionContextGlobal;
 
     @Test
-    public void isPasswordEncryptionActive() {
-        new Expectations() {{
-            domibusConfigurationService.isPasswordEncryptionActive();
-            result = true;
-        }};
-
-        Assertions.assertTrue(passwordEncryptionContextGlobal.isPasswordEncryptionActive());
-    }
-
-    @Test
     public void getProperty() {
         String myProperty = "myProperty";
         passwordEncryptionContextGlobal.getProperty(myProperty);

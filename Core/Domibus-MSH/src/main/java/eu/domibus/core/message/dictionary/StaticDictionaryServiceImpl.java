@@ -4,7 +4,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Service;
@@ -23,13 +23,16 @@ public class StaticDictionaryServiceImpl implements StaticDictionaryService {
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(StaticDictionaryServiceImpl.class);
 
     protected StaticDictionaryServiceHelper staticDictionaryServiceHelper;
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
     protected DomibusTaskExecutor domainTaskExecutor;
     protected DomainService domainService;
 
-    public StaticDictionaryServiceImpl(StaticDictionaryServiceHelper staticDictionaryServiceHelper, DomibusConfigurationService domibusConfigurationService, DomibusTaskExecutor domainTaskExecutor, DomainService domainService) {
+    public StaticDictionaryServiceImpl(StaticDictionaryServiceHelper staticDictionaryServiceHelper,
+                                       DomibusPropertyProvider domibusPropertyProvider,
+                                       DomibusTaskExecutor domainTaskExecutor,
+                                       DomainService domainService) {
         this.staticDictionaryServiceHelper = staticDictionaryServiceHelper;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.domainTaskExecutor = domainTaskExecutor;
         this.domainService = domainService;
     }
@@ -39,7 +42,7 @@ public class StaticDictionaryServiceImpl implements StaticDictionaryService {
 
         Runnable createEntriesCall = createEntriesCall();
 
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             LOG.info("Start checking and creating static dictionary entries in single tenancy mode");
             createEntriesCall.run();
             LOG.info("Finished checking and creating static dictionary entries in single tenancy mode");

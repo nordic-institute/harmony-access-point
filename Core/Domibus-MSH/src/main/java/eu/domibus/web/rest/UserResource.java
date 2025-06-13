@@ -7,7 +7,7 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomainTaskException;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.user.User;
@@ -61,7 +61,7 @@ public class UserResource extends BaseResource {
 
     private final ErrorHandlerService errorHandlerService;
 
-    private final DomibusConfigurationService domibusConfigurationService;
+    private final DomibusPropertyProvider domibusPropertyProvider;
 
     private final DomainService domainService;
 
@@ -70,14 +70,14 @@ public class UserResource extends BaseResource {
                         AuthCoreMapper authCoreMapper,
                         AuthUtils authUtils,
                         ErrorHandlerService errorHandlerService,
-                        DomibusConfigurationService domibusConfigurationService,
+                        DomibusPropertyProvider domibusPropertyProvider,
                         DomainService domainService) {
         this.allUserManagementService = allUserManagementService;
         this.userManagementService = userManagementService;
         this.authCoreMapper = authCoreMapper;
         this.authUtils = authUtils;
         this.errorHandlerService = errorHandlerService;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.domainService = domainService;
     }
 
@@ -155,7 +155,7 @@ public class UserResource extends BaseResource {
                         "Roles" .toUpperCase(), "Role",
                         "DomainName" .toUpperCase(), "Domain"
                 ),
-                domibusConfigurationService.isMultiTenantAware() ?
+                domibusPropertyProvider.isMultiTenantAware() ?
                         Arrays.asList("authorities", "status", "password", "suspended", "domain") :
                         Arrays.asList("authorities", "status", "password", "suspended", "domain", "domainName"),
                 "users");

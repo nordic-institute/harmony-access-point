@@ -8,7 +8,6 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.lock.DBClusterSynchronizedRunnable;
 import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.scheduler.DomibusScheduler;
@@ -36,8 +35,7 @@ import javax.annotation.PreDestroy;
 import java.util.*;
 import java.util.function.BiConsumer;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_QUARTZ_TRIGGER_BLOCKED_DURATION;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SCHEDULER_BOOTSTRAP_SYNCHRONIZED;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.scheduler.DomainSchedulerFactoryConfiguration.*;
 
 /**
@@ -79,9 +77,6 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
-
-    @Autowired
     protected DbClusterSynchronizedRunnableFactory dbClusterSynchronizedRunnableFactory;
 
     @Autowired
@@ -99,7 +94,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     public void initialize() {
         LOG.info("Initializing Quartz jobs");
 
-        boolean useLock = domibusConfigurationService.isClusterDeployment()
+        boolean useLock = domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED)
                 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_SCHEDULER_BOOTSTRAP_SYNCHRONIZED));
         if (useLock) {
             LOG.info("Initializing Quartz jobs with lock");
@@ -189,7 +184,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
      */
     public QuartzInfo getTriggerInfo() throws Exception {
         List<QuartzTriggerDetails> schedulerTriggers = getSchedulersInfo(schedulers);
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             List<QuartzTriggerDetails> generalSchedulerTriggers = getGeneralSchedulersInfo(generalSchedulers);
             schedulerTriggers.addAll(generalSchedulerTriggers);
         }
@@ -516,7 +511,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
      * @throws SchedulerException Quartz scheduler exception
      */
     private void startsSchedulers(String triggerGroup) throws SchedulerException {
-        if (!domibusConfigurationService.isMultiTenantAware()) {
+        if (!domibusPropertyProvider.isMultiTenantAware()) {
             LOG.trace("No general quartz scheduler in single-tenancy");
             return;
         }

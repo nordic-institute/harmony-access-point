@@ -5,9 +5,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomainsAware;
 import eu.domibus.api.plugin.BackendConnectorService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.multitenancy.dao.DomainDao;
 import eu.domibus.ext.domain.DomainDTO;
@@ -19,6 +17,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED;
 
 /**
  * @author Ion Perpegel
@@ -45,8 +45,6 @@ public class DynamicDomainManagementServiceImpl implements DynamicDomainManageme
 
     private final DomibusCoreMapper coreMapper;
 
-    private final DomibusConfigurationService domibusConfigurationService;
-
     private final BackendConnectorService backendConnectorService;
 
     public DynamicDomainManagementServiceImpl(DomainService domainService,
@@ -56,7 +54,6 @@ public class DynamicDomainManagementServiceImpl implements DynamicDomainManageme
                                               List<DomainsAware> domainsAwareList,
                                               List<DomainsAwareExt> externalDomainsAwareList,
                                               DomibusCoreMapper coreMapper,
-                                              DomibusConfigurationService domibusConfigurationService,
                                               BackendConnectorService backendConnectorService) {
 
         this.domainService = domainService;
@@ -66,7 +63,6 @@ public class DynamicDomainManagementServiceImpl implements DynamicDomainManageme
         this.domainsAwareList = domainsAwareList;
         this.externalDomainsAwareList = externalDomainsAwareList;
         this.coreMapper = coreMapper;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.backendConnectorService = backendConnectorService;
     }
 
@@ -99,7 +95,7 @@ public class DynamicDomainManagementServiceImpl implements DynamicDomainManageme
 
         notifyExternalModulesOfRemoval(domain);
 
-        if (notifyClusterNodes && domibusConfigurationService.isClusterDeployment()) {
+        if (notifyClusterNodes && domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED)) {
             notifyClusterNodesOfRemoval(domainCode);
         }
 
@@ -107,7 +103,7 @@ public class DynamicDomainManagementServiceImpl implements DynamicDomainManageme
     }
 
     protected void validateRemoval(String domainCode) {
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             throw new DomibusDomainException(String.format("Cannot remove domain [%s] in single tenancy mode.", domainCode));
         }
 
@@ -182,7 +178,7 @@ public class DynamicDomainManagementServiceImpl implements DynamicDomainManageme
 
 
     protected void validateAddition(String domainCode) {
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             throw new DomibusDomainException(String.format("Cannot add [%s] domain in single tenancy mode.", domainCode));
         }
 

@@ -37,9 +37,6 @@ public class DomibusPropertyResourceHelperImplTest {
     protected DomainContextProvider domainContextProvider;
 
     @Injectable
-    protected DomibusConfigurationService domibusConfigurationService;
-
-    @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
@@ -240,7 +237,7 @@ public class DomibusPropertyResourceHelperImplTest {
         filter.setWritable(true);
 
         new Expectations(configurationPropertyResourceHelper) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
         }};
 
@@ -261,7 +258,7 @@ public class DomibusPropertyResourceHelperImplTest {
         filter.setWritable(true);
 
         new Expectations(configurationPropertyResourceHelper) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
         }};
 

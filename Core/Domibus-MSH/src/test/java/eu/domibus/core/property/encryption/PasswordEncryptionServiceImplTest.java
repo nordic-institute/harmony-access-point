@@ -3,7 +3,6 @@ package eu.domibus.core.property.encryption;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordEncryptionContext;
 import eu.domibus.api.property.encryption.PasswordEncryptionResult;
@@ -47,9 +46,6 @@ public class PasswordEncryptionServiceImplTest {
 
     @Injectable
     protected DomainService domainService;
-
-    @Injectable
-    protected DomibusConfigurationService domibusConfigurationService;
 
     @Injectable
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -97,7 +93,7 @@ public class PasswordEncryptionServiceImplTest {
             passwordEncryptionContextFactoryObject.getPasswordEncryptionContext(null);
             result = passwordEncryptionContext;
 
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
 
             passwordEncryptionService.encryptPasswords(passwordEncryptionContext);
@@ -123,7 +119,7 @@ public class PasswordEncryptionServiceImplTest {
         domains.add(domain2);
 
         new Expectations(passwordEncryptionService) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             domainService.getDomains();

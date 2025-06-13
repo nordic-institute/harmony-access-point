@@ -1,7 +1,7 @@
 package eu.domibus.web.filter;
 
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.web.security.DomibusUserDetailsImpl;
 import mockit.*;
@@ -30,7 +30,7 @@ public class SetDomainFilterTest {
     protected DomainContextProvider domainContextProvider;
 
     @Injectable
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     AuthUtils authUtils;
@@ -64,7 +64,7 @@ public class SetDomainFilterTest {
         String domainCode = "default";
 
         new Expectations(setDomainFilter) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             domibusUserDetails.getDomain();

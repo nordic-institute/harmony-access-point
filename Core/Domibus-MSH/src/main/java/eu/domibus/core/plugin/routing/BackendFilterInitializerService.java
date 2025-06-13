@@ -1,7 +1,7 @@
 package eu.domibus.core.plugin.routing;
 
 import eu.domibus.api.multitenancy.*;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.exception.ConfigurationException;
@@ -23,20 +23,20 @@ public class BackendFilterInitializerService implements DomainsAware {
 
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(BackendFilterInitializerService.class);
 
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
     protected BackendConnectorProvider backendConnectorProvider;
     protected AuthUtils authUtils;
     protected DomibusTaskExecutor domainTaskExecutor;
     protected DomainService domainService;
     protected RoutingService routingService;
 
-    public BackendFilterInitializerService(DomibusConfigurationService domibusConfigurationService,
+    public BackendFilterInitializerService(DomibusPropertyProvider domibusPropertyProvider,
                                            BackendConnectorProvider backendConnectorProvider,
                                            AuthUtils authUtils,
                                            DomibusTaskExecutor domainTaskExecutor,
                                            DomainService domainService,
                                            RoutingService routingService) {
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.backendConnectorProvider = backendConnectorProvider;
         this.authUtils = authUtils;
         this.domainTaskExecutor = domainTaskExecutor;
@@ -54,7 +54,7 @@ public class BackendFilterInitializerService implements DomainsAware {
             throw new ConfigurationException("No Plugin available! Please configure at least one backend plugin in order to run domibus");
         }
 
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             LOG.info("Creating plugin backend filters in single tenancy environment");
             authUtils.runWithDomibusSecurityContext(routingService::createBackendFilters, AuthRole.ROLE_ADMIN, true);
             LOG.info("Finished checking and updating the configured plugins");

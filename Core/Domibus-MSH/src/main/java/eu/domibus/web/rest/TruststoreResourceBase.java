@@ -7,7 +7,7 @@ import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.TrustStoreEntry;
@@ -56,7 +56,7 @@ public abstract class TruststoreResourceBase extends BaseResource {
 
     protected final DomainContextProvider domainContextProvider;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
     protected final CertificateHelper certificateHelper;
 
@@ -68,7 +68,7 @@ public abstract class TruststoreResourceBase extends BaseResource {
 
     public TruststoreResourceBase(PartyCoreMapper partyConverter, ErrorHandlerService errorHandlerService,
                                   MultiPartFileUtil multiPartFileUtil, AuditService auditService,
-                                  DomainContextProvider domainContextProvider, DomibusConfigurationService domibusConfigurationService,
+                                  DomainContextProvider domainContextProvider, DomibusPropertyProvider domibusPropertyProvider,
                                   CertificateHelper certificateHelper, KeystorePersistenceService keystorePersistenceService, SecurityProfileProvider securityProfileProvider,
                                   SecurityProfileService securityProfileService) {
         this.partyConverter = partyConverter;
@@ -76,7 +76,7 @@ public abstract class TruststoreResourceBase extends BaseResource {
         this.multiPartFileUtil = multiPartFileUtil;
         this.auditService = auditService;
         this.domainContextProvider = domainContextProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateHelper = certificateHelper;
         this.keystorePersistenceService = keystorePersistenceService;
         this.securityProfileProvider = securityProfileProvider;
@@ -204,7 +204,7 @@ public abstract class TruststoreResourceBase extends BaseResource {
     protected String getFileName(KeyStoreContentInfo storeInfo) {
         String fileName = getStoreName();
         Domain domain = domainContextProvider.getCurrentDomainSafely();
-        if (domibusConfigurationService.isMultiTenantAware() && domain != null) {
+        if (domibusPropertyProvider.isMultiTenantAware() && domain != null) {
             fileName = fileName + "_" + domain.getName();
         }
 

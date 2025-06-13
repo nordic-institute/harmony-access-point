@@ -4,6 +4,7 @@ import com.google.common.collect.Lists;
 import eu.domibus.api.alerts.AlertLevel;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.alerts.model.common.AlertCriteria;
@@ -26,6 +27,7 @@ import java.util.*;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SuppressWarnings({"unchecked", "ResultOfMethodCallIgnored"})
@@ -50,6 +52,9 @@ public class AlertResourceTest {
 
     @Injectable
     DomibusConfigurationService domibusConfigurationService;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
 
     AlertCriteria alertCriteria;
     List<Alert> alerts;
@@ -422,7 +427,7 @@ public class AlertResourceTest {
     @Test
     public void test_getAlertTypesAsStrings() {
         new Expectations() {{
-            domibusConfigurationService.isExtAuthProviderEnabled();
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED);
             result = false;
         }};
 
@@ -434,7 +439,7 @@ public class AlertResourceTest {
     @Test
     public void test_getAlertTypesAsStrings_ExtAuthProvider() {
         new Expectations() {{
-            domibusConfigurationService.isExtAuthProviderEnabled();
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED);
             result = true;
         }};
 

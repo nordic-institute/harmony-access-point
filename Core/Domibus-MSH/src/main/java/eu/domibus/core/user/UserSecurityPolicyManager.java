@@ -3,7 +3,6 @@ package eu.domibus.core.user;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.UserDomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.user.UserBase;
 import eu.domibus.api.user.UserEntityBase;
@@ -51,9 +50,6 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
 
     @Autowired
     protected UserDomainService userDomainService;
-
-    @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
 
     protected abstract String getPasswordComplexityPatternProperty();
 
@@ -313,7 +309,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
     }
 
     public void validateUniqueUser(String userId) throws UserManagementException {
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             //check to see if it is a domain user
             String domain = userDomainService.getDomainForUser(userId);
             if (domain != null) {
