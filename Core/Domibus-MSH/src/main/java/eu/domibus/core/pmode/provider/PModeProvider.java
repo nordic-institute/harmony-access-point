@@ -402,13 +402,11 @@ public abstract class PModeProvider {
             if (processingType == ProcessingType.PULL && mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
                 receiverPartyName = mpcService.extractInitiator(userMessage.getMpcValue());
                 LOG.info("Receiver party not found in pMode, extracted from MPC is [{}]", receiverPartyName);
-                //TODO throw an exception to trigger dynamic discovery EDELIVERY-15179
-//                exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverPartyName );
-            } else {
-                LOG.businessError(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_NOT_FOUND, toPartyId);
-                exc.setErrorDetail("Receiver party could not be found for the value " + toPartyId);
-                throw exc;
+//                exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverPartyName);
             }
+            exc.setErrorDetail("Receiver party could not be found for the value " + toPartyId);
+            LOG.businessError(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_NOT_FOUND, toPartyId);
+            throw exc;
         }
         LOG.debug("Receiver Party in Pmode is [{}]", receiverPartyName);
         return receiverPartyName;

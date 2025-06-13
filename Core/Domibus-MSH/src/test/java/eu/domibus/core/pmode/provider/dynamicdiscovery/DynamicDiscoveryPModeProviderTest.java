@@ -255,7 +255,7 @@ public class DynamicDiscoveryPModeProviderTest {
         doReturn(DOMAIN).when(domainProvider).getCurrentDomain();
         UserMessage userMessage = buildUserMessageForDoDynamicThingsWithArguments(TEST_ACTION_VALUE, TEST_SERVICE_VALUE, TEST_SERVICE_TYPE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_VALUE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_TYPE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_VALUE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_TYPE, UUID.randomUUID().toString());
         Assertions.assertThrows(EbMS3Exception.class,
-                () -> dynamicDiscoveryPModeProvider.doDynamicDiscovery(userMessage, MSHRole.SENDING));
+                () -> dynamicDiscoveryPModeProvider.doDynamicDiscovery(userMessage, MSHRole.SENDING, ProcessingType.PUSH));
     }
 
 
@@ -397,7 +397,7 @@ public class DynamicDiscoveryPModeProviderTest {
 
         UserMessage userMessage = buildUserMessageForDoDynamicThingsWithArguments(null, null, null, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_VALUE, UNKNOWN_DYNAMIC_RESPONDER_PARTYID_TYPE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_VALUE, UNKNOWN_DYNAMIC_INITIATOR_PARTYID_TYPE, UUID.randomUUID().toString());
 
-        Assertions.assertThrows(EbMS3Exception.class, () -> classUnderTest.doDynamicDiscovery(userMessage, MSHRole.SENDING));
+        Assertions.assertThrows(EbMS3Exception.class, () -> classUnderTest.doDynamicDiscovery(userMessage, MSHRole.SENDING, ProcessingType.PUSH));
     }
 
     @Test

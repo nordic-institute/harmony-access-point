@@ -211,9 +211,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             if (useDynamicDiscovery()) {
                 LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
                         + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
-                doDynamicDiscovery(userMessage, mshRole);
+                doDynamicDiscovery(userMessage, mshRole, processingType);
             } else {
-                // TODO: EDELIVERY-15178 recheck if this message is correct
+                // TODO: EDELIVERY-15179 recheck if this message is correct
                 LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
                 throw e;
             }
@@ -276,7 +276,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
+    protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole, ProcessingType processingType) throws EbMS3Exception {
+        // TODO: for processingType PULL, we should skip DDC lookup for both SENDING and RECEIVING modes
+        // just add the party to the pmode, and link it to the matching candidate process(es?)
         if (MSHRole.RECEIVING.equals(mshRole)) {
             synchronizedCall(() -> addSenderParty(userMessage));
         } else {//MSHRole.SENDING
