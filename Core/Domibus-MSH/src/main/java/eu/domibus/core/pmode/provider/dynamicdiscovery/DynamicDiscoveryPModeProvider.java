@@ -297,15 +297,16 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole, ProcessingType processingType) throws EbMS3Exception {
-        // TODO: for processingType PULL, we should skip DDC lookup for both SENDING and RECEIVING modes
-        // just add the party to the pmode, and link it to the matching candidate process(es?)
+        // for processingType PULL, we skip DDC lookup for both SENDING and RECEIVING modes
+        // we just add the party to the pmode, and link it to the matching candidate process(es?)
         if (processingType == ProcessingType.PULL) {
             if (MSHRole.RECEIVING == mshRole) {
-                LOG.warn("Dynamic discovery is not performed for PULL processing type in RECEIVING mode.");
+                LOG.info("Dynamic discovery is not performed for PULL processing type in RECEIVING mode.");
                 return;
             } else {
                 //MSHRole.SENDING
-                synchronizedCall(() -> addReceiverParty(userMessage));
+                PartyId partyId = getToPartyId(userMessage);
+                synchronizedCall(() -> addReceiverPartyForPull(userMessage, partyId));
             }
         } else {
             if (MSHRole.RECEIVING.equals(mshRole)) {
@@ -339,23 +340,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     private Collection<Process> getCandidateProcesses(UserMessage userMessage, ProcessingType processingType, MSHRole mshRole) throws EbMS3Exception {
         Collection<Process> candidates = findDynamicCandidateProcesses(userMessage, processingType, mshRole);
+        LOG.info("Found [{}] dynamic discovery process candidates: [{}]. Processing type:[{}], MSHRole: [{}]",
+                candidates.size(), getProcessNames(candidates), processingType, mshRole);
 
-        if (candidates == null || candidates.isEmpty()) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("No matching dynamic discovery processes found for message.")
-                    .refToMessageId(userMessage.getMessageId())
-                    .build();
-        }
-
-        LOG.info("Found [{}] dynamic discovery candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), mshRole);
-        return candidates;
-    }
-
-    private Collection<Process> getCandidateProcesses(UserMessage userMessage, MSHRole mshRole) throws EbMS3Exception {
-        Collection<Process> candidates = findDynamicCandidateProcesses(userMessage, ProcessingType.PUSH, mshRole);
-
-        if (candidates == null || candidates.isEmpty()) {
+        if (candidates.isEmpty()) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("No matching dynamic discovery processes found for message.")
@@ -421,7 +409,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     private void addSenderParty(UserMessage userMessage) throws EbMS3Exception {
         Collection<Process> candidates = getCandidateProcesses(userMessage, ProcessingType.PUSH, MSHRole.RECEIVING);
-        LOG.info("Found [{}] dynamic discovery process candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), MSHRole.RECEIVING);
 
         PartyId fromPartyId = getFromPartyId(userMessage);
         Party party = createOrUpdateParty(fromPartyId.getValue(), fromPartyId.getType(), null);
@@ -519,12 +506,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         //update party in the Pmode with the latest discovered values; synchronized
         final String partyName = receiverParty.getValue();
         final String partyType = receiverParty.getType();
-        synchronizedCall(() -> addReceiverParty(userMessage, partyEndpointInfo, receiverParty));
+        synchronizedCall(() -> addReceiverPartyInPush(userMessage, partyEndpointInfo, receiverParty));
 
         //save the final recipient value and URL in the database
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
         final String receiverURL = endpointInfo.getAddress();
-        Collection<Process> processCandidates = getCandidateProcesses(userMessage, MSHRole.SENDING);
+        Collection<Process> processCandidates = getCandidateProcesses(userMessage, ProcessingType.PUSH, MSHRole.SENDING);
         final List<String> partyProcessNames = getProcessNames(processCandidates);
 
         //we add the certificate in the Domibus truststore, domain specific
@@ -544,31 +531,23 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    private void addReceiverParty(UserMessage userMessage, PartyEndpointInfo partyEndpointInfo, PartyId receiverParty) throws EbMS3Exception {
-        Collection<Process> processCandidates = getCandidateProcesses(userMessage, MSHRole.SENDING);
-
-        final String partyName = receiverParty.getValue();
-        final String partyType = receiverParty.getType();
-
-        Party party = createOrUpdateParty(partyName, partyType, partyEndpointInfo.getEndpointUrl());
-
-        //party is added in the responder parties only if it doesn't exist; synchronized
-        updateToPartyInPmodeResponderParties(processCandidates, party);
-
-        //we persist the newly added party so that it can be retrieved on any node
-        persistAndSignal(party);
+    private void addReceiverPartyInPush(UserMessage userMessage, PartyEndpointInfo partyEndpointInfo, PartyId party) throws EbMS3Exception {
+        addReceiverParty(ProcessingType.PUSH, userMessage, party.getValue(), party.getType(), partyEndpointInfo.getEndpointUrl());
     }
 
-    private void addReceiverParty(UserMessage userMessage) throws EbMS3Exception {
-        Collection<Process> candidates = getCandidateProcesses(userMessage, ProcessingType.PULL, MSHRole.SENDING);
-        LOG.info("Found [{}] dynamic discovery process candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), MSHRole.RECEIVING);
+    private void addReceiverPartyForPull(UserMessage userMessage, PartyId partyId) throws EbMS3Exception {
+        addReceiverParty(ProcessingType.PULL, userMessage, partyId.getValue(), partyId.getType(), null);
+    }
 
-        PartyId partyId = getToPartyId(userMessage);
-        Party party = createOrUpdateParty(partyId.getValue(), partyId.getType(), null);
+    private void addReceiverParty(ProcessingType processingType, UserMessage userMessage, String partyName, String partyType, String partyEndpointUrl) throws EbMS3Exception {
+        Collection<Process> processes = getCandidateProcesses(userMessage, processingType, MSHRole.SENDING);
 
-        updateToPartyInPmodeResponderParties(candidates, party);
+        Party party = createOrUpdateParty(partyName, partyType, partyEndpointUrl);
 
-        //we persist the party so that it can be retrieved on any node
+        //party is added in the responder parties only if it doesn't exist; synchronized
+        updateToPartyInPmodeResponderParties(processes, party);
+
+        //we persist the newly added party so that it can be retrieved on any node
         persistAndSignal(party);
     }
 
