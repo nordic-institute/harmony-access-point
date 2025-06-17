@@ -173,14 +173,10 @@
 <!--        <appender-ref ref="statistic_file"/>-->
 <!--    </logger>-->
     <!--  In order to enable logging of request/responses please change the loglevel to INFO -->
-    <logger name="org.apache.cxf" level="WARN">
-        <appender-ref ref="file"/>
-    </logger>
+    <logger name="org.apache.cxf" level="WARN"/>
 
     <!--  Fix for known issue in CXF library -->
-    <logger name="org.apache.cxf.io.DelayedCachedOutputStreamCleaner" level="ERROR">
-        <appender-ref ref="file"/>
-    </logger>
+    <logger name="org.apache.cxf.io.DelayedCachedOutputStreamCleaner" level="ERROR"/>
 
     <root level="WARN">
         <appender-ref ref="file"/>
