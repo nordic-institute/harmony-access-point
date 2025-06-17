@@ -56,7 +56,6 @@ import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RECEIPT_RECEIVED
  */
 public abstract class AbstractUserMessageSender implements MessageSender {
 
-    private static final Logger log = LoggerFactory.getLogger(AbstractUserMessageSender.class);
     @Autowired
     protected UserMessageSoapEnvelopeSpiDelegate userMessageSoapEnvelopeSpiDelegate;
 
