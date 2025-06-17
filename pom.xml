@@ -80,7 +80,8 @@
 
         <!-- Sonar properties -->
         <maven.test.argLine> -XX:+EnableDynamicAgentLoading </maven.test.argLine>
-        <argLine>-javaagent:${settings.localRepository}/org/jmockit/jmockit/${jmockit.version}/jmockit-${jmockit.version}.jar</argLine>
+        <jmockit.agent.path>-javaagent:${settings.localRepository}/org/jmockit/jmockit/${jmockit.version}/jmockit-${jmockit.version}.jar</jmockit.agent.path>
+        <argLine></argLine>
         <jacocoRemotePort />
         <jacocoRemoteAddress />
         <sonar.jacoco.remotePort>${jacocoRemotePort}</sonar.jacoco.remotePort>
@@ -1431,7 +1432,7 @@
                                 <!--Always run the tests in the same order for consistency of test results-->
                                 <runOrder>alphabetical</runOrder>
                                 <!--suppress UnresolvedMavenProperty -->
-                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${maven.test.argLine} ${argLine}</argLine>
+                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${maven.test.argLine} ${jmockit.agent.path} @{argLine}</argLine>
                                 <excludes>
                                     <exclude>**/IT*.java</exclude>
                                 </excludes>
@@ -1443,17 +1444,10 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-failsafe-plugin</artifactId>
                     <version>${maven-failsafe-plugin.version}</version>
-                    <dependencies>
-                        <dependency>
-                            <groupId>org.jmockit</groupId>
-                            <artifactId>jmockit</artifactId>
-                            <version>${jmockit.version}</version>
-                        </dependency>
-                    </dependencies>
                     <configuration>
                         <!--Always run the tests in the same order for consistency of test results-->
                         <runOrder>alphabetical</runOrder>
-                        <argLine>${maven.test.argLine} ${argLine}</argLine>
+                        <argLine>${maven.test.argLine} ${jmockit.agent.path} @{argLine}</argLine>
                         <includes>
                             <include>**/*IT.java</include>
                         </includes>
