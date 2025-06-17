@@ -164,7 +164,7 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
         submission.setProcessingType(ProcessingType.PUSH);
         submission.getToParties().clear();
         final String messageId = submission.getMessageId();
-        
+
         assertThrows(MessagingProcessingException.class, () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
         final List<? extends ErrorResult> errorsForMessage = messageRetriever.getErrorsForMessage(messageId, MSHRole.SENDING);
         assertTrue(CollectionUtils.isNotEmpty(errorsForMessage));
