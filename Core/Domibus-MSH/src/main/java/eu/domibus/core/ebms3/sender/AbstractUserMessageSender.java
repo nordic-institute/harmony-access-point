@@ -33,8 +33,11 @@ import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusMessageCode;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.cxf.interceptor.Fault;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.xml.soap.SOAPMessage;
@@ -53,6 +56,7 @@ import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RECEIPT_RECEIVED
  */
 public abstract class AbstractUserMessageSender implements MessageSender {
 
+    private static final Logger log = LoggerFactory.getLogger(AbstractUserMessageSender.class);
     @Autowired
     protected UserMessageSoapEnvelopeSpiDelegate userMessageSoapEnvelopeSpiDelegate;
 
@@ -150,11 +154,22 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 return;
             }
 
+            getLog().debug("Message exchange configuration is [{}]", messageExchangeConfiguration);
+            Party sendingParty = pModeProvider.getPartyByName(messageExchangeConfiguration.getSenderParty());
+            Validate.notNull(sendingParty, "Initiator party was not found");
+            Party receiverParty = pModeProvider.getPartyByName(messageExchangeConfiguration.getReceiverParty());
+            Validate.notNull(receiverParty, "Responder party was not found");
+
+
             SecurityProfileConfiguration securityProfileConfiguration;
             try {
-                final String securityProfileConfiguredInPmodeLeg = legConfiguration.getSecurity().getSecurityProfile();
-                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileConfiguredInPmodeLeg);
-                Validate.notNull(securityProfileConfiguration, "Security Profile configuration was not found for security profile defined in the PMode legConfiguration: " + securityProfileConfiguredInPmodeLeg);
+                //get the security profile configured in the receiver party or in the leg configuration
+                final String configuredSecurityProfile = getSecurityProfile(legConfiguration, receiverParty);
+
+                //set the security profile in the user message log to be saved in the database
+                userMessageLog.setSecurityProfile(configuredSecurityProfile);
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(configuredSecurityProfile);
+                Validate.notNull(securityProfileConfiguration, "Security Profile configuration was not found for security profile: " + configuredSecurityProfile);
             } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
@@ -163,12 +178,6 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                         .cause(e)
                         .build();
             }
-
-            getLog().debug("Message exchange configuration is [{}]", messageExchangeConfiguration);
-            Party sendingParty = pModeProvider.getPartyByName(messageExchangeConfiguration.getSenderParty());
-            Validate.notNull(sendingParty, "Initiator party was not found");
-            Party receiverParty = pModeProvider.getPartyByName(messageExchangeConfiguration.getReceiverParty());
-            Validate.notNull(receiverParty, "Responder party was not found");
 
             if (!policyService.isNoSecurityPolicy(securityProfileConfiguration)) {
                 try {
@@ -245,6 +254,30 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 getLog().businessError(BUS_MESSAGE_RECEIPT_RECEIVED_FAILED, null, ProcessingType.PUSH);
             }
         }
+    }
+
+    /**
+     *  When dynamic discovery is performed and the receiver party is added dynamically in the PMode, we determine the security profile discovered based on the transport profile from the SMP Document
+     *  and the configured security profiles in domibus.properties. The determined security profile is saved on the receiver party added dynamically in the PMode.
+     *
+     * @param legConfiguration The leg configuration used for sending the message
+     * @param receiverParty The receiver party to which the message is sent
+     * @return The security profile to be used for sending the message
+     */
+    protected String getSecurityProfile(LegConfiguration legConfiguration, Party receiverParty) {
+        final String receiverPartySecurityProfile = receiverParty.getSecurityProfile();
+        if (StringUtils.isNotBlank(receiverPartySecurityProfile)) {
+            getLog().info("Using security profile [{}] configured in the receiver party [{}]", receiverPartySecurityProfile, receiverParty.getName());
+            return receiverPartySecurityProfile;
+        }
+
+        final String securityProfileConfiguredInPmodeLeg = legConfiguration.getSecurity().getSecurityProfile();
+        if (StringUtils.isNotBlank(securityProfileConfiguredInPmodeLeg)) {
+            getLog().info("Using security profile [{}] configured in the PMode leg [{}]", securityProfileConfiguredInPmodeLeg, legConfiguration.getName());
+            return securityProfileConfiguredInPmodeLeg;
+        }
+        getLog().debug("No security profile configured in the PMode leg [{}] or receiver party [{}]", legConfiguration.getName(), receiverParty.getName());
+        return null; // default security profile will be used
     }
 
     protected void validateBeforeSending(final UserMessage userMessage) {

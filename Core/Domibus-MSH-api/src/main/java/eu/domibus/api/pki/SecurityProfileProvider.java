@@ -26,4 +26,6 @@ public interface SecurityProfileProvider {
     SecurityProfile getSecurityProfileWithHighestPriority(Domain domain);
 
     List<SecurityProfile> getDefinedSecurityProfiles();
+
+    SecurityProfile getSecurityProfileBasedOnTransportProfile(String transportProfile);
 }

@@ -2,23 +2,17 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.SecurityProfileProvider;
-import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.multitenancy.DomainContextProviderImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.europa.ec.dynamicdiscovery.model.SMPEndpoint;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4;
 import static org.apache.commons.lang3.StringUtils.trim;
 
 /**
@@ -56,29 +50,20 @@ public class DynamicDiscoveryUtil {
     }
 
     /**
-     * Returns the available Transport Profile matching the highest ranking priority Security Profile.
-     * The Security Profiles priority list is defined in the properties file.
-     * If the priority list is not defined the transport profile value defined in the property file will be read.
+     * Returns list of the Transport Profile configured for security profiles in the order of their priority.
+     * If security profiles are disabled, it returns the default transport profile.
      *
-     * @return the available Transport Profiles in order
+     * @return the list of Transport Profiles in order
      */
     public List<String> getAvailableTransportProfileForHighestRankingSecurityProfile() {
         final Domain currentDomain = domainContextProviderImpl.getCurrentDomain();
 
-        if (securityProfileHelper.areSecurityProfilesDisabled()) {
-            final String defaultTransportProfile = DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4;
-            LOG.debug("No security profiles priorities found for domain [{}]. Returning the default transport profile [{}]", currentDomain, defaultTransportProfile);
-            return List.of(getTrimmedDomibusProperty(defaultTransportProfile));
-        }
+        //get the list of security profile configurations ordered by priority
+        List<SecurityProfileConfiguration> securityProfileConfigurations = securityProfileProvider.getSecurityProfileConfigurations(currentDomain);
 
-        List<SecurityProfile> securityProfilesPriorities = securityProfileProvider.getSecurityProfilesPriorityList(currentDomain);
-
-        // return the available security profiles which are already sorted by priority
-        return securityProfilesPriorities.stream()
-                .map(securityProfile -> {
-                            final String securityProfileTransportProfilePropertyName = securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "transportProfile");
-                            return getTrimmedDomibusProperty(securityProfileTransportProfilePropertyName);
-                })
+        // return the available transport profiles
+        return securityProfileConfigurations.stream()
+                .map(SecurityProfileConfiguration::getTransportProfile)
                 .collect(Collectors.toList());
     }
 }

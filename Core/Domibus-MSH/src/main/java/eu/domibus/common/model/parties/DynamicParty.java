@@ -48,6 +48,9 @@ public class DynamicParty extends AbstractBaseEntity {
     @Column(name = "`DYNAMIC`")
     protected Boolean dynamic;
 
+    @Column(name = "SECURITY_PROFILE")
+    protected String securityProfile;
+
     @Transient
     protected List<String> processNamesWherePartyIsInitiator = new ArrayList<>();
     @Transient
@@ -123,6 +126,14 @@ public class DynamicParty extends AbstractBaseEntity {
         this.dynamic = dynamic;
     }
 
+    public String getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
+    }
+
     public Long getBusinessProcess() {
         return businessProcess;
     }
@@ -180,7 +191,7 @@ public class DynamicParty extends AbstractBaseEntity {
 
     @Override
     public String toString() {
-        return "DynamicParty(entityId=" + this.getEntityId() + ", name=" + this.getName() + ", endpoint=" + this.getEndpoint() + ", dynamic=" + this.isDynamic() + ")";
+        return "DynamicParty(entityId=" + this.getEntityId() + ", name=" + this.getName() + ", endpoint=" + this.getEndpoint() + ", dynamic=" + this.isDynamic() + ", securityProfile=" + this.getSecurityProfile() + ")";
     }
 
     public boolean isInitiatorForProcess(Process process) {

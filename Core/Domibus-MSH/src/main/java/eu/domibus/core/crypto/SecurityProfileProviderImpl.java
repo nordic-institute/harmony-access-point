@@ -131,6 +131,13 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     }
 
     @Override
+    public SecurityProfile getSecurityProfileBasedOnTransportProfile(String transportProfile) {
+        Domain domain = domainContextProvider.getCurrentDomain();
+        final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
+        return securityProfileProvider.getSecurityProfileBasedOnTransportProfile(transportProfile);
+    }
+
+    @Override
     public SecurityProfile getSecurityProfileWithRSAAsDefault(String securityProfileCode) throws PModeException {
         SecurityProfileConfiguration securityProfileConfiguration = getSecurityProfileConfigurationWithRSAAsDefault(securityProfileCode);
         return securityProfileConfiguration == null ? null : securityProfileConfiguration.getSecurityProfile();

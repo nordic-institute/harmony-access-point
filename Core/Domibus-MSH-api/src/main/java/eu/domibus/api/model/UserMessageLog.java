@@ -306,6 +306,9 @@ public class UserMessageLog extends AbstractNoGeneratedPkEntity implements Repro
     @Column(name = "PROCESSING_TYPE")
     private ProcessingType processingType;
 
+    @Column(name = "SECURITY_PROFILE")
+    private String securityProfile;
+
     public UserMessageLog() {
         setReceived(new Date());
         setSendAttempts(0);
@@ -482,5 +485,13 @@ public class UserMessageLog extends AbstractNoGeneratedPkEntity implements Repro
 
     public void setAsyncNotificationOverride(Boolean asyncNotificationOverride) {
         this.asyncNotificationOverride = asyncNotificationOverride;
+    }
+
+    public String getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
     }
 }
