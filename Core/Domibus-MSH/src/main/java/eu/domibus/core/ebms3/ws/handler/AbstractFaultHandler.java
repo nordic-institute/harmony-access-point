@@ -5,6 +5,7 @@ import eu.domibus.api.ebms3.model.ObjectFactory;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
@@ -30,7 +31,8 @@ import java.util.NoSuchElementException;
 public abstract class AbstractFaultHandler implements SOAPHandler<SOAPMessageContext> {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractFaultHandler.class);
 
-    @Qualifier("jaxbContextEBMS")
+//    @Qualifier("jaxbContextEBMS")
+    @Resource(name = "jaxbContextEBMS")
     @Autowired
     protected JAXBContext jaxbContext;
 

@@ -12,6 +12,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.PModeResource;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
+import jakarta.annotation.Resource;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.Validate;
 import org.junit.jupiter.api.BeforeEach;
@@ -70,7 +71,8 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
     ConfigurationDAO configurationDAO;
 
     @Autowired()
-    @Qualifier("jaxbContextConfig")
+//    @Qualifier("jaxbContextConfig")
+    @Resource(name = "jaxbContextConfig")
     private JAXBContext jaxbContext;
 
     @Autowired

@@ -21,6 +21,7 @@ import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import jakarta.annotation.Resource;
 import org.apache.wss4j.dom.WSConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -58,7 +59,8 @@ public class ReliabilityChecker {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ReliabilityChecker.class);
 
     @Autowired
-    @Qualifier("jaxbContextEBMS")
+//    @Qualifier("jaxbContextEBMS")
+    @Resource(name = "jaxbContextEBMS")
     protected JAXBContext jaxbContext;
 
     @Autowired

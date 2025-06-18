@@ -1,6 +1,5 @@
 package eu.domibus.plugin.ws.backend.dispatch;
 
-import eu.domibus.common.MSHRole;
 import eu.domibus.ext.services.XMLUtilExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -15,6 +14,7 @@ import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.eb
 import eu.domibus.plugin.ws.webservice.ExtendedPartInfo;
 import eu.domibus.webservice.backend.generated.*;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
+import static eu.domibus.plugin.ws.backend.dispatch.WSPluginDispatchConfiguration.JAXB_CONTEXT_WEBSERVICE_BACKEND;
 import static eu.domibus.plugin.ws.backend.reliability.retry.WSPluginBackendScheduleRetryService.MESSAGE_ID_SEPARATOR;
 import static org.apache.commons.lang3.StringUtils.equalsAnyIgnoreCase;
 
@@ -51,7 +52,7 @@ public class WSPluginMessageBuilder {
 
 
     public WSPluginMessageBuilder(XMLUtilExtService xmlUtilExtService,
-                                  JAXBContext jaxbContextWebserviceBackend,
+                                  @Qualifier(JAXB_CONTEXT_WEBSERVICE_BACKEND) JAXBContext jaxbContextWebserviceBackend,
                                   WSPluginImpl wsPlugin,
                                   UserMessageMapper userMessageMapper) {
         this.xmlUtilExtService = xmlUtilExtService;

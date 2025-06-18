@@ -36,7 +36,7 @@
             <plugin>
                 <groupId>com.sun.xml.ws</groupId>
                 <artifactId>jaxws-maven-plugin</artifactId>
-                <version>4.0.2</version>
+                <version>3.0.0</version>
                 <executions>
                     <execution>
                         <id>generate-stubs-push-backend</id>
@@ -48,10 +48,14 @@
                             <extension>true</extension>
                             <wsdlDirectory>src/main/resources/schemas</wsdlDirectory>
                             <verbose>true</verbose>
-                            <packageName>eu.domibus.webservice.backend.generated</packageName>
+<!--                            <packageName>eu.domibus.webservice.backend.generated</packageName>-->
                             <wsdlFiles>
                                 <wsdlFile>BackendService.wsdl</wsdlFile>
                             </wsdlFiles>
+                            <bindingFiles>
+                                <bindingFile>${basedir}/src/jaxws/definitions-binding.xml</bindingFile>
+                                <bindingFile>${basedir}/src/jaxws/types-binding.xml</bindingFile>
+                            </bindingFiles>
                         </configuration>
                     </execution>
                 </executions>

@@ -36,6 +36,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.messaging.XmlProcessingException;
+import jakarta.annotation.Resource;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -86,7 +87,8 @@ public abstract class PModeProvider {
     PModeValidationService pModeValidationService;
 
     @Autowired
-    @Qualifier("jaxbContextConfig")
+//    @Qualifier("jaxbContextConfig")
+    @Resource(name = "jaxbContextConfig")
     private JAXBContext jaxbContext;
 
     @Autowired

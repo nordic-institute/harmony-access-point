@@ -34,6 +34,7 @@
                             <generateApiDocumentation>false</generateApiDocumentation>
                             <output>${project.build.directory}/generated-sources</output>
                             <configOptions>
+                                <jakarta>true</jakarta>
                                 <groupId>${project.groupId}</groupId>
                                 <artifactId>${project.artifactId}</artifactId>
                                 <artifactVersion>${project.version}</artifactVersion>
@@ -77,6 +78,11 @@
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-context</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.httpcomponents.client5</groupId>
+            <artifactId>httpclient5</artifactId>
         </dependency>
 
         <!--Jackson dependencies-->

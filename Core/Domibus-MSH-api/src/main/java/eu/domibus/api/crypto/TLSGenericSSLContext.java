@@ -1,6 +1,7 @@
 package eu.domibus.api.crypto;
 
-import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+//import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
 
 import javax.net.ssl.SSLContext;
 import java.security.KeyManagementException;
@@ -11,9 +12,13 @@ import java.security.NoSuchAlgorithmException;
  * @since 5.2
  */
 public interface TLSGenericSSLContext {
-    SSLConnectionSocketFactory getNewSSLConnectionSocketFactory() throws NoSuchAlgorithmException, KeyManagementException;
+    org.apache.http.conn.ssl.SSLConnectionSocketFactory getNewSSLConnectionSocketFactory() throws NoSuchAlgorithmException, KeyManagementException;
 
-    SSLConnectionSocketFactory getNewSSLConnectionSocketFactory(String sslProtocol, String[] supportedProtocols) throws NoSuchAlgorithmException, KeyManagementException;
+    SSLConnectionSocketFactory getNewSSLHttpClient5ConnectionSocketFactory() throws NoSuchAlgorithmException, KeyManagementException;
+
+    org.apache.http.conn.ssl.SSLConnectionSocketFactory getNewSSLConnectionSocketFactory(String sslProtocol, String[] supportedProtocols) throws NoSuchAlgorithmException, KeyManagementException;
+
+    SSLConnectionSocketFactory getNewSSLHttpClient5ConnectionSocketFactory(String sslProtocol, String[] supportedProtocols) throws NoSuchAlgorithmException, KeyManagementException;
 
     SSLContext getNewTLSGenericSSLContext() throws NoSuchAlgorithmException, KeyManagementException;
 
