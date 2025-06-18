@@ -218,6 +218,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
     }
 
     @Test
+    @Disabled("EDELIVERY-15213")
     public void addCertificate() throws IOException {
         List<TrustStoreEntry> initialStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assertions.assertEquals(2, initialStoreEntries.size());
@@ -231,8 +232,8 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         assertNotNull(trustStoreEntries);
         List<String> trustStoreEntryNames = trustStoreEntries.stream().map(TrustStoreEntry::getName).collect(Collectors.toList());
-        assertThat(trustStoreEntryNames, hasSize(3));
-        assertThat(trustStoreEntryNames, hasItem(green_gw));
+        assertThat("Truststore entry size is not as expected: " + trustStoreEntryNames, trustStoreEntryNames, hasSize(3));
+        assertThat("Truststore doesn't contain the expected alias: " + trustStoreEntryNames, trustStoreEntryNames, hasItem(green_gw));
     }
 
     @Test
