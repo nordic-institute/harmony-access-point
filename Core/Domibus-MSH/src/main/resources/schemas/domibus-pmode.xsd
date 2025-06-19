@@ -116,6 +116,7 @@
                                                         name="allowChunking"
                                                         type="xs:string"
                                                         use="optional"/>
+                                                <xs:attribute name="securityProfile" type="xs:string"/>
                                             </xs:complexType>
                                         </xs:element>
                                     </xs:sequence>

@@ -59,6 +59,9 @@ public class SecurityProfileConfiguration {
     protected String encryptionInKeyAgreementMethod;
     protected String encryptionInKeyDerivationFunction;
 
+    //properties for dynamic discovery
+    protected String transportProfile;
+
     //creates a method named copy that returns a copy of this class
     public SecurityProfileConfiguration copy() {
         return new SecurityProfileConfiguration()
@@ -92,10 +95,16 @@ public class SecurityProfileConfiguration {
                 .encryptionOutKeyAgreementMethod(encryptionOutKeyAgreementMethod)
                 .encryptionOutKeyDerivationFunction(encryptionOutKeyDerivationFunction)
                 .encryptionInKeyAgreementMethod(encryptionInKeyAgreementMethod)
-                .encryptionInKeyDerivationFunction(encryptionInKeyDerivationFunction);
+                .encryptionInKeyDerivationFunction(encryptionInKeyDerivationFunction)
+                .transportProfile(transportProfile);
     }
 
     //create builder methods for all fields
+    public SecurityProfileConfiguration transportProfile(String transportProfile) {
+        this.transportProfile = transportProfile;
+        return this;
+    }
+
     public SecurityProfileConfiguration pkiPath(boolean usePkiPath) {
         this.usePkiPath = usePkiPath;
         return this;
@@ -380,6 +389,10 @@ public class SecurityProfileConfiguration {
         return usePkiPath;
     }
 
+    public String getTransportProfile() {
+        return transportProfile;
+    }
+
     @Override
     public String toString() {
         return new ToStringBuilder(this)
@@ -412,6 +425,7 @@ public class SecurityProfileConfiguration {
                 .append("encryptionOutKeyDerivationFunction", encryptionOutKeyDerivationFunction)
                 .append("encryptionInKeyAgreementMethod", encryptionInKeyAgreementMethod)
                 .append("encryptionInKeyDerivationFunction", encryptionInKeyDerivationFunction)
+                .append("transportProfile", transportProfile)
                 .toString();
     }
 }
