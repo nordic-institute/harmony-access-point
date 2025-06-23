@@ -2,6 +2,7 @@ package eu.domibus.test.common;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
+import org.apache.commons.collections4.EnumerationUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
@@ -340,5 +341,10 @@ public class PKIUtil {
             ks.load(fis, password);
         }
         return ks;
+    }
+
+    public List<String> getAliasesFromKeyStoreFile(String keystorePath, char[] password) throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException {
+        KeyStore keyStore = loadKeyStore(keystorePath, password);
+        return EnumerationUtils.toList(keyStore.aliases());
     }
 }
