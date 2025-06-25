@@ -93,7 +93,7 @@ public class BackendNotificationService {
     protected final ObjectMapper objectMapper;
 
     public BackendNotificationService(JMSManager jmsManager, RoutingService routingService, AsyncNotificationConfigurationService asyncNotificationConfigurationService,
-                                      UserMessageLogDao userMessageLogDao, Queue unknownReceiverQueue, UserMessageDao userMessageDao,
+                                      UserMessageLogDao userMessageLogDao, @Qualifier(UNKNOWN_RECEIVER_QUEUE) Queue unknownReceiverQueue, UserMessageDao userMessageDao,
                                       DomibusPropertyProvider domibusPropertyProvider, EventService eventService,
                                       UserMessageServiceHelper userMessageServiceHelper, PluginEventNotifierProvider pluginEventNotifierProvider,
                                       BackendConnectorProvider backendConnectorProvider, BackendConnectorHelper backendConnectorHelper,
