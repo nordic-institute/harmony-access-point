@@ -1,6 +1,6 @@
 package eu.domibus.tomcat.server;
 
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import javax.management.*;
 import java.lang.management.ManagementFactory;
 import java.util.Set;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED;
 
 /**
  * {@inheritDoc}
@@ -24,7 +26,7 @@ public class ServerInfoServiceImpl implements ServerInfoService {
     private static final String JMX_SERVER_NAME_ATTR = "name";
 
     @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
+    private DomibusPropertyProvider domibusPropertyProvider;
 
     @Override
     public String getServerName() {
@@ -48,7 +50,7 @@ public class ServerInfoServiceImpl implements ServerInfoService {
             LOG.warn("Unable to get server name using JMX: ", e);
         }
 
-        if (domibusConfigurationService.isClusterDeployment()) {
+        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED)) {
             //we are appending the domibus.node.id defined in setenv.bat/sh file
             final String domibusNodeId = System.getProperty(DOMIBUS_NODE_ID);
             LOG.debug("Domibus node id=[{}]", domibusNodeId);

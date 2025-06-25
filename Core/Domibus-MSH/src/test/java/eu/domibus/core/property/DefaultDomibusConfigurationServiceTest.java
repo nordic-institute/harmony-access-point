@@ -14,7 +14,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.io.File;
 
-import static eu.domibus.api.property.DomibusConfigurationService.PASSWORD_ENCRYPTION_ACTIVE_PROPERTY;
 import static eu.domibus.ext.services.DomibusPropertyManagerExt.DOMAINS_HOME;
 
 /**
@@ -38,27 +37,6 @@ public class DefaultDomibusConfigurationServiceTest {
 
     @Tested
     DefaultDomibusConfigurationService defaultDomibusConfigurationService;
-
-    @Test
-    public void isPasswordEncryptionActive() {
-        new Expectations(defaultDomibusConfigurationService) {{
-            defaultDomibusConfigurationService.getBooleanProperty(PASSWORD_ENCRYPTION_ACTIVE_PROPERTY);
-            result = true;
-        }};
-
-        Assertions.assertTrue(defaultDomibusConfigurationService.isPasswordEncryptionActive());
-
-    }
-
-    @Test
-    public void isPasswordEncryptionActive1(@Injectable Domain domain) {
-        new Expectations(defaultDomibusConfigurationService) {{
-            defaultDomibusConfigurationService.getBooleanProperty(domain, PASSWORD_ENCRYPTION_ACTIVE_PROPERTY);
-            result = true;
-        }};
-
-        Assertions.assertTrue(defaultDomibusConfigurationService.isPasswordEncryptionActive(domain));
-    }
 
     @Test
     public void getConfigurationFileName() {

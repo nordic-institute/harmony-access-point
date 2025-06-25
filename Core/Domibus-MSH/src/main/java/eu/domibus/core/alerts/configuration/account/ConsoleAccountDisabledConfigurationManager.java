@@ -1,14 +1,14 @@
 package eu.domibus.core.alerts.configuration.account;
 
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationManager;
 import eu.domibus.core.alerts.model.common.AlertType;
-import eu.domibus.logging.DomibusLoggerFactory;
-import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED;
 
 /**
  * Default alert config manager generated automatically for an alert type ( if not overridden)
@@ -23,7 +23,7 @@ public class ConsoleAccountDisabledConfigurationManager
         implements AlertConfigurationManager {
 
     @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
+    private DomibusPropertyProvider domibusPropertyProvider;
 
     public ConsoleAccountDisabledConfigurationManager(AlertType alertType) {
         super(alertType);
@@ -31,6 +31,6 @@ public class ConsoleAccountDisabledConfigurationManager
 
     @Override
     protected boolean checkingAuthProviderEnabled() {
-        return domibusConfigurationService.isExtAuthProviderEnabled();
+        return domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED);
     }
 }

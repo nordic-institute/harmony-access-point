@@ -4,7 +4,7 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordEncryptionContext;
 import eu.domibus.api.property.encryption.PasswordEncryptionResult;
 import eu.domibus.api.property.encryption.PasswordEncryptionSecret;
@@ -57,7 +57,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
     protected DomainService domainService;
 
     @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     protected PasswordEncryptionDao passwordEncryptionDao;
@@ -94,7 +94,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
         final PasswordEncryptionContext passwordEncryptionContext = passwordEncryptionContextFactory.getObject().getPasswordEncryptionContext(null);
         encryptPasswords(passwordEncryptionContext);
 
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             final List<Domain> domains = domainService.getDomains();
             encryptPasswords(domains);
         }

@@ -120,7 +120,7 @@ public class DomibusApplicationContextListenerTest {
         domibusApplicationContextListener.onApplicationEvent(event);
 
         new FullVerifications() {{
-            encryptionService.handleEncryption();
+            encryptionService.initEncryption();
             times = 0;
 
             backendFilterInitializerService.updateMessageFilters();
@@ -148,7 +148,7 @@ public class DomibusApplicationContextListenerTest {
             staticDictionaryService.createStaticDictionaryEntries();
             times = 1;
 
-            encryptionService.handleEncryption();
+            encryptionService.initEncryption();
             times = 1;
 
             backendFilterInitializerService.updateMessageFilters();

@@ -226,5 +226,9 @@ public class OpenApiConfig {
         return Mockito.mock(DomainContextProvider.class);
     }
 
+    @Bean
+    public DomibusPropertyExtService domibusPropertyExtService() {
+        return Mockito.mock(DomibusPropertyExtService.class);
+    }
 
 }

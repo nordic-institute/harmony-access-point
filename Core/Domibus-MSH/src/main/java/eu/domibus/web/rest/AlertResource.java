@@ -4,7 +4,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import eu.domibus.api.alerts.AlertLevel;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.alerts.model.common.AlertCriteria;
@@ -32,6 +32,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED;
+
 @RestController
 @RequestMapping(value = "/rest/internal/admin/alerts")
 @Validated
@@ -39,25 +41,29 @@ public class AlertResource extends BaseResource {
 
     private static final Logger LOG = DomibusLoggerFactory.getLogger(AlertResource.class);
 
-    private AlertService alertService;
+    private final AlertService alertService;
 
-    private DateUtil dateUtil;
+    private final DateUtil dateUtil;
 
-    private AuthUtils authUtils;
+    private final AuthUtils authUtils;
 
-    private DomibusTaskExecutor domainTaskExecutor;
+    private final DomibusTaskExecutor domainTaskExecutor;
 
-    private DomibusConfigurationService domibusConfigurationService;
+    private final DomibusPropertyProvider domibusPropertyProvider;
 
     static List<AlertType> forbiddenAlertTypesExtAuthProvider = Lists.newArrayList(AlertType.PASSWORD_EXPIRED, AlertType.PASSWORD_IMMINENT_EXPIRATION,
             AlertType.USER_ACCOUNT_DISABLED, AlertType.USER_ACCOUNT_ENABLED, AlertType.USER_LOGIN_FAILURE);
 
-    public AlertResource(AlertService alertService, DateUtil dateUtil, AuthUtils authUtils, DomibusTaskExecutor domainTaskExecutor, DomibusConfigurationService domibusConfigurationService) {
+    public AlertResource(AlertService alertService,
+                         DateUtil dateUtil,
+                         AuthUtils authUtils,
+                         DomibusTaskExecutor domainTaskExecutor,
+                         DomibusPropertyProvider domibusPropertyProvider) {
         this.alertService = alertService;
         this.dateUtil = dateUtil;
         this.authUtils = authUtils;
         this.domainTaskExecutor = domainTaskExecutor;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
     @GetMapping
@@ -79,7 +85,7 @@ public class AlertResource extends BaseResource {
     @NotNull
     protected List<String> getAlertTypesAsStrings() {
         final List<AlertType> alertTypes = Lists.newArrayList(AlertType.values());
-        if (domibusConfigurationService.isExtAuthProviderEnabled()) {
+        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED)) {
             return alertTypes.stream()
                     .filter(alertType -> forbiddenAlertTypesExtAuthProvider.stream()
                             .noneMatch(forbiddenAlertType -> forbiddenAlertType.equals(alertType)))
@@ -187,7 +193,7 @@ public class AlertResource extends BaseResource {
         return exportToCSV(alertRoList, AlertRo.class,
                 ImmutableMap.of("entityId".toUpperCase(), "Alert Id",
                         "attempts".toUpperCase(), "Sent Attempts"),
-                getExcludedColumns(domibusConfigurationService.isSingleTenantAware()),
+                getExcludedColumns(domibusPropertyProvider.isSingleTenantAware()),
                 "alerts");
     }
 

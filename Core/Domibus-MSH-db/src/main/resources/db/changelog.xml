@@ -653,6 +653,7 @@
             </column>
             <column name="NOTIFICATION_STATUS_ID_FK" type="BIGINT"/>
             <column name="ASYNC_NOTIFICATION_OVERRIDE" type="BOOLEAN"/>
+            <column name="SECURITY_PROFILE" type="VARCHAR(50)"/>
 
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
@@ -1375,6 +1376,7 @@
             <column name="DYNAMIC" type="BOOLEAN" defaultValueBoolean="false">
                 <constraints nullable="false"/>
             </column>
+            <column name="SECURITY_PROFILE" type="VARCHAR(50)"/>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
@@ -2240,6 +2242,8 @@
             <column name="USERNAME_MOD" type="BOOLEAN"/>
             <column name="DYNAMIC" type="BOOLEAN"/>
             <column name="DYNAMIC_MOD" type="BOOLEAN"/>
+            <column name="SECURITY_PROFILE" type="VARCHAR(50)"/>
+            <column name="SECURITYPROFILE_MOD" type="BOOLEAN"/>
         </createTable>
         <addForeignKeyConstraint baseColumnNames="REV" baseTableName="TB_PM_PARTY_AUD" constraintName="FK_PARTY_AUD_REV"
                                  deferrable="false" initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"

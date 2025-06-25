@@ -25,12 +25,12 @@ public abstract class PluginPropertyEncryptionListenerAbstract implements Plugin
     protected DomainContextExtService domainContextProvider;
 
     protected PasswordEncryptionExtService pluginPasswordEncryptionService;
-    protected DomibusConfigurationExtService domibusConfigurationExtService;
+    protected DomibusPropertyExtService domibusPropertyExtService;
 
     public PluginPropertyEncryptionListenerAbstract(PasswordEncryptionExtService pluginPasswordEncryptionService,
-                                                    DomibusConfigurationExtService domibusConfigurationExtService) {
+                                                    DomibusPropertyExtService domibusPropertyExtService) {
         this.pluginPasswordEncryptionService = pluginPasswordEncryptionService;
-        this.domibusConfigurationExtService = domibusConfigurationExtService;
+        this.domibusPropertyExtService = domibusPropertyExtService;
     }
 
     protected abstract PluginPasswordEncryptionContext getDomainPasswordEncryptionContextDomain(DomainDTO domain);
@@ -57,7 +57,7 @@ public abstract class PluginPropertyEncryptionListenerAbstract implements Plugin
 
     public void encryptDomainProperties() {
         // operate on each domain context
-        if (!domibusConfigurationExtService.isMultiTenantAware()) {
+        if (!domibusPropertyExtService.isMultiTenantAware()) {
             return;
         }
 

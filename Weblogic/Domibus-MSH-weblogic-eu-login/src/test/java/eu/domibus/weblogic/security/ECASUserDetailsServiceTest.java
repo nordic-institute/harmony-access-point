@@ -3,7 +3,6 @@ package eu.domibus.weblogic.security;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.DomibusUserDetails;
@@ -37,9 +36,6 @@ public class ECASUserDetailsServiceTest {
 
     @Injectable
     private DomainService domainService;
-
-    @Injectable
-    private DomibusConfigurationService domibusConfigurationService;
 
     @Injectable
     private DomainContextProvider domainContextProvider;
@@ -129,7 +125,7 @@ public class ECASUserDetailsServiceTest {
             domibusPropertyProvider.getProperty(ECASUserDetailsService.ECAS_DOMIBUS_LDAP_GROUP_PREFIX_KEY);
             result = "DIGIT_DOM";
 
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             ecasUserDetailsService.retrieveUserRoleMappings();
@@ -210,7 +206,7 @@ public class ECASUserDetailsServiceTest {
             grantedAuthority.getAuthority();
             result = AuthRole.ROLE_AP_ADMIN.name();
 
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
         }};
 
@@ -230,7 +226,7 @@ public class ECASUserDetailsServiceTest {
             grantedAuthority.getAuthority();
             result = AuthRole.ROLE_AP_ADMIN.name();
 
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
         }};
 
@@ -250,7 +246,7 @@ public class ECASUserDetailsServiceTest {
         domainCodesFromLdap.add("red");
 
         new Expectations() {{
-            domibusConfigurationService.isSingleTenantAware();
+            domibusPropertyProvider.isSingleTenantAware();
             result = true;
         }};
 
@@ -319,7 +315,7 @@ public class ECASUserDetailsServiceTest {
         final List<Domain> availableDomains = Collections.singletonList(new Domain("blue", "Blue"));
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             highestAuthority.getAuthority();
@@ -348,7 +344,7 @@ public class ECASUserDetailsServiceTest {
         final List<Domain> availableDomains = Collections.singletonList(new Domain("yellow", "Yellow"));
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
 
             domainService.getDomains();
@@ -376,7 +372,7 @@ public class ECASUserDetailsServiceTest {
                 new Domain("yellow", "Yellow"));
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             highestAuthority.getAuthority();

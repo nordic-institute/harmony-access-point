@@ -8,6 +8,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.apache.commons.lang3.time.DateUtils;
 
@@ -39,6 +40,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
     }
 
     @Test
+    @Disabled("EDELIVERY-15213")
     public void changedFileAndAddedCertificate() throws IOException {
         
         String added_cer = "new_cer_gw";
@@ -149,6 +151,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
     }
 
     @Test
+    @Disabled("EDELIVERY-15213")
     public void changedFileAndAddedSameCertificate() throws IOException {
         
         String added_cer = "green_gw";

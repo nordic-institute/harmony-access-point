@@ -42,8 +42,6 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
 
     DecimalFormat decimalFormat = new DecimalFormat("0.#");
 
-    private final DomibusConfigurationService domibusConfigurationService;
-
     private final DomibusPropertyProvider domibusPropertyProvider;
 
     private final AuthUtils authUtils;
@@ -58,14 +56,12 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
 
     protected Map<SortMapKey, Comparator<DomibusProperty>> sortingComparatorsMap = new HashMap<>();
 
-    public DomibusPropertyResourceHelperImpl(DomibusConfigurationService domibusConfigurationService,
-                                             DomibusPropertyProvider domibusPropertyProvider,
+    public DomibusPropertyResourceHelperImpl(DomibusPropertyProvider domibusPropertyProvider,
                                              AuthUtils authUtils,
                                              DomibusTaskExecutor domainTaskExecutor,
                                              GlobalPropertyMetadataManager globalPropertyMetadataManager,
                                              DomibusPropertyValueValidator domibusPropertyValueValidator,
                                              FieldBlacklistValidator propertyNameBlacklistValidator) {
-        this.domibusConfigurationService = domibusConfigurationService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.authUtils = authUtils;
         this.domainTaskExecutor = domainTaskExecutor;
@@ -415,7 +411,7 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
                 .filter(prop -> filter.getModule() == null || StringUtils.equals(filter.getModule(), prop.getModule()))
                 .collect(Collectors.toList());
 
-        if (!domibusConfigurationService.isMultiTenantAware()) {
+        if (!domibusPropertyProvider.isMultiTenantAware()) {
             return knownProps;
         }
 

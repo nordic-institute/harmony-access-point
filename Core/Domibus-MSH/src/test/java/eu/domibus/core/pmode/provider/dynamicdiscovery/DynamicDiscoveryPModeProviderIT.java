@@ -70,7 +70,7 @@ public class DynamicDiscoveryPModeProviderIT {
             // Thread should start modifying the list after the getParties from the other thread
             sleepNicely(50);
             LOG.info("concurrentAccessReadWrite -> Start Thread createOrUpdateParty " + Thread.currentThread().getName());
-            Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty(NAME, "type", "enpoint");
+            Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty(NAME, "type", "enpoint", "rsa");
             LOG.info("concurrentAccessReadWrite -> End Thread createOrUpdateParty " + Thread.currentThread().getName());
             return party;
         };
@@ -118,7 +118,7 @@ public class DynamicDiscoveryPModeProviderIT {
             LOG.info("test_UpdateConfigurationParty_FindPartyName -> Sleep first=[{}]", sleepTime);
             sleepNicely(sleepTime);
             LOG.info("test_UpdateConfigurationParty_FindPartyName -> Start Thread updateConfigurationParty " + Thread.currentThread().getName());
-            Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty(partyName, partyType, partyUrl);
+            Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty(partyName, partyType, partyUrl, "rsa");
             LOG.info("test_UpdateConfigurationParty_FindPartyName -> End Thread updateConfigurationParty " + Thread.currentThread().getName());
             return party;
         };

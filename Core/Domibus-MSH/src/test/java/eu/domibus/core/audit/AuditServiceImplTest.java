@@ -6,7 +6,7 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.audit.envers.ModificationType;
 import eu.domibus.core.audit.model.Audit;
@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Date;
 import java.util.List;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -53,15 +54,14 @@ public class AuditServiceImplTest {
     private DomainService domainService;
 
     @Mock
-    private DomibusConfigurationService domibusConfigurationService;
-
-    @Mock
     private DomibusTaskExecutor domainTaskExecutor;
 
+    @Mock
+    private DomibusPropertyProvider domibusPropertyProvider;
 
     @Test
     public void listAuditTarget() {
-        when(domibusConfigurationService.isExtAuthProviderEnabled()).thenReturn(false);
+        when(domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED)).thenReturn(false);
         List<String> targets = auditService.listAuditTarget();
         targets.forEach(System.out::println);
         assertEquals(10, targets.size()); // maybe it is better to delete
@@ -78,7 +78,7 @@ public class AuditServiceImplTest {
 
     @Test
     public void listAuditTarget_ExtAuthProvider() {
-        when(domibusConfigurationService.isExtAuthProviderEnabled()).thenReturn(true);
+        when(domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED)).thenReturn(true);
         List<String> targets = auditService.listAuditTarget();
         targets.forEach(System.out::println);
         assertEquals(9, targets.size()); // maybe it is better to delete
@@ -212,7 +212,7 @@ public class AuditServiceImplTest {
         Domain domain = new Domain();
         domain.setCode("domain1");
         when(domainService.getDomain("domain1")).thenReturn(domain);
-        when(domibusConfigurationService.isMultiTenantAware()).thenReturn(true);
+        when(domibusPropertyProvider.isMultiTenantAware()).thenReturn(true);
         when(authUtils.getAuthenticatedUser()).thenReturn("thomas");
 
         auditService.addJmsMessageDeletedAudit("resendMessageId", "fromQueue", "domain1");
@@ -232,7 +232,7 @@ public class AuditServiceImplTest {
         Domain domain = new Domain();
         domain.setCode("domain1");
         when(domainService.getDomain("domain1")).thenReturn(domain);
-        when(domibusConfigurationService.isMultiTenantAware()).thenReturn(true);
+        when(domibusPropertyProvider.isMultiTenantAware()).thenReturn(true);
         when(authUtils.getAuthenticatedUser()).thenReturn("thomas");
 
         auditService.addJmsMessageMovedAudit("resendMessageId", "fromQueue", "toQueue", "domain1");

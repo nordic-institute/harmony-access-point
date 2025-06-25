@@ -84,6 +84,10 @@ public class Party extends AbstractBaseEntity {
     @Column(name = "`DYNAMIC`")
     protected boolean dynamic;
 
+    @XmlAttribute(name = "securityProfile")
+    @Column(name = "SECURITY_PROFILE")
+    protected String securityProfile;
+
     /**
      * Gets the value of the identifier property.
      *
@@ -205,6 +209,14 @@ public class Party extends AbstractBaseEntity {
         this.dynamic = dynamic;
     }
 
+    public String getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
+    }
+
     public void init(final Configuration configuration) {
         for (final Identifier identifier : this.identifiers) {
             identifier.init(configuration);
@@ -269,6 +281,6 @@ public class Party extends AbstractBaseEntity {
 
     @Override
     public String toString() {
-        return "Party(entityId=" + this.getEntityId() + ", name=" + this.getName() + ", endpoint=" + this.getEndpoint() + ", dynamic=" + this.isDynamic() + ")";
+        return "Party(entityId=" + this.getEntityId() + ", name=" + this.getName() + ", endpoint=" + this.getEndpoint() + ", dynamic=" + this.isDynamic() + ", securityProfile=" + this.getSecurityProfile() + ")";
     }
 }

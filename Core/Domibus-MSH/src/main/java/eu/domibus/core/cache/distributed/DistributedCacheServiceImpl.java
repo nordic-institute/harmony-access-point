@@ -3,7 +3,7 @@ package eu.domibus.core.cache.distributed;
 import eu.domibus.api.cache.DomibusCacheException;
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.cache.distributed.DistributedCacheService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED;
 
 /**
  * @author Cosmin Baciu
@@ -24,14 +26,14 @@ public class DistributedCacheServiceImpl implements DistributedCacheService {
 
     protected DistributedCacheDao distributedCacheDao;
     protected DomibusLocalCacheService domibusLocalCacheService;
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     public DistributedCacheServiceImpl(@Autowired(required = false) DistributedCacheDao distributedCacheDao,//in single tenancy this bean is not created so the injection is not required
                                        DomibusLocalCacheService domibusLocalCacheService,
-                                       DomibusConfigurationService domibusConfigurationService) {
+                                       DomibusPropertyProvider domibusPropertyProvider) {
         this.distributedCacheDao = distributedCacheDao;
         this.domibusLocalCacheService = domibusLocalCacheService;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
     @Override
@@ -111,6 +113,6 @@ public class DistributedCacheServiceImpl implements DistributedCacheService {
     }
 
     protected boolean isClusterDeployment() {
-        return domibusConfigurationService.isClusterDeployment();
+        return domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED);
     }
 }

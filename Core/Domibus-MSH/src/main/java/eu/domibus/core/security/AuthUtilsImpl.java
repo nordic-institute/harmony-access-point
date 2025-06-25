@@ -1,6 +1,5 @@
 package eu.domibus.core.security;
 
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
@@ -34,13 +33,10 @@ public class AuthUtilsImpl implements AuthUtils {
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
 
     public AuthUtilsImpl(
-            DomibusPropertyProvider domibusPropertyProvider,
-            DomibusConfigurationService domibusConfigurationService) {
+            DomibusPropertyProvider domibusPropertyProvider) {
         this.domibusPropertyProvider = domibusPropertyProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
     }
 
     /**
@@ -109,7 +105,7 @@ public class AuthUtilsImpl implements AuthUtils {
 
     @Override
     public boolean isUnsecureLoginAllowed() {
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             LOG.trace("Unsecured login not allowed: Domibus is running in multi-tenancy mode");
             return false;
         }
@@ -171,7 +167,7 @@ public class AuthUtilsImpl implements AuthUtils {
 
     @Override
     public boolean isAPAdmin() {
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             return isSuperAdmin();
         }
         return isAdmin();

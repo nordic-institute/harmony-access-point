@@ -5,7 +5,6 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.api.util.DbSchemaUtil;
@@ -51,9 +50,6 @@ public class DomibusMultiTenantConnectionProvider implements MultiTenantConnecti
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider; //NOSONAR: not necessary to be transient or serializable
-
-    @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
     private DatabaseUtil databaseUtil;

@@ -5,7 +5,6 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.property.encryption.PasswordDecryptionContext;
 import eu.domibus.api.property.encryption.PasswordEncryptionContext;
 import eu.domibus.api.property.encryption.PasswordEncryptionSecret;
 import eu.domibus.api.util.EncryptionUtil;
@@ -53,7 +52,7 @@ public class PasswordDecryptionServiceImplTest {
     protected BackupService backupService;
 
     @Injectable
-    PasswordDecryptionContextFactory passwordDecryptionContextFactory;
+    PasswordDecryptionContextImpl passwordDecryptionContext;
 
     @Injectable
     DomainContextProvider domainContextProvider;
@@ -75,8 +74,7 @@ public class PasswordDecryptionServiceImplTest {
     }
 
     @Test
-    public void decryptProperty(@Injectable PasswordDecryptionContext passwordDecryptionContext,
-                                @Injectable File encryptedKeyFile,
+    public void decryptProperty(@Injectable File encryptedKeyFile,
                                 @Injectable PasswordEncryptionSecret secret,
                                 @Injectable SecretKey secretKey,
                                 @Injectable GCMParameterSpec secretKeySpec,
@@ -93,10 +91,7 @@ public class PasswordDecryptionServiceImplTest {
                 }
             };
 
-            passwordDecryptionContextFactory.getContext(domain);
-            result = passwordDecryptionContext;
-
-            passwordDecryptionContext.getEncryptedKeyLocation();
+            passwordDecryptionContext.getEncryptedKeyLocation(domain);
             result = "encryptedKeyFile";
 
             domibusConfigurationManagerSpi.exists("encryptedKeyFile");

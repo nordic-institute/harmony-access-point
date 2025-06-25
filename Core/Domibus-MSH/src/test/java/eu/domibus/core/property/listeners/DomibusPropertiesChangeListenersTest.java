@@ -8,6 +8,7 @@ import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyChangeListener;
 import eu.domibus.api.property.DomibusPropertyMetadata;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.core.alerts.MailSender;
@@ -16,7 +17,6 @@ import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.global.CommonConfigurationManager;
 import eu.domibus.core.alerts.configuration.messaging.MessagingConfigurationManager;
 import eu.domibus.core.alerts.model.service.ConfigurationLoader;
-import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
 import eu.domibus.core.certificate.revocation.crl.CRLRevocationCheckStrategy;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
@@ -28,7 +28,9 @@ import eu.domibus.core.property.CorePropertyMetadataManagerImpl;
 import eu.domibus.core.property.GatewayConfigurationValidator;
 import eu.domibus.core.rest.validators.BlacklistValidator;
 import eu.domibus.core.scheduler.DomibusQuartzStarter;
-import mockit.*;
+import mockit.Injectable;
+import mockit.Tested;
+import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.cxf.ext.logging.LoggingFeature;
 import org.junit.jupiter.api.Test;
@@ -110,6 +112,9 @@ public class DomibusPropertiesChangeListenersTest {
     DomibusQuartzStarter domibusQuartzStarter;
 
     @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
     SecurityProfileProviderImpl securityProfileProvider;
 
     @Injectable
@@ -185,7 +190,6 @@ public class DomibusPropertiesChangeListenersTest {
                 storageChangeListener,
                 crlChangeListener,
                 loggingApacheCXFChangeListener,
-
                 alertActiveChangeListener,
                 alertCommonConfigurationChangeListener,
                 alertMailChangeListener,

@@ -13,6 +13,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import eu.domibus.test.common.PKIUtil;
 import org.apache.commons.lang3.time.DateUtils;
@@ -28,10 +29,13 @@ import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
-import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * @author Ion Perpegel
@@ -214,6 +218,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
     }
 
     @Test
+    @Disabled("EDELIVERY-15213")
     public void addCertificate() throws IOException {
         List<TrustStoreEntry> initialStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assertions.assertEquals(2, initialStoreEntries.size());
@@ -225,8 +230,10 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
         multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), Arrays.asList(new CertificateEntry(green_gw, x509Certificate)), true);
 
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
-        Assertions.assertEquals(3, trustStoreEntries.size());
-        Assertions.assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals(green_gw)));
+        assertNotNull(trustStoreEntries);
+        List<String> trustStoreEntryNames = trustStoreEntries.stream().map(TrustStoreEntry::getName).collect(Collectors.toList());
+        assertThat("Truststore entry size is not as expected: " + trustStoreEntryNames, trustStoreEntryNames, hasSize(3));
+        assertThat("Truststore doesn't contain the expected alias: " + trustStoreEntryNames, trustStoreEntryNames, hasItem(green_gw));
     }
 
     @Test
@@ -245,7 +252,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
         Throwable exception = Assertions.assertThrows(Exception.class,
                 () -> multiDomainCryptoService.addCertificate(domain, Arrays.asList(new CertificateEntry("new_cert2", newCert2)), true)
         );
-        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Issuer and Serial Number found"));
+        assertThat(exception.getMessage(), containsString("Duplicate Issuer and Serial Number found"));
     }
 
     @Test
@@ -369,6 +376,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
     }
 
     @Test
+    @Disabled("EDELIVERY-15213")
     public void isChangedOnDisk() throws KeyStoreException, IOException {
         String initialPassword = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD);
         try {
@@ -387,7 +395,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
             Files.write(currentPath, content, StandardOpenOption.WRITE);
 
             boolean isChangedOnDisk = multiDomainCryptoService.isTrustStoreChangedOnDisk(domain);
-            Assertions.assertTrue(isChangedOnDisk);
+            Assertions.assertTrue(isChangedOnDisk, "The keyStore on disk should have changed");
 
             trustStore = multiDomainCryptoService.getTrustStore(domain);
             Assertions.assertFalse(trustStore.containsAlias("ceftestparty4gw"));

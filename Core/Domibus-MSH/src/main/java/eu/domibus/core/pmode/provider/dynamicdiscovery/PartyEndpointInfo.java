@@ -12,12 +12,16 @@ public class PartyEndpointInfo {
     protected String certificateCn;
     protected X509Certificate signatureX509Certificate;
     protected String endpointUrl;
+    protected String securityProfile;
 
-
-    public PartyEndpointInfo(String certificateCn, X509Certificate signatureX509Certificate, String endpointUrl) {
+    public PartyEndpointInfo(String certificateCn,
+                             X509Certificate signatureX509Certificate,
+                             String endpointUrl,
+                             String securityProfile) {
         this.certificateCn = certificateCn;
         this.signatureX509Certificate = signatureX509Certificate;
         this.endpointUrl = endpointUrl;
+        this.securityProfile = securityProfile;
     }
 
     public String getCertificateCn() {
@@ -42,5 +46,13 @@ public class PartyEndpointInfo {
 
     public void setEndpointUrl(String endpointUrl) {
         this.endpointUrl = endpointUrl;
+    }
+
+    public String getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
     }
 }

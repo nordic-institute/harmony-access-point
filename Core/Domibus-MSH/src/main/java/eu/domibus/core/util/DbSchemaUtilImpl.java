@@ -122,7 +122,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
     @Override
     public synchronized boolean isDatabaseSchemaForDomainValid(Domain domain) {
         //in single tenancy the schema validity check is not needed
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             LOG.info("Domain's database schema validity check is not needed in single tenancy");
             return true;
         }
@@ -266,7 +266,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
     }
 
     protected String getDBSchemaFromPropertyFile(Domain domain) {
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             return domibusPropertyProvider.getProperty(domain, DOMIBUS_DATABASE_SCHEMA);
         }
 

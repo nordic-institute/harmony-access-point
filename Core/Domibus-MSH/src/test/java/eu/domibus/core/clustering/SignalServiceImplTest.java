@@ -8,6 +8,7 @@ import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.messaging.MessageConstants;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -18,6 +19,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import jakarta.jms.Topic;
 import java.util.HashMap;
 import java.util.Map;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED;
 
 /**
  * @author Catalin Enache
@@ -37,6 +40,9 @@ public class SignalServiceImplTest {
 
     @Injectable
     protected DomibusConfigurationService domibusConfigurationService;
+
+    @Injectable
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Tested
     SignalServiceImpl signalService;
@@ -126,7 +132,7 @@ public class SignalServiceImplTest {
 
         Map<String, String> commandProperties = new HashMap<>();
         new Expectations(signalService) {{
-            domibusConfigurationService.isClusterDeployment();
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED);
             result = true;
 
             JMSMessageBuilder.create();

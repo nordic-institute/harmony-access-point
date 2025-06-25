@@ -153,7 +153,12 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
         List<Thread> threads = new ArrayList<>();
 
         for (Runnable task : tasks) {
-            Thread t = new Thread(task);
+            Runnable runnable = () -> {
+                LOG.info("Starting thread execution");
+                task.run();
+                LOG.info("Ending thread execution");
+            };
+            Thread t = new Thread(runnable);
             threads.add(t);
             t.start();
         }
@@ -172,7 +177,9 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
         KeyStoreContentInfo info = getKeystorePersistenceService.loadStore(getKeystorePersistenceService.getTrustStorePersistenceInfo());
         KeyStore storeOnDisk = certificateService.loadStore(info);
         KeyStore memoryStore = multiDomainCryptoService.getTrustStore(domain);
-        Assertions.assertEquals(securityUtil.areKeystoresIdentical(memoryStore, storeOnDisk), inSync);
+        boolean inSyncActual = securityUtil.areKeystoresIdentical(memoryStore, storeOnDisk);
+        Assertions.assertEquals(inSync, inSyncActual,
+                String.format("The keyStore on disk and the one in memory should be [%s]", inSync ? "identical" : "different"));
     }
 
     void checkDiskFileinSyncWithMemoryStore() {

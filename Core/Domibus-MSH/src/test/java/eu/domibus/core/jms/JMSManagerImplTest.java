@@ -235,7 +235,7 @@ public class JMSManagerImplTest {
         final String jmsMessageID = "jmsMessageID";
 
         new Expectations(jmsManager) {{
-            domibusConfigurationService.isSingleTenantAware();
+            domibusPropertyProvider.isSingleTenantAware();
             result = false;
 
             jmsManager.getMessage(sourceQueue, jmsMessageID);
@@ -256,7 +256,7 @@ public class JMSManagerImplTest {
         final String selector = "myselector";
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtils.isSuperAdmin();
@@ -276,7 +276,7 @@ public class JMSManagerImplTest {
         final String selector = "myselector";
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtils.isSuperAdmin();
@@ -296,7 +296,7 @@ public class JMSManagerImplTest {
     @Test
     public void testGetDomainSelector_MultiTenant_Admin_EmptySelector() {
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtils.isSuperAdmin();
@@ -330,7 +330,7 @@ public class JMSManagerImplTest {
         domains.add(domain2);
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtils.isSuperAdmin();
@@ -365,7 +365,7 @@ public class JMSManagerImplTest {
         domains.add(domain2);
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtils.isSuperAdmin();
@@ -387,7 +387,7 @@ public class JMSManagerImplTest {
         final String jmsQueueInternalName = "domain1.domibus.backend.jms.outQueue";
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
         }};
 

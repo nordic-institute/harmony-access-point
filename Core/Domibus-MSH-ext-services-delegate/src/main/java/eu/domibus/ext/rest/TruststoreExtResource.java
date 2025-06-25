@@ -15,7 +15,7 @@ import eu.domibus.ext.exceptions.CryptoExtException;
 import eu.domibus.ext.rest.error.ExtExceptionHelper;
 import eu.domibus.ext.rest.validator.ValidString;
 import eu.domibus.ext.services.DomainContextExtService;
-import eu.domibus.ext.services.DomibusConfigurationExtService;
+import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.ext.services.TrustStoreExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -66,7 +66,7 @@ public class TruststoreExtResource {
 
     final DomainContextExtService domainContextExtService;
 
-    final DomibusConfigurationExtService domibusConfigurationExtService;
+    final DomibusPropertyExtService domibusPropertyExtService;
 
     SecurityProfileProvider securityProfileProvider;
 
@@ -76,16 +76,20 @@ public class TruststoreExtResource {
 
     protected DomainContextProvider domainContextProvider;
 
-    public TruststoreExtResource(TrustStoreExtService truststoreExtService, ExtExceptionHelper extExceptionHelper,
-                                 MultiPartFileUtil multiPartFileUtil, DomainContextExtService domainContextExtService,
-                                 DomibusConfigurationExtService domibusConfigurationExtService, SecurityProfileProvider securityProfileProvider, DomibusExtMapper domibusExtMapper,
+    public TruststoreExtResource(TrustStoreExtService truststoreExtService,
+                                 ExtExceptionHelper extExceptionHelper,
+                                 MultiPartFileUtil multiPartFileUtil,
+                                 DomainContextExtService domainContextExtService,
+                                 DomibusPropertyExtService domibusPropertyExtService,
+                                 SecurityProfileProvider securityProfileProvider,
+                                 DomibusExtMapper domibusExtMapper,
                                  DomainContextProvider domainContextProvider,
                                  SecurityProfileService securityProfileService) {
         this.truststoreExtService = truststoreExtService;
         this.extExceptionHelper = extExceptionHelper;
         this.multiPartFileUtil = multiPartFileUtil;
         this.domainContextExtService = domainContextExtService;
-        this.domibusConfigurationExtService = domibusConfigurationExtService;
+        this.domibusPropertyExtService = domibusPropertyExtService;
         this.securityProfileProvider = securityProfileProvider;
         this.domibusExtMapper = domibusExtMapper;
         this.domainContextProvider = domainContextProvider;
@@ -211,7 +215,7 @@ public class TruststoreExtResource {
     private String getFileName() {
         String fileName = DOMIBUS_TRUSTSTORE;
         DomainDTO domain = domainContextExtService.getCurrentDomainSafely();
-        if (domibusConfigurationExtService.isMultiTenantAware() && domain != null) {
+        if (domibusPropertyExtService.isMultiTenantAware() && domain != null) {
             fileName = fileName + "_" + domain.getName();
         }
         fileName = fileName + "_"

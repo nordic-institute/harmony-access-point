@@ -3,7 +3,7 @@ package eu.domibus.core.multitenancy;
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.multitenancy.dao.DomainDao;
@@ -32,7 +32,7 @@ public class DomainServiceImpl implements DomainService {
 
     private Object domainsLock = new Object();
 
-    protected final DomibusConfigurationService domibusConfigurationService;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
     protected final DomainDao domainDao;
 
@@ -40,11 +40,11 @@ public class DomainServiceImpl implements DomainService {
 
     private final DbSchemaUtil dbSchemaUtil;
 
-    public DomainServiceImpl(DomibusConfigurationService domibusConfigurationService,
+    public DomainServiceImpl(DomibusPropertyProvider domibusPropertyProvider,
                              DomainDao domainDao,
                              DomibusLocalCacheService domibusLocalCacheService,
                              DbSchemaUtil dbSchemaUtil) {
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.domainDao = domainDao;
         this.domibusLocalCacheService = domibusLocalCacheService;
         this.dbSchemaUtil = dbSchemaUtil;
@@ -167,7 +167,7 @@ public class DomainServiceImpl implements DomainService {
 
     @Override
     public void validateDomain(String domainCode) {
-        if (!domibusConfigurationService.isMultiTenantAware()) {
+        if (!domibusPropertyProvider.isMultiTenantAware()) {
             return;
         }
 

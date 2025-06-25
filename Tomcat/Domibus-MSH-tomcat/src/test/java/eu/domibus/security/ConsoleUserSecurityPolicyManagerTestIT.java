@@ -1,12 +1,11 @@
 package eu.domibus.security;
 
-import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.user.UserManagementException;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.multitenancy.dao.UserDomainDao;
@@ -48,9 +47,6 @@ public class ConsoleUserSecurityPolicyManagerTestIT extends AbstractTomcatTestIT
 
     @Autowired
     protected DomainContextProvider domainContextProvider;
-
-    @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
     private DomibusTaskExecutor domainTaskExecutor;
@@ -135,7 +131,7 @@ public class ConsoleUserSecurityPolicyManagerTestIT extends AbstractTomcatTestIT
         user.setActive(true);
         userDao.create(user);
 
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             String domainCode = domainContextProvider.getCurrentDomainSafely().getCode();
             domainTaskExecutor.submit(() -> userDomainDao.updateOrCreateUserDomain(userName, domainCode));
         }
