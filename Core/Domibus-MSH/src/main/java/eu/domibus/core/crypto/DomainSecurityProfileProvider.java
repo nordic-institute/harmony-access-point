@@ -225,7 +225,7 @@ public class DomainSecurityProfileProvider {
             LOG.debug("Signature is enabled for security profile [{}]", definedSecurityProfile.getCode());
             result
                     .signatureEnabled(true)
-                    .pkiPath(BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".signature.pkipath")))
+                    .pkiPath(BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.pkipath")))
                     .signaturePrivateKeyAlias(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.sign.alias"))
                     .signaturePrivateKeyPassword(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.sign.password"))
                     .signatureOutKeyIdentifier(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.keyIdentifier"))

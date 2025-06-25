@@ -182,6 +182,15 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
+    void messageSendSuccessWithStaticDiscoveryAndSecurityProfilesActiveAndPkiPathIsUsed() throws Exception {
+        Map<String, String> toReplace = new HashMap<>();
+        toReplace.put("profile=\"rsa\"", "profile=\"rsa_bst_pkipath\"");
+        uploadPMode(null, "dataset/pmode/PModeTemplate.xml", toReplace);
+
+        sendMessageAndAssertSendSuccess("rsa_bst_pkipath");
+    }
+
+    @Test
     void messageSendSuccessWithStaticDiscoveryAndSecurityProfilesActiveAndSecurityProfileConfiguredOnReceiverParty() throws Exception {
         Map<String, String> toReplace = new HashMap<>();
         toReplace.put("profile=\"rsa\"", "profile=\"rsa_bst\"");
@@ -201,6 +210,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
             //we enable 2 security profiles before activating the security profiles; this is needed so that the security profiles are correctly initialized
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "true");
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst.enabled", "true");
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst_pkipath.enabled", "true");
 
             domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SECURITY_PROFILES_ACTIVE, "true");
 
@@ -218,6 +228,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
             //we disable the 2 security profiles we enabled above
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_ski.enabled", "false");
             domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst.enabled", "false");
+            domibusPropertyProvider.setProperty(currentDomain, "domibus.security.profile.rsa_bst_pkipath.enabled", "false");
             itTestsService.resetBackJmsManager(savedJmsManagerField);
         }
     }

@@ -121,6 +121,7 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
         final SecurityTokenReferenceEnum signatureCertificateReferenceType = securityProfileMetadata.getSignatureCertificateReferenceType();
         if(signatureCertificateReferenceType != null) {
             result.put("signatureCertificateReferenceType", signatureCertificateReferenceType.getIdentifierType());
+            result.put("isPkiPath", String.valueOf(signatureCertificateReferenceType.isPkiPath()));
         }
 
         return result;
