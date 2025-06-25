@@ -31,6 +31,7 @@ import org.bouncycastle.x509.extension.AuthorityKeyIdentifierStructure;
 
 import javax.security.auth.x500.X500Principal;
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.math.BigInteger;
@@ -334,10 +335,22 @@ public class PKIUtil {
         }
     }
 
-    public KeyStore loadKeyStore(String fileRelativePath, char[] password) throws IOException, KeyStoreException, CertificateException, NoSuchAlgorithmException {
-        URL resource = Thread.currentThread().getContextClassLoader().getResource(fileRelativePath);
+    /**
+     *
+     * @param path absolute or relative path to the keystore
+     * @param password of the keystore
+     * @return a KeyStore instance
+     */
+    public KeyStore loadKeyStore(String path, char[] password) throws IOException, KeyStoreException, CertificateException, NoSuchAlgorithmException {
         KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
-        try (FileInputStream fis = new FileInputStream(resource.getPath())) {
+        URL resource = Thread.currentThread().getContextClassLoader().getResource(path);
+        File file;
+        if (resource == null) {
+            file = new File(path);
+        } else {
+            file = new File(resource.getPath());
+        }
+        try (FileInputStream fis = new FileInputStream(file)) {
             ks.load(fis, password);
         }
         return ks;
