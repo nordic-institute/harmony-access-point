@@ -60,7 +60,7 @@ public class DomainSecurityProfileProvider {
         //without Security Profiles
         boolean areSecurityProfilesDisabled = securityProfileHelper.areSecurityProfilesDisabled(domain);
         if (areSecurityProfilesDisabled) {
-            LOG.info("Security profiles are disabled for domain [{}]: initializing the default configuration", domain);
+            LOG.info("Security profiles are disabled for domain [{}]: initializing the default configuration by creating a default RSA Security Profile alias configuration", domain);
             final SecurityProfileConfiguration defaultRSASecurityProfileAliasConfiguration = createDefaultRSASecurityProfileAliasConfiguration();
             addSecurityProfileAliasConfiguration(defaultRSASecurityProfileAliasConfiguration);
         } else {
