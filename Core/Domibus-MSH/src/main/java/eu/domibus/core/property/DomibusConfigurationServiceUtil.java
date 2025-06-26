@@ -7,8 +7,6 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 
-import java.io.File;
-
 /**
  * @author Cosmin Baciu
  * @since 5.2
@@ -18,6 +16,7 @@ import java.io.File;
 public class DomibusConfigurationServiceUtil {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusConfigurationServiceUtil.class);
+    public static final char DOMIBUS_SEPARATOR = '/';
 
     public static String getConfigurationFileName() {
         return DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
@@ -39,11 +38,11 @@ public class DomibusConfigurationServiceUtil {
     }
 
     protected static String getDomainConfigurationFileName(Domain domain) {
-        return DomainService.DOMAINS_HOME + File.separator + domain.getCode() +
-                File.separator + domain.getCode() + '-' + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
+        return DomainService.DOMAINS_HOME + DOMIBUS_SEPARATOR + domain.getCode() +
+                DOMIBUS_SEPARATOR + domain.getCode() + '-' + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
     }
 
     public static String getSuperConfigurationFileName() {
-        return DomainService.DOMAINS_HOME + File.separator + "super-" + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
+        return DomainService.DOMAINS_HOME + DOMIBUS_SEPARATOR + "super-" + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
     }
 }
