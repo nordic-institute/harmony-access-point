@@ -7,8 +7,8 @@ public enum SecurityTokenReferenceEnum {
     PKI_PATH("DirectReference", true),
     SUBJECT_KEY_IDENTIFIER("SKIKeyIdentifier", false);
 
-    String identifierType;
-    boolean isPkiPath;
+    final String identifierType;
+    final boolean isPkiPath;
 
     SecurityTokenReferenceEnum(String identifierType, boolean isPkiPath) {
         this.identifierType = identifierType;
@@ -17,5 +17,9 @@ public enum SecurityTokenReferenceEnum {
 
     public String getIdentifierType() {
         return identifierType;
+    }
+
+    public boolean isPkiPath() {
+        return isPkiPath;
     }
 }
