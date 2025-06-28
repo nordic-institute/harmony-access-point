@@ -52,6 +52,7 @@ public class DomibusApplicationInitializer implements WebApplicationInitializer 
         AnnotationConfigWebApplicationContext dispatcherContext = new AnnotationConfigWebApplicationContext();
         dispatcherContext.register(DomibusWebConfiguration.class);
         ServletRegistration.Dynamic dispatcher = servletContext.addServlet("dispatcher", new DispatcherServlet(dispatcherContext));
+        dispatcher.setMultipartConfig(new MultipartConfigElement(""));
         dispatcher.setLoadOnStartup(1);
         dispatcher.addMapping("/");
         dispatcherContext.setClassLoader(pluginClassLoader);
