@@ -16,7 +16,10 @@ import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
-import mockit.*;
+import mockit.Expectations;
+import mockit.Injectable;
+import mockit.Tested;
+import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
@@ -137,7 +140,7 @@ class DeletionServiceTest {
             userMessageLogDefaultService.findByEntityId(1L);
             userMessageLogDefaultService.findByEntityId(2L);
             backendNotificationService.notifyOfMessageStatusChange((UserMessageLog) any, MessageStatus.DELETED, (Timestamp) any, null);
-            backendNotificationService.notifyMessageDeleted((List<UserMessageLogDto>) any);
+            backendNotificationService.notifyMessageDeleted((List<UserMessageLogDto>) any, null);
 
             partInfoService.deletePayloadFiles(filenames);
 

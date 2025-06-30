@@ -1,6 +1,7 @@
 package eu.domibus.plugin.ws.message;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -19,7 +20,7 @@ public interface WSMessageLogService {
 
     int deleteByMessageId(final String messageId);
 
-    void deleteByMessageIds(List<String> messageIds);
+    void deleteByMessageIds(Collection<String> messageIds);
 
     List<WSMessageLogEntity> findAllWithFilter(final String messageId, Long messageEntityId, final String fromPartyId,
                                                final String conversationId, final String referenceMessageId, final String originalSender,

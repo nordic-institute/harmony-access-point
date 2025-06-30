@@ -6,6 +6,7 @@ import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.common.JPAConstants;
+import eu.domibus.common.MessageDeleteScope;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.ReceiptDao;
 import eu.domibus.core.message.UserMessageDao;
@@ -30,7 +31,13 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
+
+import static eu.domibus.common.MessageDeleteScope.METADATA_AND_PAYLOAD;
+import static eu.domibus.common.MessageDeleteScope.ONLY_METADATA;
+import static java.util.stream.Collectors.toMap;
 
 /**
  * @author François Gautier
@@ -103,24 +110,24 @@ public class UserMessageDeletionService {
             clearMDCForMessage();
         }
 
-        List<Long> ids = userMessageLogs
-                .stream()
-                .map(UserMessageLogDto::getEntityId)
-                .collect(Collectors.toList());
-        deleteMessagesWithIDs(ids);
+        Map<String, MessageDeleteScope> messageIdDeleteScopeMap = deleteMessagesWithIDs(userMessageLogs);
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogs);
+        backendNotificationService.notifyMessageDeleted(userMessageLogs, messageIdDeleteScopeMap);
         em.flush();
     }
 
     @Transactional
-    public void deleteMessagesWithIDs(List<Long> ids) {
+    public Map<String, MessageDeleteScope> deleteMessagesWithIDs(List<UserMessageLogDto> userMessageLogs) {
+        List<Long> ids = userMessageLogs
+                .stream()
+                .map(UserMessageLogDto::getEntityId)
+                .collect(Collectors.toList());
 
         LOG.debug("Deleting [{}] user messages", ids.size());
         LOG.trace("Deleting user messages [{}]", ids);
 
-        List<PartInfoDto> filenames = partInfoService.findFileSystemPayloadFilenames(ids);
-        partInfoService.deletePayloadFiles(filenames);
+        List<PartInfoDto> payloadsToDeleteList = partInfoService.findFileSystemPayloadFilenames(ids);
+        partInfoService.deletePayloadFiles(payloadsToDeleteList);
 
         em.flush();
         int deleteResult = userMessageLogService.deleteMessageLogs(ids);
@@ -145,6 +152,19 @@ public class UserMessageDeletionService {
 
         deleteResult = userMessageDao.deleteMessages(ids);
         logDeleted("Deleted [{}] userMessages.", deleteResult);
+
+        return userMessageLogs.stream()
+                .collect(toMap(
+                        UserMessageLogDto::getMessageId,
+                        userMessageDto -> {
+                            boolean wasPayloadDeletedForMessage = payloadsToDeleteList.stream()
+                                    .anyMatch(partInfoDto -> Objects.equals(partInfoDto.getEntityId(), userMessageDto.getEntityId()));
+                            if (wasPayloadDeletedForMessage){
+                                return METADATA_AND_PAYLOAD;
+                            }
+                            return ONLY_METADATA;
+                        }
+                ));
     }
 
     private void logDeleted(String message, int deletedNr) {

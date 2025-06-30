@@ -7,6 +7,7 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
+import eu.domibus.common.MessageDeleteScope;
 import eu.domibus.core.message.*;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
@@ -26,8 +27,10 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static eu.domibus.common.MessageDeleteScope.ONLY_PAYLOAD;
 import static eu.domibus.jms.spi.InternalJMSConstants.RETENTION_MESSAGE_QUEUE;
 import static eu.domibus.messaging.MessageConstants.*;
+import static java.util.stream.Collectors.toMap;
 
 /**
  * This service class is responsible for the retention and clean up of Domibus messages, including signal messages.
@@ -307,7 +310,9 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         LOG.debug("Attempting to delete the payloads of [{}] messages", deleted);
 
         deletionService.clearPayloadData(messagesToClean);
-        backendNotificationService.notifyMessageDeleted(messagesToClean);
+        Map<String, MessageDeleteScope> messageIdDeleteScopeMap = messagesToClean.stream()
+                .collect(toMap(UserMessageLogDto::getMessageId, messageLogDto -> ONLY_PAYLOAD));
+        backendNotificationService.notifyMessageDeleted(messagesToClean, messageIdDeleteScopeMap);
         LOG.debug("Deleted the payloads of [{}] messages ", deleted);
     }
 
