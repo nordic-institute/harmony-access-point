@@ -188,6 +188,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         }
         deleteMessagePayload(messagesToClean);
     }
+
     protected void deleteExpiredSentSuccessMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive, int messageRetentionSentSuccessMinutes) {  
         int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
 
@@ -222,6 +223,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
     private int getMetadataRetentionOffset(String mpc) {
         return retentionPModeHelper.getMetadataRetentionOffsetByMpcURI(mpc);
     }
+
     protected void deleteExpiredSentFailureMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive, int messageRetentionSentFailureMinutes) {
 
         int metadataRetentionOffset = getMetadataRetentionOffset(mpc);

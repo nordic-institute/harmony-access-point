@@ -293,14 +293,16 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
 
     @Override
     public void messageDeletedBatchEvent(final MessageDeletedBatchEvent event) {
-        if(LOG.isInfoEnabled()) {
+        if(LOG.isDebugEnabled()) {
             List<MessageDeletedEvent> messageDeletedEvents = event.getMessageDeletedEvents();
             Map<String, String> messageIdsScopeMap = messageDeletedEvents.stream()
                     .collect(toMap(
                             MessageDeletedEvent::getMessageId,
                             messageDeletedEvent -> messageDeletedEvent.getProps().get(MESSAGE_DELETE_SCOPE))
                     );
-            LOG.info("Message delete batch event, the message IDs and deletion scopes are [{}]", messageIdsScopeMap);
+            LOG.debug("Message delete batch event, the message IDs and deletion scopes are [{}]", messageIdsScopeMap);
+        } else if(LOG.isInfoEnabled()) {
+            LOG.info("Message delete batch event");
         }
     }
 

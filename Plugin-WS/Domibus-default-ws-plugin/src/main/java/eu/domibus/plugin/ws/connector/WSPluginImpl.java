@@ -176,7 +176,11 @@ public class WSPluginImpl extends AbstractBackendConnector<Messaging, UserMessag
                         MessageDeletedEvent::getMessageId,
                         messageDeletedEvent -> messageDeletedEvent.getProps().get(MESSAGE_DELETE_SCOPE))
                 );
-        LOG.info("Message delete batch event, the message IDs and deletion scopes are [{}]", messageIdsScopeMap);
+        if(LOG.isDebugEnabled()) {
+            LOG.debug("Message delete batch event, the message IDs and deletion scopes are [{}]", messageIdsScopeMap);
+        } else if(LOG.isInfoEnabled()) {
+            LOG.info("Message delete batch event, the message IDs are [{}]", messageIdsScopeMap.keySet());
+        }
         wsMessageLogService.deleteByMessageIds(messageIdsScopeMap.keySet());
         wsPluginBackendService.send(event, DELETED_BATCH);
     }

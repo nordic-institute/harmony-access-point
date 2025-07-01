@@ -5,5 +5,7 @@ package eu.domibus.common;
  * @since 5.2
  */
 public enum MessageDeleteScope {
-    ONLY_METADATA, ONLY_PAYLOAD, METADATA_AND_PAYLOAD;
+    ONLY_METADATA,
+    ONLY_PAYLOAD,
+    METADATA_AND_PAYLOAD;
 }
