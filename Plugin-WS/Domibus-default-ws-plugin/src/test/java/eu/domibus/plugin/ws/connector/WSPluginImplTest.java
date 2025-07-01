@@ -17,8 +17,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import static eu.domibus.messaging.MessageConstants.MESSAGE_DELETE_SCOPE;
 import static eu.domibus.plugin.ws.backend.WSBackendMessageType.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -171,7 +174,7 @@ public class WSPluginImplTest {
     }
 
     @Test
-    public void messageDeletedBatchEvent(@Injectable MessageDeletedBatchEvent event) {
+    void messageDeletedBatchEvent(@Injectable MessageDeletedBatchEvent event) {
         List<String> messageIds = new ArrayList<>();
 
         new Expectations(wsPlugin) {{
@@ -190,12 +193,15 @@ public class WSPluginImplTest {
     }
 
     @Test
-    public void messageDeletedEvent(@Injectable MessageDeletedEvent event) {
+    void messageDeletedEvent(@Injectable MessageDeletedEvent event) {
         new Expectations(wsPlugin) {{
             wsPlugin.checkEnabled();
 
             event.getMessageId();
             result = MESSAGE_ID;
+
+            event.getProps();
+            result = new HashMap<>();
         }};
 
         wsPlugin.messageDeletedEvent(event);
