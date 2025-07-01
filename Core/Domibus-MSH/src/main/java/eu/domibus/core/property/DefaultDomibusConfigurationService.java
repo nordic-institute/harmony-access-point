@@ -88,10 +88,9 @@ public class DefaultDomibusConfigurationService implements DomibusConfigurationS
         return DomibusConfigurationServiceUtil.getDomainConfigurationFileName(domain);
     }
 
-    // TODO IB use null here
     @Override
     public InputStream getResource(String location) throws Exception {
-        try (DomibusResource domibusResource = DomibusConfigurationManagerSpiProvider.getConfigurationProvider().getResource(location, "NOT_USED")) {
+        try (DomibusResource domibusResource = DomibusConfigurationManagerSpiProvider.getConfigurationProvider().getResource(location, null)) {
             // Create a copy of the bytes so we can close the original resource
             byte[] bytes = domibusResource.getInputStream().readAllBytes();
             return new ByteArrayInputStream(bytes);
