@@ -593,7 +593,7 @@ public class UserMessageDefaultService implements UserMessageService {
 
     @Override
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_MESSAGE_ROLE})
-    @Transactional(propagation = Propagation.REQUIRED)
+    @Transactional
     public void deleteMessage(String messageId, MSHRole mshRole) {
         LOG.debug("Deleting message [{}]", messageId);
 

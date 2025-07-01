@@ -34,7 +34,9 @@ import eu.domibus.plugin.notification.AsyncNotificationConfiguration;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.jms.Queue;
@@ -58,11 +60,14 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
 @ExtendWith(JMockitExtension.class)
+@TestMethodOrder(MethodOrderer.MethodName.class)
 public class BackendNotificationServiceTest {
 
     public static final String FINAL_RECIPIENT = "finalRecipient";
     public static final String ORIGINAL_SENDER = "originalSender";
     public static final String MESSAGE_ID = "MessageId";
+    protected static final String MESSAGE_ID_ONE = "abc";
+    protected static final String MESSAGE_ID_TWO = "def";
     long entityId = 1L;
     public static final Timestamp TIMESTAMP = new Timestamp(System.currentTimeMillis());
     public static final String ORIGINAL_FILENAME = "originalFilename";
@@ -519,8 +524,8 @@ public class BackendNotificationServiceTest {
     public void createMessageDeleteBatchEventTest() {
 
         String backend = "ws";
-        List<MessageDeletedEvent> messageIds = Stream
-                .of("abc", "def")
+        List<MessageDeletedEvent> messageDeletedEvents = Stream
+                .of(MESSAGE_ID_ONE, MESSAGE_ID_TWO)
                 .map(this::getMessageDeletedEvent)
                 .collect(Collectors.toList());
 
@@ -528,7 +533,7 @@ public class BackendNotificationServiceTest {
             backendConnectorHelper.getRequiredNotificationTypeList(backendConnectorProvider.getBackendConnector(backend));
         }};
 
-        backendNotificationService.createMessageDeleteBatchEvent(backend, messageIds);
+        backendNotificationService.createMessageDeleteBatchEvent(backend, messageDeletedEvents);
 
         new FullVerifications() {
         };
@@ -550,8 +555,8 @@ public class BackendNotificationServiceTest {
         props.put(FINAL_RECIPIENT, "f1");
         props.put(ORIGINAL_SENDER, "o1");
 
-        String messageIdOne = "abc";
-        String messageIdTwo = "def";
+        String messageIdOne = MESSAGE_ID_ONE;
+        String messageIdTwo = MESSAGE_ID_TWO;
         new Expectations(backendNotificationService) {{
             uml1.getMessageId();
             result = messageIdOne;
@@ -600,7 +605,7 @@ public class BackendNotificationServiceTest {
         props1.put(ORIGINAL_SENDER, "o1");
         new Expectations(backendNotificationService) {{
             uml1.getMessageId();
-            result = "abc";
+            result = MESSAGE_ID_ONE;
 
             uml1.getProperties();
             result = props1;
@@ -612,7 +617,7 @@ public class BackendNotificationServiceTest {
         MessageDeletedEvent result =
                 backendNotificationService.getMessageDeletedEvent(uml1, METADATA_AND_PAYLOAD);
 
-        assertEquals("abc", result.getMessageId());
+        assertEquals(MESSAGE_ID_ONE, result.getMessageId());
         assertEquals("f1", result.getProps().get(FINAL_RECIPIENT));
         assertEquals("o1", result.getProps().get(ORIGINAL_SENDER));
         assertEquals(METADATA_AND_PAYLOAD.name(), result.getProps().get(MESSAGE_DELETE_SCOPE));
@@ -711,7 +716,7 @@ public class BackendNotificationServiceTest {
         String backend = "ws";
         List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
         List<MessageDeletedEvent> messageIds = Stream
-                .of("abc", "def")
+                .of(MESSAGE_ID_ONE, MESSAGE_ID_TWO)
                 .map(this::getMessageDeletedEvent)
                 .collect(Collectors.toList());
 

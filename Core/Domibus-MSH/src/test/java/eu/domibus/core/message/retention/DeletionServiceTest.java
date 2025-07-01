@@ -94,6 +94,10 @@ class DeletionServiceTest {
         List<PartInfoDto> filenames = new ArrayList<>();
         filenames.add(new PartInfoDto(1L, "file1", null));
         new Expectations() {{
+            uml1.getMessageId();
+            result = "abc";
+            uml2.getMessageId();
+            result = "def";
             uml1.getEntityId();
             result = 1L;
             uml2.getEntityId();
