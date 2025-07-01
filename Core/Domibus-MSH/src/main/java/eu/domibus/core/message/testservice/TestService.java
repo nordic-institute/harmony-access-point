@@ -452,7 +452,7 @@ public class TestService {
     private void deleteByDifference(List<UserMessage> except, List<UserMessage> all) {
         List<UserMessageLogDto> toDelete = all.stream()
                 .filter(el -> except.stream().noneMatch(el1 -> el1.getEntityId() == el.getEntityId()))
-                .map(userMessage -> new UserMessageLogDto(userMessage.getEntityId(), userMessage.getMessageId(), MSHRole.RECEIVING))
+                .map(userMessage -> new UserMessageLogDto(userMessage.getEntityId(), userMessage.getMessageId(), userMessage.getMshRole().getRole()))
                 .collect(Collectors.toList());
         LOG.debug("Deleting messages with ids [{}]", toDelete);
         deletionService.deleteMessagesWithIDs(toDelete);
