@@ -1,31 +1,50 @@
 package eu.domibus.plugin.ws.connector;
 
-import eu.domibus.common.*;
-import eu.domibus.ext.services.*;
+import eu.domibus.common.DeliverMessageEvent;
+import eu.domibus.common.MessageDeletedBatchEvent;
+import eu.domibus.common.MessageDeletedEvent;
+import eu.domibus.common.MessageReceiveFailureEvent;
+import eu.domibus.common.MessageSendFailedEvent;
+import eu.domibus.common.MessageSendSuccessEvent;
+import eu.domibus.common.MessageStatusChangeEvent;
+import eu.domibus.ext.services.BackendConnectorProviderExtService;
+import eu.domibus.ext.services.DomainContextExtService;
+import eu.domibus.ext.services.DomainExtService;
+import eu.domibus.ext.services.DomibusPropertyExtService;
+import eu.domibus.ext.services.MessageExtService;
+import eu.domibus.ext.services.MessagePullerExtService;
+import eu.domibus.ext.services.MessageRetrieverExtService;
+import eu.domibus.ext.services.MessageSubmitterExtService;
 import eu.domibus.plugin.handler.MessagePuller;
 import eu.domibus.plugin.handler.MessageRetriever;
 import eu.domibus.plugin.handler.MessageSubmitter;
-import eu.domibus.plugin.ws.initialize.WSPluginInitializer;
-import eu.domibus.plugin.ws.message.WSMessageLogService;
 import eu.domibus.plugin.ws.backend.dispatch.WSPluginBackendService;
+import eu.domibus.plugin.ws.backend.reliability.queue.WSSendMessageListenerContainer;
+import eu.domibus.plugin.ws.initialize.WSPluginInitializer;
 import eu.domibus.plugin.ws.message.WSMessageLogEntity;
+import eu.domibus.plugin.ws.message.WSMessageLogService;
 import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
 import eu.domibus.plugin.ws.webservice.StubDtoTransformer;
-import mockit.*;
+import mockit.Expectations;
+import mockit.FullVerifications;
+import mockit.Injectable;
+import mockit.Tested;
+import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
+import org.hamcrest.MatcherAssert;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 import static eu.domibus.messaging.MessageConstants.MESSAGE_DELETE_SCOPE;
 import static eu.domibus.plugin.ws.backend.WSBackendMessageType.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-
-import eu.domibus.plugin.ws.backend.reliability.queue.*;
 
 /**
  * @author François Gautier
@@ -175,17 +194,25 @@ public class WSPluginImplTest {
 
     @Test
     void messageDeletedBatchEvent(@Injectable MessageDeletedBatchEvent event) {
-        List<String> messageIds = new ArrayList<>();
+        MessageDeletedEvent deletedEvent = new MessageDeletedEvent();
+        String messageId = "abc";
+        deletedEvent.setMessageId(messageId);
+        deletedEvent.addProperty(MESSAGE_DELETE_SCOPE, "some-scope");
 
         new Expectations(wsPlugin) {{
             wsPlugin.checkEnabled();
+
+            event.getMessageDeletedEvents();
+            result = Collections.singletonList(deletedEvent);
         }};
 
         wsPlugin.messageDeletedBatchEvent(event);
 
         new Verifications() {{
-            wsMessageLogService.deleteByMessageIds(messageIds);
+            Collection<String> messageIdCollection;
+            wsMessageLogService.deleteByMessageIds(messageIdCollection = withCapture());
             times = 1;
+            assertThat(messageIdCollection, contains(messageId));
 
             wsPluginBackendService.send(event, DELETED_BATCH);
             times = 1;
