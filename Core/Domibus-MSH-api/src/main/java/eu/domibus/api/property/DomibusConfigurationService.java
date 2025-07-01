@@ -2,6 +2,8 @@ package eu.domibus.api.property;
 
 import eu.domibus.api.multitenancy.Domain;
 
+import java.io.InputStream;
+
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
@@ -28,6 +30,8 @@ public interface DomibusConfigurationService {
     String getConfigurationFileName();
 
     String getConfigurationFileName(Domain domain);
+
+    InputStream getResource(String location) throws Exception;
 
     String getSuperConfigurationFileName();
 }
