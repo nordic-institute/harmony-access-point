@@ -36,6 +36,7 @@ import java.text.MessageFormat;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 import static eu.domibus.logging.DomibusLogger.*;
 import static eu.domibus.logging.DomibusLogger.MDC_ACTION;
@@ -45,7 +46,9 @@ import static eu.domibus.logging.DomibusLogger.MDC_TO;
 import static eu.domibus.logging.DomibusMessageCode.DUPLICATE_MESSAGEID;
 
 import static eu.domibus.logging.DomibusMessageCode.*;
+import static eu.domibus.messaging.MessageConstants.MESSAGE_DELETE_SCOPE;
 import static eu.domibus.plugin.jms.JMSMessageConstants.*;
+import static java.util.stream.Collectors.toMap;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -290,12 +293,20 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
 
     @Override
     public void messageDeletedBatchEvent(final MessageDeletedBatchEvent event) {
-        LOG.info("Message delete batch event");
+        List<MessageDeletedEvent> messageDeletedEvents = event.getMessageDeletedEvents();
+        Map<String, String> messageIdsScopeMap = messageDeletedEvents.stream()
+                .collect(toMap(
+                        MessageDeletedEvent::getMessageId,
+                        messageDeletedEvent -> messageDeletedEvent.getProps().get(MESSAGE_DELETE_SCOPE))
+                );
+        LOG.info("Message delete batch event, the message IDs and deletion scopes are [{}]", messageIdsScopeMap);
     }
 
     @Override
     public void messageDeletedEvent(final MessageDeletedEvent event) {
-        LOG.info("Message delete event [{}]", event.getMessageId());
+        if (LOG.isInfoEnabled()) {
+            LOG.info("Message delete event for [{}], scope [{}]", event.getMessageId(), event.getProps().get(MESSAGE_DELETE_SCOPE));
+        }
     }
 
     protected void sendJmsMessage(JmsMessageDTO message, QueueContext queueContext, String defaultQueueProperty, String routingQueuePrefixProperty) {
