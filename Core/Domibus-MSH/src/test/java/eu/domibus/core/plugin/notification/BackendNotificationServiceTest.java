@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PLUGIN_NOTIFICATION_ACTIVE;
-import static eu.domibus.common.MessageDeleteScope.METADATA_AND_PAYLOAD;
+import static eu.domibus.common.MessageDeleteScope.*;
 import static eu.domibus.common.NotificationType.*;
 import static eu.domibus.messaging.MessageConstants.MESSAGE_DELETE_SCOPE;
 import static org.hamcrest.CoreMatchers.is;
@@ -550,7 +550,7 @@ public class BackendNotificationServiceTest {
                                                @Mocked UserMessageLogDto uml2) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
+        List<UserMessageDeletionDto> userMessageDeletionDtos = Arrays.asList(new UserMessageDeletionDto(uml1, METADATA_AND_PAYLOAD), new UserMessageDeletionDto(uml2, METADATA_AND_PAYLOAD));
         Map<String, String> props = new HashMap<>();
         props.put(FINAL_RECIPIENT, "f1");
         props.put(ORIGINAL_SENDER, "o1");
@@ -582,12 +582,9 @@ public class BackendNotificationServiceTest {
             uml1.getMshRole();
             uml2.getMshRole();
         }};
-        Map<String, MessageDeleteScope> map = new HashMap<>();
-        map.put(messageIdOne, METADATA_AND_PAYLOAD);
-        map.put(messageIdTwo, METADATA_AND_PAYLOAD);
 
         List<MessageDeletedEvent> result =
-                backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos, map);
+                backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageDeletionDtos);
 
         assertEquals(2, result.size());
         assertEquals(messageIdOne, result.get(0).getMessageId());
@@ -615,7 +612,7 @@ public class BackendNotificationServiceTest {
         }};
 
         MessageDeletedEvent result =
-                backendNotificationService.getMessageDeletedEvent(uml1, METADATA_AND_PAYLOAD);
+                backendNotificationService.getMessageDeletedEvent(new UserMessageDeletionDto(uml1, METADATA_AND_PAYLOAD));
 
         assertEquals(MESSAGE_ID_ONE, result.getMessageId());
         assertEquals("f1", result.getProps().get(FINAL_RECIPIENT));
@@ -627,31 +624,31 @@ public class BackendNotificationServiceTest {
     }
 
     @Test
-    public void testNotifyMessageDeletedRemoveTestMessages(@Mocked UserMessageLogDto uml1, @Mocked UserMessageLogDto uml2) {
+    public void testNotifyMessageDeletedRemoveTestMessages(@Mocked UserMessageLogDto umlNormal, @Mocked UserMessageLogDto umlTest) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
-        List<UserMessageLogDto> userMessageLogDtosNoTest = Collections.singletonList(uml1);
-        Map<String, MessageDeleteScope> map = new HashMap<>();
+        UserMessageDeletionDto userMessageDeletionDto = new UserMessageDeletionDto(umlNormal, ONLY_PAYLOAD);
+        List<UserMessageDeletionDto> userMessageDeletionDtos = Arrays.asList(userMessageDeletionDto, new UserMessageDeletionDto(umlTest, ONLY_METADATA));
+        List<UserMessageDeletionDto> userMessageDeletionDtosNoTest = Collections.singletonList(userMessageDeletionDto);
 
         new Expectations(backendNotificationService) {{
-            uml1.getBackend();
-            result = backend;
-            uml2.getBackend();
-            times = 0;
-            uml1.isTestMessage();
+            umlNormal.isTestMessage();
             result = false;
-            uml2.isTestMessage();
+            umlTest.isTestMessage();
             result = true;
+            umlNormal.getBackend();
+            result = backend;
+            umlTest.getBackend();
+            times = 0;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtosNoTest, map);
+            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageDeletionDtosNoTest);
             times = 1;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, (List<MessageDeletedEvent>) any);
 
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos, map);
+        backendNotificationService.notifyMessageDeleted(userMessageDeletionDtos);
 
         new FullVerifications() {
         };
@@ -661,9 +658,8 @@ public class BackendNotificationServiceTest {
     public void testNotifyMessage_allTestMessages(@Mocked UserMessageLogDto uml1, @Mocked UserMessageLogDto uml2) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
-        List<UserMessageLogDto> userMessageLogDtosNoTest = Collections.singletonList(uml1);
-        Map<String, MessageDeleteScope> map = new HashMap<>();
+        List<UserMessageDeletionDto> userMessageLogDtos = Arrays.asList(new UserMessageDeletionDto(uml1, ONLY_METADATA), new UserMessageDeletionDto(uml2, ONLY_PAYLOAD));
+        List<UserMessageDeletionDto> userMessageLogDtosNoTest = Collections.singletonList(new UserMessageDeletionDto(uml1, ONLY_METADATA));
 
         new Expectations(backendNotificationService) {{
             uml1.isTestMessage();
@@ -671,7 +667,7 @@ public class BackendNotificationServiceTest {
             uml2.isTestMessage();
             result = true;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtosNoTest, map);
+            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtosNoTest);
             times = 0;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, (List<MessageDeletedEvent>) any);
@@ -679,7 +675,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos, map);
+        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
 
         new FullVerifications() {
         };
@@ -689,8 +685,7 @@ public class BackendNotificationServiceTest {
     public void testNotifyMessageDeletedEmptyList(@Mocked UserMessageLogDto uml1, @Mocked UserMessageLogDto uml2) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Collections.emptyList();
-        Map<String, MessageDeleteScope> map = new HashMap<>();
+        List<UserMessageDeletionDto> userMessageLogDtos = Collections.emptyList();
 
         new Expectations(backendNotificationService) {{
             uml1.getBackend();
@@ -698,11 +693,11 @@ public class BackendNotificationServiceTest {
             uml2.getBackend();
             times = 0;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos, map);
+            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos);
             times = 0;
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos, map);
+        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
 
         new FullVerifications() {
         };
@@ -714,14 +709,13 @@ public class BackendNotificationServiceTest {
             @Mocked UserMessageLogDto uml2) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
+        List<UserMessageDeletionDto> userMessageLogDtos = Arrays.asList(new UserMessageDeletionDto(uml1, ONLY_PAYLOAD), new UserMessageDeletionDto(uml2, ONLY_METADATA));
         List<MessageDeletedEvent> messageIds = Stream
                 .of(MESSAGE_ID_ONE, MESSAGE_ID_TWO)
                 .map(this::getMessageDeletedEvent)
                 .collect(Collectors.toList());
 
         List<List<MessageDeletedEvent>> calls = new ArrayList<>();
-        Map<String, MessageDeleteScope> map = new HashMap<>();
 
         new Expectations(backendNotificationService) {{
             uml1.getBackend();
@@ -733,13 +727,13 @@ public class BackendNotificationServiceTest {
             uml2.isTestMessage();
             result = false;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos, map);
+            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos);
             result = messageIds;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, withCapture(calls));
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos, map);
+        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
 
         assertEquals(1, calls.size());
         assertEquals(2, calls.get(0).size());
@@ -754,10 +748,9 @@ public class BackendNotificationServiceTest {
             @Mocked UserMessageLogDto uml2) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
+        List<UserMessageDeletionDto> userMessageLogDtos = Arrays.asList(new UserMessageDeletionDto(uml1, ONLY_PAYLOAD), new UserMessageDeletionDto(uml2, ONLY_METADATA));
 
         List<List<MessageDeletedEvent>> calls = new ArrayList<>();
-        Map<String, MessageDeleteScope> map = new HashMap<>();
 
         new Expectations(backendNotificationService) {{
             uml1.getBackend();
@@ -769,14 +762,14 @@ public class BackendNotificationServiceTest {
             uml2.isTestMessage();
             result = false;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos, map);
+            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos);
             times = 0;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, withCapture(calls));
             times = 0;
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos, map);
+        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
 
         new FullVerifications() {
         };

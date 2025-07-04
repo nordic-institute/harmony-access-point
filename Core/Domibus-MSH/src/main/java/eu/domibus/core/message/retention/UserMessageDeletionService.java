@@ -2,11 +2,11 @@ package eu.domibus.core.message.retention;
 
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.PartInfoDto;
+import eu.domibus.api.model.UserMessageDeletionDto;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.common.JPAConstants;
-import eu.domibus.common.MessageDeleteScope;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.ReceiptDao;
 import eu.domibus.core.message.UserMessageDao;
@@ -31,13 +31,11 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.sql.Timestamp;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import static eu.domibus.common.MessageDeleteScope.METADATA_AND_PAYLOAD;
 import static eu.domibus.common.MessageDeleteScope.ONLY_METADATA;
-import static java.util.stream.Collectors.toMap;
+import static java.util.stream.Collectors.toList;
 
 /**
  * @author François Gautier
@@ -110,18 +108,18 @@ public class UserMessageDeletionService {
             clearMDCForMessage();
         }
 
-        Map<String, MessageDeleteScope> messageIdDeleteScopeMap = deleteMessagesWithIDs(userMessageLogs);
+        List<UserMessageDeletionDto> userMessageDeletionDtos = deleteMessagesWithIDs(userMessageLogs);
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogs, messageIdDeleteScopeMap);
+        backendNotificationService.notifyMessageDeleted(userMessageDeletionDtos);
         em.flush();
     }
 
     @Transactional
-    public Map<String, MessageDeleteScope> deleteMessagesWithIDs(List<UserMessageLogDto> userMessageLogs) {
+    public List<UserMessageDeletionDto> deleteMessagesWithIDs(List<UserMessageLogDto> userMessageLogs) {
         List<Long> ids = userMessageLogs
                 .stream()
                 .map(UserMessageLogDto::getEntityId)
-                .collect(Collectors.toList());
+                .collect(toList());
 
         LOG.debug("Deleting [{}] user messages", ids.size());
         LOG.trace("Deleting user messages [{}]", ids);
@@ -154,17 +152,15 @@ public class UserMessageDeletionService {
         logDeleted("Deleted [{}] userMessages.", deleteResult);
 
         return userMessageLogs.stream()
-                .collect(toMap(
-                        UserMessageLogDto::getMessageId,
-                        userMessageDto -> {
-                            boolean wasPayloadDeletedForMessage = payloadsToDeleteList.stream()
-                                    .anyMatch(partInfoDto -> Objects.equals(partInfoDto.getEntityId(), userMessageDto.getEntityId()));
-                            if (wasPayloadDeletedForMessage){
-                                return METADATA_AND_PAYLOAD;
-                            }
-                            return ONLY_METADATA;
-                        }
-                ));
+                .map(dto -> {
+                    boolean wasPayloadDeletedForMessage = payloadsToDeleteList.stream()
+                            .anyMatch(partInfoDto -> Objects.equals(partInfoDto.getEntityId(), dto.getEntityId()));
+                    if (wasPayloadDeletedForMessage){
+                        return new UserMessageDeletionDto(dto, METADATA_AND_PAYLOAD);
+                    }
+                    return new UserMessageDeletionDto(dto, ONLY_METADATA);
+                })
+                .collect(toList());
     }
 
     private void logDeleted(String message, int deletedNr) {
@@ -191,7 +187,7 @@ public class UserMessageDeletionService {
 
             List<Long> entityIds = messageInfoList.stream()
                     .map(UserMessageLogDto::getEntityId)
-                    .collect(Collectors.toList());
+                    .collect(toList());
             userMessageLogService.update(entityIds, userMessageLogService::updateDeletedBatched);
         } catch (RuntimeException e) {
             LOG.warn("Cleaning payload failed with exception", e);

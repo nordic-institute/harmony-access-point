@@ -16,6 +16,7 @@ import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
+import eu.domibus.api.model.UserMessageDeletionDto;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -144,7 +145,7 @@ class DeletionServiceTest {
             userMessageLogDefaultService.findByEntityId(1L);
             userMessageLogDefaultService.findByEntityId(2L);
             backendNotificationService.notifyOfMessageStatusChange((UserMessageLog) any, MessageStatus.DELETED, (Timestamp) any, null);
-            backendNotificationService.notifyMessageDeleted((List<UserMessageLogDto>) any, null);
+            backendNotificationService.notifyMessageDeleted((List<UserMessageDeletionDto>) any);
 
             partInfoService.deletePayloadFiles(filenames);
 

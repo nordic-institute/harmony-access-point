@@ -110,4 +110,16 @@ public class UserMessageLogDto {
     public void setMshRole(MSHRole mshRole) {
         this.mshRole = mshRole;
     }
+
+    @Override
+    public String toString() {
+        return "UserMessageLogDto{" +
+                "entityId=" + entityId +
+                ", messageId='" + messageId + '\'' +
+                ", testMessage=" + testMessage +
+                ", backend='" + backend + '\'' +
+                ", properties=" + properties +
+                ", mshRole=" + mshRole +
+                '}';
+    }
 }
