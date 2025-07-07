@@ -10,8 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.builders.WebSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -32,14 +31,8 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
 @Configuration
 @EnableWebSecurity
 @EnableJdbcHttpSession
-@EnableGlobalMethodSecurity(prePostEnabled = true)
+@EnableMethodSecurity
 public class SecurityAdminConsoleConfiguration extends AbstractWebSecurityConfigurerAdapter {
-
-    @Autowired
-    UserDetailServiceImpl userDetailService;
-
-    @Autowired
-    BCryptPasswordEncoder bCryptPasswordEncoder;
 
     @Autowired
     SessionRegistry sessionRegistry;
@@ -47,18 +40,14 @@ public class SecurityAdminConsoleConfiguration extends AbstractWebSecurityConfig
     @Autowired
     ExpiredSessionStrategy expiredSessionStrategy;
 
-    @Autowired
-    DomibusPropertyProvider domibusPropertyProvider;
-
     @Bean(name = "authenticationManagerForAdminConsole")
     public AuthenticationManager authenticationManagerBean(DaoAuthenticationProvider daoAuthenticationProvider) throws Exception {
         return new ProviderManager(daoAuthenticationProvider);
     }
 
     @Bean
-    public DaoAuthenticationProvider daoAuthenticationProvider() {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailService);
+    public DaoAuthenticationProvider daoAuthenticationProvider(UserDetailServiceImpl userDetailService, BCryptPasswordEncoder bCryptPasswordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailService);
         provider.setPasswordEncoder(bCryptPasswordEncoder);
         return provider;
     }
@@ -71,34 +60,28 @@ public class SecurityAdminConsoleConfiguration extends AbstractWebSecurityConfig
     @Override
     public void configureHttpSecurity(HttpSecurity httpSecurity) throws Exception {
         httpSecurity
-                .authorizeRequests()
-                .requestMatchers("/rest/internal/user/security/user/domain")
-                .hasAnyAuthority(AuthRole.ROLE_USER.name(), AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
-                .and()
-                .sessionManagement()
-                .maximumSessions(10)
-                .maxSessionsPreventsLogin(false)
-                .expiredSessionStrategy(expiredSessionStrategy)
-                .sessionRegistry(sessionRegistry);
+                .authorizeHttpRequests(authorizationManagerRequestMatcherRegistry -> authorizationManagerRequestMatcherRegistry
+                        .requestMatchers("/rest/internal/user/security/user/domain")
+                        .hasAnyAuthority(AuthRole.ROLE_USER.name(), AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
+                )
+                .sessionManagement(httpSecuritySessionManagementConfigurer -> httpSecuritySessionManagementConfigurer
+                                .maximumSessions(10)
+                                .maxSessionsPreventsLogin(false)
+                                .expiredSessionStrategy(expiredSessionStrategy)
+                                .sessionRegistry(sessionRegistry)
+                );
 
         Long maxAge = domibusPropertyProvider.getLongProperty(DOMIBUS_HTTP_SECURITY_STRICT_TRANSPORT_SECURITY);
-        httpSecurity
-                .headers()
-                .httpStrictTransportSecurity()
-                .includeSubDomains(true)
-                .maxAgeInSeconds(maxAge);
+        httpSecurity.headers(httpSecurityHeadersConfigurer -> httpSecurityHeadersConfigurer
+                .httpStrictTransportSecurity(hstsConfig -> hstsConfig
+                        .includeSubDomains(true)
+                        .maxAgeInSeconds(maxAge)
+                )
+        );
     }
 
     @Override
     protected void configureWebSecurity(WebSecurity web)  {
         //nothing here
     }
-
-    //TODO: Enable spring security
-  /*  @Autowired
-    @Override
-    protected void configureAuthenticationManagerBuilder(AuthenticationManagerBuilder auth) {
-        auth.authenticationProvider(daoAuthenticationProvider());
-    }*/
-
 }

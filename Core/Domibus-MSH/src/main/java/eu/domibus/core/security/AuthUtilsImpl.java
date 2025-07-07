@@ -85,7 +85,7 @@ public class AuthUtilsImpl implements AuthUtils {
     @Override
     public String getAuthenticatedUser() {
         if (SecurityContextHolder.getContext() == null || SecurityContextHolder.getContext().getAuthentication() == null) {
-            LOG.debug("Authentication is missing from the security context");
+            LOG.debug("Authentication is missing from the security context 88");
             return null;
         }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -94,34 +94,16 @@ public class AuthUtilsImpl implements AuthUtils {
 
     @Override
     public DomibusUserDetails getUserDetails() {
-        //TODO: remove within EDELIVERY-15196 implementation
-        DomibusUserDetailsImpl domibusUserDetails = new DomibusUserDetailsImpl("admin", "123456", Collections.singleton(new SimpleGrantedAuthority(AuthRole.ROLE_ADMIN.name())));
-        domibusUserDetails.setDefaultPasswordUsed(false);
-        domibusUserDetails.setDaysTillExpiration(365);
-
-        Set<String> availableDomains = new HashSet<>();
-        availableDomains.add("default");
-        LOG.debug("Available domains: [{}]", availableDomains);
-        domibusUserDetails.setAvailableDomainCodes(availableDomains);
-
-        //hardcoded to bypass authentication
-        setAuthenticationToSecurityContext("admin", "1234");
-        //end TODO: remove within EDELIVERY-15196 implementation
-
         if (SecurityContextHolder.getContext() == null || SecurityContextHolder.getContext().getAuthentication() == null) {
-            LOG.debug("Authentication is missing from the security context");
+            LOG.debug("Authentication is missing from the security context 112");
             return null;
         }
-        //TODO: uncomment within EDELIVERY-15196 implementation
-     /*   Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (!(authentication.getPrincipal() instanceof DomibusUserDetails)) {
             LOG.debug("User details are missing from the authentication");
             return null;
-        }*/
-        //end TODO: uncommente within EDELIVERY-15196 implementation
-        //TODO: uncomment and replace "return domibusUserDetails" with below within EDELIVERY-15196 implementation
-//        return (DomibusUserDetails) authentication.getPrincipal();
-        return domibusUserDetails;
+        }
+        return (DomibusUserDetails) authentication.getPrincipal();
     }
 
     @Override
@@ -268,7 +250,7 @@ public class AuthUtilsImpl implements AuthUtils {
     @Override
     public void executeOnLoggedUser(Consumer<DomibusUserDetails> consumer, Authentication authentication) {
         if (authentication == null) {
-            LOG.debug("Authentication is missing from the security context");
+            LOG.debug("Authentication is missing from the security context 271");
             return;
         }
         DomibusUserDetails securityUser = (DomibusUserDetails) authentication.getPrincipal();
