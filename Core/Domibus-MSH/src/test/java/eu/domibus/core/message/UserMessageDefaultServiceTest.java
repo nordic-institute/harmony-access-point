@@ -851,14 +851,15 @@ public class UserMessageDefaultServiceTest {
             result = MSHRole.SENDING;
             userMessageLogService.findMessagesToDeleteNotInFinalStatus(originalUserFromSecurityContext, 1L, 2L);
             result = messagesToDelete;
-            userMessageDefaultService.deleteMessage(messageId, MSHRole.SENDING);
-            times = 1;
         }};
 
         userMessageDefaultService.deleteMessagesNotInFinalStatusDuringPeriod(1L, 2L, originalUserFromSecurityContext);
 
-        new FullVerifications() {
-        };
+        new Verifications() {{
+            userMessageLogService.findMessagesToDeleteNotInFinalStatus(originalUserFromSecurityContext, 1L, 2L);
+            userMessageDefaultService.deleteMessage(messageId, MSHRole.SENDING);
+            times = 1;
+        }};
     }
 
     @Test
