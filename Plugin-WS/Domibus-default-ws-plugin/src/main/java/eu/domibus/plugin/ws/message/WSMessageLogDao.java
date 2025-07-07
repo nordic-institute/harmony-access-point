@@ -17,6 +17,7 @@ import javax.persistence.criteria.Root;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 
@@ -199,7 +200,7 @@ public class WSMessageLogDao extends WSBasicDao<WSMessageLogEntity> {
      *
      * @param messageIds the ids of the messages that should be deleted.
      */
-    public void deleteByMessageIds(final List<String> messageIds) {
+    public void deleteByMessageIds(final Collection<String> messageIds) {
         Query query = em.createNamedQuery("WSMessageLogEntity.deleteByMessageIds");
         query.setParameter(MESSAGE_IDS, messageIds);
         query.executeUpdate();

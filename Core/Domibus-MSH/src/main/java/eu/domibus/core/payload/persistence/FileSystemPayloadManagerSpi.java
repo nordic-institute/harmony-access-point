@@ -75,10 +75,6 @@ public class FileSystemPayloadManagerSpi implements DomibusPayloadManagerSpi {
 
         try {
             Path path = Paths.get(absoluteFileLocation);
-            if (path == null) {
-                LOG.warn("Trying to delete an empty path, filename [{}]", absoluteFileLocation);
-                return;
-            }
             Files.delete(path);
         } catch (IOException e) {
             LOG.debug("Problem deleting payload data files", e);
