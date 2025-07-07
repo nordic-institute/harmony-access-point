@@ -118,7 +118,6 @@ public class UserMessageLogDto {
                 ", messageId='" + messageId + '\'' +
                 ", testMessage=" + testMessage +
                 ", backend='" + backend + '\'' +
-                ", properties=" + properties +
                 ", mshRole=" + mshRole +
                 '}';
     }
