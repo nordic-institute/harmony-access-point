@@ -85,7 +85,7 @@ public class AuthUtilsImpl implements AuthUtils {
     @Override
     public String getAuthenticatedUser() {
         if (SecurityContextHolder.getContext() == null || SecurityContextHolder.getContext().getAuthentication() == null) {
-            LOG.debug("Authentication is missing from the security context 88");
+            LOG.debug("Authentication is missing from the security context");
             return null;
         }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -95,7 +95,7 @@ public class AuthUtilsImpl implements AuthUtils {
     @Override
     public DomibusUserDetails getUserDetails() {
         if (SecurityContextHolder.getContext() == null || SecurityContextHolder.getContext().getAuthentication() == null) {
-            LOG.debug("Authentication is missing from the security context 112");
+            LOG.debug("Authentication is missing from the security context");
             return null;
         }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -250,7 +250,7 @@ public class AuthUtilsImpl implements AuthUtils {
     @Override
     public void executeOnLoggedUser(Consumer<DomibusUserDetails> consumer, Authentication authentication) {
         if (authentication == null) {
-            LOG.debug("Authentication is missing from the security context 271");
+            LOG.debug("Authentication is missing from the security context");
             return;
         }
         DomibusUserDetails securityUser = (DomibusUserDetails) authentication.getPrincipal();
