@@ -18,7 +18,7 @@ import java.util.Scanner;
 
 public class DomibusResourceUtil {
 
-
+    // TODO IB closes DomibusResource
     public void copyToFile(DomibusResource domibusResource,
                            File targetFile) {
         final byte[] bytes = domibusResourceToByteArray(domibusResource);
@@ -30,11 +30,13 @@ public class DomibusResourceUtil {
         }
     }
 
+    // TODO IB closes DomibusResource
     public Resource domibusResourceToResource(DomibusResource domibusResource) {
         final byte[] bytes = domibusResourceToByteArray(domibusResource);
         return new ByteArrayResource(bytes);
     }
 
+    // TODO IB closes DomibusResource
     public List<String> getAsLines(DomibusResource domibusResource) {
         List<String> lines = new ArrayList<>();
 
@@ -50,6 +52,7 @@ public class DomibusResourceUtil {
         return lines;
     }
 
+    // TODO IB closes DomibusResource
     public byte[] domibusResourceToByteArray(DomibusResource domibusResource) {
         InputStream inputStream = domibusResource.getInputStream();
         try {

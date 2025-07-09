@@ -71,22 +71,29 @@ public class BackupServiceImpl implements BackupService {
         DomibusResource domibusResource = null;
         try {
             domibusResource = domibusConfigurationProvider.getResource(originalFile, originalFile);
+            domibusConfigurationProvider.backupResource(domibusResource, subFolder);
         } catch (DomibusConfigurationManagerSpiException e) {
             LOG.trace("Resource does not exist [{}]. Skip backing up resource", originalFile, e);
             LOG.info("Resource does not exists [{}]. Skip backing up resource", originalFile);
-            return;
         }
-
-        domibusConfigurationProvider.backupResource(domibusResource, subFolder);
+        if (domibusResource != null) {
+            try {
+                domibusResource.close();
+            } catch (IOException e) {
+                throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not close input stream for Domibus resource [" + domibusResource.getName() + "]", e);
+            }
+        }
     }
 
     @Override
+    // TODO IB does not close DomibusResource
     public void backupFileInLocation(DomibusResource configurationResource, String location) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         domibusConfigurationProvider.backupResource(configurationResource, location);
     }
 
     @Override
+    // TODO IB does not close DomibusResource
     public void backupFileIfOlderThan(DomibusResource configurationResource, String subFolder, Integer periodInHours) {
         if (periodInHours == 0) {
             LOG.debug("Min backup period is 0 so backing up file [{}]", configurationResource.getName());
@@ -94,6 +101,7 @@ public class BackupServiceImpl implements BackupService {
             return;
         }
 
+        // TODO IB no longer a leak
         List<DomibusResource> backupFilesAlreadyPresent = getBackupFilesOf(configurationResource.getParentLocation() + "/" + subFolder, configurationResource.getName());
         if (CollectionUtils.isEmpty(backupFilesAlreadyPresent)) {
             LOG.debug("No backups found so backing up file [{}]", configurationResource.getName());
@@ -107,16 +115,26 @@ public class BackupServiceImpl implements BackupService {
             return;
         }
 
+        for (DomibusResource domibusResource : backupFilesAlreadyPresent) {
+            try {
+                domibusResource.close();
+            } catch (IOException e) {
+                throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not close input stream for Domibus resource [" + domibusResource.getName() + "]", e);
+            }
+        }
+
         backupFileInLocation(configurationResource, subFolder);
     }
 
     @Override
+    // TODO IB does not close DomibusResource originalFile
     public void deleteBackupsIfMoreThan(DomibusResource originalFile, Integer maxFilesToKeep) {
         if (maxFilesToKeep <= 0) {
             LOG.debug("Maximum backup history is 0 so exiting");
             return;
         }
 
+        // TODO IB no leaks for backupFilesAlreadyPresent
         List<DomibusResource> backupFilesAlreadyPresent = getBackupFilesOf(originalFile.getParentLocation() + "/" + BACKUP_FOLDER_NAME, originalFile.getName());
         if (CollectionUtils.isEmpty(backupFilesAlreadyPresent)) {
             LOG.debug("No backups to delete");
@@ -134,9 +152,19 @@ public class BackupServiceImpl implements BackupService {
                 .forEach(file -> {
                     try {
                         LOG.debug("Deleting backup file [{}].", file.getName());
+                        // TODO IB closes
                         domibusConfigurationProvider.deleteResource(file);
                     } catch (Exception e) {
                         exceptions.add(String.format("Could not delete backup file [%s] due to [%s].", file.getName(), e.getMessage()));
+                    }
+                });
+        // close the Domibus resources that where not deleted
+        backupFilesAlreadyPresent.subList(0, maxFilesToKeep)
+                .forEach(domibusResource -> {
+                    try {
+                        domibusResource.close();
+                    } catch (IOException e) {
+                        exceptions.add(String.format("Could not close input stream for Domibus resource [%s] due to [%s].", domibusResource.getName(), e.getMessage()));
                     }
                 });
         if (!CollectionUtils.isEmpty(exceptions)) {
@@ -144,6 +172,8 @@ public class BackupServiceImpl implements BackupService {
         }
     }
 
+    // TODO IB callers ok
+    // TODO IB does not close List<DomibusResource>
     private List<DomibusResource> getBackupFilesOf(String backupFileLocation, String backupFileName) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         final List<DomibusResource> backupFilesAlreadyPresent = domibusConfigurationProvider.findFiles(

@@ -277,6 +277,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
 
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         final String domainConfigurationPropertyFile = domibusConfigurationService.getConfigurationFileName(domain);
+        // TODO IB no leak here since try closes
         final DomibusResource domainPropertyResource = domibusConfigurationProvider.getResource(domainConfigurationPropertyFile, domainConfigurationPropertyFile);
 
         try (InputStream inputStream = domainPropertyResource.getInputStream()) {

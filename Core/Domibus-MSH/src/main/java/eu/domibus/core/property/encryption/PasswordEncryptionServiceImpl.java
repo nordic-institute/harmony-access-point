@@ -1,5 +1,6 @@
 package eu.domibus.core.property.encryption;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -29,6 +30,7 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -241,6 +243,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
         final String configurationFile = passwordEncryptionContext.getConfigurationLocation();
 
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+        // TODO IB no leak since getReplacedLines closes
         final DomibusResource domibusResource = domibusConfigurationProvider.getResource(configurationFile, configurationFile);
 
         LOG.debug("Replacing configured properties in resource [{}] with encrypted values", domibusResource.getLocation());
@@ -261,6 +264,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
 
         try {
             final byte[] bytes = backupService.writeLinesAsBytes(replacedLines);
+            // TODO IB no leak since storeResource closes
             final DomibusResource domibusResourceWithReplacedLines = new DomibusResource(configurationFile, configurationFile, configurationFile, null,  new ByteArrayInputStream(bytes), null);
             domibusConfigurationProvider.storeResource(domibusResourceWithReplacedLines);
         } catch (DomibusCoreException e) {
@@ -279,6 +283,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
 
         try {
             final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+            // TODO IB no leak since getAsLines closes
             final DomibusResource domibusResource = domibusConfigurationProvider.getResource(configurationFile, configurationFile);
             DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
             List<String> originalLines = domibusResourceUtil.getAsLines(domibusResource);
@@ -291,6 +296,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
         return arePropertiesNewlyEncrypted;
     }
 
+    // TODO IB closes DomibusResource
     protected List<String> getReplacedLines(List<PasswordEncryptionResult> encryptedProperties, DomibusResource domibusResource) {
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
 

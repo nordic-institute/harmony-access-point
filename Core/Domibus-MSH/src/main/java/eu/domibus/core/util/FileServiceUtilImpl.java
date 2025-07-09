@@ -63,6 +63,7 @@ public class FileServiceUtilImpl implements FileServiceUtil {
 
     public byte[] getContentFromFile(String location, String name) throws IOException {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+        // TODO IB no leak since domibusResourceToByteArray closes the stream
         final DomibusResource domibusResource = domibusConfigurationProvider.getResource(location, name);
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
         return domibusResourceUtil.domibusResourceToByteArray(domibusResource);
