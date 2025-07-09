@@ -1,6 +1,5 @@
 package eu.domibus.core.security.configuration;
 
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.core.security.UserDetailServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
