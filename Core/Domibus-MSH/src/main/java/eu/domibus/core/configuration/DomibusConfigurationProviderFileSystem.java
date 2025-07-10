@@ -198,9 +198,6 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         return filteredDomainHomes;
     }
 
-    /**
-     * The caller of this method is responsible for closing each DomibusResource in the returned list.
-     */
     @Override
     public List<DomibusResource> findFiles(String parent,
                                            String pattern,
