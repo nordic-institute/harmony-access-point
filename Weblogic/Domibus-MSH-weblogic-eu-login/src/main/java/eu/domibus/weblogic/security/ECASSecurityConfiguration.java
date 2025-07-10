@@ -21,7 +21,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
  */
 @Conditional(SecurityExternalAuthProviderCondition.class)
 @EnableWebSecurity
-@EnableGlobalMethodSecurity(prePostEnabled = true)
+@EnableMethodSecurity
 @Configuration
 /*
  * Please ensure updating eu.domibus.core.spring.DomibusSessionInitializer whenever renaming or moving this class to a
@@ -48,7 +48,7 @@ public class ECASSecurityConfiguration extends AbstractWebSecurityConfigurerAdap
     @Override
     protected void configureHttpAuthorization(HttpSecurity httpSecurity) throws Exception {
         httpSecurity
-                .authorizeRequests()
+                .authorizeHttpRequests()
                 .antMatchers( "/rest/internal/super/security/user/domain").authenticated();
     }
 

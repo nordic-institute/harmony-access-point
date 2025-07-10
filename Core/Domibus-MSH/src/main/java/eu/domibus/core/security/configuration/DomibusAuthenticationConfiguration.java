@@ -5,8 +5,7 @@ import eu.domibus.web.security.AuthenticationServiceImpl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
 /**
  * Spin-off from SecurityAdminConsoleConfiguration to avoid cyclic dependency due to authenticationService
@@ -16,7 +15,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
  */
 @Conditional(SecurityInternalAuthProviderCondition.class)
 @Configuration
-@EnableGlobalMethodSecurity(prePostEnabled = true)
+@EnableMethodSecurity
 public class DomibusAuthenticationConfiguration {
 
     @Bean(name = "authenticationService")

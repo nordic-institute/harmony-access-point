@@ -7,20 +7,26 @@ import eu.domibus.web.filter.SetDomainFilter;
 import eu.domibus.web.header.ServerHeaderWriter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.builders.WebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_UI_SESSION_SECURE;
+import static org.springframework.security.config.Customizer.withDefaults;
 
 
 /**
  * Abstract class for Domibus security configuration
  * <p>
- * It extends {@link WebSecurityConfigurerAdapter} class and declares abstract methods
- * which need to be overridden by each implementation. Common code is exposed in non abstract methods.
+ * It declares abstract methods which need to be overridden by each implementation. Common code is exposed in non abstract methods.
  *
  * @author Catalin Enache
  * @since 4.1
@@ -30,9 +36,8 @@ public abstract class AbstractWebSecurityConfigurerAdapter {
     public static final String DOMIBUS_EXTERNAL_API_PREFIX = "/ext";
     public static final String PLUGIN_API_PREFIX = "/api";
 
-    //TODO:update to configure csrf
-  /*  @Autowired
-    RequestMatcher csrfURLMatcher;*/
+    @Autowired
+    RequestMatcher csrfURLMatcher;
 
     @Autowired
     SetDomainFilter setDomainFilter;
@@ -64,12 +69,6 @@ public abstract class AbstractWebSecurityConfigurerAdapter {
         };
     }
 
-    //TODO:update to configure csrf
-  /*  @Override
-    public void configure(AuthenticationManagerBuilder auth) throws Exception {
-        configureAuthenticationManagerBuilder(auth);
-    }*/
-
     /**
      * configure {@link HttpSecurity} - to be implemented
      *
@@ -85,15 +84,6 @@ public abstract class AbstractWebSecurityConfigurerAdapter {
      * @throws Exception
      */
     protected abstract void configureWebSecurity(WebSecurity web);
-
-    /**
-     * configure {@link AuthenticationManagerBuilder} to be implemented
-     *
-     * @param auth an {@link AuthenticationManagerBuilder}
-     */
-    //TODOupdate to configure csrf
-//    protected abstract void configureAuthenticationManagerBuilder(AuthenticationManagerBuilder auth) throws Exception;
-
 
     /**
      * common web security common configuration
@@ -115,42 +105,51 @@ public abstract class AbstractWebSecurityConfigurerAdapter {
      * @param httpSecurity
      */
     private void configureHttpSecurityCommon(HttpSecurity httpSecurity) throws Exception {
-        //TODO: update to configure csrf
+        CookieCsrfTokenRepository tokenRepository = buildCsrfTokenRepository();
+        XorCsrfTokenRequestAttributeHandler delegate = new XorCsrfTokenRequestAttributeHandler();
+        delegate.setCsrfRequestAttributeName(null);
+        CsrfTokenRequestHandler requestHandler = delegate::handle;
+
         httpSecurity
-                .csrf(csrfConfigurer -> csrfConfigurer.disable())
-//                .csrf().csrfTokenRepository(csrfTokenRepository()).requireCsrfProtectionMatcher(csrfURLMatcher)
-//                .and()
-                .authorizeRequests()
-                .requestMatchers("/console/**").permitAll()
-
-                .requestMatchers("/rest/public/**").permitAll()
-                .requestMatchers("/rest/internal/user/**").authenticated()
-                .requestMatchers("/rest/internal/admin/**").hasAnyAuthority(AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
-                .requestMatchers("/rest/internal/super/**").hasAnyAuthority(AuthRole.ROLE_AP_ADMIN.name())
-
-                .requestMatchers("/metrics/**").hasAnyAuthority(AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
-
-                .and()
-                .exceptionHandling().and()
-                .headers().addHeaderWriter(serverHeaderWriter).frameOptions().deny().contentTypeOptions()
-                .and().xssProtection()
-                .and().contentSecurityPolicy("default-src 'self'; script-src 'self'; child-src 'none'; connect-src 'self'; img-src * 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self';").and()
-                .and()
-                .httpBasic().authenticationEntryPoint(http403ForbiddenEntryPoint)
-                .and()
+                .authorizeHttpRequests(authorizeHttpRequests -> authorizeHttpRequests
+                        .requestMatchers("/console/**").permitAll()
+                        .requestMatchers("/rest/public/**").permitAll()
+                        .requestMatchers("/rest/internal/user/**").authenticated()
+                        .requestMatchers("/rest/internal/admin/**").hasAnyAuthority(AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
+                        .requestMatchers("/rest/internal/super/**").hasAnyAuthority(AuthRole.ROLE_AP_ADMIN.name())
+                        .requestMatchers("/metrics/**").hasAnyAuthority(AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
+                )
+                .exceptionHandling(withDefaults())
+                .headers(headers -> headers
+                        .addHeaderWriter(serverHeaderWriter)
+                        .frameOptions(HeadersConfigurer.FrameOptionsConfig::deny)
+                        .contentTypeOptions(withDefaults())
+                        .xssProtection(withDefaults())
+                        .contentSecurityPolicy(contentSecurityPolicy -> contentSecurityPolicy
+                                .policyDirectives("default-src 'self'; script-src 'self'; child-src 'none'; connect-src 'self'; img-src * 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self';")
+                        )
+                )
+                .httpBasic(httpSecurityHttpBasic -> httpSecurityHttpBasic
+                        .authenticationEntryPoint(http403ForbiddenEntryPoint)
+                )
                 .addFilterBefore(setDomainFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(cookieFilter, SetDomainFilter.class);
+                .addFilterBefore(cookieFilter, SetDomainFilter.class)
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(tokenRepository)
+                        .csrfTokenRequestHandler(requestHandler)
+                        .requireCsrfProtectionMatcher(csrfURLMatcher)
+                )
+                .securityContext(context -> context
+                        .requireExplicitSave(false)
+                );
     }
 
-    //TODO
-    /*private CookieCsrfTokenRepository csrfTokenRepository() {
+    private CookieCsrfTokenRepository buildCsrfTokenRepository() {
         final CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
 
         // the XSRF-TOKEN cookie needs to be read by the Angular code in our domibus admin console, so we cannot mark it as 'httpOnly'
         Boolean secure = domibusPropertyProvider.getBooleanProperty(DOMIBUS_UI_SESSION_SECURE);
-        repository.setSecure(secure);
-
+        repository.setCookieCustomizer(cookieCustomizer -> cookieCustomizer.secure(secure));
         return repository;
-    }*/
-
+    }
 }

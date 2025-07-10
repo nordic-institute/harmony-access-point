@@ -29,20 +29,19 @@ import java.util.Arrays;
  */
 @Configuration
 public class SecurityBaseConfiguration {
-    //TODO: uncomment within EDELIVERY-15196 implementation
-//    @Bean
-//    public CsrfTokenRepository tokenRepository() {
-//        CookieCsrfTokenRepository csrfTokenRepository = new CookieCsrfTokenRepository();
-//        csrfTokenRepository.setCookieHttpOnly(false);
-//        return csrfTokenRepository;
-//    }
-//
-//    @Bean
-//    public RequestMatcher csrfURLMatcher() {
-//        URLCsrfMatcher requestMatcher = new URLCsrfMatcher();
-//        requestMatcher.setIgnoreUrl("/rest/public/security/authentication");
-//        return requestMatcher;
-//    }
+    @Bean
+    public CsrfTokenRepository tokenRepository() {
+        CookieCsrfTokenRepository csrfTokenRepository = new CookieCsrfTokenRepository();
+        csrfTokenRepository.setCookieHttpOnly(false);
+        return csrfTokenRepository;
+    }
+
+    @Bean
+    public RequestMatcher csrfURLMatcher() {
+        URLCsrfMatcher requestMatcher = new URLCsrfMatcher();
+        requestMatcher.setIgnoreUrl("/rest/public/security/authentication");
+        return requestMatcher;
+    }
 
     @Bean
     public SetDomainFilter setDomainFilter() {
