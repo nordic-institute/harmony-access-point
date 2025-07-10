@@ -139,7 +139,6 @@ public class DomainDaoImpl implements DomainDao {
 
         try {
             //this method will throw an exception in case the domain configuration file does not exists
-            LOG.warn("LEAK fixed");
             DomibusResource resource = domibusConfigurationProvider.getResource(domainConfigurationFileName, domainConfigurationFileName);
             resource.close();
         } catch (DomibusConfigurationManagerSpiException e) {
