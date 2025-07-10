@@ -288,12 +288,10 @@ public class PropertyChangeManager {
         DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
         String formattedPropertyValue = prepareValueForSaving(propertyValue, propMeta);
 
-        // TODO IB no leak here since replacePropertyInFileOrExternalRepository closes
         DomibusResource propertyFile = getConfigurationFile(domain, propertyName);
         replacePropertyInFileOrExternalRepository(propertyFile, propertyKey, formattedPropertyValue, domain);
     }
 
-    // TODO IB callers ok
     private DomibusResource getConfigurationFile(Domain domain, String propertyName) {
         DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
         if (StringUtils.equalsAny(propMeta.getModule(), MSH, UNKNOWN)) {
@@ -342,7 +340,6 @@ public class PropertyChangeManager {
         throw new DomibusPropertyException(String.format("Property [%s] is not applicable for domain usage so it cannot be set.", propMeta.getName()));
     }
 
-    // TODO IB callers ok
     private DomibusResource getExternalModulePropertyFile(Domain domain, DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
         if (!propertyProviderHelper.isMultiTenantAware()) {
             String configurationFileName = manager.getConfigurationFileName();
@@ -356,7 +353,6 @@ public class PropertyChangeManager {
         return getGlobalExternalModulePropertyFile(manager, propMeta);
     }
 
-    // TODO IB callers ok
     private DomibusResource getOrCreateDomibusResource(Domain domain, DomibusPropertyMetadata propMeta, String configurationFileName) {
         DomibusResource resource = null;
         try {
@@ -375,7 +371,6 @@ public class PropertyChangeManager {
         return resource;
     }
 
-    // TODO IB callers ok
     private DomibusResource getGlobalExternalModulePropertyFile(DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
         if (propMeta.isGlobal()) {
             String configurationFileName = manager.getConfigurationFileName();
@@ -391,7 +386,6 @@ public class PropertyChangeManager {
         throw new DomibusPropertyException(String.format("Property [%s] is not applicable for global usage so it cannot be set.", propMeta.getName()));
     }
 
-    // TODO IB callers ok
     private DomibusResource getDomainExternalModulePropertyFile(Domain domain, DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
         if (propMeta.isDomain()) {
             DomainDTO extDomain = coreMapper.domainToDomainDTO(domain);
@@ -404,7 +398,6 @@ public class PropertyChangeManager {
         throw new DomibusPropertyException(String.format("Property [%s] is not applicable for domain usage so it cannot be set.", propMeta.getName()));
     }
 
-    // TODO IB callers ok
     private DomibusResource getResource(String domibusPropertyFileName) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
@@ -415,7 +408,9 @@ public class PropertyChangeManager {
         }
     }
 
-    // TODO IB closes DomibusResource configurationFile
+    /**
+     * Will close configurationFile.
+     */
     protected void replacePropertyInFileOrExternalRepository(DomibusResource configurationFile, String propertyName, String newPropertyValue, Domain domain) {
         final List<String> lines = replaceOrAddProperty(configurationFile, propertyName, newPropertyValue);
 
@@ -425,7 +420,6 @@ public class PropertyChangeManager {
             //we set the new content on the resource
             configurationFile.setInputStream(byteArrayInputStream);
             final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
-            // TODO IB closes configurationFile
             domibusConfigurationProvider.storeResource(configurationFile);
         } catch (DomibusCoreException | IOException e) {
             throw new DomibusPropertyException(String.format("Could not write property [%s] to file [%s] ", propertyName, configurationFile), e);
@@ -438,7 +432,9 @@ public class PropertyChangeManager {
         }*/
     }
 
-    // TODO IB closes DomibusResource
+    /**
+     * Will close configurationFileResource.
+     */
     protected List<String> replaceOrAddProperty(DomibusResource configurationFileResource, String
             propertyName, String newPropertyValue) {
         String propertyNameValueLine = propertyName + PROPERTY_VALUE_DELIMITER + newPropertyValue;
@@ -461,7 +457,9 @@ public class PropertyChangeManager {
         }
     }
 
-    // TODO IB closes DomibusResource
+    /**
+     * Will close configurationFileResource.
+     */
     protected List<String> getDomibusResourceLines(DomibusResource configurationFileResource) {
         try (final InputStream inputStream = configurationFileResource.getInputStream()) {
             if (inputStream == null) {
@@ -487,12 +485,12 @@ public class PropertyChangeManager {
         return -1;
     }
 
-    // TODO IB callers ok
-    // TODO IB does not close DomibusResource configurationResource
+    /**
+     * Does not close configurationResource.
+     */
     private void manageBackups(DomibusResource configurationResource, Domain domain) {
         Integer period = getPropertyValueAsInteger(domain, DOMIBUS_PROPERTY_BACKUP_PERIOD_MIN, 24);
         try {
-            // TODO IB no close here
             backupService.backupFileIfOlderThan(configurationResource, "backups", period);
         } catch (DomibusCoreException e) {
             throw new DomibusPropertyException(String.format("Could not back up [%s]", configurationResource), e);
@@ -500,7 +498,6 @@ public class PropertyChangeManager {
 
         Integer maxFiles = getPropertyValueAsInteger(domain, DOMIBUS_PROPERTY_BACKUP_HISTORY_MAX, 10);
         try {
-            // TODO IB no close here
             backupService.deleteBackupsIfMoreThan(configurationResource, maxFiles);
         } catch (DomibusCoreException e) {
             LOG.info("Could not delete back up history for [{}]", configurationResource, e);

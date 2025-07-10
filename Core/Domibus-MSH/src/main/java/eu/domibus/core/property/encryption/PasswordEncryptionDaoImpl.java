@@ -44,7 +44,6 @@ public class PasswordEncryptionDaoImpl implements PasswordEncryptionDao {
         LOG.debug("Getting the secret key from file [{}]", encryptedKeyLocation);
         String fileContent;
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
-        // TODO IB no leak here since the inputStream is closed
         DomibusResource resource = domibusConfigurationProvider.getResource(encryptedKeyLocation, "encryptedKey");
 
         try (InputStream inputStream = resource.getInputStream()){
@@ -82,7 +81,6 @@ public class PasswordEncryptionDaoImpl implements PasswordEncryptionDao {
         final String encodeBase64String = Base64.encodeBase64String(secret);
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(encodeBase64String.getBytes())) {
-            // TODO IB no leak since try is used
             domibusConfigurationProvider.storeResource(new DomibusResource(ENCRYPTED_KEY, ENCRYPTED_KEY, encryptedKeyLocation, null, inputStream, null));
         } catch (IOException e) {
             throw new DomibusEncryptionException(String.format("Could not persist secret key into [%s]", encryptedKeyLocation));

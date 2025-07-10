@@ -83,7 +83,6 @@ public class DomibusPropertyConfiguration {
         resources.add(new ClassPathResource("config/domibus-default.properties"));
         resources.add(new ClassPathResource("config/" + DOMIBUS_PROPERTY_FILE));
 
-        // TODO IB no leak since domibusResourceToResource closes
         final DomibusResource domibusPropertyFileResource = domibusConfigurationProvider.getResource(DOMIBUS_PROPERTY_FILE, DomibusResourceType.DOMIBUS_PROPERTIES_FILE);
         final Resource domibusPropertiesResource = domibusResourceUtil.domibusResourceToResource(domibusPropertyFileResource);
 
@@ -94,7 +93,6 @@ public class DomibusPropertyConfiguration {
         if (isMultitenancy) {
             LOG.info("Adding [{}] property file", SUPER_DOMIBUS_PROPERTIES);
             try {
-                // TODO IB no leak since domibusResourceToResource closes the input stream
                 final DomibusResource superPropertiesFileResource = domibusConfigurationProvider.getResource(DOMAINS_HOME + "/" + SUPER_DOMIBUS_PROPERTIES, DomibusResourceType.DOMIBUS_SUPER_PROPERTIES_FILE);
                 LOG.info("Adding the super properties file [{}]", superPropertiesFileResource.getName());
                 resources.add(domibusResourceUtil.domibusResourceToResource(superPropertiesFileResource));
@@ -106,7 +104,6 @@ public class DomibusPropertyConfiguration {
         if (isMultitenancy) {
             LOG.info("Adding domain property files with pattern [{}]", MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX);
 
-            // TODO IB no leak since domibusResourceToResource closes
             List<DomibusResource> tenantConfigurationResources = domibusConfigurationProvider.findFiles(
                     DOMAINS_HOME,
                     MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX,
@@ -119,7 +116,6 @@ public class DomibusPropertyConfiguration {
 
             LOG.debug("Adding the following domain properties files [{}]", tenantConfigurationResources);
 
-            // TODO IB no leak
             for (DomibusResource tenantConfigurationResource : tenantConfigurationResources) {
                 LOG.info("Adding tenant configuration file [{}]", tenantConfigurationResource.getLocation());
                 final Resource tenantConfiguration = domibusResourceUtil.domibusResourceToResource(tenantConfigurationResource);
@@ -163,7 +159,6 @@ public class DomibusPropertyConfiguration {
                 LOG.warn("couldn't find valid server name for the plugin properties.");
         }
 
-        // TODO IB no leak since domibusResourceToResource
         final List<DomibusResource> pluginResourceList = domibusConfigurationProvider.findFiles(
                 PLUGINS_CONFIG_HOME,
                 "-plugin.properties",
@@ -172,7 +167,6 @@ public class DomibusPropertyConfiguration {
                 DomibusResourceType.DOMIBUS_PLUGIN_PROPERTIES_FILE);
         LOG.debug("Adding the following plugin configuration files [{}]", pluginResourceList);
 
-        // TODO IB no leak
         for (DomibusResource pluginJarResource : pluginResourceList) {
             LOG.info("Adding plugin configuration file [{}]", pluginJarResource.getName());
             final Resource pluginConfiguration = domibusResourceUtil.domibusResourceToResource(pluginJarResource);
@@ -180,7 +174,6 @@ public class DomibusPropertyConfiguration {
         }
 
         if (isMultitenancy) {
-            // TODO IB no leak
             final List<DomibusResource> domainPluginResourceList = domibusConfigurationProvider.findFiles(
                     PLUGINS_CONFIG_HOME + "/" + DOMAINS_HOME,
                     "-plugin.properties",
@@ -188,7 +181,6 @@ public class DomibusPropertyConfiguration {
                     new ArrayList<>(),
                     DomibusResourceType.DOMIBUS_TENANT_PLUGIN_PROPERTIES_FILE);
             LOG.debug("Adding the following domain plugin configuration files [{}]", domainPluginResourceList);
-            // TODO IB no leak
             for (DomibusResource pluginJarResource : domainPluginResourceList) {
                 LOG.info("Adding domain plugin configuration file [{}]", pluginJarResource.getLocation());
                 final Resource pluginConfiguration = domibusResourceUtil.domibusResourceToResource(pluginJarResource);
@@ -197,7 +189,6 @@ public class DomibusPropertyConfiguration {
         }
 
 
-        // TODO IB no leak
         final List<DomibusResource> extensionResourceList = domibusConfigurationProvider.findFiles(
                 EXTENSIONS_CONFIG_HOME,
                 "-extension.properties",
@@ -205,7 +196,6 @@ public class DomibusPropertyConfiguration {
                 new ArrayList<>(),
                 DomibusResourceType.DOMIBUS_EXTENSION_PROPERTIES_FILE);
         LOG.debug("Adding the following extension configuration files [{}]", extensionResourceList);
-        // TODO IB no leak
         for (DomibusResource extensionJarResource : extensionResourceList) {
             LOG.info("Adding extension configuration file [{}]", extensionJarResource.getLocation());
             final Resource extensionConfiguration = domibusResourceUtil.domibusResourceToResource(extensionJarResource);
@@ -213,7 +203,6 @@ public class DomibusPropertyConfiguration {
         }
 
         if (isMultitenancy) {
-            // TODO IB no leak
             final List<DomibusResource> domainExtensionResourceList = domibusConfigurationProvider.findFiles(
                     EXTENSIONS_CONFIG_HOME + "/" + DOMAINS_HOME,
                     "-extension.properties",
@@ -221,7 +210,6 @@ public class DomibusPropertyConfiguration {
                     new ArrayList<>(),
                     DomibusResourceType.DOMIBUS_TENANT_EXTENSION_PROPERTIES_FILE);
             LOG.debug("Adding the following domain extension configuration files [{}]", domainExtensionResourceList);
-            // TODO IB no leak
             for (DomibusResource domainExtensionJarResource : domainExtensionResourceList) {
                 LOG.info("Adding domain extension configuration file [{}]", domainExtensionJarResource.getLocation());
                 final Resource domainExtensionConfiguration = domibusResourceUtil.domibusResourceToResource(domainExtensionJarResource);

@@ -158,28 +158,24 @@ public class DomibusApplicationInitializerHelper {
 
         DomibusResourceUtil domibusFileResourceUtil = new DomibusResourceUtil();
 
-        // TODO IB no leak
         final List<DomibusResource> pluginJars = domibusConfigurationProvider.findFiles(
                 pluginsLocation,
                 ".jar",
                 SearchStrategy.CURRENT_LOCATION_ENDING_WITH_PATTERN,
                 new ArrayList<>(),
                 DomibusResourceType.DOMIBUS_PLUGIN_JAR_FILE);
-        // TODO IB no leak
         for (DomibusResource pluginJar : pluginJars) {
             final File localPluginJarFile = new File(localPluginsLocationDirectory, pluginJar.getName());
             LOG.info("Copying plugin jar to local file [{}]", localPluginJarFile);
             domibusFileResourceUtil.copyToFile(pluginJar, localPluginJarFile);
         }
 
-        // TODO IB no leak
         final List<DomibusResource> extensionJars = domibusConfigurationProvider.findFiles(
                 extensionsLocation,
                 ".jar",
                 SearchStrategy.CURRENT_LOCATION_ENDING_WITH_PATTERN,
                 new ArrayList<>(),
                 DomibusResourceType.DOMIBUS_EXTENSION_JAR_FILE);
-        // TODO IB no leak
         for (DomibusResource extensionJar : extensionJars) {
             final File localExtensionJarFile = new File(localExtensionLocationDirectory, extensionJar.getName());
             LOG.info("Copying extension jar to local file [{}]", localExtensionJarFile);
@@ -192,11 +188,9 @@ public class DomibusApplicationInitializerHelper {
         LOG.info("Copy ehcache.xml configuration file using the DomibusConfigurationProvider");
 
         final String ehcacheExternalFile = INTERNAL_EHCACHE_XML;
-        // TODO IB no leak
         DomibusResource ehcacheResource = null;
         try {
             LOG.info("Getting [{}] file", ehcacheExternalFile);
-            // TODO IB no leak here since copyToFile closes the resource
             ehcacheResource = domibusConfigurationProvider.getResource(ehcacheExternalFile, DomibusResourceType.DOMIBUS_EH_CACHE_FILE);
         } catch (DomibusConfigurationManagerSpiException e) {
             LOG.info("Couldn't find [{}] file", ehcacheExternalFile);
@@ -218,14 +212,12 @@ public class DomibusApplicationInitializerHelper {
 
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
 
-        // TODO IB no leak
         final List<DomibusResource> ehcacheFiles = domibusConfigurationProvider.findFiles(
                 pluginsLocation,
                 "-plugin-ehcache.xml",
                 SearchStrategy.CURRENT_LOCATION_ENDING_WITH_PATTERN,
                 new ArrayList<>(),
                 DomibusResourceType.DOMIBUS_PLUGIN_EH_CACHE_FILE);
-        // TODO IB no leak
         for (DomibusResource pluginEhcacheFile : ehcacheFiles) {
             final File localPluginEhcacheFile = new File(localPluginsConfigLocationDirectory, pluginEhcacheFile.getName());
             LOG.info("Copying plugin ehcache configuration to local file [{}]", localPluginEhcacheFile);
@@ -242,7 +234,6 @@ public class DomibusApplicationInitializerHelper {
                                                             DomibusConfigurationManagerSpi domibusConfigurationProvider,
                                                             boolean singleTenancy) {
         LOG.info("Copy logback configuration file using the DomibusConfigurationProvider [{}]", domibusConfigurationProvider.getName());
-        // TODO IB no leak here since domibusResourceToByteArray closes the input stream
         final DomibusResource logbackResource = getLogbackFile(domibusConfigurationProvider);
         final byte[] logbackContentBytes = replaceDomibusConfigInLogbackConfiguration(logbackResource, targetDomibusConfigTempDirectory);
 
@@ -263,9 +254,9 @@ public class DomibusApplicationInitializerHelper {
     }
 
     /**
-     * Replace all occurrences of ${domibus.config.location} with the temporary directory where the Domibus configuration is copied on local machine
+     * Replace all occurrences of ${domibus.config.location} with the temporary directory where the Domibus configuration is copied on local machine.
+     * Will close logbackResource.
      */
-    // TODO IB closes DomibusResource
     protected byte[] replaceDomibusConfigInLogbackConfiguration(final DomibusResource logbackResource, File targetDomibusConfigTempDirectory) {
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
         final byte[] logbackByteArray = domibusResourceUtil.domibusResourceToByteArray(logbackResource);
@@ -281,10 +272,8 @@ public class DomibusApplicationInitializerHelper {
         final String domainLogbackFile = DOMAINS_HOME + "/" + domain + "/" + domain + "-logback.xml";
         LOG.info("Copy [{}] from the DomibusConfigurationProvider", domainLogbackFile);
 
-        // TODO IB no leak
         DomibusResource domainLogbackFileResource = null;
         try {
-            // TODO IB no leak here since copyToFile closes the resource
             domainLogbackFileResource = domibusConfigurationProvider.getResource(domainLogbackFile, DomibusResourceType.DOMIBUS_TENANT_LOGBACK_FILE);
         } catch (Exception e) {
             LOG.info("Couldn't get [{}] logback file", domainLogbackFile);
@@ -303,7 +292,6 @@ public class DomibusApplicationInitializerHelper {
         return externalEhCacheFile;
     }
 
-    // TODO IB callers ok
     protected DomibusResource getLogbackFile(DomibusConfigurationManagerSpi domibusConfigurationProvider) {
         final String logbackTestFile = "logback-test.xml";
         try {

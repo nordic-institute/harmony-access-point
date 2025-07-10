@@ -597,7 +597,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     private byte[] getContentFromFile(String location, String name) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         try {
-            // TODO IB no leak since domibusResourceToByteArray closes the stream
             final DomibusResource resource = domibusConfigurationProvider.getResource(location, name);
             DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
             return domibusResourceUtil.domibusResourceToByteArray(resource);

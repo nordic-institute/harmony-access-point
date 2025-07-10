@@ -167,7 +167,6 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
             }
 
             final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
-            // TODO IB no leak here
             try (final DomibusResource truststoreResource = domibusConfigurationProvider.getResource(filePath, DomibusResourceType.DOMIBUS_TRUSTSTORE)) {
                 if (persisted.getModificationTime().getTime() < truststoreResource.getLastModified().toEpochMilli()) {
                     LOG.info("The store [{}] on disk [{}] is newer [{}] than the persisted one [{}], so no overwriting.",
@@ -179,7 +178,6 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
             byte[] contentOnDisk = getStoreContentFromFile(filePath, persistenceInfo.getName());
             if (!Arrays.equals(persisted.getContent(), contentOnDisk)) {
                 LOG.info("Saving the store [{}] from database to the configuration repository.", storeName);
-                // TODO IB no leak here since it's a ByteArrayInputStream"
                 DomibusResource domibusResource = new DomibusResource(persistenceInfo.getName(), persistenceInfo.getName(), filePath, null, new ByteArrayInputStream(persisted.getContent()), null);
 
                 domibusConfigurationProvider.storeResource(domibusResource);
@@ -210,7 +208,6 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
 
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
-        // TODO IB no leak here since it's a ByteArrayInputStream'
         DomibusResource domibusResource = new DomibusResource(persistenceInfo.getName(), persistenceInfo.getName(), storeFileLocation, null, new ByteArrayInputStream(storeContent), null);
         domibusConfigurationProvider.storeResource(domibusResource);
 
@@ -230,7 +227,6 @@ public class KeyStorePersistenceServiceImpl implements KeystorePersistenceServic
     protected byte[] getStoreContentFromFile(String location, String name) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         try {
-            // TODO IB no leak here since domibusResourceToByteArray closes
             final DomibusResource resource = domibusConfigurationProvider.getResource(location, name);
             DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
             return domibusResourceUtil.domibusResourceToByteArray(resource);

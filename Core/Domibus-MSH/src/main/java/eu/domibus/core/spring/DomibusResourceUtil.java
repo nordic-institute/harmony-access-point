@@ -18,7 +18,14 @@ import java.util.Scanner;
 
 public class DomibusResourceUtil {
 
-    // TODO IB closes DomibusResource
+    /**
+     * Copies the contents of the given DomibusResource to the specified target file.
+     * Will close the domibusResource.
+     *
+     * @param domibusResource the DomibusResource to be copied. It should have a valid input stream to read the content.
+     * @param targetFile the target file where the contents of the DomibusResource will be written.
+     * @throws DomibusCoreException if an error occurs while writing to the target file.
+     */
     public void copyToFile(DomibusResource domibusResource,
                            File targetFile) {
         final byte[] bytes = domibusResourceToByteArray(domibusResource);
@@ -30,13 +37,29 @@ public class DomibusResourceUtil {
         }
     }
 
-    // TODO IB closes DomibusResource
+    /**
+     * Converts a DomibusResource into a Spring Resource.
+     * This method reads the contents of the given DomibusResource and creates a ByteArrayResource from it.
+     * Will close the domibusResource.
+     *
+     * @param domibusResource the DomibusResource to be converted. It should provide a valid input stream for reading the content.
+     * @return a Resource instance representing the content of the given DomibusResource.
+     * @throws DomibusCoreException if an error occurs while reading the input stream of the DomibusResource.
+     */
     public Resource domibusResourceToResource(DomibusResource domibusResource) {
         final byte[] bytes = domibusResourceToByteArray(domibusResource);
         return new ByteArrayResource(bytes);
     }
 
-    // TODO IB closes DomibusResource
+    /**
+     * Reads the content of the provided DomibusResource and splits it into a list of lines.
+     * Each line in the resource content is treated as a separate entry in the returned list.
+     * Will close the domibusResource.
+     *
+     * @param domibusResource the DomibusResource to be read. It must have accessible content as an InputStream.
+     * @return a list of strings, where each string represents a line of the resource content.
+     * @throws DomibusCoreException if an error occurs while reading or processing the content of the DomibusResource.
+     */
     public List<String> getAsLines(DomibusResource domibusResource) {
         List<String> lines = new ArrayList<>();
 
@@ -52,7 +75,17 @@ public class DomibusResourceUtil {
         return lines;
     }
 
-    // TODO IB closes DomibusResource
+    /**
+     * Converts the given DomibusResource into a byte array.
+     * The method reads the input stream of the provided resource and returns its byte content.
+     * Will close the domibusResource.
+     *
+     * @param domibusResource the DomibusResource to be converted to a byte array.
+     *                        It is required to have a valid input stream for reading the content.
+     * @return a byte array representing the content of the DomibusResource.
+     * @throws DomibusCoreException if an error occurs while reading the input stream
+     *                              or closing it after processing.
+     */
     public byte[] domibusResourceToByteArray(DomibusResource domibusResource) {
         InputStream inputStream = domibusResource.getInputStream();
         try {

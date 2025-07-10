@@ -163,7 +163,6 @@ public class GatewayConfigurationValidator implements DomainsAware {
     private void validateFileHash(String filename, String expectedHash) throws IOException {
         final DomibusConfigurationManagerSpi configurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         try {
-            // TODO IB no leak since domibusResourceToByteArray closes the stream automatically
             final DomibusResource resource = configurationProvider.getResource(filename, DomibusResourceType.DOMIBUS_PROPERTIES_FILE);
             final byte[] domibusPropertiesByteArray = new DomibusResourceUtil().domibusResourceToByteArray(resource);
 

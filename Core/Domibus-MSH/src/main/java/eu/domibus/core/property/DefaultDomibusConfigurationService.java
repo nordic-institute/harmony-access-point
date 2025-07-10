@@ -90,7 +90,6 @@ public class DefaultDomibusConfigurationService implements DomibusConfigurationS
 
     @Override
     public InputStream getResource(String location) throws Exception {
-        // TODO IB no leak since try
         try (DomibusResource domibusResource = DomibusConfigurationManagerSpiProvider.getConfigurationProvider().getResource(location, null)) {
             // Create a copy of the bytes so we can close the original resource
             byte[] bytes = domibusResource.getInputStream().readAllBytes();

@@ -86,14 +86,12 @@ public class BackupServiceImpl implements BackupService {
     }
 
     @Override
-    // TODO IB does not close DomibusResource
     public void backupFileInLocation(DomibusResource configurationResource, String location) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         domibusConfigurationProvider.backupResource(configurationResource, location);
     }
 
     @Override
-    // TODO IB does not close DomibusResource
     public void backupFileIfOlderThan(DomibusResource configurationResource, String subFolder, Integer periodInHours) {
         if (periodInHours == 0) {
             LOG.debug("Min backup period is 0 so backing up file [{}]", configurationResource.getName());
@@ -101,7 +99,6 @@ public class BackupServiceImpl implements BackupService {
             return;
         }
 
-        // TODO IB no longer a leak
         List<DomibusResource> backupFilesAlreadyPresent = getBackupFilesOf(configurationResource.getParentLocation() + "/" + subFolder, configurationResource.getName());
         if (CollectionUtils.isEmpty(backupFilesAlreadyPresent)) {
             LOG.debug("No backups found so backing up file [{}]", configurationResource.getName());
@@ -127,14 +124,12 @@ public class BackupServiceImpl implements BackupService {
     }
 
     @Override
-    // TODO IB does not close DomibusResource originalFile
     public void deleteBackupsIfMoreThan(DomibusResource originalFile, Integer maxFilesToKeep) {
         if (maxFilesToKeep <= 0) {
             LOG.debug("Maximum backup history is 0 so exiting");
             return;
         }
 
-        // TODO IB no leaks for backupFilesAlreadyPresent
         List<DomibusResource> backupFilesAlreadyPresent = getBackupFilesOf(originalFile.getParentLocation() + "/" + BACKUP_FOLDER_NAME, originalFile.getName());
         if (CollectionUtils.isEmpty(backupFilesAlreadyPresent)) {
             LOG.debug("No backups to delete");
@@ -152,7 +147,6 @@ public class BackupServiceImpl implements BackupService {
                 .forEach(file -> {
                     try {
                         LOG.debug("Deleting backup file [{}].", file.getName());
-                        // TODO IB closes
                         domibusConfigurationProvider.deleteResource(file);
                     } catch (Exception e) {
                         exceptions.add(String.format("Could not delete backup file [%s] due to [%s].", file.getName(), e.getMessage()));
@@ -172,8 +166,6 @@ public class BackupServiceImpl implements BackupService {
         }
     }
 
-    // TODO IB callers ok
-    // TODO IB does not close List<DomibusResource>
     private List<DomibusResource> getBackupFilesOf(String backupFileLocation, String backupFileName) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         final List<DomibusResource> backupFilesAlreadyPresent = domibusConfigurationProvider.findFiles(

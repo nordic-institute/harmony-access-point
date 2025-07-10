@@ -90,7 +90,6 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
     }
 
     @Override
-    // TODO IB close DomibusResource
     public void deleteResource(DomibusResource domibusResource) throws DomibusConfigurationManagerSpiException {
         final String location = domibusResource.getLocation();
         final String absoluteLocation = getFileLocation(location);
@@ -107,7 +106,6 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
     }
 
     @Override
-    // TODO IB closes DomibusResource
     public void storeResource(DomibusResource domibusResource) throws DomibusConfigurationManagerSpiException {
         final String location = domibusResource.getLocation();
         final String absoluteLocation = getFileLocation(location);
@@ -124,7 +122,6 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
     }
 
     @Override
-    // TODO IB does not close DomibusResource domibusResource
     public void backupResource(DomibusResource domibusResource, String backupLocationValue) throws DomibusConfigurationManagerSpiException {
         final String originalFileLocation = getFileLocation(domibusResource.getLocation());
         File originalFile = new File(originalFileLocation);
@@ -201,9 +198,10 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         return filteredDomainHomes;
     }
 
+    /**
+     * The caller of this method is responsible for closing each DomibusResource in the returned list.
+     */
     @Override
-    // TODO IB callers should close
-    // TODO IB callers ok
     public List<DomibusResource> findFiles(String parent,
                                            String pattern,
                                            SearchStrategy searchStrategy,
