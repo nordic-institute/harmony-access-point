@@ -159,6 +159,7 @@ public class DomibusPropertyConfiguration {
                 LOG.warn("couldn't find valid server name for the plugin properties.");
         }
 
+
         final List<DomibusResource> pluginResourceList = domibusConfigurationProvider.findFiles(
                 PLUGINS_CONFIG_HOME,
                 "-plugin.properties",
