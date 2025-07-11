@@ -68,20 +68,13 @@ public class BackupServiceImpl implements BackupService {
     public void backupFile(String originalFile, String subFolder) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
-        DomibusResource domibusResource = null;
-        try {
-            domibusResource = domibusConfigurationProvider.getResource(originalFile, originalFile);
+        try (DomibusResource domibusResource = domibusConfigurationProvider.getResource(originalFile, originalFile)) {
             domibusConfigurationProvider.backupResource(domibusResource, subFolder);
         } catch (DomibusConfigurationManagerSpiException e) {
             LOG.trace("Resource does not exist [{}]. Skip backing up resource", originalFile, e);
             LOG.info("Resource does not exists [{}]. Skip backing up resource", originalFile);
-        }
-        if (domibusResource != null) {
-            try {
-                domibusResource.close();
-            } catch (IOException e) {
-                throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not close input stream for Domibus resource [" + domibusResource.getName() + "]", e);
-            }
+        } catch (IOException e) {
+            LOG.warn("Could not close input stream for Domibus resource [{}]", originalFile, e);
         }
     }
 
