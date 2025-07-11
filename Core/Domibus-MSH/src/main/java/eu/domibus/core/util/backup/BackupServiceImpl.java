@@ -102,7 +102,8 @@ public class BackupServiceImpl implements BackupService {
         long elapsed = new Date().toInstant().toEpochMilli() - backupFilesAlreadyPresent.get(0).getLastModified().toEpochMilli();
         if (elapsed < Duration.ofHours(periodInHours).toMillis()) {
             LOG.debug("No minimum period of time elapsed since the last backup so NO backing up file [{}]", configurationResource.getName());
-            return;
+        } else {
+            backupFileInLocation(configurationResource, subFolder);
         }
 
         for (DomibusResource domibusResource : backupFilesAlreadyPresent) {
@@ -112,8 +113,6 @@ public class BackupServiceImpl implements BackupService {
                 throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not close input stream for Domibus resource [" + domibusResource.getName() + "]", e);
             }
         }
-
-        backupFileInLocation(configurationResource, subFolder);
     }
 
     @Override
