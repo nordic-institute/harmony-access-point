@@ -54,7 +54,7 @@ public interface DomibusConfigurationManagerSpi {
     void storeResource(DomibusResource domibusResource) throws DomibusConfigurationManagerSpiException;
 
     /**
-     * Closes the Domibus resource and deletes the file associate with it
+     * Closes the Domibus resource and deletes the file associated with it
      *
      * @param domibusResource The resource to delete
      * @throws DomibusConfigurationManagerSpiException if the resource cannot be deleted

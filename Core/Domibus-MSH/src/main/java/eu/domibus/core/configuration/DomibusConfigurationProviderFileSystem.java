@@ -93,15 +93,21 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
     public void deleteResource(DomibusResource domibusResource) throws DomibusConfigurationManagerSpiException {
         final String location = domibusResource.getLocation();
         final String absoluteLocation = getFileLocation(location);
+        IOException closeException = null;
         try {
             domibusResource.close();
         } catch (IOException e) {
-            throw new DomibusConfigurationManagerSpiException("Could not close input stream for Domibus resource [" + absoluteLocation + "]", e);
+            closeException = e;
+            LOG.warn("Could not close input stream for Domibus resource [{}]", absoluteLocation, e);
         }
         try {
             FileUtils.delete(new File(absoluteLocation));
         } catch (IOException e) {
             throw new DomibusConfigurationManagerSpiException("Could not delete file [" + absoluteLocation + "]", e);
+        }
+
+        if (closeException != null) {
+            throw new DomibusConfigurationManagerSpiException("Could not close input stream for Domibus resource [" + absoluteLocation + "]", closeException);
         }
     }
 
