@@ -97,6 +97,7 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         try {
             domibusResource.close();
         } catch (IOException e) {
+            // it's possible that close fails but delete works, so keep the exception and continue
             closeException = e;
             LOG.warn("Could not close input stream for Domibus resource [{}]", absoluteLocation, e);
         }
