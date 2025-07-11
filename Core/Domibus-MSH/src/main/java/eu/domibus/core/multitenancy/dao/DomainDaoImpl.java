@@ -7,6 +7,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpiException;
+import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.property.DomibusConfigurationServiceUtil;
 import eu.domibus.core.property.PropertyProviderHelper;
@@ -16,6 +17,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -137,9 +139,12 @@ public class DomainDaoImpl implements DomainDao {
 
         try {
             //this method will throw an exception in case the domain configuration file does not exists
-            domibusConfigurationProvider.getResource(domainConfigurationFileName, domainConfigurationFileName);
+            DomibusResource resource = domibusConfigurationProvider.getResource(domainConfigurationFileName, domainConfigurationFileName);
+            resource.close();
         } catch (DomibusConfigurationManagerSpiException e) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, String.format("The domain [%s] does not have a properties file defined.", domainCode), e);
+        } catch (IOException e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, String.format("Could not close input stream for Domibus resource [%s].", domainConfigurationFileName), e);
         }
     }
 }

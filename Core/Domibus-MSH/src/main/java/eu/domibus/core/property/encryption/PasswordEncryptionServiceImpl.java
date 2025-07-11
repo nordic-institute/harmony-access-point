@@ -1,5 +1,6 @@
 package eu.domibus.core.property.encryption;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -29,6 +30,7 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -291,6 +293,9 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
         return arePropertiesNewlyEncrypted;
     }
 
+    /**
+     * Will close domibusResource.
+     */
     protected List<String> getReplacedLines(List<PasswordEncryptionResult> encryptedProperties, DomibusResource domibusResource) {
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
 

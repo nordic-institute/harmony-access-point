@@ -68,16 +68,14 @@ public class BackupServiceImpl implements BackupService {
     public void backupFile(String originalFile, String subFolder) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
-        DomibusResource domibusResource = null;
-        try {
-            domibusResource = domibusConfigurationProvider.getResource(originalFile, originalFile);
+        try (DomibusResource domibusResource = domibusConfigurationProvider.getResource(originalFile, originalFile)) {
+            domibusConfigurationProvider.backupResource(domibusResource, subFolder);
         } catch (DomibusConfigurationManagerSpiException e) {
             LOG.trace("Resource does not exist [{}]. Skip backing up resource", originalFile, e);
             LOG.info("Resource does not exists [{}]. Skip backing up resource", originalFile);
-            return;
+        } catch (IOException e) {
+            LOG.warn("Could not close input stream for Domibus resource [{}]", originalFile, e);
         }
-
-        domibusConfigurationProvider.backupResource(domibusResource, subFolder);
     }
 
     @Override
@@ -104,10 +102,17 @@ public class BackupServiceImpl implements BackupService {
         long elapsed = new Date().toInstant().toEpochMilli() - backupFilesAlreadyPresent.get(0).getLastModified().toEpochMilli();
         if (elapsed < Duration.ofHours(periodInHours).toMillis()) {
             LOG.debug("No minimum period of time elapsed since the last backup so NO backing up file [{}]", configurationResource.getName());
-            return;
+        } else {
+            backupFileInLocation(configurationResource, subFolder);
         }
 
-        backupFileInLocation(configurationResource, subFolder);
+        for (DomibusResource domibusResource : backupFilesAlreadyPresent) {
+            try {
+                domibusResource.close();
+            } catch (IOException e) {
+                throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not close input stream for Domibus resource [" + domibusResource.getName() + "]", e);
+            }
+        }
     }
 
     @Override
@@ -137,6 +142,15 @@ public class BackupServiceImpl implements BackupService {
                         domibusConfigurationProvider.deleteResource(file);
                     } catch (Exception e) {
                         exceptions.add(String.format("Could not delete backup file [%s] due to [%s].", file.getName(), e.getMessage()));
+                    }
+                });
+        // close the Domibus resources that where not deleted
+        backupFilesAlreadyPresent.subList(0, maxFilesToKeep)
+                .forEach(domibusResource -> {
+                    try {
+                        domibusResource.close();
+                    } catch (IOException e) {
+                        exceptions.add(String.format("Could not close input stream for Domibus resource [%s] due to [%s].", domibusResource.getName(), e.getMessage()));
                     }
                 });
         if (!CollectionUtils.isEmpty(exceptions)) {

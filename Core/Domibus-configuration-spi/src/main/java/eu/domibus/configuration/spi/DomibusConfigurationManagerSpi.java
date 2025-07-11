@@ -46,7 +46,7 @@ public interface DomibusConfigurationManagerSpi {
     boolean exists(String location);
 
     /**
-     * Stores the Domibus resource into the provided location
+     * Stores the Domibus resource into the provided location. Will close domibusResource
      *
      * @param domibusResource The Domibus resource to store
      * @throws DomibusConfigurationManagerSpiException if the resource cannot be written at the location
@@ -54,7 +54,7 @@ public interface DomibusConfigurationManagerSpi {
     void storeResource(DomibusResource domibusResource) throws DomibusConfigurationManagerSpiException;
 
     /**
-     * Deletes the resource
+     * Closes the Domibus resource and deletes the file associated with it
      *
      * @param domibusResource The resource to delete
      * @throws DomibusConfigurationManagerSpiException if the resource cannot be deleted
@@ -62,7 +62,7 @@ public interface DomibusConfigurationManagerSpi {
     void deleteResource(DomibusResource domibusResource) throws DomibusConfigurationManagerSpiException;
 
     /**
-     * Backup the provided Domibus resource into the provided location.
+     * Backup the provided Domibus resource into the provided location. Does not close domibusResource
      *
      * @param domibusResource The Domibus resource to backup
      * @param location        The backup location is relative to the original resource location
