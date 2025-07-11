@@ -424,12 +424,6 @@ public class PropertyChangeManager {
         } catch (DomibusCoreException | IOException e) {
             throw new DomibusPropertyException(String.format("Could not write property [%s] to file [%s] ", propertyName, configurationFile), e);
         }
-
-        /*try {
-            Files.write(configurationFile.toPath(), lines);
-        } catch (IOException e) {
-            throw new DomibusPropertyException(String.format("Could not write property [%s] to file [%s] ", propertyName, configurationFile), e);
-        }*/
     }
 
     /**
