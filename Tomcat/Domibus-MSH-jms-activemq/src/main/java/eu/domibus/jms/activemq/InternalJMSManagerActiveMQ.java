@@ -36,6 +36,7 @@ import static eu.domibus.jms.spi.InternalJMSConstants.*;
 public class InternalJMSManagerActiveMQ implements InternalJMSManager {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(InternalJMSManagerActiveMQ.class);
+    protected static final String JMS_CORRELATION_ID = "JMSCorrelationID";
 
     private final DomibusJMSActiveMQConnectionManager domibusJMSActiveMQConnectionManager;
 
@@ -259,6 +260,10 @@ public class InternalJMSManagerActiveMQ implements InternalJMSManager {
         result.setTimestamp(jmsTimestamp);
         String jmsMessageId = getCompositeValue(data, "JMSMessageID");
         result.setId(jmsMessageId);
+        String jmsCorrelationID = getCompositeValue(data, JMS_CORRELATION_ID);
+        if (jmsCorrelationID != null) {
+            result.setJmsCorrelationId(jmsCorrelationID);
+        }
 
         Map<String, String> properties = new HashMap<>();
 

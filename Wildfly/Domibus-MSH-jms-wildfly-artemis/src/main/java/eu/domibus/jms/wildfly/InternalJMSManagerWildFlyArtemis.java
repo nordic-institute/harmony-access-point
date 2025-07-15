@@ -63,6 +63,7 @@ public class InternalJMSManagerWildFlyArtemis implements InternalJMSManager {
      * See also {@code org.apache.activemq.artemis.core.protocol.core.impl.PacketImpl#OLD_QUEUE_PREFIX}.
      */
     public static final String JMS_QUEUE_PREFIX = "jms.queue.";
+    protected static final String JMS_CORRELATION_ID = "JMSCorrelationID";
 
     protected Map<String, ObjectName> queueMap;
 
@@ -518,6 +519,12 @@ public class InternalJMSManagerWildFlyArtemis implements InternalJMSManager {
             properties.put(name, objectProperty);
         }
         properties.put(InternalJMSConstants.JMS_PRIORITY, String.valueOf(jmsPriority));
+        String correlationID = textMessage.getJMSCorrelationID();
+        if (correlationID != null) {
+            result.setJmsCorrelationId(correlationID);
+            properties.put(JMS_CORRELATION_ID, correlationID);
+        }
+
         result.setProperties(properties);
         return result;
     }
@@ -536,6 +543,11 @@ public class InternalJMSManagerWildFlyArtemis implements InternalJMSManager {
         while (propertyNames.hasMoreElements()) {
             String mapKey = propertyNames.nextElement();
             properties.put(mapKey, mapMessage.getStringProperty(mapKey));
+        }
+        String correlationID = mapMessage.getJMSCorrelationID();
+        if (correlationID != null) {
+            result.setJmsCorrelationId(correlationID);
+            properties.put(JMS_CORRELATION_ID, correlationID);
         }
         result.setProperties(properties);
         return result;
