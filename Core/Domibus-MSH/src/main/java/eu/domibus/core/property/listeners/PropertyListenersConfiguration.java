@@ -1,9 +1,9 @@
 package eu.domibus.core.property.listeners;
 
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.web.multipart.DynamicMultipartResolver;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.multipart.support.StandardServletMultipartResolver;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_FILE_UPLOAD_MAX_SIZE;
 
@@ -21,12 +21,10 @@ public class PropertyListenersConfiguration {
     }
 
     @Bean("multipartResolver")
-    public StandardServletMultipartResolver multipartResolver() {
-        StandardServletMultipartResolver resolver = new StandardServletMultipartResolver();
+    public DynamicMultipartResolver multipartResolver(DomibusPropertyProvider domibusPropertyProvider) {
         //Global DOMIBUS_FILE_UPLOAD_MAX_SIZE property value is used here
         int size = domibusPropertyProvider.getIntegerProperty(DOMIBUS_FILE_UPLOAD_MAX_SIZE);
-//        resolver.setMaxUploadSize(size);////TODO jakarta migration
-        return resolver;
+        return new DynamicMultipartResolver(size);
     }
 
 }

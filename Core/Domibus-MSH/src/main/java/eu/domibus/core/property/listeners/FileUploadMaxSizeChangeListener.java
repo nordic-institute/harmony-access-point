@@ -3,9 +3,9 @@ package eu.domibus.core.property.listeners;
 import eu.domibus.api.property.DomibusPropertyChangeListener;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.web.multipart.DynamicMultipartResolver;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.support.StandardServletMultipartResolver;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_FILE_UPLOAD_MAX_SIZE;
 
@@ -20,9 +20,9 @@ public class FileUploadMaxSizeChangeListener implements DomibusPropertyChangeLis
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FileUploadMaxSizeChangeListener.class);
 
-    private StandardServletMultipartResolver multipartResolver;
+    private DynamicMultipartResolver multipartResolver;
 
-    public FileUploadMaxSizeChangeListener(StandardServletMultipartResolver multipartResolver) {
+    public FileUploadMaxSizeChangeListener(DynamicMultipartResolver multipartResolver) {
         this.multipartResolver = multipartResolver;
     }
 
@@ -36,7 +36,7 @@ public class FileUploadMaxSizeChangeListener implements DomibusPropertyChangeLis
         if (domainCode == null) {
             int size = Integer.parseInt(propertyValue);
             LOG.trace("Setting global max upload size to [{}]", size);
-//            multipartResolver.setMaxUploadSize(size);//TODO jakarta migration
+            multipartResolver.setMaxUploadSize(size);
         }
     }
 }
