@@ -123,7 +123,7 @@ public class InternalJMSManagerWildFlyArtemisTest {
         assertEquals(theCorrelationId, internalJmsMessage.getJmsCorrelationId());
 
         Map<String, String> properties = internalJmsMessage.getProperties();
-        assertEquals(2, properties.size());
+        assertEquals(3, properties.size());
         assertEquals("JMSValue1", properties.get("JMSProp1"));
         assertEquals("5", properties.get("totalNumberOfPayloads"));
         assertEquals(theCorrelationId, properties.get(JMS_CORRELATION_ID));
