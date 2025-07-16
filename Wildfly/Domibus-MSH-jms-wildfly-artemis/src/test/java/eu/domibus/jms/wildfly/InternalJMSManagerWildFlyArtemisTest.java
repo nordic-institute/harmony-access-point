@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_ARTEMIS_BROKER;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_JMS_INTERNAL_ADDRESS_EXPRESSION;
+import static eu.domibus.jms.wildfly.InternalJMSManagerWildFlyArtemis.JMS_CORRELATION_ID;
 import static org.apache.activemq.artemis.api.core.SimpleString.toSimpleString;
 import static org.junit.Assert.*;
 
@@ -87,6 +88,7 @@ public class InternalJMSManagerWildFlyArtemisTest {
         final Date jmsTimestamp = new Date();
         final String jmsId1 = "jmsId1";
         final List<String> allPropertyNames = Arrays.asList("JMSProp1", "totalNumberOfPayloads");
+        String theCorrelationId = "theCorrelationId";
 
         new Expectations() {
             {
@@ -105,6 +107,9 @@ public class InternalJMSManagerWildFlyArtemisTest {
                 mapMessage.getStringProperty("JMSProp1");
                 result = "JMSValue1";
 
+                mapMessage.getJMSCorrelationID();
+                result = theCorrelationId;
+
                 mapMessage.getStringProperty("totalNumberOfPayloads");
                 result = "5";
             }
@@ -112,14 +117,16 @@ public class InternalJMSManagerWildFlyArtemisTest {
 
         InternalJmsMessage internalJmsMessage = jmsManager.convert(mapMessage);
 
-        assertEquals(internalJmsMessage.getType(), jmsType);
+        assertEquals(jmsType, internalJmsMessage.getType());
         assertEquals(internalJmsMessage.getTimestamp(), jmsTimestamp);
-        assertEquals(internalJmsMessage.getId(), jmsId1);
+        assertEquals(jmsId1, internalJmsMessage.getId());
+        assertEquals(theCorrelationId, internalJmsMessage.getJmsCorrelationId());
 
         Map<String, String> properties = internalJmsMessage.getProperties();
-        assertEquals(properties.size(), 2);
-        assertEquals(properties.get("JMSProp1"), "JMSValue1");
-        assertEquals(properties.get("totalNumberOfPayloads"), "5");
+        assertEquals(3, properties.size());
+        assertEquals("JMSValue1", properties.get("JMSProp1"));
+        assertEquals("5", properties.get("totalNumberOfPayloads"));
+        assertEquals(theCorrelationId, properties.get(JMS_CORRELATION_ID));
         assertNull(properties.get("payload_1"));
     }
 

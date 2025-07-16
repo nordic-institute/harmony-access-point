@@ -78,6 +78,7 @@ public class InternalJMSManagerWeblogic implements InternalJMSManager {
     private static final String ATTR_UNIFORM_DISTRIBUTED_QUEUES = "UniformDistributedQueues";
 
     private static final String LOG_INTERNAL_DESTINATION_FOUND_FOR_SOURCE = "Internal destination found for source [{}]";
+    protected static final String JMS_CORRELATION_ID = "JMSCorrelationID";
 
     /**
      * queues map including the distributed ones
@@ -825,6 +826,11 @@ public class InternalJMSManagerWeblogic implements InternalJMSManager {
         String id = jmsMessageId.getTextContent();
         message.setId(id);
         message.getProperties().put("JMSMessageID", id);
+        Element jmsCorrelationID = getChildElement(header, JMS_CORRELATION_ID);
+        if (jmsCorrelationID != null) {
+            message.setJmsCorrelationId(jmsCorrelationID.getTextContent());
+            message.getProperties().put(JMS_CORRELATION_ID, jmsCorrelationID.getTextContent());
+        }
         Element jmsTimestamp = getChildElement(header, "JMSTimestamp");
         String timestamp = jmsTimestamp.getTextContent();
         message.setTimestamp(new Date(Long.parseLong(timestamp)));
