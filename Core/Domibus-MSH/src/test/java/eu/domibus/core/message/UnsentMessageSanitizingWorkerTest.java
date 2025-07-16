@@ -11,6 +11,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import mockit.Expectations;
@@ -71,7 +72,7 @@ public class UnsentMessageSanitizingWorkerTest {
     public void testSanitize() {
         final ZonedDateTime currentDateTime = ZonedDateTime.of(2023, 12, 1, 20, 1 , 0, 0, ZoneOffset.UTC);
         final Date delayedDate = Date.from(currentDateTime.minusMinutes(360).toInstant());
-        final long maxEntityId = 231201139999999999l;
+        final long maxEntityId = 23_12_01_13_9999999999L;
         final List<UserMessageLogDto> unsentMessageDtos = Arrays.asList(new UserMessageLogDto(111L,"7b2736d0-69f8-48de-ac7a-d4bd76ac78c1", MSHRole.SENDING), new UserMessageLogDto(112L, "7b2736d0-69f8-48de-ac7a-d4bd76ac78c2", MSHRole.SENDING));
 
         new Expectations() {{
@@ -110,6 +111,46 @@ public class UnsentMessageSanitizingWorkerTest {
         }};
     }
 
+    @Test
+    public void testSanitize_noRetry() {
+        final ZonedDateTime currentDateTime = ZonedDateTime.of(2023, 12, 1, 20, 1 , 0, 0, ZoneOffset.UTC);
+        final Date delayedDate = Date.from(currentDateTime.minusMinutes(360).toInstant());
+        final long maxEntityId = 23_12_01_13_9999999999L;
+
+        new Expectations() {{
+            domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_STUCK_IGNORE_RECENT_MINUTES);
+            result = 360;
+
+            pModeProvider.getMaxRetryTimeout(ProcessingType.PUSH);
+            result = 60;
+
+            dateUtil.getDateMinutesAgo(360);
+            result = delayedDate;
+
+            dateUtil.getMaxEntityId(MINUTES.toSeconds(420));
+            result = maxEntityId;
+
+            domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_STUCK_MAX_COUNT);
+            result = 0;
+
+            domibusPropertyProvider.getIntegerProperty("domibus.msh.retry.timeoutDelay");
+            result = 10;
+
+            dateUtil.getMinEntityId(anyLong);
+            result = 0L;
+
+            eventService.isActive(EventType.OLD_ONGOING_MESSAGES);
+            result = false;
+
+        }};
+
+        unsentMessageSanitizingWorker.sanitize();
+
+        new FullVerifications() {{
+            userMessageService.sendEnqueuedMessage("7b2736d0-69f8-48de-ac7a-d4bd76ac78c2", anyLong);
+            times = 0;
+        }};
+    }
     @Test
     public void testSanitize_DateTimeException() {
         new Expectations() {{
