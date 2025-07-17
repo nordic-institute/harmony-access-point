@@ -408,6 +408,9 @@ public class PropertyChangeManager {
         }
     }
 
+    /**
+     * Will close configurationFile.
+     */
     protected void replacePropertyInFileOrExternalRepository(DomibusResource configurationFile, String propertyName, String newPropertyValue, Domain domain) {
         final List<String> lines = replaceOrAddProperty(configurationFile, propertyName, newPropertyValue);
 
@@ -421,14 +424,11 @@ public class PropertyChangeManager {
         } catch (DomibusCoreException | IOException e) {
             throw new DomibusPropertyException(String.format("Could not write property [%s] to file [%s] ", propertyName, configurationFile), e);
         }
-
-        /*try {
-            Files.write(configurationFile.toPath(), lines);
-        } catch (IOException e) {
-            throw new DomibusPropertyException(String.format("Could not write property [%s] to file [%s] ", propertyName, configurationFile), e);
-        }*/
     }
 
+    /**
+     * Will close configurationFileResource.
+     */
     protected List<String> replaceOrAddProperty(DomibusResource configurationFileResource, String
             propertyName, String newPropertyValue) {
         String propertyNameValueLine = propertyName + PROPERTY_VALUE_DELIMITER + newPropertyValue;
@@ -451,6 +451,9 @@ public class PropertyChangeManager {
         }
     }
 
+    /**
+     * Will close configurationFileResource.
+     */
     protected List<String> getDomibusResourceLines(DomibusResource configurationFileResource) {
         try (final InputStream inputStream = configurationFileResource.getInputStream()) {
             if (inputStream == null) {
@@ -476,6 +479,9 @@ public class PropertyChangeManager {
         return -1;
     }
 
+    /**
+     * Does not close configurationResource.
+     */
     private void manageBackups(DomibusResource configurationResource, Domain domain) {
         Integer period = getPropertyValueAsInteger(domain, DOMIBUS_PROPERTY_BACKUP_PERIOD_MIN, 24);
         try {

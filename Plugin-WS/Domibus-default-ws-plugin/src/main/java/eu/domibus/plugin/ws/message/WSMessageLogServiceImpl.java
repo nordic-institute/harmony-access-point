@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 
@@ -43,7 +44,7 @@ public class WSMessageLogServiceImpl implements WSMessageLogService {
     }
 
     @Override
-    public void deleteByMessageIds(List<String> messageIds) {
+    public void deleteByMessageIds(Collection<String> messageIds) {
         wsMessageLogDao.deleteByMessageIds(messageIds);
     }
 

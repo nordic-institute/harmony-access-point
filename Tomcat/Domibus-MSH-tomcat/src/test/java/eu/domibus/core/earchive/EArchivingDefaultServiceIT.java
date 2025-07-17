@@ -2,7 +2,9 @@ package eu.domibus.core.earchive;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.*;
+import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.TsidUtil;
@@ -314,11 +316,8 @@ public class EArchivingDefaultServiceIT extends AbstractTomcatTestIT {
         Assertions.assertEquals(EArchiveBatchStatus.ARCHIVED, batchUpdated.getEArchiveBatchStatus());
 
         //delete messages
-        List<Long> entityIds = new ArrayList<>();
-        messageList.stream().forEach(ml -> entityIds.add(ml.getUserMessageEntityId()));
-
-        List<String> messageIds =  new ArrayList<>();
-        messageList.stream().forEach(ml -> messageIds.add(ml.getMessageId()));
+        List<UserMessageLogDto> entityIds = new ArrayList<>();
+        messageList.forEach(ml -> entityIds.add(new UserMessageLogDto(ml.getUserMessageEntityId(), ml.getMessageId(), MSHRole.RECEIVING)));
 
         deletionService.deleteMessagesWithIDs(entityIds);
 

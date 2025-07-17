@@ -254,7 +254,8 @@ public class DomibusApplicationInitializerHelper {
     }
 
     /**
-     * Replace all occurrences of ${domibus.config.location} with the temporary directory where the Domibus configuration is copied on local machine
+     * Replace all occurrences of ${domibus.config.location} with the temporary directory where the Domibus configuration is copied on local machine.
+     * Will close logbackResource.
      */
     protected byte[] replaceDomibusConfigInLogbackConfiguration(final DomibusResource logbackResource, File targetDomibusConfigTempDirectory) {
         DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();

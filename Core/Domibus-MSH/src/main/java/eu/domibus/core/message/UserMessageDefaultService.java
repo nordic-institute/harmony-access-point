@@ -15,6 +15,7 @@ import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.api.util.FileServiceUtil;
+import eu.domibus.common.MessageDeleteScope;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.converter.MessageCoreMapper;
 import eu.domibus.core.jms.DispatchMessageCreator;
@@ -56,6 +57,7 @@ import java.util.zip.ZipOutputStream;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_DOWNLOAD_MAX_SIZE;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES;
+import static eu.domibus.common.MessageDeleteScope.*;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 
 /**
@@ -591,7 +593,7 @@ public class UserMessageDefaultService implements UserMessageService {
 
     @Override
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_MESSAGE_ROLE})
-    @Transactional(propagation = Propagation.REQUIRED)
+    @Transactional
     public void deleteMessage(String messageId, MSHRole mshRole) {
         LOG.debug("Deleting message [{}]", messageId);
 
@@ -651,7 +653,8 @@ public class UserMessageDefaultService implements UserMessageService {
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, userMessage.getMessageId());
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
 
-        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, userMessageLog.getAsyncNotificationOverride());
+        Boolean asyncNotificationOverride = userMessageLog.getAsyncNotificationOverride();
+        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, asyncNotificationOverride, ONLY_PAYLOAD);
 
         partInfoService.clearPayloadData(userMessage.getEntityId());
         userMessageLog.setDeleted(new Date());

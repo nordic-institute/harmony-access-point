@@ -3,14 +3,34 @@ package eu.domibus.core.plugin.notification;
 import com.codahale.metrics.MetricRegistry;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.domibus.api.jms.JMSManager;
-import eu.domibus.api.model.*;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.MSHRoleEntity;
 import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.PartInfo;
+import eu.domibus.api.model.PartyId;
+import eu.domibus.api.model.ServiceEntity;
+import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.UserMessageDeletionDto;
+import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.routing.BackendFilter;
-import eu.domibus.common.*;
+import eu.domibus.common.DeliverMessageEvent;
+import eu.domibus.common.ErrorResult;
+import eu.domibus.common.MessageDeleteScope;
+import eu.domibus.common.MessageDeletedBatchEvent;
+import eu.domibus.common.MessageDeletedEvent;
+import eu.domibus.common.MessageEvent;
+import eu.domibus.common.MessageReceiveFailureEvent;
+import eu.domibus.common.MessageResponseSentEvent;
+import eu.domibus.common.MessageSendFailedEvent;
+import eu.domibus.common.MessageSendSuccessEvent;
+import eu.domibus.common.MessageStatusChangeEvent;
+import eu.domibus.common.NotificationType;
+import eu.domibus.common.PayloadProcessedEvent;
+import eu.domibus.common.PayloadSubmittedEvent;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageDefaultService;
@@ -201,23 +221,24 @@ public class BackendNotificationService {
         notifyOfIncoming(messageResponseSentEvent, matchingBackendFilter, notificationType, asyncNotification);
     }
 
-    public void notifyMessageDeleted(List<UserMessageLogDto> userMessageLogs) {
-        if (CollectionUtils.isEmpty(userMessageLogs)) {
-            LOG.warn("Empty notification list of userMessageLogs");
+    public void notifyMessageDeleted(List<UserMessageDeletionDto> userMessageDeletionDtos) {
+        if (CollectionUtils.isEmpty(userMessageDeletionDtos)) {
+            LOG.warn("Empty notification list of user message logs");
             return;
         }
 
-        final List<UserMessageLogDto> userMessageLogsToNotify = userMessageLogs
+        final List<UserMessageDeletionDto> userMessageDeletionsToNotify = userMessageDeletionDtos
                 .stream()
-                .filter(userMessageLog -> !userMessageLog.isTestMessage())
+                .filter(userMessageDeletionDto -> !userMessageDeletionDto.getUserMessageLogDto().isTestMessage())
                 .collect(toList());
 
-        if (CollectionUtils.isEmpty(userMessageLogsToNotify)) {
+        if (CollectionUtils.isEmpty(userMessageDeletionsToNotify)) {
             LOG.info("No more delete message notifications.");
             return;
         }
-        List<String> backends = userMessageLogsToNotify
+        List<String> backends = userMessageDeletionsToNotify
                 .stream()
+                .map(UserMessageDeletionDto::getUserMessageLogDto)
                 .map(UserMessageLogDto::getBackend)
                 .filter(StringUtils::isNotEmpty)
                 .distinct()
@@ -233,21 +254,12 @@ public class BackendNotificationService {
         backends.forEach(backend ->
         {
             List<MessageDeletedEvent> individualMessageDeletedEvents =
-                    getMessageDeletedEventsForBackend(backend, userMessageLogsToNotify);
+                    getMessageDeletedEventsForBackend(backend, userMessageDeletionsToNotify);
             createMessageDeleteBatchEvent(backend, individualMessageDeletedEvents);
         });
     }
-    protected List<MessageDeletedEvent> getAllMessageIdsForBackend(String backend, final List<UserMessageLogDto> userMessageLogs) {
-        List<MessageDeletedEvent> messageIds = userMessageLogs
-                .stream()
-                .filter(userMessageLog -> StringUtils.equals(userMessageLog.getBackend(), backend))
-                .map(this::getMessageDeletedEvent)
-                .collect(toList());
-        LOG.debug("There are [{}] delete messages to notify for backend [{}]", messageIds.size(), backend);
-        return messageIds;
-    }
 
-    public void notifyMessageDeleted(UserMessage userMessage, UserMessageLog userMessageLog, Boolean asyncNotificationForLeg) {
+    public void notifyMessageDeleted(UserMessage userMessage, UserMessageLog userMessageLog, Boolean asyncNotificationForLeg, MessageDeleteScope messageDeleteScope) {
         String backend = userMessageLog.getBackend();
 
         if (!shouldNotify(userMessage, backend)) {
@@ -263,7 +275,7 @@ public class BackendNotificationService {
         fillEventProperties(userMessage, properties);
         UserMessageLogDto userMessageLogDto = new UserMessageLogDto(userMessageLog.getEntityId(), userMessageLog.getUserMessage().getMessageId(), userMessageLog.getBackend());
         userMessageLogDto.setProperties(properties);
-        MessageDeletedEvent messageDeletedEvent = getMessageDeletedEvent(userMessageLogDto);
+        MessageDeletedEvent messageDeletedEvent = getMessageDeletedEvent(new UserMessageDeletionDto(userMessageLogDto, messageDeleteScope));
 
         Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(messageDeletedEvent, backend, NotificationType.MESSAGE_DELETED, asyncNotification);
@@ -442,25 +454,28 @@ public class BackendNotificationService {
         notify(messageDeletedBatchEvent, backend, NotificationType.MESSAGE_DELETE_BATCH, null);
     }
 
-    protected List<MessageDeletedEvent> getMessageDeletedEventsForBackend(String backend, final List<UserMessageLogDto> userMessageLogs) {
-        List<MessageDeletedEvent> individualMessageDeletedEvents = userMessageLogs
+    protected List<MessageDeletedEvent> getMessageDeletedEventsForBackend(String backend, List<UserMessageDeletionDto> userMessageDeletionDtos) {
+        List<MessageDeletedEvent> individualMessageDeletedEvents = userMessageDeletionDtos
                 .stream()
-                .filter(userMessageLog -> StringUtils.equalsIgnoreCase(userMessageLog.getBackend(), backend))
+                .filter(dto -> StringUtils.equalsIgnoreCase(dto.getUserMessageLogDto().getBackend(), backend))
                 .map(this::getMessageDeletedEvent)
                 .collect(toList());
         LOG.debug("There are [{}] delete messages to notify for backend [{}]", individualMessageDeletedEvents.size(), backend);
         return individualMessageDeletedEvents;
     }
 
-    protected MessageDeletedEvent getMessageDeletedEvent(UserMessageLogDto userMessageLogDto) {
+    protected MessageDeletedEvent getMessageDeletedEvent(UserMessageDeletionDto userMessageDeletionDto) {
         MessageDeletedEvent messageDeletedEvent = new MessageDeletedEvent();
+        UserMessageLogDto userMessageLogDto = userMessageDeletionDto.getUserMessageLogDto();
         messageDeletedEvent.setMessageId(userMessageLogDto.getMessageId());
         messageDeletedEvent.setMessageEntityId(userMessageLogDto.getEntityId());
-        messageDeletedEvent.addProperty(FINAL_RECIPIENT, userMessageLogDto.getProperties().get(FINAL_RECIPIENT));
-        messageDeletedEvent.addProperty(ORIGINAL_SENDER, userMessageLogDto.getProperties().get(ORIGINAL_SENDER));
+        Map<String, String> dtoProperties = userMessageLogDto.getProperties();
+        messageDeletedEvent.addProperty(FINAL_RECIPIENT, dtoProperties.get(FINAL_RECIPIENT));
+        messageDeletedEvent.addProperty(ORIGINAL_SENDER, dtoProperties.get(ORIGINAL_SENDER));
         if(userMessageLogDto.getMshRole() != null) {
             messageDeletedEvent.addProperty(MSH_ROLE, userMessageLogDto.getMshRole().name());
         }
+        messageDeletedEvent.addProperty(MESSAGE_DELETE_SCOPE, userMessageDeletionDto.getMessageDeleteScope().name());
         return messageDeletedEvent;
     }
 

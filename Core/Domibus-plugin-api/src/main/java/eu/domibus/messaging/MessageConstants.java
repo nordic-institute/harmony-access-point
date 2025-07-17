@@ -64,4 +64,6 @@ public final class MessageConstants {
      * User Message envelope content
      */
     public static final String RAW_MESSAGE_XML = "RAW_MESSAGE_XML";
+
+    public static final String MESSAGE_DELETE_SCOPE = "messageDeleteScope";
 }

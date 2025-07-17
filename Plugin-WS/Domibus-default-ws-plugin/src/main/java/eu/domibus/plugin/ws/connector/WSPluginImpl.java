@@ -33,12 +33,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static eu.domibus.messaging.MessageConstants.MESSAGE_DELETE_SCOPE;
 import static eu.domibus.plugin.ws.backend.WSBackendMessageType.*;
 import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.*;
 import static eu.domibus.plugin.ws.property.listeners.WSPluginDispatcherCronExpressionChangeListener.SEND_RETRY_JOB_NAME;
+import static java.util.stream.Collectors.toMap;
 
 /**
  * Backend connector for the WS Plugin
@@ -167,9 +170,18 @@ public class WSPluginImpl extends AbstractBackendConnector<Messaging, UserMessag
     @Transactional(propagation = Propagation.REQUIRED)
     public void messageDeletedBatchEvent(final MessageDeletedBatchEvent event) {
         checkEnabled();
-        List<String> messageIds = event.getMessageDeletedEvents().stream().map(MessageDeletedEvent::getMessageId).collect(Collectors.toList());
-        LOG.info("Message delete batch event [{}]", messageIds);
-        wsMessageLogService.deleteByMessageIds(messageIds);
+        List<MessageDeletedEvent> messageDeletedEvents = event.getMessageDeletedEvents();
+        Map<String, String> messageIdsScopeMap = messageDeletedEvents.stream()
+                .collect(toMap(
+                        MessageDeletedEvent::getMessageId,
+                        messageDeletedEvent -> messageDeletedEvent.getProps().get(MESSAGE_DELETE_SCOPE))
+                );
+        if(LOG.isDebugEnabled()) {
+            LOG.debug("Message delete batch event, the message IDs and deletion scopes are [{}]", messageIdsScopeMap);
+        } else if(LOG.isInfoEnabled()) {
+            LOG.info("Message delete batch event, the message IDs are [{}]", messageIdsScopeMap.keySet());
+        }
+        wsMessageLogService.deleteByMessageIds(messageIdsScopeMap.keySet());
         wsPluginBackendService.send(event, DELETED_BATCH);
     }
 
@@ -177,7 +189,9 @@ public class WSPluginImpl extends AbstractBackendConnector<Messaging, UserMessag
     @Transactional(propagation = Propagation.REQUIRED)
     public void messageDeletedEvent(final MessageDeletedEvent event) {
         checkEnabled();
-        LOG.info("Message delete event [{}]", event.getMessageId());
+        if (LOG.isInfoEnabled()) {
+            LOG.info("Message delete event for [{}], scope [{}]", event.getMessageId(), event.getProps().get(MESSAGE_DELETE_SCOPE));
+        }
         wsMessageLogService.deleteByMessageId(event.getMessageId());
         wsPluginBackendService.send(event, DELETED);
     }

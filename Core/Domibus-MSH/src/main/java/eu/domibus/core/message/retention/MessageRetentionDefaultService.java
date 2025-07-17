@@ -3,14 +3,21 @@ package eu.domibus.core.message.retention;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.jms.JmsMessage;
-import eu.domibus.api.model.*;
+import eu.domibus.api.model.DatabasePartition;
+import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
-import eu.domibus.core.message.*;
+import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageLogDao;
+import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
+import eu.domibus.api.model.UserMessageDeletionDto;
 import eu.domibus.core.pmode.provider.RetentionPModeHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -26,8 +33,10 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static eu.domibus.common.MessageDeleteScope.ONLY_PAYLOAD;
 import static eu.domibus.jms.spi.InternalJMSConstants.RETENTION_MESSAGE_QUEUE;
 import static eu.domibus.messaging.MessageConstants.*;
+import static java.util.stream.Collectors.toList;
 
 /**
  * This service class is responsible for the retention and clean up of Domibus messages, including signal messages.
@@ -112,7 +121,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
             List<DatabasePartition> allPartitionNames = retentionPartitionsService.getAllPartitionNames();
             if (!allPartitionNames.isEmpty()) {
                 List<DatabasePartition> expiredPartitionNames = retentionPartitionsService.getExpiredPartitionNames(allPartitionNames);
-                List<String> emptyPartitions = getEmptyPartitionNames(expiredPartitionNames.stream().map(DatabasePartition::getPartitionName).collect(Collectors.toList()));
+                List<String> emptyPartitions = getEmptyPartitionNames(expiredPartitionNames.stream().map(DatabasePartition::getPartitionName).collect(toList()));
                 for (String partitionName : emptyPartitions) {
                     LOG.debug("Verify partition [{}]", partitionName);
                     // To avoid SQL injection issues, check the partition name used in the next checks, inside native SQL queries
@@ -185,7 +194,8 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         }
         deleteMessagePayload(messagesToClean);
     }
-    protected void deleteExpiredSentSuccessMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive, int messageRetentionSentSuccessMinutes) {  
+
+    protected void deleteExpiredSentSuccessMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive, int messageRetentionSentSuccessMinutes) {
         int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
 
         LOG.debug("Deleting expired sent success messages for MPC [{}] using deleteMessagesLimit [{}], messageRetentionMinutes [{}], metadataRetentionOffset [{}]",
@@ -219,6 +229,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
     private int getMetadataRetentionOffset(String mpc) {
         return retentionPModeHelper.getMetadataRetentionOffsetByMpcURI(mpc);
     }
+
     protected void deleteExpiredSentFailureMessages(String mpc, Integer deleteMessagesLimit, boolean eArchiveIsActive, int messageRetentionSentFailureMinutes) {
 
         int metadataRetentionOffset = getMetadataRetentionOffset(mpc);
@@ -307,7 +318,10 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         LOG.debug("Attempting to delete the payloads of [{}] messages", deleted);
 
         deletionService.clearPayloadData(messagesToClean);
-        backendNotificationService.notifyMessageDeleted(messagesToClean);
+        List<UserMessageDeletionDto> userMessageDeletionDtos = messagesToClean.stream()
+                .map(userMessageLogDto -> new UserMessageDeletionDto(userMessageLogDto, ONLY_PAYLOAD))
+                .collect(toList());
+        backendNotificationService.notifyMessageDeleted(userMessageDeletionDtos);
         LOG.debug("Deleted the payloads of [{}] messages ", deleted);
     }
 
@@ -427,7 +441,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
                 LOG.debug("currentBatch [{}] is higher than maxBatch [{}]", currentBatch, maxBatch);
                 currentBatch = maxBatch;
             }
-            List<UserMessageLogDto> userMessageLogsBatch = userMessageLogsToDelete.stream().limit(currentBatch).collect(Collectors.toList());
+            List<UserMessageLogDto> userMessageLogsBatch = userMessageLogsToDelete.stream().limit(currentBatch).collect(toList());
             userMessageLogsToDelete.removeAll(userMessageLogsBatch);
             LOG.debug("After removal messageIds size is [{}]", userMessageLogsToDelete.size());
             deletionService.deleteMessages(userMessageLogsBatch);
