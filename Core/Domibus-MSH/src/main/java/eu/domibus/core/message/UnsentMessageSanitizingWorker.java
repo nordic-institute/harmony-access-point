@@ -108,16 +108,21 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
 
         int maxMessageCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_STUCK_MAX_COUNT);
         if (maxMessageCount == 0) {
-            // no messages will be retried; an alert will be raised instead
-            long count = userMessageLogDao.countUnsentMessages(minutesAgo, maxEntityId);
-            if (count == 0) {
-                LOG.debug("No stuck unsent messages found before [{}]", minutesAgo);
-                return;
-            }
+            if (eventService.isActive(EventType.OLD_ONGOING_MESSAGES)) {
+                // no messages will be retried; an alert will be raised instead
+                long count = userMessageLogDao.countUnsentMessages(minutesAgo, maxEntityId);
+                if (count == 0) {
+                    LOG.debug("No stuck unsent messages found before [{}]", minutesAgo);
+                    return;
+                }
 
-            LOG.info("Found [{}] unsent stuck messages before [{}], threshold id: [{}]", count, minutesAgo, maxEntityId);
-            eventService.enqueueEvent(EventType.OLD_ONGOING_MESSAGES, "" + maxEntityId, new EventProperties(count, minutesAgo));
+                LOG.info("Found [{}] unsent stuck messages before [{}], threshold id: [{}]", count, minutesAgo, maxEntityId);
+                eventService.enqueueEvent(EventType.OLD_ONGOING_MESSAGES, "" + maxEntityId, new EventProperties(count, minutesAgo));
+            } else {
+                LOG.debug("No messages will be retried, as the [{}] property is set to 0", DOMIBUS_MESSAGES_STUCK_MAX_COUNT);
+            }
             return;
+
         }
 
         List<UserMessageLogDto> unsentMessageDtos = userMessageLogDao.findUnsentMessageIds(minutesAgo, maxEntityId, maxMessageCount);

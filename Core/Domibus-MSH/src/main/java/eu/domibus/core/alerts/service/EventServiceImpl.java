@@ -337,4 +337,11 @@ public class EventServiceImpl implements EventService {
         }
         return event;
     }
+
+    @Override
+    public boolean isActive(EventType eventType) {
+        AlertType alertType = eventType.geDefaultAlertType();
+        AlertModuleConfiguration configuration = alertConfigurationService.getConfiguration(alertType);
+        return configuration.isActive();
+    }
 }

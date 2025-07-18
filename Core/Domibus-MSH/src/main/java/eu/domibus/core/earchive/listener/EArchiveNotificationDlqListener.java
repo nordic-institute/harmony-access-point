@@ -33,16 +33,13 @@ public class EArchiveNotificationDlqListener implements MessageListener {
 
     private final EventService eventService;
 
-    private final AlertConfigurationService alertConfigurationService;
-
     public EArchiveNotificationDlqListener(
             DatabaseUtil databaseUtil,
             JmsUtil jmsUtil,
-            EventService eventService, AlertConfigurationService alertConfigurationService) {
+            EventService eventService) {
         this.databaseUtil = databaseUtil;
         this.jmsUtil = jmsUtil;
         this.eventService = eventService;
-        this.alertConfigurationService = alertConfigurationService;
     }
 
     @Override
@@ -60,11 +57,6 @@ public class EArchiveNotificationDlqListener implements MessageListener {
 
         LOG.info("Notification failed for batchId [{}] and entityId [{}]", batchId, entityId);
 
-        AlertModuleConfiguration alertConfiguration = alertConfigurationService.getConfiguration(AlertType.ARCHIVING_NOTIFICATION_FAILED);
-        if (!alertConfiguration.isActive()) {
-            LOG.debug("E-Archiving notification failed alerts module is not enabled, no alert will be created");
-            return;
-        }
         EArchiveBatchStatus notificationType = EArchiveBatchStatus.valueOf(jmsUtil.getStringPropertySafely(message, MessageConstants.NOTIFICATION_TYPE));
 
         LOG.debug("Creating Alert for batch [{}] [{}]", notificationType, batchId);
