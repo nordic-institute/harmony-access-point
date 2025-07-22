@@ -15,6 +15,12 @@ Release checklist:
 
 # Domibus upgrade information
 ## Domibus 5.2 (from 5.1.8)
+                - Rename the properties 
+                      domibus.alert.mail.smtp.timeout       -> domibus.mail.smtp.timeout
+                      domibus.alert.sender.smtp.url         -> domibus.mail.smtp.url
+                      domibus.alert.sender.smtp.port        -> domibus.mail.smtp.port
+                      domibus.alert.sender.smtp.user        -> domibus.mail.smtp.user
+                      domibus.alert.sender.smtp.password    -> domibus.mail.smtp.password
                 - In logback.xml, change any occurrences of %5p to %p in the encoderPattern property.
                 - Domibus 5.2 does not allow in truststore distinct certificates with duplicate Subject Key Identifier or duplicate Issuer and Serial Number. Remove the duplicates from the truststore before starting Domibus. 
                 - Removed messageFactoryClass property. Use system property javax.xml.soap.SAAJMetaFactory instead. For Weblogic installations use -Djavax.xml.soap.SAAJMetaFactory=com.sun.xml.messaging.saaj.soap.SAAJMetaFactoryImpl on the managed servers.
