@@ -1148,6 +1148,7 @@
         <cve>CVE-2025-48988</cve>
         <cve>CVE-2025-49124</cve>
         <cve>CVE-2025-49125</cve>
+        <cve>CVE-2024-56337</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
