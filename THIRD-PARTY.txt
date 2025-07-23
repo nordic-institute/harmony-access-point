@@ -38,7 +38,7 @@ Lists of 115 third-party dependencies.
      (Apache-2.0) Commons Lang (commons-lang:commons-lang:2.6 - http://commons.apache.org/lang/)
      (MIT) datasource-proxy (net.ttddyy:datasource-proxy:1.7 - https://github.com/ttddyy/datasource-proxy/)
      (Plexus) dom4j (org.dom4j:dom4j:2.1.4 - http://dom4j.github.io/)
-     (EUPL-1.2) edelivery-vault-api (eu.europa.ec.edelivery.vault:edelivery-vault-api:1.0-20250722.104007-138 - no url defined)
+     (EUPL-1.2) edelivery-vault-api (eu.europa.ec.edelivery.vault:edelivery-vault-api:1.0-SNAPSHOT - no url defined)
      (CDDL+GPLv2-with-classpath-exception) Expression Language 3.0 (org.glassfish:javax.el:3.0.1-b12 - http://uel.java.net)
      (Apache-2.0) Geronimo JavaMail 1.4 :: Mail (org.apache.geronimo.javamail:geronimo-javamail_1.4_mail:1.8.4 - http://geronimo.apache.org/maven/javamail/geronimo-javamail_1.4_mail/1.8.4/geronimo-javamail_1.4_mail)
      (Apache-2.0) Guava: Google Core Libraries for Java (com.google.guava:guava:33.2.1-jre - https://github.com/google/guava)
