@@ -65,7 +65,7 @@ public class DomibusJMSActiveMQConnectionManager {
         String username = domibusPropertyProvider.getProperty(ACTIVE_MQ_JMX_USER);
         String password = domibusPropertyProvider.getProperty(ACTIVE_MQ_JMX_PASSWORD);
         if (StringUtils.isNotBlank(username)) {
-            LOG.info("Using JMX authentication");
+            LOG.info("Using JMX authentication with username [{}]", username);
             if (StringUtils.isBlank(password)) {
                 throw new DomibusPropertyException("Missing the JMX password");
             }

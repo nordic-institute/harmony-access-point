@@ -101,10 +101,12 @@ public class DomibusJMSActiveMQConfiguration {
      */
     private static Map<String, Object> getJmxCredentialsMap(String username, String password) {
         if (StringUtils.isBlank(username) || StringUtils.isBlank(password)) {
+            LOGGER.debug("Using JMX without authentication");
             return null;
         }
         Map<String, Object> environment = new HashMap<>();
         String[] credentials = {username, password};
+        LOGGER.debug("Using JMX authentication with username [{}]", username);
         environment.put(JMXConnector.CREDENTIALS, credentials);
         return environment;
     }
