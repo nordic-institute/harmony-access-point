@@ -7,8 +7,8 @@ import eu.domibus.api.diagnostics.MessagesByStatusCounts;
 import eu.domibus.api.diagnostics.VersionInfo;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
@@ -28,9 +28,9 @@ public class DiagnosticsServiceIT extends AbstractTomcatTestIT {
         VersionInfo versionInfo = diagnosticsService.getVersionInfo();
 
         // Verify the result is not null and contains expected data
-        Assert.assertNotNull("Version info should not be null", versionInfo);
-        Assert.assertNotNull("Artifact name should not be null", versionInfo.getArtifactName());
-        Assert.assertNotNull("Artifact version should not be null", versionInfo.getArtifactVersion());
+        Assertions.assertNotNull(versionInfo, "Version info should not be null");
+        Assertions.assertNotNull(versionInfo.getArtifactName(), "Artifact name should not be null");
+        Assertions.assertNotNull(versionInfo.getArtifactVersion(), "Artifact version should not be null");
 
         LOG.info("Version info: {}", versionInfo);
     }
@@ -41,7 +41,7 @@ public class DiagnosticsServiceIT extends AbstractTomcatTestIT {
         AlertsCounts alertsCounts = diagnosticsService.getAlertsCounts();
 
         // Verify the result is not null
-        Assert.assertNotNull("Alerts counts should not be null", alertsCounts);
+        Assertions.assertNotNull(alertsCounts, "Alerts counts should not be null");
 
         LOG.info("Alerts counts: {}", alertsCounts);
     }
@@ -52,7 +52,7 @@ public class DiagnosticsServiceIT extends AbstractTomcatTestIT {
         MessagesByStatusCounts messagesByStatusCounts = diagnosticsService.getMessagesByStatusCounts();
 
         // Verify the result is not null
-        Assert.assertNotNull("Messages by status counts should not be null", messagesByStatusCounts);
+        Assertions.assertNotNull(messagesByStatusCounts, "Messages by status counts should not be null");
 
         LOG.info("Messages by status counts: {}", messagesByStatusCounts);
     }
