@@ -445,6 +445,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String ACTIVE_MQ_BROKER_NAME = "activeMQ.brokerName";
     String ACTIVE_MQ_EMBEDDED_CONFIGURATION_FILE = "activeMQ.embedded.configurationFile";
     String ACTIVE_MQ_JMXURL = "activeMQ.JMXURL";
+    String ACTIVE_MQ_JMX_USER = "activeMQ.JMX.username";
+    String ACTIVE_MQ_JMX_PASSWORD = "activeMQ.JMX.password";
     String ACTIVE_MQ_CONNECTOR_PORT = "activeMQ.connectorPort";
     String ACTIVE_MQ_TRANSPORT_CONNECTOR_URI = "activeMQ.transportConnector.uri";
     String ACTIVE_MQ_USERNAME = "activeMQ.username";
