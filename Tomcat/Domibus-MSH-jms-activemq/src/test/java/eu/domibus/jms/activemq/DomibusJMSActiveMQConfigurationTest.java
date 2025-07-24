@@ -31,6 +31,8 @@ public class DomibusJMSActiveMQConfigurationTest {
                                        @Mocked MBeanServerConnectionFactoryBean mBeanServerConnectionFactoryBean) throws Exception {
         // GIVEN
         String serviceUrl = "service:jmx:rmi:///jndi/rmi://localhost:123/jmxrmi";
+        String username = "someone";
+        String password = "some password";
 
         new Expectations() {{
             mBeanServerConnectionFactoryBean.getObject();
@@ -38,7 +40,7 @@ public class DomibusJMSActiveMQConfigurationTest {
         }};
 
         // WHEN
-        MBeanServerConnection result = domibusJMSActiveMQConfiguration.mBeanServerConnections(serviceUrl);
+        MBeanServerConnection result = domibusJMSActiveMQConfiguration.mBeanServerConnections(serviceUrl, username, password);
 
         // THEN
         new Verifications() {{
@@ -56,6 +58,8 @@ public class DomibusJMSActiveMQConfigurationTest {
         // GIVEN
         final String brokerName = "localhost";
         final String serviceUrl = "service:jmx:rmi:///jndi/rmi://localhost:123/jmxrmi";
+        final String username = "someone";
+        final String password = "some password";
 
         new Expectations() {{
             mBeanProxyFactoryBean.getObject();
@@ -63,7 +67,7 @@ public class DomibusJMSActiveMQConfigurationTest {
         }};
 
         // WHEN
-        BrokerViewMBean result = domibusJMSActiveMQConfiguration.mBeanProxyFactoryBeans(brokerName, serviceUrl);
+        BrokerViewMBean result = domibusJMSActiveMQConfiguration.mBeanProxyFactoryBeans(brokerName, serviceUrl, username, password);
 
         // THEN
         new Verifications() {{
