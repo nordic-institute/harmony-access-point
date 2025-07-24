@@ -404,7 +404,7 @@ public class UserMessageDefaultServiceTest {
         final Long messageEntityId = 12L;
 
         new Expectations(userMessageDefaultService) {{
-            userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageLogService.findByEntityId(messageEntityId);
             result = userMessageLog;
 
             userMessageLog.getMessageStatus();
@@ -443,7 +443,7 @@ public class UserMessageDefaultServiceTest {
         final Long messageEntityId = 12L;
 
         new Expectations(userMessageDefaultService) {{
-            userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageLogService.findByEntityId(messageEntityId);
             result = userMessageLog;
 
             userMessageLog.getMessageStatus();
@@ -485,7 +485,6 @@ public class UserMessageDefaultServiceTest {
     void test_sendEnqueued_nextAttemptAfterNowException(final @Injectable UserMessageLog userMessageLog,
                                                                final @Injectable UserMessage userMessage) {
         final String messageId = UUID.randomUUID().toString();
-        final Long messageEntityId = 12L;
         final Date receivedDate = DateUtils.addMinutes(new Date(), -3);
         final int minutesMandatoryWait = 2;
 
@@ -510,7 +509,7 @@ public class UserMessageDefaultServiceTest {
         }};
 
         //tested method
-        Assertions.assertThrows(UserMessageException.class, () -> userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId, messageEntityId));
+        Assertions.assertThrows(UserMessageException.class, () -> userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId, null));
     }
 
     @Test
