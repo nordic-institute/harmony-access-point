@@ -168,7 +168,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Jeffrey D. Brekke, Steve Cohen, Bruno D'Avanzo, Daniel F. Savarese, Rory Winston, Rory Winston, Gary Gregory
 
-***eu.europa.ec.edelivery.vault:edelivery-vault-api:1.0-20250624.100003-110*** 
+***eu.europa.ec.edelivery.vault:edelivery-vault-api:1.0-20250722.104007-138*** 
 - License: EUPL-1.2
 - Url: https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
 - File: license/third-party-licenses/EUPL-1.2.txt
@@ -397,7 +397,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Daniel Rall, Jason van Zyl, Martin Poeschl, dIon Gillard, Henning P. Schmiedehausen, Eric Pugh, Brian E. Dunbar, Emmanuel Bourg, Oliver Heger, Jörg Schaible, Ralph Goers, Gary Gregory, Claude Warren, Rob Tompkins
 
-***org.apache.commons:commons-lang3:3.15.0*** 
+***org.apache.commons:commons-lang3:3.18.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
