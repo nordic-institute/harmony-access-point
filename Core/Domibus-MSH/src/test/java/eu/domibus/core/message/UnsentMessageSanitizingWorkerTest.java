@@ -87,18 +87,16 @@ public class UnsentMessageSanitizingWorkerTest {
 
             domibusPropertyProvider.getIntegerProperty("domibus.msh.retry.timeoutDelay");
             result = 10;
-
-//            dateUtil.getMinEntityId(anyLong);
-//            result = 0L;
-
+            
             pModeProvider.getMaxRetryTimeout(ProcessingType.PUSH);
             result = 60;
+
+            retryDefaultService.createMinEntityId(70); // delay = 70 min (10 min from domibus.msh.retry.timeoutDelay + 60 min from pmode)
+            result = 0L;
 
             dateUtil.getDateMinutesAgo(360);
             result = delayedDate;
 
-//            dateUtil.getMaxEntityId(MINUTES.toSeconds(420));
-//            result = maxEntityId;
             retryDefaultService.createMaxEntityId((int)MINUTES.toSeconds(420));
             result = maxEntityId;
 

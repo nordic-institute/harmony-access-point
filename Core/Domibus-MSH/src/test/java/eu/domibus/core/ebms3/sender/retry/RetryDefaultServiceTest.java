@@ -158,7 +158,6 @@ public class RetryDefaultServiceTest {
 
     @Test
     public void doEnqueueMessage(@Injectable UserMessageLog userMessageLog,
-                                 @Injectable ProcessingType processingType,
                                  @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         String messageId = "123";
         long messageEntityId = 123L;
@@ -183,20 +182,16 @@ public class RetryDefaultServiceTest {
             result = userMessageLog;
 
             userMessageLog.getProcessingType();
-            result = processingType;
+            result = ProcessingType.PUSH;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "leg");
 
             pModeProvider.getLegConfigurationByName("leg");
             result = legConfiguration;
 
-            userMessage.isSourceMessage();
-            result = false;
-
             userMessageLog.getScheduled();
             result = Boolean.FALSE;
-
         }};
 
         retryService.doEnqueueMessage(messageEntityId);
