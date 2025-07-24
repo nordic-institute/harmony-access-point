@@ -62,7 +62,7 @@ public class BaseBlacklistValidatorTest {
     }
 
     @Test
-    public void testIsValidWithInvalidValue(@Mocked ConstraintValidatorContext mockContext) {
+    public void testDoValidateWithInvalidValue(@Mocked ConstraintValidatorContext mockContext) {
         String testValue = "'";
 
         new Expectations() {{

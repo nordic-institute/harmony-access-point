@@ -8,7 +8,6 @@ import org.slf4j.Logger;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Field;
-import java.util.Arrays;
 import java.util.Map;
 
 /**
@@ -45,11 +44,11 @@ public class ObjectPropertiesMapBlacklistValidator extends BaseBlacklistValidato
     }
 
     @Override
-    public boolean isValid(ObjectPropertiesMapBlacklistValidator.Parameter value, CustomWhiteListed customAnnotation) {
+    public ValidationResult doValidate(Parameter value, CustomWhiteListed customAnnotation) {
         Map<String, String[]> valuesMap = value.getValues();
         if (valuesMap == null || valuesMap.isEmpty()) {
             LOG.trace("Parameters map is empty, exiting");
-            return true;
+            return ValidationResult.valid();
         }
 
         for (Map.Entry<String, String[]> pair : valuesMap.entrySet()) {
@@ -72,17 +71,18 @@ public class ObjectPropertiesMapBlacklistValidator extends BaseBlacklistValidato
             }
 
             String[] val = pair.getValue();
-            if (!listValidator.isValid(val, whitelistAnnotation)) {
+            ValidationResult validationResult = listValidator.doValidate(val, whitelistAnnotation);
+            if (validationResult.isInvalid()) {
                 messageHolder.set("Forbidden character(s) detected in the parameter ["
-                        + pair.getKey() + "]: ["
-                        + Arrays.stream(val).reduce("", (subtotal, msg) -> subtotal + StringEscapeUtils.escapeHtml4(msg)) + "]");
+                        + pair.getKey() + "]: "
+                        + validationResult.getForbiddenCharacters());
                 LOG.debug(messageHolder.get());
-                return false;
+                return validationResult;
             }
         }
 
         LOG.trace("Successfully validated values: [{}]", valuesMap);
-        return true;
+        return ValidationResult.valid();
     }
 
     public static class Parameter {

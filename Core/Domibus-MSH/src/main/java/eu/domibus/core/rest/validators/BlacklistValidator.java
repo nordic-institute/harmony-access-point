@@ -21,15 +21,15 @@ public interface BlacklistValidator<A extends Annotation, T> extends ConstraintV
 
     String getErrorMessage();
 
-    boolean isValid(T value, CustomWhiteListed customAnnotation);
+    ValidationResult doValidate(T value, CustomWhiteListed customAnnotation);
 
-    boolean isValid(T value);
+    ValidationResult doValidate(T value);
 
-    boolean isValidValue(String value);
+    ValidationResult validateValue(String value);
 
-    boolean isValidValue(String value, CustomWhiteListed customAnnotation);
+    ValidationResult validateValue(String value, CustomWhiteListed customAnnotation);
 
-    boolean isWhiteListValid(String value, CustomWhiteListed customAnnotation);
+    ValidationResult whiteListValidate(String value, CustomWhiteListed customAnnotation);
 
-    boolean isBlackListValid(String value, CustomWhiteListed customAnnotation);
+    ValidationResult blackListValidate(String value, CustomWhiteListed customAnnotation);
 }

@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.validation.ConstraintValidatorContext;
-import javax.validation.ValidationException;
 import java.lang.annotation.Annotation;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -79,8 +78,8 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
             return true;
         }
 
-        boolean isValid = isValid(value);
-        if (!isValid) {
+        ValidationResult validationResult = doValidate(value);
+        if (validationResult.isInvalid()) {
             String errorMessage = getErrorMessage();
             //disable existing violation message
             context.disableDefaultConstraintViolation();
@@ -89,7 +88,7 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
 
             LOG.debug("Value [{}] is not valid; Preparing the error message: [{}]", value, errorMessage);
         }
-        return isValid;
+        return validationResult.isValid();
     }
 
     public void validate(T value) {
@@ -100,9 +99,10 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
         // create a "custom whitelist" instance to be able to include additional whitelisted characters
         // while validating against the default blacklist/whitelist configuration
         CustomWhiteListed customWhitelist = createCustomWhitelist(additionalWhitelist);
-        if (!isValid(value, customWhitelist)) {
+        ValidationResult validationResult = doValidate(value, customWhitelist);
+        if (validationResult.isInvalid()) {
             LOG.debug("Value [{}] is not valid; Throwing exception.", value);
-            throw new ValidationException(getErrorMessage());
+            throw new DomibusStringValidationException(getErrorMessage(), validationResult);
         }
     }
 
@@ -125,20 +125,25 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
 
     public abstract String getErrorMessage();
 
-    public abstract boolean isValid(T value, CustomWhiteListed customAnnotation);
+    public abstract ValidationResult doValidate(T value, CustomWhiteListed customAnnotation);
 
-    public boolean isValid(T value) {
-        return isValid(value, (CustomWhiteListed) null);
+    public ValidationResult doValidate(T value) {
+        return doValidate(value, (CustomWhiteListed) null);
     }
 
-    public boolean isValidValue(String value) {
-        return isValidValue(value, null);
+    public ValidationResult validateValue(String value) {
+        return validateValue(value, null);
     }
 
-    public boolean isValidValue(String value, CustomWhiteListed customAnnotation) {
-        boolean res = isWhiteListValid(value, customAnnotation) && isBlackListValid(value, customAnnotation);
-        LOG.trace("Validated value [{}] and the outcome is [{}]", value, res);
-        return res;
+    public ValidationResult validateValue(String value, CustomWhiteListed customAnnotation) {
+        ValidationResult whiteListValid = whiteListValidate(value, customAnnotation);
+        LOG.trace("Validated value [{}] against whitelist and the outcome is [{}]", value, whiteListValid.isValid() ? "valid" : "invalid");
+        if (!whiteListValid.isValid()) {
+            return whiteListValid;
+        }
+        ValidationResult blackListValid = blackListValidate(value, customAnnotation);
+        LOG.trace("Validated value [{}] against blacklist  and the outcome is [{}]", value, blackListValid.isValid() ? "valid" : "invalid");
+        return blackListValid;
     }
 
     /**
@@ -147,31 +152,31 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
      *                         it is used for some properties, like endpoint, that need to allow some characters that otherwise are not permitted
      * @return if the value contain only characters that are defined in the whitelist domibus property and custom annotation, if specified
      */
-    public boolean isWhiteListValid(String value, CustomWhiteListed customAnnotation) {
+    public ValidationResult whiteListValidate(String value, CustomWhiteListed customAnnotation) {
         LOG.trace("Validating value [{}] in whitelist", value);
         if (whitelist == null) {
             LOG.trace("Whitelist is empty, exiting");
-            return true;
+            return ValidationResult.valid();
         }
         if (StringUtils.isEmpty(value)) {
             LOG.trace("Value is empty, exiting");
-            return true;
+            return ValidationResult.valid();
         }
 
         if (value.matches(whitelist)) {
             LOG.trace("Value [{}] matches the whitelist", value);
-            return true;
+            return ValidationResult.valid();
         }
 
         final String additionalWhitelistCharacters = customAnnotation != null ? customAnnotation.permitted() : null;
         List<Character> forbiddenChars = findNonMatchingCharacters(value, Pattern.compile(whitelist), additionalWhitelistCharacters);
         if (CollectionUtils.isEmpty(forbiddenChars)) {
             LOG.trace("Value [{}] does not match the global whitelist, but matches the additional permitted list: [{}]", value, additionalWhitelistCharacters);
-            return true;
+            return ValidationResult.valid();
         }
 
         LOG.debug("Forbidden chars: [{}]", forbiddenChars);
-        return false;
+        return ValidationResult.invalid(forbiddenChars);
     }
 
     protected List<Character> findNonMatchingCharacters(String inputValue, Pattern whitelistPattern, String whitelistCharacters) {
@@ -207,31 +212,39 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
                 .collect(Collectors.toList());
     }
 
-    public boolean isBlackListValid(String value, CustomWhiteListed customAnnotation) {
+    public ValidationResult blackListValidate(String value, CustomWhiteListed customAnnotation) {
         LOG.trace("Validating value [{}] in blacklist", value);
         if (blacklist == null) {
             LOG.trace("Blacklist is empty, exiting");
-            return true;
+            return ValidationResult.valid();
         }
         if (StringUtils.isEmpty(value)) {
             LOG.trace("Value is empty, exiting");
-            return true;
+            return ValidationResult.valid();
         }
 
-        boolean res;
+        List<Character> forbiddenChars;
         String additionalPermitted = customAnnotation != null ? customAnnotation.permitted() : null;
         if (StringUtils.isNotEmpty(additionalPermitted)) {
-            res = value.chars()
+            forbiddenChars = value.chars()
                     .mapToObj(valueChar -> (char) valueChar)
-                    .noneMatch(valueChar -> blacklist.contains(valueChar)
-                            && !additionalPermitted.contains(valueChar.toString()));
+                    .filter(valueChar -> blacklist.contains(valueChar)
+                            && !additionalPermitted.contains(valueChar.toString()))
+                    .collect(Collectors.toList());
         } else {
-            res = value.chars()
+            forbiddenChars = value.chars()
                     .mapToObj(valueChar -> (char) valueChar)
-                    .noneMatch(valueChar -> blacklist.contains(valueChar));
+                    .filter(valueChar -> blacklist.contains(valueChar))
+                    .collect(Collectors.toList());
         }
-        LOG.trace("Validated value [{}] for blacklist and the outcome is [{}]", value, res);
-        return res;
+        if (LOG.isTraceEnabled()) {
+            LOG.trace("Validated value [{}] for blacklist and the outcome is [{}]", value,
+                    forbiddenChars.isEmpty() ? "valid" : String.format("invalid (characters %s)", forbiddenChars));
+        }
+        if (forbiddenChars.isEmpty()) {
+            return ValidationResult.valid();
+        }
+        return ValidationResult.invalid(forbiddenChars);
     }
 
 }

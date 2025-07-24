@@ -32,14 +32,14 @@ public class ObjectPropertiesMapFieldBlacklistValidatorTest {
         queryParams.put("param2", arr2);
 
         new Expectations(listValidator) {{
-            listValidator.isValid((String[]) any, (CustomWhiteListed) any);
+            listValidator.doValidate((String[]) any, (CustomWhiteListed) any);
             result = true;
         }};
 
         ObjectPropertiesMapBlacklistValidator.Parameter payload = new ObjectPropertiesMapBlacklistValidator.Parameter(queryParams, null, null);
-        boolean actualValid = blacklistValidator.isValid(payload, (CustomWhiteListed) null);
+        ValidationResult actualValid = blacklistValidator.doValidate(payload, (CustomWhiteListed) null);
 
-        Assertions.assertTrue(actualValid);
+        Assertions.assertTrue(actualValid.isValid());
     }
 
     @Test
@@ -52,15 +52,15 @@ public class ObjectPropertiesMapFieldBlacklistValidatorTest {
         queryParams.put("param2", arr2);
 
         new Expectations(listValidator) {{
-            listValidator.isValid((String[]) any, (CustomWhiteListed) any);
+            listValidator.doValidate((String[]) any, (CustomWhiteListed) any);
             result = true;
         }};
 
         ObjectPropertiesMapBlacklistValidator.Parameter payload =
                 new ObjectPropertiesMapBlacklistValidator.Parameter(queryParams, JmsFilterRequestRO.class, null);
-        boolean actualValid = blacklistValidator.isValid(payload, (CustomWhiteListed) null);
+        ValidationResult actualValid = blacklistValidator.doValidate(payload, (CustomWhiteListed) null);
 
-        Assertions.assertTrue(actualValid);
+        Assertions.assertTrue(actualValid.isValid());
     }
 
     @Test
@@ -73,14 +73,14 @@ public class ObjectPropertiesMapFieldBlacklistValidatorTest {
         queryParams.put("param2", arr2);
 
         new Expectations(listValidator) {{
-            listValidator.isValid((String[]) any, (CustomWhiteListed) any);
+            listValidator.doValidate((String[]) any, (CustomWhiteListed) any);
             result = false;
         }};
 
         ObjectPropertiesMapBlacklistValidator.Parameter payload =
                 new ObjectPropertiesMapBlacklistValidator.Parameter(queryParams, JmsFilterRequestRO.class, null);
-        boolean actualValid = blacklistValidator.isValid(payload, (CustomWhiteListed) null);
+        ValidationResult actualValid = blacklistValidator.doValidate(payload, (CustomWhiteListed) null);
 
-        Assertions.assertFalse(actualValid);
+        Assertions.assertFalse(actualValid.isValid());
     }
 }

@@ -20,8 +20,8 @@ public class FieldBlacklistValidator extends BaseBlacklistValidator<FieldWhiteLi
     }
 
     @Override
-    public boolean isValid(String value, CustomWhiteListed customAnnotation) {
-        return super.isValidValue(value, customAnnotation);
+    public ValidationResult doValidate(String value, CustomWhiteListed customAnnotation) {
+        return super.validateValue(value, customAnnotation);
     }
 
 }

@@ -14,6 +14,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -39,15 +40,18 @@ public class ObjectBlacklistValidator extends BaseBlacklistValidator<ObjectWhite
     }
 
     @Override
-    public boolean isValid(Object obj, CustomWhiteListed customAnnotation) {
+    public ValidationResult doValidate(Object obj, CustomWhiteListed customAnnotation) {
         LOG.debug("Validating recursively the object properties [{}]", obj);
         try {
             doValidate(obj, ROOT, customAnnotation);
             LOG.debug("All object properties [{}] are valid.", obj);
-            return true;
+            return ValidationResult.valid();
+        } catch (DomibusStringValidationException ex) {
+            LOG.debug("At least one of the object properties [{}] is not valid.", obj);
+            return ex.getValidationResult();
         } catch (ValidationException ex) {
             LOG.debug("At least one of the object properties [{}] is not valid.", obj);
-            return false;
+            return ValidationResult.invalid(Collections.emptyList());
         }
     }
 
@@ -61,9 +65,10 @@ public class ObjectBlacklistValidator extends BaseBlacklistValidator<ObjectWhite
         }
         if (obj instanceof String) {
             LOG.debug("Validating object String property [{}]:[{}]", path, obj);
-            if (!isValidValue((String) obj, customAnnotation)) {
+            ValidationResult validationResult = validateValue((String) obj, customAnnotation);
+            if (validationResult.isInvalid()) {
                 messageHolder.set(ObjectWhiteListed.MESSAGE + path);
-                throw new ValidationException(messageHolder.get());
+                throw new DomibusStringValidationException(messageHolder.get(), validationResult);
             }
         } else if (obj instanceof Object[]) {
             LOG.debug("Validating object array property [{}]:[{}]", path, obj);
