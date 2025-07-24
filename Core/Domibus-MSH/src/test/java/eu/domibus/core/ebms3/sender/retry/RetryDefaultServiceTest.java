@@ -92,7 +92,9 @@ public class RetryDefaultServiceTest {
         List<Long> retryMessageIds = Arrays.asList(123L, 456L, 789L);
 
         new Expectations(retryService) {{
-            userMessageLogDao.findRetryMessages(anyLong, anyLong);
+            pModeProvider.getMaxRetryTimeout(ProcessingType.PUSH);
+            result = 12;
+            userMessageLogDao.findRetryMessages(anyLong, anyLong, anyInt);
             result = new ArrayList<>(retryMessageIds);
         }};
 
@@ -118,10 +120,16 @@ public class RetryDefaultServiceTest {
             userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
 
-            updateRetryLoggingService.failIfInvalidConfig(userMessage, legConfiguration);
+            userMessageLogDao.findByEntityId(messageEntityId);
+            result = userMessageLog;
+
+            userMessageLog.getMessageStatus();
+            result = eu.domibus.api.model.MessageStatus.WAITING_FOR_RETRY;
+
+            updateRetryLoggingService.failIfInvalidConfig(userMessage, userMessageLog, legConfiguration);
             result = false;
 
-            updateRetryLoggingService.failIfExpired(userMessage, legConfiguration);
+            updateRetryLoggingService.failIfExpired(userMessage, userMessageLog, legConfiguration);
             result = true;
 
             userMessageLogDao.findByEntityId(messageEntityId);
@@ -135,6 +143,9 @@ public class RetryDefaultServiceTest {
 
             pModeProvider.getLegConfigurationByName("leg");
             result = legConfiguration;
+
+            userMessageLog.getScheduled();
+            result = Boolean.FALSE;
         }};
 
         retryService.doEnqueueMessage(messageEntityId);
@@ -159,10 +170,13 @@ public class RetryDefaultServiceTest {
             userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
 
-            updateRetryLoggingService.failIfInvalidConfig(userMessage, legConfiguration);
+            userMessageLog.getMessageStatus();
+            result = eu.domibus.api.model.MessageStatus.WAITING_FOR_RETRY;
+
+            updateRetryLoggingService.failIfInvalidConfig(userMessage, userMessageLog, legConfiguration);
             result = false;
 
-            updateRetryLoggingService.failIfExpired(userMessage, legConfiguration);
+            updateRetryLoggingService.failIfExpired(userMessage, userMessageLog, legConfiguration);
             result = false;
 
             userMessageLogDao.findByEntityId(messageEntityId);
@@ -176,6 +190,13 @@ public class RetryDefaultServiceTest {
 
             pModeProvider.getLegConfigurationByName("leg");
             result = legConfiguration;
+
+            userMessage.isSourceMessage();
+            result = false;
+
+            userMessageLog.getScheduled();
+            result = Boolean.FALSE;
+
         }};
 
         retryService.doEnqueueMessage(messageEntityId);

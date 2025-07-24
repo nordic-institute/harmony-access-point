@@ -401,6 +401,7 @@ public class UserMessageDefaultServiceTest {
     void test_sendEnqueued(final @Injectable UserMessageLog userMessageLog,
                                   final @Injectable UserMessage userMessage) {
         final String messageId = UUID.randomUUID().toString();
+        final Long messageEntityId = 12L;
 
         new Expectations(userMessageDefaultService) {{
             userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
@@ -427,7 +428,7 @@ public class UserMessageDefaultServiceTest {
         }};
 
         //tested method
-        userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId);
+        userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId, messageEntityId);
 
         new Verifications() {{
             reprogrammableService.setRescheduleInfo(userMessageLog, withAny(new Date()));
@@ -439,6 +440,7 @@ public class UserMessageDefaultServiceTest {
     void test_sendEnqueued_nextAttemptBeforeNow(final @Injectable UserMessageLog userMessageLog,
                                                                 final @Injectable UserMessage userMessage) {
         final String messageId = UUID.randomUUID().toString();
+        final Long messageEntityId = 12L;
 
         new Expectations(userMessageDefaultService) {{
             userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
@@ -448,7 +450,7 @@ public class UserMessageDefaultServiceTest {
             result = MessageStatus.SEND_ENQUEUED;
 
             userMessageLog.getEntityId();
-            result = 12L;
+            result = messageEntityId;
 
             domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES);
             result = 2;
@@ -471,7 +473,7 @@ public class UserMessageDefaultServiceTest {
         }};
 
         //tested method
-        userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId);
+        userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId, messageEntityId);
 
         new Verifications() {{
             reprogrammableService.setRescheduleInfo(userMessageLog, withAny(new Date()));
@@ -483,6 +485,7 @@ public class UserMessageDefaultServiceTest {
     void test_sendEnqueued_nextAttemptAfterNowException(final @Injectable UserMessageLog userMessageLog,
                                                                final @Injectable UserMessage userMessage) {
         final String messageId = UUID.randomUUID().toString();
+        final Long messageEntityId = 12L;
         final Date receivedDate = DateUtils.addMinutes(new Date(), -3);
         final int minutesMandatoryWait = 2;
 
@@ -507,7 +510,7 @@ public class UserMessageDefaultServiceTest {
         }};
 
         //tested method
-        Assertions.assertThrows(UserMessageException.class, () -> userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId));
+        Assertions.assertThrows(UserMessageException.class, () -> userMessageDefaultService.sendEnqueuedOrWaitingMessage(messageId, messageEntityId));
     }
 
     @Test
