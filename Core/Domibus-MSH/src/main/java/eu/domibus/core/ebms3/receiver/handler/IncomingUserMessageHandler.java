@@ -11,6 +11,7 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessagePayloadService;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.security.AuthorizationServiceImpl;
@@ -62,11 +63,7 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
         final MSHRoleEntity mshRoleEntity = mshRoleDao.findOrCreate(mshRole);
         userMessage.setMshRole(mshRoleEntity);
 
-        LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, userMessage.getMessageId());
-        LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, mshRole.name());
-        LOG.putMDC(DomibusLogger.MDC_FROM, userMessage.getPartyInfo().getFromParty());
-        LOG.putMDC(DomibusLogger.MDC_TO, userMessage.getPartyInfo().getToParty());
-        LOG.putMDC(DomibusLogger.MDC_CONVERSATION_ID, userMessage.getConversationId());
+        UserMessageDefaultService.setMDCContext(userMessage);
 
         Ebms3MessageFragmentType ebms3MessageFragmentType = messageUtil.getMessageFragment(request);
         List<PartInfo> partInfoList = userMessagePayloadService.handlePayloads(request, ebms3Messaging, ebms3MessageFragmentType);

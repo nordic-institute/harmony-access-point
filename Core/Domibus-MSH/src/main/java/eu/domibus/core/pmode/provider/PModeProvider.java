@@ -21,6 +21,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
@@ -258,14 +259,8 @@ public abstract class PModeProvider {
         String receiverParty;
 
         final String messageId = userMessage.getMessageId();
-        //add messageId to MDC map
-        if (StringUtils.isNotBlank(messageId)) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
-        }
-        LOG.putMDC(DomibusLogger.MDC_FROM, userMessage.getPartyInfo().getFrom().getFromPartyId().getValue());
-        LOG.putMDC(DomibusLogger.MDC_TO, userMessage.getPartyInfo().getToParty());
-        LOG.putMDC(DomibusLogger.MDC_SERVICE, userMessage.getService().getValue());
-        LOG.putMDC(DomibusLogger.MDC_ACTION, userMessage.getActionValue());
+
+        UserMessageDefaultService.setMDCContext(userMessage);
 
         try {
             agreementName = findAgreement(userMessage.getAgreementRef());

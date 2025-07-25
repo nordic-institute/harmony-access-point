@@ -9,6 +9,7 @@ import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageErrorCreator;
 import eu.domibus.core.message.UserMessageHandlerService;
 import eu.domibus.core.metrics.Counter;
@@ -77,6 +78,7 @@ public abstract class AbstractIncomingMessageHandler implements IncomingMessageH
             assert false;
         }
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
+        UserMessageDefaultService.setMDCContext(userMessage);
         boolean testMessage = userMessage.isTestMessage();
         if (testMessage) {
             String finalPmodeKey = pmodeKey;

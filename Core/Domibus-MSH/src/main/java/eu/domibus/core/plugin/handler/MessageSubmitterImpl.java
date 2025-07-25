@@ -186,7 +186,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
             populateMessageIdIfNotPresent(userMessage);
             messageId = userMessage.getMessageId();
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+            UserMessageDefaultService.setMDCContext(userMessage);
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
 
             userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(userMessage, MessageConstants.ORIGINAL_SENDER);

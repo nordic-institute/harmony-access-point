@@ -6,11 +6,13 @@ import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.logging.MDCKey;
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -61,6 +63,8 @@ public class IncomingSignalErrorHandler implements IncomingMessageHandler {
             LOG.warn("Could not process the Signal: no message [{}] found", refToMessageId);
             return null;
         }
+
+        UserMessageDefaultService.setMDCContext(userMessage);
 
         if (userMessage.isSourceMessage()) {
             processSourceMessageSignalError(userMessage);

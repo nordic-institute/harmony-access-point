@@ -8,6 +8,7 @@ import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -44,8 +45,7 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
         message.put(MSHDispatcher.MESSAGE_TYPE_IN, MessageType.USER_MESSAGE);
         message.getExchange().put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.SIGNAL_MESSAGE);
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
-        LOG.putMDC(MDC_MESSAGE_ID, userMessage.getMessageId());
-        LOG.putMDC(MDC_MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
+        UserMessageDefaultService.setMDCContext(userMessage);
         final String pmodeKey = this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING).getPmodeKey(); // FIXME: This does not work for signalmessages
         setUpMessage(pmodeKey);
         return this.pModeProvider.getLegConfiguration(pmodeKey);
