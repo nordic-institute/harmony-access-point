@@ -80,6 +80,13 @@
           }
         ]
       }
+    ],
+    "as4Reliability": [
+      {
+        "name": "AS4Reliability",
+        "nonRepudiation": "true",
+        "replyPattern": "RESPONSE"
+      }
     ]
   }
 }
