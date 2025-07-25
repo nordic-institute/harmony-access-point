@@ -4,14 +4,12 @@ import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.web.rest.BaseResourceIT;
 import org.hamcrest.CoreMatchers;
 import org.hamcrest.MatcherAssert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -33,18 +31,13 @@ public class DiagnosticsExtResourceIT extends BaseResourceIT {
     public static final String TEST_ENDPOINT_ALERTS = TEST_ENDPOINT_BASE + "/alerts";
     public static final String TEST_ENDPOINT_MESSAGES = TEST_ENDPOINT_BASE + "/messages";
 
-    private MockMvc mockMvc;
-
-    @Autowired
-    private WebApplicationContext webAppContext;
 
     @Autowired
     private DomibusConfigurationService domibusConfigurationService;
 
-    @Before
+    @BeforeEach
     public void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(webAppContext)
-                .build();
+        super.setUp();
     }
 
     @Test
