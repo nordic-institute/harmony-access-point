@@ -96,12 +96,12 @@ public class TruststoreExtResource {
         this.securityProfileService = securityProfileService;
     }
 
-    @ExceptionHandler({CryptoExtException.class})
+    @ExceptionHandler(CryptoExtException.class)
     protected ResponseEntity<ErrorDTO> handleTrustStoreExtException(CryptoExtException e) {
         return extExceptionHelper.handleExtException(e);
     }
 
-    @ExceptionHandler({RequestValidationException.class})
+    @ExceptionHandler(RequestValidationException.class)
     protected ResponseEntity<ErrorDTO> handleTrustStoreExtException(RequestValidationException e) {
         return extExceptionHelper.handleExtException(e);
     }
