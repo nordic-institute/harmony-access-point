@@ -9,6 +9,7 @@ import mockit.Tested;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -33,7 +34,7 @@ public class ObjectPropertiesMapFieldBlacklistValidatorTest {
 
         new Expectations(listValidator) {{
             listValidator.doValidate((String[]) any, (CustomWhiteListed) any);
-            result = true;
+            result = ValidationResult.valid();
         }};
 
         ObjectPropertiesMapBlacklistValidator.Parameter payload = new ObjectPropertiesMapBlacklistValidator.Parameter(queryParams, null, null);
@@ -53,7 +54,7 @@ public class ObjectPropertiesMapFieldBlacklistValidatorTest {
 
         new Expectations(listValidator) {{
             listValidator.doValidate((String[]) any, (CustomWhiteListed) any);
-            result = true;
+            result = ValidationResult.valid();
         }};
 
         ObjectPropertiesMapBlacklistValidator.Parameter payload =
@@ -74,7 +75,7 @@ public class ObjectPropertiesMapFieldBlacklistValidatorTest {
 
         new Expectations(listValidator) {{
             listValidator.doValidate((String[]) any, (CustomWhiteListed) any);
-            result = false;
+            result = ValidationResult.invalid(Collections.emptyList());
         }};
 
         ObjectPropertiesMapBlacklistValidator.Parameter payload =
