@@ -39,7 +39,7 @@ public class ItemsBlacklistValidator extends BaseBlacklistValidator<ItemsWhiteLi
                 .flatMap(validationResult -> validationResult.getForbiddenCharacters().stream())
                 .collect(Collectors.toList());
 
-        LOG.debug("Validated values: [{}] and the outcome is [{}]", values, forbiddenCharacters.isEmpty() ? "valid" : "invalid");
+        LOG.debug("Validated values: [{}] and the outcome is valid: [{}]", values, forbiddenCharacters.isEmpty());
 
         if (forbiddenCharacters.isEmpty()) {
             return ValidationResult.valid();
