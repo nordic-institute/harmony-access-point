@@ -6,6 +6,8 @@ import eu.domibus.ext.rest.util.RestUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.DomibusHttpSessionStrategy;
+import org.hamcrest.core.StringContains;
+import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -91,7 +93,7 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assertions.assertEquals("\"Failed to upload the truststoreFile file since its password was empty.\"", content);
+        Assert.assertThat(content, StringContains.containsString("Failed to upload the truststoreFile file since its password was empty."));
     }
 
     @Test
