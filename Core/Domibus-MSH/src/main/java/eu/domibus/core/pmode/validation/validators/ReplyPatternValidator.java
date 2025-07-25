@@ -38,7 +38,6 @@ public class ReplyPatternValidator implements PModeValidator {
                 String msg = "Reply pattern cannot be empty, 'response' should be specified.";
                 issues.add(new ValidationIssue(msg, ValidationIssue.Level.ERROR));
             }
-            assert reliability != null;
             if (ReplyPattern.RESPONSE != reliability.getReplyPattern()) {
                 String msg = String.format("Reply pattern [%s] is not supported. Only replypattern=response is supported.", reliability.getReplyPattern());
                 issues.add(new ValidationIssue(msg, ValidationIssue.Level.ERROR));
