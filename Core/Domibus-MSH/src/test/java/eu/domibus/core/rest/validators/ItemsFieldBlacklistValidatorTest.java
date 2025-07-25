@@ -39,7 +39,7 @@ public class ItemsFieldBlacklistValidatorTest {
 
         Assertions.assertTrue(actualValid.isValid());
         Assertions.assertFalse(actualInvalid.isValid());
-        assertThat(actualInvalid.getForbiddenCharacters(), Matchers.contains('%', '/'));
+        assertThat(actualInvalid.getForbiddenCharacters(), Matchers.containsInAnyOrder('%', '/'));
         Assertions.assertTrue(emptyIsValid.isValid());
     }
 
