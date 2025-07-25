@@ -6,15 +6,21 @@ import eu.domibus.ext.rest.util.RestUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.DomibusHttpSessionStrategy;
-import eu.domibus.web.rest.TruststoreResourceIT;
-import org.hibernate.loader.plan.build.internal.LoadGraphLoadPlanBuildingStrategy;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.io.InputStream;
+import java.security.KeyStore;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * @author François Gautier
@@ -55,6 +61,37 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
         //then
         String content = result.getResponse().getContentAsString();
         Assertions.assertEquals("\"Truststore file has been successfully replaced.\"", content);
+    }
+
+    @Test
+    @Transactional
+    public void uploadTrustStoreMissingPassword() throws Exception {
+        final String name = "keystores/default.jks";
+        final String originalFilename = "default.jks";
+        //given
+        MvcResult result;
+        KeyStore keystore;
+        try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream(name)) {
+            keystore = KeyStore.getInstance("jks");
+            keystore.load(resourceAsStream, "test123".toCharArray());
+        }
+        LOG.info("upload truststore with aliases without password in the request [{}]", getAliases(keystore));
+
+        try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream(name)) {
+            MockMultipartFile multiPartFile = getMultiPartFile(originalFilename, resourceAsStream);
+
+            result = mockMvc.perform(multipart(TEST_ENDPOINT_RESOURCE)
+                            .file(multiPartFile)
+                            .param("password", "")
+                            .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                            .with(csrf()))
+                    .andExpect(status().is4xxClientError())
+                    .andReturn();
+        }
+
+        //then
+        String content = result.getResponse().getContentAsString();
+        Assertions.assertEquals("\"Failed to upload the truststoreFile file since its password was empty.\"", content);
     }
 
     @Test
