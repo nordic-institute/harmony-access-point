@@ -427,7 +427,7 @@ public class DynamicDiscoveryPModeProviderTest {
         lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any(), any());
         dynamicDiscoveryPModeProvider.init();
 
-        Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty("Name", null, null);
+        Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty("Name", null, null, "rsa");
         assertEquals("Name", party.getName());
         assertEquals("msh_endpoint", party.getEndpoint());
         assertTrue(dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().contains(party));
@@ -440,7 +440,7 @@ public class DynamicDiscoveryPModeProviderTest {
         lenient().doNothing().when(dynamicPartyDao).persistDynamicPartyIdType(any(), any());
         dynamicDiscoveryPModeProvider.init();
 
-        Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty("self", null, null);
+        Party party = dynamicDiscoveryPModeProvider.createOrUpdateParty("self", null, null, "rsa");
         assertEquals("self", party.getName());
         assertEquals("http://test.domibus.eu/domibus-msh", party.getEndpoint());
         assertTrue(dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().contains(party));

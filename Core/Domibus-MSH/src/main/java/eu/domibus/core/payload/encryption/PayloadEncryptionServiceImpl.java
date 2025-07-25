@@ -87,7 +87,7 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
 
     @Override
     public void createPayloadEncryptionKeyIfNotExists(Domain domain) {
-        final boolean encryptionActive = BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PAYLOAD_ENCRYPTION_ACTIVE));
+        final boolean encryptionActive = BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_PAYLOAD_ENCRYPTION_ACTIVE));
         if (encryptionActive) {
             domainTaskExecutor.submit(this::createPayloadEncryptionKey, domain);
         } else {

@@ -20,8 +20,8 @@ import java.util.stream.Collectors;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
- * @since 5.2
  * @author Cosmin Baciu
+ * @since 5.2
  */
 public class DomainSecurityProfileProvider {
 
@@ -60,7 +60,7 @@ public class DomainSecurityProfileProvider {
         //without Security Profiles
         boolean areSecurityProfilesDisabled = securityProfileHelper.areSecurityProfilesDisabled(domain);
         if (areSecurityProfilesDisabled) {
-            LOG.info("Security profiles are disabled for domain [{}]: initializing the default configuration", domain);
+            LOG.info("Security profiles are disabled for domain [{}]: initializing the default configuration by creating a default RSA Security Profile alias configuration", domain);
             final SecurityProfileConfiguration defaultRSASecurityProfileAliasConfiguration = createDefaultRSASecurityProfileAliasConfiguration();
             addSecurityProfileAliasConfiguration(defaultRSASecurityProfileAliasConfiguration);
         } else {
@@ -92,8 +92,20 @@ public class DomainSecurityProfileProvider {
                 return getSecurityProfileConfiguration(SecurityProfile.RSA);
             }
         }
+
+        LOG.debug("Searching for security profile configuration with code [{}] for domain [{}]", securityProfileCode, domain);
         return securityProfileAliasConfigurations.stream()
                 .filter(securityProfileConfiguration -> securityProfileConfiguration.getSecurityProfile().getCode().equalsIgnoreCase(securityProfileCode))
+                .findFirst()
+                .orElse(null);
+    }
+
+    public SecurityProfile getSecurityProfileBasedOnTransportProfile(String transportProfile) {
+        LOG.debug("Getting security profile for domain [{}] and transport profile [{}]", domain, transportProfile);
+
+        return securityProfileAliasConfigurations.stream()
+                .filter(securityProfileConfiguration -> StringUtils.equalsIgnoreCase(transportProfile, securityProfileConfiguration.getTransportProfile()))
+                .map(SecurityProfileConfiguration::getSecurityProfile)
                 .findFirst()
                 .orElse(null);
     }
@@ -149,7 +161,7 @@ public class DomainSecurityProfileProvider {
     }
 
     /**
-     * Returns the Security Profiles defined in the properties file
+     * Returns the Security Profiles defined in the properties file ordered by their priority.
      *
      * @return the list of defined Security Profiles
      */
@@ -213,17 +225,16 @@ public class DomainSecurityProfileProvider {
             LOG.debug("Signature is enabled for security profile [{}]", definedSecurityProfile.getCode());
             result
                     .signatureEnabled(true)
-                    .pkiPath(BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".signature.pkipath")))
+                    .pkiPath(BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.pkipath")))
                     .signaturePrivateKeyAlias(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.sign.alias"))
                     .signaturePrivateKeyPassword(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.sign.password"))
-                    .encryptionPrivateKeyAlias(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.decrypt.alias"))
-                    .encryptionPrivateKeyPassword(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.decrypt.password"))
                     .signatureOutKeyIdentifier(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.keyIdentifier"))
                     .signatureOutSignedParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.parts"))
                     .signatureOutSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.signatureAlgorithm"))
                     .signatureOutDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.digestAlgorithm"))
                     .signatureInSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.signatureAlgorithm"))
-                    .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"));
+                    .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"))
+                    .transportProfile(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".transportProfile"));
         }
 
         final boolean encryptionEnabled = BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".encryption.enabled"));
@@ -232,6 +243,8 @@ public class DomainSecurityProfileProvider {
 
             result
                     .encryptionEnabled(true)
+                    .encryptionPrivateKeyAlias(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.decrypt.alias"))
+                    .encryptionPrivateKeyPassword(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.decrypt.password"))
                     .encryptionOutKeyIdentifier(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.keyIdentifier"))
                     .encryptionOutSymAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.symAlgorithm"))
                     .encryptionOutKeyTransportAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.keyTransportAlgorithm"))
@@ -271,15 +284,14 @@ public class DomainSecurityProfileProvider {
                     .signatureEnabled(true)
                     .signaturePrivateKeyAlias(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS))
                     .signaturePrivateKeyPassword(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD))
-                    .encryptionPrivateKeyAlias(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS))
-                    .encryptionPrivateKeyPassword(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD))
                     .signatureOutKeyIdentifier(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_SIGNATURE_KEY_IDENTIFIER))
                     .pkiPath(domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_SECURITY_SIGNATURE_PKI_PATH))
                     .signatureOutSignedParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.parts"))
                     .signatureOutSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.signatureAlgorithm"))
                     .signatureOutDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.digestAlgorithm"))
                     .signatureInSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.signatureAlgorithm"))
-                    .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"));
+                    .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"))
+                    .transportProfile(domibusPropertyProvider.getProperty(domain, DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4));
         }
 
         final Boolean encryptionEnabled = domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_SECURITY_ENCRYPTION_ENABLED);
@@ -288,6 +300,8 @@ public class DomainSecurityProfileProvider {
 
             result
                     .encryptionEnabled(true)
+                    .encryptionPrivateKeyAlias(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS))
+                    .encryptionPrivateKeyPassword(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD))
                     .encryptionOutKeyIdentifier(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_ENCRYPTION_KEY_IDENTIFIER))
                     .encryptionOutSymAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.symAlgorithm"))
                     .encryptionOutKeyTransportAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.keyTransportAlgorithm"))

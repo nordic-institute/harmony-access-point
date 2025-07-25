@@ -17,26 +17,30 @@ import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.test.common.PKIUtil;
+import org.apache.commons.collections.EnumerationUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import eu.domibus.test.common.PKIUtil;
 
-import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.KeyStore;
+import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_LOCATION;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author Ion Perpegel
@@ -86,7 +90,7 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
     String backUpTruststoreLocation;
 
     @BeforeEach
-    public void doBefore() {
+    public final void doBefore() {
         domain = DomainService.DEFAULT_DOMAIN;
 
         final LocalDateTime localDateTime = LocalDateTime.of(0, 1, 1, 0, 0);
@@ -99,12 +103,11 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
         resetInitialTruststore();
 
         // back-up initial trust file
-        backUpTruststoreLocation = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
-    }
-
-    @AfterEach
-    public void doAfter() throws IOException {
-        domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, backUpTruststoreLocation);
+        if (backUpTruststoreLocation == null) {
+            backUpTruststoreLocation = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
+        } else {
+            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, backUpTruststoreLocation);
+        }
     }
 
     Path getPath(String newStoreName) {
@@ -153,7 +156,12 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
         List<Thread> threads = new ArrayList<>();
 
         for (Runnable task : tasks) {
-            Thread t = new Thread(task);
+            Runnable runnable = () -> {
+                LOG.info("Starting thread execution");
+                task.run();
+                LOG.info("Ending thread execution");
+            };
+            Thread t = new Thread(runnable);
             threads.add(t);
             t.start();
         }
@@ -172,7 +180,16 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
         KeyStoreContentInfo info = getKeystorePersistenceService.loadStore(getKeystorePersistenceService.getTrustStorePersistenceInfo());
         KeyStore storeOnDisk = certificateService.loadStore(info);
         KeyStore memoryStore = multiDomainCryptoService.getTrustStore(domain);
-        Assertions.assertEquals(securityUtil.areKeystoresIdentical(memoryStore, storeOnDisk), inSync);
+        boolean inSyncActual = securityUtil.areKeystoresIdentical(memoryStore, storeOnDisk);
+        try {
+            assertEquals(inSync, inSyncActual,
+                    String.format("The keyStore on disk and the one in memory should be [%s]:\nstoreOnDisk=[%s]\nmemoryStore=[%s]",
+                            inSync ? "identical" : "different",
+                            EnumerationUtils.toList(storeOnDisk.aliases()),
+                            EnumerationUtils.toList(memoryStore.aliases())));
+        } catch (KeyStoreException e) {
+            throw new RuntimeException("Couldn't read the aliases in the keystore", e);
+        }
     }
 
     void checkDiskFileinSyncWithMemoryStore() {

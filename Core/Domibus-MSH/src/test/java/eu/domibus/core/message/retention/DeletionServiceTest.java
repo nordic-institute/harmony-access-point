@@ -16,7 +16,11 @@ import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
-import mockit.*;
+import eu.domibus.api.model.UserMessageDeletionDto;
+import mockit.Expectations;
+import mockit.Injectable;
+import mockit.Tested;
+import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
@@ -91,6 +95,10 @@ class DeletionServiceTest {
         List<PartInfoDto> filenames = new ArrayList<>();
         filenames.add(new PartInfoDto(1L, "file1", null));
         new Expectations() {{
+            uml1.getMessageId();
+            result = "abc";
+            uml2.getMessageId();
+            result = "def";
             uml1.getEntityId();
             result = 1L;
             uml2.getEntityId();
@@ -137,7 +145,7 @@ class DeletionServiceTest {
             userMessageLogDefaultService.findByEntityId(1L);
             userMessageLogDefaultService.findByEntityId(2L);
             backendNotificationService.notifyOfMessageStatusChange((UserMessageLog) any, MessageStatus.DELETED, (Timestamp) any, null);
-            backendNotificationService.notifyMessageDeleted((List<UserMessageLogDto>) any);
+            backendNotificationService.notifyMessageDeleted((List<UserMessageDeletionDto>) any);
 
             partInfoService.deletePayloadFiles(filenames);
 

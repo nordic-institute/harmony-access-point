@@ -12,6 +12,7 @@ import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.api.util.FileServiceUtil;
+import eu.domibus.common.MessageDeleteScope;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.converter.MessageCoreMapper;
@@ -294,13 +295,13 @@ public class UserMessageDefaultServiceTest {
         final String messageId = "1";
 
         new Expectations() {{
-            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
+            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false, (MessageDeleteScope) any);
         }};
 
         userMessageDefaultService.deleteMessage(messageId, MSHRole.SENDING);
 
         new Verifications() {{
-            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
+            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false, (MessageDeleteScope) any);
         }};
     }
 
@@ -332,7 +333,7 @@ public class UserMessageDefaultServiceTest {
             userMessageLogService.setMessageAsDeleted(userMessage, userMessageLog);
             userMessageLogService.setSignalMessageAsDeleted(signalMessage);
             userMessageLog.getMessageStatus();
-            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
+            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false, (MessageDeleteScope) any);
             times = 1;
 
             partInfoService.clearPayloadData(userMessage.getEntityId());
@@ -343,6 +344,8 @@ public class UserMessageDefaultServiceTest {
     void marksTheUserMessageAsDeleted_emptySignal(@Injectable UserMessage userMessage,
                                                          @Injectable UserMessageLog userMessageLog) {
         final String messageId = "1";
+        long umlEntityId = 42L;
+        long umEntityId = 24L;
 
         new Expectations() {{
             userMessageLogService.findByMessageIdSafely(messageId, MSHRole.SENDING);
@@ -352,7 +355,7 @@ public class UserMessageDefaultServiceTest {
             result = null;
 
             userMessageLog.getEntityId();
-            result = 42L;
+            result = umlEntityId;
 
             userMessageLog.getUserMessage();
             result = userMessage;
@@ -360,18 +363,29 @@ public class UserMessageDefaultServiceTest {
             userMessageLog.getMessageStatus();
             result = MessageStatus.DOWNLOADED;
 
+            userMessage.toString();
+            result = "the user message";
+
+            userMessage.getMessageId();
+            result = messageId;
+
+            userMessage.getEntityId();
+            result = umEntityId;
+
+            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false, (MessageDeleteScope) any);
+
         }};
 
         userMessageDefaultService.deleteMessage(messageId, MSHRole.SENDING);
 
         new Verifications() {{
-            partInfoService.clearPayloadData(userMessage.getEntityId());
+            partInfoService.clearPayloadData(umEntityId);
             times = 1;
 
             userMessageLog.setDeleted((Date) any);
             times = 1;
 
-            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false);
+            backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false, (MessageDeleteScope) any);
             times = 1;
 
             userMessageLogService.setMessageAsDeleted(userMessage, userMessageLog);
@@ -837,14 +851,15 @@ public class UserMessageDefaultServiceTest {
             result = MSHRole.SENDING;
             userMessageLogService.findMessagesToDeleteNotInFinalStatus(originalUserFromSecurityContext, 1L, 2L);
             result = messagesToDelete;
-            userMessageDefaultService.deleteMessage(messageId, MSHRole.SENDING);
-            times = 1;
         }};
 
         userMessageDefaultService.deleteMessagesNotInFinalStatusDuringPeriod(1L, 2L, originalUserFromSecurityContext);
 
-        new FullVerifications() {
-        };
+        new Verifications() {{
+            userMessageLogService.findMessagesToDeleteNotInFinalStatus(originalUserFromSecurityContext, 1L, 2L);
+            userMessageDefaultService.deleteMessage(messageId, MSHRole.SENDING);
+            times = 1;
+        }};
     }
 
     @Test

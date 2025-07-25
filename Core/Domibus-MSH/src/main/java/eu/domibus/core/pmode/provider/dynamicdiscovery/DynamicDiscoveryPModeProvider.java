@@ -12,8 +12,9 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.common.model.configuration.Process;
+import eu.domibus.common.model.parties.DynamicIdentifier;
 import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
@@ -411,7 +412,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         Collection<Process> candidates = getCandidateProcesses(userMessage, ProcessingType.PUSH, MSHRole.RECEIVING);
 
         PartyId fromPartyId = getFromPartyId(userMessage);
-        Party party = createOrUpdateParty(fromPartyId.getValue(), fromPartyId.getType(), null);
+        Party party = createOrUpdateParty(fromPartyId.getValue(), fromPartyId.getType(), null, null);
         updateInitiatorPartiesInPmode(candidates, party);
 
         //we persist the party so that it can be retrieved on any node
@@ -437,6 +438,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             return result;
         }
         final PartyEndpointInfo partyEndpointInfo = getPartyEndpointInfo(endpointInfo, userMessage.getMessageId());
+        result.setPartyEndpointInfo(partyEndpointInfo);
+
         final String partyNameToFind = partyEndpointInfo.getCertificateCn();
         final Party pmodeReceiverParty = findPartyInTheProcessResponderParties(foundProcesses, partyNameToFind);
         result.setPmodeReceiverParty(pmodeReceiverParty);
@@ -539,10 +542,14 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         addReceiverParty(ProcessingType.PULL, userMessage, partyId.getValue(), partyId.getType(), null);
     }
 
+//<<<<<<< HEAD
     private void addReceiverParty(ProcessingType processingType, UserMessage userMessage, String partyName, String partyType, String partyEndpointUrl) throws EbMS3Exception {
         Collection<Process> processes = getCandidateProcesses(userMessage, processingType, MSHRole.SENDING);
 
-        Party party = createOrUpdateParty(partyName, partyType, partyEndpointUrl);
+        Party party = createOrUpdateParty(partyName, partyType, partyEndpointUrl, null /* securityProfile */);
+//=======
+//        Party party = createOrUpdateParty(partyName, partyType, partyEndpointInfo.getEndpointUrl(), partyEndpointInfo.getSecurityProfile());
+//>>>>>>> development
 
         //party is added in the responder parties only if it doesn't exist; synchronized
         updateToPartyInPmodeResponderParties(processes, party);
@@ -632,7 +639,18 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
         //according to the SMP specification, we need to get the common name from the signature certificate
         final String certificateCn = getCommonNameFromCertificate(messageId, signatureCertificate);
-        return new PartyEndpointInfo(certificateCn, signatureCertificate, endpointInfo.getAddress());
+
+        final String transportProfile = endpointInfo.getTransportProfile();
+        final SecurityProfile securityProfileBasedOnTransportProfile = securityProfileProvider.getSecurityProfileBasedOnTransportProfile(transportProfile);
+        if (securityProfileBasedOnTransportProfile == null) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Could not determine the security profile based on transport profile [" + transportProfile + "]")
+                    .refToMessageId(messageId)
+                    .build();
+        }
+
+        return new PartyEndpointInfo(certificateCn, signatureCertificate, endpointInfo.getAddress(), securityProfileBasedOnTransportProfile.getCode());
     }
 
     protected X509Certificate getSignatureCertificate(Map<String, X509Certificate> certificates) {
@@ -732,8 +750,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     /**
      * Update party in the in-memory Pmode with the latest discovered values
      */
-    protected synchronized Party createOrUpdateParty(String name, String partyType, String endpoint) {
-        LOG.info("Update the configuration party with [{}] [{}] [{}]", name, partyType, endpoint);
+    protected synchronized Party createOrUpdateParty(String name, String partyType, String endpoint, String securityProfile) {
+        LOG.info("Update the configuration party with [{}] [{}] [{}] [{}]", name, partyType, endpoint, securityProfile);
         // get the party type from Pmode; add it if party type doesn't exist
         PartyIdType partyIdType = getOrAddPartyIdTypeInPmode(partyType);
 
@@ -762,14 +780,17 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
             party.setIdentifiers(Arrays.asList(partyIdentifier));
             party.setEndpoint(newEndpoint);
+            party.setSecurityProfile(securityProfile);
             party.setDynamic(true);
             party.setModificationTime(new Date());
+
+            LOG.debug("Updated existing configuration party in the in-memory Pmode [{}]", party);
 
             return party;
         } else {
             //add the party in the pMode
-            Party newParty = buildNewDynamicParty(name, partyIdType, newEndpoint);
-            LOG.debug("Add new configuration party in the in-memory Pmode [{}]", newParty.getName());
+            Party newParty = buildNewDynamicParty(name, partyIdType, newEndpoint, securityProfile);
+            LOG.debug("Add new configuration party in the in-memory Pmode [{}]", newParty);
             doGetConfiguration().getBusinessProcesses().addParty(newParty);
             return newParty;
         }
@@ -837,7 +858,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     private Party addDynamicParty(DynamicParty dynamicParty) {
         Configuration configuration = doGetConfiguration(); // existing in-memory configuration
 
-        Party configurationParty = createOrUpdateParty(dynamicParty.getName(), dynamicParty.getIdentifiers().get(0).getPartyIdTypeValue(), dynamicParty.getEndpoint());
+        final List<DynamicIdentifier> identifiers = dynamicParty.getIdentifiers();
+        final DynamicIdentifier firstIdentifier = identifiers.get(0);
+        if (CollectionUtils.size(identifiers) > 1) {
+            LOG.warn("Multiple identifiers found for dynamic party [{}]. Only the first one will be used: [{}]", dynamicParty.getName(), firstIdentifier);
+        }
+
+        Party configurationParty = createOrUpdateParty(dynamicParty.getName(), firstIdentifier.getPartyIdTypeValue(), dynamicParty.getEndpoint(), dynamicParty.getSecurityProfile());
 
         // update the initiator and responder parties in the in-memory processes
         dynamicParty.getProcessNamesWherePartyIsInitiator().forEach(processName -> {
@@ -903,7 +930,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return process.getInitiatorParties().stream().anyMatch(p -> p.getName().equals(newParty.getName()));
     }
 
-    protected Party buildNewDynamicParty(String name, PartyIdType configurationType, String endpoint) {
+    protected Party buildNewDynamicParty(String name, PartyIdType configurationType, String endpoint, String securityProfile) {
         Party newConfigurationParty = new Party();
         final Identifier partyIdentifier = new Identifier();
         partyIdentifier.setPartyId(name);
@@ -912,6 +939,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         newConfigurationParty.setName(name);
         newConfigurationParty.getIdentifiers().add(partyIdentifier);
         newConfigurationParty.setEndpoint(endpoint);
+        newConfigurationParty.setSecurityProfile(securityProfile);
 
         newConfigurationParty.setDynamic(true);
         newConfigurationParty.setCreationTime(new Date());

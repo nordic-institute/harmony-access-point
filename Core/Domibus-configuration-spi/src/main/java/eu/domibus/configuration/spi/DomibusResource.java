@@ -1,5 +1,6 @@
 package eu.domibus.configuration.spi;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
 import java.util.StringJoiner;
@@ -93,7 +94,7 @@ public class DomibusResource implements AutoCloseable {
     }
 
     @Override
-    public void close() throws Exception {
+    public void close() throws IOException {
         if (inputStream != null) {
             inputStream.close();
         }

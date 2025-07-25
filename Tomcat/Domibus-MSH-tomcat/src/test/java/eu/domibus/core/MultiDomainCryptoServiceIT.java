@@ -10,28 +10,34 @@ import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.hamcrest.MatcherAssert;
+import org.apache.commons.collections.EnumerationUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import eu.domibus.test.common.PKIUtil;
 import org.apache.commons.lang3.time.DateUtils;
 
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.security.KeyPair;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
+import java.security.NoSuchAlgorithmException;
+import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
-import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * @author Ion Perpegel
@@ -225,8 +231,10 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
         multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), Arrays.asList(new CertificateEntry(green_gw, x509Certificate)), true);
 
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
-        Assertions.assertEquals(3, trustStoreEntries.size());
-        Assertions.assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals(green_gw)));
+        assertNotNull(trustStoreEntries);
+        List<String> trustStoreEntryNames = trustStoreEntries.stream().map(TrustStoreEntry::getName).collect(Collectors.toList());
+        assertThat("Truststore entry size is not as expected: " + trustStoreEntryNames, trustStoreEntryNames, hasSize(3));
+        assertThat("Truststore doesn't contain the expected alias: " + trustStoreEntryNames, trustStoreEntryNames, hasItem(green_gw));
     }
 
     @Test
@@ -245,7 +253,7 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
         Throwable exception = Assertions.assertThrows(Exception.class,
                 () -> multiDomainCryptoService.addCertificate(domain, Arrays.asList(new CertificateEntry("new_cert2", newCert2)), true)
         );
-        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Issuer and Serial Number found"));
+        assertThat(exception.getMessage(), containsString("Duplicate Issuer and Serial Number found"));
     }
 
     @Test
@@ -369,8 +377,10 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
     }
 
     @Test
-    public void isChangedOnDisk() throws KeyStoreException, IOException {
+    public void isChangedOnDisk() throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException {
         String initialPassword = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD);
+        String newCertificateAlias = "tmp_cert";
+        char[] password = "test123".toCharArray();
         try {
             domibusPropertyProvider.setProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD, "test123");
 
@@ -380,25 +390,46 @@ public class MultiDomainCryptoServiceIT extends MultiDomainCryptoServiceBase {
             List<TrustStoreEntry> initialStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
             Assertions.assertEquals(2, initialStoreEntries.size());
 
-            String fileName = "cefsupportgwtruststore.jks";
-            byte[] content = getKeystoreContentForDomainFromClasspath(fileName, domain);
-            String fileName2 = "gateway_truststore.jks";
-            Path currentPath = getPath(fileName2);
-            Files.write(currentPath, content, StandardOpenOption.WRITE);
+            String truststorePath = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
+            addCertificateAndPersist(newCertificateAlias, password, truststorePath);
 
             boolean isChangedOnDisk = multiDomainCryptoService.isTrustStoreChangedOnDisk(domain);
-            Assertions.assertTrue(isChangedOnDisk);
+            Assertions.assertTrue(isChangedOnDisk, "The keyStore on disk should have changed. Found: "
+                    +  EnumerationUtils.toList(multiDomainCryptoService.getTrustStore(domain).aliases()));
 
             trustStore = multiDomainCryptoService.getTrustStore(domain);
-            Assertions.assertFalse(trustStore.containsAlias("ceftestparty4gw"));
+            Assertions.assertFalse(trustStore.containsAlias(newCertificateAlias));
 
             multiDomainCryptoService.resetTrustStore(domain);
             trustStore = multiDomainCryptoService.getTrustStore(domain);
-            Assertions.assertTrue(trustStore.containsAlias("ceftestparty4gw"));
+            Assertions.assertTrue(trustStore.containsAlias(newCertificateAlias));
         } finally {
             domibusPropertyProvider.setProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD, initialPassword);
+            String truststorePath = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
+            deleteCertificateAndPersist(newCertificateAlias, password, truststorePath);
         }
     }
 
+    private void deleteCertificateAndPersist(String newCertificateAlias, char[] password, String truststorePath) throws IOException, NoSuchAlgorithmException, CertificateException, KeyStoreException {
+        KeyStore keyStore = pkiUtil.loadKeyStore(truststorePath, password);
+        try (FileInputStream fis = new FileInputStream(truststorePath)) {
+            keyStore.load(fis, password);
+        }
+        keyStore.deleteEntry(newCertificateAlias);
+        try (FileOutputStream fos = new FileOutputStream(truststorePath)) {
+            keyStore.store(fos, password);
+        }
+    }
 
+    private void addCertificateAndPersist(String newCertificateAlias, char[] password, String truststorePath) throws IOException, KeyStoreException, CertificateException, NoSuchAlgorithmException {
+        KeyStore keyStore = pkiUtil.loadKeyStore(truststorePath, password);
+        final X509Certificate x509Certificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(10L),
+                "CN=red_gw,OU=Domibus,O=eDelivery,C=EU",
+                DateUtils.addDays(Calendar.getInstance().getTime(), -1),
+                DateUtils.addDays(Calendar.getInstance().getTime(), 100));
+        keyStore.setCertificateEntry(newCertificateAlias, x509Certificate);
+        try (FileOutputStream fos = new FileOutputStream(truststorePath)) {
+            keyStore.store(fos, password);
+        }
+    }
 }

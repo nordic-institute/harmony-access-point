@@ -121,6 +121,7 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
         final SecurityTokenReferenceEnum signatureCertificateReferenceType = securityProfileMetadata.getSignatureCertificateReferenceType();
         if(signatureCertificateReferenceType != null) {
             result.put("signatureCertificateReferenceType", signatureCertificateReferenceType.getIdentifierType());
+            result.put("isPkiPath", String.valueOf(signatureCertificateReferenceType.isPkiPath()));
         }
 
         return result;
@@ -131,6 +132,13 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
         Domain domain = domainContextProvider.getCurrentDomain();
         final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
         return securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfileCode);
+    }
+
+    @Override
+    public SecurityProfile getSecurityProfileBasedOnTransportProfile(String transportProfile) {
+        Domain domain = domainContextProvider.getCurrentDomain();
+        final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
+        return securityProfileProvider.getSecurityProfileBasedOnTransportProfile(transportProfile);
     }
 
     @Override
