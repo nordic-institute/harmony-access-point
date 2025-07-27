@@ -1,6 +1,14 @@
 package eu.domibus.jms.activemq;
 
-import mockit.*;
+import mockit.Expectations;
+import mockit.FullVerifications;
+import mockit.Injectable;
+import mockit.Invocation;
+import mockit.Mock;
+import mockit.MockUp;
+import mockit.Mocked;
+import mockit.Tested;
+import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.activemq.broker.jmx.BrokerViewMBean;
 import org.apache.activemq.broker.jmx.QueueViewMBean;
@@ -45,6 +53,12 @@ public class DomibusJMSActiveMQBrokerTest {
 
     @Injectable
     private String serviceUrl = "service:jmx:rmi:///jndi/rmi://localhost:123/jmxrmi";
+
+    @Injectable
+    private String username = "someone";
+
+    @Injectable
+    private String password = "some password";
 
     @BeforeEach
     public void ignorePostConstructInvocation() {
@@ -182,10 +196,10 @@ public class DomibusJMSActiveMQBrokerTest {
         Map<String, ObjectName> queueMap = getQueueMap();
         queueMap.put("queueViewMBeanName", objectName);
         new Expectations() {{
-            mBeanServerConnections.getObject(serviceUrl);
+            mBeanServerConnections.getObject(serviceUrl, username, password);
             result = mBeanServerConnection;
 
-            brokerViewMBeans.getObject(brokerName, serviceUrl);
+            brokerViewMBeans.getObject(brokerName, serviceUrl, username, password);
             result = brokerViewMBean;
         }};
 
