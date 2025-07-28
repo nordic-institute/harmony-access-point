@@ -115,6 +115,7 @@
         <cve>CVE-2024-50379</cve>
         <cve>CVE-2024-54677</cve>
         <cve>CVE-2025-49124</cve>
+        <cve>CVE-2024-56337</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -136,6 +137,7 @@
         <cve>CVE-2025-48988</cve>
         <cve>CVE-2025-49124</cve>
         <cve>CVE-2025-49125</cve>
+        <cve>CVE-2024-56337</cve>
     </suppress>
     <suppress>
         <!-- jetty-server is not used in production - used in tests -->
@@ -938,4 +940,13 @@
         <cve>CVE-2024-38820</cve>
     </suppress>
     <!--end - disallowedFields in DataBinder - to be removed when Spring is updated-->
+
+    <suppress>
+        <notes><![CDATA[
+   file name: commons-lang-2.x.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/commons\-lang/commons\-lang@.*$</packageUrl>
+        <!-- ClassUtils.getClass(...) is used only in ClassUtilImpl which is used in the testing environment -->
+        <vulnerabilityName>CVE-2025-48924</vulnerabilityName>
+    </suppress>
 </suppressions>
