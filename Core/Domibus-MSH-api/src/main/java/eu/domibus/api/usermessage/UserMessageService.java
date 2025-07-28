@@ -59,7 +59,7 @@ public interface UserMessageService {
 
     Long getFailedMessageElapsedTime(String messageId);
 
-    void sendEnqueuedOrWaitingMessage(String messageId);
+    void sendEnqueuedOrWaitingMessage(String messageId, Long messageEntityId);
 
     void deleteFailedMessage(String messageId);
 

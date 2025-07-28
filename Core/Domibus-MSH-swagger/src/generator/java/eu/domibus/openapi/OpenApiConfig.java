@@ -231,4 +231,14 @@ public class OpenApiConfig {
         return Mockito.mock(DomibusPropertyExtService.class);
     }
 
+    @Bean
+    public eu.domibus.api.diagnostics.DiagnosticsService diagnosticsService() {
+        return Mockito.mock(eu.domibus.api.diagnostics.DiagnosticsService.class);
+    }
+
+    @Bean
+    public eu.domibus.api.property.DomibusConfigurationService domibusConfigurationService() {
+        return Mockito.mock(eu.domibus.api.property.DomibusConfigurationService.class);
+    }
+
 }

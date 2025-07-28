@@ -416,9 +416,6 @@ public class UpdateRetryLoggingServiceTest {
             userMessage.getEntityId();
             result = userMessageEntityId;
 
-            userMessageLogDao.findByEntityId(userMessageEntityId);
-            result = userMessageLog;
-
             updateRetryLoggingService.isExpired(legConfiguration, userMessageLog);
             result = true;
 
@@ -426,7 +423,7 @@ public class UpdateRetryLoggingServiceTest {
         }};
 
         //tested method
-        boolean result = updateRetryLoggingService.failIfExpired(userMessage, legConfiguration);
+        boolean result = updateRetryLoggingService.failIfExpired(userMessage, userMessageLog, legConfiguration);
         Assertions.assertTrue(result);
 
         new FullVerifications(updateRetryLoggingService) {{
@@ -457,15 +454,12 @@ public class UpdateRetryLoggingServiceTest {
             userMessage.getMessageId();
             result = "some id";
 
-            userMessageLogDao.findByEntityId(userMessageEntityId);
-            result = userMessageLog;
-
             updateRetryLoggingService.isExpired(legConfiguration, userMessageLog);
             result = false;
         }};
 
         //tested method
-        boolean result = updateRetryLoggingService.failIfExpired(userMessage, legConfiguration);
+        boolean result = updateRetryLoggingService.failIfExpired(userMessage, userMessageLog, legConfiguration);
         Assertions.assertFalse(result);
 
         new FullVerifications() {};

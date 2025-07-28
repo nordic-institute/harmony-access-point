@@ -1,4 +1,5 @@
 export interface YesNoDialogData {
+  message?: any;
   title: string,
   yesText: string,
   yesIcon: string,
