@@ -495,7 +495,7 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
 
     @Test
     public void findRetryMessages() {
-        List<Long> retryMessages = userMessageLogDao.findRetryMessages(0, 999999999999999999L);
+        List<Long> retryMessages = userMessageLogDao.findRetryMessages(0, 999999999999999999L, 1000 /* maxMessageCount */);
 
         assertEquals(2, retryMessages.size());
     }
@@ -759,7 +759,8 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
         messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found4", dateUtil.getDateMinutesAgo(10), MSHRole.SENDING, SEND_ENQUEUED, finalRecipient, originalSender);
 
 
-        List<String> unsentMessageIds = userMessageLogDao.findUnsentMessageIds(dateUtil.getDateMinutesAgo(10), notFound3.getEntityId());
+        List<UserMessageLogDto> unsentMessageDtos = userMessageLogDao.findUnsentMessageIds(dateUtil.getDateMinutesAgo(10), notFound3.getEntityId(), 1000);
+        List<String> unsentMessageIds = unsentMessageDtos.stream().map(UserMessageLogDto::getMessageId).collect(Collectors.toList());
 
         Assertions.assertEquals(2, unsentMessageIds.size());
         MatcherAssert.assertThat(unsentMessageIds, CoreMatchers.allOf(
