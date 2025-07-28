@@ -137,12 +137,12 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
 
     public ValidationResult validateValue(String value, CustomWhiteListed customAnnotation) {
         ValidationResult whiteListValid = whiteListValidate(value, customAnnotation);
-        LOG.trace("Validated value [{}] against whitelist and the outcome is [{}]", value, whiteListValid.isValid() ? "valid" : "invalid");
+        LOG.trace("Validated value [{}] against whitelist and the outcome is valid: [{}]", value, whiteListValid.isValid());
         if (!whiteListValid.isValid()) {
             return whiteListValid;
         }
         ValidationResult blackListValid = blackListValidate(value, customAnnotation);
-        LOG.trace("Validated value [{}] against blacklist  and the outcome is [{}]", value, blackListValid.isValid() ? "valid" : "invalid");
+        LOG.trace("Validated value [{}] against blacklist  and the outcome is valid: [{}]", value, blackListValid.isValid());
         return blackListValid;
     }
 
@@ -153,18 +153,15 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
      * @return if the value contain only characters that are defined in the whitelist domibus property and custom annotation, if specified
      */
     public ValidationResult whiteListValidate(String value, CustomWhiteListed customAnnotation) {
-        LOG.trace("Validating value [{}] in whitelist", value);
+        LOG.trace("Validating value [{}] in whitelist [{}]", value, whitelist);
         if (whitelist == null) {
-            LOG.trace("Whitelist is empty, exiting");
             return ValidationResult.valid();
         }
         if (StringUtils.isEmpty(value)) {
-            LOG.trace("Value is empty, exiting");
             return ValidationResult.valid();
         }
 
         if (value.matches(whitelist)) {
-            LOG.trace("Value [{}] matches the whitelist", value);
             return ValidationResult.valid();
         }
 
@@ -213,13 +210,11 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
     }
 
     public ValidationResult blackListValidate(String value, CustomWhiteListed customAnnotation) {
-        LOG.trace("Validating value [{}] in blacklist", value);
+        LOG.trace("Validating value [{}] in blacklist [{}]", value, blacklist);
         if (blacklist == null) {
-            LOG.trace("Blacklist is empty, exiting");
             return ValidationResult.valid();
         }
         if (StringUtils.isEmpty(value)) {
-            LOG.trace("Value is empty, exiting");
             return ValidationResult.valid();
         }
 

@@ -47,10 +47,10 @@ public class ObjectBlacklistValidator extends BaseBlacklistValidator<ObjectWhite
             LOG.debug("All object properties [{}] are valid.", obj);
             return ValidationResult.valid();
         } catch (DomibusStringValidationException ex) {
-            LOG.debug("At least one of the object properties [{}] is not valid.", obj);
+            LOG.debug("At least one of the object properties [" + obj + "] is not valid", ex);
             return ex.getValidationResult();
         } catch (ValidationException ex) {
-            LOG.debug("At least one of the object properties [{}] is not valid.", obj);
+            LOG.debug("At least one of the object properties [" + obj + "] is not valid", ex);
             return ValidationResult.invalid(Collections.emptyList());
         }
     }
