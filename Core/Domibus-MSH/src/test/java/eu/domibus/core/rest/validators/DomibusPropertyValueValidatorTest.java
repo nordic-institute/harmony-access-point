@@ -40,7 +40,7 @@ public class DomibusPropertyValueValidatorTest {
         domibusPropertyValueValidator.validate(property);
 
         new Verifications() {{
-            fieldBlacklistValidator.validate(property.getValue());
+            fieldBlacklistValidator.validateWithEmptyWhitelist(property.getValue());
         }};
     }
 
@@ -58,7 +58,7 @@ public class DomibusPropertyValueValidatorTest {
         domibusPropertyValueValidator.validate(property);
 
         new Verifications() {{
-            fieldBlacklistValidator.validate(property.getValue());
+            fieldBlacklistValidator.validateWithEmptyWhitelist(property.getValue());
             times = 0;
         }};
     }
