@@ -11,9 +11,9 @@ import jakarta.validation.constraints.NotNull;
 @Entity
 @Table(name = "TB_MESSAGES_TO_RESEND")
 @NamedQueries({
-@NamedQuery(name = "MessageResendEntity.findAllMessageIds", query = "select messageResendEntity.messageId from MessageResendEntity messageResendEntity"),
-        @NamedQuery(name = "MessageResendEntity.findByMessageId", query = "select messageResendEntity.messageId from MessageResendEntity messageResendEntity where messageResendEntity.messageId=:MESSAGE_ID"),
-@NamedQuery(name = "MessageResendEntity.delete",
+    @NamedQuery(name = "MessageResendEntity.findAllMessageIds", query = "select messageResendEntity.messageId from MessageResendEntity messageResendEntity"),
+    @NamedQuery(name = "MessageResendEntity.findByMessageId", query = "select messageResendEntity.messageId from MessageResendEntity messageResendEntity where messageResendEntity.messageId=:MESSAGE_ID"),
+    @NamedQuery(name = "MessageResendEntity.delete",
                 query = "delete from MessageResendEntity messageResendEntity where messageResendEntity.messageId=:MESSAGE_ID")
 })
 public class MessageResendEntity extends AbstractBaseEntity {

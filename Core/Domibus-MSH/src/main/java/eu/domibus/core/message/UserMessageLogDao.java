@@ -34,6 +34,7 @@ import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import static eu.domibus.api.property.DomibusGeneralConstants.JPA_ESCAPE_CHAR;
 import static eu.domibus.messaging.MessageConstants.FINAL_RECIPIENT;
 import static eu.domibus.messaging.MessageConstants.ORIGINAL_SENDER;
 
@@ -608,7 +609,7 @@ public class UserMessageLogDao extends MessageLogDao<UserMessageLog> {
                             case "":
                                 break;
                             default:
-                                predicates.add(cb.like(mle.get(filter.getKey()), (String) filter.getValue()));
+                                predicates.add(cb.like(mle.get(filter.getKey()), (String) filter.getValue(), JPA_ESCAPE_CHAR));
                                 break;
                         }
                     }
