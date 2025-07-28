@@ -78,7 +78,7 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
             return true;
         }
 
-        ValidationResult validationResult = doValidate(value);
+        ValidationResult validationResult = validate(value);
         if (validationResult.isInvalid()) {
             String errorMessage = getErrorMessage();
             //disable existing violation message
@@ -91,15 +91,26 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
         return validationResult.isValid();
     }
 
-    public void validate(T value) {
+    /**
+     * Validates the value without any white list chars.
+     * See {@link #validate(T value, String additionalWhitelist)}
+     * Throws DomibusStringValidationException exception if invalid string
+     * @param value string to validate
+     */
+    public void validateWithEmptyWhitelist(T value) {
         validate(value, null);
     }
 
+    /**
+     * Creates a "custom whitelist" instance to be able to include additional whitelisted characters
+     * while validating against the default blacklist/whitelist configuration
+     * If the string is invalid then a DomibusStringValidationException exception is thrown
+     * @param value
+     * @param additionalWhitelist
+     */
     public void validate(T value, String additionalWhitelist) {
-        // create a "custom whitelist" instance to be able to include additional whitelisted characters
-        // while validating against the default blacklist/whitelist configuration
         CustomWhiteListed customWhitelist = createCustomWhitelist(additionalWhitelist);
-        ValidationResult validationResult = doValidate(value, customWhitelist);
+        ValidationResult validationResult = validateWithEmptyWhitelist(value, customWhitelist);
         if (validationResult.isInvalid()) {
             LOG.debug("Value [{}] is not valid; Throwing exception.", value);
             throw new DomibusStringValidationException(getErrorMessage(), validationResult);
@@ -125,10 +136,10 @@ public abstract class BaseBlacklistValidator<A extends Annotation, T> implements
 
     public abstract String getErrorMessage();
 
-    public abstract ValidationResult doValidate(T value, CustomWhiteListed customAnnotation);
+    public abstract ValidationResult validateWithEmptyWhitelist(T value, CustomWhiteListed customAnnotation);
 
-    public ValidationResult doValidate(T value) {
-        return doValidate(value, (CustomWhiteListed) null);
+    public ValidationResult validate(T value) {
+        return validateWithEmptyWhitelist(value, (CustomWhiteListed) null);
     }
 
     public ValidationResult validateValue(String value) {

@@ -17,13 +17,13 @@ public interface BlacklistValidator<A extends Annotation, T> extends ConstraintV
 
     void init();
 
-    void validate(T value);
+    void validateWithEmptyWhitelist(T value);
 
     String getErrorMessage();
 
-    ValidationResult doValidate(T value, CustomWhiteListed customAnnotation);
+    ValidationResult validateWithEmptyWhitelist(T value, CustomWhiteListed customAnnotation);
 
-    ValidationResult doValidate(T value);
+    ValidationResult validate(T value);
 
     ValidationResult validateValue(String value);
 

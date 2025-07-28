@@ -20,7 +20,7 @@ public class FieldBlacklistValidator extends BaseBlacklistValidator<FieldWhiteLi
     }
 
     @Override
-    public ValidationResult doValidate(String value, CustomWhiteListed customAnnotation) {
+    public ValidationResult validateWithEmptyWhitelist(String value, CustomWhiteListed customAnnotation) {
         return super.validateValue(value, customAnnotation);
     }
 

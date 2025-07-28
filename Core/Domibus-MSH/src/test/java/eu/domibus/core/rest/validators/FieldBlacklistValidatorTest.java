@@ -12,7 +12,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import javax.validation.ValidationException;
 import java.lang.annotation.Annotation;
 import java.util.stream.Stream;
 
@@ -26,7 +25,7 @@ public class FieldBlacklistValidatorTest {
 
     @ParameterizedTest
     @CsvSource(value = {"abc.,true", "abc%,false", "EMPTY,true"}, emptyValue = "EMPTY")
-    void shouldValidateWhenBlacklistIsDefined(String testedValue, boolean expectedIsValid) {
+    void shouldValidateWithEmptyWhitelistWhenBlacklistIsDefined(String testedValue, boolean expectedIsValid) {
         new Expectations(fieldBlacklistValidator) {{
             domibusPropertyProvider.getProperty(FieldBlacklistValidator.BLACKLIST_PROPERTY);
             result = "%'\\/";
@@ -34,13 +33,13 @@ public class FieldBlacklistValidatorTest {
 
         fieldBlacklistValidator.initialize(null);
 
-        ValidationResult actualValid = fieldBlacklistValidator.doValidate(testedValue);
+        ValidationResult actualValid = fieldBlacklistValidator.validate(testedValue);
 
         Assertions.assertEquals(expectedIsValid, actualValid.isValid());
     }
 
     @Test
-    void shouldValidateWhenBlacklistIsEmpty() {
+    void shouldValidateWithEmptyWhitelistWhenBlacklistIsEmpty() {
         new Expectations(fieldBlacklistValidator) {{
             domibusPropertyProvider.getProperty(FieldBlacklistValidator.BLACKLIST_PROPERTY);
             result = "";
@@ -49,7 +48,7 @@ public class FieldBlacklistValidatorTest {
         fieldBlacklistValidator.initialize(null);
 
         String invalidValue = "abc%";
-        ValidationResult result = fieldBlacklistValidator.doValidate(invalidValue, (CustomWhiteListed) null);
+        ValidationResult result = fieldBlacklistValidator.validateWithEmptyWhitelist(invalidValue, (CustomWhiteListed) null);
 
         Assertions.assertTrue(result.isValid());
     }
@@ -65,7 +64,7 @@ public class FieldBlacklistValidatorTest {
         fieldBlacklistValidator.init();
 
         try {
-            fieldBlacklistValidator.validate(testedValue);
+            fieldBlacklistValidator.validateWithEmptyWhitelist(testedValue);
             if (expectedToThrow) {
                 Assertions.fail("Should throw exception for invalid value [" + testedValue + "]");
             }
@@ -76,7 +75,7 @@ public class FieldBlacklistValidatorTest {
         }
     }
 
-    private static Stream<Arguments> provideWhiteListValidateArguments() {
+    private static Stream<Arguments> provideWhiteListValidateWithEmptyWhitelistArguments() {
         CustomWhiteListed customChars = new CustomWhiteListed() {
             @Override
             public String permitted() {
@@ -97,8 +96,8 @@ public class FieldBlacklistValidatorTest {
     }
 
     @ParameterizedTest
-    @MethodSource("provideWhiteListValidateArguments")
-    void whiteListValidate(String testedValue, CustomWhiteListed whiteListed, boolean expectedIsValid) {
+    @MethodSource("provideWhiteListValidateWithEmptyWhitelistArguments")
+    void whiteListValidateWithEmptyWhitelist(String testedValue, CustomWhiteListed whiteListed, boolean expectedIsValid) {
         new Expectations(fieldBlacklistValidator) {{
             domibusPropertyProvider.getProperty(FieldBlacklistValidator.WHITELIST_PROPERTY);
             result = "^[\\w\\-\\.: @]*$";

@@ -5,7 +5,6 @@ import eu.domibus.web.rest.validators.ItemsWhiteListed;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
-import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -21,7 +20,7 @@ public class ItemsFieldBlacklistValidatorTest {
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Test
-    void testDoValidate() {
+    void testValidateWithEmptyWhitelist() {
         new Expectations(blacklistValidator) {{
             domibusPropertyProvider.getProperty(FieldBlacklistValidator.BLACKLIST_PROPERTY);
             result = "%'\\/";
@@ -33,9 +32,9 @@ public class ItemsFieldBlacklistValidatorTest {
         String[] invalidValue = new String[]{"", "valid value", "invalid value%", "invalid value/"};
         String[] emptyValue = new String[]{};
 
-        ValidationResult actualValid = blacklistValidator.doValidate(validValue);
-        ValidationResult actualInvalid = blacklistValidator.doValidate(invalidValue);
-        ValidationResult emptyIsValid = blacklistValidator.doValidate(emptyValue);
+        ValidationResult actualValid = blacklistValidator.validate(validValue);
+        ValidationResult actualInvalid = blacklistValidator.validate(invalidValue);
+        ValidationResult emptyIsValid = blacklistValidator.validate(emptyValue);
 
         Assertions.assertTrue(actualValid.isValid());
         Assertions.assertFalse(actualInvalid.isValid());

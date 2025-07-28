@@ -27,7 +27,7 @@ public class ItemsBlacklistValidator extends BaseBlacklistValidator<ItemsWhiteLi
     }
 
     @Override
-    public ValidationResult doValidate(String[] values, CustomWhiteListed customAnnotation) {
+    public ValidationResult validateWithEmptyWhitelist(String[] values, CustomWhiteListed customAnnotation) {
         List<String> list = Arrays.asList(values);
         if (CollectionUtils.isEmpty(list)) {
             LOG.debug("Collection is empty, exiting");

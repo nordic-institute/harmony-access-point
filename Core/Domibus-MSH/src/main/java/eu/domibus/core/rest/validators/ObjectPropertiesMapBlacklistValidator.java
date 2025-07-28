@@ -44,7 +44,7 @@ public class ObjectPropertiesMapBlacklistValidator extends BaseBlacklistValidato
     }
 
     @Override
-    public ValidationResult doValidate(Parameter value, CustomWhiteListed customAnnotation) {
+    public ValidationResult validateWithEmptyWhitelist(Parameter value, CustomWhiteListed customAnnotation) {
         Map<String, String[]> valuesMap = value.getValues();
         if (valuesMap == null || valuesMap.isEmpty()) {
             LOG.trace("Parameters map is empty, exiting");
@@ -71,7 +71,7 @@ public class ObjectPropertiesMapBlacklistValidator extends BaseBlacklistValidato
             }
 
             String[] val = pair.getValue();
-            ValidationResult validationResult = listValidator.doValidate(val, whitelistAnnotation);
+            ValidationResult validationResult = listValidator.validateWithEmptyWhitelist(val, whitelistAnnotation);
             if (validationResult.isInvalid()) {
                 messageHolder.set("Forbidden character(s) detected in the parameter ["
                         + pair.getKey() + "]: "

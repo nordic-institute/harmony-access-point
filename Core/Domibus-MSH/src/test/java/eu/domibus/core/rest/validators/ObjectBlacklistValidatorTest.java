@@ -44,7 +44,7 @@ public class ObjectBlacklistValidatorTest {
 
         blacklistValidator.init();
 
-        ValidationResult actualValid = blacklistValidator.doValidate(ro);
+        ValidationResult actualValid = blacklistValidator.validate(ro);
 
         Assertions.assertTrue(actualValid.isValid());
     }
@@ -70,7 +70,7 @@ public class ObjectBlacklistValidatorTest {
 
         blacklistValidator.init();
 
-        ValidationResult actualValid = blacklistValidator.doValidate(ro);
+        ValidationResult actualValid = blacklistValidator.validate(ro);
 
         Assertions.assertFalse(actualValid.isValid());
     }
@@ -98,13 +98,13 @@ public class ObjectBlacklistValidatorTest {
         blacklistValidator.init();
 
         Thread t2 = new Thread(() -> {
-            ValidationResult actualValid2 = blacklistValidator.doValidate(ro2);
+            ValidationResult actualValid2 = blacklistValidator.validate(ro2);
             String mess2 = blacklistValidator.getErrorMessage();
             Assertions.assertEquals("Forbidden character detected in property routingCriterias[1]->name", mess2);
         });
 
 
-        ValidationResult actualValid1 = blacklistValidator.doValidate(ro1);
+        ValidationResult actualValid1 = blacklistValidator.validate(ro1);
         t2.start();
         try {
             Thread.currentThread().sleep(100);
