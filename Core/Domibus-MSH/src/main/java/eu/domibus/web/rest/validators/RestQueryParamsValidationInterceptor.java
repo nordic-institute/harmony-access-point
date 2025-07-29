@@ -86,7 +86,7 @@ public class RestQueryParamsValidationInterceptor implements HandlerInterceptor 
             ParameterInfo paramInfo = extractMethodParameterInfo(method);
             //François Gautier 31-08-21 If you add another validator, think to refactor use the autowire of an interface as list (warning: the order matters)
             queryParamLengthValidator.validate(queryParams);
-            blacklistValidator.validate(new ObjectPropertiesMapBlacklistValidator.Parameter(queryParams, paramInfo.getParameterType(), paramInfo.getParameterAnnotation()));
+            blacklistValidator.validateWithEmptyWhitelist(new ObjectPropertiesMapBlacklistValidator.Parameter(queryParams, paramInfo.getParameterType(), paramInfo.getParameterAnnotation()));
             LOG.debug("Query params:[{}] validated successfully", queryParams);
             return true;
         } catch (ValidationException ex) {

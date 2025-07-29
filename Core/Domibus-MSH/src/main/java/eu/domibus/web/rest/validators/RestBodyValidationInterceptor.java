@@ -54,7 +54,7 @@ public class RestBodyValidationInterceptor extends RequestBodyAdviceAdapter {
     protected Object handleRequestBody(Object body) {
         LOG.debug("Validate body:[{}]", body);
         try {
-            blacklistValidator.validate(body);
+            blacklistValidator.validateWithEmptyWhitelist(body);
             LOG.debug("Body:[{}] is valid", body);
             return body;
         } catch (ValidationException ex) {

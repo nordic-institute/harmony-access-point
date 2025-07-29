@@ -28,7 +28,7 @@ public class RestBodyValidationInterceptorTest {
         ro.setBackendName("jms");
 
         new Expectations(restBodyValidationInterceptor) {{
-            blacklistValidator.validate(ro);
+            blacklistValidator.validateWithEmptyWhitelist(ro);
         }};
 
         Object actualBody = restBodyValidationInterceptor.handleRequestBody(ro);
@@ -44,7 +44,7 @@ public class RestBodyValidationInterceptorTest {
         ro.setBackendName("jms;");
 
         new Expectations(restBodyValidationInterceptor) {{
-            blacklistValidator.validate(ro);
+            blacklistValidator.validateWithEmptyWhitelist(ro);
             result = new ValidationException("Blacklist character detected");
         }};
 

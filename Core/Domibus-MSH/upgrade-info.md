@@ -3,7 +3,7 @@ Release checklist:
     Replace the Domibus war
     Replace the default plugin(s) property file(s) and jar(s) into "conf/domibus/plugins/config" respectively into "conf/domibus/plugins/lib"
     Replace the dss extension property files and jar into "conf/domibus/extensions/config" respectively into "conf/domibus/extensions/lib"
-    Run the appropriate DB upgrade script (mysql-5.1.1-to-5.1.2-upgrade.ddl for MySQL or oracle-5.1.1-to-5.1.2-upgrade.ddl for Oracle)
+    Run the appropriate DB upgrade script (eg mysql-5.1.1-to-5.1.2-upgrade.ddl for MySQL or oracle-5.1.1-to-5.1.2-upgrade.ddl for Oracle)
     Upgrade the domibus.properties and logback.xml files present in "conf/domibus" and in case of multitenancy "conf/domibus/domains/domain_name"
     Upgrade the ehcache.xml file present in "conf/domibus/internal"
     Tomcat only: Upgarde the file activemq.xml present in "conf/domibus/internal"
@@ -14,7 +14,13 @@ Release checklist:
 
 
 # Domibus upgrade information
-## Domibus 5.2 (from 5.1.8)
+## Domibus 5.2 (from 5.1.9)
+                - Rename the properties 
+                      domibus.alert.mail.smtp.timeout       -> domibus.mail.smtp.timeout
+                      domibus.alert.sender.smtp.url         -> domibus.mail.smtp.url
+                      domibus.alert.sender.smtp.port        -> domibus.mail.smtp.port
+                      domibus.alert.sender.smtp.user        -> domibus.mail.smtp.user
+                      domibus.alert.sender.smtp.password    -> domibus.mail.smtp.password
                 - In logback.xml, change any occurrences of %5p to %p in the encoderPattern property.
                 - Domibus 5.2 does not allow in truststore distinct certificates with duplicate Subject Key Identifier or duplicate Issuer and Serial Number. Remove the duplicates from the truststore before starting Domibus. 
                 - Removed messageFactoryClass property. Use system property javax.xml.soap.SAAJMetaFactory instead. For Weblogic installations use -Djavax.xml.soap.SAAJMetaFactory=com.sun.xml.messaging.saaj.soap.SAAJMetaFactoryImpl on the managed servers.
@@ -118,6 +124,14 @@ Release checklist:
                 - If domibus-authorization-uumds-extension extension is used, upgrade it to the latest version.
                 - If a custom authorization extension is used, make sure it is compatible with Domibus 5.2.
 
+## Domibus 5.1.9 (from 5.1.8)
+                - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
+                - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
+                - Remove these properties from the properties file(s): domibus.ongoingMessagesSanitizing.worker.delay.hours and domibus.ongoingMessagesSanitizing.worker.cron
+                - Rename properties: 
+                        domibus.ongoingMessagesSanitizing.alert.email.body to domibus.ongoingMessagesSanitizing.alert.mail.body
+                        domibus.ongoingMessagesSanitizing.alert.email.subject to domibus.ongoingMessagesSanitizing.alert.mail.subject
+                - Run the appropriate DB upgrade script (mysql-5.1.8-to-5.1.9-upgrade.ddl for MySQL or oracle-5.1.8-to-5.1.9-upgrade.ddl for Oracle)
 ## Domibus 5.1.8 (from 5.1.7)
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
                 - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"

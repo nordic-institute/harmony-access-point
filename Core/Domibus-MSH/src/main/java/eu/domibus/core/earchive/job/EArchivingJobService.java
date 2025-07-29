@@ -82,8 +82,8 @@ public class EArchivingJobService {
         this.tsidUtil = tsidUtil;
     }
 
-    @Transactional
-    public EArchiveBatchStart getContinuousStartDate(EArchiveRequestType eArchiveRequestType) {
+    @Transactional(readOnly = true)
+    public EArchiveBatchStart getStartDate(EArchiveRequestType eArchiveRequestType) {
         EArchiveBatchStart byReference = eArchiveBatchStartDao.findByReference(getEArchiveBatchStartId(eArchiveRequestType));
         Hibernate.initialize(byReference);
         return byReference;
@@ -160,16 +160,54 @@ public class EArchivingJobService {
         return eArchiveBatchDao.merge(entity);
     }
 
-    @Transactional
-    public long getMaxEntityIdToArchived(EArchiveRequestType eArchiveRequestType) {
+    /**
+     * Returns the maximum entity id to be archived based on the eArchiveRequestType and the minimum entity id to be archived.
+     * For continuous archiving, it considers the current time minus the retry timeout.
+     * For sanitizer archiving, it considers the start date minus the sanitizer delay.
+     * The window limit is applied to ensure that the maximum entity id does not exceed a certain time window.
+     */
+    @Transactional(readOnly = true)
+    public long getMaxEntityIdToArchived(EArchiveRequestType eArchiveRequestType, Long minEntityToArchived) {
+        ZonedDateTime maxDateHour;
+        ZonedDateTime dateHourWithWindowLimit;
         if (eArchiveRequestType == EArchiveRequestType.SANITIZER) {
-            ZonedDateTime dateHour = tsidUtil.getZonedDateTimeFromTsid(eArchiveBatchStartDao.findByReference(EArchivingDefaultService.CONTINUOUS_ID).getLastPkUserMessage());
-            return tsidUtil.zonedTimeDateToMaxTsid(dateHour.minusHours(getSanitizerDelay()));
+            long sanitizerDelay = getSanitizerDelay();
+            maxDateHour = getStartDateContinuous()
+                    .minusHours(sanitizerDelay);
+            Integer timeWindowLimit = domibusPropertyProvider.getIntegerProperty(DOMIBUS_EARCHIVE_SANITIZER_TIME_WINDOW_LIMIT);
+            dateHourWithWindowLimit = getWindowLimit(timeWindowLimit, minEntityToArchived);
+            LOG.debug("[SANITIZER] maxDateHour: [{}] with sanitizer delay (-[{}] hours), dateHourWithWindowLimit: [{}]", maxDateHour, sanitizerDelay, dateHourWithWindowLimit);
+        } else {
+            long roundedRetryTimeOut = rounding60min(getRetryTimeOut());
+            maxDateHour = ZonedDateTime
+                    .now(ZoneOffset.UTC)
+                    .minusMinutes(roundedRetryTimeOut);
+            Integer timeWindowLimit = domibusPropertyProvider.getIntegerProperty(DOMIBUS_EARCHIVE_TIME_WINDOW_LIMIT);
+            dateHourWithWindowLimit = getWindowLimit(timeWindowLimit, minEntityToArchived);
+            LOG.debug("[CONTINUOUS] maxDateHour: [{}] with retryTimeOut (-[{}] minutes), dateHourWithWindowLimit: [{}]", maxDateHour, roundedRetryTimeOut, dateHourWithWindowLimit);
         }
 
-        return tsidUtil.zonedTimeDateToMaxTsid(ZonedDateTime
-                .now(ZoneOffset.UTC)
-                .minusMinutes(rounding60min(getRetryTimeOut())));
+        ZonedDateTime dateHour = getOldestDateTime(dateHourWithWindowLimit, maxDateHour);
+        return tsidUtil.zonedTimeDateToMaxTsid(dateHour);
+    }
+
+    private ZonedDateTime getOldestDateTime(ZonedDateTime dateHourWithWindowLimit, ZonedDateTime maxDateHour) {
+        if (dateHourWithWindowLimit == null) {
+            return maxDateHour;
+        }
+        return (maxDateHour.isBefore(dateHourWithWindowLimit) ? maxDateHour : dateHourWithWindowLimit);
+    }
+
+    private ZonedDateTime getWindowLimit(Integer timeWindowLimit, Long minEntityToArchived) {
+        if (timeWindowLimit == null || timeWindowLimit == 0) {
+            return null; // disabled
+        }
+        return tsidUtil.getZonedDateTimeFromTsid(minEntityToArchived)
+                .plusDays(timeWindowLimit);
+    }
+
+    private ZonedDateTime getStartDateContinuous() {
+        return tsidUtil.getZonedDateTimeFromTsid(eArchiveBatchStartDao.findByReference(EArchivingDefaultService.CONTINUOUS_ID).getLastPkUserMessage());
     }
 
     /**
@@ -265,6 +303,10 @@ public class EArchivingJobService {
     }
 
     public void createEventOnNonFinalMessages(Long lastEntityIdProcessed, Long maxEntityIdToArchived) {
+        if (!eArchivingEventService.isEventMessageNotFinalActive()) {
+            return;
+        }
+
         List<EArchiveBatchUserMessage> messagesNotFinalAsc = userMessageLogDao.findMessagesNotFinalAsc(lastEntityIdProcessed, maxEntityIdToArchived);
 
         for (EArchiveBatchUserMessage userMessageDto : messagesNotFinalAsc) {

@@ -12,8 +12,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.io.File;
-
 import static eu.domibus.ext.services.DomibusPropertyManagerExt.DOMAINS_HOME;
 
 /**
@@ -22,6 +20,8 @@ import static eu.domibus.ext.services.DomibusPropertyManagerExt.DOMAINS_HOME;
  */
 @ExtendWith(JMockitExtension.class)
 public class DefaultDomibusConfigurationServiceTest {
+    
+    protected static final String FILE_SEPARATOR = "/";
 
     @Injectable
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -45,7 +45,7 @@ public class DefaultDomibusConfigurationServiceTest {
 
     @Test
     public void getConfigurationFileNameDefaultDomain() {
-        String domainConfigFile = "domains"+File.separator+"default"+File.separator+"default-domibus.properties";
+        String domainConfigFile = "domains"+FILE_SEPARATOR+"default"+FILE_SEPARATOR+"default-domibus.properties";
 
         final String configurationFileName = defaultDomibusConfigurationService.getConfigurationFileName(DomainService.DEFAULT_DOMAIN);
         Assertions.assertEquals(domainConfigFile, configurationFileName);
@@ -53,7 +53,7 @@ public class DefaultDomibusConfigurationServiceTest {
 
     @Test
     public void getConfigurationFileNameCustomDomain() {
-        String domainConfigFile = "domains"+File.separator+"custom"+File.separator+"custom-domibus.properties";
+        String domainConfigFile = "domains"+FILE_SEPARATOR+"custom"+FILE_SEPARATOR+"custom-domibus.properties";
         Domain domain = new Domain("custom", "My Custom Domain");
 
         final String configurationFileName = defaultDomibusConfigurationService.getConfigurationFileName(domain);
@@ -69,6 +69,6 @@ public class DefaultDomibusConfigurationServiceTest {
         }};
 
         final String domainConfigurationFileName = defaultDomibusConfigurationService.getDomainConfigurationFileName(domain);
-        Assertions.assertEquals(DOMAINS_HOME + File.separator + "myDomain" + File.separator + "myDomain-" + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE, domainConfigurationFileName);
+        Assertions.assertEquals(DOMAINS_HOME + FILE_SEPARATOR + "myDomain" + FILE_SEPARATOR + "myDomain-" + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE, domainConfigurationFileName);
     }
 }

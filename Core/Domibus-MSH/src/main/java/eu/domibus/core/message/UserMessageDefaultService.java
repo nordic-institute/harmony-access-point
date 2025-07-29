@@ -34,6 +34,7 @@ import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -185,10 +186,10 @@ public class UserMessageDefaultService implements UserMessageService {
 
     @Transactional
     @Override
-    public void sendEnqueuedOrWaitingMessage(String messageId) {
+    public void sendEnqueuedOrWaitingMessage(String messageId, Long messageEntityId) {
         LOG.info("Sending message [{}]", messageId);
 
-        final UserMessageLog userMessageLog = userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
+        final UserMessageLog userMessageLog = messageEntityId == null ? userMessageLogService.findByMessageId(messageId, MSHRole.SENDING) : userMessageLogService.findByEntityId(messageEntityId);
         if (userMessageLog == null) {
             throw new MessageNotFoundException(messageId, MSHRole.SENDING);
         }
@@ -217,6 +218,7 @@ public class UserMessageDefaultService implements UserMessageService {
     @Override
     public void sendEnqueuedMessage(String messageId) {
         LOG.info("Sending SEND_ENQUEUED message with message id [{}]", messageId);
+
         final UserMessageLog userMessageLog = userMessageLogService.findByMessageId(messageId, MSHRole.SENDING);
         if (userMessageLog == null) {
             throw new MessageNotFoundException(messageId, MSHRole.SENDING);
@@ -235,7 +237,7 @@ public class UserMessageDefaultService implements UserMessageService {
         }
         validateWaitingTimeBeforeResend(userMessageLog);
         if (messageIsAlreadyScheduled(userMessageLog)) {
-            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Message [" + messageId + "] was already scheduled");
+            throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Message [" + messageId + "] was already scheduled at [" + userMessageLog.getNextAttempt() + "]");
         }
         resendMessage(userMessageLog);
     }

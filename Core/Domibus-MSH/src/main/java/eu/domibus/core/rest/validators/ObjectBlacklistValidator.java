@@ -14,6 +14,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -39,19 +40,22 @@ public class ObjectBlacklistValidator extends BaseBlacklistValidator<ObjectWhite
     }
 
     @Override
-    public boolean isValid(Object obj, CustomWhiteListed customAnnotation) {
+    public ValidationResult validateWithEmptyWhitelist(Object obj, CustomWhiteListed customAnnotation) {
         LOG.debug("Validating recursively the object properties [{}]", obj);
         try {
-            doValidate(obj, ROOT, customAnnotation);
+            validate(obj, ROOT, customAnnotation);
             LOG.debug("All object properties [{}] are valid.", obj);
-            return true;
+            return ValidationResult.valid();
+        } catch (DomibusStringValidationException ex) {
+            LOG.debug("At least one of the object properties [" + obj + "] is not valid", ex);
+            return ex.getValidationResult();
         } catch (ValidationException ex) {
-            LOG.debug("At least one of the object properties [{}] is not valid.", obj);
-            return false;
+            LOG.debug("At least one of the object properties [" + obj + "] is not valid", ex);
+            return ValidationResult.invalid(Collections.emptyList());
         }
     }
 
-    protected void doValidate(Object obj, String path, CustomWhiteListed customAnnotation) {
+    protected void validate(Object obj, String path, CustomWhiteListed customAnnotation) {
         if (obj == null) {
             LOG.debug("Object [{}] to validate is null, exiting.", path);
             return;
@@ -61,25 +65,26 @@ public class ObjectBlacklistValidator extends BaseBlacklistValidator<ObjectWhite
         }
         if (obj instanceof String) {
             LOG.debug("Validating object String property [{}]:[{}]", path, obj);
-            if (!isValidValue((String) obj, customAnnotation)) {
+            ValidationResult validationResult = validateValue((String) obj, customAnnotation);
+            if (validationResult.isInvalid()) {
                 messageHolder.set(ObjectWhiteListed.MESSAGE + path);
-                throw new ValidationException(messageHolder.get());
+                throw new DomibusStringValidationException(messageHolder.get(), validationResult);
             }
         } else if (obj instanceof Object[]) {
             LOG.debug("Validating object array property [{}]:[{}]", path, obj);
-            doValidate(Arrays.asList((Object[]) obj), path, customAnnotation);
+            validate(Arrays.asList((Object[]) obj), path, customAnnotation);
         } else if (obj instanceof List<?>) {
             LOG.debug("Validating object List property [{}]:[{}]", path, obj);
             List<?> list = ((List<?>) obj);
             for (int i = 0; i < list.size(); i++) {
-                doValidate(list.get(i), path + "[" + (i + 1) + "]", customAnnotation);
+                validate(list.get(i), path + "[" + (i + 1) + "]", customAnnotation);
             }
         } else if (obj instanceof Iterable<?>) {
             LOG.debug("Validating object Iterable property [{}]:[{}]", path, obj);
-            ((Iterable<?>) obj).forEach(el -> doValidate(el, path + "[one of the elements]", customAnnotation));
+            ((Iterable<?>) obj).forEach(el -> validate(el, path + "[one of the elements]", customAnnotation));
         } else if (obj instanceof Map<?, ?>) {
             LOG.debug("Validating object Map property [{}]:[{}]", path, obj);
-            ((Map<?, ?>) obj).forEach((key, val) -> doValidate(val, path + "[" + key + "]", customAnnotation));
+            ((Map<?, ?>) obj).forEach((key, val) -> validate(val, path + "[" + key + "]", customAnnotation));
         } else if (!isPrimitive(obj)) {
             LOG.debug("Validating all object non-primitive properties [{}]:[{}]", path, obj);
             ReflectionUtils.doWithFields(obj.getClass(),
@@ -89,7 +94,7 @@ public class ObjectBlacklistValidator extends BaseBlacklistValidator<ObjectWhite
                             field.setAccessible(true); //NOSONAR the accessibility level is restored after the validation
                         }
                         Object value = ReflectionUtils.getField(field, obj);
-                        doValidate(value, ROOT.equals(path) ? field.getName() : path + "->" + field.getName(), field.getAnnotation(CustomWhiteListed.class));
+                        validate(value, ROOT.equals(path) ? field.getName() : path + "->" + field.getName(), field.getAnnotation(CustomWhiteListed.class));
                         if (inaccessibleField) {
                             field.setAccessible(false); //NOSONAR restore original accessibility level
                         }
