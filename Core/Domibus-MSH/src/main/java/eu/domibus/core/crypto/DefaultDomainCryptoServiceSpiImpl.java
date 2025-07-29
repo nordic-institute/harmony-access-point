@@ -235,8 +235,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     @Override
     public PrivateKey getPrivateKey(X509Certificate certificate, CallbackHandler callbackHandler) throws WSSecurityException {
-        Boolean signingCertificatesPrintingEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_LOGGING_LOCAL_CERTIFICATES_PRINT);
-        if (signingCertificatesPrintingEnabled) {
+        Boolean certificatesPrintingEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_LOGGING_LOCAL_CERTIFICATES_PRINT);
+        if (certificatesPrintingEnabled) {
             logLocalCertificate(Optional.ofNullable(certificate));
         }
         return merlin.getPrivateKey(certificate, callbackHandler);

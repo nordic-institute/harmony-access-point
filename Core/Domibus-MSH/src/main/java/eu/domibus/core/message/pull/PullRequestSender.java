@@ -8,6 +8,7 @@ import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
@@ -209,7 +210,7 @@ public class PullRequestSender {
             LOG.trace("Message [{}] received in response to pull request [{}] with mpc:[{}]", messageId, signalMessage.getMessageInfo() == null ? null : signalMessage.getMessageInfo().getMessageId(), mpcQualifiedName);
 
             partInfos = userMessagePayloadService.handlePayloads(response, ebms3Messaging, null);
-            handleResponse(response, userMessage, partInfos);
+            handleResponse(response, userMessage, partInfos, securityProfileConfiguration.getSecurityProfile());
 
             try {
                 LOG.debug("Schedule sending pull receipt for message [{}]", messageId);
@@ -236,11 +237,11 @@ public class PullRequestSender {
         }
     }
 
-    protected void handleResponse(final SOAPMessage response, UserMessage userMessage, List<PartInfo> partInfos) throws TransformerException, SOAPException, IOException, JAXBException, EbMS3Exception {
+    protected void handleResponse(final SOAPMessage response, UserMessage userMessage, List<PartInfo> partInfos, SecurityProfile securityProfile) throws TransformerException, SOAPException, IOException, JAXBException, EbMS3Exception {
         LOG.trace("handle message");
 
         // Find legConfiguration for the received UserMessage
-        MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PULL);
+        MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PULL, securityProfile);
         LOG.debug("Message exchange configuration for received userMessage is [{}]", exchangeConfig);
 
         userMessageHandlerService.handleNewUserMessage(exchangeConfig, ProcessingType.PULL, response, userMessage, null, partInfos);
