@@ -6,6 +6,7 @@ import eu.domibus.ext.rest.util.RestUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.DomibusHttpSessionStrategy;
+import org.hamcrest.MatcherAssert;
 import org.hamcrest.core.StringContains;
 import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
@@ -14,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.security.KeyStore;
@@ -52,7 +52,6 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     public void uploadTrustStore() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
@@ -66,7 +65,6 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     public void uploadTrustStoreMissingPassword() throws Exception {
         final String name = "keystores/default.jks";
         final String originalFilename = "default.jks";
@@ -93,11 +91,10 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
         //then
         String content = result.getResponse().getContentAsString();
-        Assert.assertThat(content, StringContains.containsString("Failed to upload the truststoreFile file since its password was empty."));
+        MatcherAssert.assertThat(content, StringContains.containsString("Failed to upload the truststoreFile file since its password was empty."));
     }
 
     @Test
-    @Transactional
     public void downloadTrustStore() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
@@ -111,7 +108,6 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     public void add() throws Exception {
         //given
         uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks", TEST_ENDPOINT_RESOURCE);
@@ -125,7 +121,6 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     public void addWithSecurityProfiles() throws Exception {
         //given
         uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks", TEST_ENDPOINT_RESOURCE);
@@ -139,7 +134,6 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     public void delete() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
@@ -153,7 +147,6 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @Transactional
     public void deleteWithSecurityProfiles() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
